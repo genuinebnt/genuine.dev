@@ -121,7 +121,7 @@ its damage whether or not anyone reads the reply.
 Each step only needs the one before it. The diagram below walks the chain and marks where a
 defender could have broken it.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Confirm. The preview fetches a server the tester controls, and the request arrives from the web app. The destination is the caller's choice."
 <svg viewBox="0 0 640 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
 <defs><marker id="sid-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

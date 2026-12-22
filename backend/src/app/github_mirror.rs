@@ -36,9 +36,6 @@ pub enum License {
     None,
 }
 
-/// Where a post's GitHub Discussion lives, once created.
-pub type DiscussionLinks = BTreeMap<String, String>;
-
 pub struct MirrorInput<'a> {
     pub posts: &'a [Document],
     pub mode: MirrorMode,
@@ -47,7 +44,6 @@ pub struct MirrorInput<'a> {
     pub repository: &'a str,
     pub holder: &'a str,
     pub year: i32,
-    pub discussions: &'a DiscussionLinks,
 }
 
 /// One file to write (`Some`) or remove (`None`).
@@ -211,9 +207,6 @@ fn article_file(post: &Document, input: &MirrorInput) -> String {
         front.push_str(&format!("summary: {}\n", yaml_string(summary)));
     }
     front.push_str(&format!("url: {}\n", post_url(post, input.site_url)));
-    if let Some(discussion) = input.discussions.get(&post.slug) {
-        front.push_str(&format!("discussion: {discussion}\n"));
-    }
     front.push_str("---\n\n");
     front.push_str(post.body_markdown.trim_end());
     front.push('\n');
@@ -258,14 +251,11 @@ fn insert_code_files(files: &mut BTreeMap<String, Vec<u8>>, post: &Document, inp
         code.push('\n');
         files.insert(format!("code/{}/{name}", post.slug), code.into_bytes());
     }
-    let mut readme = format!(
+    let readme = format!(
         "# {}\n\nCode from [the article]({}).\n",
         post.title,
         post_url(post, input.site_url)
     );
-    if let Some(discussion) = input.discussions.get(&post.slug) {
-        readme.push_str(&format!("\nDiscuss it on [GitHub]({discussion}).\n"));
-    }
     files.insert(format!("code/{}/README.md", post.slug), readme.into_bytes());
 }
 
@@ -383,7 +373,6 @@ mod tests {
     }
 
     fn files_for(posts: &[Document], mode: MirrorMode) -> BTreeMap<String, Vec<u8>> {
-        let discussions = DiscussionLinks::new();
         layout(&MirrorInput {
             posts,
             mode,
@@ -392,7 +381,6 @@ mod tests {
             repository: "o/r",
             holder: "Owner",
             year: 2026,
-            discussions: &discussions,
         })
     }
 

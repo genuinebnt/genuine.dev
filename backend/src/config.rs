@@ -53,6 +53,16 @@ pub fn site_url() -> String {
     std::env::var("SITE_URL").unwrap_or_else(|_| "http://localhost:3000".to_owned())
 }
 
+/// GitHub's API and website, which comments talk to. Set only to point the server at a
+/// stand-in when GitHub itself cannot be used.
+pub fn github_api_url() -> String {
+    std::env::var("GITHUB_API_URL").unwrap_or_else(|_| "https://api.github.com".to_owned())
+}
+
+pub fn github_web_url() -> String {
+    std::env::var("GITHUB_WEB_URL").unwrap_or_else(|_| "https://github.com".to_owned())
+}
+
 /// The editor's renderer build (`just render-wasm`), served at `/api/editor/render.wasm`.
 /// A `.gz` beside it is sent to browsers that accept gzip.
 pub fn render_wasm_path() -> String {

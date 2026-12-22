@@ -97,7 +97,7 @@ Times on a parent node include its children. To find the node that is slow by it
 
 Imagine the query above on a table with no useful index. The plan has three nodes: a scan that filters, a sort, and a limit. Step through it, then see what an index on the right columns changes.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The plan is a tree. Data starts at the deepest node and flows upward."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
 <defs><marker id="rpe-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

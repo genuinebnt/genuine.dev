@@ -27,7 +27,7 @@ migration
 
 A password hash cannot be reversed. Nobody needs to reverse it. The attacker guesses a password, hashes it the way you do, and compares. Step through it.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The attacker holds a copy of your users table. Your server, your rate limits and your logs are now out of the picture."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 1">
 <defs><marker id="pwa1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -949,7 +949,7 @@ Anyone who knows a username can burn its attempts and keep the owner out. Add a 
 
 Say you inherit a table of `sha1(salt || password)`. You cannot convert those to Argon2id of the password, because you do not have the passwords. You can do two things that add up to the same result: wrap every old digest tonight, and replace the wrapper with a direct hash as each person next signs in.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Add a scheme column that defaults to the old scheme. Nothing is read differently yet."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 1">
 <defs><marker id="pwm1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

@@ -1,4 +1,4 @@
-import { getComments, getDoc, getPosts, getReactions, LIKE_KIND } from "../lib/api";
+import { getDiscussion, getDoc, getPosts, getReactions, LIKE_KIND } from "../lib/api";
 import { featuredRow, type LeadStats } from "../lib/home";
 import { HomePage } from "../components/home/HomePage";
 import { fetchFeatured } from "../lib/featured";
@@ -44,8 +44,8 @@ export default async function Home() {
 /** The lead story's like and comment counts; the line is left out if either can't be read. */
 async function loadLeadStats(slug: string): Promise<LeadStats | null> {
   try {
-    const [reactions, comments] = await Promise.all([getReactions(slug, ""), getComments(slug)]);
-    return { likes: reactions.counts[LIKE_KIND] ?? 0, comments: comments.length };
+    const [reactions, discussion] = await Promise.all([getReactions(slug, ""), getDiscussion(slug)]);
+    return { likes: reactions.counts[LIKE_KIND] ?? 0, comments: discussion.enabled ? (discussion.thread?.total ?? 0) : null };
   } catch {
     return null;
   }

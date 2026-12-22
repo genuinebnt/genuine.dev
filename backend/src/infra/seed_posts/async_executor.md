@@ -701,7 +701,7 @@ This design spawns one thread per sleep. We fix that after we have tasks.
 
 Here is the full cycle we now have, which everything that follows elaborates. Step through it first:
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The executor takes a task and calls poll, passing a Context that carries the waker."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 1">
 <defs><marker id="asx-w1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -1092,7 +1092,7 @@ total steps: 5
 
 Seven frames cover all nine polls.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "spawn queues tasks in order, so the queue starts as a, b, then the parent p that awaits both."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 1">
 <rect x="16" y="12" width="128" height="70" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3"/><text x="80.0" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">task a</text><text x="80.0" y="48" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">queued</text><text x="80.0" y="63" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">3 steps</text>

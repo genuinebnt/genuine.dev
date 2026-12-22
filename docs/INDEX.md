@@ -54,6 +54,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [AGENT-ROLLOUT.md](AGENT-ROLLOUT.md) | Agent rollout stages, exit checks, rollback and kill criteria. |
 | [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md) | Setup and behaviour of the public GitHub mirror (Settings → Publish). |
 | [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md) | **Planned, not built.** Six pages from the v5 mockup (series, archive, newsletter, topic page, like + GitHub-Discussions comments), preceded by aligning the blog with the genuinebasil.dev family look. Visual target: [mockups/blog-mockups-v6/](mockups/blog-mockups-v6/). |
+| [COMMENTS.md](COMMENTS.md) | Comments under posts (GitHub Discussions): setup, moderation, developing without GitHub. |
 | [redesign/CODEBASE.md](redesign/CODEBASE.md) | **Proposed, not built (2026-12-13).** Multi-file code project block for posts: reader, editor, storage format and parser change, runnable projects, open questions. |
 | [redesign/PROGRESS.md](redesign/PROGRESS.md) | **Start here when resuming the redesign build:** what's done, what's in progress (CI/CD), the next steps and the owner's standing rules. |
 | [redesign/IMPLEMENTATION.md](redesign/IMPLEMENTATION.md) | **Build plan for the redesign:** board → route → reuse → backend work, removals, phased order. |
