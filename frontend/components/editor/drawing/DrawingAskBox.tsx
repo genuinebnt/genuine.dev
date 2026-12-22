@@ -2,23 +2,30 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { flowSuggestions, QUESTION_LIMIT, type FlowPart } from "../../../lib/editor/askFlow";
-import type { FlowSpec } from "../../../lib/editor/renderWasm";
+import type { AskedPart } from "../../../lib/editor/askBlock";
+import { QUESTION_LIMIT } from "../../../lib/editor/askFlow";
+import type { Suggestion } from "../../../lib/editor/askKinds";
 import { Checkbox } from "../../ui/Checkbox";
 import { InlineMarkdown } from "../Rendered";
 import type { useDrawingAsk } from "./useDrawingAsk";
 
-const toneOf = (part: FlowPart) => ({ "--c": `var(--${part.tone})` }) as CSSProperties;
+const toneOf = (part: AskedPart) => ({ "--c": `var(--${"tone" in part ? part.tone : "vio"})` }) as CSSProperties;
 
 /**
- * The ask box under a drawing (board AskDrawing.html): what is asked, how far it is, and the changes to keep, each with its tick.
- * `flow` is what the drawing says, or `null` for one stored as a picture.
+ * The ask box under a drawing, a chart, a struct or another visual block (board AskDrawing.html): what is asked, how far it is, and the
+ * changes to keep, each with its tick.
  */
-export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose, onWhole }: {
+export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, part, source, onPick, onClose, onWhole }: {
   ask: ReturnType<typeof useDrawingAsk>;
-  flow: FlowSpec | null;
-  parts: FlowPart[];
-  part: FlowPart | null;
+  /** What the block is called in a sentence. */
+  noun: string;
+  /** What the empty field says before a part is picked. */
+  prompt: string;
+  suggestions: Suggestion[];
+  /** The offer to write its boxes and arrows down, for a drawing that is stored another way. */
+  recipe: { label: string; why: string; explain: string } | null;
+  parts: readonly AskedPart[];
+  part: AskedPart | null;
   source: string;
   onPick: (id: string | null) => void;
   onClose: () => void;
@@ -41,7 +48,7 @@ export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose,
     box.current?.previousElementSibling?.scrollIntoView({ block: "nearest" });
   }, [phase.name, shown]);
 
-  const send = (words: string, about: FlowPart | null) => {
+  const send = (words: string, about: AskedPart | null) => {
     if (!words.trim()) return;
     setQuestion("");
     void ask.run(words.trim(), about);
@@ -54,12 +61,12 @@ export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose,
   };
 
   return (
-    <div ref={box} className="fa-box" role="group" aria-label="Ask about this drawing" tabIndex={-1} onKeyDown={onKeyDown}>
+    <div ref={box} className="fa-box" role="group" aria-label={`Ask about this ${noun}`} tabIndex={-1} onKeyDown={onKeyDown}>
       {(phase.name === "work" || phase.name === "show") && (
         <>
           <div className="fa-now" role="status">
             <i aria-hidden="true" />
-            <span>{phase.name === "work" ? phase.now : (phase.proposal.changes[phase.shown - 1]?.words ?? "Drawing the changes")}</span>
+            <span>{phase.name === "work" ? phase.now : (phase.proposal.changes[phase.shown - 1]?.words ?? "Making the changes")}</span>
           </div>
           {phase.name === "work" && (
             <div className="k-ai-acts">
@@ -73,9 +80,9 @@ export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose,
       {phase.name === "ready" && (
         <>
           <div className="fa-asked">
-            {part && (
-              <span className="fa-tok" style={toneOf(part)}>
-                {part.name}
+            {phase.proposal.part && (
+              <span className="fa-tok" style={toneOf(phase.proposal.part)}>
+                {phase.proposal.part.name}
               </span>
             )}
             <b>{phase.proposal.question}</b>
@@ -99,7 +106,7 @@ export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose,
             })}
           </div>
           <p className="fa-note" role="status">
-            {preview ? "Untick what you don't want. The rest of the drawing stays as it is." : "What is left cannot be drawn. Tick one of them again."}
+            {preview ? `Untick what you don't want. The rest of the ${noun} stays as it is.` : "What is left cannot be drawn. Tick one of them again."}
           </p>
           <div className="k-ai-acts">
             <button type="button" className="go" disabled={!preview || preview.made === 0 || phase.before} onClick={ask.keep}>
@@ -116,7 +123,7 @@ export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose,
       )}
       {phase.name === "compare" && (
         <>
-          <p className="fa-say">To change single boxes, a drawing needs its list of boxes and arrows. This one had none, so I wrote it down and drew it again.</p>
+          <p className="fa-say">{recipe?.explain}</p>
           {phase.missing.length > 0 && <p className="fa-note">Not in the new one: {phase.missing.map((word) => `“${word}”`).join(", ")}.</p>}
           <div className="k-ai-acts">
             <button type="button" className="go" onClick={ask.useNew}>
@@ -165,8 +172,8 @@ export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose,
             <input {...fieldProps("chat")}
               value={question}
               maxLength={QUESTION_LIMIT}
-              aria-label={part ? `Ask about ${part.name}` : "Ask about this drawing"}
-              placeholder={part ? "What should change?" : flow ? "Tap a box, or ask" : "Ask, or say what to change"}
+              aria-label={part ? `Ask about ${part.name}` : `Ask about this ${noun}`}
+              placeholder={part ? "What should change?" : prompt}
               onChange={(event) => setQuestion(event.target.value)}
             />
             <button type="submit" className="go" aria-label="Send" disabled={!question.trim()}>
@@ -174,25 +181,24 @@ export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose,
             </button>
           </form>
           <div className="fa-sugs">
-            {flow &&
-              flowSuggestions(flow, parts, part?.id ?? null).map((found) => (
-                <button
-                  key={found.ask}
-                  type="button"
-                  className="fa-sug"
-                  onClick={() => {
-                    onPick(found.part);
-                    send(found.ask, parts.find((candidate) => candidate.id === found.part) ?? null);
-                  }}
-                >
-                  {found.ask}
-                  {found.why && <small>{found.why}</small>}
-                </button>
-              ))}
-            {!flow && (
-              <button type="button" className="fa-sug" onClick={() => void ask.run(null, null)}>
-                Make each box tappable
-                <small>Writes down its boxes and arrows, and shows both versions</small>
+            {suggestions.map((found) => (
+              <button
+                key={found.ask}
+                type="button"
+                className="fa-sug"
+                onClick={() => {
+                  onPick(found.part);
+                  send(found.ask, parts.find((candidate) => candidate.id === found.part) ?? null);
+                }}
+              >
+                {found.ask}
+                {found.why && <small>{found.why}</small>}
+              </button>
+            ))}
+            {recipe && !part && (
+              <button type="button" className="fa-sug" onClick={() => void ask.toRecipe(null)}>
+                {recipe.label}
+                <small>{recipe.why}</small>
               </button>
             )}
           </div>
