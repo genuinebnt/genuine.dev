@@ -9,6 +9,7 @@ import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compo
 import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { recordOutcome } from "../../lib/admin/outcomes";
 import { postBrief } from "../../lib/editor/postBrief";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
@@ -67,10 +68,13 @@ function checkAnswer(renderer: MarkdownRenderer, asked: Asked, markdown: string,
   };
 }
 
-/** Whether an answer may be accepted: the renderer found nothing and it added no accessibility or motion problem. */
+/** Whether an answer may be accepted: a block the renderer cannot show never is; an accessibility problem is the author's call and stays in Checks. */
 export function mayAccept(state: Extract<ComposeState, { phase: "ready" }>): boolean {
-  return state.verdict.kind === "verified" && state.audit.length === 0;
+  return state.verdict.kind === "verified";
 }
+
+/** What the composer's answers are counted as among the accepted and rejected ones. */
+const COMPOSED = "Write a block";
 
 /** How many top-level blocks on each side of the caret the model is shown. */
 const NEIGHBOURS = 2;
@@ -170,8 +174,9 @@ export function useComposer(deps: {
 
   const discard = useCallback(() => {
     latest.current += 1;
+    if (state.phase === "ready") recordOutcome(COMPOSED, "rejected");
     setState({ phase: "idle" });
-  }, []);
+  }, [state.phase]);
 
   /** Asks again, with `extra` ("shorter") added to the first instruction when the author tweaks. */
   const retry = useCallback(
@@ -204,6 +209,7 @@ export function useComposer(deps: {
       return;
     }
     applyAnswer(editor, renderer, target, state.result.markdown, where);
+    recordOutcome(COMPOSED, "accepted");
     setState({ phase: "idle" });
     notify({ icon: "✦", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);
