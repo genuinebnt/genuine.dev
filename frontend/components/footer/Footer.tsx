@@ -1,13 +1,13 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { API } from "../../lib/api";
-import { loadFooterSummary, publishingCadence, splitTagline } from "../../lib/footer";
+import { buildTape, loadFooterSummary, publishingCadence, splitTagline } from "../../lib/footer";
+import type { SiteFeatures } from "../../lib/siteFeatures";
 import type { SiteProfile } from "../../lib/siteProfile";
-import { deriveTopic, topicColor } from "../../lib/topic";
+import type { Topic } from "../../lib/topic";
+import { word } from "../../lib/words";
+import { Timeline } from "./Timeline";
 import { NewsletterForm } from "./NewsletterForm";
 import { OverlayLink, SystemStatus } from "./FooterLive";
-import { postPath } from "../../lib/cmsPages";
-import { formatDay } from "../../lib/dates";
 
 /** The apex site and its sibling projects, all on the owner's domain. */
 const FAMILY = [
@@ -20,14 +20,17 @@ const FAMILY = [
 /** Site footer (docs/redesign Footer board), rendered on the server; three small client islands. */
 export default async function Footer({
   profile,
+  topics,
+  features,
 }: {
   profile: SiteProfile;
+  topics: Topic[];
+  features: SiteFeatures;
 }) {
   const summary = await loadFooterSummary();
   const { lead, last } = splitTagline(profile.tagline || profile.brand);
   const cadence = summary ? publishingCadence(summary.posts_last_90_days) : null;
-  const latest = summary?.latest ?? null;
-  const topic = latest ? deriveTopic(latest.metadata) : "";
+  const tape = buildTape(summary?.year ?? [], topics, new Date());
   const build = process.env.BUILD_SHA?.slice(0, 7) ?? "dev";
   const year = new Date().getFullYear();
 
@@ -47,6 +50,8 @@ export default async function Footer({
             {lead}
             <em className="rgb">{last}</em>
           </h3>
+        </div>
+        <div className="ft2-join">
           <NewsletterForm />
           <div className="ft2-feeds">
             {summary && summary.subscribers > 0 && (
@@ -59,27 +64,9 @@ export default async function Footer({
             <a href={`${API}/feed.json`}>JSON</a>
           </div>
         </div>
-        {latest && (
-          <div className="ft2-latest">
-            <div className="ft2-lab">Latest</div>
-            <Link className="rail-row" href={postPath(latest.slug)} style={{ "--c": topicColor(topic) } as CSSProperties}>
-              <span className="rail-top">
-                <span className="rail-t">{latest.title}</span>
-                <span className="rail-m">{latest.reading_min} min</span>
-              </span>
-              {latest.summary && <span className="rail-why">{latest.summary}</span>}
-              <span className="rail-tags">
-                {topic && <span className="rail-tp">{topic}</span>}
-                <span className="rail-k">
-                  {[latest.date ? formatDay(latest.date) : null, latest.series ? `part ${latest.series.part}` : null]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </span>
-            </Link>
-          </div>
-        )}
       </div>
+
+      {tape.marks.length > 0 && <Timeline {...tape} />}
 
       <div className="ft2-cols">
         <div className="ft2-read">
@@ -98,6 +85,15 @@ export default async function Footer({
             <li><Link href="/discover">Discover</Link></li>
             <li><OverlayLink event="open-cmdk" label="Search" shortcut="⌘K" /></li>
             <li><OverlayLink event="open-kbd-help" label="Shortcuts" shortcut="?" /></li>
+          </ul>
+        </div>
+        {/* No menu lists these, so a phone keeps them too. */}
+        <div className="ft2-more">
+          <h6>Also here</h6>
+          <ul>
+            {features.til && <li><Link href="/til">{word("til")}</Link></li>}
+            <li><Link href="/changelog">Changelog</Link></li>
+            {features.guestbook && <li><Link href="/guestbook">{word("guestbook")}</Link></li>}
           </ul>
         </div>
         <div className="ft2-family">
