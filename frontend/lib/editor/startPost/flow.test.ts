@@ -49,6 +49,15 @@ describe("the start-a-post flow", () => {
     expect(state.sources.map((source) => [source.id, source.label])).toEqual([["s2", "second"], ["s3", "third"]]);
   });
 
+  it("replaces a file given again where it stands and adds new ones after it", () => {
+    const state = run([
+      { type: "addFiles", pieces: [{ id: "c1", path: "a.rs", text: "old" }] },
+      { type: "addPiece", piece: { id: "m1", text: "a note" } },
+      { type: "addFiles", pieces: [{ id: "c2", path: "b.rs", text: "b" }, { id: "c1", path: "a.rs", text: "new" }] },
+    ]);
+    expect(state.pieces.map((piece) => `${piece.id}:${piece.text}`)).toEqual(["c1:new", "m1:a note", "c2:b"]);
+  });
+
   it("refuses material the server would refuse before it is in the flow", () => {
     expect(pieceProblem("a log", [])).toBeNull();
     expect(pieceProblem("x".repeat(MAX_PIECE_CHARS + 1), [])).toContain("30,000");

@@ -55,10 +55,8 @@ export function ContentsOutline({
   const current = useCurrentSection(headings);
   const states = sectionStates(headings.length, current);
   const outline = useRef<HTMLElement>(null);
-  const toolRow = useRef<HTMLDivElement>(null);
   const openedAt = useRef(0);
   useEdgeFade(outline, "y");
-  useEdgeFade(toolRow, "x");
   useEffect(() => {
     openedAt.current = performance.now();
   }, []);
@@ -134,7 +132,7 @@ export function ContentsOutline({
           Focus
         </button>
       </div>
-      <div ref={toolRow} className="rdl-tools" role="group" aria-label="Reading tools">
+      <div className="rdl-tools" role="group" aria-label="Reading tools">
         {tools.map((tool) => (
           <button key={tool.id} type="button" aria-label={tool.name} onClick={() => tool.run()}>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

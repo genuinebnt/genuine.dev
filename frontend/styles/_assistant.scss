@@ -68,7 +68,11 @@
 .ag-set li > div{flex:1;min-width:0;display:grid;gap:2px}
 .ag-set li b{color:var(--fg);font-size:12.5px}
 .ag-set li span{font-size:12px;color:var(--mut);line-height:1.5;overflow-wrap:anywhere}
-@media (max-width:640px){.ag-set li{flex-wrap:wrap}}
+// The text of a step has the rest of the row beside its number; its button goes under it, so neither squeezes the other.
+@media (max-width:640px){
+  .ag-set li{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start}
+  .ag-set li .k-btn{grid-column:2;justify-self:start}
+}
 .ag-rt{width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
 .ag-rt b{font:600 11px var(--mono);color:var(--dim)}
 .ag-rt div{display:flex;gap:6px;flex-wrap:wrap}
@@ -126,6 +130,8 @@ main.page:has(.ag-page) { padding-block: 0; }
   .ag-page .ag-cb .hd { height: auto; min-height: 52px; flex-wrap: wrap; gap: 8px 6px; padding: 10px 12px; }
   .ag-page .ag-cb .hd .hbtn { padding-inline: 8px; }
   .ag-page .ag-cb .hd .ttl { order: 9; flex: 1 0 100%; }
+  .ag-page .ag-cb .fine { padding-inline: 16px; }
+  .ag-page .ag-cb .hd .ttl[data-new] { display: none; } // The button above already says "New chat".
 }
 .ai-spark{display:inline-block;width:14px;height:14px;color:var(--vio)}
 .ag-cb, .ag-cb .fd { grid-template-columns: minmax(0, 1fr); } // a wide code line scrolls inside its block, never widens the chat
@@ -507,11 +513,19 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ia-ask{display:grid;gap:6px}
 .ag-ia-corner{position:absolute;inset-block-start:0;inset-inline-end:0;inline-size:22px;block-size:22px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--acc-bg);color:var(--fg);font-size:12px;cursor:pointer;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
 .ag-host:hover .ag-ia-corner,.ag-host:focus-within .ag-ia-corner,.ag-ia-corner[aria-expanded="true"]{opacity:1}
-@media (pointer:coarse){.ag-ia-corner{opacity:1;inline-size:32px;block-size:32px}}
+// On touch it is always there, so it is quiet: no fill, dim, violet once the assistant works on the item or changed it. It has a column
+// of its own beside the item, so it never lies over a control.
+@media (pointer:coarse){
+  .ag-ia-corner{opacity:1;inline-size:44px;block-size:44px;background:none;color:var(--dim);font-size:15px}
+  .ag-ia-corner[aria-expanded="true"],.ag-ia:has(.ag-ia-strip,.ag-ia-badge) .ag-ia-corner{color:var(--vio)}
+  :is(.lb-tc,.lb-cardx,.ct-idea):has(.ag-ia-corner){padding-inline-end:44px}
+}
 .ag-ia-q{display:flex;align-items:center;gap:6px;block-size:28px;padding-inline:8px 3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .ag-ia-q input{flex:1;min-inline-size:0;border:0;outline:0;background:none;font:500 12px var(--sans);color:var(--fg)}
 .ag-ia-q button{block-size:22px;padding-inline:9px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc);font:600 11px var(--sans);cursor:pointer}
 .ag-ia-q button:disabled{opacity:.45;cursor:default}
+// In a phone's sheet it is as tall as a thumb.
+.k-sheet .ag-ia-q{block-size:48px;padding-inline:14px 5px;border-radius:12px;input{font-size:16px}button{block-size:38px;padding-inline:14px;border-radius:9px}}
 .ag-ia .err{margin:0;font:500 11px var(--mono);color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ag-ia-strip .track i,.ag-ia-corner{transition:none}}
 
@@ -642,6 +656,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-menu button.on { background: var(--raise); color: var(--fg); }
 .cz-menu b { font: 600 13px var(--sans); color: var(--fg); white-space: nowrap; }
 .cz-menu small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--mono); color: var(--dim); }
+@media (max-width: $phone-max) { .cz-menu small { white-space: normal; } }
 .cz .send { width: 32px; height: 32px; border: 0; border-radius: 10px; display: grid; place-items: center; background: var(--vio); color: var(--on-acc); cursor: pointer; transition: transform var(--dur) var(--spring), opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
 .cz .send.stop { background: var(--raise); color: var(--fg); border: 1px solid var(--line); }
 .cz .send:disabled { opacity: 0.45; cursor: not-allowed; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeEvent, waitLabel, type AuditEvent } from "./security";
+import { cspByDirective, describeEvent, waitLabel, type AuditEvent } from "./security";
 
 const base: AuditEvent = { id: "1", at: "2026-11-02T10:00:00Z", actor: "0190-user", action: "", target: "", detail: { status: 200 } };
 
@@ -20,4 +20,15 @@ describe("waitLabel", () => {
         expect(waitLabel(42)).toBe("42 s");
         expect(waitLabel(660)).toBe("11 min");
     });
+});
+
+describe("cspByDirective", () => {
+  it("puts the busiest rule first, and its most repeated address first", () => {
+    const report = (directive: string, blocked_uri: string, count: number) => ({ directive, blocked_uri, document_path: "/", count, last_seen: "" });
+    const groups = cspByDirective([report("img-src", "a", 1), report("script-src", "b", 2), report("script-src", "c", 9)]);
+    expect(groups.map((group) => [group.directive, group.count, group.rows.map((row) => row.blocked_uri)])).toEqual([
+      ["script-src", 11, ["c", "b"]],
+      ["img-src", 1, ["a"]],
+    ]);
+  });
 });

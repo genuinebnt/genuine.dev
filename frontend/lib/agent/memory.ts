@@ -115,6 +115,11 @@ function describeAddition(call: ToolCall): CallDescription {
     const lines = [after, `:::${text(args.directive)}${given.length ? ` (${given.join(", ")})` : ""}`, text(args.body)];
     return { title: `Add a block to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the block", refuse };
   }
+  if (call.tool === "docs.insert_demo") {
+    const output = text(args.output);
+    const lines = [after, `${text(args.language)}, with Run`, text(args.code), output && `Prints:\n${output}`];
+    return { title: `Add a demo to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the demo", refuse };
+  }
   if (call.tool === "docs.insert_diagram") {
     const labels = new Map(list(args.nodes).map((node) => [text(node.id), text(node.label)]));
     const name = (id: unknown) => labels.get(text(id)) || text(id);
@@ -163,7 +168,7 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
-  if (call.tool === "docs.insert_block" || call.tool === "docs.insert_diagram" || call.tool === "docs.animate_diagram") return describeAddition(call);
+  if (["docs.insert_block", "docs.insert_demo", "docs.insert_diagram", "docs.animate_diagram"].includes(call.tool)) return describeAddition(call);
   if (call.tool === "ideas.add" || call.tool === "ideas.update") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");

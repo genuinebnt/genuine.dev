@@ -1,4 +1,5 @@
 /* Agent boards A4 and after in the app: the rules of docs/redesign/agentboards.css the screens use, verbatim, so a board and its screen share one set of names. Add a rule here when a screen starts using it. */
+@use "tokens" as *;
 .ab-k{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .ab-k.v{color:var(--vio)}.ab-k.a{color:var(--acc)}.ab-k.g{color:var(--grn)}.ab-k.w{color:var(--warn)}.ab-k.b{color:var(--bad)}.ab-k.f{color:var(--fnc)}
 .ab-m{font:500 11.5px var(--mono);color:var(--dim)}
@@ -90,6 +91,16 @@ a.ab-btn { text-decoration: none; }
 .ab-tbl th{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line2)}
 .ab-tbl td{padding:9px 10px;border-bottom:1px solid var(--line2);color:var(--mut);vertical-align:top}.ab-tbl td:first-child{color:var(--fg)}
 .ab-scroll{overflow-x:auto;overscroll-behavior-x:contain}
+// On a phone a rung is its number and what it adds, then who approves and how to undo, each on its line.
+@media (max-width: $phone-max) {
+  .ab-ladder {
+    &, tbody { display: block; }
+    thead { display: none; }
+    tr { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 8px; padding: 12px 14px; border-block-end: 1px solid var(--line2); &:last-child { border-block-end: 0; } }
+    td { padding: 0; border: 0; grid-column: 2; &:first-child { grid-column: 1; color: var(--dim); } &:nth-child(2) { color: var(--fg); font-weight: 600; } &:last-child { margin-block-start: 4px; } }
+    td[data-cap]::before { content: attr(data-cap) ": "; color: var(--dim); }
+  }
+}
 @media (max-width:760px){.ab-g2,.ab-g21{grid-template-columns:minmax(0,1fr)}.ab-sec{padding:14px}}
 .ab-bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.ab-bar i{display:block;height:100%;border-radius:3px;background:var(--grn)}
 .ab-bar.a i{background:var(--acc)}

@@ -390,6 +390,7 @@ html[data-notes="hover"] .px {
 // ── the player (:::diagram-sequence) ─────────────────────────────────────────
 .pl {
   margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, var(--read-w));
+  container: pl / inline-size;
   &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
 }
 // Reversed, so the button that opens the drawing larger ends the line, as it does under every other drawing.
@@ -456,6 +457,19 @@ html[data-notes="hover"] .px {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   .n { justify-self: end; margin-block: 12px 8px; margin-inline-end: 16px; font: 600 12px var(--mono); color: var(--dim); }
   .pl-keys { padding: 4px 16px 14px 0; }
+}
+// A narrow player (the editor beside a docked assistant): the buttons take the whole line, the step count moves down beside the
+// ticks, and the keyboard hint, which is what was squeezing them, goes.
+// A phone has its own foot (`player-foot`).
+@media (min-width: #{$phone-max + 1px}) {
+  @container pl (max-width: 560px) {
+    .pl-foot {
+      .pl-ctl { grid-column: 1 / -1; }
+      .pl-ticks { grid-column: 1; grid-row: 2; }
+      .n { grid-column: 2; grid-row: 2; margin-block: 0; padding-block-end: 8px; }
+      .pl-keys { display: none; }
+    }
+  }
 }
 @media (max-width: $phone-max) {
   .pl { display: flex; flex-direction: column; }
@@ -1196,6 +1210,8 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 // What the contents sheet holds (Refresh board 5; the sheet itself is `_sheet.scss`): the contents rail's stand-in where the rail
 // doesn't fit. The sections are stops on one line, filled up to where the reader is.
 .rdl-toc {
+  // The list is what scrolls, and it would cut a ring drawn outside its rows.
+  a:focus-visible { outline-offset: -2px; }
   --stop: 10px;
   position: relative; flex: 0 1 auto; min-block-size: 132px; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start;
   a {
@@ -1227,7 +1243,7 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
 // The tools as one row of icons over their names, so the sheet's height goes to the sections; a row too long for the screen scrolls.
 .rdl-tools {
-  flex: none; display: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain;
+  flex: none; display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 10px;
   button {
     display: grid; justify-items: center; align-content: center; gap: 6px; min-block-size: 56px; padding: 0 4px; border: 0; border-radius: 10px; background: none; cursor: pointer;
     font: 500 11px var(--sans); color: var(--mut); white-space: nowrap;
@@ -1238,6 +1254,7 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 }
 // Elsewhere the pill has them.
 @media (max-width: $phone-max), #{$landscape-phone} { .rdl-tools { display: grid; } }
+@media #{$landscape-phone} { .rdl-tools button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 4px; min-block-size: 44px; padding: 0; svg { width: 14px; height: 14px; } } }
 
 // A panel of the pill inside a phone's sheet: the popover's rows without its box, as tall as a thumb and clear of each other.
 .rdl-tool {

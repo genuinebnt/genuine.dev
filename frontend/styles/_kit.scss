@@ -954,3 +954,48 @@ html[data-motion="reduce"] .k-ptr .k-ptr-body, html[data-motion="reduce"] .k-ptr
 }
 // The Refresh button is for a mouse and a keyboard; a touch screen pulls instead (components/ui/RefreshButton.tsx).
 @media (hover: none) and (pointer: coarse) { .k-refresh { display: none; } }
+
+// A list whose rows are dragged into order (`useSortable`): the row under the pointer lifts, the others move aside.
+[data-grip] { touch-action: none; cursor: grab; }
+[data-sortable] { -webkit-user-select: none; user-select: none; }
+[data-sorting] {
+  cursor: grabbing; [data-grip] { cursor: grabbing; }
+  [data-sortable][data-sortable] { transition: transform var(--dur) var(--ease), box-shadow var(--dur); }
+  [data-sortable][data-lifted] { position: relative; z-index: 2; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 14px 28px -14px var(--shadow); }
+  [data-sortable][data-lifted="up"] { transition: box-shadow var(--dur); }
+  @media (prefers-reduced-motion: reduce) { [data-sortable][data-sortable][data-sortable] { transition: none; } }
+  html[data-motion="reduce"] & [data-sortable][data-sortable][data-sortable] { transition: none; }
+}
+
+// A row dragged sideways to act on it (`SwipeRow`): it moves over the action's name, which lights up once letting go does it.
+.k-swipe {
+  position: relative; overflow: hidden; touch-action: pan-y;
+  .k-swipe-body { position: relative; z-index: 1; transform: translateX(var(--swipe, 0px)); transition: transform var(--dur) var(--ease); }
+  &[data-swipe] .k-swipe-body { transition: none; }
+}
+.k-swipe-act {
+  --c: var(--acc);
+  position: absolute; inset: 0; display: flex; align-items: center; padding-inline: 18px; visibility: hidden;
+  background: color-mix(in oklab, var(--c) 16%, var(--inset)); color: var(--mut); font: 600 13px var(--sans); transition: color var(--dur-fast), background var(--dur-fast);
+  &.end { justify-content: flex-end; }
+  @each $tone in vio, warn, bad { &[data-tone="#{$tone}"] { --c: var(--#{$tone}); } }
+  .k-swipe[data-swipe="start"] > &.start, .k-swipe[data-swipe="end"] > &.end { visibility: visible; }
+  .k-swipe[data-ready] > & { background: color-mix(in oklab, var(--c) 34%, var(--inset)); color: var(--fg); }
+}
+html[data-motion="reduce"] .k-swipe .k-swipe-body { transition: none; }
+@media (prefers-reduced-motion: reduce) { .k-swipe .k-swipe-body { transition: none; } }
+
+// One row of a long list that opens in place (`Disclosure`): the row is 52px, and a control that works without opening it stands at its end.
+.k-disc {
+  position: relative; min-width: 0; border-block-end: 1px solid var(--line2);
+  &:last-child { border-block-end: 0; }
+  summary {
+    @include disclosure-mark(before);
+    display: flex; align-items: center; gap: 12px; min-block-size: 52px; cursor: pointer;
+    b { flex: 1; min-width: 0; font: 600 13.5px var(--sans); color: var(--fg); overflow-wrap: anywhere; }
+    span { flex: none; font: 500 11.5px var(--mono); color: var(--dim); }
+  }
+  &[data-end] summary { padding-inline-end: 56px; }
+}
+.k-disc-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block-end: 14px; }
+.k-disc-end { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: flex; align-items: center; block-size: 52px; }

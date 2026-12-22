@@ -1,5 +1,6 @@
-//! The three operations that add something the server writes: a directive block from its arguments as data
-//! (`render::catalogue`), a diagram from nodes and edges (`render::diagram`) and a stepped animation of a diagram
+//! The operations that add something the server writes: a directive block from its arguments as data
+//! (`render::catalogue`), a runnable demo's fences, a diagram from nodes and edges (`render::diagram`) and a stepped
+//! animation of a diagram
 //! (`render::svg::choreo`). The model never types a coordinate or an opening line, so these cannot be malformed
 //! (docs/AGENT-PLAN.md §34 W9, W14, W15).
 
@@ -35,6 +36,51 @@ pub(super) fn block(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let args: BlockArgs = parse(args)?;
     let block = render::catalogue::block_markdown(&args.directive, &args.args, &args.body)
         .map_err(invalid)?;
+    let edit = block_ops::insert_after(body, &args.after, &block).map_err(refusal)?;
+    Ok((edit, Vec::new()))
+}
+
+/// The languages the sandbox runs, as a fence names them.
+const DEMO_LANGUAGES: [&str; 5] = ["rust", "python", "javascript", "go", "shell"];
+
+#[derive(Deserialize)]
+struct DemoArgs {
+    after: String,
+    language: String,
+    code: String,
+    #[serde(default)]
+    output: String,
+}
+
+/// A fence long enough to hold `content`, whatever backticks it has.
+fn fenced(info: &str, content: &str) -> String {
+    let longest = content
+        .lines()
+        .map(|line| line.trim_start().chars().take_while(|c| *c == '`').count())
+        .max()
+        .unwrap_or(0);
+    let fence = "`".repeat(longest.saturating_add(1).max(3));
+    format!("{fence}{info}\n{}\n{fence}", content.trim_end())
+}
+
+/// A `run="true"` fence after the block that holds `after`, followed by what it prints when that is given. Whether it
+/// runs and prints that is the preflight's check, not this function's.
+pub(super) fn demo(body: &str, args: &Value) -> Result<Proposed, ToolError> {
+    let args: DemoArgs = parse(args)?;
+    if !DEMO_LANGUAGES.contains(&args.language.as_str()) {
+        return Err(invalid(format!(
+            "`language` is one of {}",
+            DEMO_LANGUAGES.join(", ")
+        )));
+    }
+    if args.code.trim().is_empty() {
+        return Err(invalid("`code` is empty"));
+    }
+    let mut block = fenced(&format!("{} run=\"true\"", args.language), &args.code);
+    if !args.output.trim().is_empty() {
+        block.push_str("\n\n");
+        block.push_str(&fenced("output", &args.output));
+    }
     let edit = block_ops::insert_after(body, &args.after, &block).map_err(refusal)?;
     Ok((edit, Vec::new()))
 }
@@ -131,6 +177,15 @@ pub(super) fn block_properties(slug: &Value, after: &Value) -> Value {
         "directive": { "type": "string", "enum": names },
         "args": { "type": "object", "description": "The directive's arguments by name, such as {\"tone\": \"warn\", \"title\": \"Heads up\"}; editor.describe_directive lists them" },
         "body": { "type": "string", "description": "The block's inner text, as editor.describe_directive shows it" }
+    })
+}
+
+pub(super) fn demo_properties(slug: &Value, after: &Value) -> Value {
+    json!({
+        "slug": slug, "after": after,
+        "language": { "type": "string", "enum": DEMO_LANGUAGES },
+        "code": { "type": "string", "description": "The whole program; only the standard library, no network" },
+        "output": { "type": "string", "description": "Exactly what it prints; leave out only when the code asserts what it should do" }
     })
 }
 
