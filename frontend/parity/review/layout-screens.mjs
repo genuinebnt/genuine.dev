@@ -89,6 +89,27 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: "Appearance" }).waitFor();
     },
   }),
+  page("appearance-sheet", "/", {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.getByRole("button", { name: "Appearance" }).click();
+      await p.getByRole("dialog", { name: "Appearance" }).waitFor();
+    },
+  }),
+  page("series-follow", "/series/caching-algorithms-in-rust", {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".sr-acts .sr-follow button").click();
+      await p.getByRole("dialog", { name: "Follow series" }).waitFor();
+    },
+  }),
+  admin("series-row-menu", "/admin/series", {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".lb-ph-row .lb-ph-more").first().click();
+      await p.getByRole("dialog").waitFor();
+    },
+  }),
   page("search", "/", {
     open: async (p) => {
       await p.keyboard.press("Control+k");

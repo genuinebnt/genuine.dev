@@ -131,13 +131,12 @@
 // The Series and Wiki collections on a phone: one card per series or book, and a row per part with its "⋯" sheet.
 .lb-ph { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .lb-ph-bar {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
   .k-btn { justify-content: center; height: 46px; font-size: 14px; }
   .lb-ph-new { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 700; }
 }
 .lb-ph-group {
   display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
-  > .ag-host:empty { display: none; }
 }
 .lb-ph-head {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 14px 14px 12px;
