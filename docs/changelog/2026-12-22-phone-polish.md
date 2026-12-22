@@ -25,5 +25,5 @@
 - Saving in the visual editor keeps a formula in a sentence as it was typed. It used to take the backslashes out of `$O(n\,\log n)$` and turn `_` and `*` into emphasis.
 - The numbers under a chart: a long name takes two lines on a phone, so its figures stay in sight, and a table that is still wider fades at the edge. A figure cut in the middle read as a smaller one.
 - In a memory drawing on a phone a name that does not fit its bytes at 320px becomes its number, with the name in the key.
-- "Preview" of a draft in Posts opens the editor's preview. It opened the public address, which refuses a draft.
+- "Preview" of a draft in Posts opens the editor's preview. It opened the public address, which refuses a draft. On a phone the preview starts at the phone's own width, not at a desktop page shrunk to a third.
 - The review page of a draft and the footer's two buttons no longer run over at 320px.
