@@ -38,7 +38,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 31;
+pub const RENDERER_VERSION: i64 = 32;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -631,7 +631,7 @@ pub(crate) fn render_eyebrow(text: &str) -> String {
 
 /// Opens a figure in the viewer. It is in the markup, beside the drawing and never over it, so the page does not move when
 /// `DocInteractive` wires it; the stylesheet shows it on a phone.
-const OPEN_FIGURE: &str = r#"<button type="button" class="fig-open" aria-label="Open the diagram larger"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
+pub(crate) const OPEN_FIGURE: &str = r#"<button type="button" class="fig-open" aria-label="Open the diagram larger"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
 
 pub(crate) fn render_mermaid(source: &str) -> String {
     format!(
@@ -647,7 +647,7 @@ pub(crate) fn render_math(source: &str) -> String {
     )
 }
 
-fn without_blank_lines(svg: &str) -> String {
+pub(crate) fn without_blank_lines(svg: &str) -> String {
     svg.lines()
         .filter(|line| !line.trim().is_empty())
         .collect::<Vec<_>>()

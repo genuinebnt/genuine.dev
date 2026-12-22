@@ -13,7 +13,7 @@ const PREVIOUS_CHARS: usize = 2_500;
 
 /// Words and pictures carry a technical post equally; this is what the owner judges a draft on first.
 const SHOW: &str = "Decide what is better shown than told, and show it: a figure drawn in SVG, a moving or stepped diagram for anything that happens over time, \
-a Mermaid graph for flows, runnable code for behaviour, a table for comparisons. A technical section with no visual is the exception.";
+boxes and arrows (`:::flow`) for what talks to what, runnable code for behaviour, a table for comparisons. A technical section with no visual is the exception.";
 
 const HONEST: &str = "Write from well known public sources (official documentation, papers, RFCs) and from the author's notes. \
 Never invent the author's experiences, numbers or measurements: where one is wanted and the notes do not give it, write a line `TODO: you — <what to add>`. \

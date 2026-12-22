@@ -64,8 +64,39 @@ export type DiagramCompiled = {
     edges: string[];
     problems: DiagramProblem[];
   };
-  /** The `:::diagram` block holding the drawing, ready to insert. */
+  /** The `:::flow` that says what the drawing is made of, ready to insert. */
   block: string;
+};
+
+/** What a `:::flow` says: its boxes and arrows (`render::diagram::Spec`). */
+export type FlowSpec = {
+  direction: "right" | "down";
+  title: string | null;
+  desc: string | null;
+  nodes: { id: string; label: string; tone: FlowTone }[];
+  edges: { from: string; to: string; label: string | null; dashed: boolean }[];
+};
+export type FlowTone = "acc" | "fnc" | "vio" | "grn" | "warn" | "bad" | "dim";
+
+/** One small change to a `:::flow` (`render::diagram::edit::Edit`). */
+export type FlowEdit =
+  | { do: "add"; id: string; label: string; tone?: FlowTone }
+  | { do: "rename"; id: string; label: string }
+  | { do: "colour"; id: string; tone: FlowTone }
+  | { do: "remove"; id: string }
+  | { do: "connect"; from: string; to: string; label?: string | null; dashed?: boolean }
+  | { do: "disconnect"; from: string; to: string }
+  | { do: "relabel"; from: string; to: string; label: string }
+  | { do: "about"; text: string }
+  | { do: "direction"; direction: "right" | "down" };
+
+/** A `:::flow` after its edits: what it says, the block to store, what became of each edit, and the drawing for a wide and a narrow column. */
+export type FlowEdited = {
+  spec: FlowSpec;
+  block: string;
+  /** The ids of the parts an edit added or changed, or why it could not be made. */
+  outcomes: ({ done: string[] } | { refused: string })[];
+  drawn: { wide: DiagramCompiled["compiled"]; narrow: DiagramCompiled["compiled"] | null };
 };
 
 /** One part changing one property over one of the site's durations, for the preview's scrubber (`render::svg::choreo::Tween`). */
@@ -158,7 +189,9 @@ export type Renderer = {
   /** A pasted SVG cleaned (sanitized, colours on theme tokens, semantic ids) with a report of what changed; `title` and `desc` are written into it. Throws with words for the owner when the text is not an SVG. */
   cleanSvg(svg: string, words?: { title?: string; desc?: string }): SvgCleaned;
   /** A diagram spec (nodes, edges, direction) laid out and drawn on theme tokens. Returns every problem with the spec as a list when it can't be drawn, so the model can fix them in one round. */
-  compileDiagram(spec: unknown, caption?: string): { ok: DiagramCompiled } | { error: string[] };
+  compileDiagram(spec: unknown): { ok: DiagramCompiled } | { error: string[] };
+  /** The `:::flow` in `block` with `edits` made, drawn. Lists every problem when the block or an edit cannot be read. */
+  editFlow(block: string, edits?: unknown[]): { ok: FlowEdited } | { error: string[] };
   /** Steps (show, hide, dim, move, on ids the drawing has) compiled to stepped frames, a timeline and CSS. Lists every problem when it can't. */
   compileChoreography(svg: string, spec: unknown): { ok: ChoreoCompiled } | { error: string[] };
   /** A proposed block (`directive`, `args`, `body`) as directive Markdown, or why the registry refuses it (an argument the directive lacks, a value outside a choice, a required one missing). */
@@ -191,11 +224,12 @@ type Exports = {
   plain_markdown(ptr: number, len: number, capacity: number): void;
   clean_svg(ptr: number, len: number, capacity: number): void;
   compile_diagram(ptr: number, len: number, capacity: number): void;
+  edit_flow(ptr: number, len: number, capacity: number): void;
   compile_choreography(ptr: number, len: number, capacity: number): void;
   block_markdown(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "compile_choreography" | "block_markdown";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -247,8 +281,13 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       if ("error" in answer) throw new Error(answer.error);
       return answer.ok;
     },
-    compileDiagram: (spec, caption) => {
-      const reply = call("compile_diagram", JSON.stringify({ spec, caption }));
+    editFlow: (block, edits = []) => {
+      const reply = call("edit_flow", JSON.stringify({ block, edits }));
+      if (reply === "") throw new Error("The renderer couldn't read the drawing.");
+      return JSON.parse(reply) as { ok: FlowEdited } | { error: string[] };
+    },
+    compileDiagram: (spec) => {
+      const reply = call("compile_diagram", JSON.stringify({ spec }));
       if (reply === "") throw new Error("The renderer couldn't read the diagram.");
       return JSON.parse(reply) as { ok: DiagramCompiled } | { error: string[] };
     },

@@ -2958,3 +2958,28 @@ Asked by the owner on 2026-12-21: several workers, different models by task diff
 - [x] P2 Pick a model from the provider's own list instead of typing (2026-12-21: Load models in the add form asks Anthropic, OpenAI, Gemini or a compatible server's `/models` with the key just typed (`POST /admin/agent/models/available`, not kept) and the name box suggests from the answer; list parsing tested, not run against the live providers; board 22f)
 - *Dropped by the owner 2026-12-22:* P2 Verifier uses a different model from the writer by default (§16)
 - *Dropped by the owner 2026-12-22:* P3 Panel evaluation set: disagreement detection against labelled cases; cost per verdict
+
+## 70. Ask a drawing (2026-12-22, ADR 2026-12-22-drawings-keep-their-recipe)
+
+Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as diagrams, Mermaid and SVG. Board: `redesign/AskDrawing.html`, approved the same day ("Build all four, in order"). Every change stays a proposal until it is kept.
+
+**70.1 Drawings keep their recipe, and tap a part to ask**
+- [x] `:::flow`: a drawing stored as its boxes and arrows, with a layout for a wide column and one for a phone; written by "Add a diagram for it" and `docs.insert_diagram`
+- [x] Small edits to a recipe, each accepted or refused on its own (`render::diagram::edit`, WASM `edit_flow`)
+- [ ] Tap a box or an arrow in the editor, ask about it, and see the drawing change in place; tick single changes; Before, Discard and Undo; desktop and phone
+- [ ] Suggestions that come from the drawing itself (a queue with no limit, a worker with no failure path), with no model call
+- [ ] A drawing stored as an SVG gets its recipe the first time it is asked about, with both versions shown side by side
+
+**70.2 Play it, and words linked to boxes**
+- [ ] Steps in the recipe that follow the text's sentences; Play, Back and Next for readers, still under reduced motion
+- [ ] A word in the text lights its box, and a box lights its words
+- [ ] "The text says five. The drawing still says 3": found by comparison, no model call
+
+**70.3 The same ask box on every block**
+- [ ] Charts, structs, sliders and Mermaid
+- [ ] Code, timeline, tabs and matrix; own SVGs last
+
+**70.4 Photo in, and a second look**
+- [ ] A photo of a whiteboard becomes a `:::flow`
+- [ ] The model looks at a picture of the result; a box or number that is not in the text is marked
+- [ ] From a paragraph, three different kinds of picture to choose from, each with its reason

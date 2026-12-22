@@ -8,8 +8,8 @@ import type { DiagramCompiled, DiagramProblem, Renderer } from "./renderWasm";
  */
 
 export const DIAGRAM_INSTRUCTION = `Describe a diagram that illustrates the text as JSON, and answer with the JSON only.
-Shape: {"direction": "right" | "down", "title": "what the diagram shows, one sentence", "desc": "one or two sentences for a reader who cannot see it", "nodes": [{"id": "lower-case-with-hyphens", "label": "at most 32 characters", "tone": "acc" | "fnc" | "vio" | "grn" | "warn" | "bad" | "dim"}], "edges": [{"from": "node id", "to": "node id", "label": "optional, a short verb", "dashed": false}]}.
-Rules: three to twelve nodes; every edge joins two nodes in the list; use only names and steps the text mentions; use one tone for one kind of thing and "dim" for the least important; choose "down" when there are more than five steps in a row.`;
+Shape: {"title": "the caption under it: what it shows, under 60 characters", "desc": "one or two sentences for a reader who cannot see it", "nodes": [{"id": "lower-case-with-hyphens", "label": "at most 32 characters", "tone": "acc" | "fnc" | "vio" | "grn" | "warn" | "bad" | "dim"}], "edges": [{"from": "node id", "to": "node id", "label": "optional, a short verb", "dashed": false}]}.
+Rules: three to twelve nodes; every edge joins two nodes in the list; use only names and steps the text mentions; use one tone for one kind of thing and "dim" for the least important.`;
 
 /** The JSON object in a model's answer. */
 export const parseSpec = parseJsonObject;
@@ -27,7 +27,7 @@ export type Written =
   | { ok: false; problems: string[]; tries: number };
 
 /** Asks for a spec, compiles it and sends what is wrong back (see `askUntilRight`); the last drawing that compiled is kept. */
-export async function writeDiagram(ask: Ask, renderer: Pick<Renderer, "compileDiagram">, source: string, caption: string, abandoned: () => boolean = () => false): Promise<Written> {
+export async function writeDiagram(ask: Ask, renderer: Pick<Renderer, "compileDiagram">, source: string, abandoned: () => boolean = () => false): Promise<Written> {
   const result = await askUntilRight<{ compiled: DiagramCompiled; spec: unknown }>(
     ask,
     DIAGRAM_INSTRUCTION,
@@ -36,10 +36,10 @@ export async function writeDiagram(ask: Ask, renderer: Pick<Renderer, "compileDi
     (answer) => {
       const spec = parseSpec(answer);
       if (!spec) return { value: null, problems: ["the answer was not a JSON object"] };
-      const result = renderer.compileDiagram(spec, caption);
+      const result = renderer.compileDiagram(spec);
       if ("error" in result) return { value: null, problems: result.error };
-      // The title is the drawing's text alternative.
-      const untitled = caption || String((spec as { title?: unknown }).title ?? "").trim() ? [] : ["the diagram has no title saying what it shows"];
+      // The title is the figure's caption and its text alternative.
+      const untitled = String((spec as { title?: unknown }).title ?? "").trim() ? [] : ["the diagram has no title saying what it shows"];
       return { value: { compiled: result.ok, spec }, problems: [...untitled, ...fixable(result.ok.compiled.problems)] };
     },
     abandoned,
