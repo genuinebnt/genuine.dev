@@ -36,6 +36,8 @@ export function useAssistant() {
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
   const active = useRef<{ turn: number; run?: string } | null>(null);
+  /** Counts what the owner asked to see, so a conversation that loads after they moved on is not shown. */
+  const asked = useRef(0);
 
   // The owner's last choice is kept in this browser; a value it does not know reads as Edit.
   useEffect(() => {
@@ -200,6 +202,7 @@ export function useAssistant() {
   /** Starts a new conversation. Not while a run is going: that run belongs to this one. Whether the history stays open is the caller's: beside the chat it does, over it it closes. */
   const newChat = useCallback(() => {
     if (active.current) return;
+    asked.current += 1;
     threadId.current = null;
     setThread(null);
     setTurns([]);
@@ -209,7 +212,9 @@ export function useAssistant() {
   const openThread = useCallback(async (id: string) => {
     // Showing another conversation over one that is still answering would cut the answer off the screen.
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
+    const mine = (asked.current += 1);
     const detail = await getThread(id);
+    if (mine !== asked.current) return;
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     threadId.current = detail.id;
     setThread({ id: detail.id, title: detail.title, pinned: detail.pinned });
@@ -240,6 +245,9 @@ export function useAssistant() {
   const changed = useCallback((id: string, title?: string, gone?: boolean) => {
     if (threadId.current === id) {
       if (gone) {
+        // Its run finishes on the server; this chat is free for the next message, which would be dropped while it listens.
+        abort.current?.abort();
+        active.current = null;
         threadId.current = null;
         setThread(null);
         setTurns([]);

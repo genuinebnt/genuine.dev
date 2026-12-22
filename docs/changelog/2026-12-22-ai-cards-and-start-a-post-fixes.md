@@ -10,3 +10,4 @@
 - Secrets in an interview answer are masked before the next question is asked, as they are in pasted material.
 - A drafted section may not add a block that runs code or calls another site unless the author's own material has it.
 - Title and hook lab: "Ask for five more" reads the title and draft as they are now.
+- Assistant: opening two conversations quickly shows the one asked for last, and deleting or archiving a conversation that is still being answered no longer swallows the next message.
