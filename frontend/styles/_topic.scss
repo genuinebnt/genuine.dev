@@ -181,7 +181,13 @@
 }
 
 // The Topics index bar (board 44, M464 to M466).
-.topic-index-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.topic-index-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px;
+  // The page's totals are a line of their own, not a caption of the search field, so they stand as far off as a block of the hero.
+  + .topic-cap { display: block; margin-top: 14px; }
+}
+// On a phone the sort sits under the search field and is as wide as it.
+@media (max-width: 760px) { .topic-index-bar > .k-scroll { flex: 1 0 100%; } }
 
 // The Topics page's search and its index rows (board 49).
 .topic-q {
