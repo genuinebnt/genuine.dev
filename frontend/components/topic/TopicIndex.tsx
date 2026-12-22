@@ -1,13 +1,16 @@
 "use client";
 
 import ScrollStrip from "../ui/ScrollStrip";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { Typeahead } from "../ui/Typeahead";
 import NumberReels from "../ui/NumberReels";
+import SearchPanel from "../ui/SearchPanel";
+import { KeyHint } from "../KeyHint";
 import TopicStack from "./TopicStack";
-import { allTags, searchTopics, shortDate, splitForIndex, type RankedTopic, type TopicSearchHit, type TopicSort } from "../../lib/topicPage";
+import { allTags, bestTopicHref, searchTopics, shortDate, splitForIndex, type RankedTopic, type TopicSearchHit, type TopicSort } from "../../lib/topicPage";
 
 const SORTS: { value: TopicSort; label: string }[] = [
   { value: "posts", label: "Most posts" },
@@ -24,18 +27,7 @@ const sortHref = (sort: TopicSort) => (sort === "posts" ? "/topics" : `/topics?s
  */
 export default function TopicIndex({ topics, sort, postCount, seriesCount }: { topics: RankedTopic[]; sort: TopicSort; postCount: number; seriesCount: number }) {
   const [query, setQuery] = useState("");
-  const field = useRef<HTMLInputElement>(null);
-  // "/" jumps to the search field from anywhere on the page that is not already a field.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || target?.closest("input, textarea, select, [contenteditable]")) return;
-      event.preventDefault();
-      field.current?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const router = useRouter();
   const suggestions = useMemo(
     () => [
       ...topics.map((card) => ({ value: card.label, detail: "topic", keywords: card.tags })),
@@ -62,22 +54,26 @@ export default function TopicIndex({ topics, sort, postCount, seriesCount }: { t
         </h1>
         <p className="k-lede">Every post sits in one topic. Pick one to read it from the start, with its tags and series beside it.</p>
         <div className="topic-index-bar">
-          <div className="topic-q">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-4-4" />
-            </svg>
+          <SearchPanel
+            accent="var(--acc)"
+            className="topic-find"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const href = bestTopicHref(topics, query);
+              if (href) router.push(href);
+            }}
+          >
             <Typeahead
-              ref={field}
               placeholder="Find a topic or a tag"
               aria-label="Find a topic or a tag"
               value={query}
               onChange={setQuery}
               items={suggestions}
               recentScope="topics"
+              data-page-filter
             />
-            <kbd aria-hidden>/</kbd>
-          </div>
+            <KeyHint>/</KeyHint>
+          </SearchPanel>
           <ScrollStrip selected={sort}>
             <div className="k-seg" role="group" aria-label="Sort topics">
               {SORTS.map((option) => (
