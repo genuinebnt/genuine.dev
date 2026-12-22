@@ -12,6 +12,7 @@ import { AiSuggestion, aiSuggestion, createRewrite, lastSigns } from "./extensio
 import { refill } from "./refill";
 import { useComposer, type Composer, type ComposeTarget } from "./useComposer";
 import type { EditorSession } from "./useEditorSession";
+import { useKeptRewrites } from "./useKeptRewrites";
 import { stagedInSave, useStagedEdits } from "./useStagedEdits";
 
 vi.mock("../../lib/agent/staged", () => ({
@@ -97,6 +98,51 @@ describe("a proposal waiting while the whole draft is replaced", () => {
     const [rewrite] = aiSuggestion(editor.state).rewrites;
     expect(editor.state.doc.textBetween(rewrite.from, rewrite.to)).toBe(SECOND);
     expect(rewrite.stale).toBe(false);
+  });
+});
+
+describe("a reload with suggestions waiting", () => {
+  const reload = async (content: string) => {
+    await act(async () => root?.unmount());
+    root = null;
+    editor.destroy();
+    editor = new Editor({ element: document.createElement("div"), extensions: [StarterKit, AiSuggestion], content: renderer.parse(content) });
+  };
+  const openDraft = () =>
+    mount(() => {
+      useKeptRewrites(held);
+      return null;
+    });
+  let held: EditorSession;
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) });
+    held = session("");
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("puts each back on its words, also when they moved, and still marks one the author had edited", async () => {
+    await openDraft();
+    propose(FIRST, "The first is short.");
+    propose(SECOND, "The second stays.");
+    editor.commands.insertContentAt(rangeOf(SECOND).to, " Mine.");
+    await reload(`A new opening.\n\n${FIRST}\n\n${SECOND} Mine.`);
+    held = session("");
+    await openDraft();
+    const [first, second] = aiSuggestion(editor.state).rewrites;
+    expect([first.text, first.stale, editor.state.doc.textBetween(first.from, first.to)]).toEqual(["The first is short.", false, FIRST]);
+    expect([second.text, second.stale]).toEqual(["The second stays.", true]);
+  });
+
+  it("does not bring back one that was accepted, turned down, or whose words are gone", async () => {
+    await openDraft();
+    propose(FIRST, "The first is short.");
+    propose(SECOND, "The second stays.");
+    editor.commands.rejectRewrite(aiSuggestion(editor.state).rewrites[0].id);
+    await reload(FIRST);
+    held = session("");
+    await openDraft();
+    expect(aiSuggestion(editor.state).rewrites).toEqual([]);
   });
 });
 

@@ -43,6 +43,7 @@ import { AiTab } from "./AiTab";
 import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
+import { useKeptRewrites } from "./useKeptRewrites";
 import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
@@ -137,6 +138,7 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
  */
 export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
+  useKeptRewrites(session);
   useStagedEdits(session);
   const { editor, layout, dispatchLayout, fields, persist, sendChat, toasts, dismissToast } = session;
   const router = useRouter();

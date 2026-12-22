@@ -5,6 +5,7 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/p
 import { Step, StepMap, StepResult, type Mappable } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { recordOutcome } from "../../../lib/admin/outcomes";
+import type { KeptRewrite } from "../../../lib/editor/waitingRewrites";
 import { diffWords, type DiffOp } from "../../../lib/editor/wordDiff";
 
 /**
@@ -171,6 +172,23 @@ export function createRewrite(
   const text = part.content.map((node) => node.text ?? "").join("");
   nextId += 1;
   return { id: `rw-${nextId}`, ...part, tweaks: part.tweaks ?? [], text, original, ops: diffWords(original, text), stale: false };
+}
+
+/** What to keep of a waiting rewrite so that `restoredRewrite` can show it again after a reload. */
+export function keptRewrite(doc: ProseNode, { from, to, original, content, kind, instruction, tweaks, warning }: Rewrite): KeptRewrite {
+  return { from, to, current: doc.textBetween(from, to), original, content, kind, instruction, tweaks, warning };
+}
+
+/** A kept rewrite over `from`–`to`, still marked out of date if the author had edited its words. */
+export function restoredRewrite(doc: ProseNode, { current, original, ...part }: KeptRewrite): Rewrite {
+  return { ...createRewrite(doc, part), original, stale: current !== original };
+}
+
+/** Takes every waiting rewrite, each as its own undo step; the last block goes first, so taking one never moves the range of the next. */
+export function acceptAllRewrites(editor: Editor): boolean {
+  const ids = [...aiSuggestion(editor.state).rewrites].reverse().map((rewrite) => rewrite.id);
+  for (const id of ids) editor.commands.acceptRewrite(id);
+  return ids.length > 0;
 }
 
 /** The rewrite with the caret (or selection start) inside it, else the first. */
@@ -530,12 +548,7 @@ export const AiSuggestion = Extension.create({
     return {
       Tab: () => this.editor.commands.acceptGhost(),
       "Mod-Enter": () => this.editor.commands.acceptRewrite(),
-      "Mod-Shift-Enter": () => {
-        const ids = [...aiSuggestion(this.editor.state).rewrites].reverse().map((rewrite) => rewrite.id);
-        // Last block first, so taking one never moves the range of the next.
-        for (const id of ids) this.editor.commands.acceptRewrite(id);
-        return ids.length > 0;
-      },
+      "Mod-Shift-Enter": () => acceptAllRewrites(this.editor),
       Escape: () => {
         const { state } = this.editor;
         const { rewrites, ghost } = aiSuggestion(state);

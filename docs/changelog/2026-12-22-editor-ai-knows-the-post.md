@@ -9,3 +9,4 @@
 - With the assistant off, selecting text still shows a bar: bold, italic, link and turn into.
 - The Explorer lists documents by title; the address is on hover.
 - An overloaded provider (503, 529) is asked again after one and four seconds, and a provider error is told in its own sentence instead of raw JSON. Seen live: Gemini answered the Title lab with a 503 and the editor showed the whole response body.
+- The AI tab's waiting suggestions are one tray: apply or dismiss one, or all of them together, and bring back the last one you turned down. Suggestions still waiting are kept in this browser for a week, so a reload no longer throws away an answer that was paid for; each comes back only where its words still are.
