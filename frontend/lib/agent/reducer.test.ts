@@ -186,3 +186,36 @@ describe("the checker", () => {
     expect(view.checks).toEqual({ c3: findings });
   });
 });
+
+describe("long work", () => {
+  const estimate = { runs: 12, p50_ms: 41_000, p90_ms: 56_000, cost_p50_micros: 30_000 };
+
+  it("keeps the estimate asked for at send when the stream starts afterwards", () => {
+    const view = fold([{ t: "estimated", estimate }, { t: "started", run: "r1", contract: "0.9.0" }]);
+
+    expect(view.estimate).toEqual(estimate);
+  });
+
+  it("shows what a tool found early as a card, replaced as it finds more", () => {
+    const first = { title: "Read so far", items: [{ label: "wal-explained" }] };
+    const more = { title: "Read so far", items: [{ label: "wal-explained" }, { label: "memory-ordering", detail: "twice" }] };
+
+    const view = fold([
+      { t: "started", run: "r1", contract: "0.9.0" },
+      { t: "partial", call: "c1", content: first },
+      { t: "partial", call: "c1", content: more },
+    ]);
+
+    expect(view.partials).toEqual({ c1: more });
+  });
+
+  it("sets aside a partial result that is not a title with lines", () => {
+    const view = fold([
+      { t: "started", run: "r1", contract: "0.9.0" },
+      { t: "partial", call: "c1", content: { found: "wal" } },
+      { t: "partial", call: "c2", content: { title: "Nothing yet", items: [] } },
+    ]);
+
+    expect(view.partials).toBeUndefined();
+  });
+});

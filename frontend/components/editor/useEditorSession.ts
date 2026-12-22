@@ -31,6 +31,7 @@ import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
@@ -65,7 +66,9 @@ import type { SeriesRecord } from "../../lib/series";
 import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
+import { draftAsContext, type EditorPlace } from "../../lib/editor/draftContext";
 import { editorExtensions } from "./extensions";
+import { refill } from "./refill";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
@@ -109,8 +112,6 @@ export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends {
 /** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
 /** The server ignores the document metadata for a plain-text task; the field is still required. */
 const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", series: "" };
-
-const draftAsContext = (doc: { title: string; body: string }) => `Title: ${doc.title}\n\n${doc.body}`;
 
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
@@ -244,6 +245,20 @@ export function useEditorSession(initial: EditDoc) {
     [renderer, editor],
   );
 
+  /** Where the caret or selection is, as the assistant is told it. */
+  const placeInEditor = useCallback((): EditorPlace | null => {
+    const { doc, selection } = editor.state;
+    const first = selection.$from;
+    if (first.depth === 0) return null;
+    const topLevel = first.node(1);
+    return {
+      selected: doc.textBetween(selection.from, selection.to, "\n"),
+      block: topLevel.textContent,
+      blockNumber: first.index(0) + 1,
+      blockCount: doc.childCount,
+    };
+  }, [editor]);
+
   /** The document as the AI's context: sent with every message, never stored. */
   const docContext = useCallback(() => {
     const current = fieldsRef.current;
@@ -297,8 +312,8 @@ export function useEditorSession(initial: EditDoc) {
         if (next.view === "markdown") {
           setMarkdownText(renderer.serialize(editor.state.doc));
         } else if (markdownText !== null) {
-          // Refilling isn't an edit: the text already counted as one when it was typed.
-          editor.commands.setContent(renderer.parse(markdownText), { emitUpdate: false });
+          // The text already counted as an edit when it was typed.
+          editor.view.dispatch(refill(editor.state, renderer.parse(markdownText)));
           setMarkdownText(null);
         }
       }
@@ -390,6 +405,7 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
       dispatchSave({ type: "saveStarted" });
+      const settleStaged = stagedInSave(editor, renderer, markdownRef.current);
       const source: RevisionSource = restorePending.current ? "restore" : savingByItself.current ? "autosave" : "owner";
       savingByItself.current = false;
       try {
@@ -408,6 +424,7 @@ export function useEditorSession(initial: EditDoc) {
           source,
         }, heldVersion.current);
         restorePending.current = false;
+        settleStaged();
         adoptVersion(version);
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
@@ -435,7 +452,7 @@ export function useEditorSession(initial: EditDoc) {
         saving.current = false;
       }
     },
-    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
+    [markdown, editor, renderer, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
   );
 
   /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */
@@ -674,8 +691,12 @@ export function useEditorSession(initial: EditDoc) {
    */
   const sendAssistant = assistant.send;
   const sendChat = useCallback(
-    (message: string, shown: string = message) => sendAssistant(message, draftAsContext(docContext()), shown),
-    [docContext, sendAssistant],
+    (message: string, shown: string = message) => {
+      const open = docContext();
+      const text = draftAsContext({ ...open, slug: fieldsRef.current.slug, place: placeInEditor() });
+      return sendAssistant(message, text, shown);
+    },
+    [docContext, placeInEditor, sendAssistant],
   );
 
   // ── derived ──

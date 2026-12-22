@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNow } from "../../../hooks/useNow";
 import { useSilence } from "../../../hooks/useSilence";
 import type { RunView } from "../../../lib/agent/reducer";
+import { usualRange } from "../../../lib/agent/estimate";
 import { stepLabel, took } from "../../../lib/agent/steps";
 
 function cents(micros: number): string {
@@ -47,6 +48,8 @@ export default function RunLine({
   const steps = view.run?.steps ?? view.steps.length;
   const spent = view.steps.reduce((sum, step) => sum + (step.ms ?? 0), 0);
   const elapsed = streaming ? took(Math.max(0, now - askedAt)) : spent > 0 ? took(spent) : "";
+  // After ten seconds a wait says how long this agent's longer runs usually take: a range from its own history, never a percentage.
+  const usually = streaming && !stalled && view.estimate && now - askedAt >= 10_000 ? `usually ${usualRange(view.estimate)}` : "";
   const summary = view.steps.slice(0, 2).map((step) => stepLabel(step.call)).join(" · ");
 
   return (
@@ -55,6 +58,7 @@ export default function RunLine({
         <b>{stalled ? "Stalled" : streaming ? "Working" : `${steps} ${steps === 1 ? "step" : "steps"}`}</b>
         <span className="what">{stalled ? `No progress for ${silent} s` : streaming ? nowDoing(view) : summary}</span>
         <span className="sp" />
+        {usually && <span className="usually">{usually}</span>}
         {elapsed && <span>{elapsed}</span>}
         {!streaming && view.run && <span>{cents(view.run.usage.cost_micros)}</span>}
         {view.steps.length > 0 && (
