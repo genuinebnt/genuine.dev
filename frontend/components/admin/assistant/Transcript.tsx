@@ -10,13 +10,10 @@ import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
-import { nowDoing } from "./RunLine";
-import { useNow } from "../../../hooks/useNow";
-import { took } from "../../../lib/agent/steps";
+import RunLine from "./RunLine";
 import { say } from "../../../lib/agent/messages";
 import Notice, { type Steps } from "./Notice";
 import PanelBanner from "./PanelBanner";
-import type { RunView } from "../../../lib/agent/reducer";
 import type { Turn } from "./useAssistant";
 
 const ENDINGS: Record<string, string> = {
@@ -25,19 +22,10 @@ const ENDINGS: Record<string, string> = {
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
 
-/** What shows while a run has said nothing yet: what it is doing, a live count of the seconds and, after 0.3 s, lines where the answer will be. */
-function Waiting({ view, askedAt }: { view: RunView; askedAt: number }) {
-  const now = useNow(true);
+/** Lines where the answer will be, after 0.3 s, while a run has said nothing yet. */
+function Waiting() {
   return (
-    <div className="msg ai waiting" role="status">
-      <span className="dots" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="what">
-        {nowDoing(view)} · {took(Math.max(0, now - askedAt))}
-      </span>
+    <div className="msg ai waiting">
       <span className="skel" aria-hidden="true">
         <span style={{ ["--w" as string]: "88%" }} />
         <span style={{ ["--w" as string]: "62%" }} />
@@ -46,18 +34,32 @@ function Waiting({ view, askedAt }: { view: RunView; askedAt: number }) {
   );
 }
 
-function Bot({ turn, number, last, actions, steps, onStop, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+function Bot({ turn, number, last, actions, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   return (
     <>
-      <RunCard view={view} number={number} onStop={onStop} />
+      {view.status === "streaming" ? (
+        <RunLine
+          view={view}
+          askedAt={turn.at}
+          label={`Run ${number}`}
+          onKeepWaiting={onKeepWaiting}
+          onRetry={() => {
+            onStop();
+            onRetry();
+          }}
+          onStop={onStop}
+        />
+      ) : (
+        <RunCard view={view} number={number} />
+      )}
       {view.status === "streaming" && <PartialCard cards={view.partials} />}
       {view.text && (
         <div className="msg ai">
           <RichAnswer text={view.text} streaming={view.status === "streaming"} />
         </div>
       )}
-      {!view.text && view.status === "streaming" && <Waiting view={view} askedAt={turn.at} />}
+      {!view.text && view.status === "streaming" && !view.held && view.pending.length === 0 && <Waiting />}
       {turn.planned && onRunPlan && last && view.status === "done" && view.text && <PlanCard estimate={view.estimate} busy={false} onRun={onRunPlan} />}
       {aboutSelection && view.status === "done" && view.text && (
         <div className="k-ai-acts">
@@ -95,6 +97,7 @@ export type AboutSelection = { fix: (answer: string) => void; source: () => void
 export default function Transcript({
   turns,
   onStop,
+  onKeepWaiting,
   onRetry,
   onDecide,
   onTryAgain,
@@ -105,6 +108,8 @@ export default function Transcript({
 }: {
   turns: Turn[];
   onStop: () => void;
+  /** The owner chose to wait out a stalled run; without it a stall offers no such button. */
+  onKeepWaiting?: () => void;
   onRetry: (prompt: string) => void;
   onDecide: (turn: number, call: string, approve: boolean) => void;
   onTryAgain: (turn: number, call: string) => void;
@@ -141,6 +146,7 @@ export default function Transcript({
             steps={{ retry: () => onRetry(turn.prompt), stop: onStop, ...nextSteps?.(turn.prompt) }}
             aboutSelection={aboutSelection && turn === lastBot ? { fix: () => aboutSelection.fix(turn.view.text), source: aboutSelection.source } : undefined}
             onStop={onStop}
+            onKeepWaiting={onKeepWaiting}
             onRetry={() => onRetry(turn.prompt)}
             onDecide={(call, approve) => onDecide(turn.id, call, approve)}
             onTryAgain={(call) => onTryAgain(turn.id, call)}

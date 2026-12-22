@@ -54,6 +54,23 @@ export function useHeldWhileHovered<T>(value: T): { shown: T; handlers: { onPoin
 }
 
 /**
+ * Which of a chart's `count` steps the pointer reads. A mouse reads while it is over the chart; a finger picks a step by a tap or a
+ * sideways drag and it stays picked. `mouse: false` leaves the mouse to the chart's own tooltips.
+ */
+export function useStepPick(count: number, { mouse = true } = {}) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const pick: PointerEventHandler = (event) => {
+    if (count === 0 || (event.pointerType === "mouse" && !mouse)) return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    setPicked(Math.max(0, Math.min(count - 1, Math.round(((event.clientX - left) / width) * (count - 1)))));
+  };
+  const leave: PointerEventHandler = (event) => {
+    if (event.pointerType === "mouse") setPicked(null);
+  };
+  return { picked, handlers: { onPointerDown: pick, onPointerMove: pick, onPointerLeave: leave } };
+}
+
+/**
  * Slides the children of `container` to their new places when `order` changes (M236, M240): older entries move
  * down as a new one arrives, and a re-ranked page glides to its rank. Children are found by `data-flip="key"`.
  */

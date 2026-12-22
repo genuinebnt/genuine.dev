@@ -51,8 +51,9 @@ export default function ExtendPage() {
             The ladder <span>every rung shows who approves and how to undo</span>
           </div>
           <div className="ab-tile">
-            <div className="ab-st ab-scroll" style={{ padding: 0 }}>
-              <table className="ab-tbl">
+            <div className="ab-st" style={{ padding: 0 }}>
+              {/* The roles are written out because a phone lays the rows out as a grid, which drops the ones they come with. */}
+              <table className="ab-tbl ab-ladder" role="table">
                 <thead>
                   <tr>
                     <th style={{ width: 40 }}>#</th>
@@ -64,12 +65,16 @@ export default function ExtendPage() {
                 </thead>
                 <tbody>
                   {LADDER.map((rung, index) => (
-                    <tr key={rung.n}>
-                      <td>{rung.n}</td>
-                      <td>{rung.adds}</td>
-                      <td>{rung.approve}</td>
-                      <td>{rung.undo}</td>
-                      <td>
+                    <tr key={rung.n} role="row">
+                      <td role="cell">{rung.n}</td>
+                      <td role="cell">{rung.adds}</td>
+                      <td role="cell" data-cap="You approve">
+                        {rung.approve}
+                      </td>
+                      <td role="cell" data-cap="Undo">
+                        {rung.undo}
+                      </td>
+                      <td role="cell">
                         <span className={`ab-chip${states[index].tone ? ` ${states[index].tone}` : ""}`}>{states[index].text}</span>
                       </td>
                     </tr>

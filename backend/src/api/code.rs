@@ -18,7 +18,8 @@ use super::ai::{check_ai_rate_limit, check_max_len, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::code_check::{
-    Attempt, BUSY_STEP, BlockOutcome, FixError, FixRound, fix_round, test_block,
+    Attempt, BUSY_STEP, BlockOutcome, FixError, FixRound, ProposalReport, check_proposal,
+    fix_round, test_block,
 };
 use crate::app::code_tools::{BenchReport, CheckKind, CheckReport, ToolError, bench, check};
 use crate::app::ports::CodeRunError;
@@ -95,6 +96,44 @@ pub async fn test(
         .ok_or_else(|| ApiError::BadRequest("that block is no longer in the draft".to_owned()))?;
     Ok(Json(
         test_block(&runner, request.block, &entry, BUSY_STEP).await,
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct ProposalRequest {
+    /// The Markdown a change would leave.
+    proposed: String,
+    /// The Markdown it takes the place of; empty when it only adds.
+    #[serde(default)]
+    replaced: String,
+}
+
+/// Runs the runnable code a proposed change writes, before the owner is shown it (§34 W12). A site with no runner
+/// answers too, with why the code could not be checked.
+pub async fn proposal(
+    _user: AuthUser,
+    State(runner): State<Option<RunnerClient>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<ProposalRequest>,
+) -> Result<Json<ProposalReport>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "code-test",
+        TESTS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_max_len("proposed", &request.proposed, MAX_DRAFT_CHARS)?;
+    check_max_len("replaced", &request.replaced, MAX_DRAFT_CHARS)?;
+    Ok(Json(
+        check_proposal(
+            runner.as_ref(),
+            &request.replaced,
+            &request.proposed,
+            BUSY_STEP,
+        )
+        .await,
     ))
 }
 

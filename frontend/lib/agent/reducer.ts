@@ -24,6 +24,8 @@ export type RunView = {
   status: "idle" | "streaming" | "done" | "stopped" | "failed" | "paused";
   runId?: string;
   text: string;
+  /** Text was the last thing the model sent: it is writing the answer, not waiting on the model or a tool. */
+  writing?: boolean;
   /** The server tool calls so far, oldest first. */
   steps: Step[];
   /** Calls waiting for the owner's answer or for this browser to run them, oldest first. */
@@ -85,7 +87,9 @@ export type Action =
   | { t: "steered"; text: string }
   | { t: "estimated"; estimate: Estimate | null }
   /** The owner chose to wait longer: a new view, so the silence is counted from now. */
-  | { t: "keep_waiting" };
+  | { t: "keep_waiting" }
+  /** The server said it is still there and nothing else, which ends the silence too. */
+  | { t: "alive" };
 
 /** How a finished run reads on screen: the owner's own Stop is quiet, anything else says what happened and what to do. */
 function ending(run: Run): Pick<RunView, "status" | "problem"> {
@@ -127,9 +131,10 @@ export function reduce(view: RunView, action: Action): RunView {
       };
     case "text":
       // The model only speaks again once every call of the step before has its answer.
-      return { ...view, text: view.text + action.text, checking: undefined, pending: view.pending.length > 0 ? [] : view.pending };
+      return { ...view, text: view.text + action.text, writing: true, checking: undefined, pending: view.pending.length > 0 ? [] : view.pending };
     case "effect": {
       const effect = action.effect;
+      view = { ...view, writing: false };
       if (effect.effect === "request_owner" || effect.effect === "run_tool") view = { ...view, checking: undefined };
       if (effect.effect === "request_owner") {
         return { ...view, pending: [...view.pending, { kind: "owner", call: effect.call }] };
@@ -184,6 +189,7 @@ export function reduce(view: RunView, action: Action): RunView {
     case "steered":
       return { ...view, steered: [...(view.steered ?? []), action.text] };
     case "keep_waiting":
+    case "alive":
       return { ...view };
     case "answered":
       return { ...view, pending: without(view.pending, action.call) };

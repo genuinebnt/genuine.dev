@@ -6,6 +6,7 @@ import type { SvgCleaned } from "../../lib/editor/renderWasm";
 import { useHeldRange } from "./useHeldRange";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type Outcome = { name: "ready"; cleaned: SvgCleaned } | { name: "failed"; why: string };
 
@@ -94,6 +95,7 @@ export function SvgCleanCard({ session, block, markdown, onClose }: { session: E
               </div>
             ))}
           </div>
+          {asking && <Working label="Describing the drawing" />}
           {targets.length > 0 && (
             <p className="cap">
               Animatable targets: {targets.slice(0, 12).map((target) => target.id).join(" · ")}

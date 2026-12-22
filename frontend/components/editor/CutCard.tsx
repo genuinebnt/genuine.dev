@@ -10,6 +10,7 @@ import { inlineAnswer, rangeMarkdown } from "./aiTasks";
 import { createRewrite, trackRange, type Rewrite, type TrackedRange } from "./extensions/aiSuggestion";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 const MODES: { id: CutMode; label: string; unit: string }[] = [
   { id: "percent", label: "Cut %", unit: "%" },
@@ -149,6 +150,7 @@ export function CutCard({ session }: { session: EditorSession }) {
           )}
         </>
       )}
+      {state.phase === "asking" && <Working label="Choosing what to cut" />}
       {state.phase === "failed" && <p className="sub" role="alert">{state.message}</p>}
       <div className="k-ai-acts">
         <button type="button" className="go" disabled={!plan || state.phase === "asking" || !session.aiModel} onClick={() => void run()}>

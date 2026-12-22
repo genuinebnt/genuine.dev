@@ -347,6 +347,160 @@ pub async fn test_block<R: CodeRunner>(
     }
 }
 
+// ── A proposed demo ──────────────────────────────────────────────────────────
+
+/// More demos than this in one proposal is a rewrite of the post, and would hold the sandbox for minutes.
+const MAX_DEMOS_PER_PROPOSAL: usize = 3;
+
+/// Why a change that writes runnable code may not be shown to the owner (docs/AGENT-PLAN.md §34 W12).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", content = "why", rename_all = "snake_case")]
+pub enum DemoProblem {
+    /// The code is at fault: the model is told this and may try again.
+    Fails(String),
+    /// Nothing was learnt about the code: there is no sandbox, or it cannot run now.
+    Unchecked(String),
+}
+
+/// What the sandbox made of the runnable code a change writes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ProposalReport {
+    /// The runnable blocks that ran and passed.
+    pub ran: usize,
+    pub problem: Option<DemoProblem>,
+}
+
+/// Whether the code says what it should do, so that a clean exit is not the only thing checked. Rust's `#[test]`
+/// functions are not run by the Run button, so their assertions do not count.
+fn states_its_check(entry: &RunnableEntry) -> bool {
+    let (code, files) = match &entry.source {
+        RunnableSource::Block(block) => (block.code.as_str(), Vec::new()),
+        RunnableSource::Project(project) => (
+            "",
+            project
+                .files
+                .iter()
+                .map(|(_, content)| content.as_str())
+                .collect(),
+        ),
+    };
+    if expected_output(code, entry.next_fence.as_ref()).is_some() {
+        return true;
+    }
+    let sources: Vec<&str> = std::iter::once(code).chain(files).collect();
+    let holds = |needle: &str| sources.iter().any(|source| source.contains(needle));
+    match Language::from_fence_token(&language_of(&entry.source)) {
+        Some(Language::Rust) => {
+            !holds("#[test]")
+                && !holds("#[cfg(test)]")
+                && ["assert!(", "assert_eq!(", "assert_ne!("]
+                    .into_iter()
+                    .any(holds)
+        }
+        Some(Language::Python) => {
+            holds("unittest.main(")
+                || sources
+                    .iter()
+                    .flat_map(|source| source.lines())
+                    .any(|line| line.trim_start().starts_with("assert "))
+        }
+        Some(Language::JavaScript) => ["assert(", "assert.", "node:test"].into_iter().any(holds),
+        Some(Language::Go | Language::Shell) | None => false,
+    }
+}
+
+/// What a test of the block would run and compare against; a fence that merely follows it is not part of that.
+fn tested_form(entry: &RunnableEntry) -> (&RunnableSource, Option<String>) {
+    let code = match &entry.source {
+        RunnableSource::Block(block) => block.code.as_str(),
+        RunnableSource::Project(_) => "",
+    };
+    (
+        &entry.source,
+        expected_output(code, entry.next_fence.as_ref()),
+    )
+}
+
+/// The runnable blocks of `after` that are not in `before` as they stand.
+pub fn written_demos<'a>(
+    before: &[RunnableEntry],
+    after: &'a [RunnableEntry],
+) -> Vec<&'a RunnableEntry> {
+    let known: Vec<_> = before.iter().map(tested_form).collect();
+    after
+        .iter()
+        .filter(|entry| !known.contains(&tested_form(entry)))
+        .collect()
+}
+
+/// Runs the runnable code that `proposed` writes and `replaced` did not hold, and says whether the change may be
+/// shown. A new demo must say what it should do (an expected output, or assertions) and needs a sandbox; a change to
+/// code that was already runnable is run when there is a sandbox and left to the owner's own test when there is none.
+pub async fn check_proposal<R: CodeRunner>(
+    runner: Option<&R>,
+    replaced: &str,
+    proposed: &str,
+    retry_step: Duration,
+) -> ProposalReport {
+    let before = render::runnable_entries(replaced);
+    let after = render::runnable_entries(proposed);
+    let adds_a_demo = after.len() > before.len();
+    let written = written_demos(&before, &after);
+    let refused = |problem| ProposalReport {
+        ran: 0,
+        problem: Some(problem),
+    };
+    if written.is_empty() {
+        return ProposalReport {
+            ran: 0,
+            problem: None,
+        };
+    }
+    if written.len() > MAX_DEMOS_PER_PROPOSAL {
+        return refused(DemoProblem::Fails(format!(
+            "It writes {} runnable blocks; write at most {MAX_DEMOS_PER_PROPOSAL} at a time.",
+            written.len()
+        )));
+    }
+    if adds_a_demo && written.iter().any(|entry| !states_its_check(entry)) {
+        return refused(DemoProblem::Fails(
+            "A runnable demo has to check itself: end it with `// Output:` comment lines (`# Output:` in Python and \
+             shell) or follow it with an ```output fence saying what it prints, or assert what it should do. `#[test]` \
+             functions do not run when a reader presses Run."
+                .to_owned(),
+        ));
+    }
+    let Some(runner) = runner else {
+        return if adds_a_demo {
+            refused(DemoProblem::Unchecked(
+                "Running code isn't set up on this site, so a runnable demo can't be checked. Ask for it without Run."
+                    .to_owned(),
+            ))
+        } else {
+            ProposalReport {
+                ran: 0,
+                problem: None,
+            }
+        };
+    };
+    let mut ran = 0;
+    for (index, entry) in written.into_iter().enumerate() {
+        let outcome = test_block(runner, index, entry, retry_step).await;
+        match outcome.tested.status {
+            Status::Passed => ran += 1,
+            Status::Failed | Status::Flaky | Status::Skipped => {
+                return refused(DemoProblem::Fails(failure_text(&outcome.tested)));
+            }
+            Status::Busy | Status::Unavailable => {
+                return refused(DemoProblem::Unchecked(
+                    outcome.tested.message.unwrap_or_default(),
+                ));
+            }
+        }
+    }
+    ProposalReport { ran, problem: None }
+}
+
 // ── The fix loop ─────────────────────────────────────────────────────────────
 
 /// One earlier try of the loop: the code that was run and why it still failed. The editor keeps these between rounds,
@@ -737,6 +891,92 @@ mod tests {
             })
         );
         assert!(compare_output(" 1", "1").is_some());
+    }
+
+    #[tokio::test]
+    async fn a_new_demo_that_prints_what_it_says_may_be_shown() {
+        let runner = Scripted::new(vec![Ok(report("3\n", 0))]);
+        let demo = "```python run=\"true\"\nprint(1 + 2)\n# Output: 3\n```";
+
+        let checked = check_proposal(Some(&runner), "", demo, NO_WAIT).await;
+
+        assert_eq!((checked.ran, checked.problem), (1, None));
+        assert_eq!(runner.runs().len(), 2, "run twice, so a flaky demo is seen");
+    }
+
+    #[tokio::test]
+    async fn a_new_demo_with_nothing_to_check_is_refused_without_running() {
+        let runner = Scripted::new(vec![Ok(report("3\n", 0))]);
+        for demo in [
+            "```python run=\"true\"\nprint(1 + 2)\n```",
+            "```rust run=\"true\"\nfn main() {}\n#[test]\nfn adds() { assert_eq!(1 + 1, 2); }\n```",
+        ] {
+            let checked = check_proposal(Some(&runner), "", demo, NO_WAIT).await;
+
+            assert!(
+                matches!(&checked.problem, Some(DemoProblem::Fails(why)) if why.contains("check itself")),
+                "{checked:?}"
+            );
+        }
+        assert!(runner.runs().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_demo_that_asserts_in_main_needs_no_stated_output() {
+        let runner = Scripted::new(vec![Ok(report("", 0))]);
+        let demo = "```rust run=\"true\"\nfn main() { assert_eq!(1 + 1, 2); }\n```";
+
+        let checked = check_proposal(Some(&runner), "", demo, NO_WAIT).await;
+
+        assert_eq!((checked.ran, checked.problem), (1, None));
+    }
+
+    #[tokio::test]
+    async fn a_demo_that_prints_something_else_is_refused_with_the_difference() {
+        let runner = Scripted::new(vec![Ok(report("4\n", 0))]);
+        let demo = "```py run=\"true\"\nprint(2 + 2)\n```\n\n```output\n3\n```";
+
+        let checked = check_proposal(Some(&runner), "", demo, NO_WAIT).await;
+
+        assert!(
+            matches!(&checked.problem, Some(DemoProblem::Fails(why)) if why.contains("Output line 1")),
+            "{checked:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn without_a_sandbox_a_new_demo_is_not_shown_and_an_edit_of_one_is_left_alone() {
+        let old = "```python run=\"true\"\nprint(1)\n# Output: 1\n```";
+        let edited = "```python run=\"true\"\n# say one\nprint(1)\n# Output: 1\n```";
+
+        let new = check_proposal(None::<&Scripted>, "", old, NO_WAIT).await;
+        let changed = check_proposal(None::<&Scripted>, old, edited, NO_WAIT).await;
+
+        assert!(matches!(new.problem, Some(DemoProblem::Unchecked(_))));
+        assert_eq!(changed.problem, None);
+    }
+
+    #[tokio::test]
+    async fn an_edit_that_breaks_a_runnable_block_is_refused() {
+        let runner = Scripted::new(vec![Ok(report("", 1))]);
+        let old = "```sh run=\"true\"\necho hi\n```";
+        let edited = "```sh run=\"true\"\nfalse\n```";
+
+        let checked = check_proposal(Some(&runner), old, edited, NO_WAIT).await;
+
+        assert!(matches!(checked.problem, Some(DemoProblem::Fails(_))));
+    }
+
+    #[tokio::test]
+    async fn text_that_writes_no_runnable_code_costs_no_run() {
+        let runner = Scripted::new(vec![Ok(report("", 1))]);
+        let old = "```sh run=\"true\"\nfalse\n```";
+        let kept = "A sentence first.\n\n```sh run=\"true\"\nfalse\n```\n\n```sh\nnot run\n```";
+
+        let checked = check_proposal(Some(&runner), old, kept, NO_WAIT).await;
+
+        assert_eq!(checked.problem, None);
+        assert!(runner.runs().is_empty());
     }
 
     #[tokio::test]

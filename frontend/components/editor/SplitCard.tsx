@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import type { CSSProperties } from "react";
 import { boundary, defaultSeriesName } from "../../lib/editor/split";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 const tone = (color: string) => ({ "--c": color }) as CSSProperties;
 const words = (count: number) => `${count.toLocaleString("en-US")} w`;
@@ -55,9 +56,7 @@ export function SplitCard({ session }: { session: EditorSession }) {
 
       {state.phase === "working" && (
         <>
-          <p className="sub" role="status">
-            Cut at the headings; asking the assistant to name each part…
-          </p>
+          <Working label="Cut at the headings. Naming each part" />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

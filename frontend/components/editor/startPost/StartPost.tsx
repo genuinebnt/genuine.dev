@@ -2,13 +2,17 @@
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 import { checkPromise, PROMISE_EXAMPLES, PROMISE_LIMIT, summaryFromPromise } from "../../../lib/editor/startPost/promise";
 import { changeFor, changeProblem, MAX_EXTRA_NEEDS, MAX_HEADINGS } from "../../../lib/editor/startPost/recipeChanges";
 import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
 import { currentSection, factKey, liveFacts, mixChoices, pieceProblem, questionsAsked, STEPS, stepStatuses, type Fact, type Step } from "../../../lib/editor/startPost/flow";
 import { INTERVIEW_QUESTIONS } from "../../../lib/editor/startPost/interview";
+import { sourceFromDrop } from "../../../lib/codeProject/importRead";
+import { addDropped } from "../../../lib/editor/startPost/codeImport";
 import type { EditorSession } from "../useEditorSession";
+import { Working } from "../../admin/assistant/Progress";
+import type { Busy } from "./useStartPost";
 
 /**
  * "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone): the entry card on an empty draft, the progress
@@ -337,10 +341,12 @@ function PromiseStep({ session }: { session: EditorSession }) {
   );
 }
 
+const linesOf = (fact: Fact) => (fact.end && fact.end > fact.line ? `lines ${fact.line}–${fact.end}` : `line ${fact.line}`);
+
 function FactRow({ fact, struck, session }: { fact: Fact; struck: boolean; session: EditorSession }) {
   const { dispatch, flow } = session.startPost;
   const piece = flow.pieces.find((each) => each.id === fact.source);
-  const where = piece?.question !== undefined ? `answer ${fact.source.slice(1)}` : `paste ${fact.source.slice(1)}, line ${fact.line}`;
+  const where = piece?.question !== undefined ? `answer ${fact.source.slice(1)}` : fact.path ? `${fact.path}, ${linesOf(fact)}` : `paste ${fact.source.slice(1)}, line ${fact.line}`;
   const key = factKey(fact);
   return (
     <div style={struck ? { opacity: 0.5 } : undefined}>
@@ -481,6 +487,8 @@ function MaterialStep({ session }: { session: EditorSession }) {
   const { flow, dispatch, findFacts, askNext, busy, interviewDone } = session.startPost;
   const [paste, setPaste] = useState("");
   const [answer, setAnswer] = useState("");
+  /** What the last drop added and left out. */
+  const [dropped, setDropped] = useState<string | null>(null);
   const asking = flow.way === "interview";
   const open = flow.turns.at(-1);
   const waiting = open && open.answer === null && !open.later && !interviewDone;
@@ -497,6 +505,21 @@ function MaterialStep({ session }: { session: EditorSession }) {
   const sort = () => {
     if (paste.trim()) addPaste();
     void findFacts();
+  };
+  const dropFiles = (event: DragEvent<HTMLTextAreaElement>) => {
+    // Dragged text is left to the textarea.
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    // The dropped entries can only be read while the event is being handled, so this is not put off.
+    void sourceFromDrop(event.dataTransfer)
+      .then(async (source) => {
+        if (!source) return setDropped("Nothing to read in that drop. Drop files, a folder or a .zip.");
+        const added = await addDropped(source, session.startPost.flow.pieces);
+        dispatch({ type: "addFiles", pieces: added.pieces });
+        setDropped(added.note);
+      })
+      .catch((failure: unknown) => setDropped(failure instanceof Error ? failure.message : "That could not be read."));
   };
   const reply = (kind: "answer" | "skip" | "later") => {
     if (kind === "answer") dispatch({ type: "answer", text: answer.trim() });
@@ -516,12 +539,12 @@ function MaterialStep({ session }: { session: EditorSession }) {
       </div>
       {!asking && (
         <>
-          <textarea {...areaProps("code")} className="sp-ta sp-paste" rows={7} aria-label="Material" placeholder="Paste bullets, terminal output, an error log, benchmark numbers or a chat thread." value={paste} onChange={(event) => setPaste(event.target.value)} />
+          <textarea {...areaProps("code")} className="sp-ta sp-paste" rows={7} aria-label="Material" placeholder="Paste bullets, terminal output, an error log, benchmark numbers or a chat thread. Or drop a file." value={paste} onChange={(event) => setPaste(event.target.value)} onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()} onDrop={dropFiles} />
           {flow.pieces.length > 0 && (
             <div className="sp-chips">
               {flow.pieces.filter((piece) => piece.question === undefined).map((piece) => (
                 <span key={piece.id} className="sp-chip f">
-                  {piece.id}
+                  {piece.path ?? piece.id}
                 </span>
               ))}
             </div>
@@ -529,6 +552,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
           {paste.trim() === "" && flow.pieces.length === 0 && flow.facts.length === 0 && busy === null && flow.step === "material" && (
             <span className="sp-m">Secrets in what you paste are masked on the server before anything is sent to a model.</span>
           )}
+          {dropped && <span className="sp-m" role="status">{dropped}</span>}
           {pasteProblem && <span className="sp-m" role="alert">{pasteProblem}</span>}
           <div className="sp-btns">
             <button type="button" className="sp-btn pri" disabled={(paste.trim() === "" && flow.pieces.length === 0) || pasteProblem !== null || busy !== null} onClick={sort}>
@@ -576,7 +600,6 @@ function MaterialStep({ session }: { session: EditorSession }) {
               </div>
             </>
           )}
-          {busy === "question" && <p className="sp-m" role="status">Thinking of the next question…</p>}
           {!waiting && busy !== "question" && (interviewDone || open) && <p className="sp-m">{interviewDone ? "That is enough to work from." : "Ask for the next question, or make the outline now."}</p>}
           {!waiting && busy === null && !interviewDone && (
             <button type="button" className="sp-btn sm" onClick={() => void askNext()}>
@@ -748,6 +771,16 @@ function DraftStep({ session }: { session: EditorSession }) {
 
 const TITLE: Record<Step, string> = { kind: "Pick a kind", promise: "The promise", material: "Bring your material", outline: "Pick a shape", draft: "Draft, one section at a time" };
 
+/** What Start a post is asking the model for, as its wait is said. */
+const BUSY_WORDS: Record<NonNullable<Busy>, string> = {
+  facts: "Sorting your material into facts",
+  question: "Thinking of the next question",
+  outlines: "Making outlines from your facts",
+  section: "Writing the section",
+  promise: "Checking the draft against the promise",
+  source: "Reading the source",
+};
+
 /** The right-hand panel: the current step, the done meter, and what went wrong when something did. */
 export function StartPanel({ session }: { session: EditorSession }) {
   const { startPost, aiModel, aiReason, editor } = session;
@@ -833,9 +866,12 @@ export function StartPanel({ session }: { session: EditorSession }) {
       {step === "outline" && <OutlineStep session={session} />}
       {step === "draft" && <DraftStep session={session} />}
       {busy !== null && (
-        <button type="button" className="sp-btn ghost sm" onClick={cancel}>
-          Stop
-        </button>
+        <>
+          <Working label={BUSY_WORDS[busy]} />
+          <button type="button" className="sp-btn ghost sm" onClick={cancel}>
+            Stop
+          </button>
+        </>
       )}
       <div className="sp-dock">
         <button type="button" className="sp-btn ghost" disabled={step === "kind"} onClick={() => dispatch({ type: "back" })}>
@@ -890,7 +926,7 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
       <div className="sp-row sp-sources">
         {from.map((fact) => (
           <span key={fact.id} className="sp-chip">
-            {fact.class === "answer" ? `from your answer ${fact.source.slice(1)}` : `from ${fact.class === "log" ? "the log" : "your paste"}, line ${fact.line}`}
+            {fact.class === "answer" ? `from your answer ${fact.source.slice(1)}` : `from ${fact.path ?? (fact.class === "log" ? "the log" : "your paste")}, ${linesOf(fact)}`}
           </span>
         ))}
         {value.todos.length > 0 && (

@@ -126,6 +126,8 @@ const checks = [
   ["a post at 390px keeps text-size-adjust off, code, tables and chips at their styled size, and the floats clear of each other", async (page) => {
     const response = await page.goto(base + TABLES_POST);
     assert(response?.ok(), `${TABLES_POST} did not answer 2xx`);
+    // The article streams in behind its skeleton, on a slow machine after `load`.
+    await page.locator(".px-body").waitFor({ state: "visible" });
     const measured = await page.evaluate(async () => {
       const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
       const code = document.querySelector(".cb pre");

@@ -599,6 +599,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/claims/compare", post(claims::compare))
         .route("/admin/code/status", get(code::status))
         .route("/admin/code/test", post(code::test))
+        .route("/admin/code/proposal", post(code::proposal))
         .route("/admin/code/fix", post(code::fix))
         .route("/admin/code/check", post(code::check_snippet))
         .route("/admin/code/bench", post(code::bench_snippet))

@@ -178,7 +178,7 @@ export function useStartPost(deps: {
     () =>
       call(
         "facts",
-        () => adminStartFacts({ ...context(), pieces: flowRef.current.pieces.map((piece) => ({ id: piece.id, question: piece.question, text: piece.text })) }),
+        () => adminStartFacts({ ...context(), pieces: flowRef.current.pieces.map((piece) => ({ id: piece.id, question: piece.question, path: piece.path, text: piece.text })) }),
         (out) => {
           setRemoved(out.pieces.flatMap((piece) => piece.removed));
           const scrubbed = new Map(out.pieces.map((piece) => [piece.id, piece.text]));
@@ -232,7 +232,7 @@ export function useStartPost(deps: {
       }
       return call(
         "section",
-        () => adminStartSection({ kind: state.kind ?? "", promise: state.promise, title: section.title, facts: facts.map((fact) => ({ id: fact.id, text: fact.text, quote: fact.quote, class: fact.class })), previous: markdown() }),
+        () => adminStartSection({ kind: state.kind ?? "", promise: state.promise, title: section.title, facts: facts.map((fact) => ({ id: fact.id, text: fact.text, quote: fact.quote, class: fact.class, path: fact.path })), previous: markdown() }),
         (out) => dispatchFlow({ type: "proposed", index, value: out }),
       );
     },

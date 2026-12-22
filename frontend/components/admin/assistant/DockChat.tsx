@@ -31,7 +31,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const pathname = usePathname();
   const place = useHeaderPlace();
   const detail = useLookingDetail();
-  const { turns, busy, restoring, stop, decide, openThread, thread, newChat, armSmallModel } = useAssistantThread();
+  const { turns, busy, restoring, stop, keepWaiting, decide, openThread, thread, newChat, armSmallModel } = useAssistantThread();
   const { jobs } = useJobs();
   const request = useDockRequest();
   const [contextOff, setContextOff] = useState(false);
@@ -130,6 +130,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
           answerActions
           turns={turns}
           onStop={stop}
+          onKeepWaiting={keepWaiting}
           onRetry={submit}
           onRunPlan={() => submit("Go on with the plan.")}
           onDecide={decide}

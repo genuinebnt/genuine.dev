@@ -461,6 +461,8 @@ export interface AiComposeReq {
   meta: PostBrief;
   /** A task on plain text (summary, alt text, tags, a draft from notes): one answer, no block checks. `selection` is the material. */
   text_only?: boolean;
+  /** An earlier answer the editor's own checks turned back, to be corrected. */
+  previous?: { markdown: string; problem: string };
 }
 
 export interface AiComposeOut {
@@ -527,13 +529,13 @@ export interface StartContext {
 
 export interface StartFactsOut {
   pieces: { id: string; kinds: string[]; text: string; removed: { kind: string; preview: string }[] }[];
-  facts: { id: string; class: string; text: string; source: string; quote: string; line: number }[];
+  facts: { id: string; class: string; text: string; source: string; quote: string; line: number; path?: string; end?: number }[];
   gaps: string[];
   dropped: number;
 }
 
 /** Scrubs and sorts the material, then finds the facts in it, each with the line it came from. */
-export async function adminStartFacts(req: StartContext & { pieces: { id: string; question?: string; text: string }[] }): Promise<StartFactsOut> {
+export async function adminStartFacts(req: StartContext & { pieces: { id: string; question?: string; path?: string; text: string }[] }): Promise<StartFactsOut> {
   const res = await authed("/api/admin/ai/start/facts", { method: "POST", body: JSON.stringify(req) });
   return res.json();
 }
@@ -566,7 +568,7 @@ export async function adminStartSection(req: {
   kind: string;
   promise: string;
   title: string;
-  facts: { id: string; text: string; quote: string; class: string }[];
+  facts: { id: string; text: string; quote: string; class: string; path?: string }[];
   previous: string;
 }): Promise<StartSectionOut> {
   const res = await authed("/api/admin/ai/start/section", { method: "POST", body: JSON.stringify(req) });
@@ -1077,6 +1079,16 @@ export const adminCompareClaims = async (document: string, slug: string): Promis
 
 /** Whether the site has a sandbox runner, so "Test all blocks" can work; `reason` says why not. */
 export const adminCodeStatus = async (): Promise<{ available: boolean; reason: string | null }> => (await authed("/api/admin/code/status")).json();
+
+/** What the sandbox made of the runnable code a change writes: `fails` is the code's fault, `unchecked` nobody's. */
+export interface ProposalReport {
+  ran: number;
+  problem: { kind: "fails" | "unchecked"; why: string } | null;
+}
+
+/** Runs the runnable code `proposed` writes and `replaced` did not hold, before the change is shown. */
+export const adminCheckProposal = async (proposed: string, replaced: string): Promise<ProposalReport> =>
+  (await authed("/api/admin/code/proposal", { method: "POST", body: JSON.stringify({ proposed, replaced }) })).json();
 
 /** Runs the `block`-th runnable block of the draft twice in the sandbox and compares it with the output the post gives. */
 export const adminTestBlock = async (document: string, block: number): Promise<CodeOutcome> =>

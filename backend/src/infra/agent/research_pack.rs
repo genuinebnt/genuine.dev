@@ -136,9 +136,7 @@ impl Researcher {
                 effect: Effect::RunTool { call, .. },
             } = frame
             {
-                parent
-                    .progress
-                    .note(format!("Helper: {}", call.tool.as_str()));
+                parent.progress.note(helper_doing(call.tool.as_str()));
                 // A long search is worth showing as it goes: each post the helper opens is a line the owner can already read.
                 if let Some(post) = call.args.get("slug").and_then(Value::as_str)
                     && !opened.iter().any(|seen| seen == post)
@@ -164,6 +162,18 @@ impl Researcher {
             "helper_run": id.0,
         }))
         .spending(ended.usage))
+    }
+}
+
+/// What the helper is doing with `tool`, in the words the run card shows.
+fn helper_doing(tool: &str) -> &'static str {
+    match tool {
+        "docs.get" | "docs.rendered" | "docs.outline" => "the helper is reading a post",
+        "docs.search" | "docs.passages" | "site.search" | "site.passages" => {
+            "the helper is searching"
+        }
+        "docs.list" | "site.list_recent" => "the helper is listing posts",
+        _ => "the helper is looking further",
     }
 }
 

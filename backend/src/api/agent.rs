@@ -619,9 +619,7 @@ async fn record_turn(mut watch: Watch, pool: PgPool, run: Uuid) {
 fn frame_stream(watch: Watch) -> Response {
     let lines = futures_util::stream::unfold(Some(watch), |state| async move {
         let mut watch = state?;
-        let frame = watch.next().await?;
-        let last = matches!(frame, Frame::Finished { .. } | Frame::Failed { .. });
-        let line = Bytes::from(frame.to_line());
+        let (line, last) = next_line(watch.next(), KEEPALIVE_EVERY).await?;
         Some((Ok::<_, Infallible>(line), (!last).then_some(watch)))
     });
     let mut response = Response::new(Body::from_stream(lines));
@@ -633,6 +631,25 @@ fn frame_stream(watch: Watch) -> Response {
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     headers.insert("x-accel-buffering", HeaderValue::from_static("no"));
     response
+}
+
+/// How long a run's stream stays quiet before it says the server is still there. Under half of the 30 s the screen waits
+/// before it calls a run stalled, so one late line does not raise the alarm.
+const KEEPALIVE_EVERY: Duration = Duration::from_secs(10);
+
+/// The next line of a run's stream and whether it is the last: its next frame, or a blank line when none came within
+/// `quiet`. A model can think for minutes and send nothing, which the reader could not tell from a dead connection.
+/// Readers skip a blank line and a reconnect's `after` does not count it.
+async fn next_line(
+    next: impl Future<Output = Option<Frame>>,
+    quiet: Duration,
+) -> Option<(Bytes, bool)> {
+    let Ok(frame) = tokio::time::timeout(quiet, next).await else {
+        return Some((Bytes::from_static(b"\n"), false));
+    };
+    let frame = frame?;
+    let last = matches!(frame, Frame::Finished { .. } | Frame::Failed { .. });
+    Some((Bytes::from(frame.to_line()), last))
 }
 
 #[derive(Deserialize)]
@@ -2199,6 +2216,12 @@ mod tests {
             .await
             .expect("a response")
             .status()
+    }
+
+    #[tokio::test]
+    async fn a_quiet_run_still_sends_a_blank_line_and_goes_on() {
+        let line = next_line(std::future::pending(), Duration::from_millis(5)).await;
+        assert_eq!(line, Some((Bytes::from_static(b"\n"), false)));
     }
 
     #[tokio::test]

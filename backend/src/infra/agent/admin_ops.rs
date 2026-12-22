@@ -635,6 +635,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/claims/verify", "T0"),
     ("POST", "/admin/claims/compare", "T0"),
     ("POST", "/admin/code/test", "T0"),
+    ("POST", "/admin/code/proposal", "T0"),
     ("POST", "/admin/code/fix", "T0"),
     ("POST", "/admin/code/check", "T0"),
     ("POST", "/admin/code/bench", "T0"),

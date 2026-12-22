@@ -1,10 +1,15 @@
 "use client";
 
-import { leaveMotion } from "@/lib/leaveMotion";
+import { useFloatingMenu } from "@/components/ui/useFloatingMenu";
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { adminCalendarFeed, adminNewCalendarFeed, failureReason } from "../../../../lib/admin/client";
 import { showToast } from "../../../../lib/toast";
+
+/** As wide as the address needs to be recognised; a phone narrower than this gives it the window. */
+const WIDTH = 340;
 
 /** The same address with the scheme calendar apps recognise, so one tap opens the subscribe dialog. */
 export const webcalOf = (url: string) => url.replace(/^https?:/, "webcal:");
@@ -14,25 +19,19 @@ export const webcalOf = (url: string) => url.replace(/^https?:/, "webcal:");
  * scheduled and due. Anyone with the link can read it; "New link" replaces it, and calendars on the old one stop updating.
  */
 export default function FeedPanel() {
+  const trigger = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const boxLeave = useLeaveRef(box);
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: Event) => {
-      if (event.target instanceof Node && !box.current?.contains(event.target)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  const close = useCallback((returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) trigger.current?.focus();
+  }, []);
+  const { placement } = useFloatingMenu({ open, triggerRef: trigger, menuRef: box, onClose: close, minWidth: WIDTH, measureKey: `${confirming}${error}` });
 
   function toggle() {
     const next = !open;
@@ -68,46 +67,54 @@ export default function FeedPanel() {
   }
 
   return (
-    <div ref={box} className="c-feed">
-      <button type="button" className="c-link" aria-expanded={open} onClick={toggle}>
+    <>
+      <button ref={trigger} type="button" className="c-link" aria-haspopup="dialog" aria-expanded={open} onClick={toggle}>
         Subscribe ⌁
       </button>
-      {open && (
-        <div ref={leaveMotion} className="c-feed-pop" role="dialog" aria-label="Calendar feed">
-          <span className="k-lab">Subscribe in your calendar</span>
-          <input {...fieldProps("url")} className="k-inp mono" readOnly aria-label="Calendar feed address" value={url ? webcalOf(url) : "Making the link…"} onFocus={(e) => e.currentTarget.select()} />
-          <div className="c-acts">
-            <button type="button" className="k-btn xs go" disabled={!url} onClick={() => void copy()}>
-              Copy link
-            </button>
-            {url && (
-              <a className="k-btn xs" href={webcalOf(url)}>
-                Open in Calendar
-              </a>
-            )}
-            {confirming ? (
-              <>
-                <button type="button" className="k-btn xs bad" onClick={() => void replace()}>
-                  Replace it
-                </button>
-                <button type="button" className="k-btn xs ghost" onClick={() => setConfirming(false)}>
-                  Keep it
-                </button>
-              </>
-            ) : (
-              <button type="button" className="k-btn xs bad" disabled={!url} onClick={() => setConfirming(true)}>
-                New link
+      {open &&
+        createPortal(
+          <div
+            ref={boxLeave}
+            className={`k-menu c-feed-pop${placement?.flipped ? " up" : ""}`}
+            role="dialog"
+            aria-label="Calendar feed"
+            style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: WIDTH, visibility: placement ? "visible" : "hidden" }}
+          >
+            <span className="k-lab">Subscribe in your calendar</span>
+            <input {...fieldProps("url")} className="k-inp mono" readOnly aria-label="Calendar feed address" value={url ? webcalOf(url) : "Making the link…"} onFocus={(e) => e.currentTarget.select()} />
+            <div className="c-acts">
+              <button type="button" className="k-btn xs go" disabled={!url} onClick={() => void copy()}>
+                Copy link
               </button>
-            )}
-          </div>
-          <span className="c-note">
-            {confirming
-              ? "Calendars using the old link stop updating until you subscribe again."
-              : "Scheduled, published and due dates. Private: anyone with the link can read it."}
-          </span>
-          {error && <span className="lb-err" role="alert">{error}</span>}
-        </div>
-      )}
-    </div>
+              {url && (
+                <a className="k-btn xs" href={webcalOf(url)}>
+                  Open in Calendar
+                </a>
+              )}
+              {confirming ? (
+                <>
+                  <button type="button" className="k-btn xs bad" onClick={() => void replace()}>
+                    Replace it
+                  </button>
+                  <button type="button" className="k-btn xs ghost" onClick={() => setConfirming(false)}>
+                    Keep it
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="k-btn xs bad" disabled={!url} onClick={() => setConfirming(true)}>
+                  New link
+                </button>
+              )}
+            </div>
+            <span className="c-note">
+              {confirming
+                ? "Calendars using the old link stop updating until you subscribe again."
+                : "Scheduled, published and due dates. Private: anyone with the link can read it."}
+            </span>
+            {error && <span className="lb-err" role="alert">{error}</span>}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

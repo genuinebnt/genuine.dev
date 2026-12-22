@@ -128,6 +128,7 @@ function PostFigures({ data }: { data: PostPerformance }) {
 
       <h6 className="ax-post-sub">Readers per {data.bucket === "hour" ? "hour" : "day"}</h6>
       <VisitorsChart
+        key={`${data.slug}-${data.range}`}
         points={data.readers_over_time.map((step) => ({
           label: pointLabel(step.at, data.bucket),
           value: step.readers,

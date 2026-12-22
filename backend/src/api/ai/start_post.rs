@@ -3,7 +3,8 @@
 //! pasted, so the model only ever gets to *propose* and the checks in `domain::start_post` decide what is kept:
 //!
 //! - `facts`: pasted material is scrubbed of secrets first; a fact survives only with a quote that really is in its source
-//!   and numbers that really are in that quote.
+//!   and numbers that really are in that quote. A source file is read in batches of its own, and its quotes are whole lines
+//!   taken from the file, not from the answer.
 //! - `question`: the next interview question, never one already asked.
 //! - `outlines`: two or three shapes of the same facts, each section naming the facts it will use.
 //! - `section`: one section as sentences that each cite facts. A sentence with no source, or with a number or command that is
@@ -12,10 +13,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
@@ -26,8 +29,10 @@ use super::{
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
-use crate::domain::AiFeature;
-use crate::domain::start_post::{self, DraftBlock, DraftedSection, MaterialKind, SourceFact};
+use crate::domain::start_post::{
+    self, DraftBlock, DraftedSection, MaterialKind, SourceFact, SourceFile,
+};
+use crate::domain::{AiFeature, AiSettings};
 use crate::infra::ai::{self, Completed};
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
@@ -42,6 +47,13 @@ const MAX_MATERIAL_CHARS: usize = 360_000;
 const ANSWER_CHARS: usize = 4_000;
 const MAX_FACTS: usize = 60;
 const MAX_NEEDS: usize = 12;
+/// Source files are read a few at a time, so that a project does not have to fit one answer.
+const CODE_BATCH_CHARS: usize = 16_000;
+/// The fewest facts a batch is allowed, however many batches share [`MAX_FACTS`].
+const MIN_BATCH_FACTS: usize = 2;
+/// How many batches of material are read at once.
+const BATCHES_AT_ONCE: usize = 4;
+const MAX_PATH_CHARS: usize = 120;
 /// About how many questions an interview asks before it offers the outline.
 pub const INTERVIEW_QUESTIONS: usize = 10;
 const MIN_SHAPES: usize = 2;
@@ -116,6 +128,16 @@ async fn ask_judged<T: Send>(
     user: String,
     judge: impl Fn(&str) -> Result<T, String> + Send,
 ) -> Result<T, ApiError> {
+    let settings = admitted(pool, limiter, headers).await?;
+    judged(pool, &settings, label, system, user, judge).await
+}
+
+/// The limits of one request, however many model calls it makes.
+async fn admitted(
+    pool: &PgPool,
+    limiter: &RateLimiter,
+    headers: &HeaderMap,
+) -> Result<Arc<AiSettings>, ApiError> {
     check_ai_rate_limit(
         limiter,
         headers,
@@ -125,6 +147,17 @@ async fn ask_judged<T: Send>(
     )?;
     let settings = Arc::new(load(pool).await?);
     ai_usage::admit(pool, AiFeature::Rewrite).await?;
+    Ok(settings)
+}
+
+async fn judged<T: Send>(
+    pool: &PgPool,
+    settings: &Arc<AiSettings>,
+    label: &'static str,
+    system: String,
+    user: String,
+    judge: impl Fn(&str) -> Result<T, String> + Send,
+) -> Result<T, ApiError> {
     let first = vec![
         AiMessage {
             role: Role::System,
@@ -140,7 +173,7 @@ async fn ask_judged<T: Send>(
             first,
             MAX_ATTEMPTS,
             |messages| {
-                let settings = Arc::clone(&settings);
+                let settings = Arc::clone(settings);
                 Box::pin(async move {
                     Ok(ai::complete(
                         &settings,
@@ -219,6 +252,9 @@ struct PieceIn {
     /// Set for an interview answer: the question it answered.
     #[serde(default)]
     question: Option<String>,
+    /// Set for a source file: where it sits in the project.
+    #[serde(default)]
+    path: Option<String>,
     text: String,
 }
 
@@ -240,12 +276,17 @@ struct RemovedOut {
 #[derive(Serialize, Debug, PartialEq, Eq)]
 pub struct Fact {
     id: String,
-    /// `log`, `numbers`, `list`, `conversation`, `note` for a paste; `answer` for an interview answer.
+    /// `log`, `numbers`, `list`, `conversation`, `note` for a paste; `answer` for an interview answer; `code` for a source file.
     class: &'static str,
     text: String,
     source: String,
     quote: String,
     line: usize,
+    /// The source file the quote is lines of, and its last line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    end: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -279,13 +320,19 @@ struct Source {
     id: String,
     class: &'static str,
     text: String,
+    question: Option<String>,
+    path: Option<String>,
 }
 
 const FACTS_SYSTEM: &str = "You extract the facts from a technical author's raw material so a post can be written from them. Answer with only a JSON \
 object {\"facts\": [{\"text\": ..., \"source\": ..., \"quote\": ...}], \"gaps\": [...]}. Each fact is one plain statement of what the material \
 says. `source` is the id in square brackets of the piece it comes from. `quote` is copied exactly, character for character, from that piece, \
 and is the shortest span that holds the fact. A number, command or name in `text` must be in `quote`. `gaps` lists, in a few words each, what \
-the post needs and the material does not say. Extract at most 40 facts; skip anything you would have to guess.";
+the post needs and the material does not say. Skip anything you would have to guess.";
+
+const CODE_FACTS: &str = "The pieces are source files of one project. A fact says what a part of the code does or decides. Its `quote` is one or \
+more whole lines of that file, copied exactly, the fewest that show the fact and never more than 20; name identifiers in `text` only if they are \
+in those lines.";
 
 /// Sorts and scrubs the material, then extracts facts with the source span of each.
 pub async fn facts(
@@ -315,21 +362,31 @@ pub async fn facts(
     let mut pieces = Vec::new();
     for piece in &req.pieces {
         check_max_len("material", &piece.text, MAX_PIECE_CHARS)?;
+        if let Some(path) = &piece.path {
+            check_max_len("path", path, MAX_PATH_CHARS)?;
+        }
         let scrubbed = start_post::scrub_secrets(&piece.text);
         let kinds: Vec<MaterialKind> = start_post::classify(&scrubbed.text);
-        let class = if piece.question.is_some() {
-            "answer"
-        } else {
-            kinds.first().map_or("note", |kind| kind.label())
+        let class = match (&piece.question, &piece.path) {
+            (Some(_), _) => "answer",
+            (None, Some(_)) => "code",
+            (None, None) => kinds.first().map_or("note", |kind| kind.label()),
         };
         sources.push(Source {
             id: piece.id.clone(),
             class,
             text: scrubbed.text.clone(),
+            question: piece.question.clone(),
+            path: piece.path.clone(),
         });
         pieces.push(PieceOut {
             id: piece.id.clone(),
-            kinds: kinds.iter().map(|kind| kind.label()).collect(),
+            // What a paste looks like says nothing about a source file.
+            kinds: if class == "code" {
+                vec![class]
+            } else {
+                kinds.iter().map(|kind| kind.label()).collect()
+            },
             text: scrubbed.text,
             removed: scrubbed
                 .removed
@@ -341,37 +398,166 @@ pub async fn facts(
                 .collect(),
         });
     }
-    let user = facts_prompt(&req, &sources);
-    let (found, gaps, dropped) = ask_judged(
-        &pool,
-        &limiter,
-        &headers,
-        "start a post: facts",
-        format!("{FACTS_SYSTEM}\n\n{TRACE_RULE}"),
-        user,
-        |answer| judge_facts(answer, &sources),
-    )
-    .await?;
+    let settings = admitted(&pool, &limiter, &headers).await?;
+    let found = read_batches(&pool, &settings, &req, batches(sources)).await?;
     Ok(Json(FactsOut {
         pieces,
-        facts: found,
-        gaps,
-        dropped,
+        facts: found.facts,
+        gaps: found.gaps,
+        dropped: found.dropped,
     }))
+}
+
+/// What one reading of the material found.
+#[derive(Debug, Default)]
+struct Found {
+    facts: Vec<Fact>,
+    gaps: Vec<String>,
+    dropped: usize,
+}
+
+/// The material as the calls that read it: everything written or said together, then the source files in groups small
+/// enough that each gets its share of one answer.
+fn batches(sources: Vec<Source>) -> Vec<Vec<Source>> {
+    let (files, said): (Vec<Source>, Vec<Source>) = sources
+        .into_iter()
+        .partition(|source| source.class == "code");
+    let mut batches: Vec<Vec<Source>> = Vec::new();
+    if !said.is_empty() {
+        batches.push(said);
+    }
+    let mut group: Vec<Source> = Vec::new();
+    let mut held = 0;
+    for file in files {
+        let size = file.text.chars().count();
+        if !group.is_empty() && held + size > CODE_BATCH_CHARS {
+            batches.push(std::mem::take(&mut group));
+            held = 0;
+        }
+        held += size;
+        group.push(file);
+    }
+    if !group.is_empty() {
+        batches.push(group);
+    }
+    batches
+}
+
+/// Reads every batch inside one request budget. A batch that cannot be read is named as a gap, so that one slow or
+/// stubborn file does not cost the rest; only when nothing at all was read is the request refused.
+async fn read_batches(
+    pool: &PgPool,
+    settings: &Arc<AiSettings>,
+    req: &FactsReq,
+    batches: Vec<Vec<Source>>,
+) -> Result<Found, ApiError> {
+    let per_batch = (MAX_FACTS / batches.len().max(1)).max(MIN_BATCH_FACTS);
+    let lone = batches.len() == 1;
+    // A little short of the budget, so what was read is answered with before the request itself is given up on.
+    let deadline = tokio::time::Instant::now() + super::REQUEST_BUDGET.mul_f32(0.95);
+    let answers: Vec<(Vec<String>, Result<Found, ApiError>)> = futures_util::stream::iter(batches)
+        .map(|batch| async move {
+            let names: Vec<String> = batch
+                .iter()
+                .map(|source| source.path.clone().unwrap_or_else(|| source.id.clone()))
+                .collect();
+            let code = batch.iter().all(|source| source.class == "code");
+            let mut system = format!("{FACTS_SYSTEM} Extract at most {} facts.", per_batch.min(40));
+            if code {
+                system.push_str("\n\n");
+                system.push_str(CODE_FACTS);
+            }
+            system.push_str("\n\n");
+            system.push_str(TRACE_RULE);
+            let tries = AtomicUsize::new(0);
+            let asked = judged(
+                pool,
+                settings,
+                "start a post: facts",
+                system,
+                facts_prompt(req, &batch),
+                |answer| {
+                    let last = tries.fetch_add(1, Ordering::Relaxed) + 1 >= MAX_ATTEMPTS;
+                    // Alone, a batch with nothing in it is the whole request failing, and says why.
+                    if lone {
+                        judge_facts(answer, &batch)
+                    } else {
+                        judge_batch(answer, &batch, last)
+                    }
+                },
+            );
+            let found = tokio::time::timeout_at(deadline, asked)
+                .await
+                .unwrap_or_else(|_| {
+                    Err(ApiError::AiProvider(
+                        "The AI did not read all of the material in time. Give fewer files, or ask again.".to_owned(),
+                    ))
+                });
+            (names, found)
+        })
+        .buffered(BATCHES_AT_ONCE)
+        .collect()
+        .await;
+    merge(answers, per_batch)
+}
+
+/// The batches' facts in the order of the material, numbered as one list.
+fn merge(
+    answers: Vec<(Vec<String>, Result<Found, ApiError>)>,
+    per_batch: usize,
+) -> Result<Found, ApiError> {
+    let mut all = Found::default();
+    let mut failed = None;
+    for (names, answer) in answers {
+        match answer {
+            Ok(found) => {
+                if found.facts.is_empty() {
+                    all.gaps
+                        .push(format!("nothing was read from {}", names.join(", ")));
+                }
+                all.facts.extend(found.facts.into_iter().take(per_batch));
+                all.gaps.extend(found.gaps);
+                all.dropped += found.dropped;
+            }
+            Err(error) => {
+                all.gaps.push(format!("{} was not read", names.join(", ")));
+                failed.get_or_insert(error);
+            }
+        }
+    }
+    if all.facts.is_empty() {
+        return Err(failed.unwrap_or_else(|| {
+            ApiError::AiProvider(
+                "The assistant found no fact in the material. Ask again.".to_owned(),
+            )
+        }));
+    }
+    all.facts.truncate(MAX_FACTS);
+    for (index, fact) in all.facts.iter_mut().enumerate() {
+        fact.id = format!("f{}", index + 1);
+    }
+    all.gaps.dedup();
+    Ok(all)
 }
 
 fn facts_prompt(req: &FactsReq, sources: &[Source]) -> String {
     let mut out = recipe_lines(&req.kind, &req.promise, &req.needs);
     out.push('\n');
-    for (source, piece) in sources.iter().zip(&req.pieces) {
-        match &piece.question {
-            Some(question) => out.push_str(&format!(
+    for source in sources {
+        match (&source.question, &source.path) {
+            (Some(question), _) => out.push_str(&format!(
                 "[{}] (an answer to the question \"{}\") {}\n\n",
                 source.id,
                 clean_line(question),
                 source.text.trim()
             )),
-            None => out.push_str(&format!(
+            (None, Some(path)) => out.push_str(&format!(
+                "[{}] (the source file {})\n{}\n\n",
+                source.id,
+                clean_line(path),
+                source.text.trim_end()
+            )),
+            (None, None) => out.push_str(&format!(
                 "[{}] ({})\n{}\n\n",
                 source.id,
                 source.class,
@@ -383,49 +569,87 @@ fn facts_prompt(req: &FactsReq, sources: &[Source]) -> String {
 }
 
 /// Keeps the facts whose quote is in their source and whose numbers are in their quote; the rest are counted, not shown.
-fn judge_facts(
-    answer: &str,
-    sources: &[Source],
-) -> Result<(Vec<Fact>, Vec<String>, usize), String> {
+fn read_facts(answer: &str, sources: &[Source]) -> Result<Found, String> {
     let raw: RawFacts = json_object(answer)?;
     let by_id: BTreeMap<&str, &Source> = sources
         .iter()
         .map(|source| (source.id.as_str(), source))
         .collect();
-    let mut facts = Vec::new();
-    let mut dropped = 0;
+    let mut found = Found::default();
     for fact in raw.facts.into_iter().take(MAX_FACTS) {
         let text = clean_line(&fact.text);
-        let located = by_id.get(fact.source.as_str()).and_then(|source| {
-            start_post::locate(&source.text, &fact.quote).map(|line| (source, line))
-        });
-        let Some((source, line)) = located.filter(|_| {
-            !text.is_empty()
-                && start_post::unsupported_literals(&text, &[fact.quote.as_str()]).is_empty()
-        }) else {
-            dropped += 1;
-            continue;
-        };
-        facts.push(Fact {
-            id: format!("f{}", facts.len() + 1),
-            class: source.class,
-            text,
-            source: source.id.clone(),
-            quote: fact.quote.trim().to_owned(),
-            line,
-        });
+        let kept = by_id
+            .get(fact.source.as_str())
+            .filter(|_| !text.is_empty())
+            .and_then(|source| quoted_fact(source, text, &fact.quote));
+        match kept {
+            Some(kept) => found.facts.push(Fact {
+                id: format!("f{}", found.facts.len() + 1),
+                ..kept
+            }),
+            None => found.dropped += 1,
+        }
     }
-    if facts.is_empty() {
-        return Err("none of the facts had a quote that is in its piece of material; copy each quote exactly.".to_owned());
-    }
-    let gaps = raw
+    found.gaps = raw
         .gaps
         .iter()
         .map(|gap| clean_line(gap))
         .filter(|gap| !gap.is_empty() && gap.chars().count() <= MAX_NOTE_CHARS)
         .take(6)
         .collect();
-    Ok((facts, gaps, dropped))
+    Ok(found)
+}
+
+/// `text` as a fact of `source`, when `quote` is really in it and carries every figure the fact states.
+fn quoted_fact(source: &Source, text: String, quote: &str) -> Option<Fact> {
+    let (quote, line, end) = match &source.path {
+        // The draft shows these lines as code, so they are the file's own and not the answer's copy of them.
+        Some(_) => {
+            let found = start_post::source_lines(&source.text, quote)?;
+            (found.text, found.first, Some(found.last))
+        }
+        None => (
+            quote.trim().to_owned(),
+            start_post::locate(&source.text, quote)?,
+            None,
+        ),
+    };
+    let mut cited = vec![quote.as_str()];
+    cited.extend(source.path.as_deref());
+    start_post::unsupported_literals(&text, &cited)
+        .is_empty()
+        .then(|| Fact {
+            id: String::new(),
+            class: source.class,
+            text,
+            source: source.id.clone(),
+            quote,
+            line,
+            path: source.path.clone(),
+            end,
+        })
+}
+
+const NO_QUOTE_FOUND: &str =
+    "none of the facts had a quote that is in its piece of material; copy each quote exactly.";
+
+fn judge_facts(answer: &str, sources: &[Source]) -> Result<Found, String> {
+    let found = read_facts(answer, sources)?;
+    if found.facts.is_empty() {
+        return Err(NO_QUOTE_FOUND.to_owned());
+    }
+    Ok(found)
+}
+
+/// [`judge_facts`] for one batch of several. A batch may hold nothing worth a fact, and on the `last` try an answer that
+/// cannot be used is read as nothing rather than failing the batches beside it.
+fn judge_batch(answer: &str, sources: &[Source], last: bool) -> Result<Found, String> {
+    match read_facts(answer, sources) {
+        Ok(found) if last || !found.facts.is_empty() || found.dropped == 0 => Ok(found),
+        Ok(_) => Err(NO_QUOTE_FOUND.to_owned()),
+        Err(_) if last => Ok(Found::default()),
+        Err(why) => Err(why),
+    }
 }
 
 // ── read this source ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1026,6 +1250,9 @@ struct SectionFact {
     quote: String,
     #[serde(default)]
     class: String,
+    /// Set for lines of a source file, which the draft shows as that file's code.
+    #[serde(default)]
+    path: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -1039,7 +1266,8 @@ facts are the author's. Answer with only a JSON object {\"blocks\": [...]}. A bl
 sentence, {\"code\": fact id} to show that fact's quote as a code block (the quote is copied for you; do not write code yourself) or \
 {\"todo\": \"what the author still has to say here\"}. Every sentence names the facts it comes from. A number, command, code name, or the name of a person, product or day in a \
 sentence must be in the quote of a fact it names. A log line or command goes in a code block, not pasted into a sentence; what the author \
-said in words is never a code block. Keep fact ids out of the sentence text. Do not repeat what the earlier text already says. Write the body only, not the heading.";
+said in words is never a code block. A fact marked as code is lines of a source file: show it with {\"code\": fact id} and say in sentences what it does, \
+naming identifiers in backticks exactly as written. Keep fact ids out of the sentence text. Do not repeat what the earlier text already says. Write the body only, not the heading.";
 
 /// One section of the draft, as sentences that each cite facts.
 pub async fn section(
@@ -1064,13 +1292,7 @@ pub async fn section(
     }
     user.push_str("\nFacts (id, what it says, the exact quote):\n");
     for fact in &req.facts {
-        user.push_str(&format!(
-            "[{}] ({}) {} | quote: {}\n",
-            fact.id,
-            fact.class,
-            clean_line(&fact.text),
-            clean_line(&fact.quote)
-        ));
+        user.push_str(&fact_line(fact));
     }
     let out = ask_judged(
         &pool,
@@ -1085,6 +1307,26 @@ pub async fn section(
     Ok(Json(out))
 }
 
+/// A fact as the section is written from it. Code keeps its lines: flattened, it cannot be read.
+fn fact_line(fact: &SectionFact) -> String {
+    match &fact.path {
+        Some(path) => format!(
+            "[{}] (code in {}) {} | lines:\n{}\n",
+            fact.id,
+            clean_line(path),
+            clean_line(&fact.text),
+            fact.quote.trim_end()
+        ),
+        None => format!(
+            "[{}] ({}) {} | quote: {}\n",
+            fact.id,
+            fact.class,
+            clean_line(&fact.text),
+            clean_line(&fact.quote)
+        ),
+    }
+}
+
 /// The section as the trace rule leaves it; asked again when nothing in the answer could be used at all.
 fn judge_section(
     answer: &str,
@@ -1092,11 +1334,22 @@ fn judge_section(
     facts: &[SectionFact],
 ) -> Result<DraftedSection, String> {
     let raw: RawDraft = json_object(answer)?;
+    let fences: Vec<Option<String>> = facts
+        .iter()
+        .map(|fact| fact.path.as_deref().and_then(render::file_fence_info))
+        .collect();
     let sources: Vec<SourceFact> = facts
         .iter()
-        .map(|fact| SourceFact {
+        .zip(&fences)
+        .map(|(fact, fence)| SourceFact {
             id: &fact.id,
             quote: &fact.quote,
+            // A path no project could hold is left out, and the quote is shown as plain text.
+            file: fact
+                .path
+                .as_deref()
+                .zip(fence.as_deref())
+                .map(|(path, fence)| SourceFile { path, fence }),
         })
         .collect();
     let section = start_post::assemble_section(title, raw.blocks, &sources);
@@ -1453,6 +1706,8 @@ mod tests {
             id: id.to_owned(),
             class,
             text: text.to_owned(),
+            question: None,
+            path: None,
         }
     }
 
@@ -1492,7 +1747,11 @@ mod tests {
             {"text":"The thread panicked","source":"m1","quote":"it panicked loudly"},
             {"text":"From nowhere","source":"m9","quote":"epoch 912"}],
             "gaps":["what you did at 09:40"]}"#;
-        let (facts, gaps, dropped) = judge_facts(answer, &sources).unwrap();
+        let Found {
+            facts,
+            gaps,
+            dropped,
+        } = judge_facts(answer, &sources).unwrap();
         assert_eq!(facts.len(), 1);
         assert_eq!(
             (facts[0].id.as_str(), facts[0].class, facts[0].line),
@@ -1513,7 +1772,126 @@ mod tests {
     fn an_answer_quote_becomes_a_fact_of_class_answer() {
         let sources = [source("a1", "answer", "I blamed the allocator for a day.")];
         let answer = r#"{"facts":[{"text":"The author blamed the allocator for a day","source":"a1","quote":"blamed the allocator for a day"}]}"#;
-        assert_eq!(judge_facts(answer, &sources).unwrap().0[0].class, "answer");
+        assert_eq!(
+            judge_facts(answer, &sources).unwrap().facts[0].class,
+            "answer"
+        );
+    }
+
+    fn file(id: &str, path: &str, text: &str) -> Source {
+        Source {
+            path: Some(path.to_owned()),
+            ..source(id, "code", text)
+        }
+    }
+
+    const LOCK: &str = "fn lock(&self) {\n    while self.taken.swap(true, Acquire) {\n        spin_loop();\n    }\n}";
+
+    #[test]
+    fn a_fact_about_a_file_holds_the_files_own_lines_and_where_they_are() {
+        let sources = [file("c1", "src/lock.rs", LOCK)];
+        // Unindented by the model; the second quotes a line the file does not have.
+        let answer = r#"{"facts":[
+            {"text":"`lock` in src/lock.rs spins until the flag is free","source":"c1","quote":"while self.taken.swap(true, Acquire) {\nspin_loop();"},
+            {"text":"It parks the thread","source":"c1","quote":"thread::park();"}]}"#;
+        let found = judge_facts(answer, &sources).unwrap();
+        assert_eq!(found.dropped, 1);
+        let fact = &found.facts[0];
+        assert_eq!(
+            fact.quote,
+            "    while self.taken.swap(true, Acquire) {\n        spin_loop();"
+        );
+        assert_eq!(
+            (fact.class, fact.path.as_deref(), fact.line, fact.end),
+            ("code", Some("src/lock.rs"), 2, Some(3))
+        );
+    }
+
+    #[test]
+    fn what_was_said_is_read_together_and_files_in_groups_that_fit_one_call() {
+        let big = "x".repeat(CODE_BATCH_CHARS - 5);
+        let batches = batches(vec![
+            file("c1", "a.rs", "fn a() {}"),
+            source("m1", "log", "panicked"),
+            file("c2", "b.rs", &big),
+            file("c3", "c.rs", "fn c() {}"),
+            source("m2", "note", "one thing"),
+        ]);
+        let ids: Vec<Vec<&str>> = batches
+            .iter()
+            .map(|batch| batch.iter().map(|source| source.id.as_str()).collect())
+            .collect();
+        assert_eq!(
+            ids,
+            vec![vec!["m1", "m2"], vec!["c1"], vec!["c2"], vec!["c3"]]
+        );
+    }
+
+    fn found(source: &str, count: usize) -> Found {
+        let sources = [self::source(source, "note", "one thing")];
+        let facts =
+            vec![format!(r#"{{"text":"a thing","source":"{source}","quote":"one thing"}}"#); count];
+        read_facts(&format!(r#"{{"facts":[{}]}}"#, facts.join(",")), &sources).unwrap()
+    }
+
+    #[test]
+    fn batches_are_numbered_as_one_list_and_an_unread_file_is_named_as_a_gap() {
+        let merged = merge(
+            vec![
+                (vec!["a.rs".to_owned()], Ok(found("c1", 3))),
+                (
+                    vec!["b.rs".to_owned()],
+                    Err(ApiError::AiProvider("too slow".to_owned())),
+                ),
+                (vec!["c.rs".to_owned()], Ok(found("c3", 1))),
+                (vec!["d.rs".to_owned()], Ok(Found::default())),
+            ],
+            2,
+        )
+        .unwrap();
+        let ids: Vec<(&str, &str)> = merged
+            .facts
+            .iter()
+            .map(|fact| (fact.id.as_str(), fact.source.as_str()))
+            .collect();
+        assert_eq!(ids, vec![("f1", "c1"), ("f2", "c1"), ("f3", "c3")]);
+        assert_eq!(
+            merged.gaps,
+            vec!["b.rs was not read", "nothing was read from d.rs"]
+        );
+    }
+
+    #[test]
+    fn when_no_batch_could_be_read_the_first_reason_is_the_answer() {
+        let failed = merge(
+            vec![(
+                vec!["a.rs".to_owned()],
+                Err(ApiError::AiProvider("too slow".to_owned())),
+            )],
+            8,
+        );
+        assert!(matches!(failed, Err(ApiError::AiProvider(why)) if why == "too slow"));
+    }
+
+    #[test]
+    fn a_batch_among_several_is_asked_again_once_and_then_read_as_holding_nothing() {
+        let sources = [file("c1", "a.rs", "fn a() {}")];
+        let wrong = r#"{"facts":[{"text":"x","source":"c1","quote":"fn b() {}"}]}"#;
+        assert!(judge_batch(wrong, &sources, false).is_err());
+        assert_eq!(judge_batch(wrong, &sources, true).unwrap().dropped, 1);
+        assert!(judge_batch("no json", &sources, false).is_err());
+        assert!(
+            judge_batch("no json", &sources, true)
+                .unwrap()
+                .facts
+                .is_empty()
+        );
+        assert!(
+            judge_batch(r#"{"facts":[]}"#, &sources, false)
+                .unwrap()
+                .facts
+                .is_empty()
+        );
     }
 
     #[test]
@@ -1612,7 +1990,32 @@ mod tests {
             text: quote.to_owned(),
             quote: quote.to_owned(),
             class: "log".to_owned(),
+            path: None,
         }
+    }
+
+    #[test]
+    fn a_section_shows_a_files_lines_as_code_in_its_language_under_its_path() {
+        let facts = [SectionFact {
+            id: "f1".to_owned(),
+            text: "lock spins".to_owned(),
+            quote: "    while self.taken.swap(true, Acquire) {".to_owned(),
+            class: "code".to_owned(),
+            path: Some("src/lock.rs".to_owned()),
+        }];
+        assert_eq!(
+            fact_line(&facts[0]),
+            "[f1] (code in src/lock.rs) lock spins | lines:\n    while self.taken.swap(true, Acquire) {\n"
+        );
+        let answer = r#"{"blocks":[{"sentence":"The loop swaps `taken` until it is free.","sources":["f1"]},{"code":"f1"}]}"#;
+        let out = judge_section(answer, "Locking", &facts).unwrap();
+        assert!(
+            out.markdown.ends_with(
+                "```rust filename=\"src/lock.rs\"\n    while self.taken.swap(true, Acquire) {\n```"
+            ),
+            "{}",
+            out.markdown
+        );
     }
 
     #[test]

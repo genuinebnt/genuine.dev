@@ -1,6 +1,7 @@
 "use client";
 
 import { diffWords } from "../../lib/editor/wordDiff";
+import { Working } from "../admin/assistant/Progress";
 
 /** A proposed replacement of one stretch of a text, held until the author accepts or rejects it. */
 export type TextProposal =
@@ -41,7 +42,7 @@ export function TextProposalCard({ proposal, currentText, onAccept, onReject, on
     return (
       <div className={className} role="status" aria-live="polite">
         <div className="hd"><b>✦ {proposal.label}</b><span className="sp" /><span className="k-chip">working</span></div>
-        <p className="why">Reading what you selected…</p>
+        <Working label="Reading what you selected" />
         <div className="acts"><button type="button" onClick={onReject}>Cancel</button></div>
       </div>
     );

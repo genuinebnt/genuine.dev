@@ -7,7 +7,9 @@ import { adminAiVisualLayouts } from "../../lib/admin/client";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { sectionAround } from "../../lib/editor/composeTargets";
 import type { EditorFields } from "../../lib/editor/formState";
+import { diagramProblem } from "../../lib/editor/proposalChecks";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { lintMermaid } from "../../lib/editor/rustTypes";
 import { invalidReason, layoutReport, type Layout, type LayoutReport } from "../../lib/editor/visual";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
@@ -77,8 +79,11 @@ export function useVisual(deps: {
       try {
         const answer = await adminAiVisualLayouts({ section: asked.original, title: fields().title, outline: outlineOf(editor.state.doc) });
         if (ticket !== latest.current) return;
-        const shown = answer.layouts.filter((layout) => invalidReason(layout.markdown) === null);
-        const left = [...answer.rejected, ...answer.layouts.filter((layout) => invalidReason(layout.markdown) !== null).map((layout) => ({ name: layout.name, why: invalidReason(layout.markdown) ?? "" }))];
+        const drawn = { render: (text: string) => renderer.render(text).html, lint: lintMermaid };
+        const reasons = await Promise.all(answer.layouts.map(async (layout) => invalidReason(layout.markdown) ?? (await diagramProblem(layout.markdown, asked.original, drawn)).problem));
+        if (ticket !== latest.current) return;
+        const shown = answer.layouts.filter((_, index) => reasons[index] === null);
+        const left = [...answer.rejected, ...answer.layouts.flatMap((layout, index) => (reasons[index] === null ? [] : [{ name: layout.name, why: reasons[index] }]))];
         if (shown.length === 0) {
           setState({ phase: "failed", asked, message: left[0] ? `Every layout was left out: ${left[0].why}.` : "The assistant had no layout to offer." });
           return;

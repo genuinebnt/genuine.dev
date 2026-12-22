@@ -135,6 +135,10 @@
 }
 .gr-mix { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
 .gr-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+// Too narrow for the three in one row: "Open" takes its own, the two ways onward share the next.
+@container gr-insp (max-width: 270px) {
+  .gr-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); > .go { grid-column: 1 / -1; justify-content: center; } > .k-btn { justify-content: center; } }
+}
 
 // ── legend, controls, minimap ───────────────────────────────────────────────
 // The legend is a chip in the corner (board 19) that opens the full legend, so the canvas keeps its width.
@@ -170,7 +174,7 @@
   kbd { font: 600 10px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; background: none; }
 }
 .gr-soon { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
-.gr-insp { display: grid; gap: 8px; }
+.gr-insp { display: grid; gap: 8px; container: gr-insp / inline-size; }
 
 .gr-ctl {
   position: absolute; bottom: 12px; left: 50%; translate: -50% 0; /* physical: centred by translate, symmetric in both directions */ z-index: 3; max-width: calc(100% - 280px); display: flex; align-items: center; gap: 2px; padding: 4px;

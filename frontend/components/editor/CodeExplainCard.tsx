@@ -17,6 +17,7 @@ import {
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 export type ExplainMode = "command" | "regex" | "complexity";
 
@@ -151,9 +152,7 @@ export function CodeExplainCard({ session, mode, code, onClose }: { session: Edi
           <div className="bar" aria-hidden="true">
             <u />
           </div>
-          <p className="sub" role="status">
-            {WAITING[mode]}
-          </p>
+          <Working label={WAITING[mode]} />
         </>
       )}
       {outcome === "failed" && <div className="issue">The AI did not answer. Nothing was changed.</div>}

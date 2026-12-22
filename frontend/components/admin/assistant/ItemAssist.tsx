@@ -134,6 +134,18 @@ function Edited({ item }: { item: ItemRef }) {
 
 function AskHere({ item, title }: { item: ItemRef; title: string }) {
   const [open, setOpen] = useState(false);
+  return (
+    <div className="ag-ia-ask">
+      <button type="button" className="ag-ia-corner" data-tip={`Ask about “${title}”`} aria-label={`Ask the assistant about ${title}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        ✦
+      </button>
+      <AskAbout item={item} title={title} open={open} />
+    </div>
+  );
+}
+
+/** The question about one item and its answer (M282). It takes the focus when it opens, and closed it keeps what was asked and answered. */
+export function AskAbout({ item, title, open = true }: { item: ItemRef; title: string; open?: boolean }) {
   const [question, setQuestion] = useState("");
   const [state, setState] = useState<{ phase: "idle" } | { phase: "waiting" } | { phase: "done"; text: string; thread: string | null } | { phase: "failed"; message: string }>({ phase: "idle" });
   const [asked, setAsked] = useState("");
@@ -155,26 +167,22 @@ function AskHere({ item, title }: { item: ItemRef; title: string }) {
       setState({ phase: "failed", message: error instanceof Error ? error.message : "The assistant did not answer. Try again." });
     }
   };
+  if (!open) return null;
   return (
-    <div className="ag-ia-ask">
-      <button type="button" className="ag-ia-corner" data-tip={`Ask about “${title}”`} aria-label={`Ask the assistant about ${title}`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        ✦
-      </button>
-      {open && (
-        <form
-          className="ag-ia-q"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send();
-          }}
-        >
-          <input {...fieldProps("chat")} ref={field} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this…" aria-label={`Your question about ${title}`} maxLength={600} />
-          <button type="submit" disabled={!question.trim() || state.phase === "waiting"}>
-            Ask
-          </button>
-        </form>
-      )}
-      {open && (state.phase === "waiting" || state.phase === "done") && (
+    <>
+      <form
+        className="ag-ia-q"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send();
+        }}
+      >
+        <input {...fieldProps("chat")} ref={field} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this…" aria-label={`Your question about ${title}`} maxLength={600} />
+        <button type="submit" disabled={!question.trim() || state.phase === "waiting"}>
+          Ask
+        </button>
+      </form>
+      {(state.phase === "waiting" || state.phase === "done") && (
         <AnswerSlot
           id={slotId}
           about={title}
@@ -188,7 +196,7 @@ function AskHere({ item, title }: { item: ItemRef; title: string }) {
           openWith={state.phase === "done" && state.thread ? () => openAssistant({ thread: state.thread as string }) : undefined}
         />
       )}
-      {open && state.phase === "failed" && <p className="err" role="alert">{state.message}</p>}
-    </div>
+      {state.phase === "failed" && <p className="err" role="alert">{state.message}</p>}
+    </>
   );
 }

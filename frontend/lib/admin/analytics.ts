@@ -177,7 +177,7 @@ export async function fetchPostPerformance(
 
 /** The slug of a post's page path, or `null` for any other page. */
 export function postSlug(path: string): string | null {
-  return /^\/posts\/([^/]+)$/.exec(path)?.[1] ?? null;
+  return /^\/(?:writing|posts)\/([^/]+)$/.exec(path)?.[1] ?? null;
 }
 
 /** 95 → "1m 35s", 40 → "40s": time on a page as a person says it. */
@@ -290,10 +290,28 @@ export function linePath(values: (number | null)[], width: number, height: numbe
   return path.trim();
 }
 
-/** `linePath` closed down to the baseline, for a filled area under the line. */
-export function areaPath(values: number[], width: number, height: number, max: number): string {
-  const line = linePath(values, width, height, max);
-  return line ? `${line} L${width} ${height} L0 ${height} Z` : "";
+/** The filled area under `linePath`. Each unbroken run of values closes down to the baseline on its own, so a gap stays empty. */
+export function areaPath(values: (number | null)[], width: number, height: number, max: number): string {
+  return linePath(values, width, height, max)
+    .split(/(?=M)/)
+    .filter((run) => run.includes("L"))
+    .map((run) => {
+      const [first, last] = [run.slice(1), run.slice(run.lastIndexOf("L") + 1)].map((point) => point.split(" ")[0]);
+      return `${run.trim()} L${last} ${height} L${first} ${height} Z`;
+    })
+    .join(" ");
+}
+
+/** How many minutes one step of the Server charts covers: every range is drawn as sixty of them. */
+const STEP_MINUTES: Record<ServerRange, number> = { "1h": 1, "6h": 6, "24h": 24 };
+
+/** When a step of a Server chart was, from now: "now", "23 min ago", "3 h 12 min ago". */
+export function stepAgo(range: ServerRange, step: number, steps: number): string {
+  const minutes = (steps - 1 - step) * STEP_MINUTES[range];
+  if (minutes <= 0) return "now";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return `${[hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(" ")} ago`;
 }
 
 /** The largest value, or `fallback` when there is none worth scaling to. */
