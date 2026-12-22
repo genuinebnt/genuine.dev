@@ -85,12 +85,25 @@ function withoutMinmax(value) {
   return out;
 }
 
+/** The column half of a `grid` or `grid-template` shorthand: what follows the `/` that is not inside brackets. */
+function columnsOfShorthand(value) {
+  let depth = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === "(") depth++;
+    else if (value[i] === ")") depth--;
+    else if (value[i] === "/" && depth === 0) return value.slice(i + 1);
+  }
+  return "";
+}
+
 const gridTrackCanShrink = rule(
   "grid-track-can-shrink",
   (value) => `"${value}": a bare fr column never gets narrower than its content and pushes it out of the card; write minmax(0, 1fr)`,
   (root, report) => {
     root.walkDecls(/^grid(-template(-columns)?|-auto-columns)?$/, (decl) => {
-      if (/(^|[\s(,/])\d*\.?\d+fr\b/.test(withoutMinmax(decl.value))) report(decl, decl.value);
+      // A bare fr row is fine: rows have no width to push out of.
+      const columns = decl.prop === "grid" || decl.prop === "grid-template" ? columnsOfShorthand(decl.value) : decl.value;
+      if (/(^|[\s(,/])\d*\.?\d+fr\b/.test(withoutMinmax(columns))) report(decl, decl.value);
     });
   },
 );
