@@ -37,7 +37,10 @@ export function runTool(session: EditorSession, tool: Tool, over?: Range): void 
   const { from, to } = over ?? editor.state.selection;
   if (tool.handler && runHandled(session, tool, { from, to })) return;
   if (tool.strip) {
-    void requestRewrite(session, tool.label, from, to).catch(session.aiFailed);
+    // With nothing selected the tool works on the whole paragraph the caret is in.
+    const { $from } = editor.state.selection;
+    const [start, end] = from === to && $from.parent.isTextblock ? [$from.start(), $from.end()] : [from, to];
+    void requestRewrite(session, tool.label, start, end).catch(session.aiFailed);
     return;
   }
   const target = targetFor(session, tool, { from, to });
@@ -99,7 +102,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
         session.notify({ icon: "?", tone: "var(--warn)", text: "Select just the term", detail: "one to five words" });
         return true;
       }
-      session.showToolCard({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
+      session.openResult({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
       return true;
     }
     case "cite":
@@ -108,7 +111,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
     case "title-lab":
     case "tldr":
     case "repurpose":
-      session.showToolCard({ kind: tool.handler });
+      session.openResult({ kind: tool.handler });
       return true;
     case "types-diagram":
     case "version-stamp":
@@ -122,7 +125,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
         session.notify({ icon: "</>", tone: "var(--warn)", text: "Put the caret in a code block", detail: `${tool.label} reads the code under it` });
         return true;
       }
-      session.showToolCard({ kind: "code-tool", tool: tool.handler, code });
+      session.openResult({ kind: "code-tool", tool: tool.handler, code });
       return true;
     }
     case "diagram-spec": {
@@ -132,7 +135,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
         session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Add a diagram reads the paragraph under it" });
         return true;
       }
-      session.showToolCard({ kind: "diagram-spec", source, after: block.to });
+      session.openResult({ kind: "diagram-spec", source, after: block.to });
       return true;
     }
     case "animate-diagram": {
@@ -147,7 +150,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       }
       // The paragraph above is what the animation has to explain; without one, the diagram's own words will do.
       const above = editor.state.doc.resolve(block.from).nodeBefore?.textContent.trim();
-      session.showToolCard({ kind: "animate-diagram", svg: found.svg, block, source: above || markdown });
+      session.openResult({ kind: "animate-diagram", svg: found.svg, block, source: above || markdown });
       return true;
     }
     case "clean-svg": {
@@ -160,7 +163,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       }
       const slice = editor.state.doc.slice(block.from, block.to).content;
       const markdown = session.renderer.serialize(editor.schema.topNodeType.create(null, slice));
-      session.showToolCard({ kind: "clean-svg", doc: editor.state.doc, block, markdown });
+      session.openResult({ kind: "clean-svg", block, markdown });
       return true;
     }
     case "visual":

@@ -106,8 +106,8 @@ export function BlockTab({ session }: { session: EditorSession }) {
   };
 
   /** A keycap where there is a keyboard, a glyph where there is only a finger. */
-  const blockKey = (label: string, key: string, glyph: string, run: () => void) => (
-    <button type="button" className="k-btn xs ghost" aria-label={label} onClick={run}>
+  const blockKey = (label: string, key: string, glyph: string, run: () => void, disabled = false) => (
+    <button type="button" className="k-btn xs ghost" aria-label={label} disabled={disabled} onClick={run}>
       <KeyHint>{key}</KeyHint>
       <span className="tap" aria-hidden="true">{glyph}</span>
     </button>
@@ -134,7 +134,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         <>
           <div className="k-fld">
             <span className="k-fld-l">Tone</span>
-            <div className="k-seg mono tones" style={{ width: "100%" }} role="group" aria-label="Tone">
+            <div className="k-seg mono tones">
               {CALLOUT_VARIANTS.map((tone) => (
                 <button
                   key={tone}
@@ -309,8 +309,8 @@ export function BlockTab({ session }: { session: EditorSession }) {
         <div>
           <span>Move</span>
           <b>
-            {blockKey("Move the block up", "⌥↑", "↑", () => editor.chain().focus().moveBlock(-1).run())}
-            {blockKey("Move the block down", "⌥↓", "↓", () => editor.chain().focus().moveBlock(1).run())}
+            {blockKey("Move the block up", "⌥↑", "↑", () => editor.chain().focus().moveBlock(-1).run(), selected.index === 0)}
+            {blockKey("Move the block down", "⌥↓", "↓", () => editor.chain().focus().moveBlock(1).run(), selected.index === selected.count - 1)}
           </b>
         </div>
         <div>

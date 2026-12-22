@@ -4,11 +4,12 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Editor, Range } from "@tiptap/core";
 import type { AdminItem } from "../../lib/admin/types";
+import { linkAddress } from "../../lib/editor/linkTarget";
 import { matchSlash, SLASH_ITEMS, type InsertItem, type SlashMatch } from "../../lib/editor/blocks";
 import { composeActionEffect, composeActionsFor } from "../../lib/editor/compose";
 import { blockRangeAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
 import type { Tool } from "../../lib/editor/tools";
-import type { TriggerStorage } from "./extensions/suggestions";
+import { dismissTrigger, type TriggerStorage } from "./extensions/suggestions";
 import { Popover } from "./Popover";
 import { runTool } from "./runTool";
 import { kindColour } from "./WorkspaceChrome";
@@ -21,7 +22,7 @@ const slugify = (text: string) =>
     .replace(/^-+|-+$/g, "");
 
 /** The label with the matched span marked, as the board's `<mark>` does. */
-function Marked({ text, mark }: { text: string; mark: [number, number] | null }) {
+export function Marked({ text, mark }: { text: string; mark: [number, number] | null }) {
   if (!mark) return <>{text}</>;
   return (
     <>
@@ -37,9 +38,13 @@ function useMenuKeys(
   keys: TriggerStorage | undefined,
   count: number,
   choose: (index: number) => void,
+  /** A new value (another query, another opening) puts the highlight back on the first row. */
+  resetKey: string,
   extra?: (event: KeyboardEvent) => boolean,
 ) {
   const [picked, setActive] = useState(0);
+  // The menu stays mounted between openings, so without this a new list would open on the last one's highlight.
+  useEffect(() => setActive(0), [resetKey]);
   // The list can shrink under the highlight as the query narrows; both the keys and the row shown use the clamped index.
   const active = Math.min(picked, Math.max(0, count - 1));
   useEffect(() => {
@@ -74,7 +79,11 @@ function useActiveDescendant(editor: Editor | null, listId: string, activeId: st
     if (!dom || !activeId) return;
     dom.setAttribute("aria-controls", listId);
     dom.setAttribute("aria-activedescendant", activeId);
-    document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+    const option = document.getElementById(activeId);
+    const list = option?.closest<HTMLElement>('[role="listbox"]');
+    // On the first row the group's heading comes back into view with it.
+    if (list && option === list.querySelector('[role="option"]')) list.scrollTop = 0;
+    else option?.scrollIntoView({ block: "nearest" });
     return () => {
       dom.removeAttribute("aria-controls");
       dom.removeAttribute("aria-activedescendant");
@@ -90,6 +99,12 @@ function triggerRange(session: EditorSession, range: Range): Range {
   const parent = $from.parent;
   const typed = editor.state.doc.textBetween(range.from, range.to);
   return $from.depth === 1 && parent.type.name === "paragraph" && parent.textContent === typed ? { from: $from.before(), to: $from.after() } : range;
+}
+
+/** Where `pos` is on screen right now, so a menu typed there stays with it as the page scrolls. */
+function caretRect(editor: Editor, pos: number): DOMRect {
+  const box = editor.view.coordsAtPos(Math.min(pos, editor.state.doc.content.size));
+  return new DOMRect(box.left, box.top, 0, box.bottom - box.top);
 }
 
 /** The on-screen box of the top-level block holding the caret, so a menu can open past it. */
@@ -200,26 +215,25 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
     if (option.kind === "action") runAction(option.tool);
     else void insert(option.kind === "item" ? option.match.item : null);
   };
-  const [active, setActive] = useMenuKeys(editor?.storage.slashTrigger, options.length, choose, (event) => {
+  const [active, setActive] = useMenuKeys(editor?.storage.slashTrigger, options.length, choose, slash === null ? "" : `/${query}`, (event) => {
     if (event.key !== "Tab" || aiCommand || kind === "code") return false;
     setAll(true);
     return true;
   });
-  // The menu stays mounted between openings, so without this a new list would open on the last one's highlight.
-  const closed = slash === null;
-  useEffect(() => setActive(0), [closed, query, setActive]);
   const listId = useId();
   // In code with no assistant there is nothing to offer, so no menu gets in the way of typing.
   const open = Boolean(slash?.rect) && !(kind === "code" && !session.aiModel);
   useActiveDescendant(editor, listId, open && options.length > 0 ? `${listId}-${active}` : null);
 
-  if (!open || !slash?.rect) return null;
+  if (!editor || !open || !slash?.rect) return null;
+  // A query narrows the list to a group or two; this is the way back to the rest (Tab, or a tap).
+  const canShowAll = !all && query !== "" && !aiCommand && kind !== "code";
   let index = -1;
   const row = (option: SlashOption, hint: ReactNode, key: string) => {
     index += 1;
     const at = index;
     return (
-      <button key={key} id={`${listId}-${at}`} type="button" role="option" aria-selected={active === at} tabIndex={-1} className={`ed-opt${active === at ? " on" : ""}`} onMouseEnter={() => setActive(at)} onClick={() => choose(at)}>
+      <button key={key} id={`${listId}-${at}`} type="button" role="option" aria-selected={active === at} tabIndex={-1} className={`ed-opt${active === at ? " on" : ""}`} onMouseMove={() => active !== at && setActive(at)} onClick={() => choose(at)}>
         {hint}
         {active === at && <kbd aria-hidden="true">↵</kbd>}
       </button>
@@ -271,7 +285,7 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
     );
 
   return (
-    <Popover anchor={slash.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-slash">
+    <Popover anchor={() => caretRect(editor, slash.range.from)} keepClear={() => activeBlockRect(editor)} onClose={() => dismissTrigger(editor, "slashTrigger")} className="ed-slash">
       <div className="q">
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" />
@@ -284,7 +298,7 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
       <span className="ed-sr" role="status">
         {options.length === 0 ? "No choices" : `${options.length} ${options.length === 1 ? "choice" : "choices"}`}
       </span>
-      <div role="listbox" id={listId} aria-label={aiCommand ? "Assistant actions" : "Blocks"} className="ed-grp">
+      <div role="listbox" id={listId} aria-label={aiCommand ? "Assistant actions" : "Blocks"} className="ed-grp" data-scroll="">
         {aiCommand && askRow()}
         {actions.length > 0 &&
           group(
@@ -311,19 +325,19 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
         {!aiCommand && askRow()}
       </div>
       <div className="ed-foot">
-        <span>
+        <span data-keys="">
           <kbd>↑</kbd> <kbd>↓</kbd>
         </span>
-        <span>
+        <span data-keys="">
           <kbd>↵</kbd> {aiCommand ? "run" : "insert"}
         </span>
-        {!aiCommand && kind !== "code" && (
-          <span>
+        {canShowAll && (
+          <button type="button" className="all" tabIndex={-1} onClick={() => setAll(true)}>
             <kbd>⇥</kbd> all {SLASH_ITEMS.length}
-          </span>
+          </button>
         )}
         {session.aiModel && (
-          <span>
+          <span data-keys="">
             <kbd>ai</kbd> assistant
           </span>
         )}
@@ -352,12 +366,12 @@ function linkOptions(docs: AdminItem[], query: string): LinkOption[] {
   return matches;
 }
 
-function LinkOptionRow({ option, on, onPick, onHover }: { option: LinkOption; on: boolean; onPick: () => void; onHover: () => void }) {
+function LinkOptionRow({ id, option, on, onPick, onHover }: { id: string; option: LinkOption; on: boolean; onPick: () => void; onHover: () => void }) {
   return (
-    <button type="button" className={`ed-opt${on ? " on" : ""}`} onClick={onPick} onMouseEnter={onHover}>
+    <button id={id} type="button" role="option" aria-selected={on} tabIndex={-1} className={`ed-opt${on ? " on" : ""}`} onClick={onPick} onMouseMove={onHover}>
       {option.kind === "create" ? (
         <>
-          <span className="ic" style={{ "--c": "var(--grn)" } as CSSProperties}>
+          <span className="ic" style={{ "--c": "var(--grn)" } as CSSProperties} aria-hidden="true">
             W
           </span>
           <span>
@@ -367,7 +381,7 @@ function LinkOptionRow({ option, on, onPick, onHover }: { option: LinkOption; on
         </>
       ) : (
         <>
-          <span className="ic" style={{ "--c": kindColour(option.doc.kind) } as CSSProperties}>
+          <span className="ic" style={{ "--c": kindColour(option.doc.kind) } as CSSProperties} aria-hidden="true">
             {option.doc.kind.slice(0, 1).toUpperCase()}
           </span>
           <span>
@@ -415,16 +429,21 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
       ])
       .run();
   };
-  const [active, setActive] = useMenuKeys(editor?.storage.wikilinkTrigger, options.length, choose);
-  if (!wikilink || !wikilink.rect) return null;
+  const [active, setActive] = useMenuKeys(editor?.storage.wikilinkTrigger, options.length, choose, wikilink === null ? "" : `[[${query}`);
+  const listId = useId();
+  const open = Boolean(wikilink?.rect);
+  useActiveDescendant(editor, listId, open && options.length > 0 ? `${listId}-${active}` : null);
+  if (!editor || !wikilink || !wikilink.rect) return null;
   return (
-    <Popover anchor={wikilink.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-link">
+    <Popover anchor={() => caretRect(editor, wikilink.range.from)} keepClear={() => activeBlockRect(editor)} onClose={() => dismissTrigger(editor, "wikilinkTrigger")} className="ed-link">
       <div className="q">
         [[<b>{query || "page name"}</b>
       </div>
-      {options.map((option, index) => (
-        <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} option={option} on={active === index} onPick={() => choose(index)} onHover={() => setActive(index)} />
-      ))}
+      <div role="listbox" id={listId} aria-label="Pages" className="ed-grp" data-scroll="">
+        {options.map((option, index) => (
+          <LinkOptionRow id={`${listId}-${index}`} key={option.kind === "create" ? "create" : option.doc.slug} option={option} on={active === index} onPick={() => choose(index)} onHover={() => setActive(index)} />
+        ))}
+      </div>
       {options.length === 0 && <span className="gh">Type a page name</span>}
       <div className="ed-foot">
         <span>⌘K link</span>
@@ -434,7 +453,27 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
   );
 }
 
-const looksLikeUrl = (value: string) => /^(https?:\/\/|mailto:|\/|#)/.test(value.trim());
+/** What the link box opens with: the address or the page the cursor's text already points at. */
+function linkedTo(editor: Editor | null): string {
+  return String(editor?.getAttributes("link").href ?? editor?.getAttributes("wikilink").target ?? "");
+}
+
+/** Takes away whichever link the cursor is in, the whole of it and not only the selected part. */
+function unlink(editor: Editor) {
+  for (const mark of ["link", "wikilink"]) {
+    if (editor.isActive(mark)) editor.chain().extendMarkRange(mark).unsetMark(mark).run();
+  }
+}
+
+/** Puts `mark` on the selection in place of any link there; with nothing selected or linked, `text` goes in as the link. */
+function setLinkMark(editor: Editor, mark: { type: "link" | "wikilink"; attrs: Record<string, string> }, text: string) {
+  unlink(editor);
+  if (editor.state.selection.empty) {
+    editor.chain().focus().insertContent({ type: "text", text, marks: [mark] }).run();
+    return;
+  }
+  editor.chain().focus().unsetMark("link").unsetMark("wikilink").setMark(mark.type, mark.attrs).run();
+}
 
 /**
  * ⌘K over a selection: a URL makes a link, anything else searches pages and makes a
@@ -442,21 +481,33 @@ const looksLikeUrl = (value: string) => /^(https?:\/\/|mailto:|\/|#)/.test(value
  */
 export function LinkPopover({ session, anchor, onClose }: { session: EditorSession; anchor: DOMRect | HTMLElement; onClose: () => void }) {
   const { editor, docs } = session;
-  const [value, setValue] = useState(() => String(editor?.getAttributes("link").href ?? ""));
+  const [value, setValue] = useState(() => linkedTo(editor));
   const [active, setActive] = useState(0);
   const query = value.replace(/^\[\[/, "");
-  const options = useMemo(() => (looksLikeUrl(value) ? [] : linkOptions(docs, query)), [docs, value, query]);
+  const url = linkAddress(value);
+  const options = useMemo(() => (url ? [] : linkOptions(docs, query)), [docs, url, query]);
+  const listId = useId();
+  useEffect(() => {
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [listId, active]);
   if (!editor) return null;
-  const hasLink = editor.isActive("link");
+  const hasLink = editor.isActive("link") || editor.isActive("wikilink");
 
-  const apply = () => {
-    if (looksLikeUrl(value)) {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: value.trim() }).run();
-    } else if (options[active]) {
-      const { target } = linkTo(session, options[active]);
-      editor.chain().focus().unsetLink().setMark("wikilink", { target }).run();
-    }
+  /** Back to the text, where the writer was before the box opened. */
+  const close = () => {
+    editor.commands.focus();
     onClose();
+  };
+  const linkPage = (option: LinkOption) => {
+    const { target, label } = linkTo(session, option);
+    setLinkMark(editor, { type: "wikilink", attrs: { target } }, label);
+    close();
+  };
+  const apply = () => {
+    if (url) {
+      setLinkMark(editor, { type: "link", attrs: { href: url } }, value.trim());
+      close();
+    } else if (options[active]) linkPage(options[active]);
   };
 
   return (
@@ -464,9 +515,15 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
       <input {...fieldProps("url")}
         className="k-inp"
         autoFocus
+        role="combobox"
         aria-label="Link"
+        aria-expanded={options.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={options.length > 0 ? `${listId}-${active}` : undefined}
         placeholder="https://… or a page name"
         value={value}
+        // Selected, so typing replaces the old address and an arrow key keeps it to edit.
+        onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
           setValue(event.target.value);
           setActive(0);
@@ -480,31 +537,24 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
             const step = event.key === "ArrowDown" ? 1 : -1;
             setActive((index) => (options.length ? (index + step + options.length) % options.length : 0));
           } else if (event.key === "Escape") {
-            onClose();
+            event.preventDefault();
+            close();
           }
         }}
       />
-      {options.map((option, index) => (
-        <LinkOptionRow
-          key={option.kind === "create" ? "create" : option.doc.slug}
-          option={option}
-          on={active === index}
-          onHover={() => setActive(index)}
-          onPick={() => {
-            const { target } = linkTo(session, option);
-            editor.chain().focus().unsetLink().setMark("wikilink", { target }).run();
-            onClose();
-          }}
-        />
-      ))}
+      <div role="listbox" id={listId} aria-label="Pages" className="ed-grp" data-scroll="">
+        {options.map((option, index) => (
+          <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} id={`${listId}-${index}`} option={option} on={active === index} onHover={() => setActive(index)} onPick={() => linkPage(option)} />
+        ))}
+      </div>
       <div className="ed-foot">
-        <span>↵ {looksLikeUrl(value) ? "link" : "wikilink"}</span>
+        <span>↵ {url ? "link" : "wikilink"}</span>
         {hasLink && (
           <button
             type="button"
             onClick={() => {
-              editor.chain().focus().extendMarkRange("link").unsetLink().run();
-              onClose();
+              unlink(editor);
+              close();
             }}
           >
             Remove link

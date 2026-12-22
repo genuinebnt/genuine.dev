@@ -4,6 +4,7 @@ import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { existingLine, placesOf, readSeriesAnswer, reworded, seriesInstruction, seriesMaterial, type SeriesContext, type SeriesLine, type SeriesProposals, type Synonym } from "../../lib/editor/seriesLines";
 import { insertBlocks } from "./aiTasks";
+import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type State = { phase: "asking" } | { phase: "failed"; message: string } | { phase: "read"; proposals: SeriesProposals };
@@ -15,7 +16,7 @@ const LINE_NAMES = { recap: "recap", next: "next" } as const;
  * Series continuity (board A4, N8): the recap and next lines as diffs, and a thing two parts name differently. Nothing is
  * written until Accept or Unify, and only the open draft changes: a published part is never edited.
  */
-export function SeriesCard({ session, context, onClose }: { session: EditorSession; context: SeriesContext; onClose: () => void }) {
+export function SeriesCard({ session, context }: { session: EditorSession; context: SeriesContext }) {
   const [state, setState] = useState<State>({ phase: "asking" });
   const [settled, setSettled] = useState<Record<string, Settled>>({});
   const [tweaks, setTweaks] = useState<Record<string, string>>({});
@@ -120,16 +121,16 @@ export function SeriesCard({ session, context, onClose }: { session: EditorSessi
 
   const proposals = state.phase === "read" ? state.proposals : null;
   const lines = proposals ? [proposals.recap, proposals.next].filter((line): line is SeriesLine => line !== null) : [];
+  const keys = [...lines.map((line) => line.kind), ...(proposals?.synonyms ?? []).map((synonym) => synonym.here)];
+  const openCount = keys.filter((key) => !settled[key]).length;
 
   return (
     <div className="ag-cardx" role="group" aria-label="Series continuity" data-tile="series-continuity">
-      <div className="ph">
-        <span>✦ Series continuity</span>
-        <span className="sp" />
+      <ResultHead title="✦ Series continuity" line={proposals ? leftOf(openCount, keys.length, "suggestions") : state.phase === "asking" ? "reading" : "no answer"} finished={state.phase === "failed" || (proposals !== null && openCount === 0)}>
         <span className="cap">
           Part {context.part} of “{context.name}”
         </span>
-      </div>
+      </ResultHead>
       {state.phase === "asking" && (
         <>
           <p className="sub" role="status">
@@ -180,11 +181,6 @@ export function SeriesCard({ session, context, onClose }: { session: EditorSessi
         </p>
       ))}
       <p className="cap">Only this draft changes; a published part is never edited.</p>
-      <div className="k-ai-acts">
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
-      </div>
     </div>
   );
 }

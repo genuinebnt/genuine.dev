@@ -183,11 +183,12 @@ function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSess
     { label: "Discard changes", shown: status === "published" && Boolean(workingCopy.pending), run: () => void discard() },
   ].filter((item) => item.shown);
   return (
-    <Popover anchor={anchor} align="end" onClose={onClose} className="ed-list">
+    <Popover anchor={anchor} align="end" onClose={onClose} className="ed-list" menu="Document actions">
       {items.map((item) => (
         <button
           key={item.label}
           type="button"
+          role="menuitem"
           onClick={() => {
             onClose();
             item.run();

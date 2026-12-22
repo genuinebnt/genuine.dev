@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { adminCompareClaims } from "../../lib/admin/client";
 import { blockOfClaim } from "../../lib/editor/claims";
 import { byStanding, comparisonLine, STANDING_CHIP, type CompareReport } from "../../lib/editor/contradictions";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 /**
@@ -12,7 +13,7 @@ import type { EditorSession } from "./useEditorSession";
  * whether they really disagree and must quote the words from both. Each pair is shown with both sentences. Nothing is
  * edited here, and a pair is only called a disagreement when words from both sentences back it.
  */
-export function ContradictionsCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+export function ContradictionsCard({ session }: { session: EditorSession }) {
   const { editor, rendered, comparisons, setComparisons } = session;
   const [report, setReport] = useState<CompareReport | null>(null);
   const [running, setRunning] = useState(false);
@@ -42,11 +43,9 @@ export function ContradictionsCard({ session, onClose }: { session: EditorSessio
 
   return (
     <div className="ag-cardx" role="group" aria-label="Check against my other posts">
-      <div className="ph">
-        <span>✦ Against your other posts</span>
-        <span className="sp" />
+      <ResultHead title="✦ Against your other posts" line={running ? "comparing" : report ? (ordered.length ? `${ordered.length} to look at` : "nothing disagrees") : failed ? "no answer" : "not checked yet"} finished={!running && report !== null && ordered.length === 0}>
         {report && <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>{report.weighed} weighed</span>}
-      </div>
+      </ResultHead>
       {!report && !running && !failed && (
         <p className="sub">Looks for a figure, date or version in this draft that another published post of yours gives differently. Only the claims are compared; nothing is changed.</p>
       )}
@@ -104,9 +103,6 @@ export function ContradictionsCard({ session, onClose }: { session: EditorSessio
       <div className="k-ai-acts">
         <button className="go" type="button" disabled={running} onClick={() => void check()}>
           {report ? "Check again" : "Check against my other posts"}
-        </button>
-        <button type="button" onClick={onClose}>
-          Close
         </button>
       </div>
     </div>

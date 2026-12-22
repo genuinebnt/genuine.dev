@@ -3,6 +3,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { caretKind } from "../../lib/editor/composeTargets";
+import { COST_WORD, stageOf } from "../../lib/editor/stages";
 import { TOOLS, toolStates, type CaretKind, type ToolGroup } from "../../lib/editor/tools";
 import type { Suggestion } from "../../lib/search/suggest";
 import { Typeahead } from "../ui/Typeahead";
@@ -18,6 +19,9 @@ const GROUP_LOOK: Record<ToolGroup, { icon: string; tone: string }> = {
   Visual: { icon: "▣", tone: "var(--vio)" },
 };
 
+/** The tools whose own sign says more than their group's. */
+const TOOL_ICON: Record<string, string> = { "run-block": ">_", "explain-code": "≡", "add-test": "✓", "types-diagram": "⟨⟩" };
+
 const PLACE_LABEL: Record<CaretKind, string> = {
   empty: "an empty line",
   paragraph: "a paragraph",
@@ -31,14 +35,18 @@ const PLACE_LABEL: Record<CaretKind, string> = {
 
 const TOOL_SUGGESTIONS: Suggestion[] = TOOLS.map((tool) => ({ value: tool.label, detail: tool.group, keywords: [tool.hint] }));
 
+/** How many of the tools that fit the caret show before the author asks for the rest. */
+const FIRST_SHOWN = 4;
+
 /**
- * The Tools tab (board "Editor assistant tools", "one list of tools"): every built-in tool, those that
- * apply to what the caret or selection is in first, the rest greyed with what they need. It reads the
- * same registry as `/ai` and the selection tooltip, so it never lists something the other two do not.
+ * The Tools tab (EditorRoom.dc.html section 2): the tools that fit what the caret or selection is in, then, on request, those
+ * that need something else and what they need. It reads the same registry as `/ai` and the selection tooltip, so it never lists
+ * something the other two do not.
  */
 export function ToolsTab({ session }: { session: EditorSession }) {
   const { editor, aiModel } = session;
   const [query, setQuery] = useState("");
+  const [more, setMore] = useState({ here: false, elsewhere: false });
 
   const place = useEditorState({
     editor,
@@ -54,21 +62,25 @@ export function ToolsTab({ session }: { session: EditorSession }) {
     return toolStates(place?.kind ?? "other", place?.selected ?? false).filter(({ tool }) => !needle || `${tool.label} ${tool.hint} ${tool.group}`.toLowerCase().includes(needle));
   }, [place, query]);
 
-  const here = states.filter((state) => state.enabled && state.tool.places !== "document");
-  const wholePost = states.filter((state) => state.enabled && state.tool.places === "document");
-  const elsewhere = states.filter((state) => !state.enabled);
+  // What works on the whole post is in the AI tab; asked for by name here, it says where.
+  const staged = query.trim() ? states.filter((state) => state.tool.places === "document") : [];
+  const atCaret = states.filter((state) => state.tool.places !== "document");
+  const here = atCaret.filter((state) => state.enabled);
+  const elsewhere = atCaret.filter((state) => !state.enabled);
+  const shownHere = query.trim() || more.here ? here : here.slice(0, FIRST_SHOWN);
+  const shownElsewhere = query.trim() || more.elsewhere ? elsewhere : [];
   const heading = place ? `${place.selected ? "Selection" : "At the caret"} · ${PLACE_LABEL[place.kind]}${place.selected ? `, ${place.words} words` : ""}` : "At the caret";
 
   const row = ({ tool, enabled, why }: (typeof states)[number]) => {
     const look = GROUP_LOOK[tool.group];
     return (
       <button key={tool.id} type="button" className={`ed-tool${enabled ? "" : " off"}`} disabled={!enabled || (!aiModel && !tool.modelFree)} onClick={() => runTool(session, tool)}>
-        <i style={{ "--c": look.tone } as CSSProperties}>{look.icon}</i>
+        <i style={{ "--c": look.tone } as CSSProperties}>{TOOL_ICON[tool.id] ?? look.icon}</i>
         <span>
           <b>{tool.label}</b>
-          <small>{enabled ? tool.hint || tool.group : why}</small>
+          {(tool.hint || !enabled) && <small>{enabled ? tool.hint : why}</small>}
         </span>
-        <em>{enabled ? tool.cost : "off"}</em>
+        <em>{enabled ? COST_WORD[tool.cost] : "off"}</em>
       </button>
     );
   };
@@ -84,11 +96,24 @@ export function ToolsTab({ session }: { session: EditorSession }) {
       </label>
       {!aiModel && session.aiReason && <p className="cap">{session.aiReason}</p>}
       {here.length > 0 && <div className="ed-tools-group">{heading}</div>}
-      {here.map(row)}
-      {wholePost.length > 0 && <div className="ed-tools-group">Whole post</div>}
-      {wholePost.map(row)}
-      {elsewhere.length > 0 && <div className="ed-tools-group">Not here</div>}
-      {elsewhere.map(row)}
+      {shownHere.map(row)}
+      {shownHere.length < here.length && (
+        <button type="button" className="ed-more" onClick={() => setMore((now) => ({ ...now, here: true }))}>
+          {here.length - shownHere.length} more for {place ? PLACE_LABEL[place.kind] : "this place"}
+        </button>
+      )}
+      {shownElsewhere.map(row)}
+      {shownElsewhere.length < elsewhere.length && (
+        <button type="button" className="ed-more" onClick={() => setMore((now) => ({ ...now, elsewhere: true }))}>
+          {elsewhere.length} that need something else
+        </button>
+      )}
+      {staged.map(({ tool }) => (
+        <p key={tool.id} className="cap">
+          {tool.label} is in ✦ AI, under {stageOf(tool.id)?.label}.
+        </p>
+      ))}
+      {!query.trim() && <p className="cap">Tools for the whole post are in ✦ AI, by stage.</p>}
       {states.length === 0 && <p className="cap">No tool matches “{query.trim()}”.</p>}
     </div>
   );

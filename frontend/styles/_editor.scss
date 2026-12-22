@@ -87,7 +87,10 @@
   // panels are taken out of flow, and auto-placement would then put the canvas in a 0px column.
   grid-template-areas: "act l c r rail";
   transition: grid-template-columns 0.45s var(--ease);
-  > .pane { overflow: hidden; }
+  // The rail waits outside its 0px column. `hidden` on the shell above would still let a scroll into view slide the whole
+  // workspace sideways to it; clipped here, there is nothing to scroll to.
+  overflow-x: clip;
+  > .pane { overflow: clip; }
   > .act { grid-area: act; }
   > .pane.l { grid-area: l; }
   > .pane.c { grid-area: c; }
@@ -534,7 +537,7 @@
 
 // NodeViews: the selected block's toolbar, code blocks, directives.
 .ed-ws .nv-bar {
-  position: absolute; right: 0; top: -54px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px;
+  position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 8px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow);
   font-size: 13px; line-height: 1;
   .lab { padding: 0 6px; }
@@ -543,7 +546,11 @@
   width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; border: 1px solid transparent;
   i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
   &.on { border-color: var(--c); background: color-mix(in oklab, var(--c) 14%, transparent); }
+  @media (pointer: coarse) { width: 40px; height: 44px; }
 }
+@media (pointer: coarse) { .ed-ws .nv-bar .k-btn { min-width: 44px; min-height: 44px; } }
+// Six tones do not fit the panel on one line.
+.ed-ws .k-seg.tones { display: grid; width: 100%; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ed-ws .nv-callout .ctitle input {
   flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: inherit; padding: 0;
   &::placeholder { color: color-mix(in oklab, var(--c) 55%, transparent); }
@@ -555,17 +562,20 @@
 .ed-ws .cb {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset); line-height: 1;
   .cb-h {
-    display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line2); background: var(--panel);
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; height: auto; min-height: 38px; padding-block: 4px; padding-inline: 16px 8px; border-bottom: 1px solid var(--line2); background: var(--panel);
     font: 500 12px var(--mono); color: var(--dim);
   }
   .fn { color: var(--fg); border: 0; background: none; outline: 0; font: inherit; min-width: 40px; width: 14ch; padding: 0; &::placeholder { color: var(--dim); } }
-  .k-selbtn { height: 26px; min-width: 0; padding: 0 8px; font: 500 11px var(--mono); }
+  .cb-lang { height: 26px; width: auto; min-width: 0; padding: 0 8px; gap: 6px; font: 500 11px var(--mono); }
   .k-inp { height: 26px; width: 64px; padding: 0 8px; font: 500 11px var(--mono); }
   .cb-cp {
     height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 4px;
     font: 500 11px var(--mono); color: var(--vio); transition: color 0.15s, border-color 0.15s;
     &:hover { border-color: var(--line); }
+    @media (pointer: coarse) { height: 44px; }
   }
+  // On a phone the file name takes the first line and the settings wrap under it.
+  @media (max-width: 560px) { .cb-h { .sp { display: none; } .fn { flex: 1 1 100%; } } }
   .cb-body { display: flex; }
   .cb-gutter { flex: none; padding: 14px 0; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); user-select: none; }
   .cb-gutter span { display: block; width: 46px; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; }
@@ -586,14 +596,16 @@
   }
 }
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
-.ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; }
+.ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; @media (pointer: coarse) { .ed-add { min-height: 44px; } } }
+// The table with the cursor in it makes room for its row of buttons, which would otherwise lie over the next block.
+.ed-ws .ProseMirror > .tableWrapper.ed-selb { margin-block-end: 44px; @media (pointer: coarse) { margin-block-end: 64px; } }
 
 // Popovers: slash menu, insert menu, link, paragraph style, language.
 .ed-pop {
   position: fixed; z-index: 60; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--panel) 82%, transparent); color: var(--fg);
   -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
-  animation: nt-in 0.22s var(--ease) both;
+  animation: nt-in var(--dur) var(--ease) both;
   max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
@@ -604,8 +616,10 @@
   b { font: 600 14px var(--sans); }
   p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); overflow-wrap: anywhere; }
 }
-.ed-slash { width: 340px; padding: 6px; display: grid; gap: 1px; }
-.ed-slash .ed-grp { display: grid; gap: 1px; }
+// The query and the key hints stay put; only the list between them scrolls.
+.ed-pop.ed-slash { width: min(340px, calc(100vw - 24px)); padding: 6px; display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+.ed-slash .ed-grp, .ed-link .ed-grp { display: grid; gap: 1px; grid-auto-rows: max-content; }
+.ed-pop [role="listbox"] { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ed-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ed-slash .q {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px; border-bottom: 1px solid var(--line2); margin: -2px -2px 4px;
@@ -614,8 +628,9 @@
   kbd { margin-left: auto; }
 }
 .ed-opt {
-  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; text-align: left; width: 100%;
-  &:hover, &.on { background: var(--raise); }
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; text-align: start; width: 100%;
+  // One highlight: the pointer moves `.on` as it moves, so a resting one must not light a second row.
+  &.on { background: var(--raise); }
   .ic {
     width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
     font: 700 11px var(--mono); color: var(--c, var(--mut));
@@ -625,34 +640,47 @@
   kbd { font-size: 10px; }
   mark { background: none; color: var(--acc); font-weight: 700; }
 }
-.ed-foot { display: flex; gap: 14px; padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line2); font: 500 10.5px var(--mono); color: var(--dim); }
-.ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; gap: 1px;
-  > button { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: left; color: var(--mut);
-    &:hover, &.on { background: var(--raise); color: var(--fg); }
-    kbd { margin-left: auto; }
+.ed-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line2); font: 500 10.5px var(--mono); color: var(--dim); }
+.ed-pop .ed-foot button { font: inherit; color: inherit; padding: 0; &:hover { color: var(--fg); } }
+// No arrow or Enter keys under a finger: the hints go, and what can be pressed gets a full row.
+@media (pointer: coarse) {
+  .ed-slash .ed-foot [data-keys], .ed-slash .ed-foot kbd { display: none; }
+  .ed-slash .ed-foot:not(:has(button)) { display: none; }
+  .ed-pop .ed-foot button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; color: var(--fg); }
+  .ed-slash .ed-foot button.all::before { content: "Show "; }
+}
+.ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; grid-auto-rows: max-content; gap: 1px;
+  > button { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: start; color: var(--mut);
+    @media (pointer: coarse) { min-height: 44px; }
+    &:hover, &.on, &:focus-visible { background: var(--raise); color: var(--fg); }
+    kbd { margin-inline-start: auto; }
   }
 }
 .ed-pop.ed-list .dot, .ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 .ed-ws .k-selbtn .tp { display: inline-flex; align-items: center; gap: 8px; &::before { content: ""; } }
-.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); }
+.ed-pop.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); display: flex; flex-direction: column; overflow: hidden; }
 .ed-insert .q {
-  display: flex; gap: 8px; align-items: center; padding: 0 4px 12px; border-bottom: 1px solid var(--line2); margin-bottom: 12px; font: 500 12px var(--mono); color: var(--dim);
-  input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: var(--fg); }
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 4px 12px; border-bottom: 1px solid var(--line2); margin-bottom: 12px; font: 500 12px var(--mono); color: var(--dim);
+  input { flex: 1 1 14ch; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: var(--fg); }
+  button:disabled { opacity: 0.45; cursor: default; }
 }
-.ed-insert .ins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.ed-insert .none { margin: 0 0 4px; padding: 4px 8px; font: 400 13px var(--sans); color: var(--mut); overflow-wrap: anywhere; }
+.ed-insert .ins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-content: start; }
 .ed-insert .ins .gh { padding: 0; margin-bottom: 6px; }
+.ed-insert .ins [role="group"] + [role="group"] .gh { margin-top: 10px; }
 .ed-insert .ins button {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; font-size: 12.5px; color: var(--mut); text-align: left;
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; font-size: 12.5px; color: var(--mut); text-align: start;
   &:hover, &.on { background: var(--raise); color: var(--fg); }
   i {
     width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--line2);
     font: 700 10px var(--mono); font-style: normal; color: var(--c, var(--mut));
   }
 }
-.ed-link { padding: 10px; display: grid; gap: 8px; width: 340px; }
+@media (pointer: coarse) { .ed-insert .ins button, .ed-insert .q button { min-height: 44px; } }
+.ed-pop.ed-link { padding: 10px; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 24px)); overflow: hidden; > .k-inp { flex: none; } }
 .ed-link .q { padding: 2px 4px; font: 500 12px var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 500; } }
 .ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
-.ed-foot button { margin-left: auto; color: var(--bad); }
+.ed-pop.ed-link .ed-foot button { margin-inline-start: auto; color: var(--bad); }
 
 // ── the Markdown view ───────────────────────────────────────────────────────
 .ed-ws .mdsrc-wrap { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--inset); }
@@ -744,8 +772,6 @@
 .ed-ws .ed-fldlab { display: flex; justify-content: space-between; align-items: center;
   button { color: var(--vio); font: 600 10.5px var(--mono); letter-spacing: 0; text-transform: none; }
 }
-// Six tones in one row are cut off at the Block tab's own width, so they wrap three to a row.
-.ed-ws .ed-ins .k-seg.tones { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 // Duplicate, Move and Delete: a keycap for a keyboard, a glyph for a finger (keycaps are hidden on touch).
 .ed-ws .ed-blockacts {
   > div { align-items: center; }
@@ -807,16 +833,25 @@
 // ── toasts and dialogs ──────────────────────────────────────────────────────
 .ed-toasts { position: fixed; right: 18px; bottom: 44px; z-index: 70; display: grid; gap: 10px; justify-items: end; }
 .ed-toasts .k-toast { box-shadow: 0 20px 44px -20px var(--shadow), inset 3px 0 0 var(--c, var(--grn)); .x { color: var(--dim); font-size: 16px; padding: 0 4px; } }
+// A finger needs more than the glyph: the buttons of a notice and of a check row are caught around their look.
+@media (pointer: coarse) {
+  .ed-toasts .k-toast :is(.act, .x), .ed-dialog .ckr button { position: relative; &::before { content: ""; position: absolute; inset: -10px -8px; } }
+}
 .ed-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in oklab, var(--bg) 55%, transparent); backdrop-filter: blur(3px); }
+// Dialogs are drawn on the body, outside the workspace's button reset: without this the browser's grey button shows.
+:where(.ed-dialog) button { color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .ed-dialog {
   width: min(720px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px;
   background: var(--panel); color: var(--fg); box-shadow: 0 30px 70px -30px var(--shadow); overflow: hidden;
   &.narrow { width: min(460px, 100%); }
   button { font: inherit; }
+  // The dialog takes the focus itself when it has no field; its edge already says where you are.
+  &:focus-visible { outline: none; }
   .mh { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line2); b { font-size: 16px; } }
   .mb { padding: 16px 18px; display: grid; gap: 14px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
   .mf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line2); background: var(--inset); }
-  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  // Each column keeps its own height: stretched, the shorter one spread its switches down the taller one's.
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; > * { align-content: start; } }
   .ckg { display: grid; gap: 6px; align-content: start; }
   .ckg > .lb { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c, var(--dim)); em { font-style: normal; letter-spacing: 0.04em; color: var(--dim); } }
   .ckr {
@@ -852,6 +887,8 @@
   div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line2); }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
 }
+// Touch screens hide key hints, but this sheet is nothing but keys, and a tablet may have a keyboard.
+@media (hover: none) { .ed-dialog .kbs kbd { display: inline-block !important; } }
 .ed-dialog .mlib {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
   button {
@@ -939,6 +976,14 @@
   .ed-ws .vs > .pane.l:not(.gone) { left: 0; }
   .ed-ws .vs .pane > .inner { width: min(var(--pw, 272px), 100vw); }
   .ed-dialog .mlib { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  // Above the sheet bar and the toolbar, not over them, and above the keyboard when it is up.
+  .ed-toasts {
+    inset-inline: 10px; justify-items: stretch; bottom: calc(100dvh - var(--vv-top, 0px) - var(--vv-height, 100dvh) + 118px);
+    .k-toast { min-width: 0; max-width: none; }
+  }
+  // A dialog with a field stays in what the keyboard leaves.
+  .ed-scrim { inset-block: var(--vv-top, 0px) auto; block-size: var(--vv-height, 100dvh); }
+  .ed-dialog { max-height: calc(var(--vv-height, 100dvh) - 32px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ed-ws .vs, .ed-ws .vs .pane > .inner { transition: none; }

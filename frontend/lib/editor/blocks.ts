@@ -207,6 +207,32 @@ export type SlashResult = {
   also: SlashMatch[];
 };
 
+/** How well an item answers a query already trimmed and lower-cased: 0 is not at all. */
+function matchItem(item: InsertItem, q: string): { match: SlashMatch; score: number } {
+  const label = item.label.toLowerCase();
+  const at = label.indexOf(q);
+  let score = 0;
+  if (at === 0) score = 4;
+  else if (at > 0 && /[\s(/-]/.test(label[at - 1])) score = 3;
+  else if (at > 0) score = 2;
+  else if (item.keywords.split(" ").some((word) => word.startsWith(q))) score = 1;
+  return { match: { item, mark: at >= 0 ? [at, at + q.length] : null }, score };
+}
+
+/** What the Insert menu shows: every item that answers the query, in the order its columns are read. */
+export function insertMatches(query: string, items: InsertItem[] = INSERT_ITEMS): SlashMatch[] {
+  const q = query.trim().toLowerCase();
+  return INSERT_COLUMNS.flat().flatMap((group) =>
+    items
+      .filter((item) => item.group === group)
+      .flatMap((item) => {
+        if (!q) return [{ item, mark: null }];
+        const { match, score } = matchItem(item, q);
+        return score > 0 ? [match] : [];
+      }),
+  );
+}
+
 /**
  * Matches the slash menu's query. A label that starts with the query ranks first, then a
  * word in the label that does, then any match in the label, then a keyword match.
@@ -217,14 +243,8 @@ export function matchSlash(query: string, items: InsertItem[] = SLASH_ITEMS): Sl
 
   const scored: { match: SlashMatch; score: number; order: number }[] = [];
   items.forEach((item, order) => {
-    const label = item.label.toLowerCase();
-    const at = label.indexOf(q);
-    let score = 0;
-    if (at === 0) score = 4;
-    else if (at > 0 && /[\s(/-]/.test(label[at - 1])) score = 3;
-    else if (at > 0) score = 2;
-    else if (item.keywords.split(" ").some((word) => word.startsWith(q))) score = 1;
-    if (score > 0) scored.push({ match: { item, mark: at >= 0 ? [at, at + q.length] : null }, score, order });
+    const found = matchItem(item, q);
+    if (found.score > 0) scored.push({ ...found, order });
   });
   if (scored.length === 0) return { group: null, best: [], also: [] };
 

@@ -24,10 +24,10 @@ export type PurposeReport = {
 export const compareInstruction = (): string =>
   [
     "You compare a draft with what its author says each section is for. The selection is JSON: `promise` is what the reader can do after the post (it may be empty), and `sections` lists each section with its `id`, `heading`, `purpose` (it may be empty) and `text`, whose blocks start with their number as [n].",
-    "For a section with a purpose, decide whether its text does that. Be generous about wording and strict about substance: a different order than the purpose asks for, or a subject it never reaches, is not met.",
+    "For a section with a purpose, decide whether its text does that. Be generous about wording and strict about substance: a subject it never reaches is not met. When a purpose names an order (one thing before, after or without another), find the first block of each and give their numbers as `order`: the block that should come first, then the one that should come second. It is not met when the first number is the larger.",
     "For a section without a purpose that has text, write one in the author's voice: one plain sentence that starts with a verb and says what the section does, under 90 characters.",
     "For a promise, decide whether the sections together deliver it. When they do not, copy the exact words of the promise that are missing.",
-    'Answer with one JSON object and nothing else: {"sections":[{"id":1,"met":true},{"id":2,"met":false,"why":"The code comes first","at":9},{"id":3,"suggest":"Show how a reused address fools a CAS."}],"promise":{"met":false,"part":"and say why it is safe","why":"No section says why it is safe."}}',
+    'Answer with one JSON object and nothing else: {"sections":[{"id":1,"met":true},{"id":2,"met":false,"why":"The code comes first","at":9,"order":[11,9]},{"id":3,"suggest":"Show how a reused address fools a CAS."}],"promise":{"met":false,"part":"and say why it is safe","why":"No section says why it is safe."}}',
     "`why` is one short plain sentence. `at` is the number of the block that shows it, or null. Leave `promise` out when it is empty. Judge only what is written.",
   ].join("\n");
 
@@ -72,7 +72,7 @@ export function readComparison(answer: string, doc: Node, promise: string): Purp
   const parts = new Map(partsOf(doc).map((part) => [part.id, part]));
   const report: PurposeReport = { lines: new Map(), suggested: new Map(), promise: null };
   for (const item of value.sections as unknown[]) {
-    const { id, met, why, at, suggest } = (item ?? {}) as Record<string, unknown>;
+    const { id, met, why, at, order, suggest } = (item ?? {}) as Record<string, unknown>;
     const part = parts.get(Number(id));
     if (!part) continue;
     if (!part.line) {
@@ -81,7 +81,9 @@ export function readComparison(answer: string, doc: Node, promise: string): Purp
       continue;
     }
     const reason = sentence(why, REASON_CHARS);
-    if (met === true) report.lines.set(part.line, { met: true });
+    // The numbers it gave decide an order, not its verdict: a small model can call the right order wrong.
+    const inOrder = Array.isArray(order) && order.length === 2 && Number(order[0]) < Number(order[1]);
+    if (met === true || (met === false && inOrder)) report.lines.set(part.line, { met: true });
     else if (met === false && reason) report.lines.set(part.line, { met: false, why: reason, at: typeof at === "number" && at >= part.from && at <= part.to ? at : null });
   }
   const text = promise.trim();

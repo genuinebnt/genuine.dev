@@ -5,7 +5,9 @@ import { areaProps } from "@/lib/fieldKinds";
 import { fixErrorInstruction, unquotedClaims } from "../../lib/editor/codeActions";
 import { ERROR_INSTRUCTION, errorMaterial } from "../../lib/editor/codeExplain";
 import { runnerErrorAt } from "./blockAssist";
-import { insertMarkdownAt } from "./insertAfter";
+import { useHeldRange } from "./useHeldRange";
+import { useInsertAt } from "./useInsertAt";
+import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
 
 type Phase = { name: "paste" } | { name: "loading" } | { name: "ready"; explanation: string; unquoted: string[] } | { name: "failed" };
@@ -22,6 +24,8 @@ export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSe
   const reported = runnerErrorAt(session, code.block.from + 1);
   const [error, setError] = useState(reported ? errorTail(reported) : "");
   const [phase, setPhase] = useState<Phase>({ name: "paste" });
+  const insert = useInsertAt(session, code.after);
+  const block = useHeldRange(session.editor, code.block.from, code.block.to);
   const reportedFailure = useRef(false);
 
   const explain = async () => {
@@ -39,21 +43,19 @@ export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSe
   };
 
   const fix = () => {
-    void session.composer.run(fixErrorInstruction(error), { mode: "replace", ...code.block });
+    void session.composer.run(fixErrorInstruction(error), { mode: "replace", from: block().from, to: block().to });
     onClose();
   };
 
   return (
     <div className="ag-cardx" role="group" aria-label="Error decoder">
-      <div className="ph">
-        <span>✦ Error decoder</span>
-        <span className="sp" />
+      <ResultHead title="✦ Error decoder" line={{ paste: "waiting for the error", loading: "reading", ready: "explained", failed: "no answer" }[phase.name]}>
         {reported && phase.name === "paste" && error === errorTail(reported) && (
           <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>
             from the last run
           </span>
         )}
-      </div>
+      </ResultHead>
       {(phase.name === "paste" || phase.name === "failed") && (
         <>
           <textarea
@@ -98,7 +100,7 @@ export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSe
             <button
               type="button"
               onClick={() => {
-                if (insertMarkdownAt(session, phase.explanation, code.after)) onClose();
+                if (insert(phase.explanation)) onClose();
               }}
             >
               Insert the explanation
@@ -108,9 +110,6 @@ export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSe
             </button>
           </>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );

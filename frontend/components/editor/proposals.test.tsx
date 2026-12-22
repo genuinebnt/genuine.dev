@@ -386,7 +386,7 @@ describe("Cut to N", () => {
     const ask = vi.fn(async () => JSON.stringify(["Alpha.", "Beta.", "Gamma."].map((text, index) => ({ id: `b${index + 1}`, text }))));
     const element = document.body.appendChild(document.createElement("div"));
     root = createRoot(element);
-    await act(async () => root!.render(<CutCard session={{ editor, renderer, ask, aiModel: "model", aiFailed: vi.fn() } as unknown as EditorSession} onClose={() => {}} />));
+    await act(async () => root!.render(<CutCard session={{ editor, renderer, ask, aiModel: "model", aiFailed: vi.fn() } as unknown as EditorSession} />));
     const click = (label: string) => act(async () => [...element.querySelectorAll("button")].find((button) => button.textContent === label)!.click());
     const amount = element.querySelector("input")!;
     await act(async () => {

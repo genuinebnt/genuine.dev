@@ -243,12 +243,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </button>
       </div>
       {menu?.kind === "topic" && (
-        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list">
-          <button type="button" className={fields.topic ? "" : "on"} onClick={() => (setField("topic", ""), setMenu(null))}>
+        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list" menu="Topic">
+          <button type="button" role="menuitemradio" aria-checked={!fields.topic} className={fields.topic ? "" : "on"} onClick={() => (setField("topic", ""), setMenu(null))}>
             No topic
           </button>
           {topics.map((t) => (
-            <button key={t.key} type="button" className={t.key === fields.topic ? "on" : ""} onClick={() => (setField("topic", t.key), setMenu(null))}>
+            <button key={t.key} type="button" role="menuitemradio" aria-checked={t.key === fields.topic} className={t.key === fields.topic ? "on" : ""} onClick={() => (setField("topic", t.key), setMenu(null))}>
               <span className="dot" style={{ "--c": t.color } as CSSProperties} />
               {t.label}
             </button>
@@ -272,8 +272,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       )}
       {menu?.kind === "series" && (
-        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list">
-          <button type="button" className={fields.seriesName ? "" : "on"} onClick={() => (setFields((f) => ({ ...f, seriesName: "", seriesPart: "", seriesLabel: "" })), setMenu(null))}>
+        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list" menu="Series">
+          <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => (setFields((f) => ({ ...f, seriesName: "", seriesPart: "", seriesLabel: "" })), setMenu(null))}>
             Not in a series
           </button>
           {series.map((s) => {
@@ -282,6 +282,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               <button
                 key={s.slug}
                 type="button"
+                role="menuitemradio"
+                aria-checked={s.name === fields.seriesName}
                 className={s.name === fields.seriesName ? "on" : ""}
                 onClick={() => {
                   setFields((f) => ({ ...f, seriesName: s.name, seriesPart: part }));
