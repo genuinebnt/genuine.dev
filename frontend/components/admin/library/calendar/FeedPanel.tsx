@@ -83,14 +83,6 @@ export default function FeedPanel() {
             <span className="k-lab">Subscribe in your calendar</span>
             <input {...fieldProps("url")} className="k-inp mono" readOnly aria-label="Calendar feed address" value={url ? webcalOf(url) : "Making the link…"} onFocus={(e) => e.currentTarget.select()} />
             <div className="c-acts">
-              <button type="button" className="k-btn xs go" disabled={!url} onClick={() => void copy()}>
-                Copy link
-              </button>
-              {url && (
-                <a className="k-btn xs" href={webcalOf(url)}>
-                  Open in Calendar
-                </a>
-              )}
               {confirming ? (
                 <>
                   <button type="button" className="k-btn xs bad" onClick={() => void replace()}>
@@ -101,9 +93,19 @@ export default function FeedPanel() {
                   </button>
                 </>
               ) : (
-                <button type="button" className="k-btn xs bad" disabled={!url} onClick={() => setConfirming(true)}>
-                  New link
-                </button>
+                <>
+                  <button type="button" className="k-btn xs go" disabled={!url} onClick={() => void copy()}>
+                    Copy link
+                  </button>
+                  {url && (
+                    <a className="k-btn xs" href={webcalOf(url)}>
+                      Open in Calendar
+                    </a>
+                  )}
+                  <button type="button" className="k-btn xs bad" disabled={!url} onClick={() => setConfirming(true)}>
+                    New link
+                  </button>
+                </>
               )}
             </div>
             <span className="c-note">

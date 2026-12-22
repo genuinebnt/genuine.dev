@@ -34,14 +34,31 @@ export function PostContents({
   const progress = useScrollProgress();
   const current = useCurrentSection(headings);
 
+  /** The section J or K last went to. The page is still on its way there when the next press comes, so that one counts from it. */
+  const goingTo = useRef<number | null>(null);
+  useEffect(() => {
+    const letGo = () => {
+      goingTo.current = null;
+    };
+    const moves = ["wheel", "touchstart", "pointerdown"] as const;
+    for (const move of moves) window.addEventListener(move, letGo, { passive: true });
+    return () => {
+      for (const move of moves) window.removeEventListener(move, letGo);
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       const key = e.key.toLowerCase();
+      const plain = !(e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target));
+      // Any other key may move the page (an arrow, Space, a jump from the palette).
+      if (!plain || (key !== "j" && key !== "k")) goingTo.current = null;
+      if (!plain) return;
       if (key === "j" || key === "k") {
-        const next = stepSection(current, key === "j" ? 1 : -1, headings.length);
+        const next = stepSection(goingTo.current ?? current, key === "j" ? 1 : -1, headings.length);
         if (next === null) return;
         e.preventDefault();
+        goingTo.current = next;
         jumpToHeading(headings[next].id);
       } else if (key === "c" && current >= 0) {
         e.preventDefault();

@@ -145,7 +145,7 @@
   }
   .k-cal-foot {
     display: flex; align-items: flex-end; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line2);
-    label { flex: 1; display: grid; gap: 4px; } .k-inp { width: 100%; height: 30px; }
+    label { flex: 1; display: grid; gap: 6px; } .k-inp { width: 100%; height: 30px; }
   }
 }
 // The date and time field (components/ui/DateTimeField.tsx, board 33 M353): a field to type in, the chosen value as a chip, the zone, presets.
@@ -239,7 +239,8 @@ textarea.k-inp {
 // `SmoothFill` sets `--p` as it eases, a static bar sets it inline. The label above names the unit ("41 of 57 pages").
 .k-rdbar {
   display: grid; gap: 8px;
-  .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
+  // A long count goes under its label as a whole.
+  .t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
   i { --p: 0; position: relative; display: block; block-size: 8px; border-radius: 999px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line2); }
   u { display: block; block-size: 100%; inline-size: calc(var(--p) * 100%); border-radius: 999px 0 0 999px; background: var(--c, var(--acc)); }
   i::after {
@@ -585,6 +586,7 @@ textarea.k-inp {
   transition: translate 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s, background 0.2s;
   &:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
   p { margin: 0; font-size: 12.5px; color: var(--mut); }
+  @media (prefers-reduced-motion: reduce) { transition: border-color var(--dur-fast); &:hover { translate: none; } }
 }
 .k-itt {
   display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
@@ -615,7 +617,7 @@ textarea.k-inp {
   p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
 }
 .k-ai-acts {
-  display: flex; gap: 6px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   button {
     height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; font: 600 11.5px var(--sans);
     color: var(--fg); cursor: pointer; transition: border-color 0.15s, transform 0.15s var(--ease);
@@ -723,8 +725,9 @@ textarea.k-inp {
 // Touch hit targets: the boards draw these 20-36px tall, so a finger gets an invisible 44px target
 // around the same look instead of a bigger control (WCAG 2.5.8; the look stays 1-1 with the boards).
 @media (pointer: coarse) {
-  :is(.k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .gr-modes-open, .gr-modes button, .gr-ctl button, .gr-zm button, .wri-fbtn, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button,
-    .k-pg :is(a, button), .k-frow, .rx button, .cm-rx, .cm-me button, .cm-ac :is(a, button), .nlp-f a, .hd-rd-at, .hd-cta, .k-rowck, .lb-more, .chg .show) {
+  :is(.k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-lib-row a, .hd-areas a, .k-btn, .ft2-btn, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .gr-modes-open, .gr-modes button, .gr-ctl button, .gr-zm button, .wri-fbtn, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button,
+    .k-pg :is(a, button), .k-frow, .rx button, .cm-rx, .cm-me button, .cm-ac :is(a, button), .tabs-wrap .tab, .nlp-f a, .hd-rd-at, .hd-cta, .k-rowck, .lb-more, .chg .show,
+    .c-link, .c-nb, .c-tb, .c-views button, .c-chip, button.dtf-chip, .k-ai-acts button, .k-swatch, .k-check, .ag-cb .hbtn, .cz .seg button, .rc-tabs button, .lb-sug-btn) {
     position: relative;
     &::before {
       content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
@@ -773,7 +776,7 @@ textarea.k-inp {
   > * { flex: none; }
   // Segments stay equal columns, as wide as the longest label: the lit pill moves by its own width.
   > .k-seg { inline-size: max-content; min-inline-size: 100%; max-inline-size: none; }
-  @media (pointer: coarse) { --clip: 7px; }
+  @media (pointer: coarse) { --clip: 8px; }
 }
 
 // A series as a thin strip, one mark per part (`PartStrip`): the ones before are done, and the one being read fills in when it is.
@@ -961,6 +964,8 @@ html[data-motion="reduce"] .k-ptr .k-ptr-body, html[data-motion="reduce"] .k-ptr
 @media (hover: hover) and (pointer: fine) { .k-ptr .k-ptr-mark { display: none; } }
 @media (pointer: coarse) {
   .dtf .k-inp, .dtf .dtf-open { min-height: 44px; }
+  // Tall enough that the 44px target of one row of dates stays off the field above it and the buttons under it.
+  .dtf-presets { gap: 8px; margin-block: 2px; button { height: 32px; padding-inline: 12px; border-radius: 8px; font-size: 12.5px; } }
   .dtf.compact { .dtf-row { flex: 0 1 auto; min-width: 0; } .k-inp { flex: 0 1 150px; min-width: 0; } }
   .dtf .dtf-open { width: 44px; }
 }

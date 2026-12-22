@@ -167,7 +167,7 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
             {Array.from({ length: lines }, (_, index) => (
               <span
                 key={index}
-                className={[lit.has(index + 1) && "hl", asked === index + 1 && "on"].filter(Boolean).join(" ") || undefined}
+                className={[lit.has(index + 1) && "lit", asked === index + 1 && "on"].filter(Boolean).join(" ") || undefined}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => tapLine(index + 1)}
               >

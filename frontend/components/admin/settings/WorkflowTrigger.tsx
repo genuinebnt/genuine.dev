@@ -49,19 +49,21 @@ export default function WorkflowTrigger({
       {trigger.kind === "schedule" && (
         <>
           <SettingField id="wf-rule" label="Rule" labelFor="wf-rule-input" help="Minute, hour, day of month, month, day of week. For example 0 8 * * mon is Mondays at 08:00.">
-            <span className="set-inline">
+            <span className="wf-rule">
               <input
                 {...fieldProps("code")}
                 id="wf-rule-input"
-                className="k-inp wf-rule"
+                className="k-inp mono"
                 value={trigger.rule}
                 onChange={(event) => onChange({ ...trigger, rule: event.target.value })}
               />
-              {SCHEDULE_PRESETS.map((preset) => (
-                <button key={preset.rule} type="button" className="k-chip sm" onClick={() => onChange({ ...trigger, rule: preset.rule })}>
-                  {preset.label}
-                </button>
-              ))}
+              <span className="k-chips">
+                {SCHEDULE_PRESETS.map((preset) => (
+                  <button key={preset.rule} type="button" className="k-chip sm" onClick={() => onChange({ ...trigger, rule: preset.rule })}>
+                    {preset.label}
+                  </button>
+                ))}
+              </span>
             </span>
           </SettingField>
           <SettingField id="wf-zone" label="Time zone" help="The rule means this zone's clock, including when the clocks change.">

@@ -29,9 +29,10 @@ import type {
 /** Thrown by `authed` on a non-OK response. Carries the HTTP status so a
  *  caller can distinguish e.g. a 429 (rate-limited, retry later) from a 401
  *  (bad credentials) instead of every failure reading as the same generic
- *  error — `instanceof Error` still holds, so existing catch blocks that only
- *  check the message are unaffected. */
+ *  error. Its message is a sentence a screen can show as it is: the server's
+ *  own, or a plain one; the address that failed is in `request`. */
 export class ApiRequestError extends Error {
+  request: string;
   status: number;
   /** The server's own `{ "error": … }` sentence, when it sent one: safe to show the owner. */
   reason: string | null;
@@ -39,14 +40,24 @@ export class ApiRequestError extends Error {
   code: string | null;
   /** The whole JSON body of the refusal, for the fields a `code` carries. */
   body: Record<string, unknown> | null;
-  constructor(message: string, status: number, reason: string | null = null, body: Record<string, unknown> | null = null) {
-    super(message);
+  constructor(request: string, status: number, reason: string | null = null, body: Record<string, unknown> | null = null) {
+    super(reason ?? plainReason(status));
     this.name = "ApiRequestError";
+    this.request = request;
     this.status = status;
     this.reason = reason;
     this.body = body;
     this.code = typeof body?.code === "string" ? body.code : null;
   }
+}
+
+/** What a status says when the server sent no words of its own, such as an error page from the proxy in front of it. */
+function plainReason(status: number): string {
+  if (status === 401) return "You're signed out. Sign in again and retry.";
+  if (status === 413) return "That is too large to send.";
+  if (status === 429) return "Too many requests at once. Wait a moment and try again.";
+  if (status === 502 || status === 503 || status === 504) return "The server didn't answer in time. Try again in a moment.";
+  return `The server answered with an error (${status}).`;
 }
 
 /** What to tell the owner when a request failed. */
@@ -106,7 +117,7 @@ export async function authed(path: string, opts: RequestInit = {}): Promise<Resp
   if (!res.ok) {
     if (res.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_REFUSED_EVENT));
     const detail = await res.text().catch(() => "");
-    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail), jsonBody(detail));
+    throw new ApiRequestError(path, res.status, errorField(detail), jsonBody(detail));
   }
   return res;
 }
@@ -818,7 +829,7 @@ export function uploadForm<T>(path: string, file: File, onProgress?: (fraction: 
     request.onload = () => {
       const body = request.response as (T & { error?: string }) | null;
       if (request.status >= 200 && request.status < 300 && body) resolve(body);
-      else reject(new ApiRequestError(`${path} → ${request.status}`, request.status, body?.error ?? null));
+      else reject(new ApiRequestError(path, request.status, body?.error ?? null));
     };
     request.onerror = () => reject(new Error("Upload failed: the connection dropped"));
     request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));

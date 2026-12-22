@@ -3,10 +3,11 @@ import { READING_TARGET_ID } from "./scrollProgress";
 /** How long a slow page is waited for. */
 const WAIT_MS = 10_000;
 /** How long the place is held after arriving: charts, code projects and fonts still change the height of what is above it. */
-const HOLD_MS = 1500;
+export const HOLD_MS = 1500;
 /** A page that has not moved for this long is not on its way any more. */
 const REST_MS = 120;
-const READER_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+/** What says that the reader has taken over. */
+export const READER_MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 let leave = () => {};
 

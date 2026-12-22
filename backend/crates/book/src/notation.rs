@@ -252,51 +252,6 @@ fn breakable(latex: &str) -> Vec<&str> {
     parts
 }
 
-/// Text split at its `$…$` and `$$…$$` formulas, the way Pandoc tells a formula from a price.
-pub(crate) enum Piece<'a> {
-    Words(&'a str),
-    Formula { latex: &'a str, display: bool },
-}
-
-pub(crate) fn split_math(text: &str) -> Vec<Piece<'_>> {
-    let mut pieces = Vec::new();
-    let mut words_from = 0;
-    let mut at = 0;
-    while let Some(found) = text[at..].find('$') {
-        let start = at + found;
-        let display = text[start..].starts_with("$$");
-        let mark = if display { "$$" } else { "$" };
-        let inside = &text[start + mark.len()..];
-        let end = inside.find(mark).filter(|end| {
-            let (formula, after) = (&inside[..*end], &inside[*end + 1..]);
-            // One dollar sign is a price as often as a formula: "$5 and $10" is two of them.
-            let hugged = !formula.starts_with(char::is_whitespace)
-                && !formula.ends_with(char::is_whitespace);
-            let single = hugged
-                && !formula.contains('\n')
-                && !after.starts_with(|ch: char| ch == '$' || ch.is_ascii_digit());
-            *end > 0 && (display || single)
-        });
-        let Some(end) = end else {
-            at = start + mark.len();
-            continue;
-        };
-        if start > words_from {
-            pieces.push(Piece::Words(&text[words_from..start]));
-        }
-        pieces.push(Piece::Formula {
-            latex: inside[..end].trim(),
-            display,
-        });
-        at = start + 2 * mark.len() + end;
-        words_from = at;
-    }
-    if words_from < text.len() {
-        pieces.push(Piece::Words(&text[words_from..]));
-    }
-    pieces
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -322,23 +277,6 @@ mod tests {
             mathml.contains("http://www.w3.org/1998/Math/MathML"),
             "{mathml}"
         );
-    }
-
-    #[test]
-    fn formulas_are_split_from_prose_and_prices_are_not() {
-        let pieces = split_math("so $x^2$ and $$y$$, for $5");
-        let shown: Vec<String> = pieces
-            .iter()
-            .map(|piece| match piece {
-                Piece::Words(words) => format!("w:{words}"),
-                Piece::Formula { latex, display } => format!("{display}:{latex}"),
-            })
-            .collect();
-        assert_eq!(
-            shown,
-            ["w:so ", "false:x^2", "w: and ", "true:y", "w:, for $5"]
-        );
-        assert_eq!(split_math("It costs $5 now and $10 later.").len(), 1);
     }
 
     #[test]

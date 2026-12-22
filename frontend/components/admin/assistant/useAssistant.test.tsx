@@ -3,12 +3,16 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentRefused } from "../../../lib/agent/client";
+import type { Frame } from "../../../lib/agent/wire";
 import { useAssistant } from "./useAssistant";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../../lib/agent/estimate", () => ({ loadEstimate: () => Promise.reject(new Error("none")) }));
 const startRun = vi.fn();
-vi.mock("../../../lib/agent/client", async (original) => ({ ...(await original<object>()), startRun: (...args: unknown[]) => startRun(...args) }));
+const followRun = vi.fn();
+vi.mock("../../../lib/agent/client", async (original) => ({ ...(await original<object>()), startRun: (...args: unknown[]) => startRun(...args), followRun: (...args: unknown[]) => followRun(...args) }));
+const answerWaiting = vi.fn();
+vi.mock("../../../lib/agent/jobsStore", async (original) => ({ ...(await original<object>()), answerWaiting: (...args: unknown[]) => answerWaiting(...args) }));
 const getThread = vi.fn();
 vi.mock("../../../lib/agent/threads", async (original) => ({ ...(await original<object>()), getThread: (id: string) => getThread(id) }));
 
@@ -98,5 +102,53 @@ describe("the assistant's conversations", () => {
     getThread.mockClear();
     await reload();
     expect(getThread).not.toHaveBeenCalled();
+  });
+});
+
+describe("answering a change", () => {
+  type OnFrame = (frame: Frame) => void;
+  const edit = { id: "c1", tool: "docs.replace_text", args: { slug: "wal" } };
+  const started: Frame = { t: "started", run: "r1", contract: "0.11.0" } as Frame;
+  const view = () => {
+    const turn = chat.turns.at(-1);
+    if (turn?.role !== "bot") throw new Error("no answer yet");
+    return turn;
+  };
+  /** A run asks for a change, then this browser stops hearing from it. */
+  const askThenDrop = async () => {
+    startRun.mockImplementation(async (_request: unknown, onFrame: OnFrame) => {
+      onFrame(started);
+      onFrame({ t: "effect", effect: { effect: "request_owner", call: edit } } as Frame);
+    });
+    await act(async () => void chat.send("tighten it"));
+    expect(view().view.problem?.id).toBe("connection_lost");
+  };
+
+  it("reaches the run and follows it again after the connection dropped", async () => {
+    await askThenDrop();
+    answerWaiting.mockResolvedValue(undefined);
+    followRun.mockImplementation(async (_run: string, onFrame: OnFrame) => {
+      onFrame(started);
+      onFrame({ t: "text", text: "Done." } as Frame);
+      return true;
+    });
+    await act(async () => void chat.decide(view().id, "c1", true));
+    expect(answerWaiting).toHaveBeenCalledWith({ run: "r1", call: "c1" }, true);
+    expect(view().view.text).toBe("Done.");
+  });
+
+  it("brings the card back, saying the answer did not arrive", async () => {
+    await askThenDrop();
+    answerWaiting.mockRejectedValue(new TypeError("offline"));
+    await act(async () => expect(await chat.decide(view().id, "c1", true)).toBe(false));
+    expect(view().view.pending).toEqual([{ kind: "owner", call: edit, unsent: "accept" }]);
+  });
+
+  it("says so when the run had ended before the answer", async () => {
+    await askThenDrop();
+    answerWaiting.mockRejectedValue(new AgentRefused(404, "Not found"));
+    followRun.mockResolvedValue(false);
+    await act(async () => void chat.decide(view().id, "c1", true));
+    expect(view().view.problem?.id).toBe("answer_too_late");
   });
 });

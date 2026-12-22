@@ -49,12 +49,14 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
   const top = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
 
-  // A new message or a finished answer is brought into view above the composer.
+  // A new message, a change to answer, a finished answer and its Undo are brought into view above the composer.
+  const toEnd = useCallback(() => end.current?.scrollIntoView({ block: "nearest" }), []);
   const latest = turns.at(-1);
   const latestStatus = latest?.role === "bot" ? latest.view.status : null;
+  const asked = latest?.role === "bot" ? latest.view.pending.length : 0;
   useEffect(() => {
-    if (turns.length > 0) end.current?.scrollIntoView({ block: "nearest" });
-  }, [turns.length, latestStatus]);
+    if (turns.length > 0) toEnd();
+  }, [turns.length, latestStatus, asked, toEnd]);
   const newest = aiResults[0]?.run;
   useEffect(() => {
     if (newest !== undefined) top.current?.scrollIntoView({ block: "nearest" });
@@ -178,8 +180,9 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
             reopen: thread ? () => void openThread(thread.id).catch(() => undefined) : undefined,
           })}
           onDecide={decide}
+          onChanged={toEnd}
           onTryAgain={(turn, call) => {
-            decide(turn, call, false);
+            void decide(turn, call, false);
             void sendChat("That is not quite right. Try again, differently.");
           }}
         />

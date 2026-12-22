@@ -10,6 +10,8 @@
   .meter i { position: absolute; inset-block: -6px; inset-inline-start: 98%; width: 26px; background: #246; }
   /* A tooltip wholly outside its button is not a spill. */
   .tipped { position: relative; }
+  .counted { position: relative; }
+  .counted span { position: absolute; top: -5px; right: -5px; height: 17px; min-width: 17px; background: #246; color: #fff; font: 10px/17px monospace; }
   .tipped span { position: absolute; bottom: 46px; left: 0; background: #000; color: #fff; }
   /* A control clipped by a box that does not scroll. */
   .clip { width: 200px; height: 30px; overflow: hidden; border: 1px solid #888; }
@@ -25,6 +27,8 @@
   /* A caption crammed under a search box. */
   .search { display: block; width: 300px; height: 40px; border: 1px solid #888; }
   .search input { border: 0; height: 36px; width: 280px; }
+  /* A search field right under a card, with no gap. */
+  .stacked > * { display: block; box-sizing: border-box; width: 300px; height: 40px; border: 1px solid #888; border-radius: 8px; }
   /* A wide figure that reaches into the sticky rails beside it. */
   .cols { display: grid; grid-template-columns: 200px 400px 200px; gap: 20px; }
   .rail nav { position: sticky; top: 10px; }
@@ -36,10 +40,13 @@
   <aside id="hang">View</aside>
   <section><div class="card" id="times"><div class="meter"><i></i></div></div></section>
   <section style="padding-top: 30px"><button class="tipped" id="tip">Aa<span>Reading settings</span></button></section>
+  <section style="padding-top: 10px"><button class="counted" id="count">Aa<span>3</span></button></section>
+  <section><div class="flowing" style="display: flex; flex-wrap: wrap; width: 200px"><button class="k-chip">Find stale posts</button><button class="k-chip">Check all links</button><button class="k-chip">Plan next week</button></div></section>
   <section><div class="clip"><button id="under" style="margin-top: 14px">Labels</button></div></section>
   <section><div class="acts" id="acts"><button>Copy link</button><button>Share</button><button>Cite</button></div>
     <button class="narrow" id="two-lines">Path from here</button></section>
   <section><div class="seg" id="width"><button>Std</button><button class="on">Wide reading column</button></div></section>
   <section><label class="search" id="find"><input aria-label="Find a topic"></label><span id="count">41 posts · 3 series</span></section>
+  <section class="stacked"><div>Edit with AI</div><input id="against" aria-label="Search the sections"></section>
   <section class="cols"><div class="rail"><nav>On this page</nav></div><div><figure id="wide">diagram</figure><p>Text.</p></div><div class="rail"><nav>Related</nav></div></section>
 </body></html>

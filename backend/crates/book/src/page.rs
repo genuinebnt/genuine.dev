@@ -11,7 +11,7 @@ use scraper::{ElementRef, Html, Node};
 
 use crate::drawing::{self, Picture};
 use crate::figures::{self, by_class, has_class, text_of};
-use crate::notation::{self, Piece};
+use crate::notation;
 use crate::xml::{escape_attribute, escape_text, plain_text};
 
 /// A file inside the book.
@@ -272,6 +272,9 @@ impl Writer<'_> {
             "figure" | "div" if is("diagram-wrap") => return self.diagram(element),
             "div" if is("mermaid-wrap") => return self.mermaid(element),
             "div" if is("math-block") => return self.math_block(element),
+            "span" if element.value().attr("data-math-style").is_some() => {
+                return self.formula(element);
+            }
             "div" if is("tabs-wrap") => return self.tabs(element),
             "div" if is("callout") => return self.callout(element),
             "div" if is("aside") => return self.aside(element),
@@ -352,20 +355,7 @@ impl Writer<'_> {
             self.out.push_str(&escape_text(text));
             return;
         }
-        for piece in notation::split_math(text) {
-            match piece {
-                Piece::Words(words) => self.words_with_figure_links(words),
-                Piece::Formula { latex, display } => match notation::math(latex, display) {
-                    Some(mathml) => {
-                        self.has_math = true;
-                        self.out.push_str(&mathml);
-                    }
-                    None => {
-                        let _ = write!(self.out, "<code>{}</code>", escape_text(latex));
-                    }
-                },
-            }
-        }
+        self.words_with_figure_links(text);
     }
 
     /// Links "Figure 3" to the third captioned figure, as the site does.
@@ -562,6 +552,21 @@ impl Writer<'_> {
             }
         }
         self.out.push_str("</figure>");
+    }
+
+    /// A formula inside a sentence, which the page marks and carries as its source.
+    fn formula(&mut self, element: ElementRef<'_>) {
+        let latex: String = element.text().collect();
+        let display = element.value().attr("data-math-style") == Some("display");
+        match notation::math(latex.trim(), display) {
+            Some(mathml) => {
+                self.has_math = true;
+                self.out.push_str(&mathml);
+            }
+            None => {
+                let _ = write!(self.out, "<code>{}</code>", escape_text(latex.trim()));
+            }
+        }
     }
 
     fn math_block(&mut self, element: ElementRef<'_>) {

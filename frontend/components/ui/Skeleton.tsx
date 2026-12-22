@@ -59,8 +59,7 @@ export function PostSkeleton() {
     <div className="post-frame" aria-busy="true">
       <aside className="post-rail l" data-panel="left"><Panel rowCount={6} /></aside>
       <div className="post-main">
-        <Bar width="140px" height={10} />
-        <PendingHeadline fallback={<Bar width="80%" height={44} radius={10} />} />
+        <PendingHeadline fallback={<><Bar width="140px" height={10} /><Bar width="80%" height={44} radius={10} /></>} />
         <Bar width="40%" />
         <Lines widths={[100, 96, 100, 88, 100, 92, 70]} />
         <Bar height={160} radius={14} />

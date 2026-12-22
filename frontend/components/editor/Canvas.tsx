@@ -94,7 +94,7 @@ function MetaChips({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-meta">
+    <div className="ed-meta" data-cloud="">
       <button type="button" className={`k-chip sm${fields.topic ? " on" : ""}`} style={{ "--c": fields.topic ? topicColor(fields.topic) : undefined } as CSSProperties} onClick={() => openField("topic")}>
         {fields.topic ? (
           <>

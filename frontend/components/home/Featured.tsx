@@ -63,7 +63,7 @@ export function Featured({
         </div>
         <div>
           <h2>
-            <Link className="ft-title" href={postPath(lead.slug)}>
+            <Link className="ft-title" href={postPath(lead.slug)} data-vt-series={lead.series?.name}>
               {displayTitle(lead.title)}
             </Link>
           </h2>
@@ -94,7 +94,7 @@ export function Featured({
           {side.map((post, i) => {
             const sideLook = lookOf(post, looks);
             return (
-              <Link key={post.slug} className="ft-mini k-lift" href={postPath(post.slug)} style={topicStyle(sideLook.color, i)}>
+              <Link key={post.slug} className="ft-mini k-lift" href={postPath(post.slug)} data-vt-series={post.series?.name} style={topicStyle(sideLook.color, i)}>
                 <span className="ft-num">{String(i + 2).padStart(2, "0")}</span>
                 <div>
                   <div className="ft-top">

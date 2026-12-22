@@ -17,7 +17,7 @@ use tokio::sync::Notify;
 use uuid::Uuid;
 
 use crate::app::ports::{ChangeNote, ContentRepository, DueScheduledPost, SiteSettingsRepository};
-use crate::domain::{Document, Slug};
+use crate::domain::{Document, DocumentVersion, Slug};
 use crate::error::AppError;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
 
@@ -105,6 +105,17 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
 
     async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
         self.inner.upsert(doc).await?;
+        self.invalidate_all().await;
+        Ok(())
+    }
+
+    async fn upsert_expecting(
+        &self,
+        doc: &Document,
+        expected: DocumentVersion,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
+        self.inner.upsert_expecting(doc, expected, note).await?;
         self.invalidate_all().await;
         Ok(())
     }
@@ -300,6 +311,15 @@ mod tests {
             docs.retain(|d| d.slug != doc.slug);
             docs.push(doc.clone());
             Ok(())
+        }
+
+        async fn upsert_expecting(
+            &self,
+            doc: &Document,
+            _expected: crate::domain::DocumentVersion,
+            _note: Option<&crate::app::ports::ChangeNote>,
+        ) -> Result<(), AppError> {
+            self.upsert(doc).await
         }
 
         async fn upsert_noted(

@@ -173,7 +173,7 @@ export function LatestPosts({
                     {status && <StatusLabel {...status} />}
                   </div>
                   <h3>
-                    <Link href={postPath(post.slug)}>{displayTitle(post.title)}</Link>
+                    <Link href={postPath(post.slug)} data-vt-series={post.series?.name}>{displayTitle(post.title)}</Link>
                   </h3>
                   <p>{post.summary}</p>
                   <div className="ft">
@@ -218,7 +218,7 @@ export function LatestPosts({
             const percent = percentOf(post.slug);
             const state = percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none";
             return (
-              <Link key={post.slug} className="k-tr hm-tr" href={postPath(post.slug)}>
+              <Link key={post.slug} className="k-tr hm-tr" href={postPath(post.slug)} data-vt-series={post.series?.name}>
                 <SeenGlyph state={state} />
                 <span className="num">{shortDate(post.date)}</span>
                 <span className="pt">

@@ -73,7 +73,7 @@ export function ReaderBar({
         {copied ? (
           <span className="cap">Link copied</span>
         ) : where ? (
-          <span className="toc">
+          <span className="hd-rd-sec">
             <i aria-hidden="true">☰</i>
             <u>{where.name}</u>
             <span>· {where.left}</span>

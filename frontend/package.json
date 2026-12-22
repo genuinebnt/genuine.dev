@@ -26,7 +26,8 @@
     "motion": "node motion/run.mjs",
     "smoke": "node smoke/run.mjs",
     "lint:css": "stylelint \"styles/**/*.scss\"",
-    "layout": "node parity/review/gate.mjs"
+    "layout": "node parity/review/gate.mjs",
+    "layout:hidden": "node parity/review/explore.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

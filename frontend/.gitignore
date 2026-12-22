@@ -13,3 +13,4 @@ cover-sheet/out/
 
 # Screenshots of new layout findings (npm run layout).
 /parity/layout-out
+/parity/hidden-out

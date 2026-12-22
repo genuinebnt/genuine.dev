@@ -4,7 +4,8 @@ import type { Finding, Frame, Run, ToolCall } from "./wire";
 
 /** What a person needs to do next, if anything. */
 export type Pending =
-  | { kind: "owner"; call: ToolCall }
+  /** `unsent` is the answer the owner gave when it did not reach the run: the card says so and offers it again. */
+  | { kind: "owner"; call: ToolCall; unsent?: "accept" | "reject" }
   | { kind: "browser"; call: ToolCall };
 
 /** One server tool call of a run, as the run card lists it: what it was, whether it is still going, how it ended. */
@@ -76,6 +77,15 @@ export function asPartialCard(content: unknown): PartialCard | null {
 /** Whether the run has not ended: it is working, or it waits for budget and goes on by itself. */
 export const isGoing = (view: RunView) => view.status === "streaming" || view.status === "paused";
 
+/** The changes the owner is asked about, oldest first. */
+export const waitingForOwner = (view: RunView) => view.pending.filter((item): item is Extract<Pending, { kind: "owner" }> => item.kind === "owner");
+
+/** Differs whenever the run may have changed something more: a step ended, or the run did. */
+export const changeStamp = (view: RunView) => `${view.status} ${view.steps.filter((step) => step.state !== "running").length}`;
+
+/** Whether there may be changes of this run to list: it ended, or a step of it did. */
+export const mayHaveChanged = (view: RunView) => !isGoing(view) || view.steps.some((step) => step.state !== "running");
+
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
 export type Action =
@@ -83,6 +93,8 @@ export type Action =
   | { t: "answered"; call: string }
   /** An answer that never reached the run: its card is asked again. */
   | { t: "unanswered"; item: Pending }
+  /** The run was over before the answer reached it. */
+  | { t: "answered_late" }
   | { t: "connection_lost" }
   /** The run never started: the server refused it, or could not be reached. */
   | { t: "refused"; problem: Problem }
@@ -197,7 +209,10 @@ export function reduce(view: RunView, action: Action): RunView {
     case "answered":
       return { ...view, pending: without(view.pending, action.call) };
     case "unanswered":
-      return isGoing(view) ? { ...view, pending: [action.item, ...without(view.pending, action.item.call.id)] } : view;
+      // A run this screen lost sight of may still be waiting; one whose end it saw is not.
+      return view.run || view.status === "done" || view.status === "stopped" ? view : { ...view, pending: [action.item, ...without(view.pending, action.item.call.id)] };
+    case "answered_late":
+      return { ...view, problem: { id: "answer_too_late" } };
     case "finished":
       return { ...view, run: action.run, pending: [], ...ending(action.run) };
     case "failed":

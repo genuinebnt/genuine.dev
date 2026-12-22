@@ -55,7 +55,7 @@ function drawTable(script: Script, table: Table): ReactNode {
       {cells.map(([r, c], i) => <rect key={`f${r}-${c}`} className="a-s" x={left + c * size.width + 1} y={top + r * size.height + 1} width={size.width - 2} height={size.height - 2} rx={3} {...tinted(script.play(staysFrom(at(i))), `color-mix(in oklab, var(--c) ${12 + table.shade(r, c) * 48}%, transparent)`)} />)}
       {cells.map(([r, c], i) => table.chosen(r, c) && <circle key={`m${r}-${c}`} className="hot a-s" cx={centre(r, c).x} cy={centre(r, c).y} r={2.4} {...script.play(staysFrom(at(i)))} />)}
       {[0, 1, 2].map((slot) => <circle key={slot} className="ln wide a-s" cx={origin.x} cy={origin.y} r={Math.min(size.width, size.height) * 0.42} {...script.play(follow(slot))} />)}
-      {table.route.slice(1).map(([r, c], i) => <line key={i} className="trace a-s" x1={centre(table.route[i][0], table.route[i][1]).x} y1={centre(table.route[i][0], table.route[i][1]).y} x2={centre(r, c).x} y2={centre(r, c).y} {...script.play(staysFrom(0.74 + (0.14 * i) / table.route.length))} />)}
+      {table.route.slice(1).map(([r, c], i) => <line key={i} className="run a-s" x1={centre(table.route[i][0], table.route[i][1]).x} y1={centre(table.route[i][0], table.route[i][1]).y} x2={centre(r, c).x} y2={centre(r, c).y} {...script.play(staysFrom(0.74 + (0.14 * i) / table.route.length))} />)}
     </>
   );
 }

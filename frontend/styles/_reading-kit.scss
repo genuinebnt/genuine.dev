@@ -249,9 +249,10 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 .rail-vals { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 10px; }
 .rail-val { padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--mut); }
 .rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 10px; }
-.rail-tp { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--c); background: color-mix(in oklab, var(--c) 16%, transparent); }
-// A selected row tints its background, so the tag text borrows the foreground to stay legible.
-.rail-row.on .rail-tp { color: color-mix(in oklab, var(--c) 65%, var(--fg)); }
+// A family's hues are made readable on a tint of up to 13% (`readable` in _tokens.scss).
+.rail-tp { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--c); background: color-mix(in oklab, var(--c) 12%, transparent); }
+// A selected row tints its background, so its words step up: the tag borrows the foreground, the quiet lines are muted, not faint.
+.rail-row.on { .rail-tp { color: color-mix(in oklab, var(--c) 50%, var(--fg)); } .rail-m, .rail-why { color: var(--mut); } }
 .rail-k { font: 500 11px var(--mono); color: var(--dim); }
 .rail-tail { margin-inline-start: auto; font: 700 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
 // A row is a button where it selects a page on the Graph; it keeps the link's box.
@@ -932,6 +933,8 @@ a.cp-x { text-decoration: none; }
     .tg { display: flex; gap: 2px; button { height: 22px; min-width: 22px; border-radius: 5px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); } } }
   }
   .sin.sg { height: 28px; margin-block-start: -2px; input { font-size: 11.5px; } }
+  // A field a finger can hit is 44px tall, and its frame goes round it.
+  @media (pointer: coarse) { .sin, .sin.sg { height: 46px; margin-block-start: 0; } .sin:not(.sg) { margin-block-start: 8px; } }
   .res { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid; align-content: start; gap: 2px; padding: 0 8px 10px; font: 500 12px var(--mono); color: var(--mut); &::-webkit-scrollbar { display: none; } }
   .f { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; color: var(--fg); white-space: nowrap; overflow: hidden; small { margin-inline-start: auto; flex: none; color: var(--dim); font: 500 11px var(--mono); } .ext { flex: none; color: var(--dim); } }
   .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

@@ -122,7 +122,7 @@ function Versions({ session, history, onCompare }: { session: EditorSession; his
         {selected?.detail && (
           <>
             <VersionName key={selected.id} revision={revisions.find((revision) => revision.id === selected.id)} onName={(name) => history.rename(selected.id, name)} />
-            <div className="diff" style={{ marginTop: 10 }}>
+            <div className="ed-diff" style={{ marginTop: 10 }}>
               {diff.length === 0 && <div>No differences from now.</div>}
               {diff.flatMap((part, partIndex) =>
                 part.value

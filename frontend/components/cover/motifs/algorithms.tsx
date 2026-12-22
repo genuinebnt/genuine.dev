@@ -259,7 +259,7 @@ export const algBfs: MotifDraw = (draw) => {
     <>
       {script.sheet()}
       {drawGraph(graph)}
-      {tree.map(([from, to], i) => <line key={i} className="trace a-s" x1={graph.points[from].x} y1={graph.points[from].y} x2={graph.points[to].x} y2={graph.points[to].y} {...script.play(staysFrom(at(to)))} />)}
+      {tree.map(([from, to], i) => <line key={i} className="run a-s" x1={graph.points[from].x} y1={graph.points[from].y} x2={graph.points[to].x} y2={graph.points[to].y} {...script.play(staysFrom(at(to)))} />)}
       {order.map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />)}
       {order.slice(1).map((node) => <circle key={node} className="ln a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play([{ at: 0, o: 0 }, { at: at(node), o: 0.9, sx: 1, sy: 1 }, { at: at(node) + 0.07, o: 0, sx: 2.6, sy: 2.6 }])} />)}
       <circle className="hot" cx={graph.points[0].x} cy={graph.points[0].y} r={3.5} />
@@ -280,7 +280,7 @@ export const algDfs: MotifDraw = (draw) => {
     <>
       {script.sheet()}
       {drawGraph(graph)}
-      {newLinks.map(({ from, to, at }, i) => <line key={i} className="trace a-s" x1={graph.points[from].x} y1={graph.points[from].y} x2={graph.points[to].x} y2={graph.points[to].y} {...script.play(staysFrom(at))} />)}
+      {newLinks.map(({ from, to, at }, i) => <line key={i} className="run a-s" x1={graph.points[from].x} y1={graph.points[from].y} x2={graph.points[to].x} y2={graph.points[to].y} {...script.play(staysFrom(at))} />)}
       {[...new Set(tour)].map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(firstVisit(node)))} />)}
       <circle className="hot a-s" cx={route[0].x} cy={route[0].y} r={3.5} {...script.play(travel(route, 0.08, 0.84))} />
     </>
@@ -302,7 +302,7 @@ export const algDijkstra: MotifDraw = (draw) => {
       {drawGraph(graph)}
       {order.slice(1).map((node) => <line key={node} className="ln wide a-s" x1={graph.points[before[node]].x} y1={graph.points[before[node]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(at(node)))} />)}
       {order.map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />)}
-      {path.slice(1).map((node, i) => <line key={node} className="trace a-s" x1={graph.points[path[i]].x} y1={graph.points[path[i]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />)}
+      {path.slice(1).map((node, i) => <line key={node} className="run a-s" x1={graph.points[path[i]].x} y1={graph.points[path[i]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />)}
       {path.map((node) => <circle key={node} className="hot a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={3.5} {...script.play(staysFrom(0.76))} />)}
     </>
   );
@@ -405,7 +405,7 @@ export const algAStar: MotifDraw = (draw) => {
       {script.sheet()}
       {drawGraph(graph)}
       {order.map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />)}
-      {path.slice(1).map((node, i) => <line key={node} className="trace a-s" x1={graph.points[path[i]].x} y1={graph.points[path[i]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />)}
+      {path.slice(1).map((node, i) => <line key={node} className="run a-s" x1={graph.points[path[i]].x} y1={graph.points[path[i]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />)}
       <circle className="hot" cx={graph.points[0].x} cy={graph.points[0].y} r={3.5} />
       <circle className="ln wide" cx={graph.points[goal].x} cy={graph.points[goal].y} r={10} />
     </>
@@ -431,7 +431,7 @@ export const algSpanningTree: MotifDraw = (draw) => {
       {script.sheet()}
       {drawGraph(graph)}
       {sorted.map(({ a, b }, k) => verdicts[k]
-        ? <line key={k} className="trace a-s" x1={graph.points[a].x} y1={graph.points[a].y} x2={graph.points[b].x} y2={graph.points[b].y} {...script.play(staysFrom(at(k)))} />
+        ? <line key={k} className="run a-s" x1={graph.points[a].x} y1={graph.points[a].y} x2={graph.points[b].x} y2={graph.points[b].y} {...script.play(staysFrom(at(k)))} />
         : <line key={k} className="ln dash a-s" x1={graph.points[a].x} y1={graph.points[a].y} x2={graph.points[b].x} y2={graph.points[b].y} {...script.play(during(at(k), at(k) + 0.05, 0.01), { rest: 0 })} />)}
     </>
   );

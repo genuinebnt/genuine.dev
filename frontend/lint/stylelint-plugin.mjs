@@ -15,8 +15,8 @@ function clashesIn(directory) {
 }
 
 const pageWideByDirectory = new Map();
-function pageWideIn(directory, shared) {
-  if (!pageWideByDirectory.has(directory)) pageWideByDirectory.set(directory, pageWideClasses(readStyles(directory), shared));
+function pageWideIn(directory, options) {
+  if (!pageWideByDirectory.has(directory)) pageWideByDirectory.set(directory, pageWideClasses(readStyles(directory), options));
   return pageWideByDirectory.get(directory);
 }
 
@@ -56,7 +56,7 @@ const pageWideClass = rule(
     const path = root.source?.input.file;
     if (!path) return;
     const file = path.slice(dirname(path).length + 1);
-    for (const found of pageWideIn(dirname(path), options?.shared ?? [])) {
+    for (const found of pageWideIn(dirname(path), options)) {
       if (found.file !== file) continue;
       let reported = false;
       root.walkRules((node) => {

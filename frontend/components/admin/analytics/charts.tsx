@@ -171,6 +171,24 @@ export interface LineSeries {
   text: (value: number) => string;
 }
 
+/** Rows of counts as bars. The names share one column, so every bar is drawn on the same scale and can be compared with the next. */
+export function CountBars({ rows, top, color = "color-mix(in oklab, var(--acc) 55%, transparent)" }: { rows: { label: string; views: number }[]; top: number; color?: string }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="k-kv ax-counts">
+      {rows.map((row) => (
+        <div key={row.label}>
+          <span className="ax-bar">
+            <i style={{ width: `${Math.round((row.views / top) * 100)}%`, background: color }} />
+          </span>
+          <span>{row.label}</span>
+          <b>{row.views.toLocaleString()}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * A line chart for the Server view; `fill` shades under a series. Each line eases to its new shape (M239). The step the pointer
  * reads is named with its figures, as in `VisitorsChart`: in a label on the line, or above the chart on a phone, where the newest
@@ -196,22 +214,20 @@ export function LineChart({
   const step = Math.min(picked ?? newest, count - 1);
   const x = count > 1 ? (step / (count - 1)) * 100 : 50;
   const known = step < 0 ? [] : series.flatMap((s) => (s.values[step] == null ? [] : [{ ...s, value: s.values[step] }]));
-  const reading = step >= 0 && (
-    <>
-      <b>{when(step)}</b>
-      {known.length === 0 && " · no sample"}
-      {known.map((s) => (
-        <span key={s.name}>
-          {" · "}
-          {s.name} {s.text(s.value)}
-        </span>
-      ))}
-    </>
-  );
+  const figures = known.length === 0 ? ["no sample"] : known.map((s) => `${s.name} ${s.text(s.value)}`);
   return (
     <>
       <p className="ax-read" aria-live={picked === null ? "off" : "polite"}>
-        {reading}
+        {step >= 0 && (
+          <>
+            <b>{when(step)}</b>
+            <span>
+              {figures.map((figure) => (
+                <i key={figure}>{figure}</i>
+              ))}
+            </span>
+          </>
+        )}
       </p>
       <div className="ax-ln" {...handlers}>
         <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label={label}>
@@ -227,7 +243,7 @@ export function LineChart({
               <span key={s.name} className="pt" style={{ "--c": s.color, left: `${x}%`, top: `${100 - (Math.min(s.value, max) / max) * 96}%` } as CSSProperties} />
             ))}
             <span className="tip" style={{ "--x": `${x}%` } as CSSProperties}>
-              {reading}
+              <b>{when(step)}</b> · {figures.join(" · ")}
             </span>
           </>
         )}

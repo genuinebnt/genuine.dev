@@ -41,7 +41,7 @@ export function MoreLikeThis({ session }: { session: EditorSession }) {
       {shown.length === 0 ? (
         <span className="k-cap">{tab === NEW_DOCUMENT_TAB ? "Save the document once to see close posts." : neighbours === null ? "Looking…" : "Nothing close yet. Tag the post to get suggestions."}</span>
       ) : (
-        <div className="ed-more">
+        <div className="ed-alike">
           {shown.map((neighbour) => (
             <div key={neighbour.slug} className="row">
               <div>

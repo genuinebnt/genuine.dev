@@ -57,7 +57,7 @@
 }
 
 .ed-ws .ag-cardx {
-  display: grid; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
   background: color-mix(in oklab, var(--vio) 6%, var(--panel));
   .ph { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio); .sp { flex: 1; } .cap { letter-spacing: 0; text-transform: none; color: var(--dim); } }
   .tp {
@@ -138,6 +138,7 @@
     &:first-child { border-block-start: 0; }
     b { color: var(--fg); font-weight: 600; }
     small { display: block; font: 500 11.5px var(--mono); color: var(--dim); margin-block-start: 2px; overflow-wrap: anywhere; }
+    small > .k-btn { margin-block-start: 4px; }
     button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; &:hover { border-color: var(--vio); } }
     .ag-pair { display: flex; gap: 6px; }
   }
@@ -443,7 +444,7 @@
   .mi.dis { opacity: 0.45; cursor: not-allowed; }
 }
 // Meaning check under a result: what it dropped, with one press to put a sentence back.
-.ed-ws .ag-cardx .ed-md .ed-md-drop { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-inline-end: 8px; }
+.ed-ws .ag-cardx .ed-md .ed-md-drop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; + .ed-md-drop { margin-block-start: 8px; } }
 
 /* Suggest more · the line on which passage it supports, and the dimmed paywalled state. */
 .ed-ws .ed-found.ed-sug .ed-sug-why { grid-column: 2; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); i { font-style: normal; color: var(--fg); } }
@@ -576,4 +577,4 @@
   button { flex: none; block-size: 26px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
   .ag-cnt { flex: none; white-space: nowrap; }
 }
-.ed-ws .ag-cardx .nt { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }
+.ed-ws .ag-cardx .rp-notes { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }

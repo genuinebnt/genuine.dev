@@ -20,6 +20,7 @@ import {
   type PublishPreviewEntry,
   type PublishRun,
   type PublishSettingsView,
+  failureReason,
 } from "../../../../lib/admin/client";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { relativeTime } from "../../../../lib/library";
@@ -37,13 +38,7 @@ const LICENSES: { value: PublishLicense; label: string }[] = [
   { value: "none", label: "None" },
 ];
 
-/** What went wrong, from an API error whose message carries the server's explanation. */
-function reason(err: unknown, fallback: string): string {
-  const message = err instanceof Error ? err.message : "";
-  return /: (.+)$/s.exec(message)?.[1]?.replace(/^\{"error":"(.*)"\}$/, "$1") ?? fallback;
-}
-
-const publishTestReason = (err: unknown) => reason(err, "Couldn't reach the repository.");
+const publishTestReason = (err: unknown) => failureReason(err, "Couldn't reach the repository.");
 
 /** Settings → Publish (docs/redesign `Publish`): one public repository that mirrors the published posts. */
 export default function PublishSettingsPage() {
@@ -61,7 +56,7 @@ export default function PublishSettingsPage() {
       return;
     }
     setPreviewError(null);
-    adminPublishPreview().then(setPreview, (err) => setPreviewError(reason(err, "The preview needs a working connection.")));
+    adminPublishPreview().then(setPreview, (err) => setPreviewError(failureReason(err, "The preview needs a working connection.")));
   }, []);
 
   useEffect(() => {
@@ -126,7 +121,7 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
       await adminPutPublishSettings({ ...draft, ...(token !== undefined ? { token } : {}) });
       await onChanged();
     } catch (err) {
-      setError(reason(err, "check the repository"));
+      setError(failureReason(err, "check the repository"));
       throw err;
     } finally {
       setSaving(false);
@@ -139,7 +134,7 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
       const result = await adminSyncPublish();
       setSync({ busy: false, ok: result.committed ? `Committed ${result.files_changed} files.` : "Already up to date.", failed: null });
     } catch (err) {
-      setSync({ busy: false, ok: null, failed: reason(err, "The sync failed.") });
+      setSync({ busy: false, ok: null, failed: failureReason(err, "The sync failed.") });
     } finally {
       await onChanged();
     }

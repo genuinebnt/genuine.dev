@@ -350,7 +350,7 @@ Now step through the same five lines and watch the loan.
 <text x="91" y="164" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">println!(&quot;{first}&quot;);</text>
 <text x="28" y="198" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11"></text>
 <text x="62" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">}</text>
-<text x="344" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
+<text x="344" y="41" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
 <rect x="337" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <rect x="337" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="337" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
@@ -383,7 +383,7 @@ Now step through the same five lines and watch the loan.
 <text x="91" y="164" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">println!(&quot;{first}&quot;);</text>
 <text x="28" y="198" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11"></text>
 <text x="62" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">}</text>
-<text x="344" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
+<text x="344" y="41" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
 <rect x="337" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <rect x="337" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="337" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
@@ -416,7 +416,7 @@ Now step through the same five lines and watch the loan.
 <text x="91" y="164" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">println!(&quot;{first}&quot;);</text>
 <text x="28" y="198" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11"></text>
 <text x="62" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">}</text>
-<text x="344" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
+<text x="344" y="41" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
 <rect x="337" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <rect x="337" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="337" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
@@ -450,7 +450,7 @@ Now step through the same five lines and watch the loan.
 <text x="91" y="164" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">println!(&quot;{first}&quot;);</text>
 <text x="28" y="198" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11"></text>
 <text x="62" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">}</text>
-<text x="344" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
+<text x="344" y="41" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
 <rect x="337" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <rect x="337" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="337" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
@@ -484,7 +484,7 @@ Now step through the same five lines and watch the loan.
 <text x="62" y="164" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12">// line deleted</text>
 <text x="28" y="198" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11"></text>
 <text x="62" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12">}</text>
-<text x="344" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
+<text x="344" y="41" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">L</text>
 <rect x="337" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <rect x="337" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="337" y="112" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>
