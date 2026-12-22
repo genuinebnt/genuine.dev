@@ -6,6 +6,8 @@ import { failureReason } from "../../../lib/admin/client";
 import ReachPanel from "./ReachPanel";
 import { SkillsPanel } from "./SkillsPanel";
 import { ShareSelect, Switch } from "./controls";
+import Disclosure from "../../ui/Disclosure";
+import { usePhone } from "../../../lib/phone";
 import {
   adminPacks,
   adminReloadPacks,
@@ -294,20 +296,14 @@ function PackCard({
   onSwitchTool: (name: string, on: boolean, percent?: number) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const phone = usePhone();
   const limits = quotaWords(pack.quota);
   const effect = effectWords(pack.tools);
   const used = pack.tools.reduce((sum, tool) => sum + (usage.get(tool.name) ?? 0), 0);
-  return (
-    <article className="pk-card" aria-label={pack.name}>
-      <header className="pk-head">
-        <b>{pack.name}</b>
-        <span className="pk-head-r">
-          <span className="k-tp" style={{ "--c": pack.on ? "var(--acc)" : "var(--dim)" } as React.CSSProperties}>
-            {pack.on ? toolCount(pack) : "off"}
-          </span>
-          {pack.switchable && <Switch on={pack.on} label={`Give your assistant the ${pack.name} tools`} disabled={busy} onChange={onSwitch} />}
-        </span>
-      </header>
+  const count = pack.on ? toolCount(pack) : "off";
+  const onOff = pack.switchable && <Switch on={pack.on} label={`Give your assistant the ${pack.name} tools`} disabled={busy} onChange={onSwitch} />;
+  const facts = (
+    <>
       <p className="pk-why">{pack.description}</p>
       <dl className="pk-facts">
         <div>
@@ -349,30 +345,54 @@ function PackCard({
           </div>
         )}
       </dl>
+    </>
+  );
+  const tools = (
+    <ul className="pk-tools">
+      {pack.tools.map((tool) => (
+        <li key={tool.name}>
+          <code>{tool.name}</code>
+          <span>
+            {tool.tier} · {tool.effect}
+            {tool.requires_owner ? " · asks you first" : ""}
+            {usage.get(tool.name) ? ` · ${usage.get(tool.name)}×` : ""}
+            {tool.on ? "" : " · off for everyone"}
+          </span>
+          {tool.on && (
+            <ShareSelect percent={tool.share} label={`Share of runs that may call ${tool.name}`} disabled={busyTool === tool.name} onChange={(percent) => onSwitchTool(tool.name, true, percent)} />
+          )}
+          <Switch on={tool.on} label={`Allow calls to ${tool.name}`} disabled={busyTool === tool.name} onChange={(on) => onSwitchTool(tool.name, on, tool.share ?? undefined)} />
+        </li>
+      ))}
+    </ul>
+  );
+  // Thirty cards of facts are a dozen screens on a phone, so there a pack is one row that opens in place.
+  if (phone) {
+    return (
+      <Disclosure title={pack.name} note={count} end={onOff}>
+        {facts}
+        {pack.tools.length > 0 && tools}
+      </Disclosure>
+    );
+  }
+  return (
+    <article className="pk-card" aria-label={pack.name}>
+      <header className="pk-head">
+        <b>{pack.name}</b>
+        <span className="pk-head-r">
+          <span className="k-tp" style={{ "--c": pack.on ? "var(--acc)" : "var(--dim)" } as React.CSSProperties}>
+            {count}
+          </span>
+          {onOff}
+        </span>
+      </header>
+      {facts}
       {pack.tools.length > 0 && (
         <button type="button" className="k-btn pk-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Hide tools" : "Show tools"}
         </button>
       )}
-      {open && (
-        <ul className="pk-tools">
-          {pack.tools.map((tool) => (
-            <li key={tool.name}>
-              <code>{tool.name}</code>
-              <span>
-                {tool.tier} · {tool.effect}
-                {tool.requires_owner ? " · asks you first" : ""}
-                {usage.get(tool.name) ? ` · ${usage.get(tool.name)}×` : ""}
-                {tool.on ? "" : " · off for everyone"}
-              </span>
-              {tool.on && (
-                <ShareSelect percent={tool.share} label={`Share of runs that may call ${tool.name}`} disabled={busyTool === tool.name} onChange={(percent) => onSwitchTool(tool.name, true, percent)} />
-              )}
-              <Switch on={tool.on} label={`Allow calls to ${tool.name}`} disabled={busyTool === tool.name} onChange={(on) => onSwitchTool(tool.name, on, tool.share ?? undefined)} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {open && tools}
     </article>
   );
 }

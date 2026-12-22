@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { actedText, bannerFor, detectorLabel, factValue, insightsQuery, markedSteps, ringsOf, updatedAgo, type AgentInsight } from "./insights";
+import { actedText, bannerFor, DETECTOR_LABELS, detectorGroups, detectorLabel, factValue, insightsQuery, markedSteps, ringsOf, updatedAgo, type AgentInsight } from "./insights";
+
+describe("detectorGroups", () => {
+  it("has a group for every check the app names", () => {
+    const groups = detectorGroups(Object.keys(DETECTOR_LABELS).map((id) => ({ id })));
+    expect(groups.map((group) => group.title)).not.toContain("Other");
+    expect(groups.flatMap((group) => group.checks)).toHaveLength(Object.keys(DETECTOR_LABELS).length);
+  });
+
+  it("still lists a check newer than the page", () => {
+    expect(detectorGroups([{ id: "some_new_check" }])).toEqual([{ title: "Other", checks: [{ id: "some_new_check" }] }]);
+  });
+});
 
 describe("insight display helpers", () => {
   it("labels a known detector and spells out an unknown one", () => {

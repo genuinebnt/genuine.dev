@@ -67,7 +67,7 @@ export default function Assistant() {
                 }}
               />
             ) : (
-              <b className="ttl" data-tip={thread ? "Double-click to rename" : undefined} onDoubleClick={() => thread && setRenaming(true)}>
+              <b className="ttl" data-new={thread ? undefined : ""} data-tip={thread ? "Double-click to rename" : undefined} onDoubleClick={() => thread && setRenaming(true)}>
                 {title}
               </b>
             )}

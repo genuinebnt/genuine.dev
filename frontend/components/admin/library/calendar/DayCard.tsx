@@ -4,7 +4,7 @@ import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import Link from "next/link";
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { isoFromLocalInput, localInputFromIso, type DocStatus } from "../../../../lib/lifecycle";
 import { dueDateOf, parseDayKey, type DayEvent } from "../../../../lib/publishingCalendar";
 import type { AdminItem } from "../../../../lib/admin/types";
@@ -17,9 +17,14 @@ import PlanCard from "./PlanCard";
 import type { Move } from "../../../../lib/calendarMoves";
 import type { PublishingSlot } from "../../../../lib/admin/types";
 import { formatTime, formatWeekday } from "../../../../lib/dates";
+import { motionIsReduced } from "../../../../lib/motion";
+import { DURATION_MS, EASING } from "../../../../lib/motionTokens";
+import { usePhone } from "../../../../lib/phone";
 
 /** Events the day card spells out with their actions; the rest of a busy day is a list of links. */
 const DETAILED_EVENTS = 3;
+/** How many of a busy day's posts are listed before the owner asks for the rest. */
+const LISTED_EVENTS = 5;
 
 export type DayCardActions = {
   change: (slug: string, next: DocStatus, at: string | null) => Promise<void>;
@@ -80,9 +85,22 @@ export default function DayCard({
   const [when, setWhen] = useState("");
   const [dueEditing, setDueEditing] = useState<string | null>(null);
   const [ideaTitle, setIdeaTitle] = useState("");
+  const [wholeDay, setWholeDay] = useState<string | null>(null);
+  const listed = wholeDay === dayKeyValue ? events.length : LISTED_EVENTS;
   const date = LONG_DATE.format(parseDayKey(dayKeyValue));
   const isPast = dayKeyValue < todayKey;
   const kind: DayEvent["kind"] | null = events[0]?.kind ?? (isSlot ? "slot" : null);
+
+  const card = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  const drawnDay = useRef(dayKeyValue);
+
+  // On a phone the card stands under the month as its agenda, so another day fades in where the last one was.
+  useLayoutEffect(() => {
+    if (drawnDay.current === dayKeyValue) return;
+    drawnDay.current = dayKeyValue;
+    if (phone && !motionIsReduced()) card.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURATION_MS.slow, easing: EASING.standard });
+  }, [dayKeyValue, phone]);
 
   function submitIdea(event: FormEvent) {
     event.preventDefault();
@@ -93,7 +111,7 @@ export default function DayCard({
   }
 
   return (
-    <div className="c-card">
+    <div ref={card} className="c-card">
       <div className="c-dd">
         <span
           className="chip"
@@ -222,10 +240,15 @@ export default function DayCard({
       ))}
       {events.length > DETAILED_EVENTS && (
         <ul className="c-also" aria-label="Also on this day">
-          {events.slice(DETAILED_EVENTS).map((event) => (
+          {events.slice(DETAILED_EVENTS, listed).map((event) => (
             <li key={event.slug ?? event.ideaId}>{event.slug ? <Link href={`/admin/edit/${event.slug}`}>{event.title}</Link> : event.title}</li>
           ))}
         </ul>
+      )}
+      {events.length > listed && (
+        <button type="button" className="k-btn xs ghost c-more" onClick={() => setWholeDay(dayKeyValue)}>
+          Show {events.length - listed} more
+        </button>
       )}
 
       <form className="c-acts" onSubmit={submitIdea}>
@@ -257,7 +280,9 @@ export default function DayCard({
 
       {plan && <PlanCard plan={plan} busy={busy} onSchedule={() => void actions.applyPlan()} onDismiss={actions.dismissPlan} />}
 
-      <div className="k-lab">Drag a card onto a day to schedule it; drafts in flight</div>
+      <div className="k-lab">
+        Drafts in flight<span className="c-drag-tip">, drag a card onto a day to schedule it</span>
+      </div>
       <div className="c-drafts">
         {drafts.length === 0 && <p className="k-cap">No drafts. Start one from New post.</p>}
         {drafts.map((draft) => {

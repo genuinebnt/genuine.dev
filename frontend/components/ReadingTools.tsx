@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getNavigation, type Heading, type PostNavItem } from "../lib/api";
+import { useSignedIn } from "../lib/auth/useSignedIn";
 import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, parseNavigation } from "../lib/navigation";
 import { jumpToHeading, jumpToHighlight, leaveSheetFor } from "../lib/jumpTo";
 import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
@@ -300,6 +302,8 @@ export function ReadingTools({
   const wrapRef = useRef<HTMLDivElement>(null);
   const placement = usePlacement(wrapRef, `${open}:${panel}`);
   const selection = useArticleSelection();
+  const router = useRouter();
+  const signedIn = useSignedIn();
   // A reading page on a phone has no header button for the look, so the sheet has it, unless the owner switched it off.
   const [appearance, setAppearance] = useState(false);
   useEffect(() => {
@@ -400,6 +404,8 @@ export function ReadingTools({
     { id: "companion", label: "Companion", name: PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFromContents("companion") },
     { id: "link", label: copied ? "Copied" : "Copy link", name: copied ? "Copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
     { id: "markdown", label: markdown === "copied" ? "Copied" : markdown === "failed" ? "Failed" : "Markdown", name: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
+    // The header's Edit button has no room on a phone.
+    ...(signedIn ? [{ id: "edit", label: "Edit", name: "Edit this page", icon: "M10.5 2.5 13.5 5.5 6 13H3v-3zM9 4l3 3", run: () => leaveSheetFor(() => router.push(`/admin/edit/${slug}`)) }] : []),
   ];
 
   /** One of the pill's panels: `shell` is the popover's class beside the pill, or the plain one inside a phone's sheet. */

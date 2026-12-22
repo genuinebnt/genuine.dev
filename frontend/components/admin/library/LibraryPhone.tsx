@@ -1,92 +1,84 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import type { Shelves } from "../../../hooks/useShelves";
 import ItemAssist from "../assistant/ItemAssist";
-import {
-  COLLECTIONS,
-  COLLECTION_ORDER,
-  IMAGES_HREF,
-  TRASH_HREF,
-  collectionCounts,
-  phoneRowFacts,
-  weekSummary,
-  type Collection,
-  type LibraryRow,
-  type StatusFilter,
-} from "../../../lib/library";
-import type { AdminItem } from "../../../lib/admin/types";
+import { IMAGES_HREF, TRASH_HREF, phoneRowFacts, weekSummary, type LibraryRow, type StatusFilter } from "../../../lib/library";
+import { DateTimeField } from "../../ui/DateTimeField";
+import ScrollStrip from "../../ui/ScrollStrip";
+import SwipeRow, { type SwipeAction } from "../../ui/SwipeRow";
 import { Typeahead } from "../../ui/Typeahead";
 import type { Suggestion } from "../../../lib/search/suggest";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
+import type { RowHandlers } from "./RowActions";
+import RowSheet, { type RowSheetView } from "./RowSheet";
 
 /**
- * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the "This week" card, then the rows.
- * One scroll region; the Collections rail and the four tiles of the desktop page are not drawn on a phone.
+ * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the search field, the "This week" card, then the
+ * rows. One scroll region; the Collections rail and the four tiles of the desktop page are not drawn on a phone. The header's
+ * tabs already switch between collections, so the chips say what of the one on screen is shown, and reach the two shelves
+ * that have no tab.
  */
 
-const STATUS_CHIPS: { value: Exclude<StatusFilter, "all">; label: string }[] = [
+const STATUS_CHIPS: { value: Extract<StatusFilter, "all" | "draft" | "scheduled">; label: string }[] = [
+  { value: "all", label: "All" },
   { value: "draft", label: "Drafts" },
   { value: "scheduled", label: "Scheduled" },
 ];
 
-export function LibraryChips({
-  items,
-  collection,
-  status,
-  shelves,
-  onStatus,
-}: {
-  items: AdminItem[];
-  collection: Collection;
-  status: StatusFilter;
-  shelves: Shelves;
-  onStatus: (status: StatusFilter) => void;
-}) {
-  const counts = collectionCounts(items);
-  const statusCount = (value: string) => items.filter((item) => item.status === value).length;
+export function LibraryChips({ rows, status, shelves, onStatus }: { rows: LibraryRow[]; status: StatusFilter; shelves: Shelves; onStatus: (status: StatusFilter) => void }) {
   return (
-    <nav className="lb-chiprow" aria-label="Library filters">
-      {collection === "everything" ? (
-        <button type="button" className={`k-chip${status === "all" ? " on" : ""}`} aria-pressed={status === "all"} onClick={() => onStatus("all")}>
-          All <em>{counts.everything}</em>
-        </button>
-      ) : (
-        <Link className="k-chip" href={COLLECTIONS.everything.href}>
-          All <em>{counts.everything}</em>
+    <nav aria-label="Library filters">
+      <ScrollStrip selected={status} className="lb-chiprow">
+        {STATUS_CHIPS.map(({ value, label }) => (
+          <button key={value} type="button" className={`k-chip${status === value ? " on" : ""}`} aria-pressed={status === value} onClick={() => onStatus(value)}>
+            {label} <em>{value === "all" ? rows.length : rows.filter((row) => row.status === value).length}</em>
+          </button>
+        ))}
+        <Link className="k-chip" href={IMAGES_HREF}>
+          Images <em>{shelves.images?.length}</em>
         </Link>
-      )}
-      {STATUS_CHIPS.map((chip) => (
-        <button key={chip.value} type="button" className={`k-chip${status === chip.value ? " on" : ""}`} aria-pressed={status === chip.value} onClick={() => onStatus(status === chip.value ? "all" : chip.value)}>
-          {chip.label} <em>{statusCount(chip.value)}</em>
-        </button>
-      ))}
-      {COLLECTION_ORDER.filter((id) => id !== "everything").map((id) => (
-        <Link key={id} className={`k-chip${id === collection ? " on" : ""}`} href={COLLECTIONS[id].href} aria-current={id === collection ? "page" : undefined}>
-          {COLLECTIONS[id].label} <em>{counts[id]}</em>
+        <Link className="k-chip" href={TRASH_HREF}>
+          Trash <em>{shelves.trash?.length}</em>
         </Link>
-      ))}
-      <Link className="k-chip" href={IMAGES_HREF}>
-        Images <em>{shelves.images?.length}</em>
-      </Link>
-      <Link className="k-chip" href={TRASH_HREF}>
-        Trash <em>{shelves.trash?.length}</em>
-      </Link>
+      </ScrollStrip>
     </nav>
   );
 }
 
-/** The search field under the chip row (owner R40): the same typeahead as the desktop bar, at the phone's 16px. */
-export function LibrarySearch({ query, onQuery, suggestions }: { query: string; onQuery: (query: string) => void; suggestions: Suggestion[] }) {
+/** The search field under the chip row (owner R40): the same typeahead as the desktop bar, at the phone's 16px, with the date filter behind its button. */
+export function LibrarySearch({ query, onQuery, since, onSince, suggestions }: { query: string; onQuery: (query: string) => void; since: string; onSince: (since: string) => void; suggestions: Suggestion[] }) {
+  const [dateOpen, setDateOpen] = useState(false);
+  // A date that filters is never out of sight.
+  const dateShown = dateOpen || since !== "";
   return (
-    <label className="lb-search" data-tile="library-search">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-        <circle cx="7" cy="7" r="4.5" />
-        <path d="M10.5 10.5 14 14" />
-      </svg>
-      <Typeahead value={query} onChange={onQuery} items={suggestions} recentScope="library" placeholder="Title, slug, topic or tag…" aria-label="Search the library" />
-    </label>
+    <div className="lb-find">
+      <div className="lb-find-row">
+        <label className="lb-search" data-tile="library-search">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="M10.5 10.5 14 14" />
+          </svg>
+          <Typeahead value={query} onChange={onQuery} items={suggestions} recentScope="library" placeholder="Title, slug, topic or tag…" aria-label="Search the library" />
+        </label>
+        <button
+          type="button"
+          className={`lb-find-date${dateShown ? " on" : ""}`}
+          aria-label="Filter by date"
+          aria-expanded={dateShown}
+          onClick={() => {
+            if (dateShown) onSince("");
+            setDateOpen(!dateShown);
+          }}
+        >
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 4.5h12M4.5 8h7M7 11.5h2" />
+          </svg>
+        </button>
+      </div>
+      {dateShown && <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={onSince} />}
+    </div>
   );
 }
 
@@ -115,7 +107,15 @@ export function WeekCard({ rows, now }: { rows: LibraryRow[]; now: Date }) {
   );
 }
 
-export function PhoneRows({ rows, bookTitles, now }: { rows: LibraryRow[]; bookTitles: Map<string, string>; now: Date }) {
+/** What a swipe does to a row. A live document has nothing here: a slip of the finger never takes a page off the site. */
+function swipes(row: LibraryRow, schedule: () => void, handlers: RowHandlers): { start?: SwipeAction; end?: SwipeAction } {
+  if (row.status === "draft") return { start: { label: "Schedule", tone: "vio", run: schedule }, end: { label: "Move to Trash", tone: "bad", run: handlers.onDelete } };
+  if (row.status === "scheduled") return { start: { label: "Reschedule", tone: "vio", run: schedule }, end: { label: "Unschedule", tone: "warn", run: () => handlers.onLifecycle("draft") } };
+  return {};
+}
+
+export function PhoneRows({ rows, bookTitles, now, handlersOf }: { rows: LibraryRow[]; bookTitles: Map<string, string>; now: Date; handlersOf: (slug: string) => RowHandlers }) {
+  const [open, setOpen] = useState<{ row: LibraryRow; view: RowSheetView } | null>(null);
   const changed = useChangedMark();
   if (rows.length === 0) return <p className="k-cap">No documents match. Pick another filter.</p>;
   return (
@@ -123,7 +123,7 @@ export function PhoneRows({ rows, bookTitles, now }: { rows: LibraryRow[]; bookT
       {rows.map((row) => {
         const facts = phoneRowFacts(row, bookTitles, now);
         return (
-          <div key={row.slug} className="lb-rw ag-host" {...changed(row.slug)}>
+          <SwipeRow key={row.slug} className="lb-rw" {...changed(row.slug)} {...swipes(row, () => setOpen({ row, view: "schedule" }), handlersOf(row.slug))}>
             <Link href={`/admin/edit/${row.slug}`} className="lb-r" data-tile="library-row">
               <b>{row.title}</b>
               <span className="n">{facts.figure}</span>
@@ -134,10 +134,14 @@ export function PhoneRows({ rows, bookTitles, now }: { rows: LibraryRow[]; bookT
                 {facts.detail}
               </div>
             </Link>
-            <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} />
-          </div>
+            <button type="button" className="lb-more" aria-haspopup="dialog" aria-label={`More for ${row.title}`} onClick={() => setOpen({ row, view: "menu" })}>
+              ⋯
+            </button>
+            <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} ask={false} />
+          </SwipeRow>
         );
       })}
+      <RowSheet open={open} onView={(view) => setOpen((current) => current && { ...current, view })} onClose={() => setOpen(null)} {...handlersOf(open?.row.slug ?? "")} />
     </div>
   );
 }
