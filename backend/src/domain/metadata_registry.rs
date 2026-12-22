@@ -84,7 +84,12 @@ enum Shape {
     Number,
     /// `YYYY-MM-DD`, as the due date is kept.
     Day,
+    Flag,
 }
+
+/// Marks a document with words the owner has not vouched for: it came in from a gist, a notebook, a file or a code project, or
+/// was drafted from web pages. `true`, kept for as long as the document is. See `infra::agent::imported_drafts`.
+pub const IMPORTED: &str = "imported";
 
 /// The stored keys the editor writes and their shape, in the order the Details form shows them.
 const STORED: &[(&str, Shape)] = &[
@@ -99,10 +104,12 @@ const STORED: &[(&str, Shape)] = &[
     ("readFirst", Shape::TextList),
     ("goal", Shape::Number),
     ("due", Shape::Day),
+    (IMPORTED, Shape::Flag),
 ];
 
-/// What the author wrote for themselves: what the post promises and what each section is for. No public answer carries it.
-const OWNER_ONLY: &[&str] = &["promise", "purposes"];
+/// What is the author's own business: what the post promises, what each section is for, and that it was imported. No public
+/// answer carries it.
+const OWNER_ONLY: &[&str] = &["promise", "purposes", IMPORTED];
 
 /// `metadata` as readers may have it.
 pub fn for_readers(mut metadata: Value) -> Value {
@@ -130,6 +137,7 @@ fn fits(shape: Shape, value: &Value) -> bool {
             .as_array()
             .is_some_and(|list| list.iter().all(Value::is_string)),
         Shape::Number => value.is_number(),
+        Shape::Flag => value.is_boolean(),
         Shape::Day => value.as_str().is_some_and(is_day),
     }
 }
@@ -154,6 +162,7 @@ pub fn check_stored(metadata: &Value) -> Vec<Violation> {
                         Shape::TextList => "a list of text",
                         Shape::Number => "a number",
                         Shape::Day => "a day written YYYY-MM-DD",
+                        Shape::Flag => "yes or no",
                     }
                 ))
             })

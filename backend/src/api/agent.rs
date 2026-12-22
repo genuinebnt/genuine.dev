@@ -26,12 +26,12 @@ use super::ai::{check_ai_rate_limit, load};
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
-use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::chat_mode::ChatMode;
-use crate::infra::agent::context;
+use crate::infra::agent::context::{self, Carried};
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::files;
-use crate::infra::agent::findings;
+use crate::infra::agent::findings::{self, TookIn};
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::interview_pack;
 use crate::infra::agent::jobs;
@@ -170,6 +170,10 @@ pub struct StartReq {
     /// in the conversation. Cut to the context window like any long draft.
     #[serde(default)]
     context: Option<String>,
+    /// Whether people other than the owner wrote any of `context`: a file, an imported draft. A client that does not say is
+    /// taken to mean yes.
+    #[serde(default = "yes")]
+    context_outside: bool,
     /// How much this turn may do: Ask, Edit (the default) or Auto. See [`ChatMode`].
     #[serde(default)]
     mode: ChatMode,
@@ -182,6 +186,10 @@ pub struct StartReq {
     /// The files that go with this message, by the id `POST /admin/agent/files` gave each.
     #[serde(default)]
     files: Vec<Uuid>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// What the model is told when the owner asked to see a plan before anything runs.
@@ -222,8 +230,8 @@ impl TurnRecorder {
         }
         let (pool, run, said) = (self.pool.clone(), self.run, std::mem::take(&mut self.said));
         tokio::spawn(async move {
-            let findings = findings_of(&pool, run).await;
-            if let Err(error) = threads::end_turn(&pool, run, &said, ending, &findings).await {
+            let took_in = took_in(&pool, run).await;
+            if let Err(error) = threads::end_turn(&pool, run, &said, ending, &took_in).await {
                 tracing::error!(%error, "a conversation turn could not be closed");
             } else if let Err(error) = summarise_older_turns(&pool, run).await {
                 tracing::warn!(?error, "a conversation's summary could not be written");
@@ -261,16 +269,20 @@ async fn summarise_older_turns(pool: &PgPool, run: Uuid) -> Result<(), ApiError>
     Ok(())
 }
 
-/// What the run's tools found, read from its log. A log that cannot be read costs the turn its findings, not its answer.
-async fn findings_of(pool: &PgPool, run: Uuid) -> Vec<findings::Finding> {
+/// What the run took in, read from its log. A log that cannot be read costs the turn its findings, not its answer, and the
+/// answer then counts as one that may repeat text from outside.
+async fn took_in(pool: &PgPool, run: Uuid) -> TookIn {
     match crate::infra::agent::run_store(pool.clone())
         .load(RunId(run))
         .await
     {
-        Ok(records) => findings::from_log(&records),
+        Ok(records) => findings::took_in(&records),
         Err(error) => {
-            tracing::warn!(%error, %run, "a turn's tool findings could not be read from its log");
-            Vec::new()
+            tracing::warn!(%error, %run, "what a turn took in could not be read from its log");
+            TookIn {
+                findings: Vec::new(),
+                outside_text: true,
+            }
         }
     }
 }
@@ -401,7 +413,7 @@ async fn begin(
         }
         None => {
             let thread = threads::create(&pool, &threads::title_from(prompt)).await?;
-            (thread, Some(thread), Vec::new())
+            (thread, Some(thread), Carried::default())
         }
     };
     let asked = super::ai::leading_chars(prompt, 1_000);
@@ -431,17 +443,17 @@ async fn begin(
     run_index::register_chat(&pool, run.0, owner, req.agent.as_deref(), req.mode).await?;
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     files::keep_with_turn(&pool, run.0, &attached).await?;
-    assistant.config.untrusted_context |= files::conversation_has_files(&pool, run.0).await?;
-    let opening = assistant.opening(
-        Some(Provenance::Owner),
-        notes.as_deref(),
-        req.context
-            .as_deref()
-            .map(super::ai::fit_context)
-            .as_deref(),
-        &earlier,
+    let open_work = req.context.as_deref().map(super::ai::fit_context);
+    let opening = assistant.opening(Opening {
+        asker: Some(Provenance::Owner),
+        notes: notes.as_deref(),
+        open_work: open_work.as_deref().map(|text| Background {
+            text,
+            outside_text: req.context_outside,
+        }),
+        earlier,
         prompt,
-    );
+    });
     let shown = files::parts_for(&pool, thread, &attached).await?;
     let launched = hub.launch(
         assistant.class,
@@ -580,7 +592,6 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             .await?;
             // The log is replayed under these rules, so they have to be the ones it was written under.
             ChatMode::kept(run.mode.as_deref()).shape(&mut assistant.config, &domains.auto_tools());
-            assistant.config.untrusted_context |= files::conversation_has_files(pool, id).await?;
             state
                 .agent_hub
                 .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {
@@ -605,7 +616,8 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             Err(error) => {
                 tracing::warn!(run = %id, ?error, "an unfinished assistant run was closed instead of carried on");
                 run_index::finish(pool, id, "interrupted", None).await?;
-                threads::end_turn(pool, id, "", Ending::Stopped, &[]).await?;
+                let took_in = took_in(pool, id).await;
+                threads::end_turn(pool, id, "", Ending::Stopped, &took_in).await?;
             }
         }
     }
@@ -1384,6 +1396,10 @@ pub struct ToolResultReq {
     /// What it returned, when it ran.
     #[serde(default)]
     content: Value,
+    /// Whether the answer holds text people outside wrote, as a page with comments on it does. A browser that does not say is
+    /// taken to mean yes.
+    #[serde(default = "yes")]
+    outside: bool,
     /// Why it could not run, when it did not.
     #[serde(default)]
     message: Option<String>,
@@ -1398,7 +1414,10 @@ pub async fn tool_result(
 ) -> Result<StatusCode, ApiError> {
     let call = call_id(&req.call)?;
     let result = if req.ok {
-        Ok(ToolOutput::content(req.content))
+        Ok(ToolOutput {
+            outside_text: req.outside,
+            ..ToolOutput::content(req.content)
+        })
     } else {
         Err(ToolError {
             class: ToolErrorClass::Unavailable,
@@ -2057,9 +2076,19 @@ pub async fn put_run_limits(
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_PROMPT_CHARS, checked, checked_prompt, turn_ending};
+    use super::{MAX_PROMPT_CHARS, StartReq, ToolResultReq, checked, checked_prompt, turn_ending};
     use crate::infra::agent::threads::Ending;
     use agent_core::{Failure, RunState, StopReason};
+    use serde_json::json;
+
+    #[test]
+    fn what_a_client_does_not_say_is_from_the_owner_counts_as_a_strangers_words() {
+        let start: StartReq = serde_json::from_value(json!({ "prompt": "hi" })).expect("a start");
+        assert!(start.context_outside);
+        let answer: ToolResultReq =
+            serde_json::from_value(json!({ "call": "c1", "ok": true })).expect("an answer");
+        assert!(answer.outside);
+    }
 
     #[test]
     fn a_run_a_rule_stopped_is_not_kept_as_a_finished_turn() {

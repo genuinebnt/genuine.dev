@@ -47,7 +47,7 @@ async function loadKatex(): Promise<typeof import("katex")["default"]> {
 }
 
 /** Typesets the renderer's formulas: a `:::math` block, and `$…$` or `$$…$$` in a sentence. */
-async function renderMath(root: ParentNode) {
+export async function renderMath(root: ParentNode) {
   const formulas = root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]");
   if (formulas.length === 0) return;
   const katex = await loadKatex();

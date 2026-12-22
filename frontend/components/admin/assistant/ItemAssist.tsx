@@ -161,7 +161,7 @@ export function AskAbout({ item, title, open = true }: { item: ItemRef; title: s
     setState({ phase: "waiting" });
     const what = item.kind === "series" ? "series" : item.kind === "idea" ? "idea" : "post";
     try {
-      const answer = await askAssistant(next, { thread: null, context: `The owner asks about the ${what} “${title}” (${item.kind === "idea" ? "id" : "slug"}: ${item.id}). Answer about that ${what}; read it first if you need to.` });
+      const answer = await askAssistant(next, { thread: null, context: { text: `The owner asks about the ${what} “${title}” (${item.kind === "idea" ? "id" : "slug"}: ${item.id}). Answer about that ${what}; read it first if you need to.`, outside: false } });
       setState({ phase: "done", text: answer.text, thread: answer.thread });
     } catch (error) {
       setState({ phase: "failed", message: error instanceof Error ? error.message : "The assistant did not answer. Try again." });

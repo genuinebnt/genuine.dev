@@ -51,7 +51,7 @@
         },
         {
           "const": "untrusted_context",
-          "description": "Untrusted content is in the run's context and the tool reaches outside.",
+          "description": "The run held outside text and the tool reaches outside. Such a call waits for the owner now; the name stays because\nframes of earlier runs are stored with it.",
           "type": "string"
         },
         {
@@ -378,6 +378,10 @@
               "format": "uint64",
               "minimum": 0,
               "type": "integer"
+            },
+            "outside_text": {
+              "description": "Whether what the run begins with already carries text people outside wrote: a file the owner attached, an earlier\nturn that had read some, what set a routine off.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1432,7 +1436,7 @@
         },
         {
           "const": "outside",
-          "description": "Text people outside wrote, which came back inside a tool's result (a comment, a guestbook note, a web page).",
+          "description": "Text people outside wrote (a comment, a guestbook note, a web page, a file the owner attached), or that was written after\nreading some.",
           "type": "string"
         }
       ]
@@ -1545,7 +1549,7 @@
         },
         "outside_text": {
           "default": false,
-          "description": "Whether a tool result has brought in text that people outside wrote. From then on the run counts as untrusted.",
+          "description": "Whether the run holds text that people outside wrote, from its beginning or since a tool result brought it in. From\nthen on it counts as untrusted.",
           "type": "boolean"
         },
         "paused_at": {
@@ -2204,5 +2208,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.12.0"
+  "version": "0.13.0"
 }

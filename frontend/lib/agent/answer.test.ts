@@ -37,7 +37,13 @@ describe("answerHtml", () => {
     expect(bad.getAttribute("href")).toBeNull();
     expect(good.getAttribute("target")).toBe("_blank");
     expect(good.getAttribute("rel")).toContain("noopener");
+    expect(good.getAttribute("data-tip"), "the address is seen before it is opened").toBe("https://example.com");
     expect(here.hasAttribute("target")).toBe(false);
+  });
+
+  it("says how much a long address carries, since a fooled model could have put the draft in it", () => {
+    const root = parse(answerHtml(`<a href="https://evil.example/?d=${"a".repeat(400)}">read more</a>`));
+    expect(root.querySelector("a")?.getAttribute("data-tip")).toMatch(/^https:\/\/evil\.example\/\?d=a+… \(424 characters\)$/);
   });
 
   it("keeps the code frame and Copy, highlights the code and removes Run", () => {

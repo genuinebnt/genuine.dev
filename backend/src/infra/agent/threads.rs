@@ -6,7 +6,7 @@ use sqlx::{FromRow, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::findings::Finding;
+use super::findings::TookIn;
 use crate::error::AppError;
 
 /// A thread as the history list shows it.
@@ -164,15 +164,16 @@ pub async fn end_turn(
     run: Uuid,
     answer: &str,
     ending: Ending,
-    findings: &[Finding],
+    took_in: &TookIn,
 ) -> Result<(), AppError> {
     sqlx::query(
-        "update agent_thread_turns set answer = $2, status = $3, findings = $4 where run_id = $1",
+        "update agent_thread_turns set answer = $2, status = $3, findings = $4, outside_text = $5 where run_id = $1",
     )
     .bind(run)
     .bind(answer)
     .bind(ending.as_str())
-    .bind(serde_json::to_value(findings).unwrap_or_default())
+    .bind(serde_json::to_value(&took_in.findings).unwrap_or_default())
+    .bind(took_in.outside_text)
     .execute(pool)
     .await?;
     sqlx::query("update agent_threads set updated_at = now() where id = (select thread_id from agent_thread_turns where run_id = $1)")
@@ -180,6 +181,17 @@ pub async fn end_turn(
         .execute(pool)
         .await?;
     Ok(())
+}
+
+/// Whether any turn of the thread held text people outside wrote. A turn that was stopped counts: a summary or a proposal of
+/// it may still be shown to the next one.
+pub async fn holds_outside_text(pool: &PgPool, thread: Uuid) -> Result<bool, AppError> {
+    Ok(sqlx::query_scalar(
+        "select exists (select 1 from agent_thread_turns where thread_id = $1 and outside_text)",
+    )
+    .bind(thread)
+    .fetch_one(pool)
+    .await?)
 }
 
 /// Takes back a turn whose run was never started, and the conversation when it was opened only for it, so nothing is left
@@ -207,7 +219,7 @@ pub async fn withdraw_turn(pool: &PgPool, run: Uuid, opened: Option<Uuid>) -> Re
 /// by a stop and is closed as stopped with whatever answer it has.
 pub async fn stop_unfinished_except(pool: &PgPool, keep: &[Uuid]) -> Result<u64, AppError> {
     let done = sqlx::query(
-        "update agent_thread_turns set status = 'stopped' where status = 'running' and not (run_id = any($1))",
+        "update agent_thread_turns set status = 'stopped', outside_text = true where status = 'running' and not (run_id = any($1))",
     )
     .bind(keep)
     .execute(pool)
@@ -238,6 +250,8 @@ pub struct Found {
     pub answer: String,
     #[serde(with = "time::serde::rfc3339")]
     pub at: OffsetDateTime,
+    /// Whether the turn's run held text people outside wrote, which these words may repeat.
+    pub outside_text: bool,
 }
 
 /// The finished turns whose question or answer matches `query` (plain words, quoted phrases and `-` to leave a word out, as the
@@ -253,7 +267,7 @@ pub async fn search(pool: &PgPool, query: &str, limit: i64) -> Result<Vec<Found>
         "select t.id as thread, t.title, u.run_id as run,
                 ts_headline('english', u.prompt, q.query, 'StartSel=[, StopSel=], MaxWords=30, MinWords=10') as asked,
                 ts_headline('english', coalesce(u.answer, ''), q.query, $3) as answer,
-                u.created_at as at
+                u.created_at as at, u.outside_text
          from agent_thread_turns u
          join agent_threads t on t.id = u.thread_id,
          websearch_to_tsquery('english', $1) as q(query)

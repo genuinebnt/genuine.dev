@@ -7,9 +7,9 @@ default-run = "genuine-dev"
 [workspace]
 # The renderer is its own crate so the editor can run it as WASM (crates/render-wasm); the
 # API links the same crate natively.
-members = [".", "crates/render", "crates/render-wasm", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-wasm", "crates/agent-workflow"]
+members = [".", "crates/book", "crates/render", "crates/render-wasm", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-wasm", "crates/agent-workflow"]
 # The WASM crate is built for wasm32 only (`just render-wasm`); a plain `cargo build` skips it.
-default-members = [".", "crates/render", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-wasm", "crates/agent-workflow"]
+default-members = [".", "crates/book", "crates/render", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-wasm", "crates/agent-workflow"]
 
 [lib]
 path = "src/lib.rs"
@@ -31,6 +31,7 @@ name = "healthcheck"
 path = "src/bin/healthcheck.rs"
 
 [dependencies]
+genuine-book = { path = "crates/book" }
 genuine-render = { path = "crates/render" }
 genuine-runner = { path = "crates/runner" }
 agent-connect = { path = "crates/agent-connect" }
@@ -140,6 +141,46 @@ opt-level = 3
 lto = false
 strip = true      # drop symbols — biggest single size win
 # panic stays "unwind" on purpose: a panicking request must not abort the server.
+
+# The Mermaid renderer of the EPUB maker (`crates/book`). Optimised, it is 16 of the 21 CPU minutes that crate's dependencies
+# take to build, on a server that deploys itself; unoptimised it is under 4 and draws a chart in about 10 ms, once per
+# book, because finished books are kept (measured 2026-12-22, 72 charts).
+[profile.release.package.merman]
+opt-level = 0
+[profile.release.package.merman-core]
+opt-level = 0
+[profile.release.package.merman-core-flow]
+opt-level = 0
+[profile.release.package.merman-core-graph]
+opt-level = 0
+[profile.release.package.merman-core-preprocess]
+opt-level = 0
+[profile.release.package.merman-core-sequence]
+opt-level = 0
+[profile.release.package.merman-core-structured]
+opt-level = 0
+[profile.release.package.merman-layout-shoal]
+opt-level = 0
+[profile.release.package.merman-markup]
+opt-level = 0
+[profile.release.package.merman-model]
+opt-level = 0
+[profile.release.package.merman-render]
+opt-level = 0
+[profile.release.package.merman-render-charts]
+opt-level = 0
+[profile.release.package.merman-render-core]
+opt-level = 0
+[profile.release.package.merman-render-flow]
+opt-level = 0
+[profile.release.package.merman-render-graph]
+opt-level = 0
+[profile.release.package.merman-render-sequence]
+opt-level = 0
+[profile.release.package.merman-theme-contract]
+opt-level = 0
+[profile.release.package.merman-unicode-linebreak]
+opt-level = 0
 
 # Debug builds (and so tests and CI) keep file and line for our own code only: dependency debug info is most
 # of the target directory and the link time, and nobody steps through it. Panics still report file and line.

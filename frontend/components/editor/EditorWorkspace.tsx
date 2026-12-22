@@ -397,8 +397,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   useEffect(
     () =>
       registerPageContent(() => {
-        const { fields, markdown } = latest.current;
-        return { text: [`Title: ${fields.title}`, `Status: ${fields.status}`, "", markdown()].join("\n") };
+        const { fields, markdown, holdsForeignWords } = latest.current;
+        return { text: [`Title: ${fields.title}`, `Status: ${fields.status}`, "", markdown()].join("\n"), outside: holdsForeignWords() };
       }),
     [],
   );

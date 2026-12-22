@@ -14,6 +14,8 @@ export type Attached = {
   label: string;
   /** The title of the document the text is from. */
   document: string;
+  /** Whether that document was imported, so the words may be someone else's. */
+  outside: boolean;
   /** Asks the editor for a block diff that applies what the assistant said; it finds the quote again by its words. */
   suggestFix: (answer: string) => void;
 };

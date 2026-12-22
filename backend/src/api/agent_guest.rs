@@ -33,7 +33,7 @@ use super::state::GuestHub;
 use super::{ApiError, AppState};
 use crate::app::ports::ContentRepository;
 use crate::domain::{AiAvailability, AiFeature, Document, metadata_topic, public_path};
-use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::assistant::{self, Audience, Opening};
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::quota;
 use crate::infra::agent::reader_context::{
@@ -347,13 +347,12 @@ pub async fn ask(
                 assistant.class,
                 assistant.runtime.clone(),
                 run,
-                assistant.opening(
-                    Some(Provenance::Guest),
-                    reading.as_deref(),
-                    None,
-                    &[],
-                    &prompt,
-                ),
+                assistant.opening(Opening {
+                    asker: Some(Provenance::Guest),
+                    notes: reading.as_deref(),
+                    prompt: &prompt,
+                    ..Opening::default()
+                }),
                 assistant.config.clone(),
                 |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
             )
