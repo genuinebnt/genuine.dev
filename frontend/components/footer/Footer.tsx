@@ -54,12 +54,7 @@ export default async function Footer({
         <div className="ft2-join">
           <NewsletterForm />
           <div className="ft2-feeds">
-            {summary && summary.subscribers > 0 && (
-              <span>
-                {summary.subscribers} {summary.subscribers === 1 ? "reader" : "readers"}
-                {cadence ? ` · ${cadence}` : ""}
-              </span>
-            )}
+            {cadence && <span>{cadence}</span>}
             <a href={`${API}/feed.xml`}>RSS</a>
             <a href={`${API}/feed.json`}>JSON</a>
           </div>
