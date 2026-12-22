@@ -8,3 +8,11 @@ const ACROSS = /^(\s*(?:flowchart(?:-\w+)?|graph)\s+)(LR|RL)\b/m;
 export function stackedFlowchart(source: string): string | null {
   return ACROSS.test(source) ? source.replace(ACROSS, "$1TB") : null;
 }
+
+/** The smallest text a phone shows, as `.fig-strip` draws it. */
+const READABLE_PX = 11;
+
+/** Whether a chart drawn wide enough for its smallest text to be read still fits the column; otherwise it scrolls. */
+export function fitsColumn(chart: { width: number; text: number | null }, column: number): boolean {
+  return chart.text === null || (chart.width * READABLE_PX) / chart.text <= column + 1;
+}

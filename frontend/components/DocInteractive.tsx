@@ -9,6 +9,7 @@ import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
 import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
 import { drawMermaid } from "../lib/mermaidBlocks";
+import { onTabListKey } from "../lib/tabKeys";
 import { activateTraceBlocks } from "../lib/traceBlock";
 
 /**
@@ -202,7 +203,7 @@ const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .comm-matrix-wrap, .mat
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
  * mermaid diagrams, KaTeX math, notes beside their references, code copy buttons,
- * accordion/tab directives, diagram players, heading anchors and the image lightbox.
+ * concept tabs, diagram players, heading anchors and the image lightbox.
  *
  * Scoped to `root` (never the whole document) and returns a cleanup, so it can be
  * re-run safely each time the HTML is replaced — which is what the admin editor's
@@ -236,26 +237,24 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
 
   const players = playerControls();
 
-  // Delegated interactivity for directive blocks (accordion phases, concept tabs, players).
+  // Delegated interactivity for directive blocks (concept tabs, players).
   // One listener on the root survives async render, and stays isolated from any
   // other activated container on the page.
   const handleDirectiveClick = (e: Event) => {
     const target = e.target as HTMLElement | null;
     if (!target || openFigureAt(target, players)) return;
-    const header = target.closest(".phase-header");
-    if (header) {
-      header.closest(".phase")?.classList.toggle("open");
-      return;
-    }
     const tab = target.closest<HTMLElement>(".tab");
     if (tab) {
       const wrap = tab.closest(".tabs-wrap");
       if (!wrap) return;
-      const allTabs = Array.from(wrap.querySelectorAll(".tab"));
+      const allTabs = Array.from(wrap.querySelectorAll<HTMLElement>(".tab"));
       const index = allTabs.indexOf(tab);
       if (index === -1) return;
-      allTabs.forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
+      allTabs.forEach((t) => {
+        t.classList.toggle("active", t === tab);
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      });
       const panels = wrap.querySelectorAll(".tab-panel");
       panels.forEach((p) => p.classList.remove("active"));
       panels[index]?.classList.add("active");
@@ -277,6 +276,10 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     }
   };
   root.addEventListener("click", handleDirectiveClick);
+
+  const tabLists = root.querySelectorAll<HTMLElement>(".tabs-wrap > .tabs");
+  const handleTabKey = (e: KeyboardEvent) => onTabListKey(e as KeyboardEvent & { currentTarget: HTMLElement });
+  tabLists.forEach((list) => list.addEventListener("keydown", handleTabKey));
 
   // Keys for a focused player — scoped to the figure itself (tabindex="0" on the
   // server-rendered markup) so they never fire from a key pressed anywhere else.
@@ -312,6 +315,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);
+    tabLists.forEach((list) => list.removeEventListener("keydown", handleTabKey));
     players.stopAll();
     stopMermaid();
   };

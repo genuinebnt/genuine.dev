@@ -124,6 +124,8 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .mermaid-wrap, .diagram-wrap { margin: 26px 0; text-align: center; }
 // A block, not shrink-to-fit: Mermaid asks for 100% of its parent up to its own width, which a shrinking parent reads as 300px.
 .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: block; }
+// Where `lib/mermaidBlocks.ts` draws a chart before it goes on the page: laid out, never seen.
+.mermaid-bench { position: fixed; inset: 0 auto auto 0; margin: 0; visibility: hidden; pointer-events: none; }
 .fig-strip {
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; text-align: center;
   &::-webkit-scrollbar { display: none; }

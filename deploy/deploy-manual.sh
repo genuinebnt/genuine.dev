@@ -6,7 +6,8 @@
 #   deploy/deploy-manual.sh <git-sha>     deploy that commit
 #   deploy/deploy-manual.sh rollback      go back to the release before the current one
 #
-# It refuses a release whose migrations could lose data (scripts/check-migrations.py), builds the images with the same
+# It refuses to start when the box is short of memory for the build, refuses a release whose migrations could lose data
+# (scripts/check-migrations.py), builds the images with the same
 # Dockerfiles and tags CI uses, then hands over to deploy/deploy.sh, which backs up the database, applies migrations
 # (the backend runs them on start), restarts the stack and rolls back on its own if the new version never becomes
 # healthy. The Rust builds use one core so the other sites on the box keep one; DEPLOY_BUILD_JOBS in `.env` raises it.
@@ -17,6 +18,19 @@ prefix=ghcr.io/genuinebnt/genuine.dev
 log() { echo "deploy-manual: $*"; }
 
 env_value() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | tr -d "\"'" || true; }
+
+# The app's own compile peaks near 4 GB whatever the optimiser settings (measured 2026-12-22). Started with less free
+# than this it starves the other sites on the box or ends with the compiler killed.
+need_mb=5000
+
+check_memory() {
+  local free_mb
+  free_mb=$(awk '/^(MemAvailable|SwapFree):/ {kb += $2} END {print int(kb / 1024)}' "${MEMINFO:-/proc/meminfo}")
+  [ "$free_mb" -ge "$need_mb" ] && return 0
+  echo "deploy-manual: not building: ${free_mb} MB of memory and swap is free and the build needs about ${need_mb} MB." \
+    "Add swap first (docs/DEPLOY.md, \"Memory for a build\")." >&2
+  return 1
+}
 
 # The commit the running backend was built from; nothing on a box that has never run it.
 running_commit() {
@@ -88,6 +102,7 @@ case "${1:-master}" in
 esac
 
 if [ "${1:-master}" != rollback ]; then
+  check_memory
   previous=$(git rev-parse HEAD)
   running=$(running_commit)
   git reset -q --hard "$sha"
