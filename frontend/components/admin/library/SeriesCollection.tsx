@@ -21,6 +21,7 @@ import { docStatusKind, type StatusKind } from "../../../lib/statusLabel";
 import type { SeriesRecord } from "../../../lib/series";
 import SeriesForm from "./SeriesForm";
 import SeriesTemplateForm from "./SeriesTemplateForm";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 /** Where a dragged post came from: a series' slug, or `null` for no series. */
 type Dragging = { slug: string; from: string | null };
@@ -55,6 +56,7 @@ export default function SeriesCollection({
   onError: (message: string | null) => void;
   onSaved: () => void;
 }) {
+  const changed = useChangedMark();
   const confirm = useConfirm();
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [target, setTarget] = useState<string | null>(null);
@@ -214,6 +216,7 @@ export default function SeriesCollection({
           <Fragment key={record.slug}>
             <div
               className={`k-tr grp lb-sg${target === `end:${record.slug}` ? " drop" : ""}`}
+              {...changed(record.slug)}
               {...zone(`end:${record.slug}`, true, () => dropInto(group, null))}
             >
               <span className="lb-sg-name">{record.name}</span>
@@ -259,6 +262,7 @@ export default function SeriesCollection({
             {parts.map((part, i) => (
               <div
                 key={part.slug}
+                {...changed(part.slug)}
                 className={`k-tr lb-sr${target === part.slug ? " drop" : ""}${dragging?.slug === part.slug ? " lift" : ""}`}
                 tabIndex={0}
                 aria-label={`Part ${i + 1}, ${part.title}. Alt and arrow keys to move.`}

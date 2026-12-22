@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesText, countChanges, countListChanges, isChanged, testResultText } from "./settingsDraft";
+import { changesText, countChanges, countListChanges, isChanged, rebaseDraft, rebaseList, testResultText } from "./settingsDraft";
 
 describe("countChanges", () => {
   it("counts each field that differs, including lists compared by value", () => {
@@ -39,5 +39,25 @@ describe("countListChanges", () => {
     const draft = [{ k: "a", v: 1 }, { k: "b", v: 2 }, { k: "d", v: 1 }];
     expect(countListChanges(saved, draft, key)).toBe(3);
     expect(countListChanges(saved, saved.slice(), key)).toBe(0);
+  });
+});
+
+describe("a saved value that changes under an open form", () => {
+  it("keeps what was typed and follows the rest", () => {
+    const saved = { brand: "Old", tagline: "a" };
+    expect(rebaseDraft(saved, { brand: "Old", tagline: "typed" }, { brand: "New", tagline: "a" })).toEqual({ brand: "New", tagline: "typed" });
+  });
+
+  it("takes a list whole unless it was edited", () => {
+    expect(rebaseDraft(["a"], ["a"], ["a", "b"])).toEqual(["a", "b"]);
+    expect(rebaseDraft(["a"], ["c"], ["a", "b"])).toEqual(["c"]);
+  });
+
+  it("merges a list of records by key", () => {
+    const key = (item: { k: string; v: number }) => item.k;
+    const saved = [{ k: "a", v: 1 }, { k: "b", v: 1 }];
+    const draft = [{ k: "a", v: 9 }, { k: "b", v: 1 }];
+    const fresh = [{ k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 1 }];
+    expect(rebaseList(saved, draft, fresh, key)).toEqual([{ k: "a", v: 9 }, { k: "b", v: 2 }, { k: "c", v: 1 }]);
   });
 });

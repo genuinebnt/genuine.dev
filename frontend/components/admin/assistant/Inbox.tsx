@@ -16,12 +16,14 @@ import ReviewDeck from "../../ai/ReviewDeck";
 import PullToRefresh from "../../ui/PullToRefresh";
 import RefreshButton from "../../ui/RefreshButton";
 import RefusedNote from "../../ui/RefusedNote";
+import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
  * here is applied until you accept it; Accept and Discard answer the same card the chat shows.
  */
 export default function Inbox() {
+  const changed = useChangedMark();
   const router = useRouter();
   const [items, setItems] = useState<Waiting[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export default function Inbox() {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
+  useSiteChanges(["proposals"], () => load());
 
   // Accept and Discard answer at once: the row leaves, and comes back in its place with "Couldn't save" if the server refuses (M358).
   const decision = useOptimisticAction<{ row: Waiting; approve: boolean; index: number }>({
@@ -130,7 +133,7 @@ export default function Inbox() {
           {items === null && !failed && <li className="none">Loading…</li>}
           {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
           {rows.map((row) => (
-            <li key={row.call} className={[open === row.call ? "on" : "", row.out_of_date ? "stale" : ""].filter(Boolean).join(" ")}>
+            <li key={row.call} {...changed(row.proposal ? String(row.args.slug) : null)} className={[open === row.call ? "on" : "", row.out_of_date ? "stale" : ""].filter(Boolean).join(" ")}>
               <span className="tp">{row.kind}</span>
               <span className="what">
                 <b>{row.words.title}</b>

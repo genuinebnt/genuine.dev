@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { adminGuestbook, adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSessionState } from "../../lib/auth/useSignedIn";
@@ -53,6 +53,7 @@ import { crumbSteps } from "../../lib/breadcrumbs";
 import IconButton from "../ui/IconButton";
 import { bringIntoView } from "../ui/ScrollStrip";
 import { KeyHint } from "../KeyHint";
+import { useSiteChanges } from "../../hooks/useSiteChanges";
 
 /** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
@@ -230,13 +231,13 @@ export default function Header() {
     collections: Record<Collection, number>;
   } | null>(null);
 
-  useEffect(() => {
+  const loadSite = useCallback(() => {
     getNavigation().then((value) => setNavigation(parseNavigation(value)), () => undefined);
     getNavSummary().then(setSummary, () => undefined);
   }, []);
+  useEffect(loadSite, [loadSite]);
 
-  useEffect(() => {
-    if (!admin || !signedIn) return;
+  const loadCounts = useCallback(() => {
     adminList().then((items) => {
       setAdminCounts({
         drafts: items.filter((item) => item.status === "draft").length,
@@ -245,7 +246,14 @@ export default function Header() {
       });
     }, () => undefined);
     adminGuestbook().then((notes) => setGuestbookWaiting(notes.filter((note) => !note.approved).length), () => undefined);
-  }, [admin, signedIn, pathname]);
+  }, []);
+  useEffect(() => {
+    if (admin && signedIn) loadCounts();
+  }, [admin, signedIn, pathname, loadCounts]);
+  useSiteChanges(["documents", "series", "settings", "guestbook"], () => {
+    loadSite();
+    if (admin && signedIn) loadCounts();
+  });
 
 
   // How far the reader gets is remembered; finishing marks it read and counts it in its area's tab.
