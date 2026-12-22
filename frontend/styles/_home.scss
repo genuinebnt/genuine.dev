@@ -118,8 +118,9 @@
   position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) 150px; column-gap: 20px; padding-inline-start: 20px; overflow: hidden;
   border: 1px solid var(--line2); border-radius: 14px; background: var(--bg); transition: border-color var(--dur-fast), box-shadow var(--dur);
   &:hover { border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
-  &:focus-within { border-color: var(--c); }
+  &:has(.cr-title:focus-visible) { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 }
+.cr-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cr-no {
   align-self: center; display: grid; justify-items: center; gap: 4px; min-width: 76px; color: var(--c);
   b { display: flex; align-items: baseline; font: 800 56px/1 var(--sans); letter-spacing: -0.07em; }
@@ -143,7 +144,9 @@
     background: linear-gradient(90deg, var(--c) var(--f), var(--line2) 0);
   }
   &:hover::before, &:focus-visible::before { scale: 1 2; }
-  &:focus-visible { outline: none; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -4px; }
+  // A finger needs a 44px target; the bar itself stays where it is.
+  @media (pointer: coarse) { padding-block: 19px; margin-block: -15px; }
   &[data-next]::before { box-shadow: 0 0 0 1.5px var(--c); animation: cr-next 2.8s var(--ease) infinite; }
   &.planned::before { background: none; border: 1px dashed var(--line); }
 }

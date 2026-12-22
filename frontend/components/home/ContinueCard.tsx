@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { postPath } from "../../lib/cmsPages";
-import { minutesLeft, type ContinueItem } from "../../lib/homeProgress";
+import { minutesLeft, trackStops, type ContinueItem } from "../../lib/homeProgress";
 import { READ_PERCENT } from "../../lib/readHistory";
 import type { SeriesPart, SeriesRecord } from "../../lib/series";
 import { PostCover } from "../cover/PostCover";
@@ -37,11 +37,12 @@ export function ContinueCard({
     <div className="cr" style={{ "--c": series ? "var(--vio)" : post.color } as CSSProperties}>
       <div className="cr-card">
         <div className="cr-no">
+          <span className="cr-sr">{isPost ? `${target}% read` : `Part ${item.part} of ${item.total}`}</span>
           <b aria-hidden="true">
             <NumberReels value={shown} digits={isPost ? 1 : 2} />
             {isPost && <em>%</em>}
           </b>
-          <small>{isPost ? "read" : `of ${item.total}`}</small>
+          <small aria-hidden="true">{isPost ? "read" : `of ${item.total}`}</small>
         </div>
         <div className="cr-body">
           <span className="kind">{peeked ? `Part ${peeked.part} of ${series?.parts.length}` : kind}</span>
@@ -52,17 +53,16 @@ export function ContinueCard({
           </h5>
           {series ? (
             <ol className="cr-track" onPointerLeave={() => setPeek(null)}>
-              {series.parts.map((part) => {
-                const percent = percentOf(part.slug) ?? 0;
-                const filled = percent >= READ_PERCENT ? 100 : percent;
+              {trackStops(series.parts, percentOf, item.slug).map((stop, i) => {
+                const part = series.parts[i];
                 return (
-                  <li key={part.slug}>
+                  <li key={stop.slug}>
                     <Link
                       className="cr-stop"
-                      href={postPath(part.slug)}
-                      aria-label={`Part ${part.part}: ${part.title}${filled === 100 ? ", read" : ""}`}
-                      data-next={part.slug === item.slug || undefined}
-                      style={{ "--f": `${filled}%` } as CSSProperties}
+                      href={postPath(stop.slug)}
+                      aria-label={`Part ${part.part}: ${part.title}${stop.read ? ", read" : ""}`}
+                      data-next={stop.here || undefined}
+                      style={{ "--f": `${stop.filled}%` } as CSSProperties}
                       onPointerEnter={() => setPeek(part)}
                       onFocus={() => setPeek(part)}
                       onBlur={() => setPeek(null)}
