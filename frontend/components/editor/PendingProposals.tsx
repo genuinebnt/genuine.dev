@@ -53,7 +53,7 @@ export function PendingProposals({ session }: { session: EditorSession }) {
             Next →
           </button>
         ) : (
-          <button type="button" className="ghost" onClick={() => editor.chain().rejectRewrite(current.id).run()}>
+          <button type="button" className="ghost" onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).rejectRewrite(current.id).run()}>
             Dismiss
           </button>
         )}

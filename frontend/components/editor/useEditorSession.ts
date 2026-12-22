@@ -31,6 +31,7 @@ import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
@@ -66,6 +67,7 @@ import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
 import { editorExtensions } from "./extensions";
+import { refill } from "./refill";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
@@ -297,8 +299,8 @@ export function useEditorSession(initial: EditDoc) {
         if (next.view === "markdown") {
           setMarkdownText(renderer.serialize(editor.state.doc));
         } else if (markdownText !== null) {
-          // Refilling isn't an edit: the text already counted as one when it was typed.
-          editor.commands.setContent(renderer.parse(markdownText), { emitUpdate: false });
+          // The text already counted as an edit when it was typed.
+          editor.view.dispatch(refill(editor.state, renderer.parse(markdownText)));
           setMarkdownText(null);
         }
       }
@@ -390,6 +392,7 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
       dispatchSave({ type: "saveStarted" });
+      const settleStaged = stagedInSave(editor, renderer, markdownRef.current);
       const source: RevisionSource = restorePending.current ? "restore" : savingByItself.current ? "autosave" : "owner";
       savingByItself.current = false;
       try {
@@ -408,6 +411,7 @@ export function useEditorSession(initial: EditDoc) {
           source,
         }, heldVersion.current);
         restorePending.current = false;
+        settleStaged();
         adoptVersion(version);
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
@@ -435,7 +439,7 @@ export function useEditorSession(initial: EditDoc) {
         saving.current = false;
       }
     },
-    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
+    [markdown, editor, renderer, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
   );
 
   /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */
