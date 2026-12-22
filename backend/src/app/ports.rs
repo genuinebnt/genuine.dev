@@ -395,7 +395,8 @@ pub struct NotificationRow {
     pub body: String,
     pub href: Option<String>,
     pub document_slug: Option<String>,
-    /// The comment or guestbook note it is about, for the kinds the owner can answer from the bell.
+    /// What it is about: the comment or guestbook note the owner can answer from the bell, or the conversation a routine's
+    /// notice came from.
     pub subject_id: Option<Uuid>,
     /// The words of that comment or note.
     pub quote: Option<String>,
@@ -446,6 +447,10 @@ pub trait NotificationRepository {
     /// Puts notifications back to unread; the assistant's Undo of "mark as read". `note` is its journal row, written in the
     /// same transaction.
     async fn mark_unread(&self, ids: &[Uuid], note: Option<&ChangeNote>) -> Result<(), AppError>;
+    /// Keeps `ids` out of the unread list until `until`; `None` brings them back now.
+    async fn snooze(&self, ids: &[Uuid], until: Option<OffsetDateTime>) -> Result<(), AppError>;
+    /// Ends every snooze whose time has come and says whether there was one.
+    async fn wake_snoozed(&self) -> Result<bool, AppError>;
     /// How the owner routed each event (Settings → Notifications).
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError>;
     /// Holds a stored notification for the next weekly digest.

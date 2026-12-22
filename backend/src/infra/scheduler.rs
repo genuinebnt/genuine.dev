@@ -34,6 +34,9 @@ async fn send_what_is_due(pool: &PgPool, hub: &NotificationHub) {
     if let Err(err) = remind_expiring_review_links(pool, hub).await {
         tracing::warn!("review link reminder tick failed: {err}");
     }
+    if let Err(err) = crate::infra::notifications::wake_snoozed(pool, hub).await {
+        tracing::warn!("snoozed notifications tick failed: {err}");
+    }
     let now = OffsetDateTime::now_utc();
     if let Err(err) = crate::infra::digest::send_due(pool, now).await {
         tracing::warn!("newsletter digest tick failed: {err}");

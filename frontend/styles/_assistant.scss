@@ -257,7 +257,11 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   .k-sheet-b { padding-inline: 10px; overflow: hidden; }
   .ag-hl { position: static; flex: 1; min-height: 0; width: auto; border: 0; box-shadow: none; }
   .ag-hl .top { padding-inline: 6px; input, .new { height: 44px; } }
-  .ag-hl .tabs { padding-inline: 6px; button { height: 36px; } }
+  .ag-hl .tabs { padding-inline: 6px; button { height: 44px; padding-inline: 12px; font-size: 12.5px; } }
+  .ag-hl .undo { margin-inline: 6px; padding-block: 0; button { min-height: 44px; padding-inline: 8px; } }
+  .ag-hl :is(h5, .row .open small) { font-size: 11px; }
+  .ag-hl .row .open b span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ag-hl .row .ren { height: 44px; }
 }
 @keyframes ag-fade { from { opacity: 0; } }
 
@@ -314,16 +318,19 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hl .row:hover,.ag-hl .row.cur{background:var(--raise)}
 .ag-hl .row .open{flex:1;min-width:0;display:grid;gap:1px;padding:7px 8px;border:0;background:transparent;text-align:start;cursor:pointer;color:var(--mut)}
 .ag-hl .row .open:disabled{opacity:.6;cursor:not-allowed}
-.ag-hl .row .open b{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--fg)}
+.ag-hl .row .open b{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:600;color:var(--fg)}
+.ag-hl .row .open b span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ag-hl .row .open:focus-visible{outline:2px solid var(--vio);outline-offset:-2px;border-radius:8px}
 .ag-hl .row .pv{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.45;color:var(--mut)}
 .ag-hl .row .pv mark{background:color-mix(in oklab,var(--vio) 22%,transparent);color:var(--fg);border-radius:3px;padding:0 1px}
 .ag-hl .row .live{flex:none;width:7px;height:7px;border-radius:50%;background:var(--vio);animation:ag-pulse 1.4s var(--ease) infinite}
 .ag-hl .row .open small{font:500 10.5px var(--mono);color:var(--dim)}
 .ag-hl .row .ren{flex:1;min-width:0;margin:3px 6px;height:30px;padding:0 8px;border:1px solid var(--vio);border-radius:6px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
-.ag-hl .row .acts{position:absolute;inset-block-start:4px;inset-inline-end:4px;display:none;gap:2px;padding:2px;border-radius:8px;background:var(--raise);box-shadow:0 0 0 1px var(--line2)}
+.ag-hl .row .acts{position:absolute;inset-block-start:5px;inset-inline-end:4px;display:none;gap:2px;margin:0;border-radius:6px;background:var(--raise);box-shadow:0 0 0 1px var(--line2)}
 .ag-hl .row:hover .acts,.ag-hl .row:focus-within .acts{display:flex}
-.ag-hl .row .acts button{width:24px;height:24px;border:0;border-radius:6px;background:transparent;font:600 12px var(--mono);color:var(--dim);cursor:pointer}
+// The strip lies over the end of the title, which gives way to it instead of running under it.
+.ag-hl .row:is(:hover,:focus-within):has(.acts) .open b{padding-inline-end:104px}
+.ag-hl .row .acts button{width:24px;height:22px;border:0;border-radius:6px;background:transparent;font:600 12px var(--mono);color:var(--dim);cursor:pointer}
 .ag-hl .row .acts button:hover{background:var(--panel);color:var(--fg)}
 .ag-hl .row .acts button.on{color:var(--vio)}
 .ag-hl .row .acts button.del:hover{color:var(--bad)}
@@ -333,7 +340,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hl .sk b{width:62%;height:13px}
 .ag-hl .sk span{width:90%}
 .ag-hl .sk b::after,.ag-hl .sk span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--fg) 8%,transparent),transparent);animation:ag-shimmer 1.4s linear infinite}
-@media (hover:none){.ag-hl .row .acts{display:flex}}
 // Beside the list, not under it, when the chat is wide enough for both.
 @media (min-width: 900px) { .ag-cb.hist:not(.bare) > .fd, .ag-cb.hist:not(.bare) > .cmp { margin-inline-start: 340px; } }
 

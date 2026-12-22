@@ -87,7 +87,7 @@ describe("rowActions", () => {
   const labels = (item: AdminNotification) => rowActions(item).map((action) => action.label);
 
   it("approves a guestbook note from the row", () => {
-    expect(labels(note("a", "guestbook_note", { subject_id: "n1", href: "/admin/guestbook" }))).toEqual(["Approve", "Open guestbook"]);
+    expect(labels(note("a", "guestbook_note", { subject_id: "n1", href: "/admin/guestbook" }))).toEqual(["Approve", "Open"]);
   });
 
   it("links a comment notification to the post it is on", () => {
@@ -99,7 +99,7 @@ describe("rowActions", () => {
   });
 
   it("retries a content backup but not another kind that shares its name", () => {
-    expect(labels(note("a", "backup", { title: "Content backup failed", href: "/admin/settings/backup" }))).toEqual(["Back up now", "Backup settings"]);
+    expect(labels(note("a", "backup", { title: "Content backup failed", href: "/admin/settings/backup" }))).toEqual(["Back up now", "Settings"]);
     expect(labels(note("b", "backup", { title: "Backup took 4 min" }))).toEqual([]);
   });
 });

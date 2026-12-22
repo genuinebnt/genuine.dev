@@ -36,6 +36,8 @@ const NEEDS_OWNER = new Set([
   "email_failed",
 ]);
 
+export const needsOwner = (kind: string) => NEEDS_OWNER.has(kind);
+
 /** Kinds where each one is its own thing to read or answer, so repeats never fold into one row. */
 const NEVER_FOLDED = new Set(["comment", "guestbook_note", "topic_suggestion", "workflow_notice", "workflow_disabled", "workflow_prepared"]);
 
@@ -128,9 +130,10 @@ export type RowAction =
   | { do: "approve" | "retry"; label: string }
   | { do: "open"; label: string; href: string };
 
+/** Short enough for a row that also has an action before it and "Remind me tomorrow" after it. */
 const OPEN_LABELS: Record<string, string> = {
   comment: "Open comments",
-  guestbook_note: "Open guestbook",
+  guestbook_note: "Open",
   review_comment: "Open review",
   review_link_expiring: "Open links",
   agent_waiting: "See the change",
@@ -143,18 +146,23 @@ const OPEN_LABELS: Record<string, string> = {
   email_failed: "Newsletter settings",
   reembed_failed: "Open post",
   reindex_failed: "AI settings",
-  backup: "Backup settings",
+  backup: "Settings",
   backup_failed: "See the backups",
   backup_restore_failed: "See the backups",
-  restore_drill_failed: "Backup settings",
+  restore_drill_failed: "Settings",
 };
 
 function retryLabel(item: AdminNotification): string | null {
   if (item.kind === "reindex_failed") return "Retry";
   if (item.kind === "reembed_failed" && item.document_slug) return "Retry";
   if (item.kind === "backup" && item.title === "Content backup failed") return "Back up now";
-  if (item.kind === "restore_drill_failed") return "Run the drill again";
+  if (item.kind === "restore_drill_failed") return "Run again";
   return null;
+}
+
+/** The conversation a routine's notice came from, for the owner to go on with. */
+export function noticeThread(item: AdminNotification): string | null {
+  return item.kind === "workflow_notice" ? item.subject_id : null;
 }
 
 export function rowActions(item: AdminNotification): RowAction[] {
@@ -162,7 +170,9 @@ export function rowActions(item: AdminNotification): RowAction[] {
   if (item.kind === "guestbook_note" && item.subject_id) actions.push({ do: "approve", label: "Approve" });
   const retry = retryLabel(item);
   if (retry) actions.push({ do: "retry", label: retry });
-  if (item.href) actions.push({ do: "open", label: OPEN_LABELS[item.kind] ?? "Open", href: item.href });
+  // "Discuss with the assistant" opens the very conversation; its front page beside it would only confuse.
+  const leadsToChat = item.href === "/admin/assistant" && noticeThread(item) !== null;
+  if (item.href && !leadsToChat) actions.push({ do: "open", label: OPEN_LABELS[item.kind] ?? "Open", href: item.href });
   return actions;
 }
 

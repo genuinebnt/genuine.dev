@@ -289,6 +289,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     },
     // A changed preference stays on screen until it is undone or dismissed (board "Put it back").
     announce: (text, undo) => session.notify({ icon: "✦", tone: "var(--vio)", text, sticky: true, action: { label: "Undo", run: undo } }),
+    removed: (name, undo) => session.notify({ icon: "✓", tone: "var(--dim)", text: `${name} deleted`, action: { label: "Undo", run: undo } }),
   };
   const surfaceNow = useRef(surface);
   useLayoutEffect(() => {

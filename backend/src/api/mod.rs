@@ -656,6 +656,10 @@ fn api_routes() -> Router<AppState> {
             "/admin/notifications/unread",
             post(notifications::mark_unread_handler),
         )
+        .route(
+            "/admin/notifications/snooze",
+            post(notifications::snooze_handler),
+        )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))
         .route("/glossary/appearances", get(glossary::appearances))

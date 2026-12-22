@@ -65,6 +65,7 @@ pub mod site_features;
 pub mod site_health;
 pub mod site_layout;
 pub mod site_notice;
+mod site_path;
 pub mod site_reading;
 mod slug;
 mod social;
@@ -160,6 +161,7 @@ pub use series::{
 };
 pub use series_template::{SERIES_TEMPLATES, SeriesTemplate, TemplatePart, template_by_key};
 pub use site_layout::{PostRails, SiteLayout};
+pub use site_path::is_site_path;
 pub use site_reading::SiteReading;
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};

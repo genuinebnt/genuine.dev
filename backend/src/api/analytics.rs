@@ -22,7 +22,7 @@ use crate::app::ports::{
 };
 use crate::domain::{
     Bucket, DepthCounts, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread, ServerRange,
-    average_by_step, best_reading_slot, post_path, post_topic, visible_referrers,
+    average_by_step, best_reading_slot, is_site_path, post_path, post_topic, visible_referrers,
 };
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
@@ -153,10 +153,10 @@ pub async fn collect(
     StatusCode::NO_CONTENT
 }
 
-/// Accept only internal paths; strip query/fragment and cap the length.
+/// Accept only this site's paths, because the owner's analytics link to them; strip query/fragment and cap the length.
 fn normalize_path(raw: &str) -> Option<String> {
     let path = raw.split(['?', '#']).next().unwrap_or(raw).trim();
-    if !path.starts_with('/') || path.len() > 512 {
+    if path.len() > 512 || !is_site_path(path) {
         return None;
     }
     let trimmed = path.trim_end_matches('/');
@@ -1125,6 +1125,17 @@ fn host_series(history: &[HostSample], start: OffsetDateTime, range: ServerRange
 mod tests {
     use super::*;
     use time::macros::datetime;
+
+    #[test]
+    fn a_page_view_names_a_page_of_this_site_or_nothing() {
+        assert_eq!(
+            normalize_path("/writing/queues/?utm=x").as_deref(),
+            Some("/writing/queues")
+        );
+        assert_eq!(normalize_path("/").as_deref(), Some("/"));
+        assert_eq!(normalize_path("//evil.example/admin"), None);
+        assert_eq!(normalize_path("https://evil.example/"), None);
+    }
 
     #[test]
     fn reaction_rows_fill_their_kind_and_ignore_unknown_ones() {

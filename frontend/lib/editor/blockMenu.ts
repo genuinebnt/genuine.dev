@@ -21,6 +21,10 @@ const entries = (registry as { directives: Entry[] }).directives;
 
 const find = (name: string): Entry | undefined => entries.find((entry) => entry.name === name || entry.aliases.includes(name));
 
+/** What a person calls a part whose directive name is shorthand. */
+const PART_WORDS: Record<string, string> = { gitem: "card" };
+const wordFor = (part: string) => PART_WORDS[part] ?? part;
+
 /** The actions the registry gives a directive, in the order it lists them; nothing for a name it does not have. */
 export function blockAiActions(name: string): BlockAiAction[] {
   const entry = find(name);
@@ -31,11 +35,11 @@ export function blockAiActions(name: string): BlockAiAction[] {
     const [id, part] = action.split(":") as [BlockAiActionId, string | undefined];
     switch (id) {
       case "improve_inside":
-        return { id, part: firstPart, label: firstPart ? `Improve what is inside each ${firstPart}` : "Improve what is inside", asks: null };
+        return { id, part: firstPart, label: firstPart ? `Improve what is inside each ${wordFor(firstPart)}` : "Improve what is inside", asks: null };
       case "add_part":
-        return { id, part: part ?? null, label: `Add a ${part}`, asks: `${part} about…` };
+        return { id, part: part ?? null, label: `Add a ${wordFor(part ?? "part")}`, asks: `${wordFor(part ?? "part")} about…` };
       case "reorder_parts":
-        return { id, part: firstPart, label: `Reorder or remove a ${firstPart ?? "part"}`, asks: "e.g. move the last one first" };
+        return { id, part: firstPart, label: `Reorder or remove a ${wordFor(firstPart ?? "part")}`, asks: "e.g. move the last one first" };
       case "turn_into":
         return { id, part: null, label: "Turn into…", asks: null };
       case "fix_args":
