@@ -16,6 +16,7 @@ mod content_planning;
 mod digest;
 mod discussion;
 mod document;
+pub mod drafting;
 mod due_date;
 mod embedding_settings;
 mod error;

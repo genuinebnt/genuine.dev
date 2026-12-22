@@ -25,6 +25,7 @@ pub mod deploy_dispatch;
 pub mod digest;
 pub mod discover;
 pub mod document_index;
+pub mod drafting;
 pub mod email_templates;
 pub mod embeddings_repo;
 pub mod epub;
