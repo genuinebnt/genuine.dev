@@ -1240,7 +1240,8 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 }
 // Elsewhere the pill has them.
 @media (max-width: $phone-max), #{$landscape-phone} { .rdl-tools { display: grid; } }
-@media #{$landscape-phone} { .rdl-tools button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 4px; min-block-size: 44px; padding: 0; svg { width: 14px; height: 14px; } } }
+@media #{$landscape-phone} { .rdl-tools button { gap: 3px; min-block-size: 44px; padding: 0; svg { width: 14px; height: 14px; } } }
+@media #{$landscape-phone} and (min-width: 800px) { .rdl-tools button { grid-auto-flow: column; justify-content: center; align-items: center; } }
 
 // A panel of the pill inside a phone's sheet: the popover's rows without its box, as tall as a thumb and clear of each other.
 .rdl-tool {
