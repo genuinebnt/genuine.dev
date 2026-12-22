@@ -17,23 +17,11 @@ import { Marquee } from "./Marquee";
 import { MostReadMonth } from "./MostReadMonth";
 import type { PopularPost } from "../../lib/popular";
 import { SeriesCards } from "./SeriesCards";
+import { seriesCovers } from "../series/seriesCovers";
 import { lookOf, topicLooks, type TopicLooks } from "./topics";
 import { YearGlance } from "./YearGlance";
 
 const SERIES_SHOWN = 3;
-
-/** Each series' cover is its first part's: a series reads as one subject. */
-function seriesCovers(series: SeriesRecord[], posts: PostItem[], looks: TopicLooks): Record<string, ReactNode> {
-  const bySlug = new Map(posts.map((post) => [post.slug, post]));
-  return Object.fromEntries(
-    series.flatMap((s) => {
-      const first = s.parts[0] && bySlug.get(s.parts[0].slug);
-      if (!first) return [];
-      const look = lookOf(first, looks);
-      return [[s.slug, <PostCover key={s.slug} metadata={first.metadata} caption={glyphCaption(postGlyph(first.metadata))} />]];
-    }),
-  );
-}
 
 /** The Home page (docs/redesign Main board). */
 export function HomePage({
@@ -109,7 +97,7 @@ export function HomePage({
               all {series.length} →
             </Link>
           </div>
-          <SeriesCards series={series.slice(0, SERIES_SHOWN)} covers={seriesCovers(series.slice(0, SERIES_SHOWN), posts, looks)} />
+          <SeriesCards series={series.slice(0, SERIES_SHOWN)} covers={seriesCovers(series.slice(0, SERIES_SHOWN), posts)} />
         </section>
       ) : null,
     topics: counts.length > 0 ? <HomeTopics posts={posts} topics={topics} series={series} tagCount={tagCount} /> : null,

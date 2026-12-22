@@ -9,63 +9,76 @@
 .sr-hero-acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .sr-parts { display: grid; gap: 10px; }
 
-// The phone's series pages (Refresh board 12): a card per series, then one row per part. Drawn at <=700px;
-// the desktop keeps the rail, hero and part rows above.
+// The phone's series pages: a cover card per series, and a series as its cover card over one row per part. Drawn on a
+// phone only; the desktop keeps the rail, hero and part rows above.
 .sr-ph { display: none; }
 .sr-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.sr-cards { display: grid; gap: 14px; }
+.sr-ph-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: end; padding-block: 6px 2px;
+  .k-eyebrow { color: var(--vio); .dot { --c: var(--vio); } }
+  h1 { margin: 6px 0 0; font: 800 34px/1.04 var(--sans); letter-spacing: -0.035em; color: var(--fg); em { font-style: normal; } }
+  p { margin: 0; display: grid; justify-items: end; font: 500 11px var(--mono); color: var(--dim); }
+  b { font: 800 46px/1 var(--mono); letter-spacing: -0.05em; color: var(--vio); }
+}
+.sr-cards { display: grid; gap: 16px; }
+// The card does not clip: the band rounds itself, so a ring around the button inside is never cut.
 .sr-card {
-  position: relative; display: grid; gap: 12px; padding: 18px 16px 16px; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
-  transition: border-color var(--dur-fast) var(--ease);
-  p { margin: 0; font: 400 14.5px/1.5 var(--sans); color: var(--mut); }
-  .top { display: grid; gap: 6px; }
-  .t { margin: 0; font: 800 18px/1.25 var(--mono); letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }
-  // The title link covers the whole card; the bar sits above it and opens the next part.
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
+  p { margin: 0; font: 400 14.5px/1.55 var(--sans); color: var(--mut); }
+  h2, h1 { margin: 0; color: var(--fg); overflow-wrap: anywhere; }
+  h2 { font: 800 20px/1.22 var(--sans); letter-spacing: -0.02em; }
+  h1 { font: 800 32px/1.06 var(--sans); letter-spacing: -0.035em; em { font-style: normal; } }
+  // The title link covers the whole card; the button sits above it and opens the next part.
   .sr-go { color: inherit; text-decoration: none; &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } }
-  @media (hover: hover) { &:hover { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); } }
+  .k-btn { justify-content: center; height: 46px; padding-block: 0; font-size: 14px; }
+  .sr-next { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 700; }
 }
-.sr-steps {
-  display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
-  i {
-    font-style: normal; flex: 0 1 30px; min-width: 18px; height: 30px; display: grid; place-items: center; border-radius: 8px;
-    font: 800 14px var(--mono); color: var(--dim); border: 1.5px dashed var(--line);
-    &.d { border: 1.5px solid var(--grn); background: color-mix(in oklab, var(--grn) 18%, transparent); color: var(--grn); }
-    &.c { border: 1.5px solid var(--c); background: color-mix(in oklab, var(--c) 18%, transparent); color: var(--fg); }
-    &.o { border: 1.5px solid var(--line); color: var(--mut); }
+.sr-band {
+  position: relative; display: block; overflow: hidden; border-radius: 15px 15px 0 0; color: inherit; text-decoration: none;
+  .cv {
+    @include cover-band;
+    // The drawing starts under the status, so the two never run into each other.
+    .cva svg { inset-block-start: 42px; height: calc(100% - 50px); }
+    .cva > svg:has(~ em) { height: calc(100% - 74px); }
+    .cva em { font-size: 11px; }
   }
-  u { text-decoration: none; flex: 1 1 0; max-width: 12px; height: 1.5px; background: var(--line); }
+  .k-status { position: absolute; z-index: 2; inset-inline-start: 14px; inset-block-start: 12px; }
 }
-.sr-card .sr-names { font: 600 12.5px/1.6 var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 700; } }
-.sr-bar {
-  position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box; width: 100%;
-  min-height: 46px; padding: 0 14px; border-radius: 10px; overflow: hidden; text-decoration: none; text-align: start;
-  font: 800 13px var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
-  > * { position: relative; }
-  &.ok { background: var(--grn); color: var(--on-acc); }
-  &.wait { border: 1.5px dashed var(--line); color: var(--dim); }
-  &.go {
-    border: 1.5px solid var(--c); color: var(--fg); background: color-mix(in oklab, var(--c) 10%, transparent); cursor: pointer;
-    &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--w, 0%); background: color-mix(in oklab, var(--c) 26%, transparent); }
-  }
+// A series' own page gives its cover more room than the list does.
+div.sr-band .cv { block-size: 172px; }
+.sr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px 16px; }
+.sr-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.sr-count {
+  font: 800 30px/1 var(--mono); letter-spacing: -0.05em; color: var(--fg);
+  small { font: 700 16px var(--mono); letter-spacing: 0; color: var(--dim); }
 }
-.sr-cap { display: flex; justify-content: space-between; gap: 10px; font: 500 11.5px var(--mono); color: var(--dim); }
-.sr-rows {
-  display: grid; align-content: start; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); overflow: hidden;
+.sr-segs {
+  display: grid; gap: 4px;
+  span { height: 5px; border-radius: 2px; background: var(--line2); }
+  .y { background: var(--grn); }
+  .c { background: var(--c); }
+  .p { background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px); }
 }
-.sr-prow {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 14px;
+.sr-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  > span { font: 500 11.5px var(--mono); color: var(--dim); }
+  .k-btn, .sr-follow { position: relative; z-index: 1; }
+}
+.sr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 11.5px var(--mono); color: var(--dim); }
+.sr-acts { display: flex; gap: 8px; > .k-btn { flex: 1; } > .sr-follow { display: flex; } > .sr-follow:only-child { flex: 1; .k-btn { flex: 1; } } }
+.sr-parts-ph { display: grid; align-content: start; overflow: hidden; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); }
+.sr-part {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; padding: 15px 16px;
   border-top: 1px solid var(--line2); color: inherit; text-decoration: none;
   &:first-child { border-top: 0; }
-  .n { grid-row: 1 / 3; font: 800 26px/1 var(--mono); color: var(--c); }
+  .n { grid-row: 1 / 3; font: 800 32px/1 var(--mono); letter-spacing: -0.05em; color: var(--c); }
   b { font: 800 15.5px/1.3 var(--sans); color: var(--fg); overflow-wrap: anywhere; }
-  .m { grid-column: 2; font: 600 11.5px var(--mono); color: var(--dim); }
-  .k { grid-row: 1 / 3; grid-column: 3; }
-  &.plan { .n { color: var(--line); } b { color: var(--dim); font-weight: 700; } }
-  &.fold { padding-block: 10px 12px; .n { font-size: 18px; } }
+  .m { grid-column: 2; font: 500 11.5px var(--mono); color: var(--dim); }
+  em { grid-row: 1 / 3; grid-column: 3; font: 800 11px var(--mono); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); }
+  &.next { box-shadow: inset 3px 0 0 var(--c); }
+  &.done { .n, em { color: var(--grn); } }
+  &.soon { .n { color: var(--line); } b { color: var(--dim); } em { color: var(--mut); } }
 }
-.sr-follow.bar { display: flex; width: 100%; > .sr-bar { flex: 1; } .sr-follow-pop { inset-inline: 0; width: auto; } }
-button.sr-bar { appearance: none; background-clip: padding-box; font: 800 12px var(--mono); justify-content: center; }
-button.sr-bar:disabled { opacity: 0.6; cursor: default; }
 
 // One row per part (board `.part`).
 .k-part {
@@ -80,12 +93,20 @@ button.sr-bar:disabled { opacity: 0.6; cursor: default; }
   &.soon { border-style: dashed; background: transparent; opacity: 0.7; .st { justify-items: end; } }
 }
 
-// The follow form opens under the button that asked for it.
+// The follow form opens under the button that asked for it, or in a sheet on a phone.
 .sr-follow { position: relative; display: inline-flex; }
 .sr-follow-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(320px, 86vw); display: grid; gap: 10px; padding: 14px;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 22px 40px -24px var(--shadow);
   animation: ly-rise 0.2s var(--ease);
+}
+.sr-follow-body {
+  display: grid; gap: 12px; padding-block-end: 4px;
+  // 16px keeps iOS from zooming into the field.
+  .rail-in { font-size: 16px; min-height: 44px; }
+  .k-btn { min-height: 44px; }
+}
+.sr-follow-pop, .sr-follow-body {
   p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
   form { display: flex; gap: 8px; }
   .rail-in { flex: 1; min-width: 0; }
@@ -131,14 +152,15 @@ section.done {
   // The words take the whole row and the buttons sit under them, so a definition is never squeezed into a column.
   .gl-row { flex-wrap: wrap; }
   .gl-row > .gl-row-acts { flex-basis: 100%; }
+}
+@media (max-width: $phone-max) {
   .sr-page .ly-lp.rail, .sr-page .sr-desk { display: none; }
-  .sr-ph { display: grid; gap: 14px; align-content: start; }
-  // The whole card is the tap target (the link's ::after); the link's own box is padded to the gaps around it (41px) so it measures close to one too.
+  .sr-ph { display: grid; gap: 16px; align-content: start; }
+  // The whole card is the tap target (the link's ::after); the link's own box is padded to the gaps around it so it measures close to one too.
   .sr-card .sr-go { display: block; padding-block: 6px 12px; margin-block: -6px -12px; }
   .sr-index .ly-cp > :not(.sr-ph-index) { display: none; }
   .sr-take { grid-template-columns: minmax(0, 1fr); }
   .sr-hero-foot .k-phase.big { letter-spacing: 0.06em; font-size: 11px; }
-  .sr-follow-pop { left: 0; right: auto; }
   .k-part { grid-template-columns: 40px minmax(0, 1fr); .no { font-size: 24px; } .st { grid-column: 2; justify-items: start; .k-cap { text-align: left; } } }
 }
 
