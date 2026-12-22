@@ -6,7 +6,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_core::{CallId, Frame, Provenance, RunId, RunState, ToolErrorClass};
+use agent_core::{CallId, Finding, Frame, Provenance, RunId, RunState, ToolErrorClass};
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
 use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
@@ -1541,7 +1541,14 @@ pub async fn say(
 pub struct DecisionReq {
     call: String,
     approve: bool,
+    /// What the browser's own check found wrong with a proposal that cannot be accepted. With it a "no" is the check's, so
+    /// the model is told what to correct.
+    #[serde(default)]
+    findings: Vec<Finding>,
 }
+
+const MAX_CLIENT_FINDINGS: usize = 4;
+const MAX_FINDING_CHARS: usize = 1_000;
 
 /// The owner answered a request for permission.
 pub async fn decision(
@@ -1551,6 +1558,18 @@ pub async fn decision(
     Json(req): Json<DecisionReq>,
 ) -> Result<StatusCode, ApiError> {
     let call = call_id(&req.call)?;
+    if !req.approve && !req.findings.is_empty() {
+        let findings = req
+            .findings
+            .into_iter()
+            .take(MAX_CLIENT_FINDINGS)
+            .map(|found| Finding {
+                rule: found.rule.chars().take(MAX_FINDING_CHARS).collect(),
+                detail: found.detail.chars().take(MAX_FINDING_CHARS).collect(),
+            })
+            .collect();
+        return delivered(hub.deliver(RunId(run), Inbound::TurnedBack { call, findings }));
+    }
     delivered(hub.deliver(
         RunId(run),
         Inbound::OwnerDecision {

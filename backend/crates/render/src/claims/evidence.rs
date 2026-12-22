@@ -436,6 +436,9 @@ fn is_unit(word: &str) -> bool {
             | "users"
             | "requests"
             | "queries"
+            | "milliseconds"
+            | "microseconds"
+            | "nanoseconds"
             | "seconds"
             | "minutes"
             | "hours"
@@ -459,6 +462,9 @@ fn canonical_unit(unit: &str, number: &str) -> String {
         "%" | "percent" => "%".to_owned(),
         "x" | "×" | "times" | "fold" => "x".to_owned(),
         "seconds" | "second" | "sec" | "s" => "s".to_owned(),
+        "milliseconds" => "ms".to_owned(),
+        "microseconds" | "us" => "µs".to_owned(),
+        "nanoseconds" => "ns".to_owned(),
         other => other.to_owned(),
     }
 }

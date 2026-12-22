@@ -498,7 +498,28 @@ pub(crate) fn project_run(block: &Block) -> Option<ProjectRun> {
     if entries.next().is_some() {
         return None;
     }
-    Some(ProjectRun {
+    Some(started_from(entry, &files))
+}
+
+/// Like [`project_run`], for trying a project the page does not run: with no single entry marked it starts from the file
+/// named `main` or `index`, else from the first. `None` only when the project has no file left.
+pub(crate) fn project_to_try(block: &Block) -> Option<ProjectRun> {
+    project_run(block).or_else(|| {
+        let files = collect_files(block, &mut Vec::new());
+        let stem = |path: &str| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            name.split('.').next().unwrap_or(name).to_owned()
+        };
+        let entry = files
+            .iter()
+            .find(|f| matches!(stem(&f.path).as_str(), "main" | "index"))
+            .or_else(|| files.first())?;
+        Some(started_from(entry, &files))
+    })
+}
+
+fn started_from(entry: &ProjectFile<'_>, files: &[ProjectFile<'_>]) -> ProjectRun {
+    ProjectRun {
         entry_line: entry.line,
         entry: entry.path.clone(),
         language: entry.language.clone(),
@@ -506,7 +527,7 @@ pub(crate) fn project_run(block: &Block) -> Option<ProjectRun> {
             .iter()
             .map(|f| (f.path.clone(), f.code.to_owned()))
             .collect(),
-    })
+    }
 }
 
 fn report_entries(files: &[ProjectFile<'_>], block: &Block, diagnostics: &mut Vec<Diagnostic>) {

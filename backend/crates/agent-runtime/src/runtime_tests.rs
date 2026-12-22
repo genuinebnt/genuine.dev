@@ -2797,6 +2797,83 @@ impl Verifier for ScriptedVerifier {
     }
 }
 
+/// A tool that finds something wrong with every proposal but the one that says it is fixed.
+struct ReviewsItself(ToolDescriptor);
+
+impl Tool for ReviewsItself {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.0
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: agent_ports::ToolContext,
+        _args: serde_json::Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async { Ok(ToolOutput::content(json!({"ok": true}))) })
+    }
+
+    fn review<'a>(
+        &'a self,
+        args: &'a serde_json::Value,
+    ) -> BoxFuture<'a, Vec<agent_core::Finding>> {
+        Box::pin(async move {
+            if args["fixed"] == true {
+                return Vec::new();
+            }
+            vec![agent_core::Finding {
+                rule: "too wide".into(),
+                detail: "it is held 900px wide".into(),
+            }]
+        })
+    }
+}
+
+#[tokio::test]
+async fn what_the_tool_itself_finds_goes_back_to_the_model_before_the_verifier_is_asked() {
+    let verifier = ScriptedVerifier::failing(0);
+    let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Server);
+    ask.requires_owner = true;
+    let tools = Tools::new(vec![Arc::new(ReviewsItself(ask)) as Arc<dyn Tool>], &[])
+        .expect("tools")
+        .with_verifier(verifier.clone());
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([
+            answer("", vec![call("c1", "ask_me", json!({"fixed": false}))]),
+            answer("", vec![call("c2", "ask_me", json!({"fixed": true}))]),
+            answer("done", vec![]),
+        ]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([Inbound::OwnerDecision {
+        call: CallId::new("c2").expect("id"),
+        approve: true,
+    }]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        verifier.asked.load(Ordering::SeqCst),
+        1,
+        "only the proposal the tool had nothing against was judged"
+    );
+    let heard = format!("{:?}", runtime.model.requests()[1].messages);
+    assert!(heard.contains("held 900px wide"));
+}
+
 /// Runs a model that proposes `proposals` times against `verifier`, with the owner answering yes to the last call.
 async fn propose_against(
     verifier: Arc<ScriptedVerifier>,
@@ -2875,6 +2952,62 @@ async fn after_two_rounds_the_card_is_shown_with_the_findings_still_open() {
     assert_eq!(sink.checked.len(), 1, "only the last card carries findings");
     assert_eq!(sink.checked[0].0.as_str(), "c3");
     assert_eq!(sink.checked[0].1[0].rule, "unclosed code fence");
+}
+
+#[tokio::test]
+async fn a_card_the_clients_own_check_turns_back_goes_to_the_model_and_not_to_the_owners_refusal() {
+    let ran = Arc::new(AtomicUsize::new(0));
+    let seen = ran.clone();
+    let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Server);
+    ask.requires_owner = true;
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(ask, move |_| {
+        seen.fetch_add(1, Ordering::SeqCst);
+        Ok(ToolOutput::content(json!({"ok": true})))
+    }));
+    let tools = Tools::new(vec![tool], &[]).expect("tools");
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new(vec![
+            answer("", vec![call("c1", "ask_me", json!({"diagram": "broken"}))]),
+            answer("", vec![call("c2", "ask_me", json!({"diagram": "fixed"}))]),
+            answer("done", vec![]),
+        ]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([
+        Inbound::TurnedBack {
+            call: CallId::new("c1").expect("id"),
+            findings: vec![agent_core::Finding {
+                rule: "mermaid".into(),
+                detail: "Parse error on line 2".into(),
+            }],
+        },
+        Inbound::OwnerDecision {
+            call: CallId::new("c2").expect("id"),
+            approve: true,
+        },
+    ]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(ran.load(Ordering::SeqCst), 1, "only the corrected call ran");
+    let heard = format!("{:?}", runtime.model.requests()[1].messages);
+    assert!(
+        heard.contains(agent_core::REJECTED_PREFIX) && heard.contains("Parse error on line 2"),
+        "{heard}"
+    );
 }
 
 // ---- The retry policy (plan §56): what is tried again, how often, and what never is. ----

@@ -173,6 +173,7 @@ export function useEditorSession(initial: EditDoc) {
   const [linkStates, setLinkStates] = useState<Record<string, LinkState>>({});
   const [claimVerdicts, setClaimVerdicts] = useState<Record<string, ClaimVerdict>>({});
   const [comparisons, setComparisons] = useState<Comparison[]>([]);
+  const [comparedClaims, setComparedClaims] = useState<ReadonlySet<string>>(new Set());
   const assistant = useAssistantThread();
   const [aiResults, setAiResults] = useState<AiResult[]>([]);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
@@ -1142,6 +1143,8 @@ export function useEditorSession(initial: EditDoc) {
     setClaimVerdicts,
     comparisons,
     setComparisons,
+    comparedClaims,
+    setComparedClaims,
     codeBlocks,
     series,
     continuity,

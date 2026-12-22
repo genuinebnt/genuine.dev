@@ -907,6 +907,9 @@
   width: min(720px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px;
   background: var(--panel); color: var(--fg); box-shadow: 0 30px 70px -30px var(--shadow); overflow: hidden;
   &.narrow { width: min(460px, 100%); }
+  // A third button, to look before answering: a dialog wide enough for the row, and on a phone a row of its own above the two answers.
+  &.narrow:has(.mf .look) { width: min(540px, 100%); }
+  @media (max-width: 560px) { .mf:has(.look) { flex-wrap: wrap; } .mf .look { flex: 1 1 100%; } }
   button { font: inherit; }
   // The dialog takes the focus itself when it has no field; its edge already says where you are.
   &:focus-visible { outline: none; }

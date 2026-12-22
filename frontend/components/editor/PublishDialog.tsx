@@ -2,17 +2,20 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { adminGetPublishSettings, adminNewsletterStats, adminPublishHistory, adminPublishingSlots, type PublishRun } from "../../lib/admin/client";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { adminGetPublishSettings, adminNewsletterStats, adminPublishHistory, adminPublishingSlots, failureReason, type PublishRun } from "../../lib/admin/client";
 import { publicDocPath } from "../../lib/cmsPages";
 import { groupChecks, passedChecks, type Check } from "../../lib/editor/checks";
+import { citesPage } from "../../lib/editor/claims";
 import { readinessOf } from "../../lib/editor/readiness";
+import { uncheckedIn, type Unchecked } from "../../lib/editor/unchecked";
 import { toList } from "../../lib/editor/formState";
 import { nextSlot, shortWhen, toLocalInput } from "../../lib/editor/publishing";
 import { shareVariants, xLength, X_POST_LIMIT } from "../../lib/editor/shareText";
 import { SITE_URL } from "../../lib/site";
 import { socialImagePath } from "../../lib/socialCard";
 import { Dialog, Switch } from "./Dialogs";
+import { comparePosts, readSources } from "./evidence";
 import { useNowEvery } from "../../hooks/useNowEvery";
 import type { EditorSession } from "./useEditorSession";
 import { useSetField } from "./useSetField";
@@ -70,6 +73,92 @@ function Group({ label, tone, checks, children, ...row }: { label: string; tone:
         <CheckRow key={check.id} check={check} {...row} />
       ))}
       {children}
+    </div>
+  );
+}
+
+/**
+ * What nobody has looked at yet, and one press to look: the sources, the other posts and the code are checked here, and what they
+ * find joins the groups above.
+ */
+function NotChecked({ session }: { session: EditorSession }) {
+  const { rendered, claimVerdicts, comparedClaims, codeBlocks } = session;
+  const [doing, setDoing] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
+  const claims = useMemo(() => rendered?.claims ?? [], [rendered]);
+  const gaps = uncheckedIn({
+    claims,
+    verdicts: claimVerdicts,
+    compared: comparedClaims,
+    runnable: codeBlocks.targets.length,
+    tested: codeBlocks.targets.filter((target) => codeBlocks.results[target.index]?.outcome).length,
+    sandbox: codeBlocks.status,
+  });
+  if (gaps.length === 0 && !doing && !failed) return null;
+
+  const check = async () => {
+    const has = (id: Unchecked["id"]) => gaps.some((gap) => gap.id === id && gap.canRun);
+    setFailed(null);
+    // The sandbox works beside the reading; each finishes on its own.
+    const code = has("code") ? codeBlocks.testAll() : Promise.resolve();
+    try {
+      if (has("posts")) {
+        setDoing("Comparing with your other posts");
+        await comparePosts(session);
+      }
+      if (has("sources")) {
+        const unread = claims.filter((claim) => citesPage(claim) && !claimVerdicts[claim.id]);
+        const problem = await readSources(session, unread, {
+          onStep: (done) => setDoing(`Opening the pages you cite · ${done + 1} of ${unread.length}`),
+          stopped: () => gone.current,
+        });
+        if (problem) setFailed(problem);
+      }
+      setDoing("Running the code");
+      await code;
+    } catch (error) {
+      setFailed(failureReason(error, "Your other posts could not be compared. Try again in a moment."));
+    } finally {
+      setDoing(null);
+    }
+  };
+
+  return (
+    <div className="ckg" style={{ "--c": "var(--dim)" } as CSSProperties}>
+      <div className="lb">
+        Not checked yet <em>{gaps.length}</em>
+      </div>
+      {gaps.map((gap) => (
+        <div key={gap.id} className="ckr" style={{ "--c": "var(--dim)" } as CSSProperties}>
+          <i>?</i>
+          <span>
+            <b>{gap.title}</b>
+            <small>{gap.detail}</small>
+          </span>
+        </div>
+      ))}
+      {failed && (
+        <p className="err" role="alert">
+          {failed}
+        </p>
+      )}
+      {(doing || gaps.some((gap) => gap.canRun)) && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <button type="button" className="k-btn sm" disabled={doing !== null} onClick={() => void check()}>
+            {doing ? "Checking…" : "Check now"}
+          </button>
+          <span className="k-help" role="status">
+            {doing ?? "Reads only the pages you link; you can publish without it"}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -226,6 +315,7 @@ export function PublishDialog({
       {groups.blockers.length > 0 && <Group label="Must fix" tone="var(--bad)" checks={groups.blockers} {...row} />}
       {groups.warnings.length > 0 && <Group label="Worth a look" tone="var(--warn)" checks={groups.warnings} {...row} />}
       {groups.notes.length > 0 && <Group label="Notes" tone="var(--dim)" checks={groups.notes} {...row} />}
+      <NotChecked session={session} />
       <div className="ckg" style={{ "--c": "var(--grn)" } as CSSProperties}>
         <div className="lb">
           Looks good <em>{passed.length}</em>

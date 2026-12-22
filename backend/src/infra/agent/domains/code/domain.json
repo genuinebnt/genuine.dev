@@ -1,9 +1,31 @@
 {
   "format": "agent-domain/1.2",
   "domain": "code",
-  "version": 1,
-  "description": "Check a Rust snippet in the sandbox (compile, clippy, rustfmt) and time a program, so what a post shows is tested",
+  "version": 2,
+  "description": "Run the code blocks and projects of a draft in the sandbox and try a fix, check a Rust snippet (compile, clippy, rustfmt) and time a program, so what a post shows is tested",
   "tools": [
+    {
+      "name": "code.list_blocks",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "code.run_block",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
     {
       "name": "code.rust_check",
       "tier": "T0",

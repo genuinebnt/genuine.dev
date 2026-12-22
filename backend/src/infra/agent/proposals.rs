@@ -145,7 +145,32 @@ pub async fn leave_replace_text(
         }
         Err(error) => return Err(LeaveError::Failed(error.message)),
     }
+    refuse_broken_block(dispatch, proposal).await?;
     Ok(submit_replace_text(pool, run, source, proposal).await?)
+}
+
+/// Refuses a change that would break a `:::` block of the document. No card and no repair round stands between this and the
+/// inbox, so the caller is told now, with how to put it right.
+async fn refuse_broken_block(
+    dispatch: &dyn AdminDispatch,
+    proposal: &ReplaceText<'_>,
+) -> Result<(), LeaveError> {
+    let Ok(body) = docs_pack::read_body(dispatch, proposal.slug).await else {
+        return Ok(());
+    };
+    let after = body.replacen(proposal.quote, proposal.replacement, 1);
+    let broken: Vec<String> = render::lint::added_issues(&body, &after)
+        .into_iter()
+        .filter(|issue| issue.severity != render::lint::Severity::Note)
+        .map(|issue| format!("{} ({})", issue.title, issue.detail))
+        .collect();
+    if broken.is_empty() {
+        return Ok(());
+    }
+    Err(LeaveError::Invalid(format!(
+        "that change would leave the document with a block problem: {}",
+        broken.join("; ")
+    )))
 }
 
 /// Keeps a replace-text proposal. The same change already waiting is returned instead of a second copy. Refused with a

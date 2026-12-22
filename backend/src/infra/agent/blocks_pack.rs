@@ -9,16 +9,16 @@
 
 use std::sync::Arc;
 
-use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolName};
+use agent_core::{EffectClass, Finding, IdError, Idempotency, Site, ToolDescriptor, ToolName};
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 mod generated;
 
-use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
-use super::docs_pack::{self, Applied, Plan, failed, invalid};
+use super::docs_pack::{self, Applied, Plan, failed, invalid, read_body};
+use super::verify::document_findings;
 use crate::domain::block_ops::{self, BlockError, Edit};
 
 pub const WRAP: &str = "docs.wrap_in_directive";
@@ -138,27 +138,6 @@ fn slug_of(args: &Value) -> Result<String, ToolError> {
         .map_err(|error| invalid(error.to_string()))
 }
 
-async fn read_body(dispatch: &dyn AdminDispatch, slug: &str) -> Result<String, ToolError> {
-    if !safe_segment(slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
-    let (status, doc) = dispatch
-        .get(format!("/api/admin/docs/{slug}"))
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => doc
-            .get("body_markdown")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| failed("the document came back without its text")),
-        404 => Err(invalid(format!("there is no document `{slug}`"))),
-        _ => Err(failed(format!(
-            "reading the document failed with status {status}"
-        ))),
-    }
-}
-
 struct BlockTool {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
@@ -185,6 +164,22 @@ impl Tool for BlockTool {
                 }
                 Plan::AlreadyDone => Err(invalid("the document already reads that way")),
             }
+        })
+    }
+
+    /// What the change does to the whole document beyond the directives [`proposed`] refuses.
+    fn review<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Vec<Finding>> {
+        Box::pin(async move {
+            let Ok(slug) = slug_of(args) else {
+                return Vec::new();
+            };
+            let Ok(body) = read_body(&*self.dispatch, &slug).await else {
+                return Vec::new();
+            };
+            let Ok((edit, _)) = proposed(self.operation, &body, args) else {
+                return Vec::new();
+            };
+            document_findings(&body, &body.replacen(&edit.quote, &edit.replacement, 1))
         })
     }
 

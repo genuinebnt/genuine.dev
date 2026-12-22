@@ -10,9 +10,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../../lib/agent/estimate", () => ({ loadEstimate: () => Promise.reject(new Error("none")) }));
 const startRun = vi.fn();
 const followRun = vi.fn();
-vi.mock("../../../lib/agent/client", async (original) => ({ ...(await original<object>()), startRun: (...args: unknown[]) => startRun(...args), followRun: (...args: unknown[]) => followRun(...args) }));
+const turnBack = vi.fn(() => Promise.resolve());
+vi.mock("../../../lib/agent/client", async (original) => ({ ...(await original<object>()), startRun: (...args: unknown[]) => startRun(...args), followRun: (...args: unknown[]) => followRun(...args), turnBack: (...args: unknown[]) => turnBack(...(args as [])) }));
 const answerWaiting = vi.fn();
 vi.mock("../../../lib/agent/jobsStore", async (original) => ({ ...(await original<object>()), answerWaiting: (...args: unknown[]) => answerWaiting(...args) }));
+vi.mock("../../../lib/editor/rustTypes", () => ({ lintMermaid: (source: string) => Promise.resolve(source.includes("-->>") ? { ok: false, message: "Parse error on line 2" } : { ok: true }) }));
 const getThread = vi.fn();
 vi.mock("../../../lib/agent/threads", async (original) => ({ ...(await original<object>()), getThread: (id: string) => getThread(id) }));
 
@@ -46,6 +48,31 @@ afterEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.sessionStorage.clear();
+});
+
+describe("a change with a diagram", () => {
+  const proposing = (body: string) => ({ t: "effect", effect: { effect: "request_owner", call: { id: "c1", tool: "docs.insert_block", args: { directive: "mermaid", body } } } });
+  const ask = (body: string) => {
+    startRun.mockImplementation(async (_request: unknown, onFrame: (frame: unknown) => void) => {
+      onFrame({ t: "started", run: "r1", contract: "0.9.0" });
+      onFrame(proposing(body));
+      await new Promise(() => undefined);
+    });
+    return act(async () => void chat.send("draw it"));
+  };
+  const cards = () => chat.turns.flatMap((turn) => (turn.role === "bot" ? turn.view.pending : []));
+
+  it("goes back to the assistant with the parser's words when Mermaid cannot read it, and no card is left", async () => {
+    await ask("graph TD\nA -->> B");
+    expect(turnBack).toHaveBeenCalledWith("r1", "c1", [{ rule: "mermaid", detail: expect.stringContaining("Parse error on line 2") }]);
+    expect(cards()).toEqual([]);
+  });
+
+  it("waits for the owner when Mermaid can read it", async () => {
+    await ask("graph TD\nA --> B");
+    expect(turnBack).not.toHaveBeenCalled();
+    expect(cards()).toHaveLength(1);
+  });
 });
 
 describe("the assistant's conversations", () => {

@@ -107,7 +107,10 @@ pub fn docker_run_args(
         // part of the arguments except the entry, whose characters `Project::problem` limits.
         Some(project) => format!(
             "mkdir /tmp/p && tar -x -f - -C /tmp/p && cd /tmp/p && {}",
-            language.project_command(&project.entry, project.entry_dir())
+            (task == Task::Test)
+                .then(|| language.project_test_command(project))
+                .flatten()
+                .unwrap_or_else(|| language.project_command(&project.entry, project.entry_dir()))
         ),
         None => format!(
             "cat > /tmp/{} && {}",

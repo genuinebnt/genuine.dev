@@ -10,7 +10,7 @@
 use std::sync::Arc;
 
 use agent_core::{
-    EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolErrorClass, ToolName,
+    EffectClass, Finding, IdError, Idempotency, Site, ToolDescriptor, ToolErrorClass, ToolName,
 };
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
@@ -20,6 +20,7 @@ use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::journal;
 use super::undo::Reversal;
+use super::verify::document_findings;
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{MAX_REFERENCES, Reference, canonical_address, references_from_metadata};
 
@@ -296,6 +297,31 @@ pub(super) async fn refuse_failing_demo(
             "the runnable code did not pass its check, so the change was not proposed: {why}"
         ))),
         None => Ok(()),
+    }
+}
+
+/// The document's text as it is saved now.
+pub(super) async fn read_body(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+) -> Result<String, ToolError> {
+    if !safe_segment(slug) {
+        return Err(invalid("`slug` is not a document address"));
+    }
+    let (status, doc) = dispatch
+        .get(format!("/api/admin/docs/{slug}"))
+        .await
+        .map_err(failed)?;
+    match status {
+        200..=299 => doc
+            .get("body_markdown")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| failed("the document came back without its text")),
+        404 => Err(invalid(format!("there is no document `{slug}`"))),
+        _ => Err(failed(format!(
+            "reading the document failed with status {status}"
+        ))),
     }
 }
 
@@ -718,6 +744,19 @@ impl Tool for AppendText {
         })
     }
 
+    /// The text as part of the whole draft: a heading level or a block is only wrong next to what is before it.
+    fn review<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Vec<Finding>> {
+        Box::pin(async move {
+            let Ok(args) = AppendArgs::deserialize(args) else {
+                return Vec::new();
+            };
+            let Ok(body) = read_body(&*self.dispatch, &args.slug).await else {
+                return Vec::new();
+            };
+            document_findings(&body, &appended(&body, &args.markdown).0)
+        })
+    }
+
     fn call<'a>(
         &'a self,
         context: ToolContext,
@@ -769,6 +808,19 @@ impl Tool for ReplaceText {
                     "the draft already has the replacement; there is nothing to change",
                 )),
             }
+        })
+    }
+
+    /// The change as part of the whole document, not only the passage.
+    fn review<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Vec<Finding>> {
+        Box::pin(async move {
+            let Ok(args) = Args::parse(args.clone()) else {
+                return Vec::new();
+            };
+            let Ok(body) = read_body(&*self.dispatch, &args.slug).await else {
+                return Vec::new();
+            };
+            document_findings(&body, &body.replacen(&args.quote, &args.replacement, 1))
         })
     }
 

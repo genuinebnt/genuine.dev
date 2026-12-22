@@ -12,6 +12,8 @@ import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
 import { factsKept } from "../../lib/editor/clarity";
 import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
 import { continueInstruction, joined } from "../../lib/editor/continuation";
+import { ProposalRefused, answerThatPasses } from "../../lib/editor/proposalChecks";
+import { adminCheckProposal } from "../../lib/admin/client";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { aiSuggestion, asking, createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
@@ -330,14 +332,15 @@ const PARALLEL_BLOCKS = 3;
 
 /**
  * Why a proposal was not shown: the answer is more than text for the block, the renderer's linter found a broken directive in it, or it
- * would have added something that runs or calls another site.
+ * would have added something that runs or calls another site, or it is code readers can run and it did not pass in the sandbox.
  */
-export type Unshown = "structural" | "broken" | "unsafe";
+export type Unshown = "structural" | "broken" | "unsafe" | "fails";
 
 const WHY_UNSHOWN: Record<Unshown, string> = {
   structural: "the answer was more than text for this block",
   broken: "it had a broken :::block the linter would not pass",
   unsafe: "it would have added something that runs code or calls another site",
+  fails: "readers can run this block, and the new version did not pass in the sandbox",
 };
 
 /**
@@ -351,6 +354,47 @@ export function inlineAnswer({ renderer }: Pick<Draft, "renderer">, answer: stri
   // Every result passes the directive linter before it is shown (W11).
   if (renderer.render(answer).directives.some((issue) => issue.severity === "error")) return "broken";
   return only.content ?? [];
+}
+
+/** The Markdown of the runnable code block holding `range` with `code` in the range's place, and the output fence under it; null for code readers cannot run. */
+function runnableBlockWith({ editor, renderer }: Draft, doc: ProseNode, range: RewriteTarget, code: string): string | null {
+  const at = doc.resolve(range.from);
+  const block = at.parent;
+  if (!editor || block.type.name !== "codeBlock" || block.attrs.runnable !== true) return null;
+  const text = block.textContent;
+  const changed = block.type.create(block.attrs, editor.schema.text(text.slice(0, range.from - at.start()) + code + text.slice(range.to - at.start())));
+  const holder = at.node(-1);
+  const index = at.index(-1);
+  const below = index + 1 < holder.childCount ? holder.child(index + 1) : null;
+  const states = below?.type.name === "codeBlock" && /^(output|expected)$/i.test(String(below.attrs.language ?? ""));
+  return renderer.serialize(editor.schema.topNodeType.create(null, states && below ? [changed, below] : [changed]));
+}
+
+/**
+ * Code that replaces part of a block readers can run, held to the same check as a block the assistant writes: it is run in the
+ * sandbox and a failure goes back to the model, at most `MAX_CORRECTIONS` times. Null when no version passed.
+ */
+async function codeThatPasses(session: EditorSession, doc: ProseNode, target: RewriteTarget, first: string, again: (problem: string) => Promise<string>): Promise<string | null> {
+  const whole = (code: string) => runnableBlockWith(session, doc, target, code);
+  const replaced = whole(doc.textBetween(target.from, target.to));
+  const proposed = whole(first);
+  if (replaced === null || proposed === null) return first;
+  try {
+    const { answer } = await answerThatPasses(
+      { markdown: proposed, code: first },
+      replaced,
+      { render: (text) => session.renderer.render(text).html, lint: async () => ({ ok: true }), run: adminCheckProposal },
+      async ({ problem }) => {
+        const code = codeFromAnswer(await again(problem)) ?? "";
+        // An answer with no code in it is not a version to run; the check refuses the unchanged text again.
+        return code ? { markdown: whole(code) ?? proposed, code } : { markdown: proposed, code: first };
+      },
+    );
+    return answer.code;
+  } catch (error) {
+    if (error instanceof ProposalRefused) return null;
+    throw error;
+  }
 }
 
 /**
@@ -372,7 +416,9 @@ async function proposeRewrite(session: EditorSession, spec: EditSpec, asked: Rew
   try {
     const answer = await session.ask(instruction, material, neighbours(doc, target.from), signal);
     if (!answer) return null;
-    const code = language !== undefined ? codeFromAnswer(answer) : null;
+    const written = language !== undefined ? codeFromAnswer(answer) : null;
+    const code = written && (await codeThatPasses(session, doc, target, written, (problem) => session.ask(`${instruction} Your last version did not pass when it was run: ${problem}`, material, neighbours(doc, target.from), signal)));
+    if (written && code === null) return "fails";
     if (code === null && renderer.proposalProblems(answer, material).length > 0) return "unsafe";
     const content = code === null ? inlineAnswer(session, answer) : code ? [{ type: "text", text: code }] : "structural";
     if (typeof content === "string") return content;

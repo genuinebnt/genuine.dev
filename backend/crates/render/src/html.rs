@@ -1910,19 +1910,70 @@ pub fn runnable_entries(markdown: &str) -> Vec<RunnableEntry> {
         .enumerate()
         .filter(|(_, f)| f.run_index.is_some())
         .filter_map(|(at, f)| {
-            let source = match f.project {
-                None => RunnableSource::Block(f.code_block()),
-                Some(block) => crate::codebase::project_run(block).map(|run| {
-                    RunnableSource::Project(RunnableProject {
-                        language: run.language,
-                        entry: run.entry,
-                        files: run.files,
-                    })
-                })?,
-            };
             Some(RunnableEntry {
-                source,
-                next_fence: fences.get(at + 1).map(DocumentFence::code_block),
+                source: source_of(f)?,
+                next_fence: fence_after(&fences, at),
+            })
+        })
+        .collect()
+}
+
+/// The fence as something to run: itself, or the whole project it is a file of.
+fn source_of(fence: &DocumentFence<'_>) -> Option<RunnableSource> {
+    match fence.project {
+        None => Some(RunnableSource::Block(fence.code_block())),
+        Some(block) => crate::codebase::project_to_try(block).map(|run| {
+            RunnableSource::Project(RunnableProject {
+                language: run.language,
+                entry: run.entry,
+                files: run.files,
+            })
+        }),
+    }
+}
+
+/// The next fence after the one at `at` that is not another file of the same project.
+fn fence_after(fences: &[DocumentFence<'_>], at: usize) -> Option<CodeBlock> {
+    let project = fences[at].project.map(|block| block.line);
+    fences[at + 1..]
+        .iter()
+        .find(|later| project.is_none() || later.project.map(|block| block.line) != project)
+        .map(DocumentFence::code_block)
+}
+
+/// One code fence or `:::codebase` project of a document, whether or not readers can run it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeEntry {
+    /// The line of the document it starts on, 1-based.
+    pub line: usize,
+    /// Whether the page draws a Run button on it.
+    pub runnable: bool,
+    pub source: RunnableSource,
+    pub next_fence: Option<CodeBlock>,
+}
+
+/// Every code fence and project in document order, so a caller can try code that the page does not run. A project
+/// with no entry marked starts from its `main` or `index` file, else from its first.
+pub fn code_entries(markdown: &str) -> Vec<CodeEntry> {
+    let (nodes, _) = directive::parse(markdown);
+    let fences = document_code(&nodes);
+    let mut seen_projects = HashSet::new();
+    fences
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| {
+            f.project
+                .is_none_or(|block| seen_projects.insert(block.line))
+        })
+        .filter_map(|(at, f)| {
+            Some(CodeEntry {
+                line: f.project.map_or(f.fenced.line, |block| block.line),
+                runnable: match f.project {
+                    None => f.run_index.is_some(),
+                    Some(block) => crate::codebase::project_run(block).is_some(),
+                },
+                source: source_of(f)?,
+                next_fence: fence_after(&fences, at),
             })
         })
         .collect()
@@ -2456,6 +2507,26 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
             ("sh", "echo first")
         );
         assert_eq!(block_code(&blocks[1]), "print('second')");
+    }
+
+    #[test]
+    fn code_entries_number_every_fence_and_whole_projects_with_the_output_that_follows_them() {
+        let md = "```rust\nlet a = 1;\n```\n\n:::codebase Queue\n```py filename=\"queue.py\"\nx = 1\n```\n```py filename=\"main.py\"\nprint(1)\n```\n:::\n\n```output\n1\n```\n";
+        let entries = code_entries(md);
+        assert_eq!(entries.len(), 3, "{entries:?}");
+        assert_eq!((entries[0].line, entries[0].runnable), (1, false));
+        let RunnableSource::Project(project) = &entries[1].source else {
+            panic!("the project is one entry")
+        };
+        assert_eq!(
+            (project.entry.as_str(), project.files.len()),
+            ("main.py", 2)
+        );
+        assert!(!entries[1].runnable);
+        assert_eq!(
+            entries[1].next_fence.as_ref().map(|f| f.language.as_str()),
+            Some("output")
+        );
     }
 
     #[test]

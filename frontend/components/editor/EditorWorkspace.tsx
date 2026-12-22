@@ -159,14 +159,15 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     if (session.editor) session.editor.storage.grammar.fixSentence = (range, message) => void fixSentence(session, range, message).catch(session.aiFailed);
   }, [session]);
   const { editor, layout, dispatchLayout, fields, sendChat, toasts, dismissToast } = session;
-  const saveOrPublish = useSaveOrPublish(session);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const compare = useCallback((revision: RevisionDetail, label: string) => setOverlay({ kind: "compare", revision, label }), []);
+  const saveOrPublish = useSaveOrPublish(session, compare);
   useShowPlace(session);
   const router = useRouter();
   const history = useRevisions(session);
   const cuttings = useCuttings(session);
   const purposes = usePurposeCheck(session);
   const revisions = history.revisions;
-  const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
   const [typewriter, setTypewriter] = useTypewriterPreference(editor);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -268,7 +269,6 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     const { from, to } = editor.state.selection;
     void requestRewrite(session, action, from, to).catch(session.aiFailed);
   };
-  const compare = (revision: RevisionDetail, label: string) => setOverlay({ kind: "compare", revision, label });
   const publishNow = () => void runAction("editor.publish", { mode: "now" });
   const [findSeed, setFindSeed] = useState<string | null>(null);
   const findSeeded = useCallback(() => setFindSeed(null), []);

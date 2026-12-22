@@ -101,8 +101,10 @@ fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
                 ),
             ));
         }
+        // A `TODO: you` line is what the assistant is told to leave where only the author knows the answer.
+        let lower = text.to_lowercase().replace("todo: you", "");
         for placeholder in PLACEHOLDERS {
-            if text.to_lowercase().contains(&placeholder.to_lowercase()) {
+            if lower.contains(&placeholder.to_lowercase()) {
                 found.push(finding(
                     "placeholder left in",
                     format!("`{field}` still has `{placeholder}`; write the real words"),
@@ -149,6 +151,30 @@ fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
         }
     }
     found
+}
+
+/// What a change from `before` to `after` would add to the whole document that a reader would trip on: a block the renderer
+/// cannot make sense of, a figure or label not everyone can read, a heading that skips a level, something wider than a phone
+/// (docs/AGENT-PLAN.md §16, §34 W11 and W21). What was already wrong is not the change's fault.
+pub(super) fn document_findings(before: &str, after: &str) -> Vec<Finding> {
+    let blocks = render::lint::added_issues(before, after)
+        .into_iter()
+        .filter(|issue| issue.severity != render::lint::Severity::Note)
+        .map(|issue| {
+            finding(
+                "block problem",
+                format!("{} ({})", issue.title, issue.detail),
+            )
+        });
+    let reading = render::access::added_problems(before, after)
+        .into_iter()
+        .map(|issue| {
+            finding(
+                &issue.title,
+                format!("line {}: {}", issue.line, issue.detail),
+            )
+        });
+    blocks.chain(reading).take(MAX_FINDINGS).collect()
 }
 
 /// Whether `text` has a line that opens a `:::` block. A fragment with only a closer or a body belongs to a block outside
@@ -342,6 +368,41 @@ mod tests {
         assert_eq!(
             rules_on(json!({ "alt_text": [{ "src": "a.png", "alt": "  " }] })),
             ["empty alt text"]
+        );
+    }
+
+    #[test]
+    fn a_gap_left_for_the_author_is_not_a_placeholder() {
+        let left = rules_on(json!({ "markdown": "TODO: you, how long did it take?" }));
+        let forgotten = rules_on(json!({ "markdown": "TODO: you, how long? TODO numbers" }));
+
+        assert!(left.is_empty());
+        assert_eq!(forgotten, ["placeholder left in"]);
+    }
+
+    #[test]
+    fn a_change_is_judged_by_what_it_does_to_the_whole_document() {
+        let before = "## Setup\n\nWords.\n\n:::callout note \"Mind\"\nCare.\n:::\n";
+        let rules = |after: &str| -> Vec<String> {
+            document_findings(before, after)
+                .into_iter()
+                .map(|found| found.rule)
+                .collect()
+        };
+
+        assert!(rules(&before.replace("Words.", "Better words.")).is_empty());
+        // Taking a block's last line away is only wrong next to its first.
+        assert_eq!(
+            rules(&before.replace("Care.\n:::", "Care.")),
+            ["block problem"]
+        );
+        assert_eq!(
+            rules(&before.replace("Words.", "#### Detail\n\nWords.")),
+            ["H2 is followed by H4"]
+        );
+        assert_eq!(
+            rules(&before.replace("Words.", "<div style=\"min-width: 700px\">Words.</div>")),
+            ["It is wider than a phone screen"]
         );
     }
 

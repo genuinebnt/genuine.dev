@@ -9,12 +9,13 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use genuine_dev::app::ports::ContentRepository;
-use genuine_dev::domain::{Document, Kind, Lifecycle};
-use genuine_dev::infra::content_backup::export;
+use genuine_dev::domain::{Document, DocumentVersion, Kind, Lifecycle, Slug};
+use genuine_dev::infra::content_backup::{export, import};
 use genuine_dev::infra::notifications::NotificationHub;
 use genuine_dev::infra::repo::PgContentRepository;
 use genuine_dev::infra::restore_drill::assess::Alert;
 use genuine_dev::infra::restore_drill::{self, DrillCheck, DrillResult, Trigger, content};
+use genuine_dev::infra::working_copies::{self, Closed, CopyFields, SavedCopy, WrittenOn};
 use serde_json::json;
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -317,4 +318,115 @@ async fn a_dump_drill_is_queued_claimed_once_and_its_failure_raises_the_alert() 
         .unwrap(),
         "a finished drill cannot be reported twice"
     );
+}
+
+/// A pending edit of the live post `slug`, as the editor's autosave leaves it.
+async fn pending_change(db: &PgPool, slug: &str, body: &str) {
+    let base = PgContentRepository::new(db.clone())
+        .get_by_slug(&Slug::parse(slug).unwrap())
+        .await
+        .unwrap()
+        .expect("the live post");
+    let saved = working_copies::save_copy(
+        db,
+        slug,
+        &CopyFields {
+            title: base.title.clone(),
+            summary: String::new(),
+            body_markdown: body.to_owned(),
+            cover_image: None,
+            metadata: json!({}),
+        },
+        &WrittenOn {
+            base: DocumentVersion::of(base.updated_at),
+            copy: None,
+            writer: Uuid::now_v7(),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(matches!(saved, SavedCopy::Saved(_)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unpublished_changes_to_a_live_post_are_in_the_backup_and_can_be_published_after_a_restore()
+{
+    let _alone = ONE_DRILL_AT_A_TIME.lock().await;
+    let live = live_with_two_posts().await;
+    pending_change(&live, "with-image", "a better paragraph").await;
+    let backup = export::snapshot(&live).await.unwrap();
+
+    let drill = content::drill_files(
+        &live,
+        &backup,
+        OffsetDateTime::now_utc(),
+        &uploads_with(&["diagram.png"]),
+    )
+    .await
+    .unwrap();
+    let empty = fresh_database().await;
+    let preview = import::import(&empty, &backup, false).await.unwrap();
+    let applied = import::import(&empty, &backup, true).await.unwrap();
+
+    let restored = check(&drill, "Unpublished changes");
+    assert!(restored.ok, "{}", restored.detail);
+    assert_eq!(restored.detail, "1 restored");
+    assert_eq!(preview.new_collection_rows, applied.new_collection_rows);
+    let copy = working_copies::open_copy(&empty, "with-image")
+        .await
+        .unwrap()
+        .expect("the pending change came back");
+    let post = PgContentRepository::new(empty.clone())
+        .get_by_slug(&Slug::parse("with-image").unwrap())
+        .await
+        .unwrap()
+        .expect("the post came back");
+    assert_eq!(copy.body_markdown, "a better paragraph");
+    assert_eq!(
+        copy.base_version,
+        DocumentVersion::of(post.updated_at).to_string(),
+        "publishing it does not claim the live post moved on"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changes_waiting_on_a_scheduled_post_come_back_too() {
+    let source = fresh_database().await;
+    let next_week = Lifecycle::Scheduled {
+        at: OffsetDateTime::now_utc() + time::Duration::days(7),
+    };
+    PgContentRepository::new(source.clone())
+        .upsert(&post("next-week", "as scheduled", next_week))
+        .await
+        .unwrap();
+    pending_change(&source, "next-week", "a better paragraph").await;
+    let backup = export::snapshot(&source).await.unwrap();
+
+    let empty = fresh_database().await;
+    import::import(&empty, &backup, true).await.unwrap();
+
+    let copy = working_copies::open_copy(&empty, "next-week")
+        .await
+        .unwrap();
+    assert_eq!(
+        copy.expect("the pending change came back").body_markdown,
+        "a better paragraph"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pending_change_the_owner_already_answered_does_not_come_back_from_a_backup() {
+    let live = live_with_two_posts().await;
+    pending_change(&live, "with-image", "words they thought better of").await;
+    let backup = export::snapshot(&live).await.unwrap();
+    working_copies::close_copy(&live, "with-image", Closed::Discarded)
+        .await
+        .unwrap();
+
+    import::import(&live, &backup, true).await.unwrap();
+
+    let open = working_copies::open_copy(&live, "with-image")
+        .await
+        .unwrap();
+    assert_eq!(open, None);
 }

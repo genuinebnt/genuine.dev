@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { Editor, type JSONContent } from "@tiptap/core";
+import CodeBlock from "@tiptap/extension-code-block";
 import StarterKit from "@tiptap/starter-kit";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { adminAiCompose } from "../../lib/admin/client";
+import { adminAiCompose, adminCheckProposal } from "../../lib/admin/client";
 import { dropStaged, listStaged, stageEdit } from "../../lib/agent/staged";
 import { continueWriting, requestEdit } from "./aiTasks";
 import { CutCard } from "./CutCard";
@@ -21,7 +22,7 @@ vi.mock("../../lib/agent/staged", () => ({
   dropStaged: vi.fn(async () => undefined),
   stageEdit: vi.fn(async (_slug: string, quote: string, replacement: string) => ({ id: "staged-again", quote, replacement, staged_at: "" })),
 }));
-vi.mock("../../lib/admin/client", async (original) => ({ ...(await original<object>()), adminAiCompose: vi.fn() }));
+vi.mock("../../lib/admin/client", async (original) => ({ ...(await original<object>()), adminAiCompose: vi.fn(), adminCheckProposal: vi.fn() }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -100,6 +101,51 @@ describe("a proposal waiting while the whole draft is replaced", () => {
     const [rewrite] = aiSuggestion(editor.state).rewrites;
     expect(editor.state.doc.textBetween(rewrite.from, rewrite.to)).toBe(SECOND);
     expect(rewrite.stale).toBe(false);
+  });
+});
+
+describe("rewriting code that readers can run", () => {
+  const Runnable = CodeBlock.extend({ addAttributes: () => ({ language: { default: null }, runnable: { default: false } }) });
+  const running = { ...renderer, render: () => ({ html: ' data-run="0"', diagnostics: [], directives: [] }) };
+  const open = (runnable: boolean) => {
+    editor.destroy();
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit.configure({ codeBlock: false }), Runnable, AiSuggestion],
+      content: { type: "doc", content: [{ type: "codeBlock", attrs: { language: "python", runnable }, content: [{ type: "text", text: "print(1 + 1)" }] }] },
+    });
+  };
+  const simplify = async (...answers: string[]) => {
+    const ask = vi.fn(async () => answers.shift() ?? "");
+    const now = { ...session(""), ask, renderer: running } as unknown as EditorSession;
+    await requestEdit(now, { kind: "Simplify", instruction: "Simplify it." }, 1, 1 + "print(1 + 1)".length);
+    return { ask, notify: vi.mocked(now.notify) };
+  };
+  const fails = { ran: 0, problem: { kind: "fails" as const, why: "NameError: name 'two'" } };
+
+  it("runs the new version, hands a failure back to the model and shows the one that passes", async () => {
+    open(true);
+    vi.mocked(adminCheckProposal).mockResolvedValueOnce(fails).mockResolvedValueOnce({ ran: 1, problem: null });
+    const { ask } = await simplify("print(two)", "print(2)");
+    expect(ask).toHaveBeenLastCalledWith(expect.stringContaining("NameError"), expect.anything(), expect.anything(), expect.anything());
+    const [rewrite] = aiSuggestion(editor.state).rewrites;
+    expect(rewrite.content).toEqual([{ type: "text", text: "print(2)" }]);
+  });
+
+  it("shows nothing when no version passes, and says why", async () => {
+    open(true);
+    vi.mocked(adminCheckProposal).mockResolvedValue(fails);
+    const { notify } = await simplify("print(two)", "print(three)", "print(four)");
+    expect(aiSuggestion(editor.state).rewrites).toEqual([]);
+    expect(notify).toHaveBeenLastCalledWith(expect.objectContaining({ detail: expect.stringContaining("did not pass in the sandbox") }));
+  });
+
+  it("costs no run when readers cannot run the block", async () => {
+    open(false);
+    vi.mocked(adminCheckProposal).mockClear();
+    await simplify("print(2)");
+    expect(adminCheckProposal).not.toHaveBeenCalled();
+    expect(aiSuggestion(editor.state).rewrites).toHaveLength(1);
   });
 });
 

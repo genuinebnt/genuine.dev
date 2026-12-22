@@ -409,6 +409,13 @@ pub trait Tool: Send + Sync {
     fn preflight<'a>(&'a self, _args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async { Ok(()) })
     }
+
+    /// What is wrong with a change that could be made: things the owner may still want, so unlike [`Tool::preflight`] they
+    /// are only sent back to the model a few times, and shown on the card if they stay. Asked by a run that has a
+    /// [`Verifier`], before it, because a certain finding saves the judge's call.
+    fn review<'a>(&'a self, _args: &'a Value) -> BoxFuture<'a, Vec<Finding>> {
+        Box::pin(async { Vec::new() })
+    }
 }
 
 /// One row of a run's log: the unit the store keeps. A row is a state-machine event plus the messages that
@@ -622,6 +629,14 @@ pub enum Inbound {
         call: CallId,
         /// Whether the answer was yes.
         approve: bool,
+    },
+    /// The client's own check of a card found the proposal cannot work (a diagram its parser cannot read). The model hears
+    /// what is wrong, as it does from the [`Verifier`], instead of the owner refusing a card they could never accept.
+    TurnedBack {
+        /// The call that was waiting.
+        call: CallId,
+        /// What is wrong with it.
+        findings: Vec<Finding>,
     },
     /// A client-site tool finished.
     ClientToolResult {

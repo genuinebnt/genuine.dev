@@ -1,11 +1,11 @@
 //! Checking a draft against the author's other published posts (docs/AGENT-PLAN.md §34 W5).
 //!
 //! The rules in `render::claims::compare` pick the pairs of sentences that are about the same thing and give different
-//! figures. A *judge* is then asked, in a fresh context, whether the two really disagree; it sees only the two sentences
+//! figures, or flatly say the opposite. A *judge* is then asked, in a fresh context, whether the two really disagree; it sees only the two sentences
 //! and its answer counts only as far as the words it quotes are really in them. Without a model every pair is shown as
 //! "possible, you decide". Nothing here edits a post.
 
-use render::claims::compare::candidates;
+use render::claims::compare::{Difference, candidates};
 use render::claims::evidence::sentence_containing;
 use render::claims::{Claim, extract};
 use serde::{Deserialize, Serialize};
@@ -23,7 +23,7 @@ const JUDGE_MAX_TOKENS: u32 = 300;
 pub enum Standing {
     /// The judge said they cannot both be true and quoted the words that show it.
     Contradicts,
-    /// Same subject, different figure; nobody has decided whether they really disagree.
+    /// Same subject, and a different figure or the opposite statement; nobody has decided whether they really disagree.
     Possible,
 }
 
@@ -31,6 +31,8 @@ pub enum Standing {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Comparison {
     pub standing: Standing,
+    /// Why the rules put the two side by side.
+    pub difference: Difference,
     /// `Claim::id` of the draft's sentence.
     pub claim: String,
     pub mine: String,
@@ -69,6 +71,7 @@ pub async fn compare_with_others<I: DocumentIndexRepository, M: TextModel>(
         let (claim, other) = (&mine[pair.mine], &others[pair.theirs]);
         let comparison = |standing, mine_quote, theirs_quote| Comparison {
             standing,
+            difference: pair.difference,
             claim: claim.id.clone(),
             mine: claim.text.clone(),
             post_slug: other.slug.clone(),

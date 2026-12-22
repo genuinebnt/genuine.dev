@@ -77,6 +77,27 @@ pub fn lint_directives(markdown: &str) -> Vec<DirectiveIssue> {
     issues_from(markdown, &diagnostics)
 }
 
+/// The problems in `after` that `before` did not already have, by title and counting repeats: a change is not blamed for what
+/// the text around it was already wrong about.
+pub fn added_issues(before: &str, after: &str) -> Vec<DirectiveIssue> {
+    let mut had: Vec<String> = lint_directives(before)
+        .into_iter()
+        .map(|issue| issue.title)
+        .collect();
+    lint_directives(after)
+        .into_iter()
+        .filter(
+            |issue| match had.iter().position(|title| *title == issue.title) {
+                Some(at) => {
+                    had.swap_remove(at);
+                    false
+                }
+                None => true,
+            },
+        )
+        .collect()
+}
+
 /// The same, from diagnostics the caller already has (the editor renders once and lints that result).
 pub fn issues_from(markdown: &str, diagnostics: &[Diagnostic]) -> Vec<DirectiveIssue> {
     let (nodes, _) = directive::parse(markdown);
