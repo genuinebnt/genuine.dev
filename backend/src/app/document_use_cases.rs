@@ -640,6 +640,27 @@ impl<'a, C: ContentRepository> ChangeLifecycle<'a, C> {
             revision: None,
         }))
     }
+
+    /// Undoes moving a published document away: it is live again since `published_at`, as it was, and nobody is told of
+    /// a new post. `None` when no document has this slug.
+    pub async fn back_to_published(
+        &self,
+        slug: &Slug,
+        published_at: time::OffsetDateTime,
+        now: time::OffsetDateTime,
+    ) -> Result<Option<SavedDocument>, AppError> {
+        let Some(mut doc) = self.content_repo.get_by_slug(slug).await? else {
+            return Ok(None);
+        };
+        doc.lifecycle = Lifecycle::back_to_published(published_at, now)?;
+        doc.updated_at = now;
+        self.content_repo.put_back(&doc, self.note.as_ref()).await?;
+        Ok(Some(SavedDocument {
+            doc,
+            went_live: false,
+            revision: None,
+        }))
+    }
 }
 
 /// Sets a post's social card (`metadata.social`), leaving the rest of it as it is.
@@ -774,6 +795,14 @@ mod tests {
             &self,
             doc: &Document,
             _note: &crate::app::ports::ChangeNote,
+        ) -> Result<(), AppError> {
+            self.upsert(doc).await
+        }
+
+        async fn put_back(
+            &self,
+            doc: &Document,
+            _note: Option<&crate::app::ports::ChangeNote>,
         ) -> Result<(), AppError> {
             self.upsert(doc).await
         }
@@ -1567,6 +1596,35 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(saved.went_live);
+    }
+
+    #[tokio::test]
+    async fn undoing_a_move_to_draft_keeps_the_publish_date_and_is_not_a_new_publication() {
+        let now = time::OffsetDateTime::now_utc();
+        let first_published = now - time::Duration::days(90);
+        let repo = FakeContentRepo::new(vec![sample_doc("pulled", Status::Draft)]);
+        let slug = Slug::parse("pulled").unwrap();
+        let saved = ChangeLifecycle::new(&repo)
+            .back_to_published(&slug, first_published, now)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!saved.went_live);
+        let stored = repo.get_by_slug(&slug).await.unwrap().unwrap();
+        assert_eq!(stored.published_at(), Some(first_published));
+    }
+
+    #[tokio::test]
+    async fn a_document_cannot_go_back_to_a_publish_date_in_the_future() {
+        let now = time::OffsetDateTime::now_utc();
+        let repo = FakeContentRepo::new(vec![sample_doc("pulled", Status::Draft)]);
+        let slug = Slug::parse("pulled").unwrap();
+        let outcome = ChangeLifecycle::new(&repo)
+            .back_to_published(&slug, now + time::Duration::days(1), now)
+            .await;
+        assert!(outcome.is_err());
+        let stored = repo.get_by_slug(&slug).await.unwrap().unwrap();
+        assert_eq!(stored.lifecycle, Lifecycle::Draft);
     }
 
     #[derive(Default)]

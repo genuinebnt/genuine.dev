@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import FailedEmailsPanel from "../../../../components/admin/settings/FailedEmailsPanel";
 import DigestNotePanel from "../../../../components/admin/settings/DigestNotePanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
@@ -161,6 +162,7 @@ export default function NewsletterSettingsPage() {
           <Segmented label="Email" value={template} options={TEMPLATES} onChange={setTemplate} />
         </div>
       </div>
+      <FailedEmailsPanel />
       {digest && <DigestPanel settings={digest} error={digestError} onChange={(next) => void changeDigest(next)} />}
       <DigestNotePanel goesOut={digest?.enabled ? sendTime(digest.next_send) : null} onSaved={() => setNoteSaves((count) => count + 1)} />
       <section className="ly-pn set-pn set-lead" aria-label="Test email">

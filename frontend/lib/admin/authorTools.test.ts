@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compactCount,
-  currentLink,
+  linksToShow,
   goalHeading,
   healthRows,
   importKindOf,
@@ -22,10 +22,15 @@ const link = (token: string, state: ReviewLink["state"]): ReviewLink => ({
   views: 0,
 });
 
-describe("currentLink", () => {
-  it("shows the newest open link and skips closed ones", () => {
-    expect(currentLink([link("a", "revoked"), link("b", "open"), link("c", "open")])?.token).toBe("b");
-    expect(currentLink([link("a", "expired")])).toBeNull();
+describe("linksToShow", () => {
+  const tokens = (links: ReviewLink[]) => linksToShow(links).map((shown) => shown.token);
+
+  it("shows every open link, not only the newest", () => {
+    expect(tokens([link("a", "revoked"), link("b", "open"), link("c", "open")])).toEqual(["b", "c"]);
+  });
+
+  it("keeps a closed link while its comments wait for an answer", () => {
+    expect(tokens([link("a", "expired"), { ...link("b", "expired"), unresolved: 2 }])).toEqual(["b"]);
   });
 });
 
@@ -59,7 +64,7 @@ const SAFE = { alert: "ok" as const, reason: "Backups restore: the latest drills
 
 describe("healthRows", () => {
   const doc = (slug: string, title: string) => ({ slug, title });
-  const empty = { broken_links: [], unreachable_links: [], outdated_crates: [], orphans: [], stale: [], images_without_alt: [], unindexed_pages: 0, links_checked_at: null, backup_safety: SAFE };
+  const empty = { broken_links: [], unreachable_links: [], outdated_crates: [], orphans: [], stale: [], images_without_alt: [], untouched_months: 12, unindexed_pages: [], links_checked_at: null, backup_safety: SAFE };
 
   it("words each problem the board's way, worst first", () => {
     const rows = healthRows({
@@ -76,7 +81,8 @@ describe("healthRows", () => {
         { ...doc("older", "Older"), updated_at: "2023-01-01T00:00:00Z", views_30d: 300 },
       ],
       images_without_alt: [],
-      unindexed_pages: 0,
+      untouched_months: 18,
+      unindexed_pages: [],
       links_checked_at: null,
       backup_safety: SAFE,
     });
@@ -95,6 +101,19 @@ describe("healthRows", () => {
     const rows = healthRows({ ...empty, broken_links: broken, backup_safety: failing });
     expect(rows.map((r) => [r.key, r.tone])).toEqual([["backups", "e"], ["links", "e"]]);
     expect(rows[0].detail).toContain("documents is empty");
+  });
+
+  it("lists what the Library's Site health panel counts: images without alt text and pages missing from search", () => {
+    const rows = healthRows({ ...empty, images_without_alt: [{ ...doc("raft", "Raft"), images: 2 }], unindexed_pages: [doc("sql", "SQL")] });
+    expect(rows.map((r) => [r.key, r.title])).toEqual([
+      ["alt", "2 images without alt text"],
+      ["unindexed", "1 page missing from search"],
+    ]);
+  });
+
+  it("names the owner's own threshold, and says when nobody reads the old posts", () => {
+    const row = healthRows({ ...empty, untouched_months: 6, stale: [{ ...doc("old", "Old"), updated_at: "2024-01-01T00:00:00Z", views_30d: 0 }] })[0];
+    expect([row.title, row.detail]).toEqual(["1 post untouched for 6 months", "not read last month"]);
   });
 
   it("only mentions backups that have not been proven yet as information", () => {

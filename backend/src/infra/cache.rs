@@ -114,6 +114,12 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         Ok(())
     }
 
+    async fn put_back(&self, doc: &Document, note: Option<&ChangeNote>) -> Result<(), AppError> {
+        self.inner.put_back(doc, note).await?;
+        self.invalidate_all().await;
+        Ok(())
+    }
+
     async fn delete(&self, slug: &Slug) -> Result<(), AppError> {
         self.inner.delete(slug).await?;
         self.invalidate_all().await;
@@ -295,6 +301,14 @@ mod tests {
             &self,
             doc: &Document,
             _note: &crate::app::ports::ChangeNote,
+        ) -> Result<(), AppError> {
+            self.upsert(doc).await
+        }
+
+        async fn put_back(
+            &self,
+            doc: &Document,
+            _note: Option<&crate::app::ports::ChangeNote>,
         ) -> Result<(), AppError> {
             self.upsert(doc).await
         }
