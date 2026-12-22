@@ -14,6 +14,7 @@ use crate::app::ports::{
     ChangeNote, ContentRepository, DocumentIndexRepository, MediaRepository, RevisionRepository,
     RevisionSnapshot, StorageBackend,
 };
+use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{
     Document, DocumentVersion, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle,
     NotebookFigure, RevisionAuthor, RevisionSource, SeriesPlacement, Slug, SocialCard, Status,
@@ -161,8 +162,8 @@ where
     }
 
     /// Refuses the save with `AppError::EditedElsewhere` when the stored document is no longer at
-    /// `version`, the state the editor loaded. `None` saves without the check (new documents,
-    /// the assistant, imports).
+    /// `version`, the state the editor or the assistant read. `None` saves without the check (new
+    /// documents, imports).
     pub fn expecting_version(mut self, version: Option<DocumentVersion>) -> Self {
         self.expected_version = version;
         self
@@ -344,12 +345,15 @@ where
         doc: Document,
         rendered: &Rendered,
     ) -> Result<(Document, Option<Uuid>), AppError> {
-        match &self.note {
-            Some(source) => {
-                let note = source.for_document(&doc);
-                self.content_repo.upsert_noted(&doc, &note).await?;
+        let note = self.note.as_ref().map(|source| source.for_document(&doc));
+        match (self.expected_version, &note) {
+            (Some(expected), note) => {
+                self.content_repo
+                    .upsert_expecting(&doc, expected, note.as_ref())
+                    .await?;
             }
-            None => self.content_repo.upsert(&doc).await?,
+            (None, Some(note)) => self.content_repo.upsert_noted(&doc, note).await?,
+            (None, None) => self.content_repo.upsert(&doc).await?,
         }
         let slug = Slug::parse(&doc.slug)
             .map_err(|_| AppError::Validation("invalid slug/title".to_owned()))?;
@@ -605,6 +609,7 @@ where
             .map_or_else(|_| "imported".to_owned(), |slug| slug.as_str().to_owned());
         let slug = free_slug(self.content_repo, &base).await?;
         let mut metadata = serde_json::Map::new();
+        metadata.insert(IMPORTED.to_owned(), true.into());
         if let Some(topic) = draft.topic {
             metadata.insert("topic".to_owned(), topic.into());
         }
@@ -884,6 +889,15 @@ mod tests {
             docs.retain(|d| d.slug != doc.slug);
             docs.push(doc.clone());
             Ok(())
+        }
+
+        async fn upsert_expecting(
+            &self,
+            doc: &Document,
+            _expected: crate::domain::DocumentVersion,
+            _note: Option<&crate::app::ports::ChangeNote>,
+        ) -> Result<(), AppError> {
+            self.upsert(doc).await
         }
 
         async fn upsert_noted(
@@ -1815,7 +1829,7 @@ mod tests {
         assert_eq!(imported.doc.lifecycle, Lifecycle::Draft);
         assert_eq!(
             imported.doc.metadata,
-            serde_json::json!({ "topic": "rust", "tags": ["atomics"] })
+            serde_json::json!({ "imported": true, "topic": "rust", "tags": ["atomics"] })
         );
         assert_eq!(
             (

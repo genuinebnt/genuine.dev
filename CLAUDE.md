@@ -41,6 +41,11 @@ run only in CI. Full table and gotchas: [docs/SANDBOX.md](docs/SANDBOX.md). Do n
 Read [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md) before changing anything a person can see, and run `just check-ui`
 before merging. A new page or panel gets a row in `frontend/parity/review/layout-screens.mjs`.
 
+## Assistant tools: words the owner did not write
+A new tool, admin read, outside server or way to send text to the assistant answers the checklist in
+[docs/AGENT-THREATS.md](docs/AGENT-THREATS.md). Text a stranger could have written is returned with `ToolOutput::outside` (a
+browser says `outside` or `context_outside`), and `tests/assistant_injection.rs` lists what a run that read it may do alone.
+
 ## Architecture — hexagonal-leaning (ports & adapters), backend only
 Dependencies point **inward**. Keep business logic free of framework/IO types.
 The frontend is a separate app and isn't part of this layering — see

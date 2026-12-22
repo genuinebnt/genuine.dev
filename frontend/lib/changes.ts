@@ -47,6 +47,27 @@ export function diffSummary(diff: ChangeDiff): string {
   return diff.unchanged_paragraphs > 0 ? `${changed} · ${diff.unchanged_paragraphs} unchanged` : changed;
 }
 
+export type DiffPiece = DiffSegment & { code: boolean };
+
+/**
+ * A hunk's segments with its Markdown code marked as code instead of shown in backticks. A segment can start or end inside a
+ * code span, and the old and the new wording each have their own, so both sides are followed. A paragraph whose marks do not
+ * pair up on both sides, or that is a fenced block, keeps them as typed.
+ */
+export function diffPieces({ segments }: DiffHunk): DiffPiece[] {
+  const side = (left: DiffSegment["edit"]) => segments.filter(({ edit }) => edit !== left).map(({ text }) => text).join("");
+  const paired = (text: string) => !text.includes("``") && text.split("`").length % 2 === 1;
+  if (!paired(side("added")) || !paired(side("removed"))) return segments.map((segment) => ({ ...segment, code: false }));
+  let [inOld, inNew] = [false, false];
+  return segments.flatMap(({ edit, text }) =>
+    text.split("`").flatMap((part, i) => {
+      if (i > 0 && edit !== "added") inOld = !inOld;
+      if (i > 0 && edit !== "removed") inNew = !inNew;
+      return part ? [{ edit, text: part, code: edit === "removed" ? inOld : inNew }] : [];
+    }),
+  );
+}
+
 export type NotePiece = { kind: "text" | "code" | "del" | "ins"; text: string };
 
 const MARKS: { open: string; kind: NotePiece["kind"] }[] = [

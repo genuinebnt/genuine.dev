@@ -152,7 +152,8 @@ pub struct Run {
     pub nudged: bool,
     /// A nudge waiting for the next model call.
     pub nudge: Option<Nudge>,
-    /// Whether a tool result has brought in text that people outside wrote. From then on the run counts as untrusted.
+    /// Whether the run holds text that people outside wrote, from its beginning or since a tool result brought it in. From
+    /// then on it counts as untrusted.
     #[serde(default)]
     pub outside_text: bool,
     /// What the run would have started while paused, in order; `Resume` hands it out.
@@ -416,11 +417,12 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
             }
             finish(run, Vec::new())
         }
-        Event::Start { .. } => {
+        Event::Start { outside_text, .. } => {
             if run.state != RunState::Queued {
                 return Err(run.illegal(&event));
             }
             run.started_ms = now_ms;
+            run.outside_text = outside_text;
             let effects = run.next_model_call(config, now_ms);
             finish(run, effects)
         }

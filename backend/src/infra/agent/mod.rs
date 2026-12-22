@@ -34,6 +34,7 @@ pub mod governor;
 pub mod grammar_pack;
 pub mod helpers;
 pub mod ideas_pack;
+pub mod imported_drafts;
 pub mod imported_skills;
 pub mod inbox;
 pub mod inbox_settings;

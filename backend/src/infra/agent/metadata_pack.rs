@@ -17,8 +17,8 @@ use serde_json::{Map, Value, json};
 use crate::domain::metadata_registry::{self, SUMMARY_MAX, TAGS_MAX, TITLE_MAX};
 
 use super::admin_ops::safe_segment;
-use super::admin_pack::{AdminDispatch, fit};
-use super::docs_pack::{failed, invalid, save_request};
+use super::admin_pack::AdminDispatch;
+use super::docs_pack::{Posted, SAVE_TRIES, failed, invalid, kept_moving, post_save, save_request};
 use super::journal;
 use super::undo::Reversal;
 
@@ -288,29 +288,6 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
     })
 }
 
-async fn save(
-    dispatch: &dyn AdminDispatch,
-    mut request: Value,
-    run: String,
-    note: Value,
-) -> Result<Value, ToolError> {
-    if let Some(fields) = request.as_object_mut() {
-        fields.insert("journal".to_owned(), note);
-    }
-    let (status, answer) = dispatch
-        .post("/api/admin/docs".to_owned(), request, run)
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => Ok(answer),
-        400 | 409 | 422 => Err(invalid(format!(
-            "the editor refused the change: {}",
-            fit(answer, 300)
-        ))),
-        _ => Err(failed(format!("saving failed with status {status}"))),
-    }
-}
-
 /// Puts the fields back as they were, unless the owner changed any of them since.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
@@ -325,69 +302,74 @@ pub async fn reverse(
             "this change was not written down in a way that can be taken back".to_owned(),
         ));
     };
-    let doc = read(dispatch, &entry.target_id).await?;
-    let mut body = doc
-        .get("body_markdown")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let mut request = save_request(&doc, body.clone());
-    let fields = request
-        .as_object_mut()
-        .ok_or_else(|| failed("the save request was not an object"))?;
-    let changed = || {
-        Ok::<_, ToolError>(Reversal::Refused(
-            "a field was changed since, so it was left as it is. Nothing was changed".to_owned(),
-        ))
-    };
-    if let (Some(put_in), Some(was)) = (&now.title, &then.title) {
-        if doc.get("title").and_then(Value::as_str) != Some(put_in) {
-            return changed();
-        }
-        fields.insert("title".into(), json!(was));
-    }
-    if let (Some(put_in), Some(was)) = (&now.summary, &then.summary) {
-        if doc.get("summary").and_then(Value::as_str) != Some(put_in) {
-            return changed();
-        }
-        fields.insert("summary".into(), json!(was));
-    }
-    if let (Some(put_in), Some(was)) = (&now.tags, &then.tags) {
-        if &doc_tags(&doc) != put_in {
-            return changed();
-        }
-        let mut metadata = doc
-            .get("metadata")
-            .cloned()
-            .filter(Value::is_object)
-            .unwrap_or_else(|| json!({}));
-        metadata["tags"] = json!(was);
-        fields.insert("metadata".into(), metadata);
-    }
-    if let (Some(put_in), Some(was)) = (&now.alts, &then.alts) {
-        for ((src, alt_now), (_, alt_was)) in put_in.iter().zip(was) {
-            match image_alt(&body, src) {
-                Ok((_, _, current)) if &current == alt_now => {}
-                _ => return changed(),
-            }
-            body = with_alt(&body, src, alt_was)
-                .map(|(text, _)| text)
-                .map_err(invalid)?;
-        }
-        fields.insert("body".into(), json!(body));
-    }
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
-    match save(dispatch, request, run, note).await {
-        Ok(_) => Ok(Reversal::Noted),
-        Err(error) if error.class == agent_core::ToolErrorClass::InvalidInput => {
-            Ok(Reversal::Refused(format!(
-                "{}. Nothing was changed.",
-                error.message.trim_end_matches('.')
-            )))
+    for _ in 0..SAVE_TRIES {
+        let doc = read(dispatch, &entry.target_id).await?;
+        let mut body = doc
+            .get("body_markdown")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let mut request = save_request(&doc, body.clone());
+        let fields = request
+            .as_object_mut()
+            .ok_or_else(|| failed("the save request was not an object"))?;
+        let changed = || {
+            Ok::<_, ToolError>(Reversal::Refused(
+                "a field was changed since, so it was left as it is. Nothing was changed"
+                    .to_owned(),
+            ))
+        };
+        if let (Some(put_in), Some(was)) = (&now.title, &then.title) {
+            if doc.get("title").and_then(Value::as_str) != Some(put_in) {
+                return changed();
+            }
+            fields.insert("title".into(), json!(was));
         }
-        Err(error) => Err(error),
+        if let (Some(put_in), Some(was)) = (&now.summary, &then.summary) {
+            if doc.get("summary").and_then(Value::as_str) != Some(put_in) {
+                return changed();
+            }
+            fields.insert("summary".into(), json!(was));
+        }
+        if let (Some(put_in), Some(was)) = (&now.tags, &then.tags) {
+            if &doc_tags(&doc) != put_in {
+                return changed();
+            }
+            let mut metadata = doc
+                .get("metadata")
+                .cloned()
+                .filter(Value::is_object)
+                .unwrap_or_else(|| json!({}));
+            metadata["tags"] = json!(was);
+            fields.insert("metadata".into(), metadata);
+        }
+        if let (Some(put_in), Some(was)) = (&now.alts, &then.alts) {
+            for ((src, alt_now), (_, alt_was)) in put_in.iter().zip(was) {
+                match image_alt(&body, src) {
+                    Ok((_, _, current)) if &current == alt_now => {}
+                    _ => return changed(),
+                }
+                body = with_alt(&body, src, alt_was)
+                    .map(|(text, _)| text)
+                    .map_err(invalid)?;
+            }
+            fields.insert("body".into(), json!(body));
+        }
+        match post_save(dispatch, request, run.clone(), Some(note.clone())).await {
+            Ok(Posted::Saved(_)) => return Ok(Reversal::Noted),
+            Ok(Posted::Moved) => {}
+            Err(error) if error.class == agent_core::ToolErrorClass::InvalidInput => {
+                return Ok(Reversal::Refused(format!(
+                    "{}. Nothing was changed.",
+                    error.message.trim_end_matches('.')
+                )));
+            }
+            Err(error) => return Err(error),
+        }
     }
+    Err(kept_moving())
 }
 
 struct SetMetadata {
@@ -410,28 +392,34 @@ impl Tool for SetMetadata {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let planned = plan(&*self.dispatch, &args).await?;
-            let note = json!({ "made": {
-                "tool": SET,
-                "target_kind": "document",
-                "target_id": planned.slug,
-                "before": planned.before.to_json(),
-                "after": planned.after.to_json(),
-            } });
-            let answer = save(
-                &*self.dispatch,
-                planned.request,
-                context.run.0.to_string(),
-                note,
-            )
-            .await?;
-            let journal = answer
-                .get("journal")
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            Ok(ToolOutput::content(
-                json!({ "changed": true, "slug": planned.slug, "fields": planned.after.to_json(), "journal": journal }),
-            ))
+            for _ in 0..SAVE_TRIES {
+                let planned = plan(&*self.dispatch, &args).await?;
+                let note = json!({ "made": {
+                    "tool": SET,
+                    "target_kind": "document",
+                    "target_id": planned.slug,
+                    "before": planned.before.to_json(),
+                    "after": planned.after.to_json(),
+                } });
+                let posted = post_save(
+                    &*self.dispatch,
+                    planned.request,
+                    context.run.0.to_string(),
+                    Some(note),
+                )
+                .await?;
+                let Posted::Saved(answer) = posted else {
+                    continue;
+                };
+                let journal = answer
+                    .get("journal")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+                return Ok(ToolOutput::content(
+                    json!({ "changed": true, "slug": planned.slug, "fields": planned.after.to_json(), "journal": journal }),
+                ));
+            }
+            Err(kept_moving())
         })
     }
 }

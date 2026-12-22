@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { wasAnswered } from "./client";
+import { sendAnswer, type Waiting } from "./inbox";
 import { getJobs, noJobs, pollDelayMs, type Jobs } from "./jobs";
 
 /**
@@ -18,7 +20,13 @@ let controller: AbortController | null = null;
 const listeners = new Set<() => void>();
 const trayListeners = new Set<() => void>();
 
-function emit() {
+type Asked = Pick<Waiting, "run" | "call" | "proposal">;
+const nameOf = ({ run, call }: Pick<Asked, "run" | "call">) => `${run} ${call}`;
+/** What the owner answered here. The server's list may be older than the answer, so it is never asked again from the list. */
+const answered = new Set<string>();
+
+function show(next: Snapshot) {
+  snapshot = { ...next, jobs: { ...next.jobs, needs_you: next.jobs.needs_you.filter((job) => !answered.has(nameOf(job))) } };
   listeners.forEach((listener) => listener());
 }
 
@@ -32,14 +40,13 @@ async function load() {
   const mine = new AbortController();
   controller = mine;
   try {
-    snapshot = { jobs: await getJobs(mine.signal), failed: false, loaded: true };
+    show({ jobs: await getJobs(mine.signal), failed: false, loaded: true });
   } catch {
     // A newer ask took this one's place and brings the list.
     if (mine.signal.aborted) return;
     // The last list stays, marked as stale, so a tray can say so instead of looking empty.
-    snapshot = { ...snapshot, failed: true };
+    show({ ...snapshot, failed: true });
   }
-  emit();
   if (listeners.size > 0) schedule();
 }
 
@@ -103,4 +110,24 @@ export function useTrayOpen(): boolean {
 /** Asks again now: a run started, ended or was answered. */
 export function refreshJobs() {
   window.dispatchEvent(new Event(REFRESH_JOBS));
+}
+
+/** Whether the owner answered this call in this browser. */
+export const answeredHere = (run: string, call: string) => answered.has(nameOf({ run, call }));
+
+/**
+ * The owner's answer to a change that waits, from whichever place shows it. It leaves every list at once, and comes back only
+ * when the answer did not arrive. Rejects with the server's reason when the change was not made.
+ */
+export async function answerWaiting(item: Asked, approve: boolean): Promise<void> {
+  answered.add(nameOf(item));
+  show(snapshot);
+  try {
+    await sendAnswer(item, approve);
+  } catch (error) {
+    if (!wasAnswered(error)) answered.delete(nameOf(item));
+    throw error;
+  } finally {
+    refreshJobs();
+  }
 }

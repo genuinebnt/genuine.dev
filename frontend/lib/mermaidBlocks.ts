@@ -257,6 +257,11 @@ async function pageAtRest(held: () => boolean): Promise<void> {
   }
 }
 
+/** Resolves once every chart asked for so far is drawn or has failed. */
+export function chartsDrawn(): Promise<void> {
+  return queue;
+}
+
 /** Draws the `pre.mermaid` blocks under `root`, and again when the page's colours change. Returns the cleanup. */
 export function drawMermaid(root: ParentNode): () => void {
   const blocks = [...root.querySelectorAll<HTMLElement>("pre.mermaid")];

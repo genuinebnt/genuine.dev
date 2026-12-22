@@ -49,7 +49,7 @@ behaviour is not.
 <text x="145.0" y="91.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">slice: [1, 2, 3, 4]</text>
 <rect x="36" y="116" width="218" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="145.0" y="137.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">ptr: 0x1000</text>
-<path d="M254 133 C282 133 282 87 258 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s1)"/>
+<path d="M254 133 C268 133 268 87 258 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s1)"/>
 <rect x="360" y="36" width="250" height="128" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <text x="485" y="104" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">unused memory</text>
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
@@ -119,7 +119,7 @@ behaviour is not.
 <text x="485.0" y="91.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">slice: [1, 2, 3, 4]</text>
 <rect x="376" y="116" width="218" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="485.0" y="137.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">ptr: 0x5000</text>
-<path d="M594 133 C622 133 622 87 598 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s4)"/>
+<path d="M594 133 C608 133 608 87 598 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s4)"/>
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="205" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">what you hold is a handle, the value lives elsewhere</text>
 </svg>
@@ -141,7 +141,7 @@ behaviour is not.
 <text x="485.0" y="91.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">slice: [1, 2, 3, 4]</text>
 <rect x="376" y="116" width="218" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="485.0" y="137.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">ptr: 0x5000</text>
-<path d="M594 133 C622 133 622 87 598 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s5)"/>
+<path d="M594 133 C608 133 608 87 598 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s5)"/>
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="205" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Pin&lt;Box&lt;T&gt;&gt; moved, T did not</text>
 </svg>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCall, filterMemories, memoryCounts, scopeWords, usage, type MemoryItem } from "./memory";
+import { acceptableTogether, describeCall, filterMemories, memoryCounts, scopeWords, usage, type MemoryItem } from "./memory";
 
 describe("describeCall", () => {
   it("shows a draft change as the words that go and the words that come", () => {
@@ -12,6 +12,17 @@ describe("describeCall", () => {
     expect(described.diff?.filter((part) => part.op === "del").map((part) => part.text.trim())).toEqual(["quite a bit"]);
     expect(described.diff?.filter((part) => part.op === "ins").map((part) => part.text.trim())).toEqual(["far"]);
     expect(described.allow).toBe("Change the draft");
+  });
+
+  it("shows what would leave the site when a call waits because the run read someone else's words", () => {
+    const search = describeCall({ id: "c7", tool: "web.research", args: { question: "Is MySecretDraft out yet?" } });
+    expect(search).toMatchObject({ title: "Search the web for this", allow: "Search" });
+    expect(search.detail).toContain("Is MySecretDraft out yet?");
+    expect(search.detail).toContain("text you did not write");
+  });
+
+  it("never asks for a yes to a name alone: a call it has no words for shows its arguments", () => {
+    expect(describeCall({ id: "c8", tool: "notes.archive", args: { id: 7, reason: "old" } }).detail).toBe("notes.archive\nid: 7\nreason: old");
   });
 
   it("shows the whole text an append would write, so nothing is allowed unseen", () => {
@@ -263,5 +274,19 @@ describe("memory segments", () => {
   it("names where a note applies", () => {
     expect(scopeWords(items[0])).toBe("everywhere");
     expect(scopeWords(items[2])).toBe("post “wal”");
+  });
+});
+
+describe("what one press may accept together", () => {
+  const call = (tool: string, args: Record<string, unknown> = {}) => ({ id: tool, tool, args });
+
+  it("takes changes Undo can take back", () => {
+    const calls = [call("docs.replace_text"), call("docs.set_metadata"), call("glossary.add"), call("tags.merge")];
+    expect(acceptableTogether(calls)).toEqual(calls);
+  });
+
+  it("leaves out what goes live, leaves the site, deletes something or is not known", () => {
+    const calls = [call("docs.set_status", { status: "published" }), call("docs.set_status", { status: "scheduled" }), call("newsletter.send_test"), call("docs.delete"), call("tags.remove"), call("reviews.create_link"), call("web.research"), call("asm.view"), call("drafting.suggest"), call("made.up_later")];
+    expect(acceptableTogether(calls)).toEqual([]);
   });
 });

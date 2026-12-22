@@ -16,7 +16,7 @@
   [data-word]:empty::before { content: attr(data-hint); color: var(--dim); font-weight: 400; pointer-events: none; }
 }
 
-.cw :is(.meta-pill, .svc-tag) { --ring: 2px; }
+.cw :is(.meta-pill, .svc-tag) { --ring: 2px; [data-word] { display: inline-block; vertical-align: top; } strong + [data-word] { margin-inline-start: 1ch; } }
 
 .cw-add { display: none; }
 .ed-selb .cw-add {

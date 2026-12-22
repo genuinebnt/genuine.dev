@@ -10,7 +10,7 @@
 //!   aside, callout, cards (+ card), matrix (+ mrow), accordion (+ phase),
 //!   grid (+ gitem), signals (+ signal), tabs (+ tab, tab-panel), timeline, icon-cards,
 //!   uses-section, now-status, now-progress, now-chips, now-reading,
-//!   eyebrow, meta-pills, mermaid, math (display math block for client KaTeX).
+//!   eyebrow, meta-pills, mermaid, math (display math block for client KaTeX; `$…$` in a sentence is comrak's).
 //!
 //! Fenced code blocks are parsed together with the directives (`directive::FencedCode`), then
 //! highlighted with syntect and emitted as raw `.code` HTML (filename header, copy button,
@@ -25,11 +25,12 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
-use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
+use comrak::{Arena, Options, format_html};
 
 use crate::catalogue;
 use crate::claims;
 use crate::directive::{self, Args, Block, FencedCode, Node};
+use crate::formula;
 use crate::highlight::Highlighter;
 use crate::page;
 use crate::svg::figure::{self, Measure};
@@ -38,7 +39,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 34;
+pub const RENDERER_VERSION: i64 = 35;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -102,7 +103,7 @@ impl Renderer for MarkdownRenderer {
         options.render.r#unsafe = true;
 
         let arena = Arena::new();
-        let root = parse_document(&arena, &preprocessed, &options);
+        let root = formula::parse(&arena, &preprocessed, &options);
         let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
         frame_tables(root, &arena);
         break_long_code_spans(root, &arena);
@@ -176,6 +177,18 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
         table.insert_before(html_block(r#"<div class="tbl-x">"#));
         table.insert_after(html_block("</div>"));
     }
+}
+
+// ── Formulas ──────────────────────────────────────────────────────────────────
+
+/// Markdown as HTML with `$…$` and `$$…$$` as formulas, for the text inside a directive; the browser typesets them
+/// (`DocInteractive`).
+fn markdown_html(markdown: &str, options: &Options<'_>) -> String {
+    let arena = Arena::new();
+    let root = formula::parse(&arena, markdown, options);
+    let mut html = String::new();
+    format_html(root, options, &mut html).expect("formatting into a String cannot fail");
+    html
 }
 
 // ── Inline code ───────────────────────────────────────────────────────────────
@@ -391,7 +404,7 @@ impl MarkdownRenderer {
         options.extension.strikethrough = true;
         // The code blocks are HTML this renderer wrote, the same raw HTML the page itself passes through.
         options.render.r#unsafe = true;
-        markdown_to_html(with_code.trim(), &options)
+        markdown_html(with_code.trim(), &options)
     }
 }
 
@@ -912,7 +925,7 @@ pub(crate) fn render_matrix(body: &str) -> String {
     let mut options = Options::default();
     options.extension.table = true;
     options.render.escape = true;
-    let table_html = markdown_to_html(body, &options);
+    let table_html = markdown_html(body, &options);
     format!(r#"<div class="comm-matrix-wrap">{table_html}</div>"#)
 }
 
@@ -1341,7 +1354,7 @@ pub(crate) fn render_trace(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
 fn inline_markdown(text: &str) -> String {
     let mut options = Options::default();
     options.render.escape = true;
-    let html = markdown_to_html(text, &options);
+    let html = markdown_html(text, &options);
     let html = html.trim();
     html.strip_prefix("<p>")
         .and_then(|inner| inner.strip_suffix("</p>"))
@@ -2103,6 +2116,55 @@ mod tests {
         assert!(
             html.contains(r#"<div class="cov-service">Api</div>"#),
             "{html}"
+        );
+    }
+
+    #[test]
+    fn a_formula_in_a_sentence_keeps_its_tex_wherever_words_can_stand() {
+        let html = |source: &str| MarkdownRenderer::new().render(source, &NoLinkTargets).html;
+        let span = r#"<span data-math-style="inline">O(n\,\log_2 n_1)</span>"#;
+        for source in [
+            r"Sorting takes $O(n\,\log_2 n_1)$ steps.",
+            r"- $O(n\,\log_2 n_1)$",
+            "| a |\n|---|\n| $O(n\\,\\log_2 n_1)$ |",
+            ":::callout info \"Cost\"\n$O(n\\,\\log_2 n_1)$ steps.\n:::",
+            ":::tabs\n:::tab \"X\"\n:::concept rust \"X\"\n$O(n\\,\\log_2 n_1)$\n:::\n:::\n:::",
+        ] {
+            assert!(html(source).contains(span), "{source}: {}", html(source));
+        }
+        assert!(
+            html("It is $$a < b$$ here.")
+                .contains(r#"<span data-math-style="display">a &lt; b</span>"#)
+        );
+    }
+
+    #[test]
+    fn dollars_of_prices_hashes_and_variables_stay_text() {
+        for source in [
+            "It costs $5 and $10 a month.",
+            "Stored as $argon2id$v=19$m=65536,t=3,p=4$salt$hash in the row.",
+            "Append to $HOME:$PATH and stop.",
+            "The key is `$x$` in the code.",
+            "Set $HOME and `$PATH` first.",
+        ] {
+            let html = MarkdownRenderer::new().render(source, &NoLinkTargets).html;
+            assert!(!html.contains("data-math-style"), "{html}");
+            assert_eq!(
+                html.matches('$').count(),
+                source.matches('$').count(),
+                "{html}"
+            );
+        }
+    }
+
+    #[test]
+    fn what_stands_between_dollars_of_words_is_still_markdown() {
+        let html = MarkdownRenderer::new()
+            .render("Set $HOME, **then** `$PATH` or $A:*b*:$C.", &NoLinkTargets)
+            .html;
+        assert_eq!(
+            html.trim(),
+            "<p>Set $HOME, <strong>then</strong> <code>$PATH</code> or $A:<em>b</em>:$C.</p>"
         );
     }
 

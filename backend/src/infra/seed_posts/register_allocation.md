@@ -77,10 +77,10 @@ The two moves are the kind of thing a compiler produces when it lowers SSA phi n
 <path d="M150 136 L190 136" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#ra-cfg)"/>
 <path d="M320 118 L396 74" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#ra-cfg)"/>
 <path d="M320 156 L396 205" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#ra-cfg)"/>
-<path d="M486 132 C 486 160, 300 200, 264 168" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#ra-cfg)" stroke-dasharray="5 4"/>
+<path d="M396 40 C 320 40, 255 50, 255 104" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#ra-cfg)" stroke-dasharray="5 4"/>
 <text x="344" y="90" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">true</text>
 <text x="344" y="196" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">false</text>
-<text x="330" y="214" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">back edge</text>
+<text x="318" y="34" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">back edge</text>
 </svg>
 :::
 
@@ -276,14 +276,19 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <rect x="14" y="158" width="200" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1"/>
 <text x="26" y="175" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">i = i2</text>
 <path d="M234 182 L234 36" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#ra-w0)"/>
+<circle cx="450" cy="40" r="19" fill="var(--bg)"/>
 <circle cx="450" cy="40" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="450" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">n</text>
+<circle cx="521" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="521" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="521" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i</text>
+<circle cx="494" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="494" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="494" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum</text>
+<circle cx="406" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="406" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="406" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">bias</text>
+<circle cx="379" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="379" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="379" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">k</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
@@ -309,14 +314,19 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <path d="M521 91 L494 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M521 91 L379 91" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M521 91 L406 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
+<circle cx="450" cy="40" r="19" fill="var(--bg)"/>
 <circle cx="450" cy="40" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="450" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">n</text>
+<circle cx="521" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="521" cy="91" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4"/>
 <text x="521" y="95" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i</text>
+<circle cx="494" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="494" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="494" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum</text>
+<circle cx="406" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="406" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="406" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">bias</text>
+<circle cx="379" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="379" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="379" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">k</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
@@ -346,16 +356,22 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <path d="M600 196 L494 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M600 196 L379 91" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M600 196 L406 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
+<circle cx="450" cy="40" r="19" fill="var(--bg)"/>
 <circle cx="450" cy="40" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="450" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">n</text>
+<circle cx="521" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="521" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="521" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i</text>
+<circle cx="494" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="494" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="494" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum</text>
+<circle cx="406" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="406" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="406" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">bias</text>
+<circle cx="379" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="379" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="379" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">k</text>
+<circle cx="600" cy="196" r="19" fill="var(--bg)"/>
 <circle cx="600" cy="196" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4"/>
 <text x="600" y="200" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
@@ -389,16 +405,22 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <path d="M494 174 L521 91" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M494 174 L379 91" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M494 174 L406 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
+<circle cx="450" cy="40" r="19" fill="var(--bg)"/>
 <circle cx="450" cy="40" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="450" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">n</text>
+<circle cx="521" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="521" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="521" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i</text>
+<circle cx="494" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="494" cy="174" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4"/>
 <text x="494" y="178" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum</text>
+<circle cx="406" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="406" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="406" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">bias</text>
+<circle cx="379" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="379" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="379" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">k</text>
+<circle cx="600" cy="196" r="19" fill="var(--bg)"/>
 <circle cx="600" cy="196" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="600" y="200" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
@@ -436,18 +458,25 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <path d="M306 196 L521 91" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M306 196 L379 91" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M306 196 L406 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
+<circle cx="450" cy="40" r="19" fill="var(--bg)"/>
 <circle cx="450" cy="40" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="450" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">n</text>
+<circle cx="521" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="521" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="521" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i</text>
+<circle cx="494" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="494" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="494" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum</text>
+<circle cx="406" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="406" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="406" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">bias</text>
+<circle cx="379" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="379" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="379" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">k</text>
+<circle cx="306" cy="196" r="19" fill="var(--bg)"/>
 <circle cx="306" cy="196" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4"/>
 <text x="306" y="200" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum2</text>
+<circle cx="600" cy="196" r="19" fill="var(--bg)"/>
 <circle cx="600" cy="196" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="600" y="200" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
@@ -490,20 +519,28 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <path d="M600 40 L494 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M600 40 L379 91" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <path d="M600 40 L406 174" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
+<circle cx="450" cy="40" r="19" fill="var(--bg)"/>
 <circle cx="450" cy="40" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="450" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">n</text>
+<circle cx="521" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="521" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="521" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i</text>
+<circle cx="494" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="494" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="494" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum</text>
+<circle cx="406" cy="174" r="19" fill="var(--bg)"/>
 <circle cx="406" cy="174" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="406" y="178" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">bias</text>
+<circle cx="379" cy="91" r="19" fill="var(--bg)"/>
 <circle cx="379" cy="91" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="379" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">k</text>
+<circle cx="600" cy="40" r="19" fill="var(--bg)"/>
 <circle cx="600" cy="40" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4"/>
 <text x="600" y="44" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">t</text>
+<circle cx="306" cy="196" r="19" fill="var(--bg)"/>
 <circle cx="306" cy="196" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="306" y="200" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">sum2</text>
+<circle cx="600" cy="196" r="19" fill="var(--bg)"/>
 <circle cx="600" cy="196" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="600" y="200" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
@@ -625,27 +662,35 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <path d="M360 210 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M360 210 L143 186" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M36 48 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
+<circle cx="190" cy="40" r="20" fill="var(--bg)"/>
 <circle cx="190" cy="40" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="190" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">n</text>
 <text x="216" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="266" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="266" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="266" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <text x="292" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="237" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="237" cy="186" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="237" y="190" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <text x="263" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="143" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="143" cy="186" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="143" y="190" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">bias</text>
 <text x="169" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="114" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="114" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="114" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <text x="140" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">7</text>
+<circle cx="360" cy="48" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="48" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="360" y="52" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <text x="386" y="36" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
+<circle cx="360" cy="210" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="210" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="360" y="214" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <text x="386" y="198" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
+<circle cx="36" cy="48" r="20" fill="var(--bg)"/>
 <circle cx="36" cy="48" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="36" y="52" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <text x="62" y="36" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">1</text>
@@ -677,28 +722,35 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <path d="M360 210 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M360 210 L143 186" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M36 48 L114 96" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="190" cy="40" r="20" fill="var(--bg)"/>
 <circle cx="190" cy="40" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="190" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">n</text>
 <text x="216" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="266" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="266" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="266" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <text x="292" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="237" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="237" cy="186" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="237" y="190" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <text x="263" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="143" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="143" cy="186" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="143" y="190" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">bias</text>
 <text x="169" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="114" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="114" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="114" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <text x="140" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">6</text>
+<circle cx="360" cy="48" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="48" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="360" y="52" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <text x="386" y="36" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
+<circle cx="360" cy="210" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="210" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="360" y="214" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <text x="386" y="198" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
-<circle cx="36" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="36" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="36" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">r</text>
 <text x="540" y="18" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">stack (top first)</text>
 <rect x="478" y="26" width="124" height="212" rx="8" fill="none" stroke="var(--line)" stroke-width="1"/>
@@ -730,34 +782,40 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <path d="M360 210 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M360 210 L143 186" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <path d="M36 48 L114 96" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="190" cy="40" r="20" fill="var(--bg)"/>
 <circle cx="190" cy="40" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="190" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">n</text>
 <text x="216" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
+<circle cx="266" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="266" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="266" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <text x="292" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
+<circle cx="237" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="237" cy="186" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="237" y="190" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <text x="263" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
-<circle cx="143" cy="186" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="143" cy="186" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="143" y="190" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">bias</text>
+<circle cx="114" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="114" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="114" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <text x="140" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">5</text>
+<circle cx="360" cy="48" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="48" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="360" y="52" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <text x="386" y="36" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">4</text>
+<circle cx="360" cy="210" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="210" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="360" y="214" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <text x="386" y="198" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">4</text>
-<circle cx="36" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="36" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="36" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">r</text>
 <text x="540" y="18" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">stack (top first)</text>
 <rect x="478" y="26" width="124" height="212" rx="8" fill="none" stroke="var(--line)" stroke-width="1"/>
 <rect x="486" y="211" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="540" y="226" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <rect x="486" y="185" width="108" height="22" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2.2"/>
-<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="600">bias (candidate)</text>
+<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="600">bias (candidate)</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">simplify</text>
 </svg>
 :::
@@ -784,33 +842,38 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <path d="M360 210 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M360 210 L143 186" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <path d="M36 48 L114 96" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="190" cy="40" r="20" fill="var(--bg)"/>
 <circle cx="190" cy="40" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="190" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">n</text>
 <text x="216" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">4</text>
+<circle cx="266" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="266" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="266" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <text x="292" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">4</text>
+<circle cx="237" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="237" cy="186" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="237" y="190" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <text x="263" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">4</text>
-<circle cx="143" cy="186" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="143" cy="186" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="143" y="190" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">bias</text>
+<circle cx="114" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="114" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="114" y="100" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <text x="140" y="84" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">4</text>
-<circle cx="360" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="360" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="360" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">c</text>
+<circle cx="360" cy="210" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="210" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="360" y="214" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <text x="386" y="198" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">4</text>
-<circle cx="36" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="36" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="36" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">r</text>
 <text x="540" y="18" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">stack (top first)</text>
 <rect x="478" y="26" width="124" height="212" rx="8" fill="none" stroke="var(--line)" stroke-width="1"/>
 <rect x="486" y="211" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="540" y="226" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <rect x="486" y="185" width="108" height="22" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1"/>
-<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="600">bias (candidate)</text>
+<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="600">bias (candidate)</text>
 <rect x="486" y="159" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2"/>
 <text x="540" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">simplify</text>
@@ -839,28 +902,28 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <path d="M360 210 L114 96" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <path d="M360 210 L143 186" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <path d="M36 48 L114 96" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
-<circle cx="190" cy="40" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="190" cy="40" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="190" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">n</text>
-<circle cx="266" cy="96" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="266" cy="96" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="266" y="100" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">i</text>
-<circle cx="237" cy="186" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="237" cy="186" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="237" y="190" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">sum</text>
-<circle cx="143" cy="186" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="143" cy="186" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="143" y="190" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">bias</text>
-<circle cx="114" cy="96" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="114" cy="96" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="114" y="100" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">k</text>
-<circle cx="360" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="360" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="360" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">c</text>
-<circle cx="360" cy="210" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="360" cy="210" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="360" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">t</text>
-<circle cx="36" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="36" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="36" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">r</text>
 <text x="540" y="18" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">stack (top first)</text>
 <rect x="478" y="26" width="124" height="212" rx="8" fill="none" stroke="var(--line)" stroke-width="1"/>
 <rect x="486" y="211" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="540" y="226" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <rect x="486" y="185" width="108" height="22" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1"/>
-<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="600">bias (candidate)</text>
+<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="600">bias (candidate)</text>
 <rect x="486" y="159" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="540" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <rect x="486" y="133" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2"/>
@@ -899,33 +962,38 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <path d="M360 210 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M360 210 L143 186" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <path d="M36 48 L114 96" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="190" cy="40" r="20" fill="var(--bg)"/>
 <circle cx="190" cy="40" r="20" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2.6"/>
 <text x="190" y="41" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11.5" font-weight="700">n</text>
 <text x="190" y="53" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="9" font-weight="600">R5</text>
+<circle cx="266" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="266" cy="96" r="20" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="2.6"/>
 <text x="266" y="97" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="11.5" font-weight="700">i</text>
 <text x="266" y="109" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="9" font-weight="600">R4</text>
+<circle cx="237" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="237" cy="186" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2.6"/>
 <text x="237" y="187" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5" font-weight="700">sum</text>
 <text x="237" y="199" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="9" font-weight="600">R3</text>
-<circle cx="143" cy="186" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="143" cy="186" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="143" y="190" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">bias</text>
+<circle cx="114" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="114" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.6"/>
 <text x="114" y="97" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="700">k</text>
 <text x="114" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="9" font-weight="600">R2</text>
-<circle cx="360" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="360" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="360" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">c</text>
+<circle cx="360" cy="210" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="210" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.6"/>
 <text x="360" y="211" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="700">t</text>
 <text x="360" y="223" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="9" font-weight="600">R1</text>
-<circle cx="36" cy="48" r="20" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
+<circle cx="36" cy="48" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3"/>
 <text x="36" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">r</text>
 <text x="540" y="18" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">stack (top first)</text>
 <rect x="478" y="26" width="124" height="212" rx="8" fill="none" stroke="var(--line)" stroke-width="1"/>
 <rect x="486" y="211" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="540" y="226" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <rect x="486" y="185" width="108" height="22" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1"/>
-<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="600">bias (candidate)</text>
+<text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="600">bias (candidate)</text>
 <rect x="486" y="159" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="540" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">select</text>
@@ -954,27 +1022,35 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <path d="M360 210 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M360 210 L143 186" fill="none" stroke="var(--dim)" stroke-width="1"/>
 <path d="M36 48 L114 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
+<circle cx="190" cy="40" r="20" fill="var(--bg)"/>
 <circle cx="190" cy="40" r="20" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6"/>
 <text x="190" y="41" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11.5" font-weight="700">n</text>
 <text x="190" y="53" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="9" font-weight="600">R5</text>
+<circle cx="266" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="266" cy="96" r="20" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
 <text x="266" y="97" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="11.5" font-weight="700">i</text>
 <text x="266" y="109" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="9" font-weight="600">R4</text>
+<circle cx="237" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="237" cy="186" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="237" y="187" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5" font-weight="700">sum</text>
 <text x="237" y="199" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="9" font-weight="600">R3</text>
+<circle cx="143" cy="186" r="20" fill="var(--bg)"/>
 <circle cx="143" cy="186" r="20" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="5 3"/>
 <text x="143" y="190" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="12" font-weight="700">bias</text>
 <text x="143" y="222" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="600">spilled</text>
+<circle cx="114" cy="96" r="20" fill="var(--bg)"/>
 <circle cx="114" cy="96" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
 <text x="114" y="97" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="700">k</text>
 <text x="114" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="9" font-weight="600">R2</text>
+<circle cx="360" cy="48" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="48" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.6"/>
 <text x="360" y="49" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="700">c</text>
 <text x="360" y="61" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="9" font-weight="600">R1</text>
+<circle cx="360" cy="210" r="20" fill="var(--bg)"/>
 <circle cx="360" cy="210" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6"/>
 <text x="360" y="211" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="700">t</text>
 <text x="360" y="223" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="9" font-weight="600">R1</text>
+<circle cx="36" cy="48" r="20" fill="var(--bg)"/>
 <circle cx="36" cy="48" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.6"/>
 <text x="36" y="49" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="700">r</text>
 <text x="36" y="61" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="9" font-weight="600">R1</text>
@@ -1060,12 +1136,16 @@ Chaitin merged every pair that did not interfere. The trouble is that the merged
 <path d="M180 140 L240 70" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
 <path d="M50 70 L240 70" fill="none" stroke="var(--acc)" stroke-width="1.6" stroke-dasharray="5 4"/>
 <text x="145" y="60" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">mov (no interference)</text>
+<circle cx="50" cy="70" r="20" fill="var(--bg)"/>
 <circle cx="50" cy="70" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
 <text x="50" y="74" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="700">a</text>
+<circle cx="110" cy="140" r="20" fill="var(--bg)"/>
 <circle cx="110" cy="140" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="110" y="144" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="700">b</text>
+<circle cx="180" cy="140" r="20" fill="var(--bg)"/>
 <circle cx="180" cy="140" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
 <text x="180" y="144" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="700">c</text>
+<circle cx="240" cy="70" r="20" fill="var(--bg)"/>
 <circle cx="240" cy="70" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="240" y="74" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="700">d</text>
 <path d="M290 105 L370 105" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#ra-co)"/>
@@ -1073,10 +1153,13 @@ Chaitin merged every pair that did not interfere. The trouble is that the merged
 <path d="M500 60 L440 150" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
 <path d="M440 150 L560 150" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
 <path d="M560 150 L500 60" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
+<circle cx="500" cy="60" r="24" fill="var(--bg)"/>
 <circle cx="500" cy="60" r="24" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6"/>
 <text x="500" y="64" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="12" font-weight="700">ad</text>
+<circle cx="440" cy="150" r="20" fill="var(--bg)"/>
 <circle cx="440" cy="150" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="440" y="154" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="700">b</text>
+<circle cx="560" cy="150" r="20" fill="var(--bg)"/>
 <circle cx="560" cy="150" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
 <text x="560" y="154" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="700">c</text>
 </svg>
@@ -1377,10 +1460,10 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="306.4" y="33" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="10" font-weight="700">R1</text>
 <text x="58" y="53" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <rect x="119.8" y="42" width="406.4" height="15" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
-<text x="323" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
+<text x="335" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
 <text x="58" y="73" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <rect x="153" y="62" width="389.8" height="15" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
-<text x="347.9" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
+<text x="270" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
 <text x="58" y="93" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <rect x="186.2" y="82" width="389.8" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
 <text x="381.1" y="93" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
@@ -1423,10 +1506,10 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="306.4" y="33" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="10" font-weight="700">R1</text>
 <text x="58" y="53" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <rect x="119.8" y="42" width="406.4" height="15" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
-<text x="323" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
+<text x="335" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
 <text x="58" y="73" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <rect x="153" y="62" width="389.8" height="15" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
-<text x="347.9" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
+<text x="270" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
 <text x="58" y="93" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <rect x="186.2" y="82" width="389.8" height="15" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3"/>
 <text x="381.1" y="93" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">memory</text>
@@ -1435,7 +1518,7 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="381.1" y="113" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">R5</text>
 <text x="58" y="133" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <rect x="285.8" y="122" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
-<text x="314.4" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
+<text x="326" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="153" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <rect x="352.2" y="142" width="24.6" height="15" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3"/>
 <text x="58" y="173" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">sum2</text>
@@ -1470,10 +1553,10 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="306.4" y="33" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="10" font-weight="700">R1</text>
 <text x="58" y="53" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <rect x="119.8" y="42" width="406.4" height="15" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
-<text x="323" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
+<text x="335" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
 <text x="58" y="73" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <rect x="153" y="62" width="389.8" height="15" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
-<text x="347.9" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
+<text x="270" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
 <text x="58" y="93" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <rect x="186.2" y="82" width="389.8" height="15" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3"/>
 <text x="381.1" y="93" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">memory</text>
@@ -1482,7 +1565,7 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="381.1" y="113" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">R5</text>
 <text x="58" y="133" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <rect x="285.8" y="122" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
-<text x="314.4" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
+<text x="326" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="153" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <rect x="352.2" y="142" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
 <text x="380.8" y="153" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
@@ -1518,10 +1601,10 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="306.4" y="33" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="10" font-weight="700">R1</text>
 <text x="58" y="53" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <rect x="119.8" y="42" width="406.4" height="15" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
-<text x="323" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
+<text x="335" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
 <text x="58" y="73" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <rect x="153" y="62" width="389.8" height="15" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
-<text x="347.9" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
+<text x="270" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
 <text x="58" y="93" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <rect x="186.2" y="82" width="389.8" height="15" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3"/>
 <text x="381.1" y="93" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">memory</text>
@@ -1530,7 +1613,7 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="381.1" y="113" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">R5</text>
 <text x="58" y="133" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <rect x="285.8" y="122" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
-<text x="314.4" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
+<text x="326" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="153" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <rect x="352.2" y="142" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
 <text x="380.8" y="153" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
@@ -1539,7 +1622,7 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="414" y="173" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="193" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i2</text>
 <rect x="451.8" y="182" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
-<text x="480.4" y="193" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
+<text x="491" y="193" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="213" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <rect x="551.4" y="202" width="57.8" height="15" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3"/>
 <path d="M452 16 L452 222" fill="none" stroke="var(--acc)" stroke-width="2"/>
@@ -1568,10 +1651,10 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="306.4" y="33" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="10" font-weight="700">R1</text>
 <text x="58" y="53" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i</text>
 <rect x="119.8" y="42" width="406.4" height="15" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
-<text x="323" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
+<text x="335" y="53" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="10" font-weight="700">R2</text>
 <text x="58" y="73" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">sum</text>
 <rect x="153" y="62" width="389.8" height="15" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
-<text x="347.9" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
+<text x="270" y="73" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="10" font-weight="700">R3</text>
 <text x="58" y="93" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">k</text>
 <rect x="186.2" y="82" width="389.8" height="15" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3"/>
 <text x="381.1" y="93" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">memory</text>
@@ -1580,7 +1663,7 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="381.1" y="113" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10" font-weight="700">R5</text>
 <text x="58" y="133" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <rect x="285.8" y="122" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
-<text x="314.4" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
+<text x="326" y="133" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="153" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <rect x="352.2" y="142" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
 <text x="380.8" y="153" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
@@ -1589,7 +1672,7 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <text x="414" y="173" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="193" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i2</text>
 <rect x="451.8" y="182" width="24.6" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
-<text x="480.4" y="193" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
+<text x="491" y="193" text-anchor="start" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
 <text x="58" y="213" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <rect x="551.4" y="202" width="57.8" height="15" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
 <text x="580.3" y="213" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="10" font-weight="700">R4</text>
@@ -1896,12 +1979,16 @@ If the program is in SSA form, where every variable is defined exactly once, int
 <path d="M220 60 L220 170" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
 <path d="M220 170 L100 170" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
 <path d="M100 170 L100 60" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
+<circle cx="100" cy="60" r="20" fill="var(--bg)"/>
 <circle cx="100" cy="60" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
 <text x="100" y="64" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="700">a</text>
+<circle cx="220" cy="60" r="20" fill="var(--bg)"/>
 <circle cx="220" cy="60" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="220" y="64" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="700">b</text>
+<circle cx="220" cy="170" r="20" fill="var(--bg)"/>
 <circle cx="220" cy="170" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
 <text x="220" y="174" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="700">c</text>
+<circle cx="100" cy="170" r="20" fill="var(--bg)"/>
 <circle cx="100" cy="170" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="100" y="174" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="700">d</text>
 <path d="M420 60 L540 60" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
@@ -1910,12 +1997,16 @@ If the program is in SSA form, where every variable is defined exactly once, int
 <path d="M420 170 L420 60" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
 <path d="M420 60 L540 170" fill="none" stroke="var(--acc)" stroke-width="2.4"/>
 <text x="498" y="108" text-anchor="start" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">chord</text>
+<circle cx="420" cy="60" r="20" fill="var(--bg)"/>
 <circle cx="420" cy="60" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6"/>
 <text x="420" y="64" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="700">a</text>
+<circle cx="540" cy="60" r="20" fill="var(--bg)"/>
 <circle cx="540" cy="60" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="540" y="64" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="700">b</text>
+<circle cx="540" cy="170" r="20" fill="var(--bg)"/>
 <circle cx="540" cy="170" r="20" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6"/>
 <text x="540" y="174" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="12" font-weight="700">c</text>
+<circle cx="420" cy="170" r="20" fill="var(--bg)"/>
 <circle cx="420" cy="170" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6"/>
 <text x="420" y="174" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="700">d</text>
 <text x="160" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">cannot arise under SSA</text>

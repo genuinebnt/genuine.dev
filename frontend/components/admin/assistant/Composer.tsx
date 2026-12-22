@@ -20,11 +20,13 @@ import {
   type PostChoice,
   type Trigger,
 } from "../../../lib/agent/composer";
+import type { Background } from "../../../lib/agent/context";
 import { downloadConversation } from "../../../lib/agent/exportChat";
 import { ACCEPT, unreadWarning, type SentFile } from "../../../lib/agent/files";
 import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
+import { holdsImportedWords } from "../../../lib/imported";
 import { KeyHint } from "../../KeyHint";
 import { useAssistantThread } from "./AssistantProvider";
 import { FileCard } from "./FileCard";
@@ -43,7 +45,7 @@ export type ComposerHandle = {
   focus: () => void;
 };
 
-type Waiting = { text: string; context?: string; posts: PostAttachment[]; files: SentFile[] };
+type Waiting = { text: string; context?: Background; posts: PostAttachment[]; files: SentFile[] };
 
 /** What is asked when files are sent with no words. */
 const WORDLESS = "Take a look at this.";
@@ -55,7 +57,7 @@ type Props = {
   placeholder?: string;
   autoFocus?: boolean;
   /** What the page around the chat adds to every message (what the owner is looking at); read when the message is sent. */
-  background?: () => string | undefined;
+  background?: () => Background | undefined;
   /** Called after a message is sent, so the screen can scroll to it. */
   onSent?: () => void;
   /** The page's own `/` commands, read when the menu opens so they suit where the owner is at that moment. */
@@ -133,7 +135,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const withPost = useCallback(async (current: PostAttachment[], slug: string): Promise<PostAttachment[]> => {
     if (current.some((item) => item.id === `post:${slug}`)) return current;
     const doc = await adminGet(slug);
-    return [...current, postAttachment(slug, doc.title, doc.status, doc.body_markdown)];
+    return [...current, postAttachment(slug, doc.title, doc.status, doc.body_markdown, holdsImportedWords(doc))];
   }, []);
 
   const dispatch = useCallback(

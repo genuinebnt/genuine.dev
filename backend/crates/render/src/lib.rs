@@ -14,6 +14,7 @@ pub mod directive;
 pub mod editor;
 mod explore;
 pub mod fallback;
+mod formula;
 mod highlight;
 mod html;
 pub mod lint;

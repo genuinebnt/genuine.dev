@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { draftText, editorContext, type EditorPlace, type OpenDraft } from "./editorContext";
 
-const draft: OpenDraft = { slug: "locks", title: "Locks", status: "draft", kind: "post", summary: "", tags: "", seriesName: "", seriesPart: "", markdown: () => "First.\n\nSecond." };
+const draft: OpenDraft = { slug: "locks", title: "Locks", status: "draft", kind: "post", summary: "", tags: "", seriesName: "", seriesPart: "", outside: () => false, markdown: () => "First.\n\nSecond." };
 const caret: EditorPlace = { from: 3, to: 3, selected: "", block: "First.", blockNumber: 1, blockCount: 2 };
 const selection: EditorPlace = { from: 9, to: 16, selected: "Second.", block: "Second.", blockNumber: 2, blockCount: 2 };
 

@@ -66,12 +66,17 @@ async fn ask(
         .await?;
     let complete = ended.state == agent_core::RunState::Done;
     let answer: String = ended.answer.chars().take(MAX_ANSWER_CHARS).collect();
-    Ok(ToolOutput::content(json!({
+    let content = json!({
         "answer": answer,
         "complete": complete,
         "helper_run": id.0,
-    }))
-    .spending(ended.usage))
+    });
+    let output = if ended.outside_text {
+        ToolOutput::outside(content)
+    } else {
+        ToolOutput::content(content)
+    };
+    Ok(output.spending(ended.usage))
 }
 
 /// What the helper is doing with `tool`, in the words the run card shows.

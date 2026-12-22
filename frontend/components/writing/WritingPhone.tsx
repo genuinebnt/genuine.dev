@@ -252,7 +252,7 @@ function MonthBlock({ label, count, runs, seam, look, reader, now }: MonthBlockP
     const status = postStatus(percent, now !== null && isNewPost(post.date, now));
     return (
       <Reflow key={post.slug}>
-        <Link className="wri-r" href={postPath(post.slug)}>
+        <Link className="wri-r" href={postPath(post.slug)} data-vt-series={post.series?.name}>
           <b data-vt-title>{displayTitle(post.title)}</b>
           <span className="m">
             {topic && (

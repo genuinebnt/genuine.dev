@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import { isAskedByLine } from "../../../lib/editor/askKinds";
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 
 /** The drawing being asked about, and the box or arrow of it that was tapped (`data-part`). */
@@ -14,9 +15,12 @@ declare module "@tiptap/core" {
   }
 }
 
-/** The directives that are asked about under the drawing itself rather than from a list on the bar. */
+/** Boxes and arrows, as a recipe or as a picture. With the kinds that are asked about line by line, the blocks asked about under themselves. */
 const DRAWINGS = new Set(["flow", "diagram"]);
-export const isDrawing = (node: { type: { name: string }; attrs: Record<string, unknown> }): boolean => node.type.name === "directive" && DRAWINGS.has(String(node.attrs.name));
+export const isDrawing = (node: { type: { name: string }; attrs: Record<string, unknown> }): boolean => {
+  const name = String(node.attrs.name);
+  return node.type.name === "directive" && (DRAWINGS.has(name) || isAskedByLine(name));
+};
 
 const key = new PluginKey<DrawingAskState | null>("drawingAsk");
 

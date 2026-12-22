@@ -17,6 +17,7 @@ use crate::api::analytics::{ReadersQuery, load_readers};
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
+use crate::infra::agent::findings::TookIn;
 use crate::infra::agent::threads::{self, Ending};
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, CallKind};
@@ -104,7 +105,12 @@ pub async fn ask(
     let thread = threads::create(&pool, &threads::title_from(question)).await?;
     let turn = Uuid::now_v7();
     threads::begin_turn(&pool, thread, turn, question).await?;
-    threads::end_turn(&pool, turn, &completed.text, Ending::Finished, &[]).await?;
+    // The figures name the sites readers came from and what they searched for: text strangers chose.
+    let took_in = TookIn {
+        outside_text: true,
+        ..TookIn::default()
+    };
+    threads::end_turn(&pool, turn, &completed.text, Ending::Finished, &took_in).await?;
     Ok(Json(AskOut {
         answer: completed.text,
         thread,

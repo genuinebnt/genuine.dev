@@ -124,6 +124,9 @@ pub struct SaveReq {
     /// assistant sends it (with the `x-assistant-run` header naming its run); the save is refused when it cannot be written.
     #[serde(default)]
     journal: Option<JournalNote>,
+    /// The version the text was worked out from, for a caller that sends no `If-Match` header (the assistant's tools).
+    #[serde(default)]
+    base_version: Option<String>,
 }
 
 /// Narrows the list for a caller that cannot read all of it: the assistant's reads are cut to a size, and a cut list loses
@@ -263,7 +266,7 @@ pub async fn save(
     headers: HeaderMap,
     Json(req): Json<SaveReq>,
 ) -> Result<Json<SaveOut>, ApiError> {
-    let expected_version = expected_version(&headers)?;
+    let expected_version = expected_version(&headers, req.base_version.as_deref())?;
     let featured = req.featured;
     let (note, journal) = JournalNote::resolve(req.journal, &headers)?;
     let origin = Origin::of_request(
@@ -374,20 +377,22 @@ pub async fn version(
     }))
 }
 
-/// The version the editor loaded, from `If-Match`; no header means a client that does not track
-/// versions (a new document, an import) and saves without the check.
-fn expected_version(headers: &HeaderMap) -> Result<Option<DocumentVersion>, ApiError> {
-    let Some(value) = headers.get(axum::http::header::IF_MATCH) else {
+/// The version the caller worked from: `If-Match`, or else `base_version` in the request. Neither means a caller that
+/// does not track versions (a new document, an import) and saves without the check.
+fn expected_version(
+    headers: &HeaderMap,
+    base_version: Option<&str>,
+) -> Result<Option<DocumentVersion>, ApiError> {
+    let stated = match headers.get(axum::http::header::IF_MATCH) {
+        Some(header) => Some(header.to_str().unwrap_or_default()),
+        None => base_version,
+    };
+    let Some(stated) = stated else {
         return Ok(None);
     };
-    value
-        .to_str()
-        .ok()
-        .and_then(DocumentVersion::parse)
-        .map(Some)
-        .ok_or_else(|| {
-            ApiError::BadRequest("If-Match is not a version this server issued".to_owned())
-        })
+    DocumentVersion::parse(stated).map(Some).ok_or_else(|| {
+        ApiError::BadRequest("If-Match is not a version this server issued".to_owned())
+    })
 }
 
 /// Moves the document the editor opened to the slug now in the form, so the save that follows

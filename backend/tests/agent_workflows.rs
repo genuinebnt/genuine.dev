@@ -472,6 +472,7 @@ async fn a_run_asleep_in_a_wait_survives_a_restart_and_wakes_where_it_stopped_on
         thread: Uuid::now_v7(),
         spent: 1_234,
         waiting: false,
+        outside_text: true,
     };
 
     assert!(
@@ -525,6 +526,7 @@ async fn a_sleeping_run_counts_as_still_running_for_the_overlap_rule_and_switchi
         thread: Uuid::now_v7(),
         spent: 0,
         waiting: false,
+        outside_text: false,
     };
     workflows::sleep(
         &pool,
@@ -689,13 +691,14 @@ async fn a_finished_routine_starts_the_one_that_follows_it_once_and_the_chain_st
     .await;
     let slot_id = Uuid::now_v7();
 
-    let made = workflows::make_chained_slots(&pool, &first, slot_id, 0, "what first said")
+    let made = workflows::make_chained_slots(&pool, &first, slot_id, 0, "what first said", false)
         .await
         .expect("chain");
-    let repeated = workflows::make_chained_slots(&pool, &first, slot_id, 0, "what first said")
-        .await
-        .expect("again");
-    let too_deep = workflows::make_chained_slots(&pool, &first, Uuid::now_v7(), 2, "x")
+    let repeated =
+        workflows::make_chained_slots(&pool, &first, slot_id, 0, "what first said", false)
+            .await
+            .expect("again");
+    let too_deep = workflows::make_chained_slots(&pool, &first, Uuid::now_v7(), 2, "x", false)
         .await
         .expect("deep");
 

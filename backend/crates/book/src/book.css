@@ -1,0 +1,133 @@
+/* The reader's app owns the page: its font, size, margins and light, sepia or dark colours. Text therefore never sets a colour
+   of its own except code, whose colours read on white and on black alike. Drawings are pictures on a card of their own. */
+body { line-height: 1.55; }
+h1, h2, h3, h4 { line-height: 1.25; text-align: left; hyphens: none; -webkit-hyphens: none; page-break-after: avoid; break-after: avoid; }
+h1 { font-size: 1.7em; margin: 0 0 0.5em; }
+h2 { font-size: 1.35em; margin: 1.8em 0 0.6em; }
+h3 { font-size: 1.12em; margin: 1.5em 0 0.5em; }
+h4 { font-size: 1em; margin: 1.3em 0 0.4em; }
+p { margin: 0 0 0.9em; }
+a { text-decoration: underline; }
+hr { border: 0; border-top: 1px solid #999; margin: 2em 25%; }
+ul, ol { margin: 0 0 0.9em; padding-left: 1.4em; }
+li { margin: 0 0 0.35em; }
+
+/* small labels */
+.label, .section-label, .eyebrow, .ch-n, .now-prog-label, .nsc-label, .concept-domain {
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 0.72em; font-weight: bold; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75;
+}
+.section-label, .eyebrow { margin: 2em 0 0.4em; page-break-after: avoid; break-after: avoid; }
+.section-label + h2, .eyebrow + h2 { margin-top: 0.1em; }
+.label { display: block; margin: 0 0 0.2em; }
+
+/* title page and chapter openings */
+.title-page { text-align: left; padding-top: 18%; }
+.title-page h1 { font-size: 2.1em; }
+.title-page .by { margin-top: 2em; }
+.title-page .about { margin-top: 3em; font-size: 0.85em; opacity: 0.8; }
+.ch-n { margin: 0 0 0.6em; }
+.ch-sum { font-size: 1.05em; font-style: italic; margin: 0 0 0.6em; }
+.ch-meta { font-size: 0.82em; opacity: 0.75; margin: 0 0 2em; }
+.contents ol { list-style: none; padding-left: 0; }
+.contents ol ol { padding-left: 1.2em; font-size: 0.9em; }
+.contents li { margin: 0.4em 0; }
+.contents a { text-decoration: none; }
+
+/* code */
+pre, code { font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; hyphens: none; -webkit-hyphens: none; }
+code { font-size: 0.86em; }
+pre { font-size: 0.74em; line-height: 1.5; margin: 0; padding: 0.7em 0.8em; border: 1px solid #999; border-color: rgba(128, 128, 128, 0.45); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+/* Rows and columns made of characters: smaller, so they stay in line. */
+pre.lined-up { font-size: 0.6em; }
+pre code { font-size: 1em; }
+/* A line too long for the page goes on under its own first word, a little further in, so it is not read as a new one. */
+.ln { display: block; min-height: 1.5em; }
+.in0 { padding-left: 1.2em; text-indent: -1.2em; }
+.in1 { padding-left: 2.4em; text-indent: -2.4em; }
+.in2 { padding-left: 3.6em; text-indent: -3.6em; }
+.in3 { padding-left: 4.8em; text-indent: -4.8em; }
+.in4 { padding-left: 6.0em; text-indent: -6.0em; }
+.in5 { padding-left: 7.2em; text-indent: -7.2em; }
+.in6 { padding-left: 8.4em; text-indent: -8.4em; }
+.ln.hl, .ln.foc { background-color: rgba(128, 128, 128, 0.18); }
+.ln.add, .ln.del { border-left: 3px solid #0f8a5f; }
+.ln.del { border-left-color: #cc4b3c; text-decoration: line-through; }
+figure.code { margin: 1.2em 0; padding: 0; }
+.code-h { font-size: 0.78em; margin: 0 0 0.35em; page-break-after: avoid; break-after: avoid; }
+.k-kw { color: #8d63d2; font-weight: bold; }
+.k-fn { color: #2f7dc4; }
+.k-ty, .k-mac { color: #a5702a; }
+.k-str { color: #1f8a5b; }
+.k-num, .k-lt { color: #c2572c; }
+.k-com { font-style: italic; opacity: 0.7; }
+/* Apple Books keeps these colours on a dark page only where it is asked to, and tells us which page it is. */
+@media (prefers-color-scheme: dark) {
+  .k-kw { color: #b9a6f5; }
+  .k-fn { color: #86c5ee; }
+  .k-ty, .k-mac { color: #e3b667; }
+  .k-str { color: #74cfa1; }
+  .k-num, .k-lt { color: #eba77a; }
+}
+
+/* figures */
+figure { margin: 1.4em 0; padding: 0; page-break-inside: avoid; break-inside: avoid; }
+figure.code, figure.steps, figure.project, figure.wide { page-break-inside: auto; break-inside: auto; }
+figure img { display: block; width: 100%; height: auto; margin: 0 auto; }
+p img { max-width: 100%; height: auto; }
+figcaption, .note { font-size: 0.82em; line-height: 1.45; margin: 0.5em 0 0; opacity: 0.85; }
+.step { margin: 0 0 1.4em; page-break-inside: avoid; break-inside: avoid; }
+.step p { font-size: 0.9em; line-height: 1.45; margin: 0 0 0.5em; page-break-after: avoid; break-after: avoid; }
+.live { font-size: 0.82em; margin: 0.4em 0 1.4em; }
+.math { margin: 1.1em 0; text-align: center; }
+math { font-size: 1.05em; }
+.math math, .set-out { math-style: normal; }
+
+/* boxes: a rule down the side, never a filled panel the reader's theme could fight */
+.callout, .aside, .fold, .phase { margin: 1.3em 0; padding: 0.1em 0 0.1em 0.9em; border-left: 3px solid #888; }
+.callout-tip, .callout-success { border-left-color: #0f8a5f; }
+.callout-info, .callout-note { border-left-color: #2f7dc4; }
+.callout-warn { border-left-color: #b7791f; }
+.callout-danger { border-left-color: #cc4b3c; }
+.callout > :last-child, .aside > :last-child, .fold > :last-child { margin-bottom: 0; }
+.head { font-weight: bold; margin: 0 0 0.35em; page-break-after: avoid; break-after: avoid; }
+.sub { font-size: 0.88em; opacity: 0.8; margin: 0 0 0.5em; }
+blockquote { margin: 1.2em 0; padding-left: 0.9em; border-left: 3px solid #888; font-style: italic; }
+.pullquote blockquote { border: 0; padding: 0 0.6em; font-size: 1.15em; margin: 0; }
+.pullquote { margin: 1.6em 0; }
+
+/* lists of named things: cards, decisions, stacks, timelines */
+.item { margin: 0 0 0.9em; padding: 0.65em 0 0; border-top: 1px solid #999; border-top-color: rgba(128, 128, 128, 0.45); page-break-inside: avoid; break-inside: avoid; }
+.items { margin: 1.3em 0; }
+.item p { margin: 0 0 0.3em; }
+.item .head { margin-bottom: 0.15em; }
+.tab { margin: 1.4em 0; }
+.tab-h { margin: 0 0 0.5em; font-weight: bold; border-bottom: 2px solid #888; padding-bottom: 0.2em; page-break-after: avoid; break-after: avoid; }
+.tab-h + .items { margin-top: 0; }
+.tab-h + .items > .item:first-child { border-top: 0; padding-top: 0.2em; }
+.chips { font-size: 0.85em; opacity: 0.85; }
+
+/* tables: a wide one becomes a list of rows where the page is narrow */
+table { border-collapse: collapse; width: 100%; font-size: 0.82em; line-height: 1.4; margin: 1.2em 0; }
+caption { text-align: left; font-weight: bold; padding: 0 0 0.4em; }
+td, th { border-bottom: 1px solid #999; border-bottom-color: rgba(128, 128, 128, 0.45); padding: 0.45em 0.6em 0.45em 0; text-align: left; vertical-align: top; }
+.right { text-align: right; }
+.center { text-align: center; }
+@media (max-width: 560px) {
+  table.many, .many tbody, .many tr, .many td, .many th { display: block; }
+  .many thead { display: none; }
+  .many tr { border-top: 1px solid #999; border-top-color: rgba(128, 128, 128, 0.45); padding: 0.6em 0; page-break-inside: avoid; break-inside: avoid; }
+  .many td, .many th { border: 0; padding: 0.1em 0; text-align: left; }
+  .many tr > :first-child { font-weight: bold; }
+  .many td[data-label]::before { content: attr(data-label) ": "; opacity: 0.7; }
+}
+
+.footnotes { margin-top: 2.5em; font-size: 0.86em; }
+.footnotes aside { margin: 0 0 0.6em; }
+.footnotes aside p { margin: 0; }
+sup { font-size: 0.72em; line-height: 0; }
+.sources { margin-top: 2.5em; }
+.sources li { margin-bottom: 0.7em; }
+.sources small { display: block; opacity: 0.8; }
+.end { margin-top: 2.5em; font-size: 0.85em; }
+body.cover { margin: 0; padding: 0; text-align: center; }
+.cover img { max-width: 100%; max-height: 100vh; }

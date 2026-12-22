@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, decideCall, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
+import { AgentRefused, cancelRun, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { registerSurface } from "../../../lib/actions/surfaces";
 import { hasSession } from "../../../lib/auth/session";
@@ -10,12 +10,14 @@ import { rememberedThread, rememberThread } from "../../../lib/agent/currentThre
 import { threadFromSearch } from "../../../lib/agent/handoff";
 import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
+import type { Background } from "../../../lib/agent/context";
 import type { SentFile } from "../../../lib/agent/files";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
 import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
-import { getThread, patchThread, viewFromStored } from "../../../lib/agent/threads";
+import { answeredHere, answerWaiting } from "../../../lib/agent/jobsStore";
+import { getThread, patchThread, viewFromStored, type StoredTurn } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
@@ -38,7 +40,7 @@ export function useAssistant() {
     () =>
       registerSurface("page", () => ({
         navigate: (path) => router.push(path),
-        read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", content: readPageContent() }),
+        read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", ...readPageContent() }),
       })),
     [router],
   );
@@ -88,6 +90,10 @@ export function useAssistant() {
     setTurns((all) => all.map((item) => (item.id === turn && item.role === "bot" ? { ...item, view: reduce(item.view, action) } : item)));
   }, []);
 
+  const setView = useCallback((turn: number, view: RunView) => {
+    setTurns((all) => all.map((item) => (item.id === turn && item.role === "bot" ? { ...item, view } : item)));
+  }, []);
+
   /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. */
   const follow = useCallback(
     async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal, onQuiet: () => void) => Promise<unknown>) => {
@@ -104,6 +110,8 @@ export function useAssistant() {
         if (frame.t === "started") mine.run = frame.run;
         if (frame.t === "finished" || frame.t === "failed") release();
         apply(turn, frame);
+        // A run followed again repeats its frames, the questions already answered here among them.
+        if (frame.t === "effect" && frame.effect.effect === "request_owner" && mine.run && answeredHere(mine.run, frame.effect.call.id)) apply(turn, { t: "answered", call: frame.effect.call.id });
         // A tool this browser runs: answer from the registry, so the run never waits on a tool that cannot be done here.
         if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && mine.run) {
           const run = mine.run;
@@ -134,8 +142,21 @@ export function useAssistant() {
     [apply],
   );
 
+  /** Shows `run` on `turn` from its first frame and follows it to its end; one the server no longer holds is shown as it was kept (`stored` until then). */
+  const join = useCallback(
+    (turn: number, run: string, stored?: StoredTurn) => {
+      return follow(turn, async (onFrame, signal, onQuiet) => {
+        if (await followRun(run, onFrame, signal, onQuiet)) return;
+        const thread = threadId.current;
+        const kept = (thread ? (await getThread(thread)).turns_list.find((one) => one.run_id === run) : undefined) ?? stored;
+        if (kept) setView(turn, viewFromStored(kept));
+      });
+    },
+    [follow, setView],
+  );
+
   const send = useCallback(
-    async (prompt: string, context?: string, shown?: string, carried: Carried = {}) => {
+    async (prompt: string, context?: Background, shown?: string, carried: Carried = {}) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       // "/run <name>" is the owner's command, not a question: it never reaches the model.
@@ -215,19 +236,34 @@ export function useAssistant() {
     if (active.current) apply(active.current.turn, { t: "keep_waiting" });
   }, [apply]);
 
+  /** Sends the owner's answer to a waiting change. True when it reached the run; when it did not, the turn says why. */
   const decide = useCallback(
-    (turn: number, call: string, approve: boolean) => {
-      const run = active.current?.run;
+    async (turn: number, call: string, approve: boolean): Promise<boolean> => {
       const asked = turns.find((item) => item.id === turn);
-      const item: Pending | undefined = asked?.role === "bot" ? asked.view.pending.find((waiting) => waiting.call.id === call) : undefined;
-      if (!run || !item) return;
+      const view = asked?.role === "bot" ? asked.view : undefined;
+      const item = view?.pending.find((waiting) => waiting.call.id === call);
+      if (!view?.runId || item?.kind !== "owner") return false;
+      const run = view.runId;
       apply(turn, { t: "answered", call });
-      // The run still waits when the answer did not reach it, so its card comes back instead of leaving the run stuck.
-      void decideCall(run, call, approve).catch((error: unknown) => {
-        if (!wasAnswered(error)) apply(turn, { t: "unanswered", item });
-      });
+      let over = false;
+      try {
+        await answerWaiting({ run, call }, approve);
+      } catch (error) {
+        if (!wasAnswered(error)) {
+          apply(turn, { t: "unanswered", item: { ...item, unsent: approve ? "accept" : "reject" } });
+          return false;
+        }
+        over = error instanceof AgentRefused && error.status === 404;
+      }
+      // The connection had dropped: the run goes on with this answer, so it is followed again.
+      if (!active.current) {
+        const following = join(turn, run);
+        if (over) await following;
+      }
+      if (over) apply(turn, { t: "answered_late" });
+      return !over;
     },
-    [apply, turns],
+    [apply, join, turns],
   );
 
   // Leaving the admin closes the stream. The run finishes on the server and its answer is kept in the conversation.
@@ -267,15 +303,9 @@ export function useAssistant() {
     // Its last question may still be being answered, or its card be waiting: the run lives on the server, so join it.
     const [stored, shown] = [detail.turns_list.at(-1), loaded.at(-1)];
     if (stored?.status !== "running" || shown?.role !== "bot") return;
-    const run = stored.run_id;
-    const show = (view: RunView) => setTurns((all) => all.map((item) => (item.id === shown.id && item.role === "bot" ? { ...item, view } : item)));
-    show({ ...emptyView, status: "streaming", runId: run });
-    void follow(shown.id, async (onFrame, signal, onQuiet) => {
-      if (await followRun(run, onFrame, signal, onQuiet)) return;
-      const settled = (await getThread(id)).turns_list.find((turn) => turn.run_id === run);
-      show(viewFromStored(settled ?? stored));
-    });
-  }, [follow]);
+    setView(shown.id, { ...emptyView, status: "streaming", runId: stored.run_id });
+    void join(shown.id, stored.run_id, stored);
+  }, [join, setView]);
 
   // A reload comes back to the conversation that was open, and joins its answer if it is still being written.
   useEffect(() => {

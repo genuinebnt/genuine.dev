@@ -41,6 +41,8 @@ pub struct Ended {
     pub usage: Usage,
     /// Where the run stood at the end: `Done`, or the reason it stopped early.
     pub state: RunState,
+    /// Whether the child read text people outside wrote, which its answer may repeat: its parent has read it then too.
+    pub outside_text: bool,
 }
 
 /// Why a child gave no answer.
@@ -89,6 +91,7 @@ pub async fn follow(
                     answer,
                     usage: run.usage,
                     state: run.state,
+                    outside_text: run.outside_text,
                 });
             }
             Some(Frame::Failed { message }) => return Err(Lost::Failed(message)),

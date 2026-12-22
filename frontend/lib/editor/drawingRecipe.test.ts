@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { drawnWords, missingWords, writeRecipe } from "./drawingRecipe";
+import { drawnWords, flowchartWords, isFlowchart, missingWords, writeRecipe } from "./drawingRecipe";
 import type { DiagramCompiled } from "./renderWasm";
 
 const OLD = `:::diagram "How a job runs"\n<svg viewBox="0 0 9 9"><defs><marker id="a"/></defs><g id="node-api"><text x="1">API &amp; <tspan>gateway</tspan></text></g><g><text>Queue</text></g></svg>\n:::`;
@@ -12,6 +12,23 @@ describe("the words of an old drawing", () => {
   it("count as kept wherever the recipe has them, whole", () => {
     expect(missingWords(["API & gateway", "Queue", "Q"], "api: api & Gateway\nq: Job queue")).toEqual([]);
     expect(missingWords(["Que"], "q: Job queue")).toEqual(["Que"]);
+  });
+});
+
+describe("a Mermaid flowchart", () => {
+  const FLOW = ':::mermaid\ngraph LR\n  A[Client<br/>app] -->|asks| B(("Gateway"))\n  B -- fails --> C[(Postgres)]\n  B --> D{Known?} %% [not this]\n:::';
+  it("gives the words of its boxes and arrows", () => {
+    expect(flowchartWords(FLOW).sort()).toEqual(["Client app", "Gateway", "Known?", "Postgres", "asks", "fails"]);
+  });
+  it("is told from a sequence, which a recipe cannot say", () => {
+    expect(isFlowchart(FLOW)).toBe(true);
+    expect(isFlowchart(":::mermaid\nsequenceDiagram\n  A->>B: a graph\n:::")).toBe(false);
+  });
+  it("is read as its source, and what the recipe leaves out is named", async () => {
+    const ask = vi.fn().mockResolvedValue('{"nodes":[]}');
+    const got = await writeRecipe(ask, { compileDiagram: () => compiled("a: Client app\nb: Gateway\nc: Postgres\na -> b: asks\nb -> c: fails") }, FLOW);
+    expect(ask.mock.calls[0]).toEqual([expect.stringContaining("Mermaid source"), expect.stringMatching(/^graph LR/)]);
+    expect(got).toMatchObject({ kind: "written", missing: ["Known?"] });
   });
 });
 

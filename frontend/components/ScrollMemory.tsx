@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-import { arriveAt, headingOf } from "../lib/arriveAt";
+import { useEffect, useRef } from "react";
+import { arriveAt, headingOf, HOLD_MS, READER_MOVES } from "../lib/arriveAt";
 import { recordVisit } from "../lib/visitTrail";
 import { currentPlace, leaveRestoringToUs, letTheBrowserRestore, offsetOf, readScrollPositions, rememberScrollPosition, restoreStep } from "../lib/scrollMemory";
 
@@ -52,36 +52,49 @@ export default function ScrollMemory() {
     return () => document.removeEventListener("click", onClick);
   }, []);
 
+  const shown = useRef<string | null>(null);
   useEffect(() => {
+    const before = shown.current;
+    shown.current = pathname;
     const cameBack = recordVisit(currentUrl());
     const keepOurs = letTheBrowserRestore(cameBack);
-    // A page never scrolled has no position kept: it was at its top, or at the heading its link named.
-    const place = readScrollPositions()[currentUrl()] ?? (window.location.hash ? null : { y: 0 });
-    if (!cameBack || place === null) {
-      const stop = window.location.hash.length > 1 ? arriveAt(headingOf(window.location.hash)) : undefined;
+    const heading = window.location.hash.length > 1 ? headingOf(window.location.hash) : null;
+    if (!cameBack && !heading && pathname !== before) {
+      // The router leaves the page where it is when the top of the new one is in view, even if that is halfway under the header.
+      if (before !== null) window.scrollTo({ top: 0, behavior: "instant" });
+      // Scrolling is what keeps a place, so without this a visit that stays at the top would leave the one of the visit before it.
+      rememberScrollPosition(currentUrl(), currentPlace());
+    }
+    const place = cameBack ? (readScrollPositions()[currentUrl()] ?? (heading ? null : { y: 0 })) : null;
+    if (!place) {
+      const stop = heading ? arriveAt(heading) : undefined;
       return () => {
         keepOurs();
         stop?.();
       };
     }
+    // Someone who scrolled a slow page before this ran is reading it already.
+    if (before === null && window.scrollY > 0) return keepOurs;
     const started = performance.now();
+    const { hash } = window.location;
+    let heldUntil = Infinity;
     let frame = 0;
     const stop = () => cancelAnimationFrame(frame);
     const tick = () => {
+      if (window.location.hash !== hash || performance.now() > heldUntil) return;
       const reachable = document.documentElement.scrollHeight - window.innerHeight;
       const step = restoreStep(offsetOf(place), reachable, performance.now() - started);
-      if (step.scrollTo !== null) window.scrollTo({ top: step.scrollTo, behavior: "instant" });
-      if (!step.done) frame = requestAnimationFrame(tick);
+      if (step.scrollTo !== null && Math.abs(step.scrollTo - window.scrollY) > 1) window.scrollTo({ top: step.scrollTo, behavior: "instant" });
+      // What is above the place still changes its height for a moment: players, code projects and charts start only now.
+      if (step.done) heldUntil = Math.min(heldUntil, performance.now() + HOLD_MS);
+      frame = requestAnimationFrame(tick);
     };
     tick();
-    // A reader who scrolls on while the article is still on its way is not taken back.
-    window.addEventListener("wheel", stop, { passive: true, once: true });
-    window.addEventListener("touchmove", stop, { passive: true, once: true });
+    for (const moves of READER_MOVES) window.addEventListener(moves, stop, { passive: true, once: true });
     return () => {
       keepOurs();
       stop();
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchmove", stop);
+      for (const moves of READER_MOVES) window.removeEventListener(moves, stop);
     };
   }, [pathname, search]);
 
