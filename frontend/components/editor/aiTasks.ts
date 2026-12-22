@@ -12,7 +12,7 @@ import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
 import { factsKept } from "../../lib/editor/clarity";
 import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
-import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
+import { aiSuggestion, createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
 import type { AiAction } from "./FormatStrip";
 import type { EditorSession } from "./useEditorSession";
@@ -348,30 +348,22 @@ async function proposeRewrite(session: EditorSession, spec: EditSpec, asked: Rew
   const original = doc.textBetween(target.from, target.to);
   const material = language === undefined ? rangeMarkdown(session, doc, target) : original;
   const instruction = tweaks.length ? `${spec.instruction} Also: ${tweaks.join("; ")}.` : spec.instruction;
-  const answer = await session.ask(instruction, material, neighbours(doc, target.from));
-  if (!answer) return null;
   // Code is text the model returns as code, maybe in a fence; it is never read as Markdown.
-  const code = language !== undefined ? codeFromAnswer(answer) : null;
-  const content = code === null ? inlineAnswer(session, answer) : code ? [{ type: "text", text: code }] : "structural";
-  if (typeof content === "string") return content;
-  const place = relocated(editor.state.doc, target, original);
-  if (!place) return null;
-  const warning = code === null ? lossWarning(material, answer) : checkFor(spec.kind, original, code, language ?? null);
-  return createRewrite(editor.state.doc, { ...place, content, kind: spec.kind, instruction: spec.instruction, tweaks, ...(warning ? { warning } : {}) });
-}
-
-/**
- * Where `original` is now. Blocks taken or edited while the model wrote shift positions, so a range that no
- * longer reads as it did is looked for as a whole block; if it is gone or ambiguous it is not rewritten.
- */
-function relocated(doc: ProseNode, target: RewriteTarget, original: string): RewriteTarget | null {
-  if (target.to <= doc.content.size && doc.textBetween(target.from, target.to) === original) return target;
-  const matches: RewriteTarget[] = [];
-  doc.descendants((node, pos) => {
-    if (node.isTextblock && node.textContent === original) matches.push({ from: pos + 1, to: pos + node.nodeSize - 1 });
-    return !node.isTextblock;
-  });
-  return matches.length === 1 ? matches[0] : null;
+  const held = trackRange(editor, target);
+  try {
+    const answer = await session.ask(instruction, material, neighbours(doc, target.from));
+    if (!answer) return null;
+    const code = language !== undefined ? codeFromAnswer(answer) : null;
+    const content = code === null ? inlineAnswer(session, answer) : code ? [{ type: "text", text: code }] : "structural";
+    if (typeof content === "string") return content;
+    // Words edited while the model wrote would be diffed against text it never saw.
+    const { from, to, changed } = held.now();
+    if (changed) return null;
+    const warning = code === null ? lossWarning(material, answer) : checkFor(spec.kind, original, code, language ?? null);
+    return createRewrite(editor.state.doc, { from, to, content, kind: spec.kind, instruction: spec.instruction, tweaks, ...(warning ? { warning } : {}) });
+  } finally {
+    held.release();
+  }
 }
 
 /**
@@ -393,35 +385,39 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
   if (tooMany) session.notify({ icon: "✦", tone: "var(--warn)", text: `Rewriting the first ${MAX_REWRITE_BLOCKS} blocks`, detail: "select fewer to choose which" });
   else if (targets.length > 1) session.notify({ icon: "✦", tone: "var(--vio)", text: `Rewriting ${targets.length} blocks`, detail: "each gets its own diff" });
 
-  let first = true;
+  let shown = 0;
   let failure: unknown = null;
   let structural = false;
   let broken = 0;
-  const queue = [...targets];
+  // Held before the first request, so a block still queued when the author types is read where it has moved to.
+  const whole = trackRange(editor, { from, to });
+  const queue = targets.map((target) => trackRange(editor, target));
+  const held = [whole, ...queue];
   const worker = async () => {
-    for (let target = queue.shift(); target; target = queue.shift()) {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const target = next.now();
+      if (target.from >= target.to) continue;
       try {
         const rewrite = await proposeRewrite(session, spec, target, []);
         if (rewrite === "structural") structural = true;
         else if (rewrite === "broken") broken += 1;
         if (!rewrite || typeof rewrite === "string") continue;
-        if (first) {
-          editor.commands.showRewrites([rewrite]);
-          // The highlight over the asked text would hide the diff; the caret stays in it, so ⌘↵ takes this one.
-          const { selection } = editor.state;
-          if (selection.from === from && selection.to === to) editor.commands.setTextSelection(rewrite.from);
-        }
-        else editor.commands.putRewrite(rewrite);
-        first = false;
+        editor.commands.putRewrites([rewrite]);
+        // The highlight over the asked text would hide the diff; the caret stays in it, so ⌘↵ takes this one.
+        const { selection } = editor.state;
+        if (shown === 0 && selection.from === from && selection.to === to) editor.commands.setTextSelection(rewrite.from);
+        shown += 1;
       } catch (error) {
         failure ??= error;
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(PARALLEL_BLOCKS, targets.length) }, worker));
+  const now = whole.now();
+  for (const range of held) range.release();
   if (failure) throw failure;
-  if (first && structural) {
-    void session.composer.run(spec.instruction, { mode: "replace", from, to });
+  if (shown === 0 && structural && now.from < now.to) {
+    void session.composer.run(spec.instruction, { mode: "replace", from: now.from, to: now.to });
     return;
   }
   if (broken > 0) session.notify({ icon: "!", tone: "var(--warn)", text: `${broken} suggestion${broken === 1 ? " was" : "s were"} not shown`, detail: "they had a broken :::block the linter would not pass" });
@@ -443,7 +439,9 @@ export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, ins
     session.notify({ icon: "!", tone: "var(--warn)", text: "That tweak was not shown", detail: next === "broken" ? "it had a broken :::block" : "the answer was more than text for this block" });
     return;
   }
-  editor.commands.putRewrite({ ...next, id: rewrite.id });
+  // Accepted or rejected while the model wrote: the answer must not bring the card back.
+  if (!aiSuggestion(editor.state).rewrites.some((one) => one.id === rewrite.id)) return;
+  editor.commands.putRewrites([{ ...next, id: rewrite.id }]);
 }
 
 /** Grey text after the cursor continuing its paragraph, taken with Tab. */

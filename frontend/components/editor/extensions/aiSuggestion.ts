@@ -1,7 +1,8 @@
-import { Extension, type JSONContent } from "@tiptap/core";
+import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
-import type { Node as ProseNode } from "@tiptap/pm/model";
+import type { Slice, Node as ProseNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Step, StepMap, StepResult, type Mappable } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { recordOutcome } from "../../../lib/admin/outcomes";
 import { diffWords, type DiffOp } from "../../../lib/editor/wordDiff";
@@ -17,6 +18,12 @@ import { diffWords, type DiffOp } from "../../../lib/editor/wordDiff";
  *
  * Suggestions live in plugin state, not the document, so they never reach a save or the undo history
  * until accepted. Each accepted block is its own undo step.
+ *
+ * This is the one store of everything that waits on the draft, and every position in it is mapped through every
+ * transaction. Proposals are added and removed one by one (`putRewrites`, `removeRewrites`; a newer one for the same
+ * words takes the older one's place). Rejecting is a step of the editor's history, so ⌘Z or `restoreRewrite` brings the
+ * card back. A staged edit leaves the server only when its card is rejected, or applied and then saved. An answer still
+ * being written finds its range where the author's edits have moved it (`trackRange`).
  */
 
 export type DiffLayout = "inline" | "side";
@@ -43,42 +50,98 @@ export type Rewrite = {
   stale: boolean;
   /** What a check found wrong with the answer ("this changes more than comments"); the card says so and Accept stays the author's call. */
   warning?: string;
+  /** The id of the server's staged edit this card shows. */
+  staged?: string;
+  /** Where its words ended before their paragraph was split, so that joining it again gives the card the whole of them back. */
+  splitEnd?: number;
 };
 
 export type Ghost = { pos: number; text: string };
 
-export type AiSuggestionState = { rewrites: Rewrite[]; layout: DiffLayout; ghost: Ghost | null };
+/** A staged edit applied to the draft and not yet saved: where it went and what was there before. */
+type Applied = { staged: string; from: number; to: number; before: Slice };
+
+type Range = { from: number; to: number };
+
+type Target = Range & { original: Slice; lost: boolean };
+
+/** `rewrites` are the proposals waiting, in document order; `rejected` are those the author turned down and can still bring back. */
+export type AiSuggestionState = { rewrites: Rewrite[]; rejected: Rewrite[]; applied: Applied[]; targets: Record<string, Target>; layout: DiffLayout; ghost: Ghost | null };
 
 export const aiSuggestionKey = new PluginKey<AiSuggestionState>("aiSuggestion");
 
 type Meta = {
-  /** Replaces every rewrite. */
-  set?: Rewrite[];
-  /** Adds a rewrite, or replaces the one with the same id. */
-  put?: Rewrite;
+  /** Adds rewrites; each takes the place of one with the same id or over any of the same words. */
+  put?: Rewrite[];
   remove?: string[];
+  /** The rewrite this transaction writes into the draft. */
+  accept?: string;
+  /** Staged edits the server no longer holds. */
+  forget?: string[];
+  track?: { id: string } & Range;
+  release?: string;
   layout?: DiffLayout;
   ghost?: Ghost | null;
 };
 
 declare module "@tiptap/core" {
+  interface Storage {
+    aiSuggestion: {
+      /** The server's side of the staged edits shown as cards; null when the post has none. */
+      staged: { want: (id: string, onServer: boolean) => void } | null;
+    };
+  }
   interface Commands<ReturnType> {
     aiSuggestion: {
-      showRewrites: (rewrites: Rewrite[]) => ReturnType;
-      putRewrite: (rewrite: Rewrite) => ReturnType;
+      putRewrites: (rewrites: Rewrite[]) => ReturnType;
+      /** Takes rewrites away because what proposed them is settled elsewhere; unlike a reject, nothing is judged or undone. */
+      removeRewrites: (ids: string[]) => ReturnType;
+      forgetStaged: (ids: string[]) => ReturnType;
       /** Takes one rewrite (the one with `id`, else the one the caret is in, else the first). */
       acceptRewrite: (id?: string) => ReturnType;
       rejectRewrite: (id: string) => ReturnType;
+      restoreRewrite: (id: string) => ReturnType;
       setDiffLayout: (layout: DiffLayout) => ReturnType;
       showGhost: (ghost: Ghost) => ReturnType;
       acceptGhost: () => ReturnType;
-      /** Drops every rewrite and the ghost text. */
+      dismissGhost: () => ReturnType;
+      /** Rejects every rewrite and drops the ghost text. */
       dismissSuggestion: () => ReturnType;
     };
   }
 }
 
-const EMPTY: AiSuggestionState = { rewrites: [], layout: "inline", ghost: null };
+/** Moves one proposal into or out of the rejected ones as a step of its own, so the editor's undo reaches it. The text is not touched. */
+class RejectStep extends Step {
+  constructor(
+    readonly id: string,
+    readonly rejected: boolean,
+  ) {
+    super();
+  }
+
+  apply(doc: ProseNode) {
+    return StepResult.ok(doc);
+  }
+
+  invert() {
+    return new RejectStep(this.id, !this.rejected);
+  }
+
+  map(_mapping: Mappable) {
+    return this;
+  }
+
+  getMap() {
+    return StepMap.empty;
+  }
+
+  toJSON() {
+    return { stepType: "aiReject", id: this.id, rejected: this.rejected };
+  }
+}
+
+const EMPTY: AiSuggestionState = { rewrites: [], rejected: [], applied: [], targets: {}, layout: "inline", ghost: null };
 
 export function aiSuggestion(state: EditorState): AiSuggestionState {
   return aiSuggestionKey.getState(state) ?? EMPTY;
@@ -107,16 +170,83 @@ function pickRewrite(state: EditorState, id?: string): Rewrite | undefined {
 
 /** A rewrite carried through a transaction: the range follows the edits, and an edit inside it marks it out of date. */
 export function carried(rewrite: Rewrite, tr: Transaction): Rewrite | null {
-  let { from, to } = rewrite;
-  for (const map of tr.mapping.maps) {
-    from = map.map(from, -1);
-    to = map.map(to, 1);
-  }
+  let from = tr.mapping.map(rewrite.from, -1);
+  let to = tr.mapping.map(rewrite.to, 1);
+  let splitEnd = rewrite.splitEnd === undefined ? undefined : tr.mapping.map(rewrite.splitEnd, 1);
   const { doc } = tr;
-  if (to <= from || !doc.resolve(from).sameParent(doc.resolve(to))) return null;
+  const $from = doc.resolve(from);
+  const $to = doc.resolve(to);
+  const kept = !tr.mapping.mapResult(rewrite.from, 1).deletedAfter && !tr.mapping.mapResult(rewrite.to, -1).deletedBefore;
+  if (splitEnd !== undefined && splitEnd > from && $from.sameParent(doc.resolve(splitEnd))) {
+    to = splitEnd;
+    splitEnd = undefined;
+  } else if (kept && $from.parent.isTextblock && !$from.sameParent($to)) {
+    // A split (Enter, a pasted paragraph break) leaves the words in two blocks: the card stays with the first that has any.
+    if (from < $from.end()) {
+      splitEnd ??= to;
+      to = $from.end();
+    } else {
+      from = $to.start();
+    }
+  }
+  return placed({ ...rewrite, from, to, splitEnd }, doc);
+}
+
+/** `rewrite` measured against `doc`; null when its range is no longer words inside one text block. */
+function placed(rewrite: Rewrite, doc: ProseNode): Rewrite | null {
+  const { from, to } = rewrite;
+  // Replacing the whole draft collapses a range to the document level: its words are gone, and there is no block to put a card after.
+  const $from = to > from ? doc.resolve(from) : null;
+  if (!$from?.parent.isTextblock || !$from.sameParent(doc.resolve(to))) return null;
   const current = doc.textBetween(from, to);
   const stale = current !== rewrite.original;
-  return { ...rewrite, from, to, stale, ops: stale ? diffWords(current, rewrite.text) : rewrite.ops };
+  return { ...rewrite, stale, ops: stale ? diffWords(current, rewrite.text) : rewrite.ops };
+}
+
+/** `rewrites` with `added` among them in document order, in place of one with its id or over any of its words. */
+function withRewrite(rewrites: Rewrite[], added: Rewrite): Rewrite[] {
+  const others = rewrites.filter((rewrite) => rewrite.id !== added.id && (rewrite.to <= added.from || rewrite.from >= added.to));
+  return [...others, added].sort((a, b) => a.from - b.from);
+}
+
+/** A tracked range follows edits around it without taking them in; a point stays before what is typed at it. */
+function followed(target: Target, tr: Transaction): Target {
+  const point = target.from === target.to;
+  const start = tr.mapping.mapResult(target.from, point ? -1 : 1);
+  const to = point ? start.pos : Math.max(start.pos, tr.mapping.map(target.to, -1));
+  return { ...target, from: start.pos, to, lost: target.lost || (point && start.deletedAcross) };
+}
+
+/** A range of the draft held while an answer about it, or for it, is being written. */
+export type TrackedRange = {
+  /** Where the range is now, and whether what it held has changed (or the place itself was deleted). */
+  now: () => Range & { changed: boolean };
+  release: () => void;
+};
+
+/** Follows `range` through every edit until released. Tracking under an `id` again moves that hold to the new range. */
+export function trackRange(editor: Editor, range: Range, id = `range-${(nextId += 1)}`): TrackedRange {
+  const send = (meta: Meta) => {
+    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(aiSuggestionKey, meta));
+  };
+  send({ track: { id, from: range.from, to: range.to } });
+  return {
+    now: () => {
+      const target = aiSuggestion(editor.state).targets[id];
+      if (!target) return { ...range, changed: true };
+      const { from, to, lost, original } = target;
+      return { from, to, changed: lost || !editor.state.doc.slice(from, to).eq(original) };
+    },
+    release: () => send({ release: id }),
+  };
+}
+
+/** The staged edits applied to the draft that it still holds: undone, or replaced along with the whole draft, they are not. */
+export function appliedStaged(state: EditorState): string[] {
+  const { doc } = state;
+  return aiSuggestion(state).applied.flatMap(({ staged, from, to, before }) =>
+    doc.resolve(from).parent.isTextblock && !doc.slice(from, to).eq(before) ? [staged] : [],
+  );
 }
 
 /** Where each character of the text between `from` and `to` sits in the document. */
@@ -211,18 +341,36 @@ function afterBlock(state: EditorState, pos: number): number {
 export const AiSuggestion = Extension.create({
   name: "aiSuggestion",
 
+  addStorage() {
+    return { staged: null as { want: (id: string, onServer: boolean) => void } | null };
+  },
+
   addCommands() {
+    const reject = (tr: Transaction, rewrites: Rewrite[]) => {
+      // One undo step for what one press rejected, apart from the typing before it.
+      closeHistory(tr);
+      for (const rewrite of rewrites) {
+        recordOutcome(rewrite.kind, "rejected");
+        tr.step(new RejectStep(rewrite.id, true));
+      }
+    };
     return {
-      showRewrites:
+      putRewrites:
         (rewrites) =>
         ({ tr, dispatch }) => {
-          if (dispatch) tr.setMeta(aiSuggestionKey, { set: rewrites, ghost: null } satisfies Meta);
+          if (dispatch) tr.setMeta(aiSuggestionKey, { put: rewrites, ghost: null } satisfies Meta);
           return true;
         },
-      putRewrite:
-        (rewrite) =>
+      removeRewrites:
+        (remove) =>
         ({ tr, dispatch }) => {
-          if (dispatch) tr.setMeta(aiSuggestionKey, { put: rewrite, ghost: null } satisfies Meta);
+          if (dispatch) tr.setMeta(aiSuggestionKey, { remove } satisfies Meta);
+          return true;
+        },
+      forgetStaged:
+        (ids) =>
+        ({ tr, dispatch }) => {
+          if (dispatch) tr.setMeta(aiSuggestionKey, { forget: ids } satisfies Meta);
           return true;
         },
       acceptRewrite:
@@ -237,18 +385,23 @@ export const AiSuggestion = Extension.create({
               closeHistory(tr);
               return true;
             })
-            .setMeta(aiSuggestionKey, { remove: [rewrite.id] } satisfies Meta)
+            .setMeta(aiSuggestionKey, { accept: rewrite.id } satisfies Meta)
             .insertContentAt({ from: rewrite.from, to: rewrite.to }, rewrite.content)
             .run();
         },
       rejectRewrite:
         (id) =>
         ({ state, tr, dispatch }) => {
-          if (dispatch) {
-            const rewrite = aiSuggestion(state).rewrites.find((one) => one.id === id);
-            if (rewrite) recordOutcome(rewrite.kind, "rejected");
-            tr.setMeta(aiSuggestionKey, { remove: [id] } satisfies Meta);
-          }
+          const rewrite = aiSuggestion(state).rewrites.find((one) => one.id === id);
+          if (!rewrite) return false;
+          if (dispatch) reject(tr, [rewrite]);
+          return true;
+        },
+      restoreRewrite:
+        (id) =>
+        ({ state, tr, dispatch }) => {
+          if (!aiSuggestion(state).rejected.some((one) => one.id === id)) return false;
+          if (dispatch) closeHistory(tr).step(new RejectStep(id, false));
           return true;
         },
       setDiffLayout:
@@ -260,7 +413,7 @@ export const AiSuggestion = Extension.create({
       showGhost:
         (ghost) =>
         ({ tr, dispatch }) => {
-          if (dispatch) tr.setMeta(aiSuggestionKey, { ghost, set: [] } satisfies Meta);
+          if (dispatch) tr.setMeta(aiSuggestionKey, { ghost } satisfies Meta);
           return true;
         },
       acceptGhost:
@@ -271,14 +424,20 @@ export const AiSuggestion = Extension.create({
           if (dispatch) tr.insertText(ghost.text, ghost.pos).setMeta(aiSuggestionKey, { ghost: null } satisfies Meta);
           return true;
         },
+      dismissGhost:
+        () =>
+        ({ tr, dispatch }) => {
+          if (dispatch) tr.setMeta(aiSuggestionKey, { ghost: null } satisfies Meta);
+          return true;
+        },
       dismissSuggestion:
         () =>
         ({ state, tr, dispatch }) => {
           const current = aiSuggestion(state);
           if (current.rewrites.length === 0 && !current.ghost) return false;
           if (dispatch) {
-            for (const rewrite of current.rewrites) recordOutcome(rewrite.kind, "rejected");
-            tr.setMeta(aiSuggestionKey, { set: [], ghost: null } satisfies Meta);
+            if (current.rewrites.length > 0) reject(tr, current.rewrites);
+            tr.setMeta(aiSuggestionKey, { ghost: null } satisfies Meta);
           }
           return true;
         },
@@ -297,7 +456,9 @@ export const AiSuggestion = Extension.create({
       },
       Escape: () => {
         const { state } = this.editor;
-        const { rewrites } = aiSuggestion(state);
+        const { rewrites, ghost } = aiSuggestion(state);
+        // Ghost text goes first, so that waving it away rejects nothing that waits beside it.
+        if (ghost) return this.editor.commands.dismissGhost();
         const caret = state.selection.from;
         const here = rewrites.length > 1 ? rewrites.find((rewrite) => caret >= rewrite.from && caret <= rewrite.to) : undefined;
         return here ? this.editor.commands.rejectRewrite(here.id) : this.editor.commands.dismissSuggestion();
@@ -311,24 +472,54 @@ export const AiSuggestion = Extension.create({
         key: aiSuggestionKey,
         state: {
           init: () => EMPTY,
-          apply(tr, value) {
+          apply(tr, value, before) {
             const meta = tr.getMeta(aiSuggestionKey) as Meta | undefined;
-            // Typing anywhere drops ghost text (it continued the old cursor position); a rewrite follows the
-            // edits and is marked out of date when one lands inside it.
-            let rewrites = tr.docChanged ? value.rewrites.flatMap((rewrite) => carried(rewrite, tr) ?? []) : value.rewrites;
-            let ghost = tr.docChanged ? null : value.ghost;
-            let layout = value.layout;
-            if (meta) {
-              if (meta.set) rewrites = meta.set;
-              if (meta.put) {
-                const put = meta.put;
-                rewrites = [...rewrites.filter((rewrite) => rewrite.id !== put.id), put].sort((a, b) => a.from - b.from);
-              }
-              if (meta.remove) rewrites = rewrites.filter((rewrite) => !meta.remove?.includes(rewrite.id));
-              if (meta.layout) layout = meta.layout;
-              if (meta.ghost !== undefined) ghost = meta.ghost;
+            let { rewrites, rejected, applied, targets, layout, ghost } = value;
+            if (tr.docChanged) {
+              // Typing anywhere drops ghost text (it continued the old cursor position); a rewrite follows the
+              // edits and is marked out of date when one lands inside it.
+              if (tr.doc !== tr.before) ghost = null;
+              rewrites = rewrites.flatMap((rewrite) => carried(rewrite, tr) ?? []);
+              // A rejected one is kept even without a place: undoing the edit that took its words comes before undoing the reject.
+              rejected = rejected.map((rewrite) => carried(rewrite, tr) ?? { ...rewrite, from: tr.mapping.map(rewrite.from, -1), to: tr.mapping.map(rewrite.to, 1), splitEnd: undefined });
+              applied = applied.map((edit) => ({ ...edit, from: tr.mapping.map(edit.from, -1), to: tr.mapping.map(edit.to, 1) }));
+              targets = Object.fromEntries(Object.entries(targets).map(([id, target]) => [id, followed(target, tr)]));
             }
-            return { rewrites, layout, ghost };
+            for (const step of tr.steps) {
+              if (!(step instanceof RejectStep)) continue;
+              const moved = (step.rejected ? rewrites : rejected).find((rewrite) => rewrite.id === step.id);
+              if (!moved) continue;
+              if (step.rejected) {
+                rewrites = rewrites.filter((rewrite) => rewrite !== moved);
+                rejected = [...rejected, moved];
+              } else {
+                const back = placed(moved, tr.doc);
+                if (!back) continue;
+                rejected = rejected.filter((rewrite) => rewrite !== moved);
+                rewrites = withRewrite(rewrites, back);
+              }
+            }
+            if (!meta) return { rewrites, rejected, applied, targets, layout, ghost };
+            const { put, remove, accept, forget, track, release } = meta;
+            const accepted = value.rewrites.find((rewrite) => rewrite.id === accept);
+            if (accepted) {
+              rewrites = rewrites.filter((rewrite) => rewrite.id !== accept);
+              if (accepted.staged) {
+                const { from, to, staged } = accepted;
+                applied = [...applied, { staged, from: tr.mapping.map(from, -1), to: tr.mapping.map(to, 1), before: before.doc.slice(from, to) }];
+              }
+            }
+            for (const added of put ?? []) {
+              rewrites = withRewrite(rewrites, added);
+              rejected = rejected.filter((rewrite) => rewrite.id !== added.id);
+            }
+            if (remove) rewrites = rewrites.filter((rewrite) => !remove.includes(rewrite.id));
+            if (forget) applied = applied.filter((edit) => !forget.includes(edit.staged));
+            if (track) targets = { ...targets, [track.id]: { from: track.from, to: track.to, original: tr.doc.slice(track.from, track.to), lost: false } };
+            if (release) targets = Object.fromEntries(Object.entries(targets).filter(([id]) => id !== release));
+            if (meta.layout) layout = meta.layout;
+            if (meta.ghost !== undefined) ghost = meta.ghost;
+            return { rewrites, rejected, applied, targets, layout, ghost };
           },
         },
         props: {

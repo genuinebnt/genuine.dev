@@ -11,7 +11,7 @@ import { findStyleIssues } from "../../lib/editor/styleChecks";
 import { disabledStyleRules } from "../../lib/editor/styleSettings";
 import { glossaryTerms } from "../../lib/editor/glossaryTerms";
 import { inlineAnswer, rangeMarkdown } from "./aiTasks";
-import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
+import { createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 
 type Prose = ReturnType<typeof extractProseWithMap>;
@@ -58,9 +58,9 @@ async function runFlaggedPass(
 ): Promise<void> {
   const { editor } = session;
   if (!editor) return;
+  const terms = await glossaryTerms();
   const doc = editor.state.doc;
   const prose = extractProseWithMap(doc);
-  const terms = await glossaryTerms();
   const { blocks, tooMany } = flaggedBlocks(doc, pass.spotsOf(prose, scopeOf(session), terms));
   if (blocks.length === 0) {
     session.notify({ icon: "✓", tone: "var(--grn)", text: `${pass.label}: nothing to change`, detail: pass.clean });
@@ -68,23 +68,31 @@ async function runFlaggedPass(
   }
   if (tooMany) session.notify({ icon: "✦", tone: "var(--warn)", text: `${pass.label}: the first ${MAX_REWRITE_BLOCKS} paragraphs`, detail: "select fewer to choose which" });
   const markdownOf = (block: FlaggedBlock) => rangeMarkdown(session, doc, block);
+  const held = new Map(blocks.map((block) => [block, trackRange(editor, block)]));
   const answer = await session.ask(passInstruction(pass.purpose), passMaterial(blocks, markdownOf), { before: "", after: "" });
   const { proposals, rejections, unreadable } = parsePassAnswer(answer, blocks, markdownOf);
+  const places = new Map(blocks.map((block) => [block, held.get(block)!.now()]));
+  for (const range of held.values()) range.release();
   if (unreadable) throw new Error("The model's answer was not a list of paragraphs. Nothing was changed; try again.");
 
   // A paragraph edited while the model wrote would be diffed against text it never saw.
   const now = editor.state.doc;
-  const original = (block: FlaggedBlock) => doc.textBetween(block.from, block.to);
-  const current = proposals.filter(({ block }) => block.to <= now.content.size && now.textBetween(block.from, block.to) === original(block));
+  const current = proposals.filter(({ block }) => !places.get(block)!.changed);
   const rewrites: Rewrite[] = [];
+  const replacements = new Map<number, string>();
   let unshown = 0;
   for (const { block, text } of current) {
     const content = inlineAnswer(session, text);
-    if (typeof content === "string") unshown += 1;
-    else rewrites.push(createRewrite(now, { from: block.from, to: block.to, content, kind: pass.label }));
+    if (typeof content === "string") {
+      unshown += 1;
+      continue;
+    }
+    const { from, to } = places.get(block)!;
+    const rewrite = createRewrite(now, { from, to, content, kind: pass.label });
+    rewrites.push(rewrite);
+    replacements.set(from, rewrite.text);
   }
-  const replacements = new Map(rewrites.map((rewrite) => [rewrite.from, rewrite.text]));
-  if (rewrites.length > 0) editor.commands.showRewrites(rewrites);
+  if (rewrites.length > 0) editor.commands.putRewrites(rewrites);
   session.notify({
     icon: rewrites.length > 0 ? "✦" : "✓",
     tone: rewrites.length > 0 ? "var(--vio)" : "var(--dim)",
@@ -132,10 +140,10 @@ export function runStylePass(session: EditorSession): Promise<void> {
 export async function runConsistency(session: EditorSession): Promise<void> {
   const { editor } = session;
   if (!editor) return;
+  const terms = await glossaryTerms();
   const doc = editor.state.doc;
   const prose = extractProseWithMap(doc);
   const scope = scopeOf(session);
-  const terms = await glossaryTerms();
   const rewrites: Rewrite[] = [];
   for (const issue of findStyleIssues(prose.text, { placeholders: prose.placeholders, terms })) {
     if (issue.kind !== "consistency" || issue.replacement === undefined) continue;
@@ -148,6 +156,6 @@ export async function runConsistency(session: EditorSession): Promise<void> {
     session.notify({ icon: "✓", tone: "var(--grn)", text: "Consistency: nothing to change", detail: "every word is written one way" });
     return;
   }
-  editor.commands.showRewrites(rewrites);
+  editor.commands.putRewrites(rewrites);
   session.notify({ icon: "≈", tone: "var(--vio)", text: `Consistency · ${rewrites.length} ${rewrites.length === 1 ? "spelling" : "spellings"}`, detail: "local, no model · your glossary wins" });
 }
