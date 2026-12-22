@@ -2,6 +2,7 @@
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AgentRefused } from "../../../lib/agent/client";
 import { useAssistant } from "./useAssistant";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -23,14 +24,24 @@ function Probe() {
   return null;
 }
 const stored = (id: string) => ({ id, title: id, pinned: false, turns_list: [] });
+const answered = (id: string) => ({ ...stored(id), turns_list: [{ run_id: "r1", prompt: "a question", answer: "an answer", status: "finished", created_at: "2026-12-22T10:00:00Z" }] });
+/** What a reload does: the page's memory goes, the browser's stores stay. */
+async function reload() {
+  act(() => root.unmount());
+  root = createRoot(document.createElement("div"));
+  await act(async () => root.render(<Probe />));
+}
 
 beforeEach(() => {
+  window.localStorage.setItem("folio_token", "t");
   root = createRoot(document.createElement("div"));
   act(() => root.render(<Probe />));
 });
 afterEach(() => {
   act(() => root.unmount());
   vi.clearAllMocks();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 describe("the assistant's conversations", () => {
@@ -58,5 +69,34 @@ describe("the assistant's conversations", () => {
     await act(async () => void chat.send("another question"));
     expect(startRun).toHaveBeenCalledTimes(2);
     expect(chat.turns.map((turn) => (turn.role === "me" ? turn.text : turn.prompt))).toEqual(["another question", "another question"]);
+  });
+
+  it("comes back to the open conversation after a reload", async () => {
+    getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
+    await act(async () => void chat.openThread("kept"));
+    await reload();
+    expect(chat.thread?.id).toBe("kept");
+    expect(chat.turns).toHaveLength(2);
+    expect(chat.restoring).toBe(false);
+  });
+
+  it("starts fresh after a reload once New chat was pressed", async () => {
+    getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
+    await act(async () => void chat.openThread("kept"));
+    await act(async () => chat.newChat());
+    getThread.mockClear();
+    await reload();
+    expect(getThread).not.toHaveBeenCalled();
+    expect(chat.turns).toEqual([]);
+  });
+
+  it("forgets a remembered conversation that no longer exists", async () => {
+    getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
+    await act(async () => void chat.openThread("gone"));
+    getThread.mockImplementation(() => Promise.reject(new AgentRefused(404, "The conversations couldn't be loaded.")));
+    await reload();
+    getThread.mockClear();
+    await reload();
+    expect(getThread).not.toHaveBeenCalled();
   });
 });
