@@ -631,6 +631,15 @@
     font: 400 13px/1.7 var(--mono-code); color: var(--fg); outline: 0; resize: vertical; overscroll-behavior: contain;
   }
 }
+// An image on its own line stands as its published figure does (`figure.shot`), its caption a field in the same place.
+// Inline, so the marks ProseMirror puts beside it share its line.
+.ed-ws .nv-img { display: inline-block; max-inline-size: 100%; &.shot { inline-size: 100%; vertical-align: top; img { display: block; } } }
+.ed-ws .nv-cap {
+  display: block; inline-size: 100%; field-sizing: content; margin-block-start: 10px; padding: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden;
+  font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim);
+  &:focus { color: var(--fg); }
+  &::placeholder { color: var(--dim); }
+}
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
 // A table's handles (EditorParts board, "Table · handles"): one on the edge over the column, one beside the row, and a strip at each end that adds one more.
 .ed-ws .ed-tbl { position: absolute; z-index: 4; pointer-events: none; button { pointer-events: auto; } }

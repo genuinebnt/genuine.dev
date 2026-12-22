@@ -1007,7 +1007,8 @@ html[data-code-theme="warm"] .px .cb {
 }
 
 // Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
-figure.diagram-wrap, figure.chart, figure.memory, figure.explore { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
+figure.diagram-wrap, figure.chart, figure.memory, figure.explore, figure.shot { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
+figure.shot { margin-block: 26px; > p { margin: 0; } img { display: block; } }
 // `:::chart`: columns where there is room, bars across where there is not (`.chart-rows` when the numbers need it at any width).
 figure.chart { container: chart / inline-size; margin-block: 26px; }
 .chart-card, .mem-card, .ex-card { padding: 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); font-family: var(--mono); font-size: 12px; line-height: 1.4; }

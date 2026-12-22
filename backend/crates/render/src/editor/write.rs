@@ -651,7 +651,7 @@ fn write_marked(mark: &Mark, run: &Run, out: &mut String) {
             write_destination(&attrs.href, out);
             if let Some(title) = attrs.title.as_deref().filter(|t| !t.is_empty()) {
                 out.push_str(" \"");
-                out.push_str(&title.replace('"', "\\\""));
+                out.push_str(&title.replace('\\', "\\\\").replace('"', "\\\""));
                 out.push('"');
             }
             out.push(')');
@@ -844,7 +844,7 @@ fn write_leaf(node: &EditorNode, context: Context, out: &mut String) {
             write_destination(&attrs.src, out);
             if let Some(title) = attrs.title.as_deref().filter(|t| !t.is_empty()) {
                 out.push_str(" \"");
-                out.push_str(&title.replace('"', "\\\""));
+                out.push_str(&title.replace('\\', "\\\\").replace('"', "\\\""));
                 out.push('"');
             }
             out.push(')');

@@ -3,7 +3,7 @@ import { ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { Dropcursor, Gapcursor, TrailingNode, UndoRedo } from "@tiptap/extensions";
 import type { ComponentType } from "react";
 import { schemaExtensions } from "../../../lib/editor/schema";
-import { AsideView, CalloutView, CodeBlockView, DirectiveView, RawBlockView } from "../nodeViews";
+import { AsideView, CalloutView, CodeBlockView, DirectiveView, ImageView, RawBlockView } from "../nodeViews";
 import { AiSuggestion } from "./aiSuggestion";
 import { TextMarks } from "./textMarks";
 import { BlockCommands } from "./blockCommands";
@@ -28,6 +28,7 @@ const VIEWS: Record<string, ComponentType<ReactNodeViewProps>> = {
   callout: CalloutView,
   aside: AsideView,
   codeBlock: CodeBlockView,
+  image: ImageView,
   directive: DirectiveView,
   rawBlock: RawBlockView,
 };

@@ -442,6 +442,26 @@ mod tests {
     }
 
     #[test]
+    fn an_image_caption_keeps_its_quotes_and_backslashes() {
+        let doc = |title: &str| EditorNode::Doc {
+            content: vec![EditorNode::Paragraph {
+                content: vec![EditorNode::Image {
+                    attrs: ImageAttrs {
+                        src: "/u/a.png".into(),
+                        alt: Some("Lookup time".into()),
+                        title: Some(title.into()),
+                    },
+                    marks: vec![],
+                }],
+            }],
+        };
+        for title in [r#"The "hot" path"#, r"C:\temp\", r"a \* b"] {
+            let markdown = to_markdown(&doc(title));
+            assert_eq!(parse_markdown(&markdown), doc(title), "{markdown}");
+        }
+    }
+
+    #[test]
     fn lines_in_a_cell_stay_lines() {
         let line = |text: &str| EditorNode::Paragraph {
             content: vec![EditorNode::Text {

@@ -4,7 +4,7 @@ import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Node } from "@tiptap/pm/model";
-import { describeBlock, soleImage } from "../../lib/editor/blocks";
+import { captionOf, describeBlock, soleImage } from "../../lib/editor/blocks";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { blockRunOf, blocksLabel, countOf } from "../../lib/editor/blockRange";
 import { cellAt, columnsOf, stepTable, type Axis, type TableStep } from "../../lib/editor/tableShape";
@@ -14,7 +14,7 @@ import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
 import { CodebaseInspector } from "./codebase/CodebaseInspector";
 import { BlockAiMenu } from "./BlockAiMenu";
 import { ConvertField } from "./ConvertField";
-import { draftAlt, setImageAlt } from "./aiTasks";
+import { draftAlt, setImageWords } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { Select } from "@/components/ui/Select";
 import { KeyHint } from "../KeyHint";
@@ -273,7 +273,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
               onClick={() => {
                 setAltBusy(true);
                 draftAlt(session, imagePos)
-                  .then((alt) => alt && setImageAlt(session, imagePos, alt))
+                  .then((alt) => alt && setImageWords(session, imagePos, { alt }))
                   .catch(session.aiFailed)
                   .finally(() => setAltBusy(false));
               }}
@@ -281,8 +281,16 @@ export function BlockTab({ session }: { session: EditorSession }) {
               {altBusy ? "✦ writing…" : "✦ write"}
             </button>
           </label>
-          <textarea {...areaProps("text")} id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageAlt(session, imagePos, event.target.value)} />
+          <textarea {...areaProps("text")} id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageWords(session, imagePos, { alt: event.target.value })} />
           <span className={`k-help${image.attrs.alt ? "" : " err"}`}>{image.attrs.alt ? "Read aloud in place of the image" : "Screen readers skip an image with no alt text"}</span>
+        </div>
+      )}
+
+      {image && (
+        <div className="k-fld">
+          <label htmlFor="ins-cap">Caption</label>
+          <textarea {...areaProps("text")} id="ins-cap" className="k-inp" value={String(image.attrs.title ?? "")} onChange={(event) => setImageWords(session, imagePos, { title: captionOf(event.target.value) })} />
+          <span className="k-help">Shown under the image</span>
         </div>
       )}
 

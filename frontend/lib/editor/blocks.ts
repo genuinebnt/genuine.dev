@@ -37,6 +37,9 @@ export function soleImage(node: Node): Node | null {
   return child?.type.name === "image" ? child : null;
 }
 
+/** A caption as its image keeps it: one line, and nothing at all once it is emptied. */
+export const captionOf = (typed: string): string | null => typed.replace(/\s*\n\s*/g, " ") || null;
+
 export function describeBlock(node: Node): BlockDescription {
   const attrs = node.attrs as Record<string, unknown>;
   const text = clip(node.textContent.trim());

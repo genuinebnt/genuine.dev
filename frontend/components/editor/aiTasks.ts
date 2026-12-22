@@ -133,13 +133,14 @@ export async function draftTags(session: EditorSession, known: string[]): Promis
     .slice(0, 3);
 }
 
-export function setImageAlt(session: EditorSession, pos: number, alt: string) {
+/** Sets the words that go with the image at `pos`: its alt text, or its caption (`title`). */
+export function setImageWords(session: EditorSession, pos: number, words: { alt: string } | { title: string | null }) {
   session.editor
     ?.chain()
     .command(({ tr }) => {
       const node = tr.doc.nodeAt(pos);
       if (!node || node.type.name !== "image") return false;
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, alt });
+      tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...words });
       return true;
     })
     .run();
@@ -158,7 +159,7 @@ export function runCheckAction(
   switch (action.kind) {
     case "writeAlt":
       draftAlt(session, action.pos)
-        .then((alt) => alt && setImageAlt(session, action.pos, alt))
+        .then((alt) => alt && setImageWords(session, action.pos, { alt }))
         .catch(session.aiFailed);
       return;
     case "createPage":

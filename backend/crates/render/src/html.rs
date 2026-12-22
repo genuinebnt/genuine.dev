@@ -38,7 +38,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 32;
+pub const RENDERER_VERSION: i64 = 33;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -105,6 +105,7 @@ impl Renderer for MarkdownRenderer {
         let root = parse_document(&arena, &preprocessed, &options);
         let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
         frame_tables(root, &arena);
+        caption_images(root, &arena);
         break_long_code_spans(root, &arena);
 
         let mut html = String::new();
@@ -163,18 +164,56 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
         .filter(|node| matches!(node.data().value, NodeValue::Table(_)))
         .collect();
     for table in tables {
-        let line = table.data().sourcepos.start;
-        let html_block = |html: &str| {
-            arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
-                NodeValue::HtmlBlock(NodeHtmlBlock {
-                    block_type: 6,
-                    literal: format!("{html}\n"),
-                }),
-                line,
-            ))))
-        };
-        table.insert_before(html_block(r#"<div class="tbl-x">"#));
-        table.insert_after(html_block("</div>"));
+        wrap_block(table, arena, r#"<div class="tbl-x">"#, "</div>");
+    }
+}
+
+/// Puts HTML of ours before and after a block.
+fn wrap_block<'a>(node: &'a AstNode<'a>, arena: &'a Arena<'a>, before: &str, after: &str) {
+    let line = node.data().sourcepos.start;
+    let html_block = |html: &str| {
+        arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
+            NodeValue::HtmlBlock(NodeHtmlBlock {
+                block_type: 6,
+                literal: format!("{html}\n"),
+            }),
+            line,
+        ))))
+    };
+    node.insert_before(html_block(before));
+    node.insert_after(html_block(after));
+}
+
+// ── Images ────────────────────────────────────────────────────────────────────
+
+/// An image that is a paragraph of its own and has a title (`![alt](/u/a.png "Caption")`) becomes a figure with that caption,
+/// numbered with the other figures. An image inside a sentence keeps its title as a tooltip.
+fn caption_images<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
+    let captioned: Vec<(&'a AstNode<'a>, String)> = root
+        .descendants()
+        .filter(|node| matches!(node.data().value, NodeValue::Paragraph))
+        .filter_map(|paragraph| {
+            let image = paragraph
+                .first_child()
+                .filter(|only| only.next_sibling().is_none())?;
+            match &mut image.data_mut().value {
+                NodeValue::Image(link) if !link.title.trim().is_empty() => {
+                    Some((paragraph, std::mem::take(&mut link.title)))
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    for (paragraph, caption) in captioned {
+        wrap_block(
+            paragraph,
+            arena,
+            r#"<figure class="shot" data-figure>"#,
+            &format!(
+                "<figcaption>{}</figcaption></figure>",
+                escape_html(caption.trim())
+            ),
+        );
     }
 }
 
@@ -2070,6 +2109,38 @@ mod tests {
             html.contains(r#"<div class="cov-service">Api</div>"#),
             "{html}"
         );
+    }
+
+    #[test]
+    fn an_image_alone_with_a_title_is_a_figure_with_that_caption() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "![Lookup time](/u/a.png \"p99 of <Vec> & \\\"HashMap\\\"\")",
+                &NoLinkTargets,
+            )
+            .html;
+        assert!(
+            html.contains(r#"<figure class="shot" data-figure>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(
+                "<figcaption>p99 of &lt;Vec&gt; &amp; &quot;HashMap&quot;</figcaption></figure>"
+            ),
+            "{html}"
+        );
+        assert!(!html.contains("title="), "{html}");
+    }
+
+    #[test]
+    fn an_image_without_a_title_or_inside_a_sentence_is_no_figure() {
+        for source in [
+            "![Lookup time](/u/a.png)",
+            "Press ![the gear](/u/gear.png \"Settings\") to begin.",
+        ] {
+            let html = MarkdownRenderer::new().render(source, &NoLinkTargets).html;
+            assert!(!html.contains("<figure"), "{html}");
+        }
     }
 
     #[test]

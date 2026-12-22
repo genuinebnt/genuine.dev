@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import registry from "./directives.generated.json";
-import { INSERT_ITEMS, insertMatches } from "./blocks";
+import { captionOf, INSERT_ITEMS, insertMatches } from "./blocks";
 
 describe("INSERT_ITEMS", () => {
   it("offers every content directive in the registry, written with the registry's own example", () => {
@@ -49,5 +49,15 @@ describe("insertMatches", () => {
 
   it("is empty for a query no block answers", () => {
     expect(labels("zzz")).toEqual([]);
+  });
+});
+
+describe("captionOf", () => {
+  it("keeps a pasted caption on one line, as a Markdown title must be", () => {
+    expect(captionOf("Half the keys \n  stay left")).toBe("Half the keys stay left");
+  });
+
+  it("removes the caption once it is emptied", () => {
+    expect(captionOf("")).toBeNull();
   });
 });
