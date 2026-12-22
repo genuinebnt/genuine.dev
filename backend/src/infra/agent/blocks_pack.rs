@@ -1,6 +1,6 @@
 //! Typed block operations and the outline (docs/AGENT-PLAN.md §63 H5, §2): `docs.wrap_in_directive`,
 //! `docs.set_directive_args`, `docs.move_block` and `docs.split_section` change a draft by its structure, each block addressed
-//! by a quote from inside it; `docs.insert_block`, `docs.insert_diagram` and `docs.animate_diagram` add what the server writes
+//! by a quote from inside it; `docs.insert_block`, `docs.insert_demo`, `docs.insert_diagram` and `docs.animate_diagram` add what the server writes
 //! from data ([`generated`]); `docs.outline` reads the headings.
 //!
 //! The operations are proposals like `docs.replace_text`: each works out one exact change of a few blocks
@@ -26,6 +26,7 @@ pub const SET_ARGS: &str = "docs.set_directive_args";
 pub const MOVE: &str = "docs.move_block";
 pub const SPLIT: &str = "docs.split_section";
 pub const INSERT_BLOCK: &str = "docs.insert_block";
+pub const INSERT_DEMO: &str = "docs.insert_demo";
 pub const INSERT_DIAGRAM: &str = "docs.insert_diagram";
 pub const ANIMATE: &str = "docs.animate_diagram";
 pub const OUTLINE: &str = "docs.outline";
@@ -40,6 +41,7 @@ enum Operation {
     Move,
     Split,
     InsertBlock,
+    InsertDemo,
     InsertDiagram,
     Animate,
 }
@@ -88,7 +90,10 @@ fn edit_for(operation: Operation, body: &str, args: &Args) -> Result<Edit, ToolE
         Operation::Split => {
             block_ops::split_section(body, &args.quote, &args.title, args.level.unwrap_or(2))
         }
-        Operation::InsertBlock | Operation::InsertDiagram | Operation::Animate => {
+        Operation::InsertBlock
+        | Operation::InsertDemo
+        | Operation::InsertDiagram
+        | Operation::Animate => {
             return Err(failed("this operation reads its own arguments"));
         }
     }
@@ -103,6 +108,7 @@ fn proposed(
 ) -> Result<generated::Proposed, ToolError> {
     let (edit, warnings) = match operation {
         Operation::InsertBlock => generated::block(body, args)?,
+        Operation::InsertDemo => generated::demo(body, args)?,
         Operation::InsertDiagram => generated::drawing(body, args)?,
         Operation::Animate => generated::animation(body, args)?,
         _ => {
@@ -173,7 +179,10 @@ impl Tool for BlockTool {
             match docs_pack::plan_change(&*self.dispatch, &slug, &edit.quote, &edit.replacement)
                 .await?
             {
-                Plan::Save { .. } | Plan::Stage => Ok(()),
+                Plan::Save { .. } | Plan::Stage => {
+                    let after = body.replacen(&edit.quote, &edit.replacement, 1);
+                    docs_pack::refuse_failing_demo(&*self.dispatch, &body, &after).await
+                }
                 Plan::AlreadyDone => Err(invalid("the document already reads that way")),
             }
         })
@@ -358,6 +367,13 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
             Operation::InsertBlock,
         )?,
         operation(
+            INSERT_DEMO,
+            "Adds a runnable demo (a code block readers can press Run on) after the block that holds `after`. It is run in the sandbox first, twice, and the owner is asked only if it passes; so it must check itself: give `output`, what it prints, or assert in the code.",
+            generated::demo_properties(&slug, &after),
+            &["slug", "after", "language", "code"],
+            Operation::InsertDemo,
+        )?,
+        operation(
             INSERT_DIAGRAM,
             "Draws a diagram from nodes and edges and adds it after the block that holds `after`. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
             generated::diagram_properties(&slug, &after),
@@ -479,6 +495,25 @@ mod tests {
             "{after}"
         );
         assert!(after.ends_with(":::\n\nLast paragraph.\n"), "{after}");
+    }
+
+    #[test]
+    fn a_demo_is_a_run_fence_and_what_it_prints_after_the_named_block() {
+        let call = json!({ "after": "Intro", "language": "python", "code": "print('```')\n", "output": "```" });
+
+        let (edit, _) = proposed(Operation::InsertDemo, DRAFT, &call).expect("edit");
+
+        let after = applied(DRAFT, &edit);
+        let entries = render::runnable_entries(&after);
+        assert_eq!(entries.len(), 1, "{after}");
+        assert_eq!(
+            entries[0]
+                .next_fence
+                .as_ref()
+                .map(|fence| fence.code.trim()),
+            Some("```"),
+            "backticks in the code do not end its fence: {after}"
+        );
     }
 
     #[test]

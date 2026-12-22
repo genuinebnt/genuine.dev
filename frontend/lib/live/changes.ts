@@ -39,6 +39,7 @@ export const TOOL_TOPICS: Readonly<Record<string, readonly Topic[]>> = {
   "docs.delete": ["documents", "series", "tags"],
   "docs.duplicate": ["documents", "series", "tags"],
   "docs.insert_block": ["documents"],
+  "docs.insert_demo": ["documents"],
   "docs.insert_diagram": ["documents"],
   "docs.move_block": ["documents"],
   "docs.propose_replace_everywhere": ["documents", "proposals"],

@@ -123,6 +123,18 @@
       }
     },
     {
+      "name": "docs.insert_demo",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.insert_diagram",
       "tier": "T1",
       "effect": "propose",

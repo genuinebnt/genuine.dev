@@ -3,6 +3,7 @@
 import { describeCall } from "../../../lib/agent/memory";
 import type { Finding, ToolCall } from "../../../lib/agent/wire";
 import OpenFindings from "./OpenFindings";
+import { useDiagramGate } from "./useDiagramGate";
 
 /**
  * A change the assistant proposes, as the panel shows it (docs/redesign board 16): what it is, the words that go and the words that
@@ -27,6 +28,7 @@ export default function ProposalCard({
   onTryAgain?: () => void;
 }) {
   const said = describeCall(call);
+  const diagrams = useDiagramGate([call])(call);
   return (
     <div className="ag-pd" role="group" aria-label={said.title}>
       <div className="h">{said.title}</div>
@@ -44,9 +46,9 @@ export default function ProposalCard({
           )}
         </p>
       )}
-      <OpenFindings findings={findings} />
+      <OpenFindings findings={diagrams.finding ? [...(findings ?? []), diagrams.finding] : findings} />
       <div className="k-ai-acts">
-        <button className="go" type="button" disabled={busy} data-tip={said.allow} onClick={onAllow}>
+        <button className="go" type="button" disabled={busy || diagrams.blocked} data-tip={said.allow} onClick={onAllow}>
           Accept
         </button>
         <button type="button" disabled={busy} data-tip={said.refuse} onClick={onRefuse}>

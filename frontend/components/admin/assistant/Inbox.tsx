@@ -17,6 +17,7 @@ import PullToRefresh from "../../ui/PullToRefresh";
 import RefreshButton from "../../ui/RefreshButton";
 import RefusedNote from "../../ui/RefusedNote";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
+import { useDiagramGate } from "./useDiagramGate";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -31,8 +32,9 @@ export default function Inbox() {
   const [deckOn, setDeckOn] = useState(false);
   const { jobs } = useJobs();
   const rows = useMemo<InboxRow[]>(() => rowsOf(items ?? []), [items]);
-  // A change that can no longer be made is shown, but only Discard is left; it never goes into the one-by-one deck.
-  const current = useMemo(() => rows.filter((row) => !row.out_of_date), [rows]);
+  const diagramGate = useDiagramGate(rows);
+  // A change that can no longer be made, or whose diagram cannot be read, is shown but not offered; neither goes into the one-by-one deck.
+  const current = rows.filter((row) => !row.out_of_date && !diagramGate(row).blocked);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -82,11 +84,7 @@ export default function Inbox() {
   const answer = (row: InboxRow, approve: boolean) => decision.run({ row, approve, index: items?.findIndex((item) => item.call === row.call) ?? 0 });
 
   const threadOf = (call: string) => jobs.needs_you.find((job) => job.call === call)?.thread ?? null;
-  const cards = useMemo(
-    () => current.map((row) => deckCardOf(row, { ask: (thread) => openAssistant({ thread }), thread: threadOf(row.call) })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [current, jobs.needs_you],
-  );
+  const cards = current.map((row) => deckCardOf(row, { ask: (thread) => openAssistant({ thread }), thread: threadOf(row.call) }));
 
   return (
     <PullToRefresh onRefresh={() => load()}>
@@ -143,12 +141,13 @@ export default function Inbox() {
                   {row.proposal && sourceWords(row.proposal.source, row.tool) ? `${sourceWords(row.proposal.source, row.tool)} · ` : ""}asked {ago(row.asked_at)}
                 </small>
                 {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
+                {!row.out_of_date && diagramGate(row).finding && <small className="old">{diagramGate(row).finding?.detail}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
                 {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
               </span>
               <span className="acts">
                 {!row.out_of_date && (
-                  <button type="button" className="k-btn xs go" onClick={() => void (row.stages ? stage(row) : answer(row, true))}>
+                  <button type="button" className="k-btn xs go" disabled={diagramGate(row).blocked} onClick={() => void (row.stages ? stage(row) : answer(row, true))}>
                     {row.stages ? "Stage in editor" : "Accept"}
                   </button>
                 )}
