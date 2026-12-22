@@ -16,6 +16,7 @@ import { draftAlt, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { Select } from "@/components/ui/Select";
 import { KeyHint } from "../KeyHint";
+import { runAction } from "../../lib/actions/registry";
 
 type Selected = { pos: number; index: number; count: number; node: Node };
 
@@ -304,18 +305,18 @@ export function BlockTab({ session }: { session: EditorSession }) {
       <div className="ly-kv ed-blockacts" style={{ fontSize: 12.5 }}>
         <div>
           <span>Duplicate</span>
-          <b>{blockKey("Duplicate the block", "⌘D", "⧉", () => editor.chain().focus().duplicateBlock().run())}</b>
+          <b>{blockKey("Duplicate the block", "⌘D", "⧉", () => void runAction("editor.duplicateBlock"))}</b>
         </div>
         <div>
           <span>Move</span>
           <b>
-            {blockKey("Move the block up", "⌥↑", "↑", () => editor.chain().focus().moveBlock(-1).run(), selected.index === 0)}
-            {blockKey("Move the block down", "⌥↓", "↓", () => editor.chain().focus().moveBlock(1).run(), selected.index === selected.count - 1)}
+            {blockKey("Move the block up", "⌥↑", "↑", () => void runAction("editor.moveBlock", { direction: "up" }), selected.index === 0)}
+            {blockKey("Move the block down", "⌥↓", "↓", () => void runAction("editor.moveBlock", { direction: "down" }), selected.index === selected.count - 1)}
           </b>
         </div>
         <div>
           <span>Delete</span>
-          <b>{blockKey("Delete the block", "⌫", "✕", () => editor.chain().focus().deleteBlock().run())}</b>
+          <b>{blockKey("Delete the block", "⌫", "✕", () => void runAction("editor.deleteBlock"))}</b>
         </div>
       </div>
     </div>

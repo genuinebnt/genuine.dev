@@ -719,12 +719,24 @@ export const adminUpdateTerm = (id: string, term: string, definition: string) =>
 export const adminRemoveTerm = (id: string) => authed(`/api/admin/glossary/${id}`, { method: "DELETE" });
 
 /** Publish, schedule, reschedule or move back to draft without touching the content.
- *  `scheduledAt` (RFC 3339) is required for `scheduled`; the backend checks the move. */
-export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledAt: string | null = null) =>
+ *  `scheduledAt` (RFC 3339) is required for `scheduled`; the backend checks the move. `email: false` publishes without
+ *  telling subscribers. */
+export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledAt: string | null = null, { email = true }: { email?: boolean } = {}) =>
   authed(`/api/admin/docs/${slug}/lifecycle`, {
     method: "PUT",
-    body: JSON.stringify({ status, scheduled_at: scheduledAt }),
+    body: JSON.stringify({ status, scheduled_at: scheduledAt, email }),
   });
+
+/** Who publishing these documents now would email. */
+export interface Audience {
+  readers: number;
+  digest_readers: number;
+  emailed_before: number;
+  switched_off: number;
+}
+
+export const adminPublishAudience = async (slugs: string[]): Promise<Audience> =>
+  (await authed("/api/admin/newsletter/audience", { method: "POST", body: JSON.stringify({ slugs }) })).json();
 
 /** Undo of a lifecycle change: puts a document back to the state it was read in. A published one keeps its date, and
  *  subscribers are not told of it again. */

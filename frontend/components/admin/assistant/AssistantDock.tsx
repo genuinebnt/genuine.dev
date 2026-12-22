@@ -8,25 +8,15 @@ import { threadFromSearch, withoutHandoff } from "../../../lib/agent/handoff";
 import { dockAvailable, dockPlacements, openAssistant, restoreDock, setDockMode, setDockOpen, toggleDock, useDockMode, useDockOpen } from "../../../lib/agent/dock";
 import { pageKind } from "../../../lib/agent/looking";
 import { clampDockWidth, DOCK_DEFAULT_PX, saveDockWidth, savedDockWidth } from "../../../lib/agent/dockWidth";
-import { PHONE_QUERY } from "../../../lib/phone";
+import { usePhone } from "../../../lib/phone";
 import AgentMark from "../../ui/AgentMark";
 import { Icon } from "./icons";
 import FloatingFrame from "../../ui/FloatingFrame";
 import Sheet from "../../ui/Sheet";
 import DockChat from "./DockChat";
+import JobsChip from "./JobsChip";
+import JobsSheet from "./JobsSheet";
 import { useAssistantThread } from "./AssistantProvider";
-
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia(PHONE_QUERY);
-    const sync = () => setPhone(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-  return phone;
-}
 
 /**
  * The assistant (docs/redesign boards 10 and 16, docs/AGENT-PLAN.md §52): a pane floating over the page on a desktop, a full-height
@@ -107,30 +97,34 @@ export default function AssistantDock() {
     if (showing && !phone && rendered) box.current?.querySelector<HTMLElement>("textarea")?.focus({ preventScroll: true });
   }, [showing, phone, rendered]);
 
-  if (phone) {
+  if (phone && on) {
     return (
-      <Sheet
-        open={showing && rendered}
-        onClose={() => setDockOpen(false)}
-        title="Assistant"
-        className="ag-sheet"
-        tile="sheet"
-        aside={
-          <>
-            <button type="button" className="ag-ibx" aria-label="New chat" disabled={busy || turns.length === 0} onClick={newChat}>
-              <Icon name="plus" size={17} />
-            </button>
-            <button type="button" className="ag-ibx" aria-label="History" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
-              <Icon name="history" size={17} />
-            </button>
-          </>
-        }
-      >
-        <DockChat phone />
-      </Sheet>
+      <>
+        <Sheet
+          open={showing && rendered}
+          onClose={() => setDockOpen(false)}
+          title="Assistant"
+          className="ag-sheet"
+          tile="sheet"
+          aside={
+            <>
+              <JobsChip />
+              <button type="button" className="ag-ibx" aria-label="New chat" disabled={busy || turns.length === 0} onClick={newChat}>
+                <Icon name="plus" size={17} />
+              </button>
+              <button type="button" className="ag-ibx" aria-label="History" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
+                <Icon name="history" size={17} />
+              </button>
+            </>
+          }
+        >
+          <DockChat phone />
+        </Sheet>
+        <JobsSheet />
+      </>
     );
   }
-  if (!showing || !rendered) return null;
+  if (phone || !showing || !rendered) return null;
 
   const state = busy ? "working" : turns.some((turn) => turn.role === "bot" && turn.view.pending.some((item) => item.kind === "owner")) ? "needs-you" : "idle";
   const mark = <AgentMark state={state === "working" ? "thinking" : state} />;

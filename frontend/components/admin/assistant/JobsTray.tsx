@@ -9,6 +9,7 @@ import { headline, progressText, share, type Jobs, type NeedsYouJob, type Recent
 import { refreshJobs } from "../../../lib/agent/jobsStore";
 import { describeCall } from "../../../lib/agent/memory";
 import { ago } from "../../../lib/agent/time";
+import { closeAllLayers } from "../../../lib/layerHistory";
 import HandoffCard from "./HandoffCard";
 
 const ENDINGS: Record<RecentJob["ending"], { word: string; color: string }> = {
@@ -95,12 +96,44 @@ function Recent({ job }: { job: RecentJob }) {
   );
 }
 
-/**
- * The assistant's jobs under the header (docs/redesign board 16): what is running with its progress, what waits for you with a
- * Review button, and what finished lately. Closing is the owner's: Esc, a click elsewhere, or the button that opened it.
- */
-export default function JobsTray({ jobs, failed, loaded, onClose, anchor }: { jobs: Jobs; failed: boolean; loaded: boolean; onClose: () => void; anchor: React.RefObject<HTMLElement | null> }) {
+/** What is running with its progress, what waits for you with a Review button, and what finished lately. */
+export function JobsList({ jobs, failed, loaded, onClose }: { jobs: Jobs; failed: boolean; loaded: boolean; onClose: () => void }) {
   const router = useRouter();
+  const empty = jobs.running.length + jobs.needs_you.length + jobs.recent.length === 0;
+  return (
+    <>
+      {jobs.running.map((job) => (
+        <Running key={job.run} job={job} />
+      ))}
+      {jobs.needs_you.map((job) => (
+        <Waiting
+          key={job.call}
+          job={job}
+          onReview={() => {
+            // A stored proposal has no conversation to open; the inbox is where it is answered.
+            if (job.proposal) void closeAllLayers().then(() => router.push("/admin/assistant/inbox"));
+            else openAssistant({ thread: job.thread ?? undefined });
+            onClose();
+          }}
+        />
+      ))}
+      {jobs.recent.map((job) => (
+        <Recent key={job.run} job={job} />
+      ))}
+      {empty && (
+        <p className="none" role="status">
+          {failed ? "The assistant's jobs couldn't be loaded. They will be asked for again in a moment." : loaded ? "Nothing is running. Long jobs you ask the assistant for show here with their progress." : "Loading…"}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * The assistant's jobs under the header (docs/redesign board 16). Closing is the owner's: Esc, a click elsewhere, or the button that
+ * opened it. A phone has them in a sheet instead (`AssistantButtons`).
+ */
+export default function JobsTray({ anchor, onClose, ...list }: { jobs: Jobs; failed: boolean; loaded: boolean; onClose: () => void; anchor: React.RefObject<HTMLElement | null> }) {
   useEffect(() => {
     // Captured and stopped, so Esc puts the tray away and leaves the panel under it open.
     const onKey = (event: KeyboardEvent) => {
@@ -120,36 +153,13 @@ export default function JobsTray({ jobs, failed, loaded, onClose, anchor }: { jo
     };
   }, [onClose, anchor]);
 
-  const empty = jobs.running.length + jobs.needs_you.length + jobs.recent.length === 0;
   return (
     <div ref={leaveMotion} className="ag-tray" role="dialog" aria-label="Assistant jobs" data-tile="jobs-tray">
       <div className="h">
         Assistant jobs
-        <span>{headline(jobs)}</span>
+        <span>{headline(list.jobs)}</span>
       </div>
-      {jobs.running.map((job) => (
-        <Running key={job.run} job={job} />
-      ))}
-      {jobs.needs_you.map((job) => (
-        <Waiting
-          key={job.call}
-          job={job}
-          onReview={() => {
-            // A stored proposal has no conversation to open; the inbox is where it is answered.
-            if (job.proposal) router.push("/admin/assistant/inbox");
-            else openAssistant({ thread: job.thread ?? undefined });
-            onClose();
-          }}
-        />
-      ))}
-      {jobs.recent.map((job) => (
-        <Recent key={job.run} job={job} />
-      ))}
-      {empty && (
-        <p className="none" role="status">
-          {failed ? "The assistant's jobs couldn't be loaded. They will be asked for again in a moment." : loaded ? "Nothing is running. Long jobs you ask the assistant for show here with their progress." : "Loading…"}
-        </p>
-      )}
+      <JobsList {...list} onClose={onClose} />
     </div>
   );
 }

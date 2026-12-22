@@ -10,13 +10,13 @@ const LANDED_MS = 700;
 
 /**
  * Press-and-drag on a nav bar (M109), one behaviour for every bar that has a current tab. The tab under the press
- * lifts as a solid pill, follows the pointer, and letting go on a tab picks it (`onPick`); dragging off the bar or
- * pressing Escape springs it back. A plain tap is left to the link.
+ * lifts as a solid pill, follows the pointer, and letting go on a tab clicks it, so a drop and a tap go through the same
+ * link and the same questions (unsaved changes); dragging off the bar or pressing Escape springs it back.
  *
  * `host` must be a positioned element; `itemSelector` matches its tabs. `skipWhen` is a media query under which the bar
  * scrolls sideways instead (a phone's sub-tabs), so a sideways press is left to the browser.
  */
-export function usePillDrag(host: RefObject<HTMLElement | null>, itemSelector: string, onPick: (item: HTMLElement) => void, skipWhen?: string) {
+export function usePillDrag(host: RefObject<HTMLElement | null>, itemSelector: string, skipWhen?: string) {
   useEffect(() => {
     const bar = host.current;
     if (!bar) return;
@@ -80,7 +80,8 @@ export function usePillDrag(host: RefObject<HTMLElement | null>, itemSelector: s
         // The tabs' own thumb would otherwise slide again to the page it was just dropped on.
         bar.dataset.landed = "true";
         window.setTimeout(() => delete bar.dataset.landed, LANDED_MS);
-        onPick(target);
+        moved = false; // The browser may not have sent the drag's own click, and this one is meant.
+        target.click();
       };
       settled.addEventListener("transitionend", land, { once: true });
       // A pill that doesn't move (dropped where it was lifted, or reduced motion) has no transition to end.
@@ -164,5 +165,5 @@ export function usePillDrag(host: RefObject<HTMLElement | null>, itemSelector: s
       bar.removeEventListener("click", onClick, true);
       window.removeEventListener("keydown", onKey);
     };
-  }, [host, itemSelector, onPick, skipWhen]);
+  }, [host, itemSelector, skipWhen]);
 }

@@ -1,5 +1,6 @@
 import { Extension, type JSONContent } from "@tiptap/core";
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { runAction } from "../../../lib/actions/registry";
 import { selectedBlock } from "./blockFocus";
 
 declare module "@tiptap/core" {
@@ -69,9 +70,9 @@ export const BlockCommands = Extension.create({
 
   addKeyboardShortcuts() {
     return {
-      "Mod-d": () => this.editor.commands.duplicateBlock(),
-      "Alt-ArrowUp": () => this.editor.commands.moveBlock(-1),
-      "Alt-ArrowDown": () => this.editor.commands.moveBlock(1),
+      "Mod-d": () => runAction("editor.duplicateBlock").ok,
+      "Alt-ArrowUp": () => runAction("editor.moveBlock", { direction: "up" }).ok,
+      "Alt-ArrowDown": () => runAction("editor.moveBlock", { direction: "down" }).ok,
     };
   },
 });

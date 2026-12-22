@@ -1,5 +1,6 @@
 "use client";
 
+import ScrollStrip from "../ui/ScrollStrip";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { HeaderPlace } from "../header/HeaderPlace";
@@ -77,13 +78,15 @@ export default function TopicIndex({ topics, sort, postCount, seriesCount }: { t
             />
             <kbd aria-hidden>/</kbd>
           </div>
-          <div className="k-seg" role="group" aria-label="Sort topics">
-            {SORTS.map((option) => (
-              <Link key={option.value} href={sortHref(option.value)} className={option.value === sort ? "on" : ""} aria-current={option.value === sort ? "true" : undefined} replace>
-                {option.label}
-              </Link>
-            ))}
-          </div>
+          <ScrollStrip selected={sort}>
+            <div className="k-seg" role="group" aria-label="Sort topics">
+              {SORTS.map((option) => (
+                <Link key={option.value} href={sortHref(option.value)} className={option.value === sort ? "on" : ""} aria-current={option.value === sort ? "true" : undefined} replace>
+                  {option.label}
+                </Link>
+              ))}
+            </div>
+          </ScrollStrip>
         </div>
         <span className="topic-cap">
           {postCount} posts · {seriesCount} series

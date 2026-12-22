@@ -304,15 +304,9 @@ pub const READS: &[ReadOp] = &[
         query: &[("before", "the id of the oldest one already seen")],
     },
     ReadOp {
-        name: "health.report",
-        path: "/admin/health",
-        summary: "Site health: broken links, missing alt text, stale posts and other problems found.",
-        query: &[],
-    },
-    ReadOp {
         name: "health.site",
         path: "/admin/site-health",
-        summary: "The site health board: posts untouched for a year, pages with dead links, images without alt text, posts with no cover, series with a missing part and posts nothing links to, minus what the owner ignored.",
+        summary: "The site health board: pages with dead or unanswered links, old crate versions, images without alt text, pages missing from search, series with a missing part, posts left untouched, without a cover or with nothing linking to them, minus what the owner ignored, and whether the backups are proven.",
         query: &[],
     },
     ReadOp {
@@ -607,6 +601,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "POST",
+        "/admin/newsletter/audience",
+        "the count behind the owner's own Publish question; the assistant's publish has its Allow card",
+    ),
     (
         "GET",
         "/admin/newsletter/failed",

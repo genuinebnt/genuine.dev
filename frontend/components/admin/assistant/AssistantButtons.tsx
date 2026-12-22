@@ -8,6 +8,7 @@ import { setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore"
 import { useSilence } from "../../../hooks/useSilence";
 import { emptyView } from "../../../lib/agent/reducer";
 import { tabState } from "../../../lib/agent/stall";
+import { usePhone } from "../../../lib/phone";
 import IconButton from "../../ui/IconButton";
 import { useAssistantThread } from "./AssistantProvider";
 import JobsTray from "./JobsTray";
@@ -26,6 +27,7 @@ export default function AssistantButtons({ tray: withTray = true }: { tray?: boo
   const docked = useDockOpen();
   const { jobs, failed, loaded } = useJobs();
   const tray = useTrayOpen();
+  const phone = usePhone();
   const anchor = useRef<HTMLSpanElement>(null);
   const { turns } = useAssistantThread();
   const last = turns.findLast((turn) => turn.role === "bot");
@@ -56,7 +58,7 @@ export default function AssistantButtons({ tray: withTray = true }: { tray?: boo
             </svg>
             {running > 0 && <span className="ag-badge run">{running}</span>}
           </IconButton>
-          {tray && <JobsTray jobs={jobs} failed={failed} loaded={loaded} onClose={close} anchor={anchor} />}
+          {tray && !phone && <JobsTray jobs={jobs} failed={failed} loaded={loaded} onClose={close} anchor={anchor} />}
         </span>
       )}
       {(dockAvailable(pathname) || onAssistantPage) && (

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type CSSProperties, type MouseEvent } from "react";
-import { useEditorState, type Editor } from "@tiptap/react";
+import { useEditorState } from "@tiptap/react";
+import { runAction } from "../../lib/actions/registry";
+import type { BlockStyle } from "../../lib/actions/editor";
 import { INSERT_ITEMS } from "../../lib/editor/blocks";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
 import { Popover } from "./Popover";
@@ -23,51 +25,24 @@ const STYLES = [
   { id: "code", label: "Code block", keys: "⌘⌥C" },
 ] as const;
 
-type StyleId = (typeof STYLES)[number]["id"];
-
 const Chevron = () => (
   <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
     <path d="m3 4.5 3 3 3-3" />
   </svg>
 );
 
-/** `[[` with nothing selected (the picker opens); a selection becomes a wikilink to its slug. */
-function toggleWikilink(editor: Editor) {
-  const { from, to, empty } = editor.state.selection;
-  if (empty) {
-    editor.chain().focus().insertContent("[[").run();
-    return;
-  }
-  const target = editor.state.doc.textBetween(from, to).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  editor.chain().focus().toggleMark("wikilink", { target }).run();
-}
-
 /**
  * The formatting strip: history, block style, marks, lists, the common blocks, media, the full
  * Insert menu, and the AI actions for the selection (Editor board, `.tstrip`).
  */
-export function FormatStrip({
-  session,
-  onInsertMarkdown,
-  onInsertMenu,
-  onImage,
-  onLink,
-  onAi,
-}: {
-  session: EditorSession;
-  onInsertMarkdown: (source: string) => void;
-  onInsertMenu: (anchor: HTMLElement) => void;
-  onImage: (mode: "upload" | "library") => void;
-  onLink: (anchor: HTMLElement) => void;
-  onAi: (action: AiAction) => void;
-}) {
-  const { editor, grammarOn, toggleGrammar, grammarIssues, layout, aiModel, aiReason } = session;
+export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (action: AiAction) => void }) {
+  const { editor, grammarOn, grammarIssues, layout, aiModel, aiReason } = session;
   const [styleMenu, setStyleMenu] = useState<HTMLElement | null>(null);
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => {
       if (!e) return null;
-      const style: StyleId = e.isActive("heading", { level: 1 })
+      const style: BlockStyle = e.isActive("heading", { level: 1 })
         ? "h1"
         : e.isActive("heading", { level: 2 })
           ? "h2"
@@ -100,27 +75,19 @@ export function FormatStrip({
 
   const toggleStyleMenu = (button: HTMLElement) => setStyleMenu((open) => (open ? null : button));
 
-  const applyStyle = (id: StyleId) => {
-    const chain = editor.chain().focus();
-    if (id === "paragraph") chain.setParagraph().run();
-    else if (id === "quote") chain.toggleBlockquote().run();
-    else if (id === "code") chain.toggleCodeBlock().run();
-    else chain.setHeading({ level: Number(id.slice(1)) as 1 | 2 | 3 }).run();
+  const applyStyle = (style: BlockStyle) => {
+    runAction("editor.setBlockStyle", { style });
     setStyleMenu(null);
   };
 
   const grammarColour = !grammarOn ? "var(--dim)" : grammarIssues ? "var(--warn)" : "var(--grn)";
-  const callout = INSERT_ITEMS.find((item) => item.id === "callout");
-  const aside = INSERT_ITEMS.find((item) => item.id === "aside");
-  const code = INSERT_ITEMS.find((item) => item.id === "code");
-  const source = (item: typeof callout) => (item?.insert.kind === "markdown" ? item.insert.source : "");
 
   return (
     <div className="tstrip" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
-      <button type="button" aria-label="Undo" disabled={off || !state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
+      <button type="button" aria-label="Undo" disabled={off || !state.canUndo} onClick={() => void runAction("editor.undo")}>
         ↩
       </button>
-      <button type="button" aria-label="Redo" disabled={off || !state.canRedo} onClick={() => editor.chain().focus().redo().run()}>
+      <button type="button" aria-label="Redo" disabled={off || !state.canRedo} onClick={() => void runAction("editor.redo")}>
         ↪
       </button>
       <i />
@@ -141,28 +108,28 @@ export function FormatStrip({
         </Popover>
       )}
       <i />
-      <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} disabled={off} onClick={() => editor.chain().focus().toggleBold().run()}>
+      <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} disabled={off} onClick={() => void runAction("editor.toggleMark", { mark: "bold" })}>
         <b>B</b>
       </button>
-      <button type="button" className={state.italic ? "on" : ""} aria-label="Italic" aria-pressed={state.italic} disabled={off} onClick={() => editor.chain().focus().toggleItalic().run()}>
+      <button type="button" className={state.italic ? "on" : ""} aria-label="Italic" aria-pressed={state.italic} disabled={off} onClick={() => void runAction("editor.toggleMark", { mark: "italic" })}>
         <span style={{ fontFamily: "Georgia, serif", fontStyle: "italic" }}>I</span>
       </button>
-      <button type="button" className={state.strike ? "on" : ""} aria-label="Strikethrough" aria-pressed={state.strike} disabled={off} onClick={() => editor.chain().focus().toggleStrike().run()}>
+      <button type="button" className={state.strike ? "on" : ""} aria-label="Strikethrough" aria-pressed={state.strike} disabled={off} onClick={() => void runAction("editor.toggleMark", { mark: "strike" })}>
         <s>S</s>
       </button>
-      <button type="button" className={`mono${state.code ? " on" : ""}`} aria-label="Inline code" aria-pressed={state.code} disabled={off} onClick={() => editor.chain().focus().toggleCode().run()}>
+      <button type="button" className={`mono${state.code ? " on" : ""}`} aria-label="Inline code" aria-pressed={state.code} disabled={off} onClick={() => void runAction("editor.toggleMark", { mark: "code" })}>
         &lt;/&gt;
       </button>
-      <button type="button" className={state.link ? "on" : ""} aria-label="Link" aria-pressed={state.link} disabled={off} onClick={(event) => onLink(event.currentTarget)}>
+      <button type="button" className={state.link ? "on" : ""} aria-label="Link" aria-pressed={state.link} disabled={off} onClick={(event) => void runAction("editor.openLink", {}, { anchor: event.currentTarget })}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
         </svg>
       </button>
-      <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" disabled={off} onClick={() => toggleWikilink(editor)}>
+      <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" disabled={off} onClick={() => void runAction("editor.toggleWikilink")}>
         [[ ]]
       </button>
       <i />
-      <button type="button" className={state.bullets ? "on" : ""} aria-label="Bulleted list" disabled={off} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+      <button type="button" className={state.bullets ? "on" : ""} aria-label="Bulleted list" disabled={off} onClick={() => void runAction("editor.toggleList", { list: "bullet" })}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <path d="M6 4h8M6 8h8M6 12h8" />
           <circle cx="2.8" cy="4" r=".9" fill="currentColor" />
@@ -170,41 +137,41 @@ export function FormatStrip({
           <circle cx="2.8" cy="12" r=".9" fill="currentColor" />
         </svg>
       </button>
-      <button type="button" className={state.tasks ? "on" : ""} aria-label="Task list" disabled={off} onClick={() => editor.chain().focus().toggleTaskList().run()}>
+      <button type="button" className={state.tasks ? "on" : ""} aria-label="Task list" disabled={off} onClick={() => void runAction("editor.toggleList", { list: "task" })}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="2" y="2.5" width="4" height="4" rx="1" />
           <path d="m2.8 11 1.2 1.2L6 10M8.5 4.5H14M8.5 11H14" />
         </svg>
       </button>
-      <button type="button" aria-label="Table" disabled={off} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
+      <button type="button" aria-label="Table" disabled={off} onClick={() => void runAction("editor.insertTable")}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
           <rect x="2" y="3" width="12" height="10" rx="1.5" />
           <path d="M2 6.5h12M6.5 3v10" />
         </svg>
       </button>
       <i />
-      <button type="button" className="mono" style={{ color: "var(--warn)" }} disabled={off} onClick={() => onInsertMarkdown(source(callout))}>
+      <button type="button" className="mono" style={{ color: "var(--warn)" }} disabled={off} onClick={() => void runAction("editor.insertItem", { item: "callout" })}>
         ::callout
       </button>
-      <button type="button" className="mono" style={{ color: "var(--vio)" }} disabled={off} onClick={() => onInsertMarkdown(source(aside))}>
+      <button type="button" className="mono" style={{ color: "var(--vio)" }} disabled={off} onClick={() => void runAction("editor.insertItem", { item: "aside" })}>
         ::aside
       </button>
-      <button type="button" className="mono" disabled={off} onClick={() => onInsertMarkdown(source(code))}>
+      <button type="button" className="mono" disabled={off} onClick={() => void runAction("editor.insertItem", { item: "code" })}>
         ```code
       </button>
       <i />
-      <button type="button" aria-label="Upload image" disabled={off} onClick={() => onImage("upload")}>
+      <button type="button" aria-label="Upload image" disabled={off} onClick={() => void runAction("editor.openMedia", { mode: "upload" })}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
           <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
           <circle cx="6" cy="6.5" r="1.3" />
           <path d="m3 12 3.5-3.5 2.5 2.5 2-2 2.5 2.5" />
         </svg>
       </button>
-      <button type="button" disabled={off} onClick={() => onImage("library")}>
+      <button type="button" disabled={off} onClick={() => void runAction("editor.openMedia", { mode: "library" })}>
         Media
       </button>
       <span className="ed-menu">
-        <button type="button" style={{ gap: 6 }} disabled={off} onClick={(event) => onInsertMenu(event.currentTarget)} aria-haspopup="dialog" aria-expanded="false">
+        <button type="button" style={{ gap: 6 }} disabled={off} onClick={(event) => void runAction("editor.openInsertMenu", {}, { anchor: event.currentTarget })} aria-haspopup="dialog" aria-expanded="false">
           Insert<span className="hd-n">{INSERT_ITEMS.length}</span>
           <Chevron />
         </button>
@@ -221,7 +188,7 @@ export function FormatStrip({
         </button>
       ))}
       <span className="sp" />
-      <button type="button" className="mono" data-tip={grammarOn ? "Grammar check on: click to turn off" : "Grammar check off: click to turn on"} aria-pressed={grammarOn} onClick={toggleGrammar}>
+      <button type="button" className="mono" data-tip={grammarOn ? "Grammar check on: click to turn off" : "Grammar check off: click to turn on"} aria-pressed={grammarOn} onClick={() => void runAction("editor.setGrammar")}>
         <span className="dot" style={{ "--c": grammarColour } as CSSProperties} />
         grammar{grammarOn && grammarIssues ? ` · ${grammarIssues}` : ""}
       </button>
@@ -233,17 +200,7 @@ export function FormatStrip({
  * The phone's formatting toolbar, pinned above the keyboard (Mobile board, `.mtool`): insert,
  * bold, italic, inline code, wikilink, callout, ✦ continue writing, undo.
  */
-export function PhoneToolbar({
-  session,
-  onInsertMarkdown,
-  onInsertMenu,
-  onContinue,
-}: {
-  session: EditorSession;
-  onInsertMarkdown: (source: string) => void;
-  onInsertMenu: (anchor: HTMLElement) => void;
-  onContinue: () => void;
-}) {
+export function PhoneToolbar({ session, onContinue }: { session: EditorSession; onContinue: () => void }) {
   const { editor } = session;
   const state = useEditorState({
     editor,
@@ -251,32 +208,31 @@ export function PhoneToolbar({
       e ? { bold: e.isActive("bold"), italic: e.isActive("italic"), code: e.isActive("code"), wikilink: e.isActive("wikilink"), canUndo: e.can().undo() } : null,
   });
   if (!editor || !state) return null;
-  const callout = INSERT_ITEMS.find((item) => item.id === "callout");
   // Buttons keep the editor's focus (and so the keyboard) instead of taking it.
   return (
     <div className="ed-mtool" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
-      <button type="button" aria-label="Insert" aria-haspopup="dialog" aria-expanded="false" onClick={(event) => onInsertMenu(event.currentTarget)}>
+      <button type="button" aria-label="Insert" aria-haspopup="dialog" aria-expanded="false" onClick={(event) => void runAction("editor.openInsertMenu", {}, { anchor: event.currentTarget })}>
         ＋
       </button>
-      <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
+      <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} onClick={() => void runAction("editor.toggleMark", { mark: "bold" })}>
         <b>B</b>
       </button>
-      <button type="button" className={state.italic ? "on" : ""} aria-label="Italic" aria-pressed={state.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
+      <button type="button" className={state.italic ? "on" : ""} aria-label="Italic" aria-pressed={state.italic} onClick={() => void runAction("editor.toggleMark", { mark: "italic" })}>
         <i>I</i>
       </button>
-      <button type="button" className={`mono${state.code ? " on" : ""}`} aria-label="Inline code" aria-pressed={state.code} onClick={() => editor.chain().focus().toggleCode().run()}>
+      <button type="button" className={`mono${state.code ? " on" : ""}`} aria-label="Inline code" aria-pressed={state.code} onClick={() => void runAction("editor.toggleMark", { mark: "code" })}>
         &lt;/&gt;
       </button>
-      <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" onClick={() => toggleWikilink(editor)}>
+      <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" onClick={() => void runAction("editor.toggleWikilink")}>
         [[ ]]
       </button>
-      <button type="button" className="mono callout" onClick={() => onInsertMarkdown(callout?.insert.kind === "markdown" ? callout.insert.source : "")}>
+      <button type="button" className="mono callout" onClick={() => void runAction("editor.insertItem", { item: "callout" })}>
         ::callout
       </button>
       <button type="button" className="ai" aria-label="Continue writing" onClick={onContinue}>
         ✦
       </button>
-      <button type="button" aria-label="Undo" disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
+      <button type="button" aria-label="Undo" disabled={!state.canUndo} onClick={() => void runAction("editor.undo")}>
         ↩
       </button>
     </div>

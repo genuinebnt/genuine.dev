@@ -1,23 +1,15 @@
 "use client";
 
-import { closeHistory } from "@tiptap/pm/history";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { areaProps } from "../../lib/fieldKinds";
 import type { LineVerdict } from "../../lib/editor/purposeCheck";
 import { PURPOSE_LIMIT } from "../../lib/editor/purposes";
-import { jumpTo } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
 import type { PurposeCheck } from "./usePurposeCheck";
 
 /** The longest promise the server takes. */
 const PROMISE_MAX = 400;
-
-/** Writes the line on the heading at `pos`, or takes it off; one undo step. */
-export function setPurpose({ editor }: EditorSession, pos: number, line: string) {
-  const text = line.replace(/\s+/g, " ").trim();
-  if (text === (editor.state.doc.nodeAt(pos)?.attrs.purpose ?? "")) return;
-  editor.view.dispatch(closeHistory(editor.state.tr).setNodeAttribute(pos, "purpose", text || null));
-}
 
 /** A line being written: Enter keeps it and goes on, Escape leaves it as it was, and leaving the field keeps it. */
 function LineField({ value, label, placeholder, max, onKeep, onNext, onClose }: { value: string; label: string; placeholder: string; max: number; onKeep: (text: string) => void; onNext: () => void; onClose: () => void }) {
@@ -103,14 +95,14 @@ export function PurposeMark({ verdict, suggested }: { verdict: LineVerdict | nul
 /** The line under a heading: what the section is for, what Compare said about it, or a suggested line to keep or discard. */
 export function PurposeLine({ session, check, section, verdict, suggested, locked, on, onEdit, onNext, onClose }: { session: EditorSession; check: PurposeCheck; section: { pos: number; heading: string; line: string }; verdict: LineVerdict | null; suggested: string | null; locked: boolean } & Editing) {
   const { editor } = session;
-  if (on) return <LineField value={section.line} label={`What “${section.heading}” is for`} placeholder="What is this section for?" max={PURPOSE_LIMIT} onKeep={(text) => setPurpose(session, section.pos, text)} onNext={onNext} onClose={onClose} />;
+  if (on) return <LineField value={section.line} label={`What “${section.heading}” is for`} placeholder="What is this section for?" max={PURPOSE_LIMIT} onKeep={(line) => void runAction("editor.setPurpose", { pos: section.pos, line })} onNext={onNext} onClose={onClose} />;
   if (suggested)
     return (
       <div className="why sg">
         <span>{suggested}</span>
         <small>
           Suggested
-          <button type="button" onClick={() => (setPurpose(session, section.pos, suggested), check.settle(section.heading))}>Keep</button>
+          <button type="button" onClick={() => (runAction("editor.setPurpose", { pos: section.pos, line: suggested }), check.settle(section.heading))}>Keep</button>
           <button type="button" onClick={() => check.settle(section.heading)}>Discard</button>
         </small>
       </div>
@@ -119,7 +111,7 @@ export function PurposeLine({ session, check, section, verdict, suggested, locke
   const jump = () => {
     let pos = 0;
     for (let index = 0; index < Math.min((block ?? 1) - 1, editor.state.doc.childCount); index += 1) pos += editor.state.doc.child(index).nodeSize;
-    jumpTo(session, pos);
+    runAction("editor.goTo", { pos });
   };
   return (
     <div className="why">

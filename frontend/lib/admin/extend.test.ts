@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { issueUrl, limitsLine, parseTools, rungStates, sandboxedTools, testsFromText, vetBody } from "./extend";
+import { isJudged, issueUrl, limitsLine, parseTools, rungStates, sandboxedTools, testsFromText, vetBody } from "./extend";
 import type { Catalogue } from "./packs";
 import type { WorkflowList } from "./workflows";
 
@@ -100,5 +100,16 @@ describe("sandboxed tools", () => {
 
   it("writes the limits as a person reads them", () => {
     expect(limitsLine(sandbox)).toBe("Memory 1 MB · fuel 5 M · 8 host calls");
+  });
+});
+
+describe("isJudged", () => {
+  const brief = { purpose: "", name: "" } as unknown as Parameters<typeof isJudged>[1];
+  const check = (id: string) => ({ id }) as Parameters<typeof isJudged>[0];
+
+  it("leaves a check open until its field is touched or holds text, whatever the check is called", () => {
+    expect(isJudged(check("kind-purpose"), brief, new Set())).toBe(false);
+    expect(isJudged(check("kind-purpose"), brief, new Set(["purpose"]))).toBe(true);
+    expect(isJudged(check("reserved-verb"), { ...brief, name: "deploy.now" }, new Set())).toBe(true);
   });
 });

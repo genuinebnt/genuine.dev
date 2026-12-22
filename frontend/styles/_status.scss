@@ -20,7 +20,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
     mask-image: radial-gradient(55% 60% at 85% 35%, #000, transparent 75%);
   }
   > * { position: relative; }
-  h1 { margin: 14px 0 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+  h1 { margin: 14px 0 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
   p { margin: 10px 0 0; max-width: 460px; font-size: 15px; line-height: 1.6; color: var(--mut); }
 }
 .st-code {

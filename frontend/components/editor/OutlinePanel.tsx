@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useEditorState } from "@tiptap/react";
+import { runAction } from "../../lib/actions/registry";
 import { sectionsOf, type PurposeSection } from "../../lib/editor/purposes";
-import { currentEntry, dropSlots, moveSection, neighbourSlot, outlineOf, sectionAt, type OutlineEntry } from "../../lib/editor/outline";
+import { currentEntry, dropSlots, neighbourSlot, outlineOf, sectionAt, type OutlineEntry } from "../../lib/editor/outline";
 import EmptyState from "../ui/EmptyState";
 import { PromiseLine, PurposeLine, PurposeMark } from "./PurposeLines";
 import { aiSuggestion } from "./extensions/aiSuggestion";
-import { jumpTo, walkTree } from "./panelTree";
+import { walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
 import type { PurposeCheck } from "./usePurposeCheck";
 
@@ -97,12 +98,12 @@ export function Outline({ session, check }: { session: EditorSession; check: Pur
 
   const move = (pos: number, slot: number) => {
     if (!editor) return;
-    const section = sectionAt(editor.state.doc, pos);
-    if (!section) return;
     const before = labelOf(slot);
-    editor.view.dispatch(moveSection(editor.state.tr, section, slot).scrollIntoView());
-    setAnnouncement(`Moved “${labelOf(pos)}” ${slot >= editor.state.doc.content.size ? "to the end" : `above “${before}”`}`);
-    return slot > section.to ? slot - (section.to - section.from) : slot;
+    const toEnd = slot >= editor.state.doc.content.size;
+    const moved = runAction("editor.moveSection", { from: pos, slot });
+    if (!moved.ok) return;
+    setAnnouncement(`Moved “${labelOf(pos)}” ${toEnd ? "to the end" : `above “${before}”`}`);
+    return (moved.content as { landed: number }).landed;
   };
 
   /** Where the pointer is, as the slot it would drop into: the nearest line between rows that a heading starts or the list ends on. */
@@ -194,7 +195,7 @@ export function Outline({ session, check }: { session: EditorSession; check: Pur
         data-pos={entry.pos}
         data-tile={entry.heading ? "editor-outline-heading" : undefined}
         style={dragging ? { transform: `translate(8px, ${drag.dy}px) rotate(-1deg)` } : undefined}
-        onClick={() => !dragged.current && jumpTo(session, entry.pos)}
+        onClick={() => !dragged.current && runAction("editor.goTo", { pos: entry.pos })}
         onKeyDown={entry.heading ? (event) => onRowKey(event, entry) : undefined}
         onPointerDown={entry.heading && !dragging ? (event) => event.pointerType === "touch" && event.button === 0 && startDrag(event, entry) : undefined}
       >

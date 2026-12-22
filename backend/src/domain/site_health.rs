@@ -22,16 +22,22 @@ const MAX_SLUG: usize = 120;
 #[serde(rename_all = "snake_case")]
 pub enum Check {
     BrokenLinks,
+    UnreachableLinks,
+    OldVersions,
     MissingAlt,
+    NotInSearch,
     SeriesGap,
     Untouched,
     NoCover,
     NoBacklinks,
 }
 
-pub const ALL_CHECKS: [Check; 6] = [
+pub const ALL_CHECKS: [Check; 9] = [
     Check::BrokenLinks,
+    Check::UnreachableLinks,
+    Check::OldVersions,
     Check::MissingAlt,
+    Check::NotInSearch,
     Check::SeriesGap,
     Check::Untouched,
     Check::NoCover,
@@ -51,9 +57,13 @@ impl Check {
     pub fn severity(self) -> Severity {
         match self {
             Self::BrokenLinks => Severity::Error,
-            Self::MissingAlt | Self::SeriesGap | Self::Untouched | Self::NoCover => {
-                Severity::Warning
-            }
+            Self::UnreachableLinks
+            | Self::OldVersions
+            | Self::MissingAlt
+            | Self::NotInSearch
+            | Self::SeriesGap
+            | Self::Untouched
+            | Self::NoCover => Severity::Warning,
             Self::NoBacklinks => Severity::Info,
         }
     }
@@ -129,6 +139,14 @@ pub struct PageRef {
     pub title: String,
 }
 
+/// One thing behind a finding, such as a dead address or an old version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Detail {
+    pub text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
 /// What the checks need to know about one published page.
 #[derive(Debug, Clone)]
 pub struct PageFacts {
@@ -139,7 +157,13 @@ pub struct PageFacts {
     pub updated_at: OffsetDateTime,
     pub has_cover: bool,
     /// Distinct external links the last link check found dead.
-    pub broken_links: usize,
+    pub broken_links: Vec<Detail>,
+    /// Links whose server never answered, or that we refused to fetch: told apart from a dead one.
+    pub unreachable_links: Vec<Detail>,
+    /// Crates its code blocks pin to a release line crates.io has moved past.
+    pub old_versions: Vec<Detail>,
+    pub in_search: bool,
+    pub views_30d: i64,
     pub images_without_alt: usize,
     /// Posts to link from when nothing links in; `None` when something already does.
     pub no_inbound_links: Option<Vec<PageRef>>,
@@ -175,6 +199,11 @@ pub struct Item {
     pub missing_parts: Vec<i32>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub link_from: Vec<PageRef>,
+    /// Views in the last 30 days, for the untouched check: an old post people still read matters more.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub views_30d: Option<i64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub details: Vec<Detail>,
 }
 
 impl Item {
@@ -186,7 +215,18 @@ impl Item {
             months_untouched: None,
             missing_parts: Vec::new(),
             link_from: Vec::new(),
+            views_30d: None,
+            details: Vec::new(),
         }
+    }
+
+    /// The page with what was found on it, or nothing when that is nothing.
+    fn listing(page: &PageFacts, details: &[Detail]) -> Option<Self> {
+        (!details.is_empty()).then(|| Self {
+            count: Some(details.len()),
+            details: details.to_vec(),
+            ..Self::new(&page.slug, &page.title)
+        })
     }
 }
 
@@ -217,6 +257,7 @@ fn untouched(pages: &[PageFacts], settings: &SiteHealthSettings, now: OffsetDate
     old.into_iter()
         .map(|(page, months)| Item {
             months_untouched: Some(months),
+            views_30d: Some(page.views_30d),
             ..Item::new(&page.slug, &page.title)
         })
         .collect()
@@ -264,12 +305,19 @@ pub fn evaluate(
 
     found.insert(
         Check::BrokenLinks,
-        per_page(&|page| {
-            (page.broken_links > 0).then(|| Item {
-                count: Some(page.broken_links),
-                ..Item::new(&page.slug, &page.title)
-            })
-        }),
+        per_page(&|page| Item::listing(page, &page.broken_links)),
+    );
+    found.insert(
+        Check::UnreachableLinks,
+        per_page(&|page| Item::listing(page, &page.unreachable_links)),
+    );
+    found.insert(
+        Check::OldVersions,
+        per_page(&|page| Item::listing(page, &page.old_versions)),
+    );
+    found.insert(
+        Check::NotInSearch,
+        per_page(&|page| (!page.in_search).then(|| Item::new(&page.slug, &page.title))),
     );
     found.insert(
         Check::MissingAlt,
@@ -334,10 +382,24 @@ mod tests {
             is_post: true,
             updated_at: now(),
             has_cover: true,
-            broken_links: 0,
+            broken_links: Vec::new(),
+            unreachable_links: Vec::new(),
+            old_versions: Vec::new(),
+            in_search: true,
+            views_30d: 0,
             images_without_alt: 0,
             no_inbound_links: None,
         }
+    }
+
+    fn details(texts: &[&str]) -> Vec<Detail> {
+        texts
+            .iter()
+            .map(|text| Detail {
+                text: (*text).to_owned(),
+                url: None,
+            })
+            .collect()
     }
 
     fn finding(findings: &[Finding], check: Check) -> &Finding {
@@ -406,7 +468,7 @@ mod tests {
     #[test]
     fn broken_links_and_missing_alt_count_what_each_page_has() {
         let mut broken = page("broken");
-        broken.broken_links = 3;
+        broken.broken_links = details(&["404", "404", "410"]);
         broken.images_without_alt = 2;
         let findings = evaluate(&[broken], &[], &SiteHealthSettings::default(), now());
         assert_eq!(
@@ -416,6 +478,27 @@ mod tests {
         assert_eq!(
             finding(&findings, Check::MissingAlt).items[0].count,
             Some(2)
+        );
+    }
+
+    #[test]
+    fn any_published_page_is_listed_for_links_versions_and_search() {
+        let mut chapter = page("chapter");
+        chapter.is_post = false;
+        chapter.unreachable_links = details(&["timed out"]);
+        chapter.old_versions = details(&["tokio 1.38, crates.io has 1.47.1"]);
+        chapter.in_search = false;
+        let findings = evaluate(&[chapter], &[], &SiteHealthSettings::default(), now());
+        for check in [
+            Check::UnreachableLinks,
+            Check::OldVersions,
+            Check::NotInSearch,
+        ] {
+            assert_eq!(slugs(&finding(&findings, check).items), ["chapter"]);
+        }
+        assert_eq!(
+            finding(&findings, Check::OldVersions).items[0].details[0].text,
+            "tokio 1.38, crates.io has 1.47.1"
         );
     }
 
@@ -470,7 +553,7 @@ mod tests {
     #[test]
     fn an_ignored_finding_moves_aside_and_only_for_its_own_check() {
         let mut both = page("both");
-        both.broken_links = 1;
+        both.broken_links = details(&["404"]);
         both.images_without_alt = 1;
         let settings = SiteHealthSettings {
             ignored: vec![Ignored {

@@ -89,17 +89,17 @@ export default function Inbox() {
     <PullToRefresh onRefresh={() => load()}>
       <div className="ag-page ag-inbox">
         <HeaderPlace here="Assistant" />
-        <div className="mh">
-          <div>
-            <h2>Inbox</h2>
-            <p>Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
+        <div className="ly-head">
+          <div className="ly-ttl">
+            <div className="ly-crumb">
+              <Link href="/admin/assistant">Assistant</Link>
+              <i>/</i>
+              <span>Inbox</span>
+            </div>
+            <h1 className="ly-h1">Inbox</h1>
+            <p className="ly-sub">Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
           </div>
-          <span className="ag-inbox-acts">
-            <RefreshButton onRefresh={() => load()} />
-            <Link className="k-btn xs" href="/admin/assistant">
-              ← Assistant
-            </Link>
-          </span>
+          <RefreshButton onRefresh={() => load()} />
         </div>
         {failed && (
           <p className="err" role="alert">

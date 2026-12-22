@@ -62,10 +62,8 @@ export default function InsightsSettingsPage() {
               </>
             }
           >
-            <span className="set-inline">
-              <span className="set-rate">{actedText(check)}</span>
-              <Switch on={check.enabled} label={`${detectorLabel(check.id)} on`} onChange={(enabled) => void toggle(check, enabled)} />
-            </span>
+            <span className="set-rate">{actedText(check)}</span>
+            <Switch on={check.enabled} label={`${detectorLabel(check.id)} on`} onChange={(enabled) => void toggle(check, enabled)} />
           </SettingField>
         ))}
         <p className="set-note">

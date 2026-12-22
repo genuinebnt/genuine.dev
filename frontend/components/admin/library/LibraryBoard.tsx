@@ -22,9 +22,10 @@ import {
   type NewsletterStats,
 } from "../../../lib/admin/client";
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
-import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
+import { fetchHealthBoard, type HealthBoard } from "../../../lib/admin/siteHealth";
 import { getToken } from "../../../lib/auth";
 import LoadError from "../LoadError";
+import { useAskPublish } from "../../../hooks/useAskPublish";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { showUndoToast } from "../../../lib/toast";
 import { selectionDetail, setLookingDetail } from "../../../lib/agent/looking";
@@ -91,6 +92,7 @@ const LIFECYCLE_VERB: Record<DocStatus, string> = { draft: "Moved to draft:", sc
  */
 export default function LibraryBoard({ collection }: { collection: Collection }) {
   const confirm = useConfirm();
+  const askPublish = useAskPublish();
   const router = useRouter();
   const phone = useMediaQuery(STACKED_QUERY);
   const home = useAdminHome();
@@ -99,7 +101,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [series, setSeries] = useState<SeriesRecord[]>([]);
   const [newsletter, setNewsletter] = useState<NewsletterStats | null>(null);
   const [discussions, setDiscussions] = useState<DiscussionsPanelData | "unreachable" | null>(null);
-  const [health, setHealth] = useState<HealthReport | null>(null);
+  const [health, setHealth] = useState<HealthBoard | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [since, setSince] = useState("");
@@ -130,7 +132,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         adminListSeries().then(setSeries, () => setSeries([])),
         adminNewsletterStats().then(setNewsletter, () => setNewsletter(null)),
         adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable")),
-        contentHealth().then(setHealth, () => setHealth(null)),
+        fetchHealthBoard().then(setHealth, () => setHealth(null)),
       ]),
     [failed, loaded],
   );
@@ -174,12 +176,16 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     load();
   }
 
-  /** Applies a lifecycle change and offers Undo, which puts each document back to the state it had. */
-  const changeLifecycle = (slugs: string[], next: DocStatus, at: string | null = null) => {
-    const before = (items ?? []).filter((item) => slugs.includes(item.slug));
-    return act(async () => {
-      for (const slug of slugs) await adminChangeLifecycle(slug, next, at);
-      const what = slugs.length === 1 ? `"${before[0]?.title ?? slugs[0]}"` : `${slugs.length} documents`;
+  /** Applies a lifecycle change and offers Undo, which puts each document back to the state it had. Going live asks first. */
+  const changeLifecycle = async (slugs: string[], next: DocStatus, at: string | null = null) => {
+    // What is live already stays as it is: publishing it again would only move its date.
+    const before = (items ?? []).filter((item) => slugs.includes(item.slug) && !(next === "published" && item.status === "published"));
+    if (before.length === 0) return;
+    const answer = next === "published" ? await askPublish(before) : { email: true };
+    if (!answer) return;
+    await act(async () => {
+      for (const { slug } of before) await adminChangeLifecycle(slug, next, at, answer);
+      const what = before.length === 1 ? `"${before[0].title}"` : `${before.length} documents`;
       showUndoToast(`${LIFECYCLE_VERB[next]} ${what}`, async () => {
         for (const item of before) await adminRestoreLifecycle(item);
         load();

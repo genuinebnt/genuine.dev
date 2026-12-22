@@ -64,7 +64,7 @@ export function InsightActions({
     setOpen(false);
     if (returnFocus) triggerRef.current?.focus();
   }, []);
-  const placement = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 210 });
+  const { placement } = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 210 });
 
   useEffect(() => {
     if (open) menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();

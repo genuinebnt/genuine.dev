@@ -13,9 +13,9 @@ import { toFix } from "../../lib/editor/checks";
 import { ListenButton } from "./ListenButton";
 import { SaveNote, saveTrouble } from "./SaveNote";
 import type { EditorSession } from "./useEditorSession";
-import { useSaveOrPublish } from "./useSaveOrPublish";
 import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
+import { runAction } from "../../lib/actions/registry";
 
 const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages", til: "til" };
 
@@ -66,8 +66,7 @@ export function DocRow({
   onSchedule: () => void;
   onPreview: () => void;
 }) {
-  const { openTabs, tab, docs, layout, dispatchLayout, save, unsaved, fields, initial, workingCopy } = session;
-  const saveOrPublish = useSaveOrPublish(session);
+  const { openTabs, tab, docs, layout, save, unsaved, fields, initial, workingCopy } = session;
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const live = fields.status === "published";
   const pending = live ? workingCopy.pending : null;
@@ -116,21 +115,21 @@ export function DocRow({
         <SaveNote session={session} />
         <i />
         <div className="k-seg mono" role="group" aria-label="View">
-          <button type="button" className={layout.view === "visual" ? "on" : ""} onClick={() => dispatchLayout({ type: "setView", view: "visual" })}>
+          <button type="button" className={layout.view === "visual" ? "on" : ""} onClick={() => void runAction("editor.setView", { view: "visual" })}>
             Visual
           </button>
-          <button type="button" className={layout.view === "markdown" ? "on" : ""} onClick={() => dispatchLayout({ type: "setView", view: "markdown" })}>
+          <button type="button" className={layout.view === "markdown" ? "on" : ""} onClick={() => void runAction("editor.setView", { view: "markdown" })}>
             Markdown
           </button>
         </div>
         <i />
-        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip={"Toggle left panel ⌘\\"} aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
+        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "left" })} data-tip={"Toggle left panel ⌘\\"} aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
           <PanelIcon side="left" />
         </button>
-        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "right" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
         </button>
-        <button type="button" onClick={() => dispatchLayout({ type: "toggleZen" })} data-tip="Zen: only the page ⌘." aria-label="Zen">
+        <button type="button" onClick={() => void runAction("editor.toggleZen")} data-tip="Zen: only the page ⌘." aria-label="Zen">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
             <circle cx="8" cy="8" r="5.5" />
             <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
@@ -141,7 +140,7 @@ export function DocRow({
           Preview <span className="kb">⌘P</span>
         </button>
         {live ? (
-          <button className="k-btn go xs" type="button" onClick={() => void saveOrPublish()} disabled={save.kind === "saving"}>
+          <button className="k-btn go xs" type="button" onClick={() => void runAction("editor.save")} disabled={save.kind === "saving"}>
             {pending ? "Publish changes" : "Update"}
           </button>
         ) : (
@@ -160,7 +159,7 @@ export function DocRow({
 
 /** Behind ⋯: Start a post, Duplicate, Schedule, Unpublish and Discard changes, whichever the document's state allows. */
 function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSession; anchor: HTMLElement; onSchedule: () => void; onClose: () => void }) {
-  const { fields, initial, aiModel, startOpen, startPost, workingCopy, takeLive, duplicate, unpublish } = session;
+  const { fields, initial, aiModel, startOpen, startPost, workingCopy, takeLive, duplicate } = session;
   const confirm = useConfirm();
   const { status } = fields;
   const discard = async () => {
@@ -177,7 +176,7 @@ function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSess
     { label: "Start a post", shown: Boolean(aiModel) && !startOpen && status === "draft", run: () => startPost.dispatch({ type: "begin" }) },
     { label: "Duplicate", shown: Boolean(initial.slug), run: () => void duplicate() },
     { label: status === "scheduled" ? "Reschedule" : "Schedule", shown: status !== "published", run: onSchedule },
-    { label: "Unpublish", shown: status === "published", run: () => void unpublish() },
+    { label: "Unpublish", shown: status === "published", run: () => void runAction("editor.unpublish") },
     { label: "Discard changes", shown: status === "published" && Boolean(workingCopy.pending), run: () => void discard() },
   ].filter((item) => item.shown);
   return (
@@ -204,7 +203,6 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
   const { fields, save, unsaved, workingCopy, leave } = session;
   const trouble = saveTrouble(session);
   const pending = fields.status !== "draft" ? workingCopy.pending : null;
-  const saveOrPublish = useSaveOrPublish(session);
   const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
@@ -246,7 +244,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         </Popover>
       )}
       {live ? (
-        <button className="k-btn go xs" type="button" onClick={() => void saveOrPublish()} disabled={save.kind === "saving"}>
+        <button className="k-btn go xs" type="button" onClick={() => void runAction("editor.save")} disabled={save.kind === "saving"}>
           {pending ? "Publish changes" : "Update"}
         </button>
       ) : (
@@ -314,7 +312,7 @@ const ACTIVITIES: Record<LeftPanel, { label: string; icon: React.ReactNode }> = 
 
 /** The activity bar: which left panel shows; picking the open one closes it. */
 export function ActivityBar({ session, historyCount }: { session: EditorSession; historyCount: number }) {
-  const { layout, dispatchLayout } = session;
+  const { layout } = session;
   const counts = useTabCounts(session);
   const viewSource = useViewSources();
   return (
@@ -327,7 +325,7 @@ export function ActivityBar({ session, historyCount }: { session: EditorSession;
             key={id}
             type="button"
             className={layout.leftOpen && layout.left === id ? "on" : ""}
-            onClick={() => dispatchLayout({ type: "activity", panel: id })}
+            onClick={() => void runAction("editor.selectActivity", { panel: id })}
             aria-label={activity.label}
             data-tip={isMovable(id) ? `${activity.label} · drag to the right panel` : activity.label}
             {...viewSource(id)}
@@ -349,8 +347,8 @@ export function ActivityBar({ session, historyCount }: { session: EditorSession;
 }
 
 /** The status bar: sync, size, checks, where the cursor is, and the two keys worth knowing. */
-export function StatusBar({ session, where, revisions, onShortcuts }: { session: EditorSession; where: string; revisions: number; onShortcuts: () => void }) {
-  const { save, unsaved, stats, checks, aiModel, dispatchLayout } = session;
+export function StatusBar({ session, where, revisions }: { session: EditorSession; where: string; revisions: number }) {
+  const { save, unsaved, stats, checks, aiModel } = session;
   const trouble = saveTrouble(session);
   const problems = toFix(checks);
   const goal = parseWordGoal(session.fields.wordGoal);
@@ -374,14 +372,14 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
       <span>{stats.readingMinutes} min read</span>
       {session.editor && session.layout.view === "visual" && <ListenButton editor={session.editor} />}
       {problems > 0 && (
-        <button type="button" className="warn" onClick={() => dispatchLayout({ type: "openRight", tab: "checks" })}>
+        <button type="button" className="warn" onClick={() => void runAction("editor.openPanel", { panel: "checks" })}>
           ▲ {problems} check{problems === 1 ? "" : "s"}
         </button>
       )}
       <span className="where">{where}</span>
       <span className="sp" />
       <span className={aiModel ? "vio" : undefined}>✦ AI {aiModel ? "on" : "off"}</span>
-      <button type="button" onClick={onShortcuts}>
+      <button type="button" onClick={() => void runAction("editor.toggleShortcuts")}>
         <kbd>⌘/</kbd> shortcuts
       </button>
       <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("open-cmdk"))}>

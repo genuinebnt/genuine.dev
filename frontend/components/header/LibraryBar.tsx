@@ -3,11 +3,12 @@
 import { useLeaveRef } from "@/lib/leaveMotion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 import type { HeaderTab, ToolIcon } from "../../lib/navigation";
-import { PHONE_QUERY } from "../../lib/phone";
+import { PHONE_QUERY, usePhone } from "../../lib/phone";
+import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { usePillDrag } from "../../hooks/usePillDrag";
 
 const ICONS: Record<ToolIcon, string> = {
@@ -42,7 +43,8 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const [open, setOpen] = useState(false);
 
-  usePillDrag(row, "[data-tab]", useCallback((item: HTMLElement) => router.push(item.getAttribute("href") ?? "/admin"), [router]), PHONE_QUERY);
+  usePillDrag(row, "[data-tab]", PHONE_QUERY);
+  useEdgeFade(row, "x", usePhone());
   const collections = tabs.filter((tab) => !tab.tool);
   const firstTool = collections.length;
   const signature = tabs.map((tab) => `${tab.label}${tab.count ?? ""}${tab.waiting ?? ""}`).join();
@@ -80,7 +82,7 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
     return () => window.removeEventListener("keydown", onKey);
   }, [collections, firstTool, router]);
 
-  const placement = useFloatingMenu({ open, triggerRef: moreButton, menuRef: menu, onClose: () => setOpen(false), minWidth: 200, measureKey: folded });
+  const { placement } = useFloatingMenu({ open, triggerRef: moreButton, menuRef: menu, onClose: () => setOpen(false), minWidth: 200, measureKey: folded });
   const foldedTabs = tabs.slice(tabs.length - folded);
 
   return (

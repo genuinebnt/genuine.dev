@@ -633,7 +633,7 @@ omission is a decision and not an oversight.
 
 Tick items here as threads finish them; the sections above are the detail.
 
-**Status, 2026-12-22:** the sections hold 525 checkboxes, 210 ticked and 315 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 14 ticked and 94 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 525 checkboxes, 230 ticked and 295 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 18 ticked and 90 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -659,7 +659,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Proposal cards and undo in the editor (§15)
 - [x] `voice` and `editor-review` skills (§3) (2026-12-21: see §3)
 - [x] Parallel read-only tool calls (§19) (2026-12-21: see §19; `server_tools_in_one_step_run_side_by_side`)
-- [ ] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31)
+- [x] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31) (2026-12-22: see §31)
 - [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
 - [ ] Reference review actions (§59): ordered-message queue, duplicate-key refusal, hook precedence, invariants doc, give_up, wire-attempt cap, agentskills.io format
@@ -685,7 +685,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Memories with approval; style sheet; recall; run search (§5)
 - [ ] Hybrid retrieval tool; reader helper retrieval; scope filter tests (§9)
 - [x] Public helper global cap (§23)
-- [ ] Auto-apply mode with run snapshot and Undo run (§31)
+- [x] Auto-apply mode with run snapshot and Undo run (§31) (2026-12-22: see §31)
 - [ ] Retrieval benchmark B4, query-embedding cache, early embed (§8)
 - [ ] Memory pack and `curator` spec; `agent-memory-pgvector`; extraction rehearsal (§33, §36)
 - [ ] Multi-block and side-by-side diffs, Tweak; related posts and wikilinks; claim extractor on own site; slug, OG, SERP preview (§34: W1, W3, W5, W6)
@@ -779,12 +779,12 @@ table are in AGENT-ARCHITECTURE.md §10, including the **owner decisions** where
 (`components/editor/…`, the explorer, references, reader controls, presets), schema export script, backend `ui.*` tool shims in
 `infra/agent/tools/ui.rs`, policy tiers in `crates/agent`.
 
-- [ ] P1 Registry, `dispatchAction`, tier gate, `ui.snapshot`, schema export, backend `ui.*` tool shims (partial 2026-12-21: registry, tier gate, `ui.snapshot`, `ui.open_page` and the `ui` contract built; schema export and the editor actions open)
-- [ ] P1 Move the editor core onto actions: formatting, block insert, move and delete, panels, tabs, find, outline, metadata fields (about 25 actions); retire the `editor-command` and `editor-insert` window events in favour of dispatch
-- [ ] P1 Policy: tiers enforced in code; T3 and Never have no registered agent tool; test that enumerates them
-- [ ] P2 Auto-apply mode: snapshot revision at run start, grouped undo, **Undo run**, drafts only, off by default
+- [x] P1 Registry, `dispatchAction`, tier gate, `ui.snapshot`, schema export, backend `ui.*` tool shims (2026-12-22, ADR 2026-12-22-ui-action-layer: `frontend/lib/actions/`; `ui/domain.json` is generated from the registry and a test fails when it is stale, so the shims are contract tools bound to the client; the explorer tree joins the snapshot with the explorer actions, P3)
+- [x] P1 Move the editor core onto actions: formatting, block insert, move and delete, panels, tabs, find, outline, metadata fields (about 25 actions); retire the `editor-command` and `editor-insert` window events in favour of dispatch (2026-12-22: both events deleted; buttons, ⌘K and the block keys run actions. Controls that are not in the list above still call the editor directly: table row and column buttons, the Block tab's attribute fields, drag and drop, and applying an AI card)
+- [x] P1 Policy: tiers enforced in code; T3 and Never have no registered agent tool; test that enumerates them (2026-12-22: the browser has no tool for T1, T3 or Never. A T1 edit made in the browser would miss the action journal and Undo run, so the assistant edits drafts through the journaled `docs.*` server tools. The server does have publish-class tools, as prepared actions that always wait for the owner (§60); tests in `infra/agent/domains.rs` list them and the `settings.*` tools)
+- [x] P2 Auto-apply mode: snapshot revision at run start, grouped undo, **Undo run**, drafts only, off by default (2026-12-22: the Ask / Edit / Auto switch (§41), the run's pinned revision, the action journal and Undo run in "What changed" were already built; added: a run's first save keeps the text it started from even when history had none. No Settings → AI default: the browser remembers the last mode. The presence banner with Undo run is §32)
 - [ ] P3 Explorer and code-project actions (new, rename, move with step paths rewritten, set entry, add step from selection, import), references editor, reader view actions, presets and comfort settings
-- [ ] P3 CI lint: interactive controls must dispatch an action; unit test: every action has schema, tier, `enabled`
+- [ ] P3 CI lint: interactive controls must dispatch an action; unit test: every action has schema, tier, `enabled` (partial 2026-12-22: the unit test is `lib/actions/registry.test.ts`; ESLint fails an editor control that changes the layout, formatting or whole blocks without an action, not every interactive control)
 - [ ] P3 Add "register your actions" to the PR checklist and CLAUDE.md
 - [ ] P5 WebMCP shim registers the same registry
 - *Listed once, in §60: T3 prepared actions.*

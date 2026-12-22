@@ -2,39 +2,11 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type ReactNode } from "react";
+import ScrollStrip from "@/components/ui/ScrollStrip";
 import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
 
-/** The board's switch (`.sw`), as a real `role="switch"` button. */
-export function Switch({
-  on,
-  onChange,
-  label,
-  children,
-  disabled,
-}: {
-  on: boolean;
-  onChange: (on: boolean) => void;
-  /** Accessible name when the switch has no visible text. */
-  label?: string;
-  children?: ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      className="k-switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-    >
-      <span className="k-track" />
-      {children}
-    </button>
-  );
-}
+export { Switch } from "@/components/ui/Switch";
 
 /** The shares of runs a tool or a model may be put on for: all of them, or a gradual rollout. */
 export const SHARES = [100, 50, 25, 10];
@@ -76,21 +48,23 @@ export function Segmented<T extends string>({
   mono?: boolean;
 }) {
   return (
-    <div className={`k-seg wide${mono ? " mono" : ""}`} role="radiogroup" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          className={option.value === value ? "on" : ""}
-          style={option.value === value && color ? ({ "--c": color } as React.CSSProperties) : undefined}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    <ScrollStrip selected={value}>
+      <div className={`k-seg wide${mono ? " mono" : ""}`} role="radiogroup" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={option.value === value}
+            className={option.value === value ? "on" : ""}
+            style={option.value === value && color ? ({ "--c": color } as React.CSSProperties) : undefined}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </ScrollStrip>
   );
 }
 

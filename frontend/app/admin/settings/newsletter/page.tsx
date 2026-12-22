@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import FailedEmailsPanel from "../../../../components/admin/settings/FailedEmailsPanel";
 import DigestNotePanel from "../../../../components/admin/settings/DigestNotePanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
+import { SettingsPicker } from "../../../../components/admin/settings/SettingsIndex";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import {
@@ -148,7 +150,7 @@ export default function NewsletterSettingsPage() {
       <div className="ly-head">
         <div className="ly-ttl">
           <div className="ly-crumb">
-            <span>Settings</span>
+            <Link href="/admin/settings">Settings</Link>
             <i>/</i>
             <span>Newsletter</span>
           </div>
@@ -156,6 +158,7 @@ export default function NewsletterSettingsPage() {
             What subscribers <em className="rgb">receive.</em>
           </h1>
         </div>
+        <SettingsPicker section="newsletter" />
         <span style={{ flex: 1 }} />
         {subscribers !== null && <span className="k-pill">{subscribers.toLocaleString()} subscribers</span>}
         <div style={{ minWidth: 220 }}>

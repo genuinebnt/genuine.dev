@@ -11,7 +11,7 @@ import { dockAvailable, openAssistant } from "../agent/dock";
 import { setTrayOpen } from "../agent/jobsStore";
 import { INSERT_ITEMS } from "../editor/blocks";
 import { COLLECTION_ORDER, COLLECTIONS } from "../library";
-import { insertIntoEditor, sendEditorCommand } from "../editor/commands";
+import { runAction } from "../actions/registry";
 import { toggleTimer, resetTimer } from "../focusTimer";
 import { areaLabel, defaultNavigation, editHref, OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug, seriesNeighbours, type NavSummary, type NavigationSettings, type PublicArea } from "../navigation";
 import { postPath } from "../cmsPages";
@@ -52,7 +52,7 @@ const SETTINGS_ALIASES: Partial<Record<SettingsSection, string[]>> = {
   ai: ["ask", "model", "assistant", "agent"],
   newsletter: ["subscribers", "email"],
   account: ["password", "passphrase", "sign out", "logout"],
-  backup: ["export", "github", "restore"],
+  backup: ["export", "download", "github", "restore"],
   deploy: ["release", "rollback", "ship"],
   device: ["density", "compact", "this browser"],
   features: ["guestbook", "glossary", "words", "rename", "til"],
@@ -66,14 +66,14 @@ const SETTINGS_IN_OPENING_LIST = new Set<SettingsSection>(["site", "appearance",
 const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: string][] = [
   ["Library", "/admin", ["posts", "drafts", "all documents"], "G L"],
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
-  ["Server analytics", "/admin/analytics/server", ["load", "cpu", "memory", "vps", "requests"]],
+  ["Server analytics", "/admin/analytics/server", ["errors", "uptime", "load", "cpu", "memory", "disk", "vps", "requests", "database backups", "jobs"]],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
-  ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
+  ["Author tools", "/admin/tools", ["import", "review links", "social card", "goals"]],
   ["Extend", "/admin/extend", ["ladder", "change brief", "pull request", "workflow", "skill", "tool"]],
   ["Screens", "/admin/screens", ["review", "screenshots", "layout", "findings", "overflow"]],
   ["Comments queue", "/admin/comments", ["moderation", "replies", "spam"]],
-  ["Site health", "/admin/health", ["status", "errors", "uptime", "checks"]],
+  ["Site health", "/admin/health", ["broken links", "alt text", "old posts", "checks"]],
 ];
 
 export function isEditor(pathname: string): boolean {
@@ -183,12 +183,12 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
   }
   if (signedIn && editing) {
     commands.push(
-      { id: "editor-save", section: "page", label: "Save now", keys: "⌘S", run: () => sendEditorCommand("save") },
-      { id: "editor-preview", section: "page", label: "Toggle preview", keys: "⌘P", run: () => sendEditorCommand("preview") },
-      { id: "editor-typewriter", section: "page", label: "Toggle typewriter mode", keywords: ["focus", "center", "dim", "writing"], run: () => sendEditorCommand("typewriter") },
-      { id: "editor-publish", section: "page", label: "Publish", sub: "make it public now", keys: "⌘⇧P", keywords: ["release", "ship", "go live"], run: () => sendEditorCommand("publish") },
-      { id: "editor-schedule", section: "page", label: "Schedule publishing", sub: "pick a date and time", keywords: ["later", "queue"], run: () => sendEditorCommand("schedule") },
-      { id: "editor-unpublish", section: "page", label: "Unpublish", sub: "move it back to drafts", keywords: ["draft", "hide", "take down"], run: () => sendEditorCommand("unpublish") },
+      { id: "editor-save", section: "page", label: "Save now", keys: "⌘S", run: () => runAction("editor.save") },
+      { id: "editor-preview", section: "page", label: "Toggle preview", keys: "⌘P", run: () => runAction("editor.setPreview") },
+      { id: "editor-typewriter", section: "page", label: "Toggle typewriter mode", keywords: ["focus", "center", "dim", "writing"], run: () => runAction("editor.setTypewriter") },
+      { id: "editor-publish", section: "page", label: "Publish", sub: "make it public now", keys: "⌘⇧P", keywords: ["release", "ship", "go live"], run: () => runAction("editor.publish", { mode: "now" }) },
+      { id: "editor-schedule", section: "page", label: "Schedule publishing", sub: "pick a date and time", keywords: ["later", "queue"], run: () => runAction("editor.publish", { mode: "schedule" }) },
+      { id: "editor-unpublish", section: "page", label: "Unpublish", sub: "move it back to drafts", keywords: ["draft", "hide", "take down"], run: () => runAction("editor.unpublish") },
     );
   }
 
@@ -197,7 +197,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     for (const item of INSERT_ITEMS) {
       if (item.insert.kind !== "markdown") continue;
       const source = item.insert.source;
-      commands.push({ id: `insert-${item.id}`, section: "page", label: `Insert ${item.label}`, sub: item.hint, keywords: ["block", "template", "add", item.keywords], typedOnly: true, run: () => insertIntoEditor(source) });
+      commands.push({ id: `insert-${item.id}`, section: "page", label: `Insert ${item.label}`, sub: item.hint, keywords: ["block", "template", "add", item.keywords], typedOnly: true, run: () => runAction("editor.insertMarkdown", { source }) });
     }
   }
 

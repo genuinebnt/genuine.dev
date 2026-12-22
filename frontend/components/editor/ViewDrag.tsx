@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { sideOf, type MovableView, type PanelSideName } from "../../lib/editor/layout";
 import type { EditorSession } from "./useEditorSession";
+import { runAction } from "../../lib/actions/registry";
 
 /** How far the pointer travels before a press on a tab is a drag rather than a click. */
 const DRAG_THRESHOLD_PX = 8;
@@ -21,7 +22,7 @@ const ViewDragContext = createContext<((view: MovableView) => Source) | null>(nu
  * Wraps the workspace grid's children so the zone sits in the grid, beside the canvas.
  */
 export function ViewDragProvider({ session, children }: { session: EditorSession; children: ReactNode }) {
-  const { layout, dispatchLayout, notify } = session;
+  const { layout, notify } = session;
   const { moved } = layout;
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const zone = useRef<HTMLDivElement>(null);
@@ -29,10 +30,10 @@ export function ViewDragProvider({ session, children }: { session: EditorSession
   const move = useCallback(
     (view: MovableView, to: PanelSideName) => {
       if (sideOf({ moved }, view) === to) return;
-      dispatchLayout({ type: "moveView", view, to });
+      runAction("editor.moveView", { view, to });
       notify({ icon: "↔", tone: "var(--acc)", text: `${NAMES[view].replace("✦ ", "")} moved to the ${to} panel`, detail: "drag it back, or ⌥⇧ and an arrow" });
     },
-    [moved, dispatchLayout, notify],
+    [moved, notify],
   );
 
   const source = useCallback(

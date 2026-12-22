@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useNowEvery } from "../../hooks/useNowEvery";
+import { runAction } from "../../lib/actions/registry";
 import { describeSaveState } from "../../lib/editor/saveState";
 import { describePending } from "../../lib/editor/workingCopy";
 import type { EditorSession } from "./useEditorSession";
@@ -10,8 +11,8 @@ import type { EditorSession } from "./useEditorSession";
  * Why the text is not on the server, and what tries again: the save of the document, or the autosave of a live post's pending
  * changes, which is only ever tried again as itself, never by publishing.
  */
-export function saveTrouble({ save, fields, workingCopy, persist }: EditorSession): { message: string; again: () => void } | null {
-  if (save.kind === "failed") return { message: save.message, again: () => void persist() };
+export function saveTrouble({ save, fields, workingCopy }: EditorSession): { message: string; again: () => void } | null {
+  if (save.kind === "failed") return { message: save.message, again: () => void runAction("editor.save") };
   if (fields.status !== "draft" && workingCopy.failed) return { message: workingCopy.failed.message, again: () => void workingCopy.keep() };
   return null;
 }

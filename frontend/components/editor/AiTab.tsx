@@ -5,6 +5,7 @@ import ContextChips from "../admin/assistant/ContextChips";
 import Transcript from "../admin/assistant/Transcript";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import type { ReviewReader } from "../../lib/admin/client";
 import { pageBackground } from "../../lib/agent/background";
 import type { Command } from "../../lib/agent/composer";
@@ -87,7 +88,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
     contradictions: () => openResult({ kind: "contradictions" }),
     "series-continuity": () => openResult({ kind: "series" }),
     "reader-questions": () => openResult({ kind: "questions" }),
-    "open-checks": () => session.dispatchLayout({ type: "openRight", tab: "checks" }),
+    "open-checks": () => void runAction("editor.openPanel", { panel: "checks" }),
     links: () => openResult({ kind: "links" }),
     metadata: () => openResult({ kind: "metadata" }),
   };

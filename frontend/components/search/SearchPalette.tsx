@@ -11,7 +11,7 @@ import { closeTopLayer } from "../../lib/layerHistory";
 import { usePhone } from "../../lib/phone";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
-import { insertIntoEditor } from "../../lib/editor/commands";
+import { runAction } from "../../lib/actions/registry";
 import { hashResult, parseHashRequest, runTools, type ToolKind, type ToolResult } from "../../lib/tools";
 import { showToast } from "../../lib/toast";
 import { isEditor, paletteCommands } from "../../lib/search/commands";
@@ -51,6 +51,7 @@ import { findTerms } from "../../lib/search/findInText";
 import { readableSlug } from "../../lib/navigation";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
+import { useAskPublish } from "../../hooks/useAskPublish";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { AskPanel, type AskQuestion } from "./AskPanel";
 import { InlineAnswer, type InlineAsk } from "./InlineAnswer";
@@ -447,11 +448,12 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   // "publish …", "unpublish …", "schedule … friday 9am": the documents the verb applies to, above the search results.
   const lifecycleItems = useLifecycleItems(state.open && !!intent.lifecycle);
+  const askPublish = useAskPublish();
   const workflowItems = useWorkflowItems(state.open && !!intent.run);
   const workflowRows = useMemo(() => (intent.run ? workflowCommands(intent.run.text, workflowItems, (name) => void startWorkflow(name)) : []), [intent.run, workflowItems]);
   const lifecycleRows = useMemo(
-    () => (intent.lifecycle ? lifecycleCommands(intent.lifecycle, lifecycleItems, new Date(), applyLifecycle) : []),
-    [intent.lifecycle, lifecycleItems],
+    () => (intent.lifecycle ? lifecycleCommands(intent.lifecycle, lifecycleItems, new Date(), (item, next, at) => void applyLifecycle(item, next, at, askPublish)) : []),
+    [intent.lifecycle, lifecycleItems, askPublish],
   );
 
   const groupInput = useMemo<GroupInput>(() => {
@@ -544,7 +546,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       rememberSearch(state.query);
       close();
       // ⌘↵ writes the answer into the post being edited; anywhere else it is just copied.
-      if (newTab && insertable) insertIntoEditor(item.tool.copy);
+      if (newTab && insertable) runAction("editor.insertMarkdown", { source: item.tool.copy });
       else {
         const shown = item.tool.copy.length > 60 ? `${item.tool.copy.slice(0, 60)}…` : item.tool.copy;
         navigator.clipboard.writeText(item.tool.copy).then(

@@ -37,7 +37,7 @@ const UNDO_MS = 8000;
  * once; archive and delete offer Undo, and a deleted conversation waits 30 days in the Deleted tab before it is removed.
  * The arrow keys move between rows, Delete deletes the focused one and F2 renames it.
  */
-export default function ThreadList({ beside = false }: { beside?: boolean }) {
+export default function ThreadList({ beside = false, inSheet = false }: { beside?: boolean; inSheet?: boolean }) {
   const { thread, openThread: openThreadNow, newChat: newChatNow, changed, listVersion, busy, setHistoryOpen } = useAssistantThread();
   // Over the chat the list steps aside once a conversation is chosen; beside it, it stays so the next one is a click away.
   const stepAside = () => {
@@ -61,10 +61,10 @@ export default function ThreadList({ beside = false }: { beside?: boolean }) {
   const [known, setKnown] = useState<string[]>([]);
   const titles = useMemo(() => known.map((value) => ({ value })), [known]);
 
-  // Beside the chat the composer keeps the focus; over it the list is what was asked for.
+  // Beside the chat the composer keeps the focus; over it the list is what was asked for. In a sheet the keyboard would cover the list.
   useEffect(() => {
-    if (!beside) searchBox.current?.focus();
-  }, [beside]);
+    if (!beside && !inSheet) searchBox.current?.focus();
+  }, [beside, inSheet]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,7 +137,7 @@ export default function ThreadList({ beside = false }: { beside?: boolean }) {
   };
 
   return (
-    <div ref={leaveMotion} className="ag-hl" role="dialog" aria-label="Conversations">
+    <div ref={inSheet ? undefined : leaveMotion} className="ag-hl" role={inSheet ? undefined : "dialog"} aria-label={inSheet ? undefined : "Conversations"}>
       <div className="top">
         <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" />
         <button type="button" className="new" onClick={newChat} disabled={busy}>
