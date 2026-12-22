@@ -89,7 +89,7 @@ export default function AuthorTools() {
           </div>
         )}
 
-        <div className="at">
+        <div className="at-page">
           <ReviewLinksCard slug={slug} />
           <SiteHealthCard />
           <WritingGoalsCard />
