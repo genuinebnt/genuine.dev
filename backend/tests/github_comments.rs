@@ -307,6 +307,11 @@ async fn a_reader_signs_in_comments_and_everyone_reads_it_as_safe_html() {
         assert_eq!(fake.threads_opened, 1);
         assert_eq!(fake.written[0].0, "reader-token", "written as the reader");
     }
+    let counted: i64 = sqlx::query_scalar("select count(*) from comment_tally")
+        .fetch_one(&site.state.pool)
+        .await
+        .unwrap();
+    assert_eq!(counted, 1, "analytics counts the comment once");
     let (_, _, view) = site.call("GET", VIEW, None, None).await;
     let comment = &view["thread"]["comments"][0];
     let html = comment["html"].as_str().unwrap();

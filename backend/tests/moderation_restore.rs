@@ -6,7 +6,6 @@ mod support;
 use genuine_dev::domain::GuestbookNote;
 use genuine_dev::infra::changes::{PgDocumentChanges, StoredChange};
 use genuine_dev::infra::guestbook::PgGuestbook;
-use genuine_dev::infra::repo::{CommentRestored, PgCommentRepository};
 use genuine_dev::infra::reviews::PgReviewLinks;
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -72,57 +71,6 @@ async fn a_guestbook_note_is_hidden_again_and_a_removed_one_comes_back_exactly()
         !book.restore(&before).await.expect("twice"),
         "putting it back twice does nothing the second time"
     );
-}
-
-#[tokio::test]
-async fn a_deleted_comment_goes_back_under_its_post_with_its_old_time_and_only_once() {
-    let pool = fresh_database().await;
-    let doc = post(&pool, "wal").await;
-    let id = Uuid::now_v7();
-    let at = OffsetDateTime::now_utc() - time::Duration::days(3);
-    sqlx::query("insert into comments (id, document_id, name, body, created_at) values ($1, $2, 'Bo', 'Nice', $3)")
-        .bind(id)
-        .bind(doc)
-        .bind(at)
-        .execute(&pool)
-        .await
-        .expect("comment");
-    sqlx::query("delete from comments where id = $1")
-        .bind(id)
-        .execute(&pool)
-        .await
-        .expect("delete");
-
-    let comments = PgCommentRepository::new(pool.clone());
-    assert!(matches!(
-        comments
-            .restore(id, "wal", "Bo", "Nice", at)
-            .await
-            .expect("restore"),
-        CommentRestored::Done
-    ));
-    let (name, stored_at): (String, OffsetDateTime) =
-        sqlx::query_as("select name, created_at from comments where id = $1")
-            .bind(id)
-            .fetch_one(&pool)
-            .await
-            .expect("back");
-    assert_eq!(name, "Bo");
-    assert_eq!(stored_at.unix_timestamp(), at.unix_timestamp());
-    assert!(matches!(
-        comments
-            .restore(id, "wal", "Bo", "Nice", at)
-            .await
-            .expect("again"),
-        CommentRestored::AlreadyThere
-    ));
-    assert!(matches!(
-        comments
-            .restore(Uuid::now_v7(), "gone", "Bo", "Nice", at)
-            .await
-            .expect("no post"),
-        CommentRestored::NoPost
-    ));
 }
 
 #[tokio::test]

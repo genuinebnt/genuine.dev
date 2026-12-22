@@ -30,7 +30,7 @@ use crate::domain::{
 };
 use crate::infra::agent::workflows::COMMENT_CREATED;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
-use crate::infra::comment_threads::PgThreadStore;
+use crate::infra::comment_threads::{self, PgThreadStore};
 use crate::infra::github_app::{
     AppCredentials, AppUpdate, Github, ReaderGrant, load_app, save_app,
 };
@@ -490,6 +490,9 @@ pub async fn comment(
         .await?;
 
     // The comment is on GitHub now; what follows must not report it as failed.
+    if let Err(err) = comment_threads::count_comment(&pool).await {
+        tracing::warn!("could not count the comment: {err}");
+    }
     let told = crate::infra::events::append(
         &pool,
         COMMENT_CREATED,

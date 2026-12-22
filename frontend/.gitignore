@@ -10,3 +10,6 @@ cover-sheet/out/
 /review-out
 /parity/tiles-out
 /parity/review-out
+
+# Screenshots of new layout findings (npm run layout).
+/parity/layout-out

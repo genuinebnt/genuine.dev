@@ -28,7 +28,7 @@ export const DEFAULT_OWNER_ALERTS: OwnerAlerts = {
 };
 
 export const ALERT_EVENTS = [
-  { key: "comment", label: "New comment", help: "A guestbook note or a comment on a review link." },
+  { key: "comment", label: "New comment", help: "A guestbook note, or a comment on a post or a review link." },
   { key: "job", label: "Job needs you", help: "Something the assistant or a background job left for you to decide, or that failed." },
   { key: "deploy_failed", label: "Deploy failed", help: "A deploy that did not come up." },
   { key: "new_subscriber", label: "New subscriber", help: "A reader confirmed their address for the newsletter." },

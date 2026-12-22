@@ -5,8 +5,6 @@ const KIND: Record<string, string> = {
   "newsletter.welcome": "Welcome email",
   "newsletter.new_post": "New post",
   "newsletter.digest": "Digest",
-  "comment.alert_confirm": "Confirmation of reply alerts",
-  "comment.reply": "Reply alert",
   "owner.alert": "Notification to you",
 };
 

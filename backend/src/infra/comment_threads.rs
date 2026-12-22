@@ -46,3 +46,11 @@ impl ThreadStore for PgThreadStore<'_> {
         Ok(())
     }
 }
+
+/// Counts one comment posted through the site, for analytics (see the `comment_tally` table).
+pub async fn count_comment(pool: &PgPool) -> Result<(), AppError> {
+    sqlx::query("insert into comment_tally default values")
+        .execute(pool)
+        .await?;
+    Ok(())
+}

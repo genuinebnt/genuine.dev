@@ -256,7 +256,7 @@ pub fn starters() -> Vec<Starter> {
                         "tell",
                         "A comment to look at",
                         "{{previous}}",
-                        "/admin/comments",
+                        "/admin/assistant",
                     ),
                 ],
                 limits(5, 60),

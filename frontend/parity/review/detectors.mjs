@@ -43,8 +43,9 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   };
   const visible = (element) => {
     const style = getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
-    return element.getClientRects().length > 0;
+    if (style.display === "none") return false;
+    // An ancestor's opacity or content-visibility hides this too: a closed popup is not on the page.
+    return element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && element.getClientRects().length > 0;
   };
   /** A scroller, a clip or a fixed layer decides what is "outside" for everything inside it. */
   const containedByAScroller = (element) => {
@@ -74,7 +75,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     if (rect.width > 0 && rect.right > viewportWidth + 1 && !containedByAScroller(element) && style.position !== "fixed") {
       add("horizontal-overflow", "error", element, `Reaches ${Math.round(rect.right - viewportWidth)}px past the right edge`, { right: Math.round(rect.right), viewportWidth });
     }
-    if (rect.width > 0 && rect.left < -1 && !containedByAScroller(element) && style.position !== "fixed") {
+    // Wholly off the edge is a hiding technique (a honeypot field, a skip link waiting for focus), not a bug.
+    if (rect.width > 0 && rect.left < -1 && rect.right > 0 && !containedByAScroller(element) && style.position !== "fixed") {
       add("outside-viewport", "error", element, `Starts ${Math.round(-rect.left)}px left of the window, out of reach`, { left: Math.round(rect.left) });
     }
 
@@ -123,12 +125,15 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   }
   // ── Layout detectors added for the refresh build: the problems a screenshot shows and a computed-style diff misses.
   const CONTROL = "a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=menuitem], [role=switch]";
+  // Asked once per pair of elements below, so each answer is kept: on a long post that is millions of style reads.
+  const layers = new Map();
   const layerOf = (element) => {
-    for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
-      const position = getComputedStyle(node).position;
-      if (position === "fixed" || position === "sticky") return node;
+    if (!element || element === document.documentElement) return null;
+    if (!layers.has(element)) {
+      const position = getComputedStyle(element).position;
+      layers.set(element, position === "fixed" || position === "sticky" ? element : layerOf(element.parentElement));
     }
-    return null;
+    return layers.get(element);
   };
   const positioned = (element) => {
     for (let node = element; node && node !== document.body; node = node.parentElement) {
@@ -168,11 +173,10 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     const ra = shown.get(a);
     for (let j = i + 1; j < meaningful.length && overlaps < MAX_OVERLAPS; j++) {
       const b = meaningful[j];
-      if (a.contains(b) || b.contains(a) || layerOf(a) !== layerOf(b)) continue;
       const rb = shown.get(b);
       const width = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const height = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (width < 3 || height < 3) continue;
+      if (width < 3 || height < 3 || a.contains(b) || b.contains(a) || layerOf(a) !== layerOf(b)) continue;
       const smaller = Math.min(ra.width * ra.height, rb.width * rb.height);
       if (width * height < smaller * 0.15) continue;
       // Text boxes of a wrapped inline-block stack can share a pixel row; only count boxes of real overlap.
@@ -271,6 +275,197 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     const contentBottom = Math.max(...kids.map((child) => child.getBoundingClientRect().bottom));
     const empty = Math.round(rect.bottom - contentBottom - parseFloat(style.paddingBottom));
     if (empty > Math.max(EMPTY_MIN_PX, rect.height * 0.4)) add("empty-band", "warn", element, `${empty}px of empty space at the bottom of a ${Math.round(rect.height)}px box`, { empty, height: Math.round(rect.height) });
+  }
+  // ── Detectors for the bugs a person reported from screenshots (docs/UI-GUIDELINES.md says which rule each one holds).
+  const CLIPS = /(hidden|clip)/;
+  const SCROLLS = /(auto|scroll)/;
+  const POPUP = "[role=dialog], [role=menu], [role=listbox], [role=tooltip], [popover]";
+  const side = (style, name) => parseFloat(style[`border${name}Width`]) > 0 && style[`border${name}Style`] !== "none" && !/, 0\)$|transparent/.test(style[`border${name}Color`]);
+  const clipped = (element, rect) => {
+    let { left, right, top, bottom } = rect;
+    for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      const box = node.getBoundingClientRect();
+      if (style.overflowX !== "visible") { left = Math.max(left, box.left); right = Math.min(right, box.right); }
+      if (style.overflowY !== "visible") { top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom); }
+    }
+    return { left, right, top, bottom, width: right - left, height: bottom - top };
+  };
+  const textRects = (element) => {
+    const range = document.createRange();
+    const rects = [];
+    for (const node of element.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+      range.selectNodeContents(node);
+      rects.push(...[...range.getClientRects()].map((rect) => clipped(element, rect)));
+    }
+    return rects.filter((rect) => rect.width > 1 && rect.height > 1);
+  };
+  const drawn = all.filter((element) => {
+    if (!visible(element) || element.closest("[aria-hidden=true]")) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width >= 4 && rect.height >= 4 && !screenReaderOnly(element, rect, getComputedStyle(element));
+  });
+
+  // Spills: something drawn past the border of the card or control that holds it.
+  const spilled = new Set();
+  for (const element of drawn) {
+    if (element.closest(POPUP) === element || spilled.has(element.parentElement)) {
+      if (spilled.has(element.parentElement)) spilled.add(element);
+      continue;
+    }
+    const look = getComputedStyle(element);
+    if (look.position === "fixed") continue;
+    // Only what is painted can be seen outside: an unframed wrapper or a transparent field shows its text, not its box.
+    const painted = hasSurface(look) || element.matches("img, svg, canvas, video, table, pre");
+    const marks = painted ? [element.getBoundingClientRect()] : textRects(element);
+    if (marks.length === 0) continue;
+    for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+      const style = getComputedStyle(box);
+      if (style.overflowX !== "visible" || style.position === "fixed" || box.matches(POPUP)) break;
+      const sides = side(style, "Left") && side(style, "Right");
+      const ends = side(style, "Top") && side(style, "Bottom");
+      if (!sides && !ends) continue;
+      const frame = box.getBoundingClientRect();
+      // A tooltip or floating label sits wholly outside on purpose; a spill starts inside and crosses the border.
+      const inside = marks.some((rect) => Math.min(rect.right, frame.right) > Math.max(rect.left, frame.left) && Math.min(rect.bottom, frame.bottom) > Math.max(rect.top, frame.top));
+      if (!inside && look.position === "absolute") break;
+      const past = Math.max(...marks.map((rect) => Math.max(
+        sides ? Math.max(rect.right - frame.right, frame.left - rect.left) : 0,
+        ends ? Math.max(rect.bottom - frame.bottom, frame.top - rect.top) : 0,
+      )));
+      if (past > 2) {
+        spilled.add(element);
+        add("spills-box", "error", element, `Reaches ${Math.round(past)}px outside ${describe(box)}`, { box: describe(box), past: Math.round(past) });
+      }
+      break;
+    }
+  }
+
+  // Cut off: a control or a panel that is partly clipped and has nothing to scroll it into view with.
+  for (const element of drawn) {
+    if (!element.matches(`${CONTROL}, ${POPUP}`)) continue;
+    const rect = element.getBoundingClientRect();
+    let reachable = false;
+    for (let node = element.parentElement; node && node !== document.body && !reachable; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (SCROLLS.test(style.overflowX) || SCROLLS.test(style.overflowY)) reachable = true;
+      else if (CLIPS.test(style.overflowX) || CLIPS.test(style.overflowY)) {
+        const frame = node.getBoundingClientRect();
+        const width = Math.max(0, Math.min(rect.right, frame.right) - Math.max(rect.left, frame.left));
+        const height = Math.max(0, Math.min(rect.bottom, frame.bottom) - Math.max(rect.top, frame.top));
+        const shownShare = (width * height) / (rect.width * rect.height);
+        if (shownShare > 0.05 && shownShare < 0.9) {
+          add("cut-off", "error", element, `Only ${Math.round(shownShare * 100)}% of it shows inside ${describe(node)}, which does not scroll`, { by: describe(node) });
+          break;
+        }
+      }
+    }
+    const selfScrolls = SCROLLS.test(getComputedStyle(element).overflowY);
+    if (!reachable && layerOf(element) && element.matches(POPUP) && !selfScrolls) {
+      const past = Math.max(-rect.left, -rect.top, rect.right - viewportWidth, rect.bottom - innerHeight);
+      if (past > 2) add("cut-off", "error", element, `The panel reaches ${Math.round(past)}px off the screen`, { past: Math.round(past) });
+    }
+  }
+
+  // A side panel as tall as the window that starts further down hangs off the bottom: scrolling inside it never shows its end.
+  if (scrollY === 0) {
+    for (const element of drawn) {
+      const style = getComputedStyle(element);
+      if (!SCROLLS.test(style.overflowY) || !(element.matches("aside") || layerOf(element))) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.height < innerHeight * 0.75 || rect.top < 0 || rect.top > innerHeight * 0.4) continue;
+      const past = Math.round(rect.bottom - innerHeight);
+      if (past > 2) add("cut-off", "error", element, `The scrolling panel starts ${Math.round(rect.top)}px down and ends ${past}px below the window`, { past, top: Math.round(rect.top) });
+    }
+  }
+
+  // Wrapping: a button label on two lines, or a short row of controls that breaks onto a second one, on a wide screen.
+  if (viewportWidth >= 1024) {
+    for (const element of drawn) {
+      if (element.matches("button, [role=tab], .k-btn") && element.getBoundingClientRect().height < 72) {
+        const lines = new Set(textRects(element).map((rect) => Math.round(rect.top / 4)));
+        if (lines.size > 1) add("wrapped-row", "error", element, "The button's label wraps onto a second line");
+      }
+      const style = getComputedStyle(element);
+      if (!style.display.includes("flex") || style.flexWrap !== "wrap" || style.flexDirection !== "row") continue;
+      const items = [...element.children].filter((child) => visible(child) && getComputedStyle(child).position !== "absolute");
+      if (items.length < 2 || items.length > 8 || !items.every((child) => child.matches(`${CONTROL}, .k-seg`))) continue;
+      // A narrow rail or card stacks its links and chips by design; a row of actions there is still meant to be a row.
+      if (element.getBoundingClientRect().width < 360 && !items.every((child) => child.matches("button, .k-btn"))) continue;
+      const boxes = items.map((child) => child.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      let rows = 1;
+      let floor = boxes[0].bottom;
+      for (const box of boxes.slice(1)) {
+        if (box.top >= floor - 1) rows += 1;
+        floor = Math.max(floor, box.bottom);
+      }
+      if (rows > 1) add("wrapped-row", "error", element, `${items.length} controls in one row wrap onto ${rows}`, { rows });
+    }
+  }
+
+  // Highlight: the pill behind a segmented control must sit exactly under the option that is on. The kit draws it as
+  // `::before`, one column wide, moved `--at` columns along, which is wrong as soon as the columns are not equal.
+  for (const element of drawn) {
+    const pill = getComputedStyle(element, "::before");
+    if (pill.position !== "absolute" || pill.content === "none" || Number(pill.opacity) === 0) continue;
+    const options = [...element.children].filter((child) => child.matches("button, a, [role=radio], [role=tab]"));
+    const chosen = options.find((child) => child.matches(".on, [aria-checked=true], [aria-selected=true]"));
+    if (!chosen || options.length < 2) continue;
+    const width = parseFloat(pill.width);
+    const at = Number(pill.getPropertyValue("--at")) || 0;
+    if (!Number.isFinite(width)) continue;
+    const rect = chosen.getBoundingClientRect();
+    const left = options[0].getBoundingClientRect().left + at * (width + (parseFloat(getComputedStyle(element).columnGap) || 0));
+    const off = Math.max(Math.abs(width - rect.width), Math.abs(left - rect.left));
+    if (off > 3) add("highlight-mismatch", "error", element, `The highlight is ${Math.round(off)}px off the selected option`, { pill: Math.round(width), option: Math.round(rect.width) });
+  }
+
+  // Crammed: text hard against a bordered control it does not belong to (a caption under a field, a label beside one).
+  const CRAMMED_PX = 5;
+  // A field is often drawn by the box around a bare input (a search box with its icon), so that box counts too.
+  const framed = drawn.filter((element) => (element.matches(`${CONTROL}, .k-seg, [role=radiogroup]`) || (element.getBoundingClientRect().height < 64 && element.querySelector("input, textarea, select"))) && !element.matches("a:not([class])") && ["Top", "Bottom", "Left", "Right"].every((name) => side(getComputedStyle(element), name)));
+  // `drawn`, not `meaningful`: a bare `<span>` caption is inline and is exactly what ends up crammed under a field.
+  const written = drawn.filter((element) => own(element) && !element.closest(CONTROL));
+  for (const text of written) {
+    const rects = textRects(text);
+    if (rects.length === 0) continue;
+    for (const control of framed) {
+      if (control.contains(text) || text.contains(control) || layerOf(control) !== layerOf(text)) continue;
+      const frame = clipped(control.parentElement, control.getBoundingClientRect());
+      if (frame.width <= 0 || frame.height <= 0) continue;
+      for (const rect of rects.filter((each) => each.width > 1 && each.height > 1)) {
+        const across = Math.min(rect.right, frame.right) - Math.max(rect.left, frame.left);
+        const down = Math.min(rect.bottom, frame.bottom) - Math.max(rect.top, frame.top);
+        const above = Math.max(frame.top - rect.bottom, rect.top - frame.bottom);
+        const beside = Math.max(frame.left - rect.right, rect.left - frame.right);
+        // Words on a line sit a space away from an inline control; only a label laid out as its own box can be crammed sideways.
+        const sideways = down > 6 && beside >= 0 && getComputedStyle(text).display !== "inline";
+        const gap = across > 8 && above >= 0 ? above : sideways ? beside : null;
+        if (gap !== null && gap < CRAMMED_PX) {
+          add("crammed", "error", text, `Text is ${Math.round(gap)}px from ${describe(control)}`, { control: describe(control), gap: Math.round(gap) });
+          break;
+        }
+      }
+    }
+  }
+
+  // Sticky columns: content in a neighbouring column that reaches into a sticky rail will slide under or over it.
+  for (const rail of drawn) {
+    if (getComputedStyle(rail).position !== "sticky") continue;
+    const stuck = rail.getBoundingClientRect();
+    if (stuck.width > viewportWidth * 0.5) continue;
+    const column = rail.parentElement;
+    const row = column?.parentElement;
+    if (!row || row === document.body) continue;
+    const lane = column.getBoundingClientRect();
+    for (const element of drawn) {
+      if (!row.contains(element) || column.contains(element) || element.contains(column) || layerOf(element)) continue;
+      const rect = element.getBoundingClientRect();
+      if (Math.min(rect.right, stuck.right) - Math.max(rect.left, stuck.left) <= 8 || rect.bottom <= lane.top || rect.top >= lane.bottom) continue;
+      if (!element.matches("img, svg, table, pre, figure") && !hasSurface(getComputedStyle(element))) continue;
+      add("sticky-collision", "error", element, `Reaches into the column of the sticky ${describe(rail)}, so they collide on scroll`, { rail: describe(rail) });
+    }
   }
   return findings;
 }

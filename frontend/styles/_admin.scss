@@ -17,22 +17,6 @@
   color: var(--bg);
   font-weight: 600;
 }
-// Comment moderation list (/admin/comments)
-.cm-mod-list { padding: 4px 16px; gap: 0; }
-.cm-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line2); }
-.cm-row:first-child { border-top: 0; }
-.cm-av { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--raise); border: 1px solid var(--line); font: 600 11px var(--mono); color: var(--mut); }
-.cm-main { flex: 1; min-width: 0; }
-.cm-row.re { margin-inline-start: 24px; }
-.cm-row.held { background: color-mix(in oklab, var(--warn) 6%, transparent); }
-.cm-hold { font: 600 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--warn); }
-.cm-acts { display: flex; gap: 6px; flex: none; }
-.cm-reply { display: grid; gap: 8px; margin-top: 8px; }
-.cm-reply-ac { display: flex; gap: 6px; }
-.cm-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; font-size: 13px; }
-.cm-head time, .cm-head span { font: 500 11px var(--mono); color: var(--dim); }
-.cm-head a { font: 500 11px var(--mono); color: var(--mut); text-decoration: none; &:hover { color: var(--acc); } }
-.ly-pn .cm-text { color: var(--mut); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .pagination {
   display: flex;
   align-items: center;

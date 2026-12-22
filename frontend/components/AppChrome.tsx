@@ -62,8 +62,8 @@ function PageChrome({
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
   const isSettings = path.startsWith("/admin/settings");
-  const isCommentQueue = path === "/admin/comments" || path === "/admin/glossary" || path === "/admin/guestbook" || path === "/admin/health";
-  const isWidthCappedFramePage = path === "/discover" || isSettings || isCommentQueue;
+  const isQueuePage = path === "/admin/glossary" || path === "/admin/guestbook" || path === "/admin/health";
+  const isWidthCappedFramePage = path === "/discover" || isSettings || isQueuePage;
 
   // Analytics is the board's own page frame, edge to edge with no footer.
   if (path.startsWith("/admin/analytics")) {
@@ -109,7 +109,7 @@ function PageChrome({
           {page}
         </main>
         {/* Admin pages end at their content, as the boards draw them. */}
-        {isSettings || isCommentQueue ? null : footer}
+        {isSettings || isQueuePage ? null : footer}
       </>
     );
   }

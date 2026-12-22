@@ -37,6 +37,10 @@ Postgres 16 + pgvector, the API on :3001 and Next on :3107, and `scripts/sandbox
 editor's renderer WASM after any change under `backend/crates/render*`. Docker is not available, so container-backed tests
 run only in CI. Full table and gotchas: [docs/SANDBOX.md](docs/SANDBOX.md). Do not hand-roll Postgres or WASM setup.
 
+## UI changes: rules and checks
+Read [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md) before changing anything a person can see, and run `just check-ui`
+before merging. A new page or panel gets a row in `frontend/parity/review/layout-screens.mjs`.
+
 ## Architecture — hexagonal-leaning (ports & adapters), backend only
 Dependencies point **inward**. Keep business logic free of framework/IO types.
 The frontend is a separate app and isn't part of this layering — see

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bugs reported from screenshots</title>
+<style>
+  body { margin: 0; padding: 16px; font: 14px/20px sans-serif; }
+  section { margin-bottom: 40px; }
+  button { font: inherit; height: 40px; border: 1px solid #888; background: #eee; }
+  /* A meter whose fill passes 100% and pushes its knob out of the card. */
+  .card { width: 300px; padding: 12px; border: 1px solid #888; }
+  .meter { position: relative; height: 8px; background: #ddd; }
+  .meter i { position: absolute; inset-block: -6px; inset-inline-start: 98%; width: 26px; background: #246; }
+  /* A tooltip wholly outside its button is not a spill. */
+  .tipped { position: relative; }
+  .tipped span { position: absolute; bottom: 46px; left: 0; background: #000; color: #fff; }
+  /* A control clipped by a box that does not scroll. */
+  .clip { width: 200px; height: 30px; overflow: hidden; border: 1px solid #888; }
+  /* A row of actions that wraps. */
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; width: 260px; }
+  .acts button { width: 110px; }
+  .narrow { width: 60px; }
+  /* Unequal segments under an equal-column highlight. */
+  .seg { --at: 1; display: inline-grid; grid-auto-flow: column; position: relative; isolation: isolate; border: 1px solid #888; }
+  .seg button { border: 0; }
+  .seg button:nth-child(1) { width: 60px; } .seg button:nth-child(2) { width: 90px; }
+  .seg::before { content: ""; position: absolute; grid-area: 1 / 1 / 2 / 2; inset: 0; z-index: -1; background: #cde; translate: 100% 0; }
+  /* A caption crammed under a search box. */
+  .search { display: block; width: 300px; height: 40px; border: 1px solid #888; }
+  .search input { border: 0; height: 36px; width: 280px; }
+  /* A wide figure that reaches into the sticky rails beside it. */
+  .cols { display: grid; grid-template-columns: 200px 400px 200px; gap: 20px; }
+  .rail nav { position: sticky; top: 10px; }
+  figure { margin: 0 -220px; height: 120px; border: 1px solid #888; background: #eee; }
+  /* A side panel as tall as the window that starts lower down. */
+  aside { position: sticky; top: 0; height: 800px; overflow-y: auto; width: 200px; margin-top: 160px; border: 1px solid #888; }
+</style></head>
+<body>
+  <aside id="hang">View</aside>
+  <section><div class="card" id="times"><div class="meter"><i></i></div></div></section>
+  <section style="padding-top: 30px"><button class="tipped" id="tip">Aa<span>Reading settings</span></button></section>
+  <section><div class="clip"><button id="under" style="margin-top: 14px">Labels</button></div></section>
+  <section><div class="acts" id="acts"><button>Copy link</button><button>Share</button><button>Cite</button></div>
+    <button class="narrow" id="two-lines">Path from here</button></section>
+  <section><div class="seg" id="width"><button>Std</button><button class="on">Wide reading column</button></div></section>
+  <section><label class="search" id="find"><input aria-label="Find a topic"></label><span id="count">41 posts · 3 series</span></section>
+  <section class="cols"><div class="rail"><nav>On this page</nav></div><div><figure id="wide">diagram</figure><p>Text.</p></div><div class="rail"><nav>Related</nav></div></section>
+</body></html>

@@ -25,3 +25,7 @@ and rings the bell. A reply to a reader is mailed by GitHub.
 
 ## Developing without GitHub
 `GITHUB_API_URL` and `GITHUB_WEB_URL` point the server at a stand-in; `backend/tests/github_comments.rs` has one.
+
+## Comments from before GitHub
+The `comments` table still holds what readers wrote with the old system; no page shows it, and it follows its post to
+the Trash and back. `comment_tally` carries their times, so analytics counts them with the new ones.
