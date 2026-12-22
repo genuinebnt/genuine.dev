@@ -3,7 +3,7 @@
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
-import { openDrawing, openImageLightbox } from "../lib/imageLightbox";
+import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
@@ -162,17 +162,26 @@ function attachImageLightbox(proseRoot: HTMLElement) {
   });
 }
 
-/** A figure's drawing, whole or a player's current step. On a phone it also opens in the viewer, to see all of it at once. */
+/** A figure's drawing, whole or a player's current step. It opens larger in the viewer. */
 const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap, .pl";
 
-/** Opens the drawing when `target` is its button, or the drawing itself where that button shows. */
-function openFigureAt(target: HTMLElement): boolean {
+/** Opens the drawing when `target` is its button or the drawing itself. A player opens at its step, paused, with all its steps. */
+function openFigureAt(target: HTMLElement, players: ReturnType<typeof playerControls>): boolean {
   const figure = target.closest<HTMLElement>(DRAWN_FIGURES);
-  const button = figure?.querySelector<HTMLElement>(".fig-open");
-  if (!figure || !button || button.offsetParent === null || target.closest("a")) return false;
+  if (!figure || target.closest("a")) return false;
   const drawing = figure.querySelector<SVGSVGElement>(".pl-step.on svg, .fig-strip > svg, .mermaid svg");
-  if (!drawing || !(button.contains(target) || drawing.contains(target))) return false;
-  openDrawing(drawing, figure.querySelector(".pl-line.on > span, figcaption")?.textContent?.trim() ?? "");
+  if (!drawing || !(target.closest(".fig-open") || drawing.contains(target))) return false;
+  if (!figure.matches(".pl")) {
+    openDrawings([{ svg: drawing, caption: figure.querySelector("figcaption")?.textContent?.trim() ?? "" }], 0);
+    return true;
+  }
+  players.stop(figure);
+  const captions = figure.querySelectorAll(".pl-line > span");
+  const steps = [...figure.querySelectorAll(".pl-step")].flatMap((step, at) => {
+    const svg = step.querySelector("svg");
+    return svg ? [{ at, svg, caption: captions[at]?.textContent?.trim() ?? "" }] : [];
+  });
+  openDrawings(steps, steps.findIndex((step) => step.at === playerStep(figure)), (index) => showPlayerStep(figure, steps[index].at));
   return true;
 }
 
@@ -233,7 +242,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   // other activated container on the page.
   const handleDirectiveClick = (e: Event) => {
     const target = e.target as HTMLElement | null;
-    if (!target || openFigureAt(target)) return;
+    if (!target || openFigureAt(target, players)) return;
     const tab = target.closest<HTMLElement>(".tab");
     if (tab) {
       const wrap = tab.closest(".tabs-wrap");

@@ -168,7 +168,7 @@ function Recent({ open }: { open: (id: string) => void }) {
  * is the page's title bar; the panel brings its own and passes none.
  */
 export default function AssistantChat({ header, autoFocus = false }: { header?: ReactNode; autoFocus?: boolean }) {
-  const { turns, busy, decide, historyOpen, openThread } = useAssistantThread();
+  const { turns, busy, restoring, decide, historyOpen, openThread } = useAssistantThread();
   const { width } = useViewport();
   const composer = useRef<ComposerHandle>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -178,7 +178,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   const lastHandled = useRef(0);
   const [away, setAway] = useState(false);
   const firstTurn = turns[0]?.id;
-  const empty = turns.length === 0;
+  const empty = turns.length === 0 && !restoring;
 
   const scrollToEnd = useCallback((smooth = false) => {
     const el = feed.current;

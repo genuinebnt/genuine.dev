@@ -82,7 +82,8 @@ export function Featured({
             )}
             {stats && (
               <span className="k-cap" style={{ marginLeft: "auto" }}>
-                ♥ {stats.likes} · {plural(stats.comments, "comment")}
+                ♥ {stats.likes}
+                {stats.comments !== null && ` · ${plural(stats.comments, "comment")}`}
               </span>
             )}
           </div>

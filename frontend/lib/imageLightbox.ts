@@ -7,6 +7,8 @@ import { SWIPE_MIN_DISTANCE_PX } from "./swipe";
 
 const ZOOM_KEY_STEP = 0.5;
 const DOUBLE_TAP_ZOOM = 2.5;
+/** How far past its own size a drawing is enlarged to fill a big screen; beyond this its lettering looks like a poster. */
+const DRAWING_MAX_SCALE = 2.5;
 
 type Picture = {
   draw: () => HTMLImageElement | SVGSVGElement;
@@ -39,6 +41,8 @@ function drawingOf(svg: SVGSVGElement, caption: string): Picture {
       copy.removeAttribute("style");
       copy.setAttribute("width", String(natural.width));
       copy.setAttribute("height", String(natural.height));
+      copy.style.setProperty("--draw-w", `${natural.width * DRAWING_MAX_SCALE}px`);
+      copy.style.setProperty("--draw-ratio", String(natural.width / natural.height));
       return copy;
     },
     caption,
@@ -47,10 +51,17 @@ function drawingOf(svg: SVGSVGElement, caption: string): Picture {
   };
 }
 
-/** Opens a diagram large enough to read, starting at its top left corner. */
-export const openDrawing = (svg: SVGSVGElement, caption: string) => openViewer([drawingOf(svg, caption)], 0);
+export type Drawing = { svg: SVGSVGElement; caption: string };
 
-export const openImageLightbox = (images: HTMLImageElement[], startAt: number) => openViewer(images.map(pictureOf), startAt, images[startAt]);
+/**
+ * Opens a diagram large, starting at its top left corner where it has to be zoomed to be read. Several drawings are the steps of
+ * one player: the viewer steps through them and `onShow` keeps the player on the page at the same step.
+ */
+export const openDrawings = (drawings: Drawing[], startAt: number, onShow?: (index: number) => void) =>
+  openViewer(drawings.map(({ svg, caption }) => drawingOf(svg, caption)), startAt, { noun: "step", onShow });
+
+export const openImageLightbox = (images: HTMLImageElement[], startAt: number) =>
+  openViewer(images.map(pictureOf), startAt, { noun: "image", source: images[startAt] });
 
 function button(label: string, glyph: string, className: string): HTMLButtonElement {
   const el = document.createElement("button");
@@ -86,7 +97,11 @@ function growFrom(shown: HTMLImageElement, source: HTMLImageElement) {
  * between them, a pinch, the wheel, `+`/`-` or a double tap zoom, Esc closes and focus
  * returns to the picture that was opened. Built with DOM calls so a caption is never parsed as HTML.
  */
-function openViewer(pictures: Picture[], startAt: number, source?: HTMLImageElement) {
+function openViewer(
+  pictures: Picture[],
+  startAt: number,
+  { noun, source, onShow }: { noun: "image" | "step"; source?: HTMLImageElement; onShow?: (index: number) => void },
+) {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let index = startAt;
   let zoom = MIN_ZOOM;
@@ -96,7 +111,7 @@ function openViewer(pictures: Picture[], startAt: number, source?: HTMLImageElem
   overlay.className = "lbx";
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-label", "Image viewer");
+  overlay.setAttribute("aria-label", noun === "image" ? "Image viewer" : "Diagram viewer");
 
   const stage = document.createElement("div");
   stage.className = "lb-stage";
@@ -107,8 +122,8 @@ function openViewer(pictures: Picture[], startAt: number, source?: HTMLImageElem
   const counter = document.createElement("span");
   counter.className = "n";
   const close = button("Close", "✕", "x");
-  const previous = button("Previous image", "‹", "l");
-  const next = button("Next image", "›", "r");
+  const previous = button(`Previous ${noun}`, "‹", "l");
+  const next = button(`Next ${noun}`, "›", "r");
   const controls = pictures.length > 1 ? [close, previous, next] : [close];
   overlay.append(stage, caption, ...(pictures.length > 1 ? [counter] : []), ...controls);
 
@@ -126,6 +141,8 @@ function openViewer(pictures: Picture[], startAt: number, source?: HTMLImageElem
   };
   const show = (to: number) => {
     index = to;
+    // Before drawing: a step's arrowheads are looked up in the page's own copy, which only draws them while that step is on show.
+    onShow?.(index);
     const picture = pictures[index];
     view = picture.draw();
     view.classList.add("pic");

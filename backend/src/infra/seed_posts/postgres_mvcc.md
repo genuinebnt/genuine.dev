@@ -108,7 +108,7 @@ B=> SELECT ctid, xmin, xmax, * FROM account;
 
 Both versions of Ada's row are on disk at once. A sees the new one at `(0,3)`. B still sees the old one at `(0,1)`, which already says "transaction 856 replaced me". B ignores that note because 856 has not committed. Once it does, B's next statement shows `(0,3)`.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Two rows on page 0, both created by transaction 855 and long committed."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 1">
 <defs><marker id="mv-ua" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--acc)" stroke-width="1.6"/></marker><marker id="mv-ub" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--fnc)" stroke-width="1.6"/></marker></defs>
@@ -838,7 +838,7 @@ There is one horizon for the database, not one per row. A session that only care
 
 Here is the failure from the introduction. R takes a Repeatable Read snapshot, then A updates every row five times.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The starting point: a 12 MB table that a sequential scan reads in 1539 buffers."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 1">
 <rect x="14" y="12" width="232" height="52" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4"/>

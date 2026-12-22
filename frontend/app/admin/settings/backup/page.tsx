@@ -8,12 +8,14 @@ import TestAction, { useTestAction } from "../../../../components/admin/settings
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Segmented, SecretField } from "../../../../components/admin/settings/controls";
 import EmptyState from "../../../../components/ui/EmptyState";
+import { Switch } from "../../../../components/ui/Switch";
 import { failureReason } from "../../../../lib/admin/client";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import {
   applyBackupImport,
   downloadExport,
   getBackup,
+  imageCopyOutcome,
   previewBackupImport,
   runBackupNow,
   saveBackup,
@@ -23,11 +25,15 @@ import {
   type BackupSchedule,
   type BackupSettings,
 } from "../../../../lib/admin/contentSafety";
+import { formatBytes } from "../../../../lib/admin/media";
 import { relativeTime } from "../../../../lib/library";
 import { DrillList, RestoreDrillPanel, useRestoreDrills } from "../../../../components/admin/settings/RestoreDrillPanel";
 import { formatDateTime } from "../../../../lib/dates";
 
 const BAD = { "--c": "var(--bad)" } as CSSProperties;
+
+/** An image copy sends about one file a second, so its count moves about this often. */
+const COPY_POLL_MS = 5000;
 
 const SCHEDULES: { value: BackupSchedule; label: string }[] = [
   { value: "off", label: "Only when I ask" },
@@ -49,12 +55,13 @@ export default function BackupSettingsPage() {
   const [settings, setSettings] = useState<BackupSettings | null>(null);
   const [repo, setRepo] = useState("");
   const [schedule, setSchedule] = useState<BackupSchedule>("off");
+  const [copyImages, setCopyImages] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [report, setReport] = useState<BackupImportReport | null>(null);
   const [importing, setImporting] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [downloading, setDownloading] = useState<"writing" | "images" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const drills = useRestoreDrills();
@@ -63,14 +70,27 @@ export default function BackupSettingsPage() {
     setSettings(next);
     setRepo(next.repo);
     setSchedule(next.schedule);
+    setCopyImages(next.copy_images);
   }, []);
   useEffect(() => void getBackup().then(adopt).catch(() => setError("couldn't load")), [adopt]);
+
+  // Only the runs are taken from a poll: a half-typed repository or an unsaved choice stays as it is.
+  const running = settings?.running ?? false;
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      void getBackup()
+        .then((next) => setSettings((now) => now && { ...now, running: next.running, runs: next.runs }))
+        .catch(() => {});
+    }, COPY_POLL_MS);
+    return () => clearInterval(timer);
+  }, [running]);
 
   async function save(token?: string) {
     setSaving(true);
     setSaveError(null);
     try {
-      adopt(await saveBackup({ repo, token, schedule }));
+      adopt(await saveBackup({ repo, token, schedule, copy_images: copyImages }));
     } catch (err) {
       setSaveError(failureReason(err, "not saved"));
       throw err;
@@ -79,20 +99,20 @@ export default function BackupSettingsPage() {
     }
   }
 
-  async function download() {
-    setDownloading(true);
+  async function download(what: "writing" | "images") {
+    setDownloading(what);
     setError(null);
     try {
-      await downloadExport();
+      await downloadExport(what === "images");
     } catch (err) {
       setError(failureReason(err, "couldn't prepare the download"));
     } finally {
-      setDownloading(false);
+      setDownloading(null);
     }
   }
 
   async function backUpNow() {
-    setRunning(true);
+    setStarting(true);
     setNotice(null);
     setError(null);
     try {
@@ -102,7 +122,7 @@ export default function BackupSettingsPage() {
     } catch (err) {
       setError(failureReason(err, "couldn't back up"));
     } finally {
-      setRunning(false);
+      setStarting(false);
     }
   }
 
@@ -122,7 +142,7 @@ export default function BackupSettingsPage() {
       const done = await applyBackupImport();
       setReport(null);
       setNotice(
-        `Imported ${done.new_documents.length} items${done.problems.length ? `; ${done.problems.length} could not be read` : ""}.`,
+        `Imported ${done.new_documents.length} items${done.problems.length ? `; ${done.problems.length} could not be read` : ""}.${done.new_images ? ` ${done.new_images} images are coming back now.` : ""}`,
       );
     } catch (err) {
       setError(failureReason(err, "couldn't import"));
@@ -131,8 +151,8 @@ export default function BackupSettingsPage() {
     }
   }
 
-  const draft = { repo: repo.trim(), schedule };
-  const savedDraft = settings ? { repo: settings.repo, schedule: settings.schedule } : draft;
+  const draft = { repo: repo.trim(), schedule, copyImages };
+  const savedDraft = settings ? { repo: settings.repo, schedule: settings.schedule, copyImages: settings.copy_images } : draft;
   useSettingsDraft({
     changes: countChanges(savedDraft, draft),
     saving,
@@ -141,10 +161,14 @@ export default function BackupSettingsPage() {
     onDiscard: () => {
       setRepo(savedDraft.repo);
       setSchedule(savedDraft.schedule);
+      setCopyImages(savedDraft.copyImages);
     },
   });
 
   const last = settings?.runs[0];
+  const sizes = settings?.sizes;
+  const lastCopy = settings?.runs.find((run) => run.images_total !== null);
+  const copied = lastCopy && imageCopyOutcome(lastCopy, running);
   const configured = !!settings?.repo && settings.has_token;
   const newItems = report ? report.new_documents.length + report.replaced_sample_documents.length : 0;
 
@@ -182,7 +206,7 @@ export default function BackupSettingsPage() {
               <div><span>Series, topics, tags</span><b>JSON</b></div>
               <div><span>Glossary, redirects, ideas</span><b>JSON</b></div>
               <div><span>Settings that are content</span><b>JSON</b></div>
-              <div><span>Images</span><b>list only</b></div>
+              <div><span>Images</span><b>{settings?.copy_images ? "files" : "list only"}</b></div>
             </div>
             <span className="k-help">Tokens and secrets are never copied. Sample content is skipped.</span>
           </section>
@@ -242,8 +266,8 @@ export default function BackupSettingsPage() {
           <Segmented label="Backup schedule" value={schedule} options={SCHEDULES} color="var(--grn)" onChange={setSchedule} />
         </SettingField>
         <SettingField id="backup-run" label="Manual backup" help="Copies everything to the repository now.">
-          <button className="set-btn p" type="button" disabled={!configured || running} onClick={() => void backUpNow()}>
-            {running ? "Backing up…" : "Back up now"}
+          <button className="set-btn p" type="button" disabled={!configured || starting || running} onClick={() => void backUpNow()}>
+            {starting ? "Backing up…" : "Back up now"}
           </button>
         </SettingField>
         <SettingField id="backup-import" label="Import" help="Previews what the repository has that this database lacks before anything is added.">
@@ -251,18 +275,43 @@ export default function BackupSettingsPage() {
             Import from backup…
           </button>
         </SettingField>
+      </section>
+
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Images</span>
+        </h5>
+        <SettingField
+          id="backup-images"
+          label="Copy images to the GitHub repository"
+          help={sizes && `${sizes.images.toLocaleString("en")} images, ${formatBytes(sizes.image_bytes)}. Only new ones are sent after the first run.`}
+          changed={isChanged(savedDraft, draft, "copyImages")}
+          onReset={() => setCopyImages(savedDraft.copyImages)}
+        >
+          <Switch on={copyImages} label="Copy images to the GitHub repository" onChange={setCopyImages} />
+        </SettingField>
         <SettingField
           id="backup-download"
           label="Download everything"
-          help="One zip of what is listed under What is copied, for your own disk. It needs no GitHub repository."
+          help="One zip for your own disk. It needs no GitHub repository."
         >
-          <button className="set-btn" type="button" disabled={downloading} onClick={() => void download()}>
-            {downloading ? "Preparing…" : "Download .zip"}
-          </button>
+          <div className="set-actions">
+            <button className="set-btn" type="button" disabled={downloading !== null} onClick={() => void download("writing")}>
+              {downloading === "writing" ? "Preparing…" : `Writing only${sizes ? `, ${formatBytes(sizes.writing_bytes)}` : ""}`}
+            </button>
+            <button className="set-btn" type="button" disabled={downloading !== null} onClick={() => void download("images")}>
+              {downloading === "images" ? "Preparing…" : `With images${sizes ? `, ${formatBytes(sizes.writing_bytes + sizes.image_bytes)}` : ""}`}
+            </button>
+          </div>
         </SettingField>
+        {lastCopy && copied && (
+          <SettingField id="backup-last-images" label="Last image copy" help={`${relativeTime(lastCopy.started_at, new Date())}. ${copied.text}.`}>
+            {copied.ok === null ? <span className="k-pill">Copying</span> : copied.ok ? <span className="k-pill c k-st-pub">OK</span> : <span className="k-pill c" style={BAD}>Failed</span>}
+          </SettingField>
+        )}
       </section>
 
-      <RestoreDrillPanel overview={drills.overview} error={drills.error} starting={drills.starting} onStart={() => void drills.start()} />
+      <RestoreDrillPanel overview={drills.overview} error={drills.error} starting={drills.starting} imagesCopied={settings?.copy_images ?? false} onStart={() => void drills.start()} />
 
       {report && (
         <section className="ly-pn set-pn">
@@ -274,6 +323,9 @@ export default function BackupSettingsPage() {
             <div className="set-count"><span>New in this database</span><b>{report.new_documents.length}</b></div>
             <div className="set-count"><span>Already here, identical</span><b>{report.identical_documents}</b></div>
             <div className="set-count"><span>Differ · kept as they are here</span><b>{report.differing_documents.length}</b></div>
+            {report.new_images > 0 && (
+              <div className="set-count"><span>Images to bring back</span><b>{report.new_images}</b></div>
+            )}
             {report.replaced_sample_documents.length > 0 && (
               <div className="set-count"><span>Replace sample content with your version</span><b>{report.replaced_sample_documents.length}</b></div>
             )}

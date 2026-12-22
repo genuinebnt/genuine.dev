@@ -35,6 +35,8 @@ const nextConfig = {
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";
     return [
       { source: "/uploads/:path*", destination: `${api}/uploads/:path*` },
+      // Comments carry the reader's GitHub sign-in in a cookie, so the browser calls them on its own origin.
+      { source: "/api/discussions/:path*", destination: `${api}/api/discussions/:path*` },
       // A post's own Markdown (M348): `/writing/<slug>.md`. The API answers it, so drafts are 404 and the file is marked noindex.
       { source: "/writing/:slug([^/]+)\\.md", destination: `${api}/api/posts/:slug/markdown` },
       { source: "/api/csp-report", destination: `${api}/api/csp-report` },

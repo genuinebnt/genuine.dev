@@ -384,7 +384,7 @@ async fn published_documents_render(restored: &PgPool) -> Result<DrillCheck, App
     })
 }
 
-/// The backup lists images but does not copy them, so a lost uploads folder is the gap this finds.
+/// The backup copies images only when the owner turned that on, so a lost uploads folder is the gap this finds.
 async fn referenced_uploads_exist(
     restored: &PgPool,
     upload_dir: &Path,

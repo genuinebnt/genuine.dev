@@ -55,7 +55,7 @@ pub async fn snapshot(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppErr
         render_json(json!({
             "format": FORMAT_VERSION,
             "documents": documents.len(),
-            "note": "Written by genuine.dev. Restore with Settings → Backup → Import. Images are listed in media.json, not copied.",
+            "note": "Written by genuine.dev. Restore with Settings → Backup → Import. Images are listed in media.json; the files are in images/ when copying them is on.",
         }))?,
     );
     Ok(files)

@@ -40,9 +40,14 @@ content/assistant-skills.json     imported skills, as their SKILL.md text
 content/assistant-specs.json      agent specs, every version
 content/settings.json         site profile, theme, navigation, featured, writing goal, routine switches, style sheet,
                               post recipes (no secrets)
-content/media.json            uploaded images are listed, not copied
+content/media.json            the uploaded images, as a list
 content/manifest.json
+images/<file name>            the images themselves, when Settings → Backup → Images is on
 ```
+
+The image copy goes on after the writing is pushed. It sends only files the repository lacks (an upload's name is never
+reused), 20 to a commit, a second apart and at most 400 a run; the next run carries on. A run's row says how many were
+new and how many are there, or why it stopped (`infra::content_backup::images`).
 
 Restoring memories only adds: a note the database already has, trashed or not, is left alone. A restored skill
 comes back **switched off**. The drill reads every memory, skill and spec back and reports their counts.
@@ -55,7 +60,7 @@ Sample content is not backed up. Database dumps stay with `scripts/backup.sh` (A
 
 Settings → Backup → **Import from backup…** shows a preview, then **Import**. Import only adds:
 documents the database lacks, and missing series, glossary terms, redirects and so on. A document that
-exists with different content keeps the database's copy; your document replaces a sample one with the same
+exists with different content keeps the database's copy; an image this server lacks comes back with its resized copies; your document replaces a sample one with the same
 slug. Into a database with none of your writing yet, topics and settings are restored too. Importing twice
 adds nothing.
 

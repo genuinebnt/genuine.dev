@@ -13,10 +13,9 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::site_health::broken_link_count;
 use crate::domain::{PinKind, Refresh};
+use crate::error::AppError;
+use crate::infra::jobs::{JobOutcome, counted};
 use crate::infra::pinned::{self, Reading, StoredPin};
-
-/// How often the worker looks for a card that is due. A card's own gap is an hour at the shortest.
-const WORKER_TICK_SECS: u64 = 60;
 
 #[derive(Serialize)]
 pub struct PinOut {
@@ -166,27 +165,23 @@ async fn run_now(pool: &PgPool, pin: StoredPin, kind: PinKind) -> Result<StoredP
     })
 }
 
-/// Counts every card whose schedule says it is due, once a minute until the process ends.
-pub fn spawn_refresh_worker(pool: PgPool) {
-    tokio::spawn(async move {
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(WORKER_TICK_SECS));
-        loop {
-            interval.tick().await;
-            if let Err(err) = refresh_due(&pool, OffsetDateTime::now_utc()).await {
-                tracing::warn!("pinned card refresh failed: {err:?}");
-            }
-        }
-    });
-}
-
-async fn refresh_due(pool: &PgPool, now: OffsetDateTime) -> Result<(), ApiError> {
+/// Counts every card whose schedule says it is due.
+pub(crate) async fn refresh_due(pool: &PgPool, now: OffsetDateTime) -> JobOutcome {
+    let mut refreshed = 0;
     for pin in pinned::list(pool).await? {
         let Some(kind) = PinKind::parse(&pin.kind) else {
             continue;
         };
         if kind.refresh().is_due(pin.last_run_at, now) {
-            run_now(pool, pin, kind).await?;
+            run_now(pool, pin, kind).await.map_err(|err| {
+                tracing::warn!(kind = kind.as_str(), ?err, "a pinned card was not counted");
+                AppError::Validation(format!("the {} card could not be counted", kind.as_str()))
+            })?;
+            refreshed += 1;
         }
     }
-    Ok(())
+    Ok(match refreshed {
+        0 => String::new(),
+        _ => format!("{} counted again", counted(refreshed, "card", "cards")),
+    })
 }

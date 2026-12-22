@@ -1,7 +1,5 @@
 //! One run of the detectors: gather what they read, detect, reconcile with the store, write the plan.
 
-use std::time::Duration;
-
 use agent_insights::{Finding, Severity, reconcile};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
@@ -17,16 +15,13 @@ use crate::error::AppError;
 use crate::infra::agent::eval_cases;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::health::{PgContentHealth, images_without_alt};
+use crate::infra::jobs::JobOutcome;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::system_metrics::SystemMetrics;
 use crate::infra::{ai_usage, backups};
 
 /// How many backup runs to look back through for the newest good one.
 const BACKUP_LOOKBACK: i64 = 30;
-/// Findings are cheap to recompute, so an hourly pass keeps the screen fresh without a trigger on every save.
-const RUN_EVERY: Duration = Duration::from_secs(3600);
-const FIRST_RUN_DELAY: Duration = Duration::from_secs(90);
-
 fn has_cover(document: &Document) -> bool {
     let from_metadata = match document.metadata.get("cover") {
         Some(JsonValue::String(text)) => !text.trim().is_empty(),
@@ -238,28 +233,20 @@ async fn announce(pool: &PgPool, hub: &NotificationHub, headlines: &[String]) {
     }
 }
 
-/// Starts the hourly run, and after each one the lazy wording pass.
-pub fn spawn(
-    pool: PgPool,
-    content: SharedContentRepo,
-    metrics: SystemMetrics,
-    hub: NotificationHub,
-) {
-    tokio::spawn(async move {
-        tokio::time::sleep(FIRST_RUN_DELAY).await;
-        let mut interval = tokio::time::interval(RUN_EVERY);
-        loop {
-            interval.tick().await;
-            match refresh(&pool, &content, &metrics).await {
-                Ok(outcome) => {
-                    tracing::debug!(?outcome, "insights refreshed");
-                    announce(&pool, &hub, &outcome.worth_telling).await;
-                }
-                Err(error) => tracing::warn!(%error, "insights could not be refreshed"),
-            }
-            super::phrase::phrase_pending(&pool).await;
-        }
-    });
+/// The hourly job (findings are cheap to recompute, so no save needs to trigger it): a full run, telling the owner what it raised, then the lazy wording pass.
+pub async fn look_again(
+    pool: &PgPool,
+    content: &SharedContentRepo,
+    metrics: &SystemMetrics,
+    hub: &NotificationHub,
+) -> JobOutcome {
+    let refreshed = refresh(pool, content, metrics).await;
+    if let Ok(outcome) = &refreshed {
+        announce(pool, hub, &outcome.worth_telling).await;
+    }
+    super::phrase::phrase_pending(pool).await;
+    let outcome = refreshed?;
+    Ok(format!("{} open, {} new", outcome.found, outcome.inserted))
 }
 
 #[cfg(test)]

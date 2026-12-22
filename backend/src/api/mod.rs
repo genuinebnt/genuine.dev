@@ -10,8 +10,7 @@ pub mod journal_note;
 mod mcp;
 pub mod revision_origin;
 pub use agent::resume_unfinished;
-pub use agent_workflows::spawn_worker as spawn_workflow_worker;
-pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
+pub use jobs::start as start_jobs;
 mod agent_briefs;
 mod agent_capacity;
 mod agent_connectors;
@@ -29,6 +28,7 @@ mod content;
 mod content_backup;
 mod cuttings;
 mod deploy;
+pub mod discussions;
 mod error;
 pub(crate) mod errors;
 mod explore;
@@ -42,6 +42,7 @@ mod health;
 mod ideas;
 mod import;
 mod insights;
+mod jobs;
 mod library;
 mod navigation;
 mod newsletter;
@@ -87,7 +88,7 @@ pub use state::AppState;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::routing::{delete, get, post, put};
+use axum::routing::{delete, get, patch, post, put};
 
 use crate::domain::SiteReading;
 use crate::domain::analytics_rules::AnalyticsRules;
@@ -164,6 +165,8 @@ fn api_routes() -> Router<AppState> {
             "/admin/restore-drills",
             get(restore_drill::overview).post(restore_drill::start),
         )
+        .route("/admin/jobs", get(jobs::list))
+        .route("/admin/jobs/{key}/run", post(jobs::run_now))
         .route("/admin/backups", get(ops::list_backups))
         .route("/admin/deploy", get(deploy::overview))
         .route("/admin/deploy/auto", put(deploy::set_auto))
@@ -322,11 +325,26 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
-        .route("/admin/library/discussions", get(library::discussions))
+        .route("/discussions/posts/{slug}", get(discussions::view))
         .route(
-            "/admin/library/discussions/token",
-            get(library::discussions_token).put(library::put_discussions_token),
+            "/discussions/posts/{slug}/comments",
+            post(discussions::comment),
         )
+        .route(
+            "/discussions/comments/{id}",
+            patch(discussions::edit).delete(discussions::delete),
+        )
+        .route("/discussions/reactions", put(discussions::react))
+        .route("/discussions/preview", post(discussions::preview))
+        .route("/discussions/sign-in", get(discussions::sign_in))
+        .route("/discussions/callback", get(discussions::callback))
+        .route("/discussions/sign-out", post(discussions::sign_out))
+        .route(
+            "/admin/discussions/app",
+            get(discussions::app).put(discussions::put_app),
+        )
+        .route("/admin/discussions/check", post(discussions::check))
+        .route("/admin/library/discussions", get(library::discussions))
         .route("/admin/docs/views", get(library::views))
         .route(
             "/admin/docs/{slug}/lifecycle",

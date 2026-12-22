@@ -410,6 +410,12 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "ops.jobs",
+        path: "/admin/jobs",
+        summary: "What the server does on its own (publishing, email, link checks, backups, clean-ups): how often, when each last ran and how it went, the next run. Failed ones come first.",
+        query: &[],
+    },
+    ReadOp {
         name: "ops.backup_settings",
         path: "/admin/backup",
         summary: "Content backup settings (repository, schedule, last run; no secrets).",
@@ -583,6 +589,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/profile", "T2"),
     ("PUT", "/admin/sample-content", "T3"),
     ("POST", "/admin/backup/run", "T3"),
+    ("POST", "/admin/jobs/{key}/run", "T3"),
     ("PUT", "/admin/featured", "T2"),
     ("PUT", "/admin/featured/{slug}", "T2"),
     ("POST", "/admin/docs/{slug}/review-links", "T1"),
@@ -974,13 +981,18 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/publish/settings", "sets the GitHub token"),
     (
         "GET",
-        "/admin/library/discussions/token",
-        "carries the Discussions token, even masked",
+        "/admin/discussions/app",
+        "carries the GitHub App's secrets, even masked",
     ),
     (
         "PUT",
-        "/admin/library/discussions/token",
-        "sets the Discussions token",
+        "/admin/discussions/app",
+        "sets the GitHub App's secrets",
+    ),
+    (
+        "POST",
+        "/admin/discussions/check",
+        "the owner's own test of the GitHub App",
     ),
     (
         "POST",
