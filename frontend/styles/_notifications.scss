@@ -34,7 +34,7 @@ body:has(.nt-pop) {
   time { font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
 .nt-head .nt-gear, .nt-head .nt-close, .nt-aside .nt-gear {
-  flex: none; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 9px; display: grid; place-items: center; background: none; color: var(--dim); cursor: pointer;
+  flex: none; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 9px; display: grid; place-items: center; background: none; color: var(--dim); cursor: pointer; text-decoration: none;
   transition: background 0.15s, color 0.15s, transform 0.2s var(--ease);
   &:hover { background: var(--raise); color: var(--fg); }
 }
