@@ -131,6 +131,7 @@
     b { color: var(--fg); font-weight: 600; }
     small { display: block; font: 500 11.5px var(--mono); color: var(--dim); margin-block-start: 2px; overflow-wrap: anywhere; }
     button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; &:hover { border-color: var(--vio); } }
+    .ag-pair { display: flex; gap: 6px; }
   }
   .ag-sv { width: 10px; height: 10px; border-radius: 50%; margin-block-start: 5px; background: var(--grn); &.w { background: var(--warn); } &.b { background: var(--bad); } &.i { background: var(--dim); } }
 }
