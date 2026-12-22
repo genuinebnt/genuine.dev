@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import type { JSONContent } from "@tiptap/core";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { loadedRenderer } from "../../lib/editor/renderWasm";
 import { activateRenderedDoc } from "../DocInteractive";
 
@@ -19,3 +20,18 @@ export function Rendered({ markdown, interactive = false }: { markdown: string; 
   if (!html.trim()) return <div className="nv-render empty">Renders nothing yet</div>;
   return <div ref={ref} className={`nv-render px${interactive ? " live" : ""}`} style={{ maxWidth: "none" }} dangerouslySetInnerHTML={{ __html: html }} />;
 }
+
+/** The tag each inline mark is shown with; a link is only underlined, so the text can sit inside a button. */
+const MARK_TAGS: Record<string, "code" | "strong" | "em" | "s" | "u"> = { code: "code", bold: "strong", italic: "em", strike: "s", link: "u" };
+
+/** An answer's words with their code, bold and italics shown as such instead of as Markdown signs. */
+export function InlineMarkdown({ markdown }: { markdown: string }) {
+  const blocks = useMemo(() => loadedRenderer().parse(markdown).content ?? [], [markdown]);
+  return blocks.flatMap((block) => block.content ?? []).map((node, index) => <span key={index}>{marked(node)}</span>);
+}
+
+const marked = (node: JSONContent): ReactNode =>
+  (node.marks ?? []).reduce<ReactNode>((shown, { type }) => {
+    const Tag = MARK_TAGS[type];
+    return Tag ? <Tag>{shown}</Tag> : shown;
+  }, node.text ?? " ");

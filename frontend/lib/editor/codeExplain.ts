@@ -65,19 +65,26 @@ export function flagsIn(command: string): string[] {
   return [...new Set(command.split(/\s+/).filter((token) => /^--?[A-Za-z][\w-]*/.test(token)).map((token) => token.replace(/=.*$/s, "")))];
 }
 
+/** The single-letter flags written together in a command, each as it would be alone: `tar -xzf` has `-x`, `-z` and `-f`. */
+function bundledFlags(command: string): string[] {
+  return flagsIn(command).flatMap((flag) => (/^-[A-Za-z]{2,}$/.test(flag) ? lettersOf(flag) : []));
+}
+const lettersOf = (flag: string) => [...flag.slice(1)].map((letter) => `-${letter}`);
+
 export type CommandExplanation = { parts: Part[]; dropped: number; unexplained: string[] };
 
 /**
- * A command explanation: only parts quoted from the command stay (so a flag the command does not have can never be explained),
+ * A command explanation: only parts quoted from the command (or one letter of flags written together) stay (so a flag the command does not have can never be explained),
  * and flags of the command that no kept part mentions are listed so the card says what is left unexplained.
  */
 export function checkCommand(answer: string, command: string): CommandExplanation | null {
   const json = readJson(answer);
   if (!json) return null;
-  const { kept, dropped } = quotedParts(readParts(json), command);
+  const { kept, dropped } = quotedParts(readParts(json), [command, ...bundledFlags(command)].join(" "));
   if (kept.length === 0) return null;
   const covered = kept.map((part) => part.text).join(" ");
-  return { parts: kept, dropped, unexplained: flagsIn(command).filter((flag) => !covered.includes(flag)) };
+  const explained = (flag: string) => covered.includes(flag) || (bundledFlags(flag).length > 0 && lettersOf(flag).every((letter) => kept.some((part) => part.text === letter)));
+  return { parts: kept, dropped, unexplained: flagsIn(command).filter((flag) => !explained(flag)) };
 }
 
 /** The pattern and flags of a selection written as `/pattern/flags` or as the bare pattern; `error` when `RegExp` cannot read it. */

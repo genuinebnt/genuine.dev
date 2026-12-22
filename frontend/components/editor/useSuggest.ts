@@ -4,11 +4,15 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { mixText, parseVersions, SUGGEST_INSTRUCTION, togglePick, type Pick } from "../../lib/editor/suggest";
+import { recordOutcome } from "../../lib/admin/outcomes";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { blocksAround } from "./useComposer";
 
 type Range = { from: number; to: number };
+
+/** What a set of versions is counted as among the accepted and rejected answers. */
+const SUGGESTED = "Suggest";
 
 export type SuggestState =
   | { phase: "idle" }
@@ -72,8 +76,9 @@ export function useSuggest(deps: {
 
   const close = useCallback(() => {
     latest.current += 1;
+    if (state.phase === "ready") recordOutcome(SUGGESTED, "rejected");
     setState({ phase: "idle" });
-  }, []);
+  }, [state.phase]);
 
   const choose = useCallback((chosen: number) => setState((now) => (now.phase === "ready" ? { ...now, chosen } : now)), []);
   const startMix = useCallback(() => setState((now) => (now.phase === "ready" ? { ...now, mix: [] } : now)), []);
@@ -91,6 +96,7 @@ export function useSuggest(deps: {
       return;
     }
     applyAnswer(editor, renderer, { mode: "replace", ...state.range }, text);
+    recordOutcome(SUGGESTED, "accepted");
     setState({ phase: "idle" });
     notify({ icon: "✦", tone: "var(--vio)", text: "Selection replaced", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);

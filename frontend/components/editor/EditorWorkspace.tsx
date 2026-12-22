@@ -461,7 +461,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <PanelRail session={session} />
         </ViewDragProvider>
       </div>
-      {aiOpened && createPortal(<AiTab session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} />, aiHost)}
+      {aiOpened && createPortal(<AiTab session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} phone={onPhone} />, aiHost)}
       {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
       {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} aiHost={aiHost} />}
       {onPhone && <PhoneRewriteBar session={session} />}

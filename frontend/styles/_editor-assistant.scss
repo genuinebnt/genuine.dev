@@ -222,6 +222,14 @@
   &.on { background: var(--acc); color: var(--on-acc); }
 }
 
+/* The sentence being read aloud, tinted as the reader's page tints its paragraph; its player is the reader's too. */
+.ed-ws .ed-spoken { background: var(--acc-bg); box-shadow: 0 0 0 4px var(--acc-bg); border-radius: 3px; }
+.ed-listen {
+  width: 300px; padding: 14px;
+  .rdl-listen { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ls-play { background: var(--acc); color: var(--on-acc); }
+}
+
 /* Writing style: a violet dotted underline, so it reads apart from grammar's wavy one. */
 .ed-ws .style-issue {
   text-decoration: underline dotted var(--vio) 2px;
