@@ -137,7 +137,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
       )}
 
       <div className="topic-lay">
-        <div className="ly-cp">
+        <div className="ly-cp" data-panel-main>
           <section className="ly-pn">
             <h5 className="ly-pnh"><span>Reading path</span><span className="topic-cap">{path.length} to start</span></h5>
             <ol className="topic-path">
@@ -201,7 +201,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
           </div>
         </div>
 
-        <aside className="topic-side">
+        <aside className="topic-side" data-panel="right">
           {tags.length > 0 && (
             <section className="ly-pn">
               <h5 className="ly-pnh"><span>Tags</span><span className="topic-cap">{tags.length}</span></h5>

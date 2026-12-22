@@ -45,7 +45,7 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
   const { internals, results, source, others_asked } = discovery;
   const linked = results.filter((result) => result.linked).length;
   return (
-    <aside className="ly-rp" aria-label="How these were found">
+    <aside className="ly-rp" data-panel="right" aria-label="How these were found">
       {internals.signal === "embeddings" ? (
         <>
           <section className="ly-pn">

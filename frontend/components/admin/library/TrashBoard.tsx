@@ -149,7 +149,7 @@ export default function TrashBoard() {
       </div>
       <div className="ly-lay two">
         {!phone && <LibraryRail rows={rows} series={series} shelves={{ trash: trash?.items ?? null, images }} collection="trash" />}
-        <div className="ly-cp">
+        <div className="ly-cp" data-panel-main>
           <section className="ly-pn ad-pn" aria-label="Trash">
             <h5 className="ly-pnh">
               <span>Trash</span>
