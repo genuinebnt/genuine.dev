@@ -260,7 +260,7 @@ fn number(&mut self) -> TokenKind {
 Step through one statement and watch the cursor. The only state that changes between
 calls is `pos`.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The lexer reads l, sees an identifier start, and keeps going while the characters can continue a name. The slice is let, which the keyword table knows."
 <svg viewBox="0 0 640 214" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 1">
 <defs><marker id="cpl-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

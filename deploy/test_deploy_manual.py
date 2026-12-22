@@ -48,6 +48,11 @@ class DeployManualTest(unittest.TestCase):
         git(root, "clone", "-q", self.origin, self.checkout)
         write(os.path.join(self.checkout, ".env"), "SITE_URL=https://example.test\n")
         self.path = os.path.join(root, "bin") + os.pathsep + os.environ["PATH"]
+        self.meminfo = os.path.join(root, "meminfo")
+        self.free_memory(available_gb=3, swap_gb=5)
+
+    def free_memory(self, available_gb, swap_gb):
+        write(self.meminfo, "MemTotal: 4000000 kB\nMemAvailable: %d kB\nSwapFree: %d kB\n" % (available_gb << 20, swap_gb << 20))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -58,7 +63,7 @@ class DeployManualTest(unittest.TestCase):
         return git(self.origin, "rev-parse", "HEAD")
 
     def deploy(self):
-        env = dict(os.environ, PATH=self.path, DOCKER_CALLS=self.calls, RUNNING=self.running)
+        env = dict(os.environ, PATH=self.path, DOCKER_CALLS=self.calls, RUNNING=self.running, MEMINFO=self.meminfo)
         return subprocess.run(
             ["bash", "deploy/deploy-manual.sh"], cwd=self.checkout, env=env, capture_output=True, text=True
         )
@@ -75,6 +80,19 @@ class DeployManualTest(unittest.TestCase):
         self.assertIn("could lose data", done.stderr)
         self.assertNotIn("build", self.docker_calls())
         self.assertEqual(git(self.checkout, "rev-parse", "HEAD"), self.running)
+
+    def test_does_not_start_a_build_the_server_has_no_memory_for(self):
+        self.free_memory(available_gb=2, swap_gb=2)
+        self.commit_change()
+        done = self.deploy()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("Add swap", done.stderr)
+        self.assertFalse(os.path.exists(self.calls), "docker was called")
+        self.assertEqual(git(self.checkout, "rev-parse", "HEAD"), self.running)
+
+    def commit_change(self):
+        write(os.path.join(self.origin, "README.md"), "change\n")
+        return self.commit("change")
 
     def test_builds_and_deploys_an_additive_release_on_one_core(self):
         write(os.path.join(self.origin, "backend/migrations/0002_tags.sql"), "create table tags (id int);\n")

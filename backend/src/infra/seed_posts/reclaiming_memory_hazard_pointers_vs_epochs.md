@@ -169,7 +169,7 @@ guard.defer_destroy(shared);           // freed once all threads advance
 This is a sketch of the three moves. In real code `defer_destroy` is `unsafe`, and you call it only
 after a successful CAS has unlinked the node, never on a pointer that is still in the structure.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Three threads are pinned at epoch 0 and T2 holds a pointer to X"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
 <title>Three threads are pinned at epoch 0 and T2 holds a pointer to X</title>

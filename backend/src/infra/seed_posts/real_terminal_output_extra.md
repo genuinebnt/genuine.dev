@@ -7,7 +7,7 @@
 A terminal does not store colour. It stores text with control sequences mixed in, and the terminal
 emulator turns those into colour as it draws. Capture the bytes and you have captured the colour.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The compiler writes escape codes into its output, but only when it believes a terminal is listening"
 <svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg">
 <rect x="20" y="50" width="160" height="60" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>

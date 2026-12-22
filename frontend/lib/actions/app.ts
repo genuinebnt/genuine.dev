@@ -1,3 +1,4 @@
+import { isAdminPage } from "../adminPages";
 import { pageKind } from "../agent/looking";
 import { describeEditor } from "./editor";
 import { currentSurface, type PageSurface } from "./surfaces";
@@ -6,11 +7,6 @@ import { always, done, NOTHING, refused, type Action } from "./types";
 const SELECTION_LIMIT = 2000;
 /** About 3,000 words: a long draft's start and most of an ordinary page, without filling the model's window. */
 const CONTENT_LIMIT = 20000;
-
-/** An address the assistant may take the owner to: inside the admin, no scheme, no host, no climbing out. */
-export function isAdminPath(path: unknown): path is string {
-  return typeof path === "string" && path.length <= 200 && /^\/admin(\/[A-Za-z0-9._~%-]+)*\/?(\?[^#\s]*)?$/.test(path) && !path.includes("..");
-}
 
 const snapshot = (available: () => string[]): Action<PageSurface, Record<string, never>> => ({
   id: "ui.snapshot",
@@ -47,12 +43,12 @@ const openPage: Action<PageSurface, { path: string }> = {
   agent: {
     tool: "ui.open_page",
     title: "Open an admin page",
-    description: "Takes the owner to another page of the admin area, such as /admin/library or /admin/settings/workflows. It changes nothing on the site and works only for addresses under /admin.",
+    description: "Takes the owner to another page of the admin area. It changes nothing on the site and works only for the pages listed under Admin pages.",
   },
-  input: { type: "object", properties: { path: { type: "string", description: "An address under /admin, such as /admin/library" } }, required: ["path"], additionalProperties: false },
+  input: { type: "object", properties: { path: { type: "string", description: "One of the admin pages, such as /admin/calendar" } }, required: ["path"], additionalProperties: false },
   enabled: always,
   run: (surface, { path }) => {
-    if (!isAdminPath(path)) return refused("Only addresses under /admin can be opened.");
+    if (!isAdminPage(path)) return refused("There is no admin page at that address. Use one of the admin pages listed for you.");
     surface.navigate(path);
     return done({ opened: path });
   },

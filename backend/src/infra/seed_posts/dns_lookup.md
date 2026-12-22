@@ -116,7 +116,7 @@ There are thirteen of us by name, and 2060 of us by instance. Anycast is a wonde
 
 Press Play, or use Next and Back. Watch the cache in the middle fill up.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The stub sends one question with the recursion desired bit set, then waits. All the walking happens on the other side."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The stub asks the recursive resolver">
 <defs><marker id="dns-walk1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -894,7 +894,7 @@ example.com. 3600 SOA ns1.example.com. hostmaster.example.com. (
 
 This produces a classic trap. You are about to create `api.example.com`. To check that it is free you look it up and get NXDOMAIN. You create the record. For up to 900 seconds that resolver still says NXDOMAIN, although the authoritative server has the record and your new record's TTL is 60. The record's TTL plays no part, because nobody has cached the record yet.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "You check that api.example.com is free. The resolver has never heard of it, so it asks the authoritative server."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A lookup for a name that does not exist yet">
 <defs><marker id="dns-neg1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

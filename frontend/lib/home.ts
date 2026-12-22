@@ -155,7 +155,8 @@ export function plural(n: number, noun: string): string {
 }
 
 /** The lead story's reader response, shown under it. */
-export type LeadStats = { likes: number; comments: number };
+/** `comments` is `null` when comments are switched off or not set up. */
+export type LeadStats = { likes: number; comments: number | null };
 
 /** "January": the month Home's "Most read" heading names. */
 export function monthName(date: Date): string {

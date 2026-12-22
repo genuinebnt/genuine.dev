@@ -2,6 +2,7 @@ import { forbidden } from "next/navigation";
 
 import { API } from "./apiBase";
 import type { ChangeEntry } from "./changes";
+import type { Discussion } from "./discussions";
 
 export { API };
 
@@ -206,23 +207,8 @@ export async function getDoc(
   return res.json() as Promise<PostDetail>;
 }
 
-export type CommentOut = {
-  id: string;
-  name: string;
-  body: string;
-  /** The body as safe HTML, written by the server (Markdown, highlighted code). */
-  html: string;
-  date: string;
-  /** The top-level comment this answers; `null` for a top-level comment. */
-  parent_id: string | null;
-  /** Written by the site's owner. */
-  by_owner: boolean;
-  /** Saved but waiting for the owner's approval; readers do not see it yet. */
-  held: boolean;
-};
-
-export const getComments = (slug: string) =>
-  get<CommentOut[]>(`/api/posts/${slug}/comments`);
+/** A post's comments as a signed-out reader sees them; the browser reads them itself (`lib/discussions.ts`). */
+export const getDiscussion = (slug: string) => get<Discussion>(`/api/discussions/posts/${slug}`);
 
 export interface ReactionSummary {
   counts: Record<string, number>;
@@ -254,43 +240,6 @@ export async function toggleReaction(
   });
   if (!res.ok) throw new Error(`POST /api/posts/${slug}/reactions → ${res.status}`);
   return res.json();
-}
-
-export type NewComment = {
-  name: string;
-  body: string;
-  website?: string;
-  /** The comment this answers. */
-  parentId?: string | null;
-  /** Asks for an email when someone replies; the address is asked to confirm first. */
-  notifyEmail?: string;
-};
-
-export async function submitComment(slug: string, comment: NewComment): Promise<CommentOut> {
-  const res = await fetch(`${API}/api/posts/${slug}/comments`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: comment.name,
-      body: comment.body,
-      website: comment.website ?? "",
-      parent_id: comment.parentId ?? null,
-      notify_email: comment.notifyEmail || null,
-    }),
-  });
-  if (!res.ok) throw new Error(`POST /api/posts/${slug}/comments → ${res.status}`);
-  return res.json();
-}
-
-/** The comment as the page will show it, for the form's Preview tab. */
-export async function previewComment(body: string): Promise<string> {
-  const res = await fetch(`${API}/api/comments/preview`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ body }),
-  });
-  if (!res.ok) throw new Error(`POST /api/comments/preview → ${res.status}`);
-  return ((await res.json()) as { html: string }).html;
 }
 
 /** The link in a reply-alert mail: `confirm` turns the alert on, `stop` turns it off. `false` for a link that is no longer known. */
@@ -542,13 +491,9 @@ export const getNavSummary = () => get<import("./navigation").NavSummary>("/api/
 /** The header areas and widgets the owner configured (raw; parse with `parseNavigation`). */
 export const getNavigation = () => get<unknown>("/api/navigation");
 
-/** Public, non-sensitive figures for the sign-in page (`/api/status`). */
+/** Whether the API and database answer, and which build runs (`/api/status`). Public: nothing about readers. */
 export type SiteStatus = {
   db_ms: number;
-  readers_today: number;
-  readers_week_ago: number;
-  subscribers: number;
-  subscribers_this_week: number;
   build: string | null;
 };
 

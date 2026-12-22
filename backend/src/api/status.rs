@@ -1,8 +1,7 @@
-//! `GET /api/status`: what the sign-in page shows of the site behind it.
+//! `GET /api/status`: whether the site behind the sign-in page is answering.
 //!
-//! Public, so only figures that are already public or harmless: database latency, how
-//! many people read today, subscriber counts and the deployed build. Nothing about
-//! drafts or scheduled posts, which must not be visible before sign-in.
+//! Public, so nothing about readers, subscribers or backups: only database latency and the deployed
+//! build, which the status page and footer show anyway.
 
 use axum::Json;
 use axum::extract::State;
@@ -17,27 +16,17 @@ use crate::infra::site_status::{self, NewDeploy, NewProbe};
 #[derive(Serialize)]
 pub struct SiteStatus {
     db_ms: f64,
-    readers_today: i64,
-    /// The same weekday a week ago, up to the same time of day, for a fair comparison.
-    readers_week_ago: i64,
-    subscribers: i64,
-    subscribers_this_week: i64,
     build: Option<String>,
 }
 
 pub async fn get(State(pool): State<PgPool>) -> Result<Json<SiteStatus>, ApiError> {
-    let figures = site_status::load(&pool).await?;
     Ok(Json(SiteStatus {
-        db_ms: figures.db_ms,
-        readers_today: figures.readers_today,
-        readers_week_ago: figures.readers_week_ago,
-        subscribers: figures.subscribers,
-        subscribers_this_week: figures.subscribers_this_week,
+        db_ms: site_status::database_latency_ms(&pool).await?,
         build: crate::config::build_sha().map(|sha| sha.chars().take(7).collect()),
     }))
 }
 
-/// `GET /api/status/history`: uptime, deploys, incidents and backup health for the public status page.
+/// `GET /api/status/history`: uptime, deploys and incidents for the public status page.
 /// Shows a short sha, times and outcomes only; no hostnames, dependency versions or error text.
 pub async fn history(
     State(pool): State<PgPool>,

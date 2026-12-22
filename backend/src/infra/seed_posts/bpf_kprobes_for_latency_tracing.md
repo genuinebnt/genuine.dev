@@ -72,7 +72,7 @@ A kprobe names an internal symbol. It can be renamed, change its arguments or be
 
 From a source file to a number on your screen.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Load. The loader hands the bytecode and map definitions to the kernel, and the verifier walks the program before accepting it."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 1">
 <defs><marker id="bkl-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

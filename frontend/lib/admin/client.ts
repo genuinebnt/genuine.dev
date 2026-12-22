@@ -368,13 +368,23 @@ export interface DiscussionsPanelData {
   discussions: GithubDiscussion[];
 }
 
-/** The last four characters of the saved Discussions token, or null when none is saved. */
-export const adminDiscussionsTokenHint = async (): Promise<string | null> =>
-  ((await (await authed("/api/admin/library/discussions/token")).json()) as { hint: string | null }).hint;
-
-export async function adminPutDiscussionsToken(token: string): Promise<void> {
-  await authed("/api/admin/library/discussions/token", { method: "PUT", body: JSON.stringify({ token }) });
+/** The saved GitHub App, without its secrets. */
+export interface DiscussionsApp {
+  client_id: string;
+  secret_hint: string | null;
+  has_private_key: boolean;
+  callback_url: string;
 }
+
+export const adminDiscussionsApp = async (): Promise<DiscussionsApp> => (await authed("/api/admin/discussions/app")).json();
+
+/** A secret or key left out keeps the saved one. */
+export const adminPutDiscussionsApp = async (update: { client_id: string; client_secret?: string; private_key?: string }): Promise<DiscussionsApp> =>
+  (await authed("/api/admin/discussions/app", { method: "PUT", body: JSON.stringify(update) })).json();
+
+/** Asks GitHub whether comments can work; resolves with the category they use. */
+export const adminCheckDiscussions = async (): Promise<{ category: string }> =>
+  (await authed("/api/admin/discussions/check", { method: "POST" })).json();
 
 export const adminLibraryDiscussions = async (): Promise<DiscussionsPanelData> =>
   (await authed("/api/admin/library/discussions")).json();
@@ -1113,7 +1123,6 @@ export interface PublishSettingsView {
   mode: PublishMode;
   license: PublishLicense;
   auto_sync: boolean;
-  discussions: boolean;
 }
 
 export interface PublishSettingsUpdate extends Omit<PublishSettingsView, "token_hint"> {
