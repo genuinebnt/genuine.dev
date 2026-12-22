@@ -11,6 +11,8 @@
 
 use serde::Serialize;
 
+use crate::catalogue::{self, Drawing};
+
 pub(crate) mod themes;
 
 /// Longest a moving figure may play on its own before a reader needs a way to stop it (WCAG 2.2.2).
@@ -116,11 +118,16 @@ fn audit_region(region: &Region, issues: &mut Vec<AccessIssue>) {
             "Screen readers skip it, and search cannot read it.".into(),
         );
     }
-    let figure = region
+    let drawing = region
         .name
         .as_deref()
-        .filter(|name| matches!(*name, "diagram" | "svg" | "diagram-sequence"));
-    if let Some(name) = figure.filter(|name| lacks_text_alternative(name, &region.opening, text)) {
+        .and_then(catalogue::find)
+        .map_or(Drawing::None, |spec| spec.drawing);
+    if let Some(name) = region
+        .name
+        .as_deref()
+        .filter(|_| lacks_text_alternative(drawing, &region.opening, text))
+    {
         report(
             Rule::FigureText,
             Severity::Warn,
@@ -140,7 +147,7 @@ fn audit_region(region: &Region, issues: &mut Vec<AccessIssue>) {
                 .total
                 .is_some_and(|total| total > AUTOPLAY_LIMIT_SECONDS)
         });
-        let stoppable = region.name.as_deref() == Some("diagram-sequence")
+        let stoppable = drawing == Drawing::Stepped
             || text.contains("animation-play-state")
             || text.contains("<button");
         let flashing = motions.iter().find(|motion| {
@@ -374,15 +381,15 @@ fn has_nonempty_attribute(tag: &str, name: &str) -> bool {
     attribute(tag, name).is_some_and(|value| !value.trim().is_empty())
 }
 
-fn lacks_text_alternative(name: &str, opening: &str, text: &str) -> bool {
-    if !text.contains("<svg") {
+fn lacks_text_alternative(drawing: Drawing, opening: &str, text: &str) -> bool {
+    if drawing == Drawing::None || !text.contains("<svg") {
         return false;
     }
     let captioned = opening.contains('"') && opening.matches('"').count() >= 2;
     let titled = text.contains("<title")
         || text.contains("aria-label=")
         || text.contains("aria-labelledby=");
-    let stepped = name == "diagram-sequence"
+    let stepped = drawing == Drawing::Stepped
         && text
             .lines()
             .any(|line| line.trim().starts_with(":::step") && line.matches('"').count() >= 2);

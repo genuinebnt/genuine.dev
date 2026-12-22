@@ -977,7 +977,7 @@ current model has never seen is handled by `describe_directive` and the example,
 registry entry complete; renderer function; board section approved; parity case; codec round trip test; fallback and a11y written;
 `just agent-evals directives` passes for it. Nothing else.
 
-- [ ] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted
+- [x] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted (2026-12-22, ADR 2026-12-22-directive-registry-dispatch: each `DirectiveSpec` names its drawing function, its editor form and the picture it carries; `design` and `tier` are not fields of their own (the audit reads `drawing`, and a block can only ever be proposed) and nesting is one limit for all blocks (`lint::MAX_NESTING`))
 - [x] P1 CI check: every entry complete, every example parses, renders and lints clean; no renderer path for an unregistered name *Checked against master 2026-12-22: the catalogue tests in `render/src/catalogue.rs` run in CI.*
 - [ ] P1 The compile-time directive index for the prompt (fixed order); `describe_directive` tool (`directives.json` itself is ticked in §34.0)
   - *2026-12-21 partial, not ticked (lane H):* `directives.generated.json` and the `editor.describe_directive` assistant tool are built; the prompt still carries the full reference block per directive (`prompt_reference`), not one line each.
