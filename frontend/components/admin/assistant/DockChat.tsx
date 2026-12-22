@@ -6,7 +6,6 @@ import { decideCall } from "../../../lib/agent/client";
 import { actionsFor, starterActions, type AgentAction } from "../../../lib/agent/actions";
 import { useAttached } from "../../../lib/agent/attached";
 import { pageBackground } from "../../../lib/agent/background";
-import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
 import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
@@ -19,6 +18,7 @@ import History from "./History";
 import { useAssistantThread } from "./AssistantProvider";
 import Composer, { type ComposerHandle } from "./Composer";
 import Welcome from "./Welcome";
+import { useHandedRequest } from "./useHandedRequest";
 
 const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
 
@@ -33,7 +33,6 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const detail = useLookingDetail();
   const { turns, busy, restoring, stop, keepWaiting, decide, openThread, thread, newChat, armSmallModel } = useAssistantThread();
   const { jobs } = useJobs();
-  const request = useDockRequest();
   const [contextOff, setContextOff] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const attached = useAttached();
@@ -62,18 +61,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
     reopen: thread ? () => void openThread(thread.id).catch(() => undefined) : undefined,
   });
 
-  // What opened the panel: a conversation to show (the tray's Review) or a prompt to send (a palette action).
-  useEffect(() => {
-    if (!request) return;
-    const taken = takeDockRequest();
-    if (taken?.thread) {
-      setNotice(null);
-      // An "Open in panel" that did nothing would look broken, so a conversation that cannot be shown says why.
-      openThread(taken.thread).catch((error: unknown) => setNotice(error instanceof Error && error.message.startsWith("The assistant") ? error.message : "That conversation could not be opened. Try again."));
-    }
-    if (taken?.prompt) submit(taken.prompt);
-    if (taken?.draft) composer.current?.setDraft(taken.draft);
-  }, [request, openThread, submit]);
+  // What opened the panel.
+  useHandedRequest(composer, openThread, setNotice);
 
   useEffect(() => {
     const el = feed.current;

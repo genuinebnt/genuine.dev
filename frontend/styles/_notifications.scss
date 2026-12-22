@@ -64,6 +64,10 @@ body:has(.nt-pop) {
   &:hover { border-color: var(--line); }
   &.warn i { color: var(--warn); }
 }
+.nt-recap {
+  margin: 0; font-size: 13px; line-height: 1.5; color: var(--mut);
+  b { font-weight: 600; color: var(--fg); }
+}
 .nt-lab { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
 .nt-body .nt-clear {
   font: 600 var(--fs-lab) var(--mono); color: var(--dim); letter-spacing: 0.06em; text-transform: uppercase; transition: color 0.15s;
@@ -99,7 +103,7 @@ body:has(.nt-pop) {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--fg); overflow-wrap: anywhere;
   small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 12px; color: var(--dim); }
 }
-.nt-more { align-self: flex-start; font: 600 11px var(--mono); font-style: normal; color: var(--acc); }
+.nt-tx .nt-more { align-self: flex-start; font: 600 11px var(--mono); font-style: normal; color: var(--acc); }
 .nt-top {
   display: flex; align-items: baseline; gap: 6px;
   > :first-child { flex: 1; min-width: 0; }
@@ -166,7 +170,11 @@ body:has(.nt-pop) {
   h3 { margin: 0; font: 700 16px/1.35 var(--sans); color: var(--fg); overflow-wrap: anywhere; }
   > time { margin-top: -6px; font: 500 11px var(--mono); color: var(--dim); }
 }
-.nt-full { min-width: 0; }
+.nt-full {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ask-ai { justify-self: start; }
+}
 .nt-raw { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 // The sheet's title row also carries the date and the way to the settings.
 .nt-aside {
