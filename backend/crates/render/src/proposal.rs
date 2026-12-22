@@ -271,8 +271,6 @@ mod tests {
         for smuggled in [
             "<script>alert(1)</script>",
             "<img src=/a.png onerror=alert(1)>",
-            ":::aside x <img/onerror=alert(1)>\nHi\n:::",
-            ":::meta-pills\n<img src=x onerror=alert(1)> | y\n:::",
             ":::svg\n<svg><a href=\"javascript&#58;alert(1)\"><text>x</text></a></svg>\n:::",
             ":::svg\n<svg><a href=\"java&Tab;script&colon;alert(1)\"><text>x</text></a></svg>\n:::",
             ":::diagram\n<svg><animate attributeName=\"href\" values=\"x\"/></svg>\n:::",
@@ -282,6 +280,19 @@ mod tests {
             "<iframe srcdoc=\"&lt;p&gt;\"></iframe>",
         ] {
             assert!(refused(smuggled), "{smuggled}");
+        }
+    }
+
+    /// The renderer shows a tag in a directive's field as typed, so there is nothing in the page to refuse.
+    #[test]
+    fn a_tag_in_a_directives_field_is_only_text() {
+        for typed in [
+            ":::aside x <img/onerror=alert(1)>\nHi\n:::",
+            ":::meta-pills\n<img src=x onerror=alert(1)> | y\n:::",
+        ] {
+            assert!(!refused(typed), "{typed}");
+            let html = MarkdownRenderer::new().render(typed, &NoLinkTargets).html;
+            assert!(!html.contains("<img"), "{html}");
         }
     }
 

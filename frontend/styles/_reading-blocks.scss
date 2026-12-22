@@ -39,7 +39,8 @@
 :is(.px, .prose) .svc-tag > code { padding: 0; background: none; font-size: inherit; }
 // `:is(.px, .prose)` here and below: the article's own paragraph and heading margins would otherwise win inside a card.
 .svc-details, .concept-desc, .cov-impl, .stack-role, .decision p, :is(.px, .prose) .decision p { font-size: 13px; color: var(--mut); line-height: 1.6; margin: 0; }
-.cov-service, .decision-title { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); margin-bottom: 6px; }
+// Titles keep the case they were written in: capitals would change the names of things (`xmin`, `Rc<K>`).
+.cov-service, .decision-title { font: 600 13px/1.45 var(--mono); color: var(--c); margin-bottom: 6px; }
 .concept-name { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
 .concept-domain {
   --c: var(--dim);
@@ -56,14 +57,17 @@
 .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
 .meta-pill strong { color: var(--fg); font-weight: 600; }
 
-// ── accordion: a phase opens to its decisions (DocInteractive toggles `.open`) ──
-.phases { display: flex; flex-direction: column; gap: 10px; }
+// ── accordion: a phase opens to its decisions ───────────────────────────────
 .phase {
   --c: var(--acc);
   border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); overflow: hidden; transition: border-color 0.2s;
-  &:hover, &.open { border-color: var(--line); }
+  &:hover, &[open] { border-color: var(--line); }
 }
-.phase-header { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer; user-select: none; }
+.phase + .phase { margin-block-start: 10px; }
+.phase-header {
+  @include disclosure-mark(after);
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer; user-select: none;
+}
 .phase-num {
   --c: var(--acc);
   display: grid; place-items: center; height: 28px; border-radius: 6px; font: 600 11px var(--mono); color: var(--c);
@@ -74,10 +78,9 @@
   &.green { --c: var(--grn); }
   &.warn { --c: var(--warn); }
 }
-.phase-title { font-size: 14px; font-weight: 600; color: var(--fg); }
-.phase-sub { margin-top: 3px; font: 500 11px var(--mono); color: var(--dim); }
-.phase-body { display: none; padding: 16px 18px 18px; border-top: 1px solid var(--line2); }
-.phase.open .phase-body { display: block; }
+.phase-title { display: block; font-size: 14px; font-weight: 600; color: var(--fg); }
+.phase-sub { display: block; margin-top: 3px; font: 500 11px var(--mono); color: var(--dim); }
+.phase-body { padding: 16px 18px 18px; border-top: 1px solid var(--line2); }
 .phase-body .decision-grid { margin: 0; }
 
 // ── tabs ────────────────────────────────────────────────────────────────────

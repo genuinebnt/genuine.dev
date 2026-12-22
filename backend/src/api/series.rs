@@ -21,7 +21,7 @@ use crate::app::ports::{ChangeNote, ContentRepository};
 use crate::domain::series_split::{self, SplitPart};
 use crate::domain::{
     Placement, RevisionAuthor, SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement,
-    SeriesStatus, SeriesTemplate, Slug, template_by_key,
+    SeriesStatus, SeriesTemplate, Slug, plain_summary, template_by_key,
 };
 use crate::infra::agent::{ASSISTANT_RUN_HEADER, drafts_pack};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
@@ -84,7 +84,7 @@ impl From<SeriesPart> for SeriesPartOut {
         SeriesPartOut {
             slug: part.slug,
             title: part.title,
-            summary: part.summary,
+            summary: part.summary.map(plain_summary),
             part: part.part,
             label: part.label,
             reading_min: part.reading_min,

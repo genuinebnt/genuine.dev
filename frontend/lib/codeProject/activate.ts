@@ -42,6 +42,9 @@ function browserStorage(): Storage | null {
   }
 }
 
+const CHANGES_ICON =
+  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 2.5v7M4.5 6h7M4.5 13h7"/></svg>';
+
 /** Whether the reader asked for less motion, by the OS or by the site's own switch. */
 function reducedMotion(): boolean {
   return (
@@ -413,8 +416,9 @@ function activateOne(figure: HTMLElement): () => void {
   // "Changes": for a step whose file the step before it also pointed at, show that file's added and removed lines or only its result.
   const changesButton =
     project.files.some((f) => f.panel.querySelector(".ln.add, .ln.del") !== null) && project.steps.length > 1
-      ? el("button", { type: "button", "data-act": "changes", "aria-pressed": "false", hidden: true }, "Changes")
+      ? el("button", { type: "button", "data-act": "changes", "aria-pressed": "false", "data-idle": "" })
       : null;
+  if (changesButton) changesButton.innerHTML = `${CHANGES_ICON}<span>Changes</span>`;
   if (changesButton) figure.querySelector('.cp-narr [data-act="restart"]')?.after(changesButton);
 
   function applyNarration(next: ReaderState) {
@@ -465,7 +469,7 @@ function activateOne(figure: HTMLElement): () => void {
       play.classList.toggle("on", next.playing);
     }
     if (changesButton) {
-      changesButton.hidden = !stepChangesFile(next.steps, at);
+      changesButton.toggleAttribute("data-idle", !stepChangesFile(next.steps, at));
       changesButton.setAttribute("aria-pressed", String(next.view.changes === "diff"));
     }
     syncThumb(next);
