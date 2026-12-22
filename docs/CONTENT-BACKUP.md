@@ -37,6 +37,7 @@ content/series.json  topics.json  tags.json  tag-aliases.json  glossary.json  re
 content/working-copies.json   unpublished changes to live posts; not ones already published or discarded
 content/workflows.json        assistant routines with every saved version; no runs, timers or inbound tokens
 content/assistant-memories.json   what the assistant keeps in mind, approved or waiting; not trashed or refused ones
+content/assistant-conversations.json   conversations with the assistant, with their messages; not deleted ones, run logs or attached files
 content/assistant-skills.json     imported skills, as their SKILL.md text
 content/assistant-specs.json      agent specs, every version
 content/settings.json         site profile, theme, navigation, featured, writing goal, routine switches, style sheet,

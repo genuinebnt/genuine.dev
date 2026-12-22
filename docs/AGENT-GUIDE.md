@@ -1,0 +1,104 @@
+# Using the assistant
+
+For the owner, day to day. Running and repairing it is in [AGENT-OPS.md](AGENT-OPS.md); every tool and `:::` block it can use is listed in
+[AGENT-TOOLS.md](AGENT-TOOLS.md), every setting in [SETTINGS.md](SETTINGS.md).
+
+## Where it is
+
+- **Beside any admin page:** the ✦ button, or ⌘⇧A. It knows which page and which post you have open. It can float, dock, or open as a page.
+- **On its own page:** `/admin/assistant`, with every conversation, the routine buttons, the inbox and the memory.
+- **In the editor:** the AI tab, the block menu and "Ask AI" on a drawing.
+- **For readers:** the companion on articles. It is another agent with its own short tool list, off until you switch it on, and it can only read what is
+  published.
+
+## Modes
+
+Pick one under the message box; it holds until you change it.
+
+| Mode | What it may do |
+|---|---|
+| Ask | Reads and answers. It cannot suggest a change. |
+| Edit | Suggests changes as cards. Nothing applies until you press Accept. This is the usual mode. |
+| Auto | Applies changes to drafts and ideas by itself, each with Undo. Everything else still shows a card. |
+| Interview (`/interview`) | Asks one question at a time and writes only from your answers. |
+
+Publishing, scheduling, deleting, sending a test mail or running a backup is always a card, in every mode: it happens when you press Accept and never before. It cannot deploy.
+"Turn on and tell me" (Settings, AI, Changes; off at first) lets it change preferences such as fonts and layout without a card, each with Undo.
+
+It asks more often after it has read something you did not write: a web page, an attached file, a comment, an imported draft. That is on purpose, because
+such text can contain instructions. A new chat starts clean.
+
+## Accept, Reject, Undo
+
+- A card shows the change as a diff, a drawing or a demo as it will look, and what the checks found. **Accept** writes it, **Reject** leaves your text alone,
+  **Try again** asks for another version.
+- **What changed**, under an answer, lists everything the run did. Each line has Undo; "Undo to here" and "Undo run" take back several. Undo refuses,
+  and says why, when you have edited the same passage since. Undo is kept 30 days unless you change it in Settings, AI, Changes.
+- Suggestions you did not answer wait in the **inbox**.
+
+## Commands and keys
+
+Type `/` at the start of a line for the list and `@` for one of your posts.
+
+| Command | Does |
+|---|---|
+| `/ask`, `/edit`, `/auto`, `/interview` | Switches the mode |
+| `/plan`, `/review`, `/links`, `/recap` | Starts a common request; the editor has its own `/review`, for the open draft |
+| `/remember` | Keeps something for later conversations |
+| `/run` | Runs one of your workflows |
+| `/attach`, `/speak` | Adds a file; says it instead of typing |
+| `/pin`, `/export`, `/new` | Pins or downloads the conversation, or starts another |
+
+While an answer is being written, a new message is added to that answer; ⌥↵ queues it for afterwards. **Stop** keeps what is already there.
+
+## What it remembers
+
+`/admin/assistant/memory` holds its notes, for everything or for one post or series. A note it wants to keep waits for your Approve. "This was wrong" under an
+answer can keep your correction as a note. **Clear…** on a conversation removes its messages, notes or run logs, with 30 days to change your mind.
+
+## Workflows and insights
+
+- **Workflows** (Settings, Workflows) are saved routines: by hand, on a schedule, on an event, when a post goes quiet, or when a number crosses a line. "Describe it" drafts one from
+  a sentence. A routine that fails three times in a row switches itself off and says so.
+- **Insights** are found by code, not by the model: things worth a look on Articles, the Library, the editor and the admin home. Each has one action, Why, Snooze and
+  Dismiss; dismissing teaches it. Settings, Insights chooses which checks run.
+
+## What it costs
+
+Settings, AI, Budget shows what each feature and each agent spent this month, from the provider's own token counts. The monthly cap is $10 unless you change it. At the
+cap every AI control says so and stops, and a paused run goes on once there is budget. Readers can use at most 25% of the cap. A finished answer shows its steps, time and cost.
+
+## When something is wrong
+
+| You see | Look at |
+|---|---|
+| A wrong answer | Open its progress line to see what it read. Press "This was wrong". Three runs in a month that end the same way become a test case in Settings, AI. |
+| An answer that went just right, or just wrong, and must not change unnoticed | Under the answer, press More, then "Save as a test". Settings, AI plays every saved run again with its recorded answers and today's rules, and says what goes another way. It costs nothing and changes nothing. |
+| It says it is stopped or slow | The message names the cause and has a button for it. Settings, AI, Capacity shows what is running and what was held back. |
+| It cannot find a tool | Settings, Packs and agents: the pack or the tool may be switched off. |
+| It changed something you did not want | What changed, then Undo run. |
+| You want it all to stop | Settings, AI, "Assistant for you" off. See [AGENT-OPS.md](AGENT-OPS.md). |
+
+## Can the assistant build this?
+
+The line is fixed: data the app already understands is added with your approval, code goes through a pull request and CI, and the running app is never edited.
+
+<!-- ladder: written by `just agent-docs` -->
+| | What it adds | What you approve | How it is undone |
+|---|---|---|---|
+| 1 | Workflow or recipe | Preview and a dry run | Previous version |
+| 2 | Skill, prompt, instruction | Preview and diff | Previous version, 30 days |
+| 3 | Toolset, over tools it may already use | Permission summary | Previous version |
+| 4 | AgentSpec (cannot raise its own limits) | Spec checks, eval status | Previous version |
+| 5 | Custom block :::x-… | Two-theme and phone preview | Previous version |
+| 6 | Domain pack, data part | Preview, eval run, permissions | Turn the pack off |
+| 7 | Anything that needs code | The pull request | Revert the pull request |
+| 8 | Found on the web: plugin, skill, server | Domain, licence, each tool one by one | Unmount, one click |
+| 9 | Sandboxed tool it wrote (WASM) | An admin's yes after code, capabilities and tests | Turn off, delete |
+<!-- /ladder -->
+
+Never, on any rung: publish, schedule, delete or send without your yes; deploy; edit the running app; raise its own limits; install or run downloaded code in the API; follow
+instructions found on a web page.
+
+Not every rung is built. `/admin/extend` shows the state of each one on this site. Today a custom block (5), the assistant writing its own sandboxed tool (9) and
+running something found on the web (8) are not built; a change that needs code (7) stops at the written brief.

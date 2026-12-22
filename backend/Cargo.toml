@@ -44,6 +44,8 @@ agent-pack = { path = "crates/agent-pack" }
 agent-ports = { path = "crates/agent-ports" }
 agent-runtime = { path = "crates/agent-runtime" }
 agent-spec = { path = "crates/agent-spec" }
+# Not only for tests: a saved run is played again with its recorded model and tools (`infra::agent::replay`).
+agent-testkit = { path = "crates/agent-testkit" }
 agent-wasm = { path = "crates/agent-wasm" }
 agent-store-postgres = { path = "crates/agent-store-postgres" }
 axum = { version = "0.8", features = ["multipart", "ws"] }
@@ -129,7 +131,6 @@ divan = "0.1.21"
 proptest = "1.12.0"
 wat = "1"
 testcontainers = "0.28"
-agent-testkit = { path = "crates/agent-testkit" }
 
 [profile.release]
 # Speed over file size and build storage: the fastest code the optimiser can make.

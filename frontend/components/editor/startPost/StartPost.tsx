@@ -405,7 +405,7 @@ function FactsList({ session }: { session: EditorSession }) {
   );
 }
 
-/** Read this source (board A1, N3): research notes from pasted text or an arXiv id, private to this draft. */
+/** Read this source (board A1, N3): research notes from pasted text, a web page or an arXiv id, private to this draft. */
 function SourceReader({ session }: { session: EditorSession }) {
   const { flow, dispatch, readSource, addSourceAsReference, unread, busy } = session.startPost;
   const [text, setText] = useState("");
@@ -413,13 +413,13 @@ function SourceReader({ session }: { session: EditorSession }) {
     const value = text.trim();
     if (!value) return;
     // A short single line is an id or an address; anything longer is the source itself.
-    const isId = !value.includes("\n") && value.length <= 120 && /^(arxiv:|doi:|https?:\/\/|\d{4}\.\d{4,5}|10\.\d{4,9}\/)/i.test(value);
+    const isId = !value.includes("\n") && /^(https?:\/\/\S+|(arxiv:|doi:|\d{4}\.\d{4,5}|10\.\d{4,9}\/).{0,120})$/i.test(value);
     void readSource(isId ? { id: value } : { text: value }).then((kept) => kept && setText(""));
   };
   return (
     <div className="sp-tile-block" data-tile="start-post-source">
       <span className="sp-k">Read this source</span>
-      <textarea {...areaProps("text")} className="sp-box" rows={3} aria-label="Source to read" placeholder="Paste text, or a DOI / arXiv id…" value={text} onChange={(event) => setText(event.target.value)} />
+      <textarea {...areaProps("text")} className="sp-box" rows={3} aria-label="Source to read" placeholder="Paste text, a web address or an arXiv id…" value={text} onChange={(event) => setText(event.target.value)} />
       <div className="sp-btns">
         <button type="button" className="sp-btn sm" disabled={text.trim() === "" || busy !== null} onClick={read}>
           {busy === "source" ? "Reading…" : "Read it"}
@@ -469,6 +469,7 @@ function SourceReader({ session }: { session: EditorSession }) {
                 {question}
               </span>
             ))}
+            {source.cut && <span className="sp-m">The page is longer than one reading holds, so these notes are of its first 30,000 characters.</span>}
             {source.notes.dropped > 0 && <span className="sp-m">{source.notes.dropped} proposed notes were left out because their text is not in the source.</span>}
           </div>
           {source.reference && (
@@ -480,7 +481,7 @@ function SourceReader({ session }: { session: EditorSession }) {
           )}
         </div>
       ))}
-      <span className="sp-m">A web address waits for the hardened fetch; a paywalled page says unverifiable, never a guess.</span>
+      <span className="sp-m">A page that can&rsquo;t be read, such as one behind a sign-in, says so. Nothing is guessed.</span>
     </div>
   );
 }

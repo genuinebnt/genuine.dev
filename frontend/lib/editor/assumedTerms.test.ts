@@ -1,6 +1,7 @@
 import { Schema } from "@tiptap/pm/model";
+import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
-import { definedTerms, termNotes, termOfTitle, termSources } from "./assumedTerms";
+import { definedTerms, moveDefinition, termNotes, termOfTitle, termSources } from "./assumedTerms";
 
 const schema = new Schema({
   nodes: {
@@ -67,5 +68,24 @@ describe("definedTerms", () => {
     expect(definedTerms(doc(p(["Never", "bold"], " free early.")), [])).toEqual([]);
     expect(definedTerms(doc(p(["Epochs", "bold"], " are a counter.")), [{ term: "epoch" }])).toEqual([]);
     expect(definedTerms(doc(p(["one two three four five", "bold"], " is a list.")), [])).toEqual([]);
+  });
+});
+
+describe("moveDefinition", () => {
+  const draft = doc(p("Intro."), p("Wait one grace period."), p("A grace period is the time every reader needs to move on."), p("The end."));
+  const [note] = termNotes(draft, [{ term: "grace period" }]);
+  const move = { term: "grace period", pos: note.definedPos!, to: note.blockPos };
+
+  it("puts the paragraph that explains the term right before its first use, and settles the note", () => {
+    const { tr } = EditorState.create({ doc: draft });
+    expect(moveDefinition(tr, move)).toBe(true);
+    expect(tr.doc.content.content.map((block) => block.textContent)).toEqual(["Intro.", "A grace period is the time every reader needs to move on.", "Wait one grace period.", "The end."]);
+    expect(termNotes(tr.doc, [{ term: "grace period" }])).toEqual([]);
+  });
+
+  it("changes nothing when the draft was edited since and another block stands there", () => {
+    const { tr } = EditorState.create({ doc: doc(p("Intro."), p("Wait one grace period."), p("Something else that is long enough to stand here."), p("The end.")) });
+    expect(moveDefinition(tr, move)).toBe(false);
+    expect(tr.docChanged).toBe(false);
   });
 });
