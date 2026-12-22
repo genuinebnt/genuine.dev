@@ -10,9 +10,9 @@ const RESIST = 0.12;
 export type SwipeSide = "start" | "end";
 
 /** What a drag that just began is: `null` while it is too short to tell. */
-export function swipeAxis(dx: number, dy: number): "row" | "page" | null {
+export function swipeAxis(dx: number, dy: number): "sideways" | "page" | null {
   if (Math.hypot(dx, dy) < DECIDE_PX) return null;
-  return Math.abs(dx) > Math.abs(dy) * 1.5 ? "row" : "page";
+  return Math.abs(dx) > Math.abs(dy) * 1.5 ? "sideways" : "page";
 }
 
 /** The side a drag uncovers: moving the row towards the end shows what waits at its start. */

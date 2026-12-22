@@ -47,6 +47,15 @@ export async function fetchCspViolations(): Promise<CspViolation[]> {
   return (await authed("/api/admin/security/csp")).json();
 }
 
+/** The reports under the rule they broke, the busiest rule first, and within it the most repeated address first. */
+export function cspByDirective(rows: readonly CspViolation[]): { directive: string; count: number; rows: CspViolation[] }[] {
+  const groups = new Map<string, CspViolation[]>();
+  for (const row of rows) groups.set(row.directive, [...(groups.get(row.directive) ?? []), row]);
+  return [...groups]
+    .map(([directive, list]) => ({ directive, count: list.reduce((sum, row) => sum + row.count, 0), rows: list.sort((a, b) => b.count - a.count) }))
+    .sort((a, b) => b.count - a.count);
+}
+
 /** `14:02:11` for today's events, `1 Nov` for older ones: the log is read newest first. */
 export function eventTime(iso: string, now = new Date()): string {
   const at = new Date(iso);

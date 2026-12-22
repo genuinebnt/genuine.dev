@@ -984,3 +984,18 @@ html[data-motion="reduce"] .k-ptr .k-ptr-body, html[data-motion="reduce"] .k-ptr
 }
 html[data-motion="reduce"] .k-swipe .k-swipe-body { transition: none; }
 @media (prefers-reduced-motion: reduce) { .k-swipe .k-swipe-body { transition: none; } }
+
+// One row of a long list that opens in place (`Disclosure`): the row is 52px, and a control that works without opening it stands at its end.
+.k-disc {
+  position: relative; min-width: 0; border-block-end: 1px solid var(--line2);
+  &:last-child { border-block-end: 0; }
+  summary {
+    @include disclosure-mark(before);
+    display: flex; align-items: center; gap: 12px; min-block-size: 52px; cursor: pointer;
+    b { flex: 1; min-width: 0; font: 600 13.5px var(--sans); color: var(--fg); overflow-wrap: anywhere; }
+    span { flex: none; font: 500 11.5px var(--mono); color: var(--dim); }
+  }
+  &[data-end] summary { padding-inline-end: 56px; }
+}
+.k-disc-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block-end: 14px; }
+.k-disc-end { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: flex; align-items: center; block-size: 52px; }

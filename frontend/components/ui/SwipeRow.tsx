@@ -50,7 +50,7 @@ export default function SwipeRow({ start, end, className, "data-changed": change
     if (!from.moving) {
       const axis = swipeAxis(dx, event.clientY - from.y);
       if (axis === "page") drag.current = null;
-      if (axis !== "row") return;
+      if (axis !== "sideways") return;
       from.moving = true;
       host.setPointerCapture(event.pointerId);
     }

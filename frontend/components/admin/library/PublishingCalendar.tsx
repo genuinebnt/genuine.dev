@@ -51,6 +51,7 @@ import { topicColor } from "../../../lib/topic";
 import IdeasLane from "./IdeasLane";
 import DayCard from "./calendar/DayCard";
 import MonthGrid from "./calendar/MonthGrid";
+import MonthSwipe from "./calendar/MonthSwipe";
 import MonthList from "./calendar/MonthList";
 import SummaryTiles from "./calendar/SummaryTiles";
 import FeedPanel from "./calendar/FeedPanel";
@@ -276,6 +277,12 @@ export default function PublishingCalendar() {
     setQuick(open ? { key, at } : null);
   }
 
+  /** Holding a finger on a day adds to it whatever it already holds; a day that is over takes nothing more. */
+  function holdDay(key: string, at: DOMRect) {
+    setSelected(key);
+    if (key >= todayKey) setQuick({ key, at });
+  }
+
   /** Moves several posts and puts them all back on Undo; if one fails, the ones already moved go back at once. */
   function moveMany(moves: Move[], text: string) {
     const revert = (move: Move) => adminChangeLifecycle(move.slug, move.from ? "scheduled" : "draft", move.from);
@@ -362,6 +369,14 @@ export default function PublishingCalendar() {
     setMonth({ year: d.getFullYear(), month: d.getMonth() });
   }
 
+  /** A swipe turns the month and takes the picked day along, so the day's agenda under the grid is one of the month in view. */
+  function turnMonth(delta: -1 | 1) {
+    const { year, month: index } = month;
+    const day = parseDayKey(selected).getDate();
+    const last = new Date(year, index + delta + 1, 0).getDate();
+    show(dayKey(new Date(year, index + delta, Math.min(day, last))));
+  }
+
   function goToday() {
     const now = new Date();
     setMonth({ year: now.getFullYear(), month: now.getMonth() });
@@ -444,6 +459,40 @@ export default function PublishingCalendar() {
     .sort((a, b) => b.lift - a.lift)
     .slice(0, 2)
     .map((band) => `${weekdayName(weekOrder()[band.column])} ${formatWallTime(band.hour, 0)}`);
+
+  /** The month in view, or one beside it while a finger drags them. */
+  const monthGrid = (offset: -1 | 0 | 1) => (
+    <MonthGrid
+      label={MONTH_YEAR.format(new Date(month.year, month.month + offset, 1))}
+      weeks={offset === 0 ? weeks : monthWeeks(month.year, month.month + offset, events, slots, today, quiet)}
+      dropHint={dropOn ? dropHint(dropOn) : null}
+      digest={digestOn}
+      routines={routines}
+      checks={missingFor}
+      onHover={showPreview}
+      onLeave={hidePreview}
+      selected={selected}
+      dropTarget={dropOn}
+      draggingSlug={dragged?.slug}
+      draggingIdea={draggedIdea}
+      topic={topic}
+      onPick={pickDay}
+      onHold={holdDay}
+      onMove={moveSelection}
+      onDragStart={(event: DayEvent) => {
+        hidePreview();
+        if (event.kind === "idea" && event.ideaId) setDraggedIdea(event.ideaId);
+        else if (event.slug) setDragged({ slug: event.slug, scheduledAt: event.at ?? null });
+      }}
+      onDragEnd={() => {
+        setDragged(null);
+        setDraggedIdea(null);
+        setDropOn(null);
+      }}
+      onDragOver={(day: CalendarDay) => (dragged || draggedIdea) && !day.isPast && setDropOn(day.key)}
+      onDrop={(day: CalendarDay) => !day.isPast && dropOnDay(day.key)}
+    />
+  );
 
   return (
     <div className="c-page">
@@ -583,35 +632,9 @@ export default function PublishingCalendar() {
                 onDropExternal={(key, minutes) => dropOnDay(key, minutes)}
               />
             ) : (
-              <MonthGrid
-                label={MONTH_YEAR.format(monthStart)}
-                weeks={shownWeeks}
-                dropHint={dropOn ? dropHint(dropOn) : null}
-                digest={digestOn}
-                routines={routines}
-                checks={missingFor}
-                onHover={showPreview}
-                onLeave={hidePreview}
-                selected={selected}
-                dropTarget={dropOn}
-                draggingSlug={dragged?.slug}
-                draggingIdea={draggedIdea}
-                topic={topic}
-                onPick={pickDay}
-                onMove={moveSelection}
-                onDragStart={(event: DayEvent) => {
-                  hidePreview();
-                  if (event.kind === "idea" && event.ideaId) setDraggedIdea(event.ideaId);
-                  else if (event.slug) setDragged({ slug: event.slug, scheduledAt: event.at ?? null });
-                }}
-                onDragEnd={() => {
-                  setDragged(null);
-                  setDraggedIdea(null);
-                  setDropOn(null);
-                }}
-                onDragOver={(day: CalendarDay) => (dragged || draggedIdea) && !day.isPast && setDropOn(day.key)}
-                onDrop={(day: CalendarDay) => !day.isPast && dropOnDay(day.key)}
-              />
+              <MonthSwipe shown={dayKey(monthStart)} onStep={turnMonth} beside={monthGrid}>
+                {monthGrid(0)}
+              </MonthSwipe>
             )}
             <div className="c-key">
               <span className="sw pub" />

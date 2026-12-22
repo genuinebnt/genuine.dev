@@ -140,7 +140,7 @@
 // A phone row has no room for a handle beside the slot and the title: up and down buttons take its place.
 .fp-mv {
   display: none;
-  @media (max-width: 720px) { display: grid; grid-auto-flow: column; gap: 4px; }
+  @media (max-width: 720px) { display: grid; grid-auto-flow: column; gap: 18px; justify-content: end; }
 }
 // The preview sits in a narrow rail, so it lays out by its own width, not the viewport's.
 .fpw { container-type: inline-size; }
@@ -286,6 +286,12 @@
     &:has(> .c > .k-switch) > .c { display: contents; }
   }
 }
+// A long page's cards by name, under the header while the page scrolls (phone only: `JumpSections`).
+.set-card-at { min-width: 0; scroll-margin-block-start: calc(var(--nav-h) + 68px); &:empty { display: none; } }
+.set-jump {
+  position: sticky; inset-block-start: var(--stick-top, var(--nav-h)); z-index: 6; margin-inline: calc(-1 * var(--frame-gutter)); padding: 10px var(--frame-gutter);
+  background: var(--bg); border-block-end: 1px solid var(--line2);
+}
 .set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
 .set-anchor {
   font: 500 11px var(--mono); color: var(--dim); text-decoration: none; opacity: 0;
@@ -347,7 +353,15 @@
   }
 }
 @media (max-width: 720px) {
-  .set-li.fp { min-height: 52px; .h { display: none; } .tt { white-space: normal; overflow: visible; } }
+  // The slot stands over the title, which leaves the buttons 44px apart: a finger on one never lands on the next.
+  .set-li.fp {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 18px; min-height: 60px; padding: 8px 10px;
+    .h { display: none; }
+    .tg { grid-area: 1 / 1; width: auto; }
+    .tt { grid-area: 2 / 1; white-space: normal; overflow: visible; }
+    .fp-mv { grid-area: 1 / 2 / span 2; }
+    > .hd-ib { grid-area: 1 / 3 / span 2; }
+  }
 }
 // A row that ends in "when" and an action: on a phone they take a second line, so the time is never squeezed into a column.
 @media (max-width: 640px) {
@@ -595,6 +609,13 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   dd { margin: 0; color: var(--fg); overflow-wrap: anywhere; }
 }
 .pk-toggle { justify-self: start; }
+// In a pack's open row on a phone: every tool in view, its name beside its switch, and what it does beside its share of runs.
+.k-disc-b .pk-tools {
+  max-height: none; gap: 0;
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding-block: 12px; border-block-start: 1px solid var(--line2); }
+  code { margin: 0; }
+  .k-switch { grid-area: 1 / 2; justify-self: end; }
+}
 .pk-tools {
   display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
   font: 500 11px var(--mono); color: var(--dim);
@@ -608,7 +629,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   .pk-meta, .pk-detail { font: 500 11px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
 }
 .pk-add { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); }
-.pk-add-actions { display: flex; gap: 8px; align-items: center; }
+.pk-add-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; .pk-meta { font: 500 11px/1.5 var(--mono); color: var(--dim); } }
 .pk-agents {
   width: 100%; border-collapse: collapse; font: 500 12px var(--sans); color: var(--fg);
   th, td { text-align: left; padding: 6px 10px 6px 0; border-top: 1px solid var(--line2); vertical-align: top; }
@@ -618,6 +639,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 }
 // Five columns do not fit a phone: the name and who it is for share a line, its packs get the full width, and the limits name themselves.
 @media (max-width: 760px) {
+  .pk-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .pk-agents {
     &, tbody { display: block; }
     thead { display: none; }

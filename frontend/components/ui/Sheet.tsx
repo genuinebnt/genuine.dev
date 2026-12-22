@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { useLayer } from "../../hooks/useLayer";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
 import { motionIsReduced } from "../../lib/motion";
-import { releaseVelocity, shouldClose, withSample, type PullSample } from "../../lib/sheetPull";
+import { releaseVelocity, withSample, type DragSample } from "../../lib/flick";
+import { shouldClose } from "../../lib/sheetPull";
 import { useVisualViewport } from "../../lib/useVisualViewport";
 import IconButton from "./IconButton";
 import { useFocusTrap } from "./useFocusTrap";
@@ -67,7 +68,7 @@ export default function Sheet({
   const titleId = useId();
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
-  const pull = useRef<{ pointer: number; from: number; samples: PullSample[] } | null>(null);
+  const pull = useRef<{ pointer: number; from: number; samples: DragSample[] } | null>(null);
 
   useLayer(open, onClose);
   useFocusTrap(sheet, open && modal);
@@ -132,7 +133,7 @@ export default function Sheet({
     event.currentTarget.setPointerCapture(event.pointerId);
     // Caught in mid-slide, it carries on from where it is instead of jumping to its place.
     const offset = new DOMMatrixReadOnly(getComputedStyle(element).transform).m42;
-    pull.current = { pointer: event.pointerId, from: event.clientY - offset, samples: [{ y: event.clientY, at: event.timeStamp }] };
+    pull.current = { pointer: event.pointerId, from: event.clientY - offset, samples: [{ px: event.clientY, at: event.timeStamp }] };
     element.dataset.pulling = "";
     follow(offset);
   }
@@ -147,7 +148,7 @@ export default function Sheet({
   function movePull(event: PointerEvent<HTMLElement>) {
     const press = pull.current;
     if (!press || press.pointer !== event.pointerId) return;
-    press.samples = withSample(press.samples, { y: event.clientY, at: event.timeStamp });
+    press.samples = withSample(press.samples, { px: event.clientY, at: event.timeStamp });
     follow(Math.max(0, event.clientY - press.from));
   }
 

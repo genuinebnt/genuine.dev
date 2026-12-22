@@ -68,7 +68,11 @@
 .ag-set li > div{flex:1;min-width:0;display:grid;gap:2px}
 .ag-set li b{color:var(--fg);font-size:12.5px}
 .ag-set li span{font-size:12px;color:var(--mut);line-height:1.5;overflow-wrap:anywhere}
-@media (max-width:640px){.ag-set li{flex-wrap:wrap}}
+// The text of a step has the rest of the row beside its number; its button goes under it, so neither squeezes the other.
+@media (max-width:640px){
+  .ag-set li{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start}
+  .ag-set li .k-btn{grid-column:2;justify-self:start}
+}
 .ag-rt{width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
 .ag-rt b{font:600 11px var(--mono);color:var(--dim)}
 .ag-rt div{display:flex;gap:6px;flex-wrap:wrap}
@@ -126,6 +130,8 @@ main.page:has(.ag-page) { padding-block: 0; }
   .ag-page .ag-cb .hd { height: auto; min-height: 52px; flex-wrap: wrap; gap: 8px 6px; padding: 10px 12px; }
   .ag-page .ag-cb .hd .hbtn { padding-inline: 8px; }
   .ag-page .ag-cb .hd .ttl { order: 9; flex: 1 0 100%; }
+  .ag-page .ag-cb .fine { padding-inline: 16px; }
+  .ag-page .ag-cb .hd .ttl[data-new] { display: none; } // The button above already says "New chat".
 }
 .ai-spark{display:inline-block;width:14px;height:14px;color:var(--vio)}
 .ag-cb, .ag-cb .fd { grid-template-columns: minmax(0, 1fr); } // a wide code line scrolls inside its block, never widens the chat
@@ -653,6 +659,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-menu button.on { background: var(--raise); color: var(--fg); }
 .cz-menu b { font: 600 13px var(--sans); color: var(--fg); white-space: nowrap; }
 .cz-menu small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--mono); color: var(--dim); }
+@media (max-width: $phone-max) { .cz-menu small { white-space: normal; } }
 .cz .send { width: 32px; height: 32px; border: 0; border-radius: 10px; display: grid; place-items: center; background: var(--vio); color: var(--on-acc); cursor: pointer; transition: transform var(--dur) var(--spring), opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
 .cz .send.stop { background: var(--raise); color: var(--fg); border: 1px solid var(--line); }
 .cz .send:disabled { opacity: 0.45; cursor: not-allowed; }
