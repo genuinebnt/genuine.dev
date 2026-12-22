@@ -217,7 +217,7 @@ export function PostPage({
       <AmbientReading />
       <NoteStack>
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>
-        <article id="reading-target" className="post-main">
+        <article id="reading-target" className="post-main" data-panel-main>
           {series && (
             <div className="ly-crumb" style={{ "--c": "var(--vio)" } as React.CSSProperties}>
               <Link href={`/series/${series.slug}`}>{series.name}</Link>

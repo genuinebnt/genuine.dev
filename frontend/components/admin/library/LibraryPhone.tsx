@@ -19,6 +19,7 @@ import {
 import type { AdminItem } from "../../../lib/admin/types";
 import { Typeahead } from "../../ui/Typeahead";
 import type { Suggestion } from "../../../lib/search/suggest";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 /**
  * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the "This week" card, then the rows.
@@ -115,13 +116,14 @@ export function WeekCard({ rows, now }: { rows: LibraryRow[]; now: Date }) {
 }
 
 export function PhoneRows({ rows, bookTitles, now }: { rows: LibraryRow[]; bookTitles: Map<string, string>; now: Date }) {
+  const changed = useChangedMark();
   if (rows.length === 0) return <p className="k-cap">No documents match. Pick another filter.</p>;
   return (
     <div className="lb-rows">
       {rows.map((row) => {
         const facts = phoneRowFacts(row, bookTitles, now);
         return (
-          <div key={row.slug} className="lb-rw ag-host">
+          <div key={row.slug} className="lb-rw ag-host" {...changed(row.slug)}>
             <Link href={`/admin/edit/${row.slug}`} className="lb-r" data-tile="library-row">
               <b>{row.title}</b>
               <span className="n">{facts.figure}</span>

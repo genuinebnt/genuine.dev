@@ -14,6 +14,11 @@ describe("describeCall", () => {
     expect(described.allow).toBe("Change the draft");
   });
 
+  it("shows the whole text an append would write, so nothing is allowed unseen", () => {
+    const described = describeCall({ id: "c6", tool: "docs.append_text", args: { slug: "wal", markdown: "## The log\n\nIt is written first.\n" } });
+    expect(described).toMatchObject({ title: "Write into “wal”", detail: "## The log\n\nIt is written first.", allow: "Add the text", refuse: "Leave it" });
+  });
+
   it("says what a diagram would hold by the names on its boxes", () => {
     const described = describeCall({
       id: "c5",

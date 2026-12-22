@@ -1,0 +1,113 @@
+@use "tokens" as *;
+
+// Side panels: the two icons at the end of the header's second row, what a hidden panel leaves of each frame, and a
+// panel with no room beside the page, open over it. The choices are on <html> (lib/panels.ts); a phone ignores them,
+// its pages have their own sheets.
+
+// ── the icons ───────────────────────────────────────────────────────────────
+.hd-panels {
+  flex: none; margin-inline-start: auto; padding-inline-start: 10px; border-inline-start: 1px solid var(--line2);
+  button[aria-disabled="true"] { opacity: 0.35; cursor: default; &:hover { color: var(--dim); background: none; } }
+}
+@media (max-width: $phone-max) { .hd-panels { display: none; } }
+@media #{$landscape-phone} { .hd-panels { display: none; } }
+html.focus-mode .hd-panels { display: none; }
+
+// ── hidden ──────────────────────────────────────────────────────────────────
+@media (min-width: #{$phone-max + 1px}) {
+  html[data-panel-left="off"] [data-panel="left"]:not([data-over], .gr-lay.open > *),
+  html[data-panel-right="off"] [data-panel="right"]:not([data-over]) { display: none !important; }
+
+  // The reading kit's frame: what is left takes the hidden column.
+  html[data-panel-left="off"] .ly-lay:not(.two) { grid-template-columns: minmax(0, 1fr) var(--panel-r); }
+  html[data-panel-left="off"] .ly-lay.two,
+  html[data-panel-left="off"] .ly-lay:not(:has(> [data-panel="right"])) { grid-template-columns: minmax(0, 1fr); }
+  html[data-panel-right="off"] .ly-lay:has(> [data-panel="right"]) { grid-template-columns: var(--panel-l) minmax(0, 1fr); }
+  html[data-panel-left="off"][data-panel-right="off"] .ly-lay.ly-lay { grid-template-columns: minmax(0, 1fr); }
+
+  @container page (max-width: 1020px) {
+    html[data-panel-left="off"] .ly-lay.ly-lay { grid-template-columns: minmax(0, 1fr); }
+    html[data-panel-left="off"] .gr-lay > .ly-rp { grid-column: auto; }
+    html[data-panel-right="off"]:not([data-panel-left="off"]) .ly-lay:not(.two) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+  }
+  // Asked for, and the left panel's room is free: the right one comes back beside the page instead of under it.
+  @container page (min-width: 869px) and (max-width: 1020px) {
+    html[data-panel-left="off"][data-panel-right="on"] .ly-lay.ly-lay:has(> [data-panel="right"]) {
+      grid-template-columns: minmax(0, 1fr) var(--panel-r);
+      > .ly-rp { grid-column: auto; position: sticky; grid-template-columns: minmax(0, 1fr); }
+    }
+  }
+  @container page (max-width: 868px) {
+    html[data-panel-left] .ly-lay.ly-lay, html[data-panel-right] .ly-lay.ly-lay { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  // Discover leaves its right panel out below 1180px (`_explore.scss`).
+  @media (max-width: 1180px) {
+    html[data-panel-left="off"] .ly-lay.dsc-lay.dsc-lay { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 901px) and (max-width: 1180px) {
+    html[data-panel-left="off"][data-panel-right="on"] .ly-lay.dsc-lay.dsc-lay {
+      grid-template-columns: minmax(0, 1fr) var(--panel-r);
+      > .ly-rp { display: grid; }
+    }
+  }
+
+  // An article. Below 1360px its right panel gives way (`_post.scss`); asked for, it keeps its column while the text keeps a readable measure.
+  html[data-panel-left="off"] .post-frame { --rail-l: 0px; }
+  html[data-panel-right="off"] .post-frame { --rail-r: 0px; }
+  html[data-panel-left="off"][data-panel-right="off"] .post-frame { --rail-gap: 0px; }
+  @container room (min-width: 1000px) and (max-width: 1360px) {
+    html:not(.focus-mode)[data-panel-left="off"][data-panel-right="on"] .post-frame { --rail-r: var(--panel-r); > .post-rail.r { display: grid; } }
+  }
+  @container room (min-width: 1260px) and (max-width: 1360px) {
+    html:not(.focus-mode)[data-panel-right="on"] .post-frame { --rail-r: var(--panel-r); > .post-rail.r { display: grid; } }
+  }
+
+  // Analytics, a topic and the calendar.
+  html[data-panel-left="off"] .k-ly-lay { grid-template-columns: minmax(0, 1fr) clamp(270px, 20vw, 340px); }
+  html[data-panel-right="off"] .k-ly-lay { grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr); }
+  html[data-panel-left="off"][data-panel-right="off"] .k-ly-lay.k-ly-lay { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 1100px) {
+    html[data-panel-left] .k-ly-lay.k-ly-lay, html[data-panel-right] .k-ly-lay.k-ly-lay { grid-template-columns: minmax(0, 1fr); }
+  }
+  html[data-panel-right="off"] .topic-lay.topic-lay,
+  html[data-panel-right="off"] .c-layout.c-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+// ── tablet: the page has the width, its rails open over it ──────────────────
+@media #{$tablet} {
+  html .ly-lay.rails-drawer.ly-lay.rails-drawer {
+    grid-template-columns: minmax(0, 1fr);
+    > [data-panel]:not([data-over]) { display: none; }
+  }
+}
+
+// ── open over the page ──────────────────────────────────────────────────────
+// A popover, so it sits in the top layer: no frame's containment, transform or stacking order can clip or cover it.
+[data-panel][data-over] {
+  position: fixed !important; inset-block: var(--nav-h) 0 !important; inset-inline: 0 auto !important; margin: 0 !important;
+  box-sizing: border-box; width: min(340px, calc(100vw - 56px)) !important; max-width: none !important; height: auto !important; max-height: none !important; min-height: 0 !important;
+  display: grid !important; grid-column: auto; grid-template-columns: minmax(0, 1fr) !important; align-content: start; gap: 12px;
+  padding: 48px 16px 24px !important; border: 0; border-inline-end: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; opacity: 1 !important; visibility: visible !important; transform: none !important;
+  box-shadow: 0 0 60px -12px var(--shadow);
+  animation: panel-in var(--dur) var(--ease) both;
+  --panel-from: -28px;
+  &::-webkit-scrollbar { display: none; }
+}
+// The picker rails keep their own shape: a head, and a list that scrolls under it.
+[data-panel][data-over].rail { display: flex !important; flex-direction: column; gap: 0; overflow: hidden; }
+[data-panel="right"][data-over] { inset-inline: auto 0 !important; border-inline-end: 0; border-inline-start: 1px solid var(--line); --panel-from: 28px; }
+// Beside the docked assistant, never over it.
+html[data-ag-dock="open"] [data-panel="right"][data-over] { inset-inline-end: var(--ag-dock-w, 340px) !important; }
+[data-panel][data-over] .c-rail-in { position: static; }
+[data-panel][data-over][data-still] { animation: none; }
+[data-panel][data-over][data-leaving] { pointer-events: none; animation: panel-out var(--dur-fast) ease-in forwards; }
+@keyframes panel-in { from { opacity: 0; translate: var(--panel-from) 0; } }
+@keyframes panel-out { to { opacity: 0; translate: var(--panel-from) 0; } }
+.panel-close {
+  position: absolute; inset-block-start: 8px; inset-inline-end: 10px; z-index: 3; inline-size: 32px; block-size: 32px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); color: var(--mut); font: 400 18px/1 var(--sans); cursor: pointer;
+  transition: color var(--dur-fast), border-color var(--dur-fast);
+  &:hover { color: var(--fg); border-color: var(--line); }
+}

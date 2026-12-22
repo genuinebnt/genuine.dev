@@ -49,6 +49,7 @@
   > .k-btn { width: auto; height: 30px; margin-inline: 2px; }
   // The seg sits inside `.k-lay`, whose icon buttons are a fixed 30px square.
   .k-seg { flex: none; padding: 2px; button { flex: none; width: auto; height: 26px; padding: 0 12px; display: inline-flex; } }
+  button:has(> .badge) { position: relative; }
 }
 
 .ed-ws .ed-saved {
@@ -82,20 +83,19 @@
 
 // ── the workspace grid ──────────────────────────────────────────────────────
 .ed-ws .vs {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: 44px var(--lw, 272px) minmax(0, 1fr) var(--rw, 330px) var(--rail, 0px);
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 44px var(--lw, 272px) minmax(0, 1fr) var(--rw, 330px);
   // Named columns, not auto-placement: on narrow screens the activity bar is hidden and open
   // panels are taken out of flow, and auto-placement would then put the canvas in a 0px column.
-  grid-template-areas: "act l c r rail";
+  grid-template-areas: "act l c r";
   transition: grid-template-columns 0.45s var(--ease);
-  // The rail waits outside its 0px column. `hidden` on the shell above would still let a scroll into view slide the whole
-  // workspace sideways to it; clipped here, there is nothing to scroll to.
+  // A closed panel's content waits outside its 0px column. `hidden` on the shell above would still let a scroll into view
+  // slide the whole workspace sideways to it; clipped here, there is nothing to scroll to.
   overflow-x: clip;
   > .pane { overflow: clip; }
   > .act { grid-area: act; }
   > .pane.l { grid-area: l; }
   > .pane.c { grid-area: c; }
   > .pane.r { grid-area: r; }
-  > .ed-rail { grid-area: rail; }
 }
 .ed-ws .vs.resizing { transition: none; user-select: none; cursor: col-resize; }
 .ed-ws .vs.resizing .pane > .inner { transition: none; }
@@ -154,23 +154,9 @@
   .ed-ws .ed-pts { flex: 1; justify-content: space-between; }
   .ed-ws .ed-pt { .gl { display: inline; } .tx { display: none; } &.ai .gl { color: var(--vio); } }
 }
-// The closed panel's rail: the five tabs as icons with their counts; it stays beside a floating panel (M313).
-.ed-ws .ed-rail {
-  box-sizing: border-box; width: 36px; min-width: 0; overflow: hidden; border-inline-start: 1px solid var(--line2); background: var(--panel);
-  display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px;
-  button {
-    position: relative; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; display: grid; place-items: center;
-    font: 600 11px var(--mono); color: var(--dim); transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
-    &:hover { color: var(--fg); background: var(--raise); }
-    &.on { color: var(--fg); background: var(--raise); }
-    &.ai { color: var(--vio); }
-    b { position: absolute; inset-inline-end: -4px; top: -4px; min-width: 14px; height: 14px; box-sizing: border-box; padding: 0 3px; border-radius: 7px; background: var(--warn); color: #000; font: 700 9px/14px var(--mono); text-align: center; }
-    &.ai b { background: var(--vio); color: #fff; }
-  }
-}
 // While a floating panel is open the page behind it dims; a press on it closes the panels (M316).
 .ed-ws .ed-pscrim {
-  position: absolute; top: 0; bottom: 0; inset-inline: 44px 36px; z-index: 15; background: color-mix(in oklab, var(--bg) 55%, transparent); animation: ed-pscrim-in var(--dur) var(--ease) both;
+  position: absolute; top: 0; bottom: 0; inset-inline: 44px 0; z-index: 15; background: color-mix(in oklab, var(--bg) 55%, transparent); animation: ed-pscrim-in var(--dur) var(--ease) both;
 }
 @keyframes ed-pscrim-in { from { opacity: 0; } }
 .ed-ws .pbody {
@@ -190,10 +176,11 @@
   button.on::before { content: ""; position: absolute; left: -5px; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--acc); }
   svg { width: 17px; height: 17px; }
   .sp { flex: 1; }
-  .badge {
-    position: absolute; top: 3px; right: 3px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--acc);
-    color: var(--on-acc); font: 700 9px/14px var(--mono); text-align: center;
-  }
+}
+// A count on an icon: the activity bar's, and the right panel's toggle while the panel is closed.
+.ed-ws :is(.act:not(button), .lay) button > .badge {
+  position: absolute; inset-block-start: 3px; inset-inline-end: 3px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--acc);
+  color: var(--on-acc); font: 700 9px/14px var(--mono); text-align: center;
 }
 
 // ── left panels ─────────────────────────────────────────────────────────────
@@ -388,7 +375,7 @@
 // Zen (EditorRoom board, section 1): only the page. The site header, every bar and both panels go; the column's padding is
 // mirrored, as the left one holds the block gutter, so the words sit in the middle of the screen.
 :root:has(.ed-ws.zen) { --nav-h: 0px; .hdr { display: none; } }
-.ed-ws.zen .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; > .act, > .ed-rail { display: none; } }
+.ed-ws.zen .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0; > .act { display: none; } }
 .ed-ws.zen .ed-doc { padding: 84px 96px 40vh; }
 @media (max-width: 900px) { .ed-ws.zen .ed-doc { padding-inline: 24px; } }
 .ed-zen {
@@ -948,7 +935,7 @@
   }
   .ed-ws .vs { position: relative; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 44px; }
-  .ed-ws .vs > .pane.r:not(.gone) { inset-inline-end: 36px; }
+  .ed-ws .vs > .pane.r:not(.gone) { inset-inline-end: 0; }
 }
 @media (max-width: 900px) {
   .ed-ws .ed-doc { padding: 28px 18px 200px 18px; }
@@ -972,7 +959,7 @@
   .ed-ws .ed-doc { padding: 16px 16px 90px; }
   .ed-ws .ed-title { font-size: 28px; }
   .ed-ws .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
-  .ed-ws .act:not(button), .ed-ws .ed-rail { display: none; }
+  .ed-ws .act:not(button) { display: none; }
   .ed-ws .ed-pscrim { inset-inline: 0; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 0; }
   .ed-ws .vs .pane > .inner { width: min(var(--pw, 272px), 100vw); }

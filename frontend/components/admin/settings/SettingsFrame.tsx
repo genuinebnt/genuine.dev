@@ -89,7 +89,7 @@ export default function SettingsFrame({
         )}
       </div>
       <div className={`ly-lay${aside ? "" : " two"}`}>
-        <aside className="ly-lp rail" aria-label="Settings sections">
+        <aside className="ly-lp rail" data-panel="left" aria-label="Settings sections">
           <div className="rail-head">
             <div className="rail-h">Settings</div>
             <Typeahead
@@ -136,12 +136,12 @@ export default function SettingsFrame({
             ))}
           </div>
         </aside>
-        <div className="ly-cp">
+        <div className="ly-cp" data-panel-main>
           <InsightBanner section={section} />
           {children}
           {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}
         </div>
-        {aside && <aside className="ly-rp">{aside}</aside>}
+        {aside && <aside className="ly-rp" data-panel="right">{aside}</aside>}
       </div>
     </div>
   );

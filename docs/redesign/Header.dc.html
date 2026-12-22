@@ -98,6 +98,10 @@
         <span class="hd-chip" style="{{c.style}}"><span class="dot"></span>{{c.a}} <b>{{c.b}}</b></span>
       </sc-for>
     </div>
+    <!-- Side panels: pinned to the end of the bar on every page that has them, with or without More. -->
+    <sc-if value="{{hasPanels}}" hint-placeholder-val="{{ false }}">
+    <div class="lay hd-panels" role="group" aria-label="Side panels"><button type="button" class="{{lBtn}}" onClick="{{toggleL}}" aria-label="Left panel" title="Left panel ⌘\"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button><button type="button" class="{{rBtn}}" onClick="{{toggleR}}" aria-label="Right panel" title="Right panel ⌥⌘\"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button></div>
+    </sc-if>
   </div>
   </sc-if>
 </header>
@@ -241,6 +245,9 @@ class Component extends DCLogic {
       // fixed, not sticky: sticky only holds inside its parent, and the parent here is this board's own wrapper
       pinned: !this.props.embed,
       // While a document is open the editor's own row takes tier two's place (EditorRoom board).
+      hasPanels: area !== 'editor' && area !== 'home',
+      lBtn: this.state.panelL === false ? '' : 'on', rBtn: this.state.panelR === false ? '' : 'on',
+      toggleL: () => this.setState({ panelL: this.state.panelL === false }), toggleR: () => this.setState({ panelR: this.state.panelR === false }),
       tierTwo: area !== 'editor', spacer: 'height: ' + (area === 'editor' ? 59 : 103) + 'px',
       hdrStyle: this.props.embed ? 'position: relative' : 'position: fixed; top: 0; left: 0; right: 0',
       brand: admin ? 'admin' : '',

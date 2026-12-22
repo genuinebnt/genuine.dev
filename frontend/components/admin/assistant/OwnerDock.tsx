@@ -2,15 +2,21 @@
 
 import dynamic from "next/dynamic";
 import { useSignedIn } from "../../../lib/auth/useSignedIn";
+import LiveRoute from "../../live/LiveRoute";
 
 // Loaded after the page and only for a signed-in browser, so a visitor never downloads the panel (docs/redesign board 43, M458).
 const AssistantDock = dynamic(() => import("./AssistantDock"), { ssr: false });
 
 /**
- * The assistant's docked panel on every page the owner opens, public or admin. The panel decides for itself whether the assistant is
- * on and whether this page offers it; this only keeps it out of a visitor's browser.
+ * What a signed-in owner gets on every page, public or admin, and a visitor never does: the assistant's panel, which decides for
+ * itself whether the assistant is on and offered here, and public pages that follow the assistant's changes.
  */
 export default function OwnerDock() {
   const signedIn = useSignedIn();
-  return signedIn ? <AssistantDock /> : null;
+  return signedIn ? (
+    <>
+      <LiveRoute />
+      <AssistantDock />
+    </>
+  ) : null;
 }

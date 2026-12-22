@@ -18,6 +18,7 @@ import { PassesStrip } from "./PassesStrip";
 import type { CuttingsState } from "./useCuttings";
 import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
+import { useSiteChanges } from "../../hooks/useSiteChanges";
 
 /** The three things the phone's bar opens, in the order the board draws them (Refresh21). */
 export type SheetTab = "ai" | "checks" | "details";
@@ -255,6 +256,7 @@ function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; c
       cancelled = true;
     };
   }, [initial.slug]);
+  useSiteChanges(["reviews"], () => initial.slug && listReviewLinks(initial.slug).then((links) => setReviews(links.filter((link) => link.state !== "revoked")), () => undefined));
   const reviewComments = reviews.reduce((total, link) => total + link.comments, 0);
   const reviewOpen = reviews.reduce((total, link) => total + link.unresolved, 0);
 

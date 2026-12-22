@@ -11,6 +11,7 @@ import {
   type WritingStats,
 } from "../../../lib/admin/authorTools";
 import { failureReason } from "../../../lib/admin/client";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 const MARK_CLASS: Record<WeekMark, string> = { published: "y", drafted: "p", missed: "", current: "n" };
 const MARK_LABEL: Record<WeekMark, string> = {
@@ -31,6 +32,7 @@ export default function WritingGoalsCard() {
   }, []);
 
   useEffect(load, [load]);
+  useSiteChanges(["settings", "documents"], load);
 
   const setGoal = async (postsPerMonth: number) => {
     if (!stats || postsPerMonth < 1 || postsPerMonth > MAX_GOAL) return;

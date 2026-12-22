@@ -57,7 +57,7 @@ export async function answerProposal(id: string, approve: boolean): Promise<void
 /** The kind column of the board: what sort of change it is, from the tool's own name. */
 export function kindOf(tool: string): string {
   const [pack, verb = ""] = tool.split(".");
-  if (pack === "docs") return verb === "replace_text" ? "edit" : verb === "duplicate" ? "draft" : "post";
+  if (pack === "docs") return verb === "replace_text" || verb === "append_text" ? "edit" : verb === "duplicate" ? "draft" : "post";
   if (pack === "settings" || pack === "grammar") return "setting";
   if (pack === "ideas" || pack === "series" || pack === "tags" || pack === "glossary" || pack === "redirects") return pack;
   if (pack === "reviews") return "review";

@@ -61,7 +61,6 @@ export function EditorSkeleton({ waitingFor }: { waitingFor: EditorWait }) {
             <Bar height={72} radius={12} delay={300} />
           </div>
         </section>
-        <div className="ed-rail" />
       </div>
       <div className="statusb">
         <span aria-hidden="true">{WAIT_LABEL[waitingFor]}</span>

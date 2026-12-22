@@ -9,6 +9,7 @@ import { useTopicLooks } from "../../../lib/useTopicLooks";
 import TopicPill from "../../ui/TopicPill";
 import SchedulePrompt from "./SchedulePrompt";
 import ItemAssist from "../assistant/ItemAssist";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 /** Cards a column shows before pointing at the list; a board of fifty live posts plans nothing. */
 const CARDS_PER_COLUMN = 8;
@@ -29,6 +30,7 @@ export default function LibraryKanban({
   /** Opens the list view filtered to one state, for the cards a column leaves out. */
   onShowList: (status: DocStatus) => void;
 }) {
+  const changed = useChangedMark();
   const [dragging, setDragging] = useState<string | null>(null);
   const topicLooks = useTopicLooks();
   const [over, setOver] = useState<DocStatus | null>(null);
@@ -70,7 +72,7 @@ export default function LibraryKanban({
             {cards.slice(0, CARDS_PER_COLUMN).map((row) => {
               const topic = topicOf(row);
               return (
-                <div key={row.slug} className="lb-cardx ag-host">
+                <div key={row.slug} className="lb-cardx ag-host" {...changed(row.slug)}>
                   <Link
                     href={`/admin/edit/${row.slug}`}
                     className={`lb-card${dragging === row.slug ? " lift" : ""}`}
