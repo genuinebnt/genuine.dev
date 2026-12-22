@@ -106,60 +106,23 @@
   .ft-num { font-size: 48px; }
 }
 
-// Continue reading: where you are as a large number, the series as one stop per part, and the post's cover.
+// Continue reading: up to three cards, each with its title, how far along and what is left, and a bar.
 .hm-cont {
   padding-top: 20px;
   .k-tbar { display: grid; gap: 14px; align-items: stretch; }
   .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
-}
-.cr { container: cr / inline-size; display: grid; min-width: 0; }
-.cr-card {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) 150px; column-gap: 20px; padding-inline-start: 20px; overflow: hidden;
-  border: 1px solid var(--line2); border-radius: 14px; background: var(--bg); transition: border-color var(--dur-fast), box-shadow var(--dur);
-  &:hover { border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
-  &:focus-within { border-color: var(--c); }
-}
-.cr-no {
-  align-self: center; display: grid; justify-items: center; gap: 4px; min-width: 76px; color: var(--c);
-  b { display: flex; align-items: baseline; font: 800 56px/1 var(--sans); letter-spacing: -0.07em; }
-  .reels { font-family: var(--sans); }
-  em { font-style: normal; font-size: 20px; letter-spacing: -0.02em; margin-inline-start: 0.2em; }
-  small { font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
-}
-.cr-body {
-  display: grid; gap: 8px; align-content: center; min-width: 0; padding-block: 16px;
-  .kind { font: 600 10.5px/14px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  h5 { margin: 0; font: 700 17px/1.3 var(--sans); letter-spacing: -0.01em; color: var(--fg); min-height: 2lh; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 500 11.5px/16px var(--mono); color: var(--dim); b { flex: none; font-weight: 700; color: var(--c); } }
-}
-// The title's link covers the card; the stops of the track sit above it with links of their own.
-.cr-title { color: inherit; text-decoration: none; &::after { content: ""; position: absolute; inset: 0; } &:focus-visible { outline: none; } }
-.cr-track { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; li { flex: 1; min-width: 0; } }
-.cr-stop {
-  position: relative; z-index: 1; display: block; padding-block: 8px; margin-block: -4px;
-  &::before {
-    content: ""; display: block; height: 6px; border-radius: 3px; transition: scale var(--dur-fast) var(--ease);
-    background: linear-gradient(90deg, var(--c) var(--f), var(--line2) 0);
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .ci {
+    position: relative; display: grid; gap: 8px; align-content: start; padding: 14px 16px 16px; border: 1px solid var(--line2); border-radius: 14px;
+    background: var(--bg); color: inherit; text-decoration: none; transition: translate var(--dur) var(--ease), border-color var(--dur-fast), box-shadow var(--dur);
+    &:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
+    .kind { display: flex; align-items: center; gap: 7px; min-width: 0; font: 600 10.5px/14px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); } }
+    h5 { margin: 0; font: 700 16px/1.3 var(--sans); letter-spacing: -0.01em; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 500 11.5px/16px var(--mono); color: var(--dim); b { flex: none; font-weight: 700; color: var(--acc); } }
+    .bar { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), var(--line2) 0); }
   }
-  &:hover::before, &:focus-visible::before { scale: 1 2; }
-  &:focus-visible { outline: none; }
-  &[data-next]::before { box-shadow: 0 0 0 1.5px var(--c); animation: cr-next 2.8s var(--ease) infinite; }
-  &.planned::before { background: none; border: 1px dashed var(--line); }
 }
-@keyframes cr-next { 50% { background-color: color-mix(in oklab, var(--c) 34%, transparent); } }
-.cr-cv {
-  position: relative; overflow: hidden; border-inline-start: 1px solid var(--line2);
-  background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--c) 18%, transparent), transparent 65%), var(--inset);
-  .cva svg { inset-block: 8px; height: calc(100% - 16px); }
-}
-@container cr (max-width: 520px) {
-  .cr-card { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; padding-inline: 16px; }
-  .cr-cv { display: none; }
-  .cr-no { min-width: 58px; b { font-size: 44px; } }
-}
-@media (prefers-reduced-motion: reduce) { .cr-stop::before { animation: none !important; } }
-html[data-motion="reduce"] .cr-stop::before { animation: none; }
 
 // Latest: filter bar and the grid / list of posts.
 .hm-latest {
@@ -322,7 +285,7 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
 @media (max-width: 700px) {
   .k-sec, .k-sec + .k-sec, .k-sec.wide { padding-top: 24px; }
   // Two resume cards are enough on a phone; the third would push Latest off the first screen.
-  .hm-cont { .cr:nth-child(n + 3) { display: none; } .hd .ly-lab { letter-spacing: 0.06em; white-space: nowrap; } }
+  .hm-cont { .ci:nth-child(n + 3) { display: none; } .hd .ly-lab { letter-spacing: 0.06em; white-space: nowrap; } }
   // The desktop breathing room around the ticker (80px above, 64px page padding below) is a hole on a phone.
   .hm-marq { margin-top: 28px; }
   .k-page:has(> .hm-wrap) { padding-bottom: 20px; }
