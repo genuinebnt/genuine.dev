@@ -56,7 +56,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
   const hintId = useId();
   const [draft, setDraft] = useState({ text: code, doc: code });
   const ref = useRef<HTMLTextAreaElement>(null);
-  const gutter = useRef<HTMLPreElement>(null);
+  const gutter = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLPreElement>(null);
   const pending = useRef<[number, number] | null>(null);
   const leaving = useRef(false);
@@ -201,9 +201,9 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
       <span id={hintId} className="cpe-sr">
         Tab indents. To leave the field with the keyboard, {leaveHint}.
       </span>
-      <pre ref={gutter} className="cpe-gutter" aria-hidden="true">
-        {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
-      </pre>
+      <div ref={gutter} className="cpe-gutter" aria-hidden="true">
+        <pre>{Array.from({ length: lines }, (_, i) => i + 1).join("\n")}</pre>
+      </div>
       <div className="cpe-stack">
       <pre ref={overlay} className="cpe-hl" aria-hidden="true">
         {shown.map((html, i) => (

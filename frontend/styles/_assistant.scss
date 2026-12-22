@@ -74,11 +74,11 @@
   .ag-set li{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start}
   .ag-set li .k-btn{grid-column:2;justify-self:start}
 }
-.ag-rt{width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
+.ag-rt{container-type:inline-size;width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
 .ag-rt b{font:600 11px var(--mono);color:var(--dim)}
 .ag-rt div{display:flex;gap:6px;flex-wrap:wrap}
-// Beside the history list there is no room for one row: even columns instead of a ragged second row.
-@container room (max-width: 1100px) { .ag-rt div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+// Beside the history list, or what the model was given, there is no room for one row: even columns instead of a ragged second row.
+@container (max-width: 719px) { .ag-rt div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .ag-cb .sug{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ag-cb .sug button{display:grid;gap:4px;text-align:start;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--mut);font-size:12.5px;line-height:1.5}
 .ag-cb .sug button b{color:var(--fg);font-size:13.5px;font-weight:600}
