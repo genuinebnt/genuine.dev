@@ -130,6 +130,10 @@ ci-local-frontend:
 test-backend: db-up
     cd backend && TEST_DATABASE_SERVER_URL=postgres://folio:folio@localhost:5432 cargo test --workspace --locked
 
+# Every UI check (docs/UI-GUIDELINES.md): CSS and TS lint, the stylesheet scripts and the browser layout check.
+check-ui base="origin/master":
+    scripts/check-ui.sh {{base}}
+
 # Unit tests for frontend lib (Vitest)
 test-frontend:
     cd frontend && npm run test

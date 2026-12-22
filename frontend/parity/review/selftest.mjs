@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
-import { duplicateClassFindings, rawColourFindings, topLevelRules } from "./source.mjs";
+import { duplicateClassFindings, rawColourFindings } from "./source.mjs";
+import { pageWideClasses } from "../../lint/selectorIndex.mjs";
 import { groupByCause, makeFinding } from "./findings.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -68,6 +69,22 @@ check("a tall box with a short content", layoutBugs.some((finding) => finding.de
 const layoutClean = await runTouch(fixture("layout-clean.html"), 390);
 const layoutKinds = ["overlap", "hit-area-overlap", "tight-padding", "misaligned", "loose-gap", "empty-band"];
 check("a well laid out page raises no layout finding", !layoutClean.some((finding) => layoutKinds.includes(finding.detector)), JSON.stringify(layoutClean.filter((finding) => layoutKinds.includes(finding.detector)).map((f) => `${f.detector}: ${f.selector}`)));
+// The shapes reported from screenshots (docs/UI-GUIDELINES.md): each must be caught again, on a desktop window.
+const reported = await run(fixture("reported-bugs.html"), 1440);
+const caught = (detector, fragment) => reported.some((finding) => finding.detector === detector && finding.selector.includes(fragment));
+const listed = JSON.stringify(reported.map((finding) => `${finding.detector}: ${finding.selector}`));
+check("a meter's knob outside its card", caught("spills-box", "div.meter"), listed);
+check("a tooltip outside its button is not a spill", !caught("spills-box", "#tip") && !reported.some((finding) => finding.detector === "spills-box" && finding.selector.includes("tipped")), listed);
+check("a control clipped by a box that does not scroll", caught("cut-off", "div.clip"), listed);
+check("a side panel that hangs below the window", caught("cut-off", "aside"), listed);
+check("actions wrapping onto a second row", caught("wrapped-row", "div.acts"), listed);
+check("a button label on two lines", caught("wrapped-row", "button.narrow"), listed);
+check("a highlight that misses the selected option", caught("highlight-mismatch", "div.seg"), listed);
+check("a caption crammed under a search box", caught("crammed", "span"), listed);
+check("a wide figure in a sticky rail's column", caught("sticky-collision", "figure"), listed);
+const layoutNew = ["spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "sticky-collision"];
+const tidy = (await run(fixture("layout-clean.html"), 1440)).filter((finding) => layoutNew.includes(finding.detector));
+check("the clean page raises none of those", tidy.length === 0, JSON.stringify(tidy.map((finding) => `${finding.detector}: ${finding.selector}: ${finding.message}`)));
 await browser.close();
 
 // Source detectors on a small stylesheet pair that holds the textarea-size kind of clash.
@@ -75,12 +92,26 @@ const clash = duplicateClassFindings([
   { name: "_a.scss", text: ".box { height: 250px; color: red; }\n@media (max-width: 600px) { .box { height: 10px; } }" },
   { name: "_b.scss", text: ".box { height: 90px; color: red; }\n.other { height: 1px; }" },
 ]);
-check("class set differently in two files", clash.length === 1 && clash[0].evidence.property === "height" && clash[0].selector === ".box", JSON.stringify(clash.map((f) => f.message)));
+check("class set differently in two files", clash.length === 1 && clash[0].evidence.properties === "height" && clash[0].selector === ".box", JSON.stringify(clash.map((f) => f.message)));
 check("same value in two files is not a clash", duplicateClassFindings([
   { name: "_a.scss", text: ".x { color: red; }" },
   { name: "_b.scss", text: ".x { color: red; }" },
 ]).length === 0);
-check("rules inside @media or nested rules are overrides", topLevelRules("@media (a) { .x { color: red; } }\n.p { &:hover { color: blue; } }").length === 0);
+check("the same selector under @media is an override, not a clash", duplicateClassFindings([
+  { name: "_a.scss", text: ".x { color: red; }" },
+  { name: "_b.scss", text: "@media (max-width: 600px) { .x { color: blue; } }" },
+]).length === 0);
+check("a nested selector clashes like a plain one", duplicateClassFindings([
+  { name: "_a.scss", text: ".ws .fold { padding: 4px 0; }" },
+  { name: "_b.scss", text: ".ws { .fold { display: grid; padding: 9px; } }" },
+])[0]?.selector === ".ws .fold");
+const lists = [
+  { name: "_tools.scss", text: ".at { display: grid; }\n.card { padding: 1px; }" },
+  { name: "_assistant.scss", text: ".rec .at { color: red; }\n.list:has(> .at) { gap: 1px; }\n.wrap .card { margin: 0; }" },
+  { name: "_kit.scss", text: ".card { border: 0; }" },
+];
+const wide = pageWideClasses(lists, ["_kit.scss"]);
+check("a page-wide class that reaches another component's element", wide.length === 1 && wide[0].name === "at" && wide[0].file === "_assistant.scss" && wide[0].line === 1, JSON.stringify(wide));
 const colours = rawColourFindings([
   { name: "_tokens.scss", text: ":root { --a: #fff; }" },
   { name: "_x.scss", text: ".x { color: #ff0000; border: 1px solid var(--line); background: rgba(0,0,0,.5); }\n/* #123456 in a comment */\n.y { --own: #abc; }" },

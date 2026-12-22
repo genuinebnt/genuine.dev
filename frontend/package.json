@@ -6,7 +6,7 @@
     "build": "next build",
     "start": "next start",
     "clean": "rm -rf .next",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run -s lint:css",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "parity": "node parity/run.mjs",
@@ -24,7 +24,9 @@
     "covers:strips": "node cover-sheet/strips.mjs",
     "covers:metrics": "node cover-sheet/metrics.mjs",
     "motion": "node motion/run.mjs",
-    "smoke": "node smoke/run.mjs"
+    "smoke": "node smoke/run.mjs",
+    "lint:css": "stylelint \"styles/**/*.scss\"",
+    "layout": "node parity/review/gate.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
@@ -61,8 +63,11 @@
     "pixelmatch": "^8.0.0",
     "playwright": "^1.65.1",
     "pngjs": "^7.0.0",
+    "postcss-scss": "^4.0.9",
     "rolldown": "^1.3.4",
     "sass": "^1.108.2",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended-scss": "^18.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.1.2"
   },

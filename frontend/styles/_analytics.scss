@@ -54,8 +54,10 @@
     transform: translate(-50%, -50%); pointer-events: none;
   }
   .tip {
-    position: absolute; transform: translate(-50%, -120%); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
-    background: var(--panel); box-shadow: 0 10px 24px var(--shadow); font: 500 11px/1.5 var(--mono); white-space: nowrap; pointer-events: none;
+    // It hangs from the point by the share of itself that the point is along the chart, so it never leaves the card.
+    position: absolute; transform: translate(calc(-1 * var(--at)), -120%); transition-property: left, top, transform;
+    inline-size: max-content; max-inline-size: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); box-shadow: 0 10px 24px var(--shadow); font: 500 11px/1.5 var(--mono); pointer-events: none;
     b { color: var(--fg); }
   }
   .vline { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); pointer-events: none; }

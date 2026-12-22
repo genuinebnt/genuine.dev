@@ -14,13 +14,13 @@
  */
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
-import { PNG } from "pngjs";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { SCREENS, THEMES } from "../screens.mjs";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { buildReport, makeFinding } from "./findings.mjs";
+import { cropWithBox } from "./crop.mjs";
 import { sourceFindings } from "./source.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -62,25 +62,6 @@ async function login() {
   if (!passphrase) return null;
   const response = await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) });
   return response.ok ? (await response.json()).token : null;
-}
-
-/** Draws a box around the problem on a crop of the full-page screenshot. */
-async function cropWithBox(page, box, file) {
-  const pad = 40;
-  const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(box.width + pad * 2, 1200), height: Math.min(box.height + pad * 2, 700) };
-  const png = PNG.sync.read(await page.screenshot({ fullPage: true, clip, animations: "disabled" }));
-  const left = Math.round(box.x - clip.x);
-  const top = Math.round(box.y - clip.y);
-  const right = Math.min(png.width - 1, left + Math.max(box.width, 2));
-  const bottom = Math.min(png.height - 1, top + Math.max(box.height, 2));
-  const paint = (x, y) => {
-    if (x < 0 || y < 0 || x >= png.width || y >= png.height) return;
-    const at = (y * png.width + x) * 4;
-    png.data.set([235, 38, 38, 255], at);
-  };
-  for (let x = left; x <= right; x++) for (const inset of [0, 1]) { paint(x, top + inset); paint(x, bottom - inset); }
-  for (let y = top; y <= bottom; y++) for (const inset of [0, 1]) { paint(left + inset, y); paint(right - inset, y); }
-  writeFileSync(file, PNG.sync.write(png));
 }
 
 async function contrastFindings(page) {
