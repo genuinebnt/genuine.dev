@@ -59,6 +59,7 @@ import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
 import { InsightLines } from "../InsightLines";
 import LoadError from "../LoadError";
+import ScrollStrip from "../../ui/ScrollStrip";
 import { useAskPublish } from "../../../hooks/useAskPublish";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { motionIsReduced } from "../../../lib/motion";
@@ -505,7 +506,7 @@ export default function PublishingCalendar() {
         </div>
 
         {byTopic.size > 0 && view !== "year" && (
-          <div className="c-chips" role="group" aria-label="Filter by topic">
+          <ScrollStrip className="c-chips" label="Filter by topic" selected={topic}>
             <button type="button" className={`c-chip${topic === null ? " on" : ""}`} aria-pressed={topic === null} onClick={() => setTopic(null)}>
               All <b>{inThisMonth.length}</b>
             </button>
@@ -522,7 +523,7 @@ export default function PublishingCalendar() {
                 <i key={name} style={{ flex: count, background: topicColor(name) }} />
               ))}
             </span>
-          </div>
+          </ScrollStrip>
         )}
 
         {view === "month" && monthIsEmpty && (

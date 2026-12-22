@@ -181,7 +181,7 @@ export default function IdeasLane({
       <button type="button" className="k-btn xs" disabled={busy || !title.trim()} onClick={() => void add()}>
         + idea
       </button>
-      <p className="k-help">Drag a card onto a day to give it a target date. Start draft makes an empty draft; schedule it once it is written.</p>
+      <p className="k-help"><span className="c-drag-tip">Drag a card onto a day to give it a target date. </span>Start draft makes an empty draft; schedule it once it is written.</p>
     </div>
   );
 }

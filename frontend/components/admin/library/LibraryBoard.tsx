@@ -278,18 +278,18 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const last = Math.min(visible.length, first + PAGE_SIZE - 1);
   const def = COLLECTIONS[collection];
   const device = phone ? "phone" : "desktop";
+  const narrowed = status !== "all" || query.trim() !== "" || since !== "";
   const shows = (card: HomeCard) => showsCard(home, device, card);
 
   if (phone) {
     return (
       <PullToRefresh onRefresh={load}>
       <div className="ly-page lb-phone">
-        {shows("insights") && <InsightStrip />}
-        <LibraryChips items={items} collection={collection} status={status} shelves={shelves} onStatus={setStatus} />
-        <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
-        <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
-        {shows("week") && <WeekCard rows={rows} now={now} />}
-        {shows("suggestion") && <LibrarySuggestion />}
+        {shows("insights") && <InsightStrip folded />}
+        <LibraryChips rows={inThis} status={status} shelves={shelves} onStatus={setStatus} />
+        <LibrarySearch query={query} onQuery={setQuery} since={since} onSince={setSince} suggestions={suggestions} />
+        {/* What was asked for comes first: nothing stands between the search field and what it found. */}
+        {shows("week") && collection === "everything" && !narrowed && <WeekCard rows={rows} now={now} />}
         {error && <p className="lb-err" role="alert">{error}</p>}
         {collection === "wiki" ? (
           <WikiChapters rows={visible} onError={setError} onSaved={load} />
@@ -314,6 +314,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             />
           </>
         )}
+        {shows("suggestion") && !narrowed && <LibrarySuggestion />}
       </div>
       </PullToRefresh>
     );
