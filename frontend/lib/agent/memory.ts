@@ -378,6 +378,10 @@ export function describeCall(call: ToolCall): CallDescription {
   if (call.tool === "github.sync") {
     return { title: "Send the published posts to GitHub", detail: "A commit is made on the mirror only if something changed. Revert it on GitHub if it is wrong.", allow: "Send to GitHub", refuse: "Not now", alone: true };
   }
+  if (call.tool === "media.add_attached") {
+    const name = (call.args as { name?: unknown } | undefined)?.name;
+    return { title: "Add an attached picture to the media library", detail: `${typeof name === "string" ? `Picture: ${name}\n` : ""}It can then stand in a post, and anyone with its address can open it. Undo takes it out while no page shows it.`, allow: "Add the picture", refuse: "Keep it private" };
+  }
   const removal = REMOVALS[call.tool];
   if (removal) {
     const args = (call.args ?? {}) as Record<string, unknown>;

@@ -119,6 +119,10 @@ pub async fn clear_old(pool: &PgPool) -> JobOutcome {
             super::threads::purge_deleted(pool, super::threads::DELETED_KEEP_DAYS).await,
         ),
         (
+            "files no message has",
+            super::files::trim_unsent(pool, super::files::UNSENT_KEEP_DAYS).await,
+        ),
+        (
             "events",
             crate::infra::events::trim(pool, crate::infra::events::KEEP_DAYS).await,
         ),

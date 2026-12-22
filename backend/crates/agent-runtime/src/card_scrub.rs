@@ -252,6 +252,7 @@ impl Hook for CardScrubber {
                                 provenance: *provenance,
                             }
                         }
+                        Part::File { .. } => part.clone(),
                         Part::ToolCall { call } => {
                             let new = masked_value(&call.args, &mut maybe);
                             any |= new.is_some();

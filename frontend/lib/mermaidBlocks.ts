@@ -145,7 +145,9 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
   sources.set(block, source);
   const column = columnOf(block);
   let chart = await drawChart(mermaid, source, column);
-  const stacked = window.matchMedia(PHONE_QUERY).matches ? stackedFlowchart(source) : null;
+  // The code window shows a phone's page on a wide screen.
+  const onPhone = window.matchMedia(PHONE_QUERY).matches || block.closest('.ed-cw-page[data-width="phone"]') !== null;
+  const stacked = onPhone ? stackedFlowchart(source) : null;
   if (stacked && !fitsColumn(chart, column)) {
     // Turned and still too wide, it would scroll and be long as well: a row that scrolls reads better.
     const turned = await drawChart(mermaid, stacked, column);

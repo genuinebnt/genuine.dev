@@ -30,6 +30,7 @@ use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::files;
 use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::interview_pack;
@@ -178,6 +179,9 @@ pub struct StartReq {
     /// Answer this turn with the small model, offered when the main one could not be reached (§56).
     #[serde(default)]
     small_model: bool,
+    /// The files that go with this message, by the id `POST /admin/agent/files` gave each.
+    #[serde(default)]
+    files: Vec<Uuid>,
 }
 
 /// What the model is told when the owner asked to see a plan before anything runs.
@@ -386,6 +390,7 @@ async fn begin(
     )
     .await?;
     req.mode.shape(&mut assistant.config, &domains.auto_tools());
+    let attached = files::chosen(&pool, &req.files).await?;
 
     let (thread, opened, earlier) = match req.thread {
         Some(thread) => {
@@ -425,20 +430,24 @@ async fn begin(
     memory::embed_in_background(pool.clone());
     run_index::register_chat(&pool, run.0, owner, req.agent.as_deref(), req.mode).await?;
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
+    files::keep_with_turn(&pool, run.0, &attached).await?;
+    assistant.config.untrusted_context |= files::conversation_has_files(&pool, run.0).await?;
+    let opening = assistant.opening(
+        Some(Provenance::Owner),
+        notes.as_deref(),
+        req.context
+            .as_deref()
+            .map(super::ai::fit_context)
+            .as_deref(),
+        &earlier,
+        prompt,
+    );
+    let shown = files::parts_for(&pool, thread, &attached).await?;
     let launched = hub.launch(
         assistant.class,
         assistant.runtime.clone(),
         run,
-        assistant.opening(
-            Some(Provenance::Owner),
-            notes.as_deref(),
-            req.context
-                .as_deref()
-                .map(super::ai::fit_context)
-                .as_deref(),
-            &earlier,
-            prompt,
-        ),
+        files::beside_the_question(opening, shown),
         assistant.config.clone(),
         |fault| {
             tracing::error!(error = %fault, "an assistant run could not be driven");
@@ -571,6 +580,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             .await?;
             // The log is replayed under these rules, so they have to be the ones it was written under.
             ChatMode::kept(run.mode.as_deref()).shape(&mut assistant.config, &domains.auto_tools());
+            assistant.config.untrusted_context |= files::conversation_has_files(pool, id).await?;
             state
                 .agent_hub
                 .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {

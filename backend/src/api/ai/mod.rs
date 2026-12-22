@@ -26,6 +26,7 @@ mod visual;
 
 pub use analytics::ask as ask_analytics;
 pub use budget::{availability, get_features, put_features, test_connection, usage};
+pub(in crate::api) use compose::BODY_LIMIT as COMPOSE_BODY_LIMIT;
 pub use compose::compose;
 pub use directive_evals::{CaseResult, run_directive_evals};
 pub use edit_fields::edit_fields;
@@ -179,7 +180,7 @@ pub(in crate::api) fn leading_chars(text: &str, max: usize) -> &str {
 /// The longest one request may wait for the model. The site sits behind Cloudflare, which
 /// gives up on a silent request after 100 s and answers 524 with no body, so the editor could only
 /// say "took too long". Answering first, with a sentence that says what happened, keeps the cause visible.
-const REQUEST_BUDGET: Duration = Duration::from_secs(85);
+pub(in crate::api) const REQUEST_BUDGET: Duration = Duration::from_secs(85);
 
 /// Runs `work` and turns a missed [`REQUEST_BUDGET`] into an `AiProvider` error whose message the
 /// editor shows as it is.

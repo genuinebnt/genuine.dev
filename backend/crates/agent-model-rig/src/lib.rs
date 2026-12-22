@@ -10,14 +10,21 @@
 mod errors;
 mod wire;
 
-use agent_ports::{BoxFuture, ChunkSink, ModelError, ModelPort, ModelRequest, ModelResponse};
+use std::sync::Arc;
+
+use agent_ports::{
+    BoxFuture, ChunkSink, FileSource, ModelError, ModelPort, ModelRequest, ModelResponse,
+};
 use futures_util::StreamExt;
 use rig_core::DynModel;
 use rig_core::operation::Completion;
 use rig_core::streaming::{Item, StreamEvent};
 
 pub use errors::classify;
-pub use wire::{Pricing, from_rig_response, harness_tool_name, to_rig_request, wire_tool_name};
+pub use wire::{
+    FileBytes, Pricing, Reads, file_as_content, from_rig_response, harness_tool_name,
+    to_rig_request, wire_tool_name,
+};
 
 /// A rig completion model as the harness's [`ModelPort`].
 #[derive(Clone)]
@@ -25,6 +32,7 @@ pub struct RigModel {
     model: DynModel<Completion>,
     max_tokens: Option<u64>,
     pricing: Option<Pricing>,
+    files: Option<(Arc<dyn FileSource>, Reads)>,
 }
 
 impl RigModel {
@@ -34,6 +42,7 @@ impl RigModel {
             model,
             max_tokens: None,
             pricing: None,
+            files: None,
         }
     }
 
@@ -49,12 +58,39 @@ impl RigModel {
         self
     }
 
+    /// Lets the model be shown the files messages point at, read from `source`, of the kinds in `reads`. Without this, or
+    /// for another kind, the model is told in words that it cannot see the file.
+    pub fn with_files(mut self, source: Arc<dyn FileSource>, reads: Reads) -> Self {
+        self.files = Some((source, reads));
+        self
+    }
+
+    async fn bytes_of_files(&self, request: &ModelRequest) -> Result<FileBytes, ModelError> {
+        let mut found = FileBytes::new();
+        let Some((source, reads)) = &self.files else {
+            return Ok(found);
+        };
+        for file in wire::files_in(request).filter(|file| reads.takes(&file.media_type)) {
+            if found.contains_key(&file.id) {
+                continue;
+            }
+            if let Some(bytes) = source.read(&file.id).await.map_err(wire::unknown)? {
+                found.insert(file.id.clone(), bytes);
+            }
+        }
+        Ok(found)
+    }
+
     async fn step(
         &self,
         request: ModelRequest,
         sink: &mut dyn ChunkSink,
     ) -> Result<ModelResponse, ModelError> {
-        let rig_request = to_rig_request(&request, self.max_tokens)?;
+        let rig_request = to_rig_request(
+            &request,
+            self.max_tokens,
+            self.bytes_of_files(&request).await?,
+        )?;
         let mut stream = self
             .model
             .stream(rig_request)

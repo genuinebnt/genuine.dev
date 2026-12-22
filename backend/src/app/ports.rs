@@ -63,6 +63,13 @@ pub struct AiRequest {
     pub max_tokens: u32,
 }
 
+/// A picture, PDF or recording sent beside a request, already checked to be what `media_type` says.
+#[derive(Debug, Clone)]
+pub struct AiFile {
+    pub media_type: &'static str,
+    pub content: Vec<u8>,
+}
+
 /// What one finished provider call used, for the usage log and the monthly cap.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AiUsage {

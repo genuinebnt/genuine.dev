@@ -10,6 +10,7 @@ import { rememberedThread, rememberThread } from "../../../lib/agent/currentThre
 import { threadFromSearch } from "../../../lib/agent/handoff";
 import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
+import type { SentFile } from "../../../lib/agent/files";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
 import { refusalProblem, type Problem } from "../../../lib/agent/messages";
@@ -19,7 +20,16 @@ import { getThread, patchThread, viewFromStored, type StoredTurn } from "../../.
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
-export type Turn = { id: number; role: "me"; text: string; at: number; /** Names of what was attached to it. */ attached?: string[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean };
+export type Turn = { id: number; role: "me"; text: string; at: number; /** Slugs of the posts that went with it. */ posts?: string[]; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean };
+
+/** What goes with a message: posts, by slug, and files the server keeps. */
+export type Carried = { posts?: string[]; files?: SentFile[] };
+
+/** Asking the same thing again (Regenerate, Retry) sends the files that went with it. */
+export const filesOfSame = (turns: Turn[], text: string): SentFile[] | undefined => {
+  const same = turns.findLast((turn) => turn.role === "me" && turn.text === text);
+  return same?.role === "me" ? same.files : undefined;
+};
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
@@ -34,6 +44,10 @@ export function useAssistant() {
     [router],
   );
   const [turns, setTurns] = useState<Turn[]>([]);
+  const turnsNow = useRef(turns);
+  useEffect(() => {
+    turnsNow.current = turns;
+  }, [turns]);
   const [thread, setThread] = useState<{ id: string; title: string; pinned: boolean } | null>(null);
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
   const [listVersion, setListVersion] = useState(0);
@@ -141,7 +155,7 @@ export function useAssistant() {
   );
 
   const send = useCallback(
-    async (prompt: string, context?: string, shown?: string, attached?: string[]) => {
+    async (prompt: string, context?: string, shown?: string, carried: Carried = {}) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       // "/run <name>" is the owner's command, not a question: it never reaches the model.
@@ -150,6 +164,7 @@ export function useAssistant() {
         void runFromChat(routine);
         return;
       }
+      const files = carried.files ?? filesOfSame(turnsNow.current, text);
       const me = nextId.current++;
       const bot = nextId.current++;
       const smallModel = smallNext.current || undefined;
@@ -162,7 +177,7 @@ export function useAssistant() {
         .catch(() => undefined);
       setTurns((all) => [
         ...all,
-        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), attached: attached?.length ? attached : undefined },
+        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), posts: carried.posts?.length ? carried.posts : undefined, files: files?.length ? files : undefined },
         { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now(), planned: planned || undefined },
       ]);
       await follow(bot, (onFrame, signal, onQuiet) =>
@@ -174,6 +189,7 @@ export function useAssistant() {
             mode: modeNow.current,
             planFirst: planned,
             smallModel,
+            files: files?.map((file) => file.id),
             onThread: (id) => {
               threadId.current = id;
               rememberThread(id);
@@ -277,7 +293,7 @@ export function useAssistant() {
       const me = nextId.current++;
       const bot = nextId.current++;
       return [
-        { id: me, role: "me", text: stored.prompt, at: Date.parse(stored.created_at) },
+        { id: me, role: "me", text: stored.prompt, at: Date.parse(stored.created_at), files: stored.files?.length ? stored.files : undefined },
         { id: bot, role: "bot", prompt: stored.prompt, view: viewFromStored(stored), at: Date.parse(stored.created_at) },
       ];
     });

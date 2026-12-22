@@ -82,7 +82,11 @@ const broken = [];
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+// The assistant's listening state needs a microphone, which no check machine has: Chromium plays a test tone instead.
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+});
 
 async function check({ screen, width }) {
   const phone = width <= TOUCH_MAX_WIDTH;

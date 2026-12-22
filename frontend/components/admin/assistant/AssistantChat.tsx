@@ -6,6 +6,7 @@ import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
 import { changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
+import { SentWith } from "./FileCard";
 import { Spark } from "./icons";
 import { useRecentThreads } from "./useRecentThreads";
 import History from "./History";
@@ -293,16 +294,8 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                     {separator && <span className="day">{separator}</span>}
                     {turn.role === "me" ? (
                       <div className="me">
+                        <SentWith files={turn.files} posts={turn.posts} />
                         {turn.text}
-                        {turn.attached && (
-                          <div className="srcs">
-                            {turn.attached.map((name) => (
-                              <span className="chip" key={name}>
-                                {name}
-                              </span>
-                            ))}
-                          </div>
-                        )}
                       </div>
                     ) : (
                       <Bot

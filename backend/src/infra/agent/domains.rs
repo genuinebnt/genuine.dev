@@ -1602,6 +1602,7 @@ stop = ["budget", "owner_cancel"]
                 "lookup.docs",
                 "lookup.package",
                 "lookup.paper",
+                "media.add_attached",
                 "media.delete",
                 "memory.remember",
                 "memory.review",
@@ -1675,7 +1676,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 107);
+        assert_eq!(registered(&admin).len(), 108);
         assert_eq!(
             registered(&guest),
             [
@@ -1782,6 +1783,7 @@ stop = ["budget", "owner_cancel"]
                 "guestbook.approve",
                 "guestbook.delete",
                 "ideas.delete",
+                "media.add_attached",
                 "media.delete",
                 "newsletter.send_test",
                 "redirects.delete",

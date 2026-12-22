@@ -343,6 +343,10 @@ pending -> claimed: dequeue
 claimed -> done: success
 claimed -> failed: too many attempts
 claimed --> pending: retry or stale lease
+@step pending, pending -> claimed, claimed: The dequeue statement claims the oldest pending job.
+@step claimed, claimed -> done, done: The handler succeeds, so the worker marks the job done.
+@step claimed, claimed -> pending, pending: The handler fails, or the worker dies and its lease goes stale. The job is pending again.
+@step claimed, claimed -> failed, failed: Once attempts passes the limit, the job is failed and waits for a person.
 :::
 
 ## Waking workers without hammering the table
