@@ -29,7 +29,7 @@ async fn run_case(
     case: &DirectiveCase,
     ask: impl FnMut(Vec<crate::app::ports::AiMessage>) -> Asked,
 ) -> Result<CaseResult, ApiError> {
-    let outcome = compose_rounds(opening_for(&case.instruction), MAX_ATTEMPTS, ask).await?;
+    let outcome = compose_rounds("", opening_for(&case.instruction), MAX_ATTEMPTS, ask).await?;
     Ok(CaseResult {
         directive: case.directive,
         problems: catalogue::judge(case.directive, &outcome.markdown),

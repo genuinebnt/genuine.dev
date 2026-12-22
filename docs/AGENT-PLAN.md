@@ -561,7 +561,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [ ] P1 Edit operation type with base hash; stale detection test
 - [x] P3 SVG sanitizer in `genuine-render`, native and WASM, hostile-input corpus *Checked against master 2026-12-22: `render::svg` with a hostile-input test, exported to WASM as `clean_svg`.*
 - [ ] P3 New sanitized SVG directive and its renderer
-- [ ] P3 Directive allowlist for proposals using the comrak AST
+- [x] P3 Directive allowlist for proposals using the comrak AST *2026-12-22: `render::proposal`, judged on the rendered HTML rather than the AST (ADR 2026-12-22-proposal-gate); the editor's plain-text actions are not covered.*
 - [ ] P5 URL policy shared by `fetch_url` and the MCP client
 
 ## 26. Deterministic hooks and error recovery
