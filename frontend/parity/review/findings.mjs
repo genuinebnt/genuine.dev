@@ -28,6 +28,12 @@ export const DETECTORS = [
   "console-error",
   "failed-request",
   "layout-shift",
+  "spills-box",
+  "cut-off",
+  "wrapped-row",
+  "highlight-mismatch",
+  "crammed",
+  "sticky-collision",
   "duplicate-class",
   "raw-colour",
 ];

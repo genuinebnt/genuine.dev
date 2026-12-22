@@ -1,0 +1,128 @@
+{
+  "styles/_agent-boards.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    }
+  },
+  "styles/_assistant.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 3
+    }
+  },
+  "styles/_companion.scss": {
+    "genuine/one-file-per-selector": {
+      "count": 1
+    }
+  },
+  "styles/_editor-assistant.scss": {
+    "declaration-block-no-shorthand-property-overrides": {
+      "count": 1
+    },
+    "unit-disallowed-list": {
+      "count": 1
+    }
+  },
+  "styles/_editor-inline.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    }
+  },
+  "styles/_editor.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 3
+    },
+    "unit-disallowed-list": {
+      "count": 2
+    }
+  },
+  "styles/_header.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    },
+    "declaration-block-no-shorthand-property-overrides": {
+      "count": 1
+    }
+  },
+  "styles/_kit.scss": {
+    "genuine/one-file-per-selector": {
+      "count": 1
+    },
+    "genuine/grid-track-can-shrink": {
+      "count": 2
+    }
+  },
+  "styles/_library.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 3
+    }
+  },
+  "styles/_misc-pages.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    }
+  },
+  "styles/_post.scss": {
+    "genuine/one-file-per-selector": {
+      "count": 1
+    }
+  },
+  "styles/_print.scss": {
+    "genuine/one-file-per-selector": {
+      "count": 1
+    }
+  },
+  "styles/_reading-blocks.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    }
+  },
+  "styles/_reading-kit.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    },
+    "unit-disallowed-list": {
+      "count": 2
+    }
+  },
+  "styles/_series-tags.scss": {
+    "genuine/one-file-per-selector": {
+      "count": 1
+    }
+  },
+  "styles/_series.scss": {
+    "declaration-block-no-shorthand-property-overrides": {
+      "count": 1
+    },
+    "unit-disallowed-list": {
+      "count": 3
+    }
+  },
+  "styles/_settings.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    }
+  },
+  "styles/_shortcuts.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    }
+  },
+  "styles/_start-post.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 4
+    }
+  },
+  "styles/_status.scss": {
+    "genuine/one-file-per-selector": {
+      "count": 1
+    },
+    "genuine/grid-track-can-shrink": {
+      "count": 1
+    }
+  },
+  "styles/_writing.scss": {
+    "genuine/grid-track-can-shrink": {
+      "count": 2
+    }
+  }
+}
