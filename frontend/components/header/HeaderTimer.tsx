@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   LENGTH_LIMITS,
@@ -128,7 +129,7 @@ function TimerCard() {
   const worked = Math.floor(spent / 60);
 
   return (
-    <div className={`hd-ft${tone}`} role="dialog" aria-label="Focus timer">
+    <div ref={leaveMotion} className={`hd-ft${tone}`} role="dialog" aria-label="Focus timer">
       <h6 className="ft-h">
         <span>FOCUS</span>
         <span className="ft-modes" role="group" aria-label="Timer mode">

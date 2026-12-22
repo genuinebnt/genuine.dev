@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -67,6 +68,7 @@ function publishTime(iso: string, now: Date): string {
 export default function Notifications() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const popLeave = useLeaveRef(popRef);
   const confirm = useConfirm();
   const pathname = usePathname();
   const router = useRouter();
@@ -401,7 +403,7 @@ export default function Notifications() {
         // Portalled out of the header: its own backdrop-filter would otherwise limit the
         // panel's blur to the header strip instead of the page behind it.
         createPortal(
-          <div className="nt-pop" role="dialog" aria-label="Notifications" tabIndex={-1} ref={popRef}>
+          <div className="nt-pop" role="dialog" aria-label="Notifications" tabIndex={-1} ref={popLeave}>
             <div className="nt-head">
               <b>Notifications</b>
               {today}

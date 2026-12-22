@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import Link from "next/link";
@@ -44,6 +45,7 @@ export function lastMissingHighlights(): Set<string> {
 
 function useFloating(anchor: Box | null, prefer: "above" | "below") {
   const ref = useRef<HTMLDivElement>(null);
+  const leaving = useLeaveRef(ref);
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -58,7 +60,7 @@ function useFloating(anchor: Box | null, prefer: "above" | "below") {
   const style: CSSProperties = { top: at?.top ?? 0, left: at?.left ?? 0, visibility: at ? "visible" : "hidden" };
   // Where it landed, which can differ from `prefer` when there was no room.
   const side = anchor && at && at.top >= anchor.bottom ? "below" : "above";
-  return { ref, style, side } as const;
+  return { ref: leaving, style, side } as const;
 }
 
 type BubbleDone = { made?: Highlight; openNote?: boolean };

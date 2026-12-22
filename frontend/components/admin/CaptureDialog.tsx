@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -74,7 +75,7 @@ function Capture({ onClose }: { onClose: () => void }) {
   }
 
   return createPortal(
-    <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div ref={leaveMotion} className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div ref={dialogRef} className="ed-dialog narrow" role="dialog" aria-modal="true" aria-label="Capture" data-tile="capture">
         <div className="mh">
           <b>Capture</b>

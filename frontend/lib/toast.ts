@@ -25,6 +25,25 @@ let nextId = 1;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 
+/** How long each toast still has, so one being read can wait (M119). */
+const clocks = new Map<number, { left: number; since: number; timer: ReturnType<typeof setTimeout> | null }>();
+
+/** Stops a toast's clock while it is pointed at or focused. */
+export function holdToast(id: number) {
+  const clock = clocks.get(id);
+  if (!clock?.timer) return;
+  clearTimeout(clock.timer);
+  clock.timer = null;
+  clock.left = Math.max(0, clock.left - (Date.now() - clock.since));
+}
+
+export function releaseToast(id: number) {
+  const clock = clocks.get(id);
+  if (!clock || clock.timer) return;
+  clock.since = Date.now();
+  clock.timer = setTimeout(() => dismissToast(id), clock.left);
+}
+
 export function subscribeToasts(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -33,6 +52,8 @@ export function subscribeToasts(listener: () => void) {
 export const getToasts = () => toasts;
 
 export function dismissToast(id: number) {
+  holdToast(id);
+  clocks.delete(id);
   if (!toasts.some((toast) => toast.id === id)) return;
   toasts = toasts.filter((toast) => toast.id !== id);
   emit();
@@ -42,7 +63,8 @@ export function showToast(input: ToastInput): number {
   const id = nextId++;
   toasts = [...toasts, { ...input, tone: input.tone ?? "ok", id }].slice(-TOAST_LIMIT);
   emit();
-  setTimeout(() => dismissToast(id), input.action ? TOAST_WITH_ACTION_MS : TOAST_MS);
+  clocks.set(id, { left: input.action ? TOAST_WITH_ACTION_MS : TOAST_MS, since: 0, timer: null });
+  releaseToast(id);
   return id;
 }
 

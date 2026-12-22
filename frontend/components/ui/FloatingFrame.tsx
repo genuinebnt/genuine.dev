@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useViewport } from "../../hooks/useViewport";
 import { clampFloat, defaultFloat, EDGES, expandedBox, LAYOUTS, resizeBox, snapsToDock, type Edge, type FloatBox, type FloatLayout } from "../../lib/floating/box";
@@ -232,7 +233,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
           </button>
         </div>
         {menu && (
-          <div className="fl-menu" role="menu" aria-label="Layouts">
+          <div ref={leaveMotion} className="fl-menu" role="menu" aria-label="Layouts">
             <div className="grid">
               {LAYOUTS.map((layout) => (
                 <button key={layout.id} type="button" role="menuitem" className="item" onClick={() => apply(layout)}>

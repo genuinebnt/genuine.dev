@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
@@ -51,6 +52,7 @@ export function Typeahead({
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuLeave = useLeaveRef(menuRef);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -145,7 +147,7 @@ export function Typeahead({
       {visible &&
         createPortal(
           <div
-            ref={menuRef}
+            ref={menuLeave}
             className={`k-menu k-suggest${placement?.flipped ? " up" : ""}`}
             style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, maxHeight: placement?.maxHeight, visibility: placement ? "visible" : "hidden" }}
             // Keeps focus in the field while a suggestion is pressed.

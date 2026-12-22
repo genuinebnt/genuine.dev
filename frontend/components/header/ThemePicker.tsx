@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { DEFAULT_COMFORT, DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
 import { customAccent } from "../../lib/accentCustom";
@@ -149,7 +150,7 @@ export function ThemePicker() {
         </svg>
       </IconButton>
       {open && (
-        <div className="thp-pop" role="dialog" aria-label="Appearance">
+        <div ref={leaveMotion} className="thp-pop" role="dialog" aria-label="Appearance">
           <div className="thp-head">
             <b>Appearance</b>
             <KeyHint>⌘⇧L</KeyHint>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { CITE_ACTIONS, CITE_CHOICE_KEY, CITE_LABELS, citationText, parseCiteChoice, type CitationSource, type CiteAction } from "../../lib/citation";
@@ -28,6 +29,7 @@ export function CiteMenu({ source, slug }: { source: CitationSource; slug: strin
   const [outcome, setOutcome] = useState<Outcome>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuLeave = useLeaveRef(menuRef);
 
   useEffect(() => setLast(rememberedChoice()), []);
 
@@ -99,7 +101,7 @@ export function CiteMenu({ source, slug }: { source: CitationSource; slug: strin
       {open &&
         createPortal(
           <div
-            ref={menuRef}
+            ref={menuLeave}
             className={`k-menu cite-menu${placement?.flipped ? " up" : ""}`}
             role="menu"
             aria-label="Cite this post"
