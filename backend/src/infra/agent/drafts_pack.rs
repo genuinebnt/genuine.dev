@@ -24,6 +24,7 @@ use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{made_note, send, take_back, with_note};
 use crate::app::ports::{ChangeNote, MadeChange};
+use crate::cpu;
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{Document, Kind, Slug};
 
@@ -482,7 +483,7 @@ async fn plan_start(
             "start with at most {MAX_BODY_CHARS} characters and add the rest section by section"
         )));
     }
-    let refused = render::proposal::problems("", &args.body);
+    let refused = cpu::in_place(|| render::proposal::problems("", &args.body));
     if !refused.is_empty() {
         return Err(invalid(format!(
             "the text has what a proposal may not add: {}",

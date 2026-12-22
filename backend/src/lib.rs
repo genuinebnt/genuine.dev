@@ -1,6 +1,7 @@
 pub mod api;
 pub mod app;
 pub mod config;
+pub mod cpu;
 pub mod domain;
 pub mod error;
 pub mod infra;

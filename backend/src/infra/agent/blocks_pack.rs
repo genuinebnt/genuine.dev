@@ -19,8 +19,8 @@ mod generated;
 use super::admin_pack::AdminDispatch;
 use super::docs_pack::{self, Applied, Plan, failed, invalid, read_body};
 use super::verify::findings_of_change;
+use crate::cpu;
 use crate::domain::block_ops::{self, BlockError, Edit};
-use crate::infra::cpu;
 
 pub const WRAP: &str = "docs.wrap_in_directive";
 pub const SET_ARGS: &str = "docs.set_directive_args";

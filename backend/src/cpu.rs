@@ -1,8 +1,10 @@
-//! Work that keeps a core busy (linting, diffing or parsing a whole document), kept off the async workers that answer
-//! pages and carry the runs' words (docs/AGENT-PLAN.md §37.1).
+//! Work that keeps a core busy (linting, diffing, rendering or parsing a whole document), kept off the async workers that
+//! answer pages and carry the runs' words (docs/AGENT-PLAN.md §37.1). A long article takes 20 to 70 ms of it.
 //!
-//! The production machine has two cores for everything on it, so one such job runs at a time and the rest wait in line. A
-//! caller that goes away while it waits leaves the line, and a line that is full refuses at once.
+//! [`run`] is for work a visitor or a run can ask for many times over. The production machine has two cores for everything
+//! on it, so one such job runs at a time and the rest wait in line. A caller that goes away while it waits leaves the line,
+//! and a line that is full refuses at once. [`in_place`] is for work the owner does once (a save) and work that borrows what
+//! it reads: it starts at once and refuses nothing.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -83,6 +85,15 @@ pub async fn run<T: Send + 'static>(
     LINE.run(job).await
 }
 
+/// Runs `job` here and now, after handing this worker's other tasks to another thread, so only the caller waits for it.
+pub fn in_place<T>(job: impl FnOnce() -> T) -> T {
+    // A runtime with one thread (the tests) has no other worker to hand its tasks to, and a command has no runtime at all.
+    match tokio::runtime::Handle::try_current().map(|handle| handle.runtime_flavor()) {
+        Ok(tokio::runtime::RuntimeFlavor::MultiThread) => tokio::task::block_in_place(job),
+        _ => job(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::mpsc;
@@ -113,6 +124,19 @@ mod tests {
         drop(let_go);
 
         assert_eq!(line.run(|| 2 + 2).await, Ok(4));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+    async fn the_only_worker_answers_others_while_a_job_runs_in_place() {
+        let (answered, heard) = mpsc::channel();
+        let job = tokio::spawn(async move {
+            tokio::spawn(async move {
+                let _ = answered.send(());
+            });
+            // The task just spawned sits in this worker's queue: without the hand-over it could only run after the job.
+            in_place(|| heard.recv_timeout(Duration::from_secs(5)))
+        });
+        assert_eq!(job.await.expect("joined"), Ok(()));
     }
 
     #[tokio::test]

@@ -11,6 +11,7 @@ use render::claims::{Claim, extract};
 use serde::{Deserialize, Serialize};
 
 use crate::app::ports::{AiMessage, AiRequest, DocumentIndexRepository, Role, TextModel};
+use crate::cpu;
 use crate::error::AppError;
 
 /// The most pairs one check sends to the judge: each is a model call.
@@ -61,10 +62,13 @@ pub async fn compare_with_others<I: DocumentIndexRepository, M: TextModel>(
     index: &I,
     model: Option<&M>,
 ) -> Result<Report, AppError> {
-    let mine = extract(draft);
     let others = index.published_claims_except(own_slug).await?;
     let their_claims: Vec<Claim> = others.iter().map(|other| other.claim.clone()).collect();
-    let pairs = candidates(&mine, &their_claims, MAX_PAIRS);
+    let (mine, pairs) = cpu::in_place(|| {
+        let mine = extract(draft);
+        let pairs = candidates(&mine, &their_claims, MAX_PAIRS);
+        (mine, pairs)
+    });
     let weighed = pairs.len();
     let mut comparisons = Vec::new();
     for pair in pairs {

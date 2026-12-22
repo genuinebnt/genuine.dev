@@ -21,8 +21,8 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 use tokio::task::AbortHandle;
 
-use super::cpu;
 use super::grammar::{CheckProfile, GrammarIssue, HarperChecker, rule_descriptions};
+use crate::cpu;
 use crate::error::AppError;
 
 /// What the program is started with to be the checker and nothing else.

@@ -18,7 +18,6 @@ pub mod claims_sources;
 pub mod comment_threads;
 pub mod connect;
 pub mod content_backup;
-pub mod cpu;
 pub mod csp;
 pub mod cuttings;
 pub mod db;

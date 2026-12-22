@@ -12,6 +12,7 @@ use time::format_description::well_known::{Rfc2822, Rfc3339};
 use crate::api::{ApiError, site_blob};
 use crate::app::ports::ContentRepository;
 use crate::config::site_url;
+use crate::cpu;
 use crate::domain::feed_settings::{FeedContent, FeedSettings};
 use crate::domain::{Document, Kind};
 use crate::domain::{WRITING_PATH, metadata_topic, post_path, topic_path};
@@ -108,7 +109,7 @@ async fn published_posts(content_repo: &SharedContentRepo) -> Vec<Document> {
             tracing::error!("could not load posts for feed, serving empty: {err}");
             Vec::new()
         });
-    with_feed_bodies(posts)
+    cpu::in_place(|| with_feed_bodies(posts))
 }
 
 /// A feed reader has none of the site's CSS or scripts, so a post that uses `:::` blocks goes out as its plain-Markdown

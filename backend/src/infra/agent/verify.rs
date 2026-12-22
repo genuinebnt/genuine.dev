@@ -12,7 +12,7 @@ use agent_ports::{BoxFuture, ModelPort, ModelRequest, NullSink, Proposed, Verifi
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::infra::cpu;
+use crate::cpu;
 
 /// The agent whose model route the critic uses, so the owner picks its model in the same table as every other agent's.
 pub const AGENT: &str = "verifier";

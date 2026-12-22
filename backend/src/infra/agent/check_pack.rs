@@ -19,7 +19,7 @@ use super::admin_pack::AdminDispatch;
 use super::code_pack::descriptor;
 use super::docs_pack::{failed, invalid, read_body, replace_once};
 use super::verify::document_findings;
-use crate::infra::cpu;
+use crate::cpu;
 
 pub const CHECK: &str = "docs.check";
 pub const REVIEW: &str = "docs.review";
@@ -318,10 +318,11 @@ impl Tool for Review {
             let body = read_body(dispatch, &args.slug).await?;
             let run = context.run.0.to_string();
             let read = body.clone();
-            let (claims, runnable) = off_the_workers(move || {
+            let (claims, runnable, by_rule) = off_the_workers(move || {
                 (
                     render::claims::extract(&read),
                     render::runnable_entries(&read).len(),
+                    rows(&read),
                 )
             })
             .await?;
@@ -353,7 +354,7 @@ impl Tool for Review {
                 },
                 "other_posts": listed(posts),
                 "code": { "ran": code, "problems": listed(code_problems) },
-                "rules": listed(rows(&body)),
+                "rules": listed(by_rule),
                 "not_checked": not_checked,
                 "next": "Report the worst first: a claim its source contradicts, a post of yours that disagrees (show both \
                          sentences), code that fails, then the rest. Say what is in `not_checked`; never call it passed. \

@@ -14,6 +14,7 @@ use crate::app::ports::{
     ChangeNote, ContentRepository, DocumentIndexRepository, MediaRepository, RevisionRepository,
     RevisionSnapshot, StorageBackend,
 };
+use crate::cpu;
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{
     Document, DocumentVersion, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle,
@@ -246,7 +247,7 @@ where
                 title: input.title.clone(),
             }),
         };
-        let rendered = self.renderer.render(&input.body_markdown, &targets);
+        let rendered = cpu::in_place(|| self.renderer.render(&input.body_markdown, &targets));
 
         let cover_image = input
             .cover_image
@@ -322,7 +323,7 @@ where
             })?;
         let mut metadata = words.metadata;
         normalize_references(&mut metadata)?;
-        let rendered = self.renderer.render(&words.body_markdown, targets);
+        let rendered = cpu::in_place(|| self.renderer.render(&words.body_markdown, targets));
         let doc = Document {
             title: words.title,
             summary: words.summary,
@@ -437,7 +438,8 @@ where
             };
             match self.content_repo.get_by_slug(&parsed).await {
                 Ok(Some(mut referrer)) => {
-                    let rendered = self.renderer.render(&referrer.body_markdown, targets);
+                    let rendered =
+                        cpu::in_place(|| self.renderer.render(&referrer.body_markdown, targets));
                     referrer.body_html = rendered.html;
                     if let Err(err) = self.content_repo.upsert(&referrer).await {
                         tracing::warn!(error = %err, slug = %referrer_slug, "failed to re-render referrer");
@@ -525,7 +527,7 @@ where
         };
 
         let slug = free_slug(self.content_repo, &format!("{}-copy", source.slug)).await?;
-        let rendered = self.renderer.render(&source.body_markdown, targets);
+        let rendered = cpu::in_place(|| self.renderer.render(&source.body_markdown, targets));
         let doc = Document {
             id: Uuid::now_v7(),
             slug: slug.as_str().to_owned(),

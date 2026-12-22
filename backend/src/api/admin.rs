@@ -21,6 +21,7 @@ use crate::app::document_use_cases::{
     DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
 };
 use crate::app::ports::{ContentRepository, MediaRepository, RevisionRepository, StorageBackend};
+use crate::cpu;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::{
     Document, DocumentVersion, Kind, RevisionAuthor, RevisionName, RevisionSource, Status,
@@ -249,7 +250,7 @@ pub async fn preview(
     Json(req): Json<PreviewReq>,
 ) -> Result<Json<PreviewOut>, ApiError> {
     let targets = load_slug_index(&pool).await?;
-    let rendered = MarkdownRenderer::new().render(&req.body, &targets);
+    let rendered = cpu::in_place(|| MarkdownRenderer::new().render(&req.body, &targets));
     Ok(Json(PreviewOut {
         html: rendered.html,
         diagnostics: rendered.diagnostics,

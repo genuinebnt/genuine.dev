@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use render::Renderer;
 
+use crate::cpu;
 use crate::infra::search_text::reader_text;
 
 use crate::app::ports::{DocumentIndexRepository, SiteSettingsRepository};
@@ -45,7 +46,7 @@ async fn refresh_if_renderer_changed(pool: &PgPool) -> Result<(), AppError> {
         .fetch_all(pool)
         .await?;
     for (id, markdown) in &documents {
-        let rendered = renderer.render(markdown, &targets);
+        let rendered = cpu::in_place(|| renderer.render(markdown, &targets));
         // Not `upsert`: this isn't an edit, so `updated_at` stays as the author left it.
         sqlx::query(
             "update documents set body_html = $2, search_text = $3, reading_min = $4 where id = $1",

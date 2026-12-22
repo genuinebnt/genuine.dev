@@ -24,11 +24,11 @@ use crate::app::code_check::{
 };
 use crate::app::code_tools::{BenchReport, CheckKind, CheckReport, ToolError, bench, check};
 use crate::app::ports::CodeRunError;
+use crate::cpu;
 use crate::domain::AiFeature;
 use crate::error::AppError;
 use crate::infra::agent::router_port::ASSISTANT_RUN_HEADER;
 use crate::infra::ai::model::MeteredModel;
-use crate::infra::cpu;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::runner::RunnerClient;
 

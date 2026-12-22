@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, fit};
-use crate::infra::cpu;
+use crate::cpu;
 
 pub const TOOL_NAME: &str = "editor.run_tool";
 pub const DESCRIBE_TOOL_NAME: &str = "editor.describe_directive";

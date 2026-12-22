@@ -16,6 +16,7 @@ use super::admin_pack::AdminDispatch;
 use super::docs_pack::{self, Applied};
 use super::glossary_pack;
 use super::journal;
+use crate::cpu;
 use crate::domain::term_harvest::TermSuggestion;
 use crate::error::AppError;
 
@@ -169,7 +170,7 @@ async fn refuse_broken_block(
         return Ok(());
     };
     let after = body.replacen(proposal.quote, proposal.replacement, 1);
-    let broken: Vec<String> = render::lint::added_issues(&body, &after)
+    let broken: Vec<String> = cpu::in_place(|| render::lint::added_issues(&body, &after))
         .into_iter()
         .filter(|issue| issue.severity != render::lint::Severity::Note)
         .map(|issue| format!("{} ({})", issue.title, issue.detail))
