@@ -24,6 +24,7 @@ import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
 import { formatDateTime, formatDay } from "../../../lib/dates";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import ScrollStrip from "../../ui/ScrollStrip";
 import ReplyForm from "./ReplyForm";
 
 const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "30d": "30 d" };
@@ -325,15 +326,17 @@ function CommentThread({
 
   return (
     <div className="at-thread" data-tile="review-triage">
-      <div className="ab-row">
+      <div className="ab-row at-sort">
         <span className="ab-m">{triageSummary(comments)}</span>
-        <div className="k-seg r" role="radiogroup" aria-label="Group the comments">
-          {([["theme", "By theme"], ["passage", "By passage"], ["reviewer", "By reviewer"], ["newest", "Newest"]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={view === id} className={view === id ? "on" : ""} disabled={id === "theme" && !compose.ready && !Array.isArray(themes)} data-tip={id === "theme" && !compose.ready ? (compose.reason ?? "Checking") : undefined} onClick={() => (id === "theme" ? void sortByTheme() : setView(id))}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <ScrollStrip className="r" selected={view}>
+          <div className="k-seg" role="radiogroup" aria-label="Group the comments">
+            {([["theme", "By theme"], ["passage", "By passage"], ["reviewer", "By reviewer"], ["newest", "Newest"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={view === id} className={view === id ? "on" : ""} disabled={id === "theme" && !compose.ready && !Array.isArray(themes)} data-tip={id === "theme" && !compose.ready ? (compose.reason ?? "Checking") : undefined} onClick={() => (id === "theme" ? void sortByTheme() : setView(id))}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </ScrollStrip>
       </div>
       {view === "theme" && themes === "asking" && <p className="k-cap" role="status">Sorting the comments…</p>}
       {view === "theme" && themes === "unreadable" && <p className="k-cap" role="alert">The assistant&rsquo;s answer was not a grouping, so nothing was changed. Try again.</p>}
