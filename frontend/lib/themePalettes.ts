@@ -2,7 +2,8 @@
  * Concrete hex colors for every built-in theme variant, mirroring the `$themes` SCSS map
  * in `globals.scss`. The CSS is the source of truth for what actually renders; this is a
  * JS-side mirror so components (theme settings, navbar theme picker) can paint swatches
- * without parsing CSS. Keep in sync with `globals.scss`'s `$themes` map by hand.
+ * without parsing CSS. Keep in sync with `globals.scss`'s `$themes` map by hand. A swatch shows the family's own
+ * colour; on the page the ones too faint for words are drawn deeper (`readable` in `_tokens.scss`).
  */
 
 export type ThemePaletteKey =

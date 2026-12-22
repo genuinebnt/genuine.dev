@@ -42,7 +42,8 @@
 // Zen hides the rails and centres the column with room for side notes beside it
 // (Zen board: the text and the notes column are centred as a pair).
 html.focus-mode .post-frame { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
-html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidden; }
+// A rail without a width still has its cards, and unseen ones make the page as wide as seen ones do.
+html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidden; overflow: clip; }
 html.focus-mode .post-main { justify-self: center; max-width: none; margin-inline-start: 0; width: min(100%, calc(var(--read-w) + 288px)); }
 html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(--read-w) + 428px)); }
 
@@ -98,8 +99,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   h2 { position: relative; margin: 56px 0 0; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
   h3 { position: relative; margin: 38px 0 0; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
   // The label over a heading takes the heading's space above it and stays with it.
-  .section-label { margin: 56px 0 0; }
-  .section-label + :is(h2, h3) { margin-block-start: 8px; }
+  :is(.section-label, .eyebrow) { margin: 56px 0 0; }
+  :is(.section-label, .eyebrow) + :is(h2, h3, p, .section-label) { margin-block-start: 8px; }
   // comrak's own anchor inside each heading carries the id; the visible `#` is the copy button.
   :is(h2, h3) > a[id] { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; }
   .heading-anchor {
@@ -109,7 +110,7 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   }
   :is(h2, h3):hover .heading-anchor { opacity: 1; transform: none; }
   // The underline is all that says "link" in the text's own colour, so it is strong enough to be seen (3 to 1 on the page).
-  a { color: var(--fg); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--acc) 65%, transparent); text-underline-offset: 3px; transition: text-decoration-color var(--dur-fast); }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--acc) 70%, transparent); text-underline-offset: 3px; transition: text-decoration-color var(--dur-fast); }
   a:hover { text-decoration-color: var(--acc); }
   // Code has a ground of its own, which hides the link's line behind it.
   a > code { text-decoration: inherit; }
@@ -122,6 +123,14 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   ul, ol { padding-left: 22px; margin: 18px 0; }
   li { margin: 6px 0; }
   li::marker { color: var(--dim); }
+  // A task: the kit's box where the bullet would be, there to be read and not to be pressed.
+  li:has(> input[type="checkbox"], > p > input[type="checkbox"]) { position: relative; &::marker { content: ""; } }
+  li input[type="checkbox"] {
+    appearance: none; position: absolute; inset-inline-start: -22px; inset-block-start: calc((1lh - 15px) / 2); display: grid; place-items: center; inline-size: 15px; block-size: 15px; margin: 0;
+    font: inherit; border: 1px solid var(--line); border-radius: 4px; background: var(--bg);
+    &:checked { border-color: var(--acc); background: var(--acc); }
+    &:checked::before { content: ""; inline-size: 4px; block-size: 8px; margin-block-start: -2px; border: solid var(--on-acc); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  }
   ul li::marker { content: "▪  "; color: var(--c, var(--acc)); font-size: 0.8em; }
   // M148: a selection takes the topic's colour, like the progress bar, the anchors and the finish ring.
   ::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); color: var(--fg); }
@@ -257,7 +266,7 @@ html[data-code-lines="off"] { @include code-lines-off; }
 // Inline code (the board's `.px :not(pre) > code`): em-relative so the chip tracks the text around it. One rule for every
 // place rendered markdown or a change note can put it, so none falls back to the browser's monospace.
 :is(.px, .post-changes, .k-ai-body, .ag-ans) :not(pre) > code {
-  font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
+  font: 500 max(0.84em, var(--fs-min)) var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
   @include unjoined-letters; text-transform: none;
   // A chip that wraps keeps its padding and rounding on both lines.
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
@@ -277,7 +286,7 @@ html[data-code-lines="off"] { @include code-lines-off; }
 .px :is(.tbl-x, .tableWrapper) {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow-x: auto; overscroll-behavior-x: contain;
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th { padding: 10px 16px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  th { padding: 10px 16px; text-align: start; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 var(--fs-lab) var(--mono); color: var(--dim); }
   td { padding: 10px 16px; border-bottom: 1px solid var(--line2); color: var(--mut); }
   tr:last-child td { border-bottom: 0; }
   td:first-child { color: var(--fg); font-weight: 500; }
@@ -349,7 +358,7 @@ html[data-code-lines="off"] { @include code-lines-off; }
   ol { padding-left: 20px; margin: 10px 0 0; }
   li { margin: 8px 0; }
   li p { margin: 0; }
-  a.footnote-backref { color: var(--acc); text-decoration: none; }
+  a.footnote-backref { display: inline-block; padding-inline: 6px; color: var(--acc); text-decoration: none; }
 }
 .px sup.footnote-ref a { text-decoration: none; font: 600 11px var(--mono); color: var(--acc); padding: 0 2px; }
 .px .sidenote {
@@ -614,7 +623,8 @@ html[data-motion="reduce"] {
   }
 }
 .keep-reading {
-  h5 { margin: 0 0 8px; font: 500 var(--fs-lab)/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+  margin-block-start: 30px; // With the grid's gap, a section's distance.
+  h5 { margin: 0 0 12px; font: 500 var(--fs-lab)/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
   ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
   a { display: grid; gap: 4px; height: 100%; padding: 12px 14px; border: 1px solid var(--line2); border-left: 3px solid var(--c); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; transition: border-color 0.2s, translate 0.25s var(--ease); }
   a:hover { translate: 0 -2px; border-color: var(--c); }

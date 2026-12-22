@@ -1,3 +1,4 @@
+import { arriveAt } from "./arriveAt";
 import { closeTopLayer } from "./layerHistory";
 import { motionIsReduced } from "./motion";
 
@@ -17,6 +18,7 @@ export function jumpToHeading(id: string): void {
   location.replace(`#${id}`);
   history.replaceState(routerState, "");
   scrollToElement(heading, "start");
+  arriveAt(id);
   if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
   heading.focus({ preventScroll: true });
 }

@@ -61,6 +61,12 @@ describe("followTo", () => {
   it("stays for parts that only went dim", () => {
     expect(followTo([part("old box", 500, 640, 0)], strip(0))).toBe(0);
   });
+
+  it("moves for a small cut too when it is told every part of it counts", () => {
+    const box = [part("first box", 216, 368)];
+    expect(followTo(box, strip(0))).toBe(0);
+    expect(followTo(box, strip(0), 0)).toBe(36);
+  });
 });
 
 describe("partWeight", () => {

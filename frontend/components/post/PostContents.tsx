@@ -4,6 +4,7 @@ import { SmoothFill } from "../SmoothFill";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import RollingNumber from "../ui/RollingNumber";
 import type { Heading } from "../../lib/api";
+import { jumpToHeading } from "../../lib/jumpTo";
 import { minutesLeft, sectionStates, stepSection } from "../../lib/postOutline";
 import { isTyping } from "../../lib/shortcuts";
 import { useCurrentSection, useScrollProgress } from "../../lib/useReadingPosition";
@@ -41,8 +42,7 @@ export function PostContents({
         const next = stepSection(current, key === "j" ? 1 : -1, headings.length);
         if (next === null) return;
         e.preventDefault();
-        document.getElementById(headings[next].id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-        history.replaceState(null, "", `#${headings[next].id}`);
+        jumpToHeading(headings[next].id);
       } else if (key === "c" && current >= 0) {
         e.preventDefault();
         void navigator.clipboard.writeText(sectionUrl(headings[current].id));

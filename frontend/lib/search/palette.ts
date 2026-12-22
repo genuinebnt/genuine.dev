@@ -122,7 +122,8 @@ export type PaletteItem =
   | { type: "command"; command: Command }
   | { type: "tool"; tool: ToolResult };
 
-export type PaletteGroup = { key: string; label: string; items: PaletteItem[] };
+/** `found` is set where the group shows only the first few of what was found. */
+export type PaletteGroup = { key: string; label: string; items: PaletteItem[]; found?: number };
 
 const KIND_GROUPS: { kind: string; label: string }[] = [
   { kind: "post", label: "Posts" },
@@ -235,16 +236,13 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
     ];
     groups.push({ key: "recent", label: "Recent", items: recent });
   }
-  groups.push(...KIND_GROUPS.map(({ kind, label }) => ({
-    key: kind,
-    label,
-    items: docs.filter((item) => item.type === "doc" && item.doc.kind === kind).slice(0, cap),
-  })));
+  const firstOf = (found: PaletteItem[]) => (found.length > cap ? { items: found.slice(0, cap), found: found.length } : { items: found });
+  groups.push(...KIND_GROUPS.map(({ kind, label }) => ({ key: kind, label, ...firstOf(docs.filter((item) => item.type === "doc" && item.doc.kind === kind)) })));
   if (typed && !filtered && (scope === "all" || scope === "code")) {
     groups.push({
       key: "code",
       label: "Code",
-      items: (server?.code ?? []).slice(0, cap).map((hit) => ({ type: "code", hit, doc: bySlug.get(hit.slug) })),
+      ...firstOf((server?.code ?? []).map((hit) => ({ type: "code", hit, doc: bySlug.get(hit.slug) }))),
     });
   }
   if (typed && !filtered && scope === "all") {
@@ -253,13 +251,13 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
   // Text that starts like a command ("hash map") must not push the documents it may mean off the top.
   if (toolGroup && input.tools?.commandLike && scope === "all") groups.push(toolGroup);
   if ((scope === "all" || scope === "cmd") && !filtered) {
-    const inCommandScope = scope === "cmd";
     for (const { section, label } of COMMAND_SECTIONS) {
       const own = input.commands.filter((command) => command.section === section);
+      const rows = own.map((command): PaletteItem => ({ type: "command", command }));
       groups.push({
         key: `cmd-${section}`,
         label: own[0]?.sectionLabel ?? label,
-        items: own.slice(0, inCommandScope ? undefined : cap).map((command): PaletteItem => ({ type: "command", command })),
+        ...(scope === "cmd" ? { items: rows } : firstOf(rows)),
       });
     }
   }
@@ -269,24 +267,38 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
 }
 
 /** The palette's tabs that list results, so the ones that can carry a count. */
-type CountedScope = Exclude<Scope, "ask">;
+export type CountedScope = Exclude<Scope, "ask">;
+
+/** A number of results, and whether it stops at what a tab lists while more were found. */
+export type Tally = { count: number; more: boolean };
+
+const tally = (groups: PaletteGroup[]): Tally => ({
+  count: groups.reduce((sum, group) => sum + group.items.length, 0),
+  more: groups.some((group) => group.found !== undefined),
+});
+
+/** "7", or "12+" where a tab lists the first twelve. */
+export const tallyText = ({ count, more }: Tally): string => (more ? `${count}+` : `${count}`);
 
 /**
  * How many rows each scope would list for the typed text. "All" is everything found, not the few of each kind it
  * shows, so it is never less than the tabs beside it.
  */
-export function scopeCounts(input: GroupInput): Record<CountedScope, number> {
-  const rows = (scope: CountedScope, own: (key: string) => boolean) =>
-    buildGroups({ ...input, scope })
-      .filter((group) => own(group.key))
-      .reduce((sum, group) => sum + group.items.length, 0);
+export function scopeCounts(input: GroupInput): Record<CountedScope, Tally> {
+  const rows = (scope: CountedScope, own: (key: string) => boolean) => buildGroups({ ...input, scope }).filter((group) => own(group.key));
   const isCommand = (key: string) => key.startsWith("cmd-") && key !== "cmd-ask";
   const post = rows("post", (key) => key === "post");
   const wiki = rows("wiki", (key) => key === "wiki");
   const code = rows("code", (key) => key === "code");
   const cmd = rows("cmd", isCommand);
   const elsewhere = rows("all", (key) => !["post", "wiki", "code"].includes(key) && !key.startsWith("cmd-"));
-  return { all: post + wiki + code + cmd + elsewhere, post, wiki, code, cmd };
+  return { all: tally([...post, ...wiki, ...code, ...cmd, ...elsewhere]), post: tally(post), wiki: tally(wiki), code: tally(code), cmd: tally(cmd) };
+}
+
+/** The tab that lists all of a group the first few of which stand under "All". */
+export function scopeOfGroup(key: string): CountedScope | null {
+  if (key === "post" || key === "wiki" || key === "code") return key;
+  return key.startsWith("cmd-") ? "cmd" : null;
 }
 
 /** The commands `filter` (`/` settings, `@` series) names, in the order given. */
@@ -324,6 +336,6 @@ export function topicHits(groups: PaletteGroup[], topicOf: (doc: IndexDocument) 
 /** The groups narrowed to the documents of one topic; commands, tools and tags go, as they have no topic. */
 export function onlyTopic(groups: PaletteGroup[], topic: string, topicOf: (doc: IndexDocument) => string): PaletteGroup[] {
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => item.type === "doc" && topicOf(item.doc) === topic) }))
+    .map(({ key, label, items }) => ({ key, label, items: items.filter((item) => item.type === "doc" && topicOf(item.doc) === topic) }))
     .filter((group) => group.items.length > 0);
 }

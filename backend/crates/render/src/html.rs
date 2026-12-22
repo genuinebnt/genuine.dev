@@ -27,6 +27,7 @@ use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
 
 use crate::catalogue;
+use crate::claims;
 use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::highlight::Highlighter;
 use crate::svg::figure::{self, Measure};
@@ -96,13 +97,25 @@ impl Renderer for MarkdownRenderer {
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
         Rendered {
-            html: crate::uploads::enhance_upload_images(&html),
+            html: name_task_boxes(&crate::uploads::enhance_upload_images(&html)),
             reading_min: reading_time(markdown),
             diagnostics,
             links,
             code_blocks,
         }
     }
+}
+
+/// A task's box says whether the task is done: comrak writes it with nothing a screen reader could name it by.
+fn name_task_boxes(html: &str) -> String {
+    html.replace(
+        r#"<input type="checkbox" checked="" disabled="" />"#,
+        r#"<input type="checkbox" checked="" disabled="" aria-label="done" />"#,
+    )
+    .replace(
+        r#"<input type="checkbox" disabled="" />"#,
+        r#"<input type="checkbox" disabled="" aria-label="to do" />"#,
+    )
 }
 
 // ── Tables ────────────────────────────────────────────────────────────────────
@@ -882,7 +895,7 @@ pub(crate) fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> S
         let cards = render_children(tab, "concept", diagnostics, render_concept_card);
         panels.push_str(&format!(
             r#"<div class="tab-panel{active}" id="tab-{id}" role="tabpanel" aria-label="{name}"><div class="concept-grid">{cards}</div></div>"#,
-            name = escape_html(&label.replace('`', "")),
+            name = escape_html(claims::plain_text(label).trim()),
         ));
     }
 
@@ -1339,21 +1352,39 @@ pub(crate) fn render_now_progress(body: &str) -> String {
             .parse::<u32>()
             .unwrap_or(0)
             .min(100);
-        let color = match parts.get(2).copied().unwrap_or("acc") {
-            "blue" => "var(--fnc)",
-            "purple" => "var(--vio)",
-            "warn" => "var(--warn)",
-            _ => "var(--acc)",
-        };
+        let color = named_hue(parts.get(2).copied().unwrap_or("acc")).unwrap_or("var(--acc)");
         items.push_str(&format!(
-            r#"<div class="now-prog-item"><span class="npi-label">{label}</span><div class="npi-bar-wrap"><div class="npi-bar" style="width:{pct}%;background:{color};"></div></div><span class="npi-pct">{pct}%</span></div>"#,
+            r#"<div class="now-prog-item"><span class="npi-label">{label}</span>{bar}</div>"#,
             label = inline_label(label),
+            bar = share_bar(pct, color),
         ));
     }
 
     format!(
         r#"<div class="now-prog-block"><div class="now-prog-label">{title}</div><div class="now-prog-list">{items}</div></div>"#,
         title = inline_label(title),
+    )
+}
+
+/// The theme colour a directive's colour word stands for.
+fn named_hue(name: &str) -> Option<&'static str> {
+    match name {
+        "acc" => Some("var(--acc)"),
+        "blue" => Some("var(--fnc)"),
+        "purple" => Some("var(--vio)"),
+        "warn" => Some("var(--warn)"),
+        _ => None,
+    }
+}
+
+/// A share as a bar and its number. The smallest share still shows as a dot of colour.
+fn share_bar(percent: u32, color: &str) -> String {
+    let width = match percent {
+        0 => "0".to_owned(),
+        share => format!("max(3px, {share}%)"),
+    };
+    format!(
+        r#"<div class="npi-bar-wrap"><div class="npi-bar" style="width:{width};background:{color};"></div></div><span class="npi-pct">{percent}%</span>"#
     )
 }
 
@@ -1383,7 +1414,8 @@ pub(crate) fn render_now_chips(body: &str) -> String {
     format!(r#"<div class="now-chip-row">{chips}</div>"#)
 }
 
-/// `:::now-reading` — book rows. Lines: `color | title | author | progress`
+/// `:::now-reading` — book rows. Lines: `color | title | author | progress`, where the progress is a
+/// share (`60`, `60%`) or words (`ch. 4`), and the colour is one of the names above or any CSS colour.
 pub(crate) fn render_now_reading(body: &str) -> String {
     let mut items = String::new();
     for line in body.lines() {
@@ -1395,12 +1427,15 @@ pub(crate) fn render_now_reading(body: &str) -> String {
         if parts.len() < 4 {
             continue;
         }
+        let color = named_hue(parts[0]).map_or_else(|| escape_html(parts[0]), str::to_owned);
+        let progress = match parts[3].trim_end_matches('%').parse::<u32>() {
+            Ok(share) if share <= 100 => share_bar(share, &color),
+            _ => inline_label(parts[3]),
+        };
         items.push_str(&format!(
-            r#"<div class="now-reading"><div class="nr-spine" style="background:{}"></div><div><div class="nr-title">{}</div><div class="nr-author">{}</div><div class="nr-progress">{}</div></div></div>"#,
-            escape_html(parts[0]),
-            inline_label(parts[1]),
-            inline_label(parts[2]),
-            escape_html(parts[3]),
+            r#"<div class="now-reading"><div class="nr-spine" style="background:{color}"></div><div class="nr-words"><div class="nr-title">{title}</div><div class="nr-author">{author}</div><div class="nr-progress">{progress}</div></div></div>"#,
+            title = inline_label(parts[1]),
+            author = inline_label(parts[2]),
         ));
     }
     if items.is_empty() {
@@ -2683,8 +2718,8 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("class=\"now-prog-block\""));
         assert!(out.html.contains("roadmap progress"));
-        assert!(out.html.contains("width:100%"));
-        assert!(out.html.contains("width:70%"));
+        assert!(out.html.contains("width:max(3px, 100%)"));
+        assert!(out.html.contains("width:max(3px, 70%)"));
         assert!(out.html.contains("NotiQ"));
     }
 
@@ -2702,6 +2737,38 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("now-reading-list"));
         assert_eq!(out.html.matches("class=\"now-reading\"").count(), 2);
+    }
+
+    #[test]
+    fn now_reading_draws_a_share_and_writes_anything_else_as_words() {
+        let md = ":::now-reading\nacc | A | X | 60\npurple | B | Y | done, `ch. 4`\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.html.matches("npi-bar-wrap").count(), 1);
+        assert!(out.html.contains(r#"<span class="npi-pct">60%</span>"#));
+        assert!(out.html.contains(r#"style="background:var(--vio)""#));
+        assert!(out.html.contains("done, <code>ch. 4</code>"));
+    }
+
+    #[test]
+    fn a_tab_panel_is_named_with_the_words_of_its_tab() {
+        let md = ":::tabs\n:::tab \"`epoll` and [**uring**](https://example.com)\"\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains(r#"aria-label="epoll and uring""#));
+    }
+
+    #[test]
+    fn the_box_of_a_task_is_named() {
+        let out = MarkdownRenderer::new().render("- [x] a\n- [ ] b", &NoLinkTargets);
+        assert!(
+            out.html.contains(r#"disabled="" aria-label="done" /> a"#),
+            "{}",
+            out.html
+        );
+        assert!(
+            out.html.contains(r#"disabled="" aria-label="to do" /> b"#),
+            "{}",
+            out.html
+        );
     }
 
     #[test]
