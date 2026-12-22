@@ -573,7 +573,7 @@
   &.published { border-color: var(--grn); background: color-mix(in oklab, var(--grn) 12%, var(--panel)); }
 }
 .c-ag-band { border: 1px dashed var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10px var(--mono); padding: 6px 8px; }
-.c-ag-ghost { border: 1.5px dashed var(--acc); background: transparent; color: var(--acc); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; text-align: left; cursor: pointer; }
+.c-ag-ghost { border: 1.5px dashed var(--acc); background: transparent; color: var(--acc); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; text-align: start; cursor: pointer; }
 .c-ag-mail { border: 1px solid var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; }
 
 // Board 32 M331: the calendar feed.
