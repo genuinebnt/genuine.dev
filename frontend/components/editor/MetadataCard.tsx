@@ -105,10 +105,10 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
         mark(row.id, "failed");
         return;
       }
-      session.setField("slug", row.proposed);
-    } else if (row.kind === "share") session.setField("ogTitle", row.proposed);
-    else if (row.kind === "description") session.setField("summary", row.proposed);
-    else if (row.kind === "tags") session.setField("tags", mergeTags(fields.tags, row.proposed));
+      session.takeFields({ slug: row.proposed }, { text: "Address set" });
+    } else if (row.kind === "share") session.takeFields({ ogTitle: row.proposed }, { text: "Share title set" });
+    else if (row.kind === "description") session.takeFields({ summary: row.proposed }, { text: "Summary set" });
+    else if (row.kind === "tags") session.takeFields({ tags: mergeTags(fields.tags, row.proposed) }, { text: "Tags added" });
     else {
       // The image must still be where it was and still without alt text; an edit since leaves it alone.
       const node = editor?.state.doc.nodeAt(row.pos);

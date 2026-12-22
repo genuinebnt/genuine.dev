@@ -32,6 +32,8 @@ export type CodeBlocks = {
   results: Record<number, CodeEntry>;
   testing: boolean;
   testAll: () => Promise<void>;
+  /** Tests one block as it reads now. */
+  testBlock: (target: CodeTarget) => Promise<void>;
   stopTesting: () => void;
   fix: CodeFix | null;
   startFix: (target: CodeTarget) => Promise<void>;
@@ -133,6 +135,12 @@ export function useCodeBlocks({ editor, rendered, markdown, aiReady }: { editor:
     setTesting(false);
   }, [testing, status, markdown, targets, setEntry, testOne]);
 
+  // The target is from the last render; the block may have changed since (the `/ai` text was just removed from it).
+  const testBlock = useCallback(
+    (target: CodeTarget) => testOne({ ...target, code: target.project ? "" : (editor.state.doc.nodeAt(target.pos)?.textContent ?? target.code) }, markdown()),
+    [editor, testOne, markdown],
+  );
+
   const startFix = useCallback(
     async (target: CodeTarget) => {
       if (!aiReady || fix?.phase === "working") return;
@@ -179,7 +187,7 @@ export function useCodeBlocks({ editor, rendered, markdown, aiReady }: { editor:
     void testOne(changed, markdown());
   }, [fix, targets, editor, testOne, markdown]);
 
-  return { status, targets, hasCode, results, testing, testAll, stopTesting: () => (stopTest.current = true), fix, startFix, stopFix, acceptFix, closeFix };
+  return { status, targets, hasCode, results, testing, testAll, testBlock, stopTesting: () => (stopTest.current = true), fix, startFix, stopFix, acceptFix, closeFix };
 }
 
 /** The finished outcomes that are still about the code in their block, with where each block is: what Checks and the report read. */

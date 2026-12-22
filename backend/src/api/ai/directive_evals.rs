@@ -9,6 +9,7 @@ use sqlx::PgPool;
 
 use super::compose::{Asked, MAX_ATTEMPTS, MAX_TOKENS, compose_rounds, opening_for};
 use super::load;
+use super::post_brief::house_style;
 use crate::api::ApiError;
 use crate::app::ports::AiRequest;
 use crate::domain::AiFeature;
@@ -27,9 +28,10 @@ pub struct CaseResult {
 
 async fn run_case(
     case: &DirectiveCase,
+    style: &str,
     ask: impl FnMut(Vec<crate::app::ports::AiMessage>) -> Asked,
 ) -> Result<CaseResult, ApiError> {
-    let outcome = compose_rounds(opening_for(&case.instruction), MAX_ATTEMPTS, ask).await?;
+    let outcome = compose_rounds(opening_for(&case.instruction, style), MAX_ATTEMPTS, ask).await?;
     Ok(CaseResult {
         directive: case.directive,
         problems: catalogue::judge(case.directive, &outcome.markdown),
@@ -42,10 +44,11 @@ async fn run_case(
 /// so a run cannot spend past the monthly cap.
 pub async fn run_directive_evals(pool: &PgPool) -> Result<Vec<CaseResult>, ApiError> {
     let settings = Arc::new(load(pool).await?);
+    let style = house_style(pool).await?;
     let mut results = Vec::new();
     for case in catalogue::eval_cases() {
         ai_usage::admit(pool, AiFeature::Continue).await?;
-        let result = run_case(&case, |messages| {
+        let result = run_case(&case, &style, |messages| {
             let settings = Arc::clone(&settings);
             Box::pin(async move {
                 let request = AiRequest {
@@ -85,7 +88,7 @@ mod tests {
     #[tokio::test]
     async fn every_case_passes_through_the_composer_with_its_recorded_answer_in_one_attempt() {
         for case in catalogue::eval_cases() {
-            let result = run_case(&case, recorded(case.recorded)).await.unwrap();
+            let result = run_case(&case, "", recorded(case.recorded)).await.unwrap();
             assert_eq!(
                 (result.directive, result.problems, result.attempts),
                 (case.directive, Vec::new(), 1)
@@ -99,7 +102,7 @@ mod tests {
             .into_iter()
             .find(|case| case.directive == "timeline")
             .unwrap();
-        let result = run_case(&case, recorded("Just prose.")).await.unwrap();
+        let result = run_case(&case, "", recorded("Just prose.")).await.unwrap();
         assert_eq!(result.problems, ["the answer has no `:::timeline` block"]);
     }
 }

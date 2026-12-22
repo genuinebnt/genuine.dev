@@ -55,6 +55,7 @@
           "models",
           "run",
           "ui",
+          "interview",
           "docs",
           "ideas",
           "glossary",
@@ -117,6 +118,88 @@
           "stagnation",
           "owner_cancel"
         ]
+      }
+    },
+    {
+      "audience": "admin",
+      "spec": {
+        "name": "writer",
+        "version": 1,
+        "role": "writer",
+        "route": {
+          "primary": "balanced"
+        },
+        "packs": [
+          "site",
+          "artifacts",
+          "skills",
+          "memory",
+          "admin",
+          "editor",
+          "research",
+          "lookup",
+          "code",
+          "run",
+          "ui",
+          "docs",
+          "glossary",
+          "grammar",
+          "series",
+          "tags",
+          "media"
+        ],
+        "tier_ceiling": "T1",
+        "limits": {
+          "steps": 12
+        },
+        "stop": [
+          "budget",
+          "stagnation",
+          "owner_cancel"
+        ],
+        "memory": {
+          "read": [
+            "global"
+          ],
+          "propose": true
+        }
+      }
+    },
+    {
+      "audience": "admin",
+      "spec": {
+        "name": "reviewer",
+        "version": 1,
+        "role": "reviewer",
+        "route": {
+          "primary": "balanced"
+        },
+        "packs": [
+          "site",
+          "artifacts",
+          "admin",
+          "editor",
+          "research",
+          "lookup",
+          "run",
+          "ui",
+          "grammar"
+        ],
+        "tier_ceiling": "T0",
+        "limits": {
+          "steps": 8
+        },
+        "stop": [
+          "budget",
+          "stagnation",
+          "owner_cancel"
+        ],
+        "memory": {
+          "read": [
+            "global"
+          ],
+          "propose": false
+        }
       }
     },
     {

@@ -1,9 +1,9 @@
 /** The one menu a text selection opens, in the reader and in the editor (Refresh board 33, M346). */
 
-export type SelectionAction = "highlight" | "note" | "ask" | "quote" | "link";
+export type SelectionAction = "highlight" | "note" | "ask" | "quote" | "bold" | "italic" | "link";
 
 /** The same order everywhere, so a reader who learned it on a post finds the same buttons in the editor. */
-export const SELECTION_ORDER: readonly SelectionAction[] = ["highlight", "note", "ask", "quote", "link"];
+export const SELECTION_ORDER: readonly SelectionAction[] = ["highlight", "note", "ask", "quote", "bold", "italic", "link"];
 
 /** How many actions sit in the bar itself; the board draws four and then "⋯". */
 export const SELECTION_BAR_SIZE = 4;

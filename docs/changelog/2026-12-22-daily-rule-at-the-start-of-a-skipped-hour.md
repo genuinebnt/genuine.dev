@@ -1,0 +1,2 @@
+## A daily rule set to the first minute of a skipped hour no longer skips the day
+- A schedule such as `0 2 * * *` in a zone whose clocks jump from 02:00 to 03:00 (Auckland on 25 September 2022, New York in March) skipped that whole day: the rule looked for the clock change before the skipped time and found the one in autumn, which is in the past. It now runs at 03:00, the first moment after the jump, as a rule set to 02:30 always did. Found by the property test `a_daily_rule_fires_about_once_a_day_whatever_the_clock_does`.

@@ -74,6 +74,10 @@ function verifierFor(session: EditorSession, tool: Tool, pos: number): Verify | 
   return (answer) => unquotedClaims(answer, source).map((quote) => `Quoted but not in your code: \`${quote}\``);
 }
 
+function notifyNoSandbox(session: EditorSession, reason: string | null) {
+  session.notify({ icon: "▶", tone: "var(--warn)", text: "Running code isn’t set up on this site", detail: reason ?? "it needs the sandbox runner" });
+}
+
 /** The tools that do more than send an instruction: rules in the browser first, or a card. True once handled. */
 function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): boolean {
   const { editor, composer } = session;
@@ -166,11 +170,24 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.dispatchLayout({ type: "openRight", tab: "checks" });
       void session.visualPass.run();
       return true;
+    case "run-block": {
+      const { status, targets, testBlock } = session.codeBlocks;
+      const at = blockRangeAt(editor.state.doc, from)?.from;
+      const target = targets.find((one) => one.pos === at);
+      if (status && !status.available) {
+        notifyNoSandbox(session, status.reason);
+      } else if (!target) {
+        session.notify({ icon: "▶", tone: "var(--dim)", text: "This block isn’t marked “Readers can run it”", detail: "mark it in the Block tab, then run it" });
+      } else {
+        void testBlock(target);
+      }
+      return true;
+    }
     case "test-blocks": {
       const { status, targets } = session.codeBlocks;
       session.dispatchLayout({ type: "openRight", tab: "checks" });
       if (status && !status.available) {
-        session.notify({ icon: "▶", tone: "var(--warn)", text: "Running code isn’t set up on this site", detail: status.reason ?? "it needs the sandbox runner" });
+        notifyNoSandbox(session, status.reason);
       } else if (targets.length === 0) {
         session.notify({ icon: "▶", tone: "var(--dim)", text: "No block is marked “Readers can run it”", detail: "mark one in the Block tab" });
       } else {

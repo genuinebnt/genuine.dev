@@ -142,9 +142,15 @@
   &:hover { color: var(--fg); }
   &.on { color: var(--fg); border-bottom-color: var(--acc); }
   .gl { display: none; }
+  min-width: 0;
+  .tx { overflow: hidden; text-overflow: ellipsis; }
   em { font: 700 10px var(--mono); font-style: normal; padding: 1px 5px; border-radius: 7px; background: var(--line2); color: var(--fg); &.w { background: var(--warn-bg); color: var(--warn); } }
 }
-// Under 300px the five tabs shrink to their glyphs; the key and the name are in the tooltip, the counts stay (M311).
+// Without room for every name, only the open tab keeps its own.
+@container ed-pr (max-width: 359px) {
+  .ed-ws .ed-pt:not(.on) { .gl { display: inline; } .tx { display: none; } &.ai .gl { color: var(--vio); } }
+}
+// Narrower still, the tabs shrink to their glyphs; the key and the name are in the tooltip, the counts stay (M311).
 @container ed-pr (max-width: 299px) {
   .ed-ws .ed-ph.right { padding: 0 8px; }
   .ed-ws .ed-pts { flex: 1; justify-content: space-between; }
@@ -552,6 +558,8 @@
   p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); overflow-wrap: anywhere; }
 }
 .ed-slash { width: 340px; padding: 6px; display: grid; gap: 1px; }
+.ed-slash .ed-grp { display: grid; gap: 1px; }
+.ed-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ed-slash .q {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px; border-bottom: 1px solid var(--line2); margin: -2px -2px 4px;
   font: 500 12px var(--mono); color: var(--dim);
@@ -693,6 +701,9 @@
   &.e { --c: var(--bad); } &.w { --c: var(--warn); } &.i { --c: var(--fnc); }
   em.ai { color: var(--vio); }
 }
+.ed-ws .ed-upgrade { cursor: default; }
+.ed-ws .ed-upgrade-acts { display: flex; gap: 6px; }
+
 .ed-ws .chat { display: grid; gap: 10px; font-size: 13px; }
 .ed-ws .k-msg.ai {
   background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg);
@@ -1362,6 +1373,8 @@
   }
   .btns .p { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
   .btns .ghost { border-color: transparent; color: var(--dim); }
+  .all { display: flex; align-items: center; gap: 12px; font: 500 10.5px var(--mono); color: var(--dim); }
+  .all button { min-height: 24px; padding: 0; border: 0; background: none; font: inherit; color: var(--mut); cursor: pointer; &:hover { color: var(--acc); } }
 }
 
 /* Moving a view to the other side (Refresh30 M315): the tab is the handle, the dashed zone the target. */

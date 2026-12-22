@@ -123,3 +123,49 @@ export function termNotes(doc: Node, sources: TermSource[]): TermNote[] {
   }
   return notes.sort((a, b) => a.from - b.from).slice(0, MAX_NOTES);
 }
+
+/** A term the post explains in bold or by naming it, which the glossary does not have yet: the sentence that explains it is the entry. */
+export type GlossaryCandidate = { term: string; definition: string; blockPos: number; blockEnd: number; block: number };
+
+const MAX_CANDIDATES = 3;
+const MAX_TERM_WORDS = 4;
+/** The glossary's own limits (`domain::glossary`), so what is offered can be saved. */
+const MAX_TERM_CHARS = 60;
+const MAX_DEFINITION_CHARS = 400;
+
+const stem = (term: string) => term.toLowerCase().replace(/s$/, "");
+
+/** The sentence of `text` that the character at `at` is part of. */
+function sentenceAt(text: string, at: number): string {
+  let start = 0;
+  for (const end of text.matchAll(/[.!?](?=\s|$)/g)) {
+    if (end.index >= at) return text.slice(start, end.index + 1).trim();
+    start = end.index + 1;
+  }
+  return text.slice(start).trim();
+}
+
+/**
+ * Glossary suggestions: a short bold phrase the paragraph goes on to explain ("**epoch** is a …", "called **epoch**"). Only
+ * bold text counts, so an ordinary "this is a problem" is never taken for a definition.
+ */
+export function definedTerms(doc: Node, glossary: { term: string }[]): GlossaryCandidate[] {
+  const known = new Set(glossary.map((entry) => stem(entry.term.trim())));
+  const found: GlossaryCandidate[] = [];
+  let block = 0;
+  doc.forEach((top, offset) => {
+    block += 1;
+    if (top.type.name !== "paragraph") return;
+    const text = top.textContent;
+    top.forEach((node, at) => {
+      if (found.length === MAX_CANDIDATES || !node.isText || !node.marks.some((mark) => ["bold", "strong"].includes(mark.type.name))) return;
+      const term = (node.text ?? "").replace(/^[\s"“'‘]+|[\s.,:;"”'’]+$/g, "");
+      if (term.length < MIN_TERM_CHARS || term.length > MAX_TERM_CHARS || term.split(/\s+/).length > MAX_TERM_WORDS || known.has(stem(term))) return;
+      const sentence = sentenceAt(text, at);
+      if (sentence.length > MAX_DEFINITION_CHARS || !definitionPatterns(term).some((pattern) => pattern.test(sentence))) return;
+      known.add(stem(term));
+      found.push({ term, definition: sentence, blockPos: offset, blockEnd: offset + top.nodeSize, block });
+    });
+  });
+  return found;
+}

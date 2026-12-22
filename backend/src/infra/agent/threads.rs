@@ -127,6 +127,16 @@ pub async fn thread_of(pool: &PgPool, run: Uuid) -> Result<Option<Uuid>, AppErro
     )
 }
 
+/// The owner's own messages of a conversation, oldest first: what an interview's draft may be written from.
+pub async fn said(pool: &PgPool, thread: Uuid) -> Result<Vec<String>, AppError> {
+    Ok(sqlx::query_scalar(
+        "select prompt from agent_thread_turns where thread_id = $1 order by created_at, run_id",
+    )
+    .bind(thread)
+    .fetch_all(pool)
+    .await?)
+}
+
 pub async fn begin_turn(
     pool: &PgPool,
     thread: Uuid,

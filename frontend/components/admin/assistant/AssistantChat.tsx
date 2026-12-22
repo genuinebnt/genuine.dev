@@ -16,6 +16,8 @@ import AnswerActions from "./AnswerActions";
 import Composer, { type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
 import OpenFindings from "./OpenFindings";
+import PartialCard from "./PartialCard";
+import PlanCard from "./PlanCard";
 import type { Turn } from "./useAssistant";
 
 /** Wide enough for the history to sit beside the chat instead of over it; matches the rule at the end of _assistant.scss. */
@@ -63,7 +65,7 @@ function Bot({
   onDecide: (call: string, approve: boolean) => void;
 }) {
   const { view } = turn;
-  const { stop, keepWaiting } = useAssistantThread();
+  const { stop, keepWaiting, send } = useAssistantThread();
   const streaming = view.status === "streaming";
   return (
     <div className={`bot${streaming ? " working" : ""}`}>
@@ -81,7 +83,9 @@ function Bot({
           }}
           onStop={stop}
         />
+        {streaming && <PartialCard cards={view.partials} />}
         {view.text && <RichAnswer text={view.text} streaming={streaming} />}
+        {turn.planned && view.status === "done" && view.text && last && <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />}
         {!view.text && streaming && view.steps.length === 0 && <Waiting />}
         {!view.text && streaming && view.steps.length > 0 && (
           <p className="dots" aria-hidden="true">

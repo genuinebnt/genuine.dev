@@ -88,4 +88,5 @@ pub mod system_metrics;
 pub mod topics;
 pub mod wayback;
 pub mod webauthn;
+pub mod working_copies;
 pub mod writing;
