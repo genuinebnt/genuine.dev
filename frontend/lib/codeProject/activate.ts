@@ -1,5 +1,6 @@
 import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
+import { fadeEdges } from "../edgeFade";
 import { openLayer, type LayerHandle } from "../layerHistory";
 import { showToast } from "../toast";
 import { attachIntel } from "./intel";
@@ -675,7 +676,6 @@ function activateOne(figure: HTMLElement): () => void {
       });
       const activeTab = next.active ? tabByPath.get(next.active) : undefined;
       if (activeTab) keepInView(tabs, activeTab, "x");
-      fadeTabs();
     }
     // Files: only the active panel is shown; the others stay in the page for find-in-page.
     for (const file of project.files) {
@@ -1256,17 +1256,7 @@ function activateOne(figure: HTMLElement): () => void {
   const endDrag = () => {
     dragging = null;
   };
-  /** The tab strip fades where more tabs are hidden past its edge, so scrolling is never a surprise. */
-  function fadeTabs() {
-    if (!tabs) return;
-    const hiddenAfter = tabs.scrollWidth - tabs.clientWidth - Math.abs(tabs.scrollLeft);
-    tabs.classList.toggle("fade-start", Math.abs(tabs.scrollLeft) > 2);
-    tabs.classList.toggle("fade-end", hiddenAfter > 2);
-  }
-  const onScroll = () => {
-    placeChip();
-    fadeTabs();
-  };
+  const stopTabFade = tabs ? fadeEdges(tabs, "x") : null;
 
   const onFilterInput = () => applyTree(state);
   filterField?.addEventListener("input", onFilterInput);
@@ -1329,7 +1319,7 @@ function activateOne(figure: HTMLElement): () => void {
   figure.addEventListener("click", onClick);
   figure.addEventListener("keydown", onKeydown);
   figure.addEventListener("contextmenu", onContextMenu);
-  figure.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  figure.addEventListener("scroll", placeChip, { capture: true, passive: true });
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("pointermove", onPointerMove);
   document.addEventListener("pointerup", endDrag);
@@ -1347,7 +1337,7 @@ function activateOne(figure: HTMLElement): () => void {
     figure.removeEventListener("click", onClick);
     figure.removeEventListener("keydown", onKeydown);
     figure.removeEventListener("contextmenu", onContextMenu);
-    figure.removeEventListener("scroll", onScroll, { capture: true });
+    figure.removeEventListener("scroll", placeChip, { capture: true });
     document.removeEventListener("pointerdown", onPointerDown);
     document.removeEventListener("pointermove", onPointerMove);
     document.removeEventListener("pointerup", endDrag);
@@ -1362,6 +1352,7 @@ function activateOne(figure: HTMLElement): () => void {
     main.removeEventListener("touchend", onTouchEnd);
     intel.dispose();
     layer?.release();
+    stopTabFade?.();
     ticksBar?.removeEventListener("pointerdown", onScrubDown);
     ticksBar?.removeEventListener("pointermove", onScrubMove);
     ticksBar?.removeEventListener("pointerup", onScrubEnd);

@@ -218,7 +218,7 @@ function RecipeEditor({ session, recipe, onClose }: { session: EditorSession; re
     <div className="sp-recipe-lines">
       {values.map((value, at) => (
         <div className="sp-row" key={at}>
-          <input {...fieldProps("text")} className="sp-in" aria-label={`${label} ${at + 1}`} value={value} onChange={(event) => set(values.map((line, i) => (i === at ? event.target.value : line)))} />
+          <input {...fieldProps("text")} className="sp-box" aria-label={`${label} ${at + 1}`} value={value} onChange={(event) => set(values.map((line, i) => (i === at ? event.target.value : line)))} />
           <button type="button" className="sp-btn ghost sm" aria-label={`Remove ${label.toLowerCase()} ${at + 1}`} onClick={() => set(values.filter((_, i) => i !== at))}>
             Remove
           </button>
@@ -311,7 +311,7 @@ function PromiseStep({ session }: { session: EditorSession }) {
   return (
     <>
       <div className="sp-k">After this post, the reader can…</div>
-      <textarea {...areaProps("text")} className="sp-in foc sp-promise-field" rows={3} aria-label="After this post, the reader can" placeholder={example} value={flow.promise} onChange={(event) => dispatch({ type: "setPromise", promise: event.target.value.replace(/\n/g, " ") })} />
+      <textarea {...areaProps("text")} className="sp-box foc sp-promise-field" rows={3} aria-label="After this post, the reader can" placeholder={example} value={flow.promise} onChange={(event) => dispatch({ type: "setPromise", promise: event.target.value.replace(/\n/g, " ") })} />
       <div className="sp-row">
         {check.good && <span className="sp-chip g">One claim ✓</span>}
         <span className="sp-chip">
@@ -411,7 +411,7 @@ function SourceReader({ session }: { session: EditorSession }) {
   return (
     <div className="sp-tile-block" data-tile="start-post-source">
       <span className="sp-k">Read this source</span>
-      <textarea {...areaProps("text")} className="sp-in" rows={3} aria-label="Source to read" placeholder="Paste text, or a DOI / arXiv id…" value={text} onChange={(event) => setText(event.target.value)} />
+      <textarea {...areaProps("text")} className="sp-box" rows={3} aria-label="Source to read" placeholder="Paste text, or a DOI / arXiv id…" value={text} onChange={(event) => setText(event.target.value)} />
       <div className="sp-btns">
         <button type="button" className="sp-btn sm" disabled={text.trim() === "" || busy !== null} onClick={read}>
           {busy === "source" ? "Reading…" : "Read it"}
@@ -558,7 +558,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
                   </b>
                 </div>
               </div>
-              <textarea {...areaProps("text")} className="sp-in sp-answer" rows={3} aria-label="Your answer" placeholder="Type your answer…" value={answer} onChange={(event) => setAnswer(event.target.value)} />
+              <textarea {...areaProps("text")} className="sp-box sp-answer" rows={3} aria-label="Your answer" placeholder="Type your answer…" value={answer} onChange={(event) => setAnswer(event.target.value)} />
               <div className="sp-btns">
                 <button type="button" className="sp-btn sm pri" disabled={answer.trim() === "" || busy !== null} onClick={() => reply("answer")}>
                   Answer
@@ -879,7 +879,7 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
           <span className="sp-add">{body}</span>
         </p>
       ) : (
-        <textarea {...areaProps("text")} className="sp-in sp-tweak" rows={8} aria-label="Edit the section before accepting" value={tweak} onChange={(event) => setTweak(event.target.value)} />
+        <textarea {...areaProps("text")} className="sp-box sp-tweak" rows={8} aria-label="Edit the section before accepting" value={tweak} onChange={(event) => setTweak(event.target.value)} />
       )}
       <div className="sp-row sp-sources">
         {from.map((fact) => (

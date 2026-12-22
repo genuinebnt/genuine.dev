@@ -1,6 +1,7 @@
 "use client";
 
 import { KeyHint } from "../KeyHint";
+import { displayTitle } from "../../lib/displayTitle";
 import { postSuggestions } from "../../lib/search/suggestSources";
 import { Typeahead } from "../ui/Typeahead";
 import type { Suggestion } from "../../lib/search/suggest";
@@ -200,8 +201,8 @@ export default function WritingPage({
       <ArticlesPhone
         posts={posts}
         selected={selected}
-        leading={leading}
-        page={page}
+        pinned={pinned}
+        rest={rest}
         query={query}
         reader={reader}
         look={lookup}
@@ -582,7 +583,7 @@ function PostTable({
         <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
         <span className="num">{day(post.date)}</span>
         <Link className="pt" href={postPath(post.slug)}>
-          <span data-vt-title>{post.title}</span>
+          <span data-vt-title>{displayTitle(post.title)}</span>
           {post.summary && <small>{post.summary}</small>}
         </Link>
         <span>{topic && <TopicPill label={topic.label} color={topic.color} />}</span>
@@ -649,7 +650,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
             </Link>
             <h3>
               {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}
-              <Link href={postPath(post.slug)}>{post.title}</Link>
+              <Link href={postPath(post.slug)}>{displayTitle(post.title)}</Link>
             </h3>
             {post.summary && <p>{post.summary}</p>}
             <div className="ft">
@@ -694,7 +695,7 @@ function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup })
                 <span>
                   <span className="num">{day(post.date)}</span>
                   <i className="dot" style={{ "--c": lookup(deriveTopic(post.metadata)).color } as CSSProperties} />
-                  <span className="wri-tl-t">{post.title}</span>
+                  <span className="wri-tl-t">{displayTitle(post.title)}</span>
                 </span>
                 <span>{post.reading_min} min</span>
               </Link>
@@ -734,7 +735,7 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
           <Link key={post.slug} href={postPath(post.slug)} className="k-frow">
             <span>
               <SeenGlyph state="updated" />
-              <span className="wri-tl-t" data-vt-title>{post.title}</span>
+              <span className="wri-tl-t" data-vt-title>{displayTitle(post.title)}</span>
             </span>
             <span>{post.reading_min} min</span>
           </Link>

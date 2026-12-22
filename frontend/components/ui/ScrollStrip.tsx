@@ -1,0 +1,39 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { useEdgeFade } from "../../hooks/useEdgeFade";
+import { motionIsReduced } from "../../lib/motion";
+
+/**
+ * A row that scrolls sideways when it does not fit (topic chips): the edge fades only while there is more past it, and the
+ * selected item is brought into view. `selected` names that item, so the row follows it when it changes.
+ */
+export default function ScrollStrip({ label, selected, className, children }: {
+  /** Left out where a labelled `nav` is already around the row. */
+  label?: string;
+  selected?: string | null;
+  className?: string;
+  children: ReactNode;
+}) {
+  const strip = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  useEdgeFade(strip, "x");
+
+  useEffect(() => {
+    const row = strip.current;
+    const item = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"]');
+    if (!row || !item) return;
+    const from = row.getBoundingClientRect();
+    const at = item.getBoundingClientRect();
+    // Centred, so the neighbours on both sides show. The row alone moves: `scrollIntoView` would move the page too.
+    const by = at.left + at.width / 2 - (from.left + from.width / 2);
+    row.scrollBy({ left: by, behavior: placed.current && !motionIsReduced() ? "smooth" : "instant" });
+    placed.current = true;
+  }, [selected]);
+
+  return (
+    <div ref={strip} className={className ? `k-scroll ${className}` : "k-scroll"} role={label ? "group" : undefined} aria-label={label}>
+      {children}
+    </div>
+  );
+}
