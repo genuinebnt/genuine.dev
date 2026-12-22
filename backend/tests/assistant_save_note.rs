@@ -10,7 +10,7 @@ use genuine_dev::app::document_use_cases::{
     ChangeLifecycle, SaveDocument, SaveDocumentInput, SetDueDate, SetSocialCard,
 };
 use genuine_dev::app::ports::{ChangeNote, ContentRepository, MadeChange};
-use genuine_dev::domain::{Slug, SocialCard, Status};
+use genuine_dev::domain::{DocumentVersion, Slug, SocialCard, Status};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
@@ -24,6 +24,16 @@ use uuid::Uuid;
 use support::fresh_database;
 
 async fn save(pool: &PgPool, body: &str, note: Option<ChangeNote>) -> Result<(), AppError> {
+    save_from(pool, None, body, note).await
+}
+
+/// A save worked out from the draft as it was at `version`.
+async fn save_from(
+    pool: &PgPool,
+    version: Option<DocumentVersion>,
+    body: &str,
+    note: Option<ChangeNote>,
+) -> Result<(), AppError> {
     let content = PgContentRepository::new(pool.clone());
     let revisions = PgRevisionRepository::new(pool.clone());
     let index = PgDocumentIndexRepository::new(pool.clone());
@@ -31,6 +41,7 @@ async fn save(pool: &PgPool, body: &str, note: Option<ChangeNote>) -> Result<(),
     let targets = load_slug_index(pool).await?;
     SaveDocument::new(&content, &renderer, &revisions, &index)
         .noting(note)
+        .expecting_version(version)
         .execute(
             SaveDocumentInput {
                 slug: "wal".to_owned(),
@@ -90,6 +101,38 @@ async fn the_change_and_its_journal_row_are_saved_together() {
     let rows = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].id, id);
+}
+
+#[tokio::test]
+async fn of_saves_made_at_once_from_one_version_only_the_first_stands() {
+    let pool = fresh_database().await;
+    save(&pool, "The log protects commits.", None)
+        .await
+        .expect("first save");
+    let read = PgContentRepository::new(pool.clone())
+        .get_by_slug(&Slug::parse("wal").expect("slug"))
+        .await
+        .expect("read")
+        .expect("the document");
+    let version = Some(DocumentVersion::of(read.updated_at));
+    let run = Uuid::now_v7();
+
+    let saves = (0..6).map(|n| {
+        let pool = pool.clone();
+        async move { save_from(&pool, version, &format!("Edit {n}."), Some(made(run).1)).await }
+    });
+    let outcomes = futures_util::future::join_all(saves).await;
+
+    let stood = outcomes.iter().filter(|outcome| outcome.is_ok()).count();
+    assert_eq!(stood, 1, "{outcomes:?}");
+    assert!(
+        outcomes
+            .iter()
+            .all(|outcome| matches!(outcome, Ok(()) | Err(AppError::EditedElsewhere { .. }))),
+        "{outcomes:?}"
+    );
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(rows.len(), 1, "a refused save leaves no row either");
 }
 
 #[tokio::test]

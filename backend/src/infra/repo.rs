@@ -8,7 +8,8 @@ use uuid::Uuid;
 
 use crate::app::ports::{Backlink, ChangeNote, ContentRepository, DueScheduledPost};
 use crate::domain::{
-    Document, Kind, Lifecycle, Related, RelatedReason, SeriesPlacement, Slug, Status, merge_related,
+    Document, DocumentVersion, Kind, Lifecycle, Related, RelatedReason, SeriesPlacement, Slug,
+    Status, merge_related,
 };
 use crate::error::AppError;
 use crate::infra::search_text::reader_text;
@@ -291,6 +292,32 @@ impl ContentRepository for PgContentRepository {
         let mut tx = self.pool.begin().await?;
         write_document(&mut tx, doc).await?;
         crate::infra::agent::journal::note_in(&mut tx, note).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn upsert_expecting(
+        &self,
+        doc: &Document,
+        expected: DocumentVersion,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        // Holds the row until the write commits, so a save racing this one waits here and then reads what it wrote.
+        let stored: Option<OffsetDateTime> =
+            sqlx::query_scalar("select updated_at from documents where slug = $1 for update")
+                .bind(&doc.slug)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if let Some(current) = stored.map(DocumentVersion::of)
+            && current != expected
+        {
+            return Err(AppError::EditedElsewhere { current });
+        }
+        write_document(&mut tx, doc).await?;
+        if let Some(note) = note {
+            crate::infra::agent::journal::note_in(&mut tx, note).await?;
+        }
         tx.commit().await?;
         Ok(())
     }

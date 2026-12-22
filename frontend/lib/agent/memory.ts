@@ -84,6 +84,8 @@ export type CallDescription = {
   diff?: DiffOp[];
   allow: string;
   refuse: string;
+  /** Goes live, leaves the site, deletes something or lets someone in: always answered by its own button, never by "Accept all". */
+  alone?: true;
 };
 
 const SETTING_TITLES: Record<string, string> = {
@@ -225,7 +227,7 @@ export function describeCall(call: ToolCall): CallDescription {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const body = typeof args.body === "string" ? args.body.trim() : "";
     const slug = typeof args.slug === "string" ? args.slug : "";
-    return { title: "Reply to a reviewer", detail: [slug && `Draft: ${slug}`, body && `Reply: ${body}`].filter(Boolean).join("\n") || undefined, allow: "Post the reply", refuse: "Leave it" };
+    return { title: "Reply to a reviewer", detail: [slug && `Draft: ${slug}`, body && `Reply: ${body}`].filter(Boolean).join("\n") || undefined, allow: "Post the reply", refuse: "Leave it", alone: true };
   }
   if (call.tool === "notifications.mark_read") {
     const ids = (call.args as { ids?: unknown } | undefined)?.ids;
@@ -242,7 +244,7 @@ export function describeCall(call: ToolCall): CallDescription {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const slug = typeof args.slug === "string" ? args.slug : "";
     const at = typeof args.scheduled_at === "string" ? args.scheduled_at : "";
-    return { title: "Move a scheduled post", detail: [slug && `Post: ${slug}`, at && `New time: ${at}`].filter(Boolean).join("\n") || undefined, allow: "Move it", refuse: "Leave it" };
+    return { title: "Move a scheduled post", detail: [slug && `Post: ${slug}`, at && `New time: ${at}`].filter(Boolean).join("\n") || undefined, allow: "Move it", refuse: "Leave it", alone: true };
   }
   if (call.tool === "sample.set_shown") {
     const hiding = (call.args as { shown?: unknown } | undefined)?.shown === false;
@@ -298,7 +300,7 @@ export function describeCall(call: ToolCall): CallDescription {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
     if (call.tool === "docs.add_change_note") {
-      return { title: "Add a change note", detail: [text("slug") && `Post: ${text("slug")}`, text("note") && `Readers will see: ${text("note")}`].filter(Boolean).join("\n") || undefined, allow: "Add the note", refuse: "Leave it" };
+      return { title: "Add a change note", detail: [text("slug") && `Post: ${text("slug")}`, text("note") && `Readers will see: ${text("note")}`].filter(Boolean).join("\n") || undefined, allow: "Add the note", refuse: "Leave it", alone: true };
     }
     if (call.tool === "docs.set_social") {
       const parts = [text("slug") && `Post: ${text("slug")}`, text("layout") && `Layout: ${text("layout")}`, text("title") && `Card title: ${text("title")}`, text("quote") && `Quote: ${text("quote")}`];
@@ -309,6 +311,7 @@ export function describeCall(call: ToolCall): CallDescription {
       detail: [text("slug") && `Draft: ${text("slug")}`, `Reviewers can: ${text("access") === "read" ? "read" : "read and comment"}`, `Open for: ${text("expires") || "7d"}`].filter(Boolean).join("\n"),
       allow: "Open the link",
       refuse: "Leave it",
+      alone: true,
     };
   }
   if (call.tool === "series.create" || call.tool === "series.update" || call.tool === "series.set_parts") {
@@ -341,6 +344,7 @@ export function describeCall(call: ToolCall): CallDescription {
       detail: detail.replace(/(Tags|Become): $/gm, "").trim() || undefined,
       allow: merging ? "Change the tags" : "Remove the tags",
       refuse: "Leave it",
+      alone: merging ? undefined : true,
     };
   }
   if (call.tool === "docs.set_status") {
@@ -348,40 +352,43 @@ export function describeCall(call: ToolCall): CallDescription {
     const slug = typeof args.slug === "string" ? args.slug.trim() : "";
     const at = typeof args.scheduled_at === "string" ? args.scheduled_at.trim() : "";
     if (args.status === "published") {
-      return { title: `Publish “${slug}” now`, detail: "It goes live on the site and the feed at once, and a post can email the subscribers who follow its topics.", allow: "Publish now", refuse: "Leave it" };
+      return { title: `Publish “${slug}” now`, detail: "It goes live on the site and the feed at once, and a post can email the subscribers who follow its topics.", allow: "Publish now", refuse: "Leave it", alone: true };
     }
     if (args.status === "scheduled") {
-      return { title: `Schedule “${slug}”`, detail: at ? `It goes live at ${at}.` : undefined, allow: "Schedule it", refuse: "Leave it" };
+      return { title: `Schedule “${slug}”`, detail: at ? `It goes live at ${at}.` : undefined, allow: "Schedule it", refuse: "Leave it", alone: true };
     }
-    return { title: `Move “${slug}” back to a draft`, detail: "It disappears from the site until it is published again.", allow: "Move to draft", refuse: "Leave it" };
+    return { title: `Move “${slug}” back to a draft`, detail: "It disappears from the site until it is published again.", allow: "Move to draft", refuse: "Leave it", alone: true };
   }
   if (call.tool === "guestbook.approve") {
     const id = typeof (call.args as { id?: unknown } | undefined)?.id === "string" ? ((call.args as { id: string }).id) : "";
-    return { title: "Approve a guestbook note", detail: `${id && `Note: ${id}\n`}It shows on the public guestbook at once. Undo hides it again.`, allow: "Approve the note", refuse: "Leave it" };
+    return { title: "Approve a guestbook note", detail: `${id && `Note: ${id}\n`}It shows on the public guestbook at once. Undo hides it again.`, allow: "Approve the note", refuse: "Leave it", alone: true };
   }
   if (call.tool === "reviews.revoke_link") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const slug = typeof args.slug === "string" ? args.slug : "";
-    return { title: "Close a review link early", detail: `${slug && `Draft: ${slug}\n`}Reviewers lose access now. Undo opens the same link again.`, allow: "Close the link", refuse: "Keep it open" };
+    return { title: "Close a review link early", detail: `${slug && `Draft: ${slug}\n`}Reviewers lose access now. Undo opens the same link again.`, allow: "Close the link", refuse: "Keep it open", alone: true };
   }
   if (call.tool === "newsletter.send_test") {
     const template = typeof (call.args as { template?: unknown } | undefined)?.template === "string" ? (call.args as { template: string }).template : "new-post";
-    return { title: "Send yourself a test mail", detail: `Mail: ${template}\nIt goes to your own address only. A mail that is sent cannot be taken back.`, allow: "Send the test", refuse: "Don’t send" };
+    return { title: "Send yourself a test mail", detail: `Mail: ${template}\nIt goes to your own address only. A mail that is sent cannot be taken back.`, allow: "Send the test", refuse: "Don’t send", alone: true };
   }
   if (call.tool === "backup.run") {
-    return { title: "Run the content backup now", detail: "Every post and setting is written to the backup repository. It cannot be taken back; older backups stay.", allow: "Run the backup", refuse: "Not now" };
+    return { title: "Run the content backup now", detail: "Every post and setting is written to the backup repository. It cannot be taken back; older backups stay.", allow: "Run the backup", refuse: "Not now", alone: true };
   }
   if (call.tool === "github.sync") {
-    return { title: "Send the published posts to GitHub", detail: "A commit is made on the mirror only if something changed. Revert it on GitHub if it is wrong.", allow: "Send to GitHub", refuse: "Not now" };
+    return { title: "Send the published posts to GitHub", detail: "A commit is made on the mirror only if something changed. Revert it on GitHub if it is wrong.", allow: "Send to GitHub", refuse: "Not now", alone: true };
   }
   const removal = REMOVALS[call.tool];
   if (removal) {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const named = typeof args[removal.field] === "string" ? (args[removal.field] as string).trim() : "";
-    return { title: `Delete ${removal.what}`, detail: named ? `${removal.label}: ${named}\n${removal.note}` : removal.note, allow: removal.allow, refuse: "Keep it" };
+    return { title: `Delete ${removal.what}`, detail: named ? `${removal.label}: ${named}\n${removal.note}` : removal.note, allow: removal.allow, refuse: "Keep it", alone: true };
   }
-  return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse" };
+  return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse", alone: true };
 }
+
+/** The calls one press may accept together: those Undo can take back and nobody outside sees go. */
+export const acceptableTogether = <T extends ToolCall>(calls: T[]): T[] => calls.filter((call) => !describeCall(call).alone);
 
 /** The deletions: which argument names the thing, what to call it, and what the owner should know before pressing Allow. */
 const REMOVALS: Record<string, { field: string; label: string; what: string; allow: string; note: string }> = {

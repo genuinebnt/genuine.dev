@@ -136,6 +136,8 @@ pub(super) fn save_request(doc: &Value, body: String) -> Value {
         "series": series,
         "metadata": doc.get("metadata").cloned().unwrap_or_else(|| json!({})),
         "author": "assistant",
+        // The save is refused when the draft has moved past this, so a change never overwrites one made meanwhile.
+        "base_version": doc.get("version"),
     })
 }
 
@@ -403,13 +405,23 @@ async fn plan_append(
     Ok(Some((save_request(&doc, changed), added)))
 }
 
-/// Saves `request` as the assistant's run, with the journal note in the same transaction when there is one.
-async fn save_draft(
+/// How many times a change is worked out again when the draft was saved by someone else between the read and the write.
+pub(super) const SAVE_TRIES: usize = 8;
+
+/// What the save route said to a change.
+pub(super) enum Posted {
+    Saved(Value),
+    /// The draft was saved by someone else after it was read, so nothing was written: work the change out again.
+    Moved,
+}
+
+/// Saves `request` as the assistant's run, with the journal note in the same transaction.
+pub(super) async fn post_save(
     dispatch: &dyn AdminDispatch,
     mut request: Value,
     run: String,
     note: Option<Value>,
-) -> Result<Applied, ToolError> {
+) -> Result<Posted, ToolError> {
     if let (Some(note), Some(fields)) = (note, request.as_object_mut()) {
         fields.insert("journal".to_owned(), note);
     }
@@ -418,18 +430,28 @@ async fn save_draft(
         .await
         .map_err(failed)?;
     match status {
-        200..=299 => Ok(Applied::Changed(
-            answer
-                .get("journal")
-                .and_then(Value::as_str)
-                .and_then(|id| id.parse().ok()),
-        )),
+        200..=299 => Ok(Posted::Saved(answer)),
+        412 => Ok(Posted::Moved),
         400 | 409 | 422 => Err(invalid(format!(
             "the editor refused the change: {}",
             super::admin_pack::fit(answer, 300)
         ))),
         _ => Err(failed(format!("saving failed with status {status}"))),
     }
+}
+
+/// What a tool says when every try found the draft saved by someone else.
+pub(super) fn kept_moving() -> ToolError {
+    failed("the draft kept being saved while this change was made, so nothing was changed")
+}
+
+fn changed_by(answer: &Value) -> Applied {
+    Applied::Changed(
+        answer
+            .get("journal")
+            .and_then(Value::as_str)
+            .and_then(|id| id.parse().ok()),
+    )
 }
 
 /// Adds `markdown` to the end of a draft (its first text when it is empty) as the assistant's change, journaled for Undo.
@@ -440,17 +462,23 @@ pub async fn append_to_draft(
     markdown: &str,
     run: String,
 ) -> Result<Applied, ToolError> {
-    let Some((request, added)) = plan_append(dispatch, slug, markdown).await? else {
-        return Ok(Applied::AlreadyDone);
-    };
-    let note = json!({ "made": {
-        "tool": APPEND_TOOL_NAME,
-        "target_kind": "document",
-        "target_id": slug,
-        "before": { "text": "" },
-        "after": { "text": added },
-    } });
-    save_draft(dispatch, request, run, Some(note)).await
+    for _ in 0..SAVE_TRIES {
+        let Some((request, added)) = plan_append(dispatch, slug, markdown).await? else {
+            return Ok(Applied::AlreadyDone);
+        };
+        let note = json!({ "made": {
+            "tool": APPEND_TOOL_NAME,
+            "target_kind": "document",
+            "target_id": slug,
+            "before": { "text": "" },
+            "after": { "text": added },
+        } });
+        if let Posted::Saved(answer) = post_save(dispatch, request, run.clone(), Some(note)).await?
+        {
+            return Ok(changed_by(&answer));
+        }
+    }
+    Err(kept_moving())
 }
 
 /// Replaces `quote` with `replacement` in a draft and saves it as the owner on behalf of the assistant. `run` is what the
@@ -467,19 +495,26 @@ pub async fn change_draft(
     note: Option<Value>,
     writer: Writer,
 ) -> Result<Applied, ToolError> {
-    let request = match plan(dispatch, slug, quote, replacement, writer).await? {
-        Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
-        Plan::Stage if writer == Writer::Assistant => {
-            return stage(dispatch, slug, quote, replacement, run).await;
+    for _ in 0..SAVE_TRIES {
+        let request = match plan(dispatch, slug, quote, replacement, writer).await? {
+            Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
+            Plan::Stage if writer == Writer::Assistant => {
+                return stage(dispatch, slug, quote, replacement, run).await;
+            }
+            Plan::Stage => {
+                return Err(invalid(format!(
+                    "`{slug}` is not a draft any more, so nothing is put back in it; change it in the editor"
+                )));
+            }
+            Plan::Save { request } => request,
+        };
+        if let Posted::Saved(answer) =
+            post_save(dispatch, request, run.clone(), note.clone()).await?
+        {
+            return Ok(changed_by(&answer));
         }
-        Plan::Stage => {
-            return Err(invalid(format!(
-                "`{slug}` is not a draft any more, so nothing is put back in it; change it in the editor"
-            )));
-        }
-        Plan::Save { request } => request,
-    };
-    save_draft(dispatch, request, run, note).await
+    }
+    Err(kept_moving())
 }
 
 /// Leaves the edit for the editor to show when it opens the post.
@@ -570,21 +605,27 @@ async fn redo_append(
     key: Option<&str>,
     added: &str,
 ) -> Result<Reversal, ToolError> {
-    let request = match plan_append(dispatch, &entry.target_id, added).await {
-        Ok(Some((request, _))) => request,
-        Ok(None) => return Ok(Reversal::Reversed { target: None }),
-        Err(error) if error.class == ToolErrorClass::InvalidInput => {
-            return Ok(Reversal::Refused(format!(
-                "{}. Nothing was changed.",
-                error.message.trim_end_matches('.')
-            )));
-        }
-        Err(error) => return Err(error),
-    };
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
-    save_draft(dispatch, request, run, Some(note)).await?;
-    Ok(Reversal::Noted)
+    for _ in 0..SAVE_TRIES {
+        let request = match plan_append(dispatch, &entry.target_id, added).await {
+            Ok(Some((request, _))) => request,
+            Ok(None) => return Ok(Reversal::Reversed { target: None }),
+            Err(error) if error.class == ToolErrorClass::InvalidInput => {
+                return Ok(Reversal::Refused(format!(
+                    "{}. Nothing was changed.",
+                    error.message.trim_end_matches('.')
+                )));
+            }
+            Err(error) => return Err(error),
+        };
+        if let Posted::Saved(_) =
+            post_save(dispatch, request, run.clone(), Some(note.clone())).await?
+        {
+            return Ok(Reversal::Noted);
+        }
+    }
+    Err(kept_moving())
 }
 
 /// The tool that writes new text at the end of a draft, an empty one included.
@@ -872,6 +913,8 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use super::*;
     use crate::infra::agent::admin_pack::WriteVerb;
     use agent_core::{CallId, RunId};
@@ -935,6 +978,8 @@ mod tests {
         saved: Mutex<Vec<(String, Value, String)>>,
         /// What every change answers, the sandbox's report included.
         answer: Value,
+        /// How many saves are refused because the draft was saved by someone else first.
+        moved: AtomicUsize,
     }
 
     impl AdminDispatch for Fake {
@@ -953,8 +998,14 @@ mod tests {
             if let Ok(mut saved) = self.saved.lock() {
                 saved.push((uri, body.unwrap_or(Value::Null), run));
             }
+            let status = self
+                .moved
+                .try_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                    left.checked_sub(1)
+                })
+                .map_or(200, |_| 412);
             let answer = self.answer.clone();
-            Box::pin(async move { Ok((200, answer)) })
+            Box::pin(async move { Ok((status, answer)) })
         }
     }
 
@@ -964,6 +1015,7 @@ mod tests {
                 "scheduled_at": null, "body_markdown": body, "cover_image": null, "series": null, "metadata": {} }),
             saved: Mutex::new(Vec::new()),
             answer: json!({}),
+            moved: AtomicUsize::new(0),
         })
     }
 
@@ -1066,6 +1118,28 @@ mod tests {
                 "after": { "text": "Then the data page." },
             } })
         );
+    }
+
+    #[tokio::test]
+    async fn a_draft_saved_by_someone_else_meanwhile_is_read_again_and_the_change_redone() {
+        let fake = draft("draft", "The log is written first. Then the page.");
+        fake.moved.store(1, Ordering::SeqCst);
+        let out = call(&fake, "Then the page.", "Then the data page.")
+            .await
+            .expect("saved on the second try");
+        assert_eq!(out.content["changed"], true);
+        assert_eq!(fake.saved.lock().expect("lock").len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_draft_that_never_stops_moving_is_left_alone_and_the_change_fails() {
+        let fake = draft("draft", "The log is written first. Then the page.");
+        fake.moved.store(usize::MAX, Ordering::SeqCst);
+        let error = call(&fake, "Then the page.", "Then the data page.")
+            .await
+            .expect_err("gave up");
+        assert_eq!(error.class, ToolErrorClass::Failed);
+        assert_eq!(fake.saved.lock().expect("lock").len(), SAVE_TRIES);
     }
 
     #[tokio::test]

@@ -4,13 +4,16 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { useViewport } from "../../../hooks/useViewport";
 import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
-import { isGoing } from "../../../lib/agent/reducer";
+import { changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { Spark } from "./icons";
 import { useRecentThreads } from "./useRecentThreads";
 import History from "./History";
 import RichAnswer from "../../ai/RichAnswer";
+import AnswerAll from "./AnswerAll";
 import Changes from "./Changes";
+import { NOT_SENT } from "./ProposalCard";
+import RefusedNote from "../../ui/RefusedNote";
 import SetupCard from "./SetupCard";
 import RoutineButtons from "./RoutineButtons";
 import AnswerActions from "./AnswerActions";
@@ -74,14 +77,15 @@ function Bot({
   steps: Steps;
   onRetry: () => void;
   onEdit: () => void;
-  onDecide: (call: string, approve: boolean) => void;
+  onDecide: (call: string, approve: boolean) => Promise<boolean>;
   /** The cards of the drafting jobs this answer offered. */
   drafting?: ReactNode;
 }) {
   const { view } = turn;
   const { stop, keepWaiting, send } = useAssistantThread();
   const streaming = view.status === "streaming";
-  const diagramGate = useDiagramGate(view.pending.map((item) => item.call));
+  const asked = waitingForOwner(view);
+  const diagramGate = useDiagramGate(asked.map((item) => item.call));
   return (
     <div className={`bot${streaming ? " working" : ""}`}>
       <span className="av">
@@ -102,48 +106,48 @@ function Bot({
         {view.text && <RichAnswer text={view.text} streaming={streaming} />}
         {turn.planned && view.status === "done" && view.text && last && <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />}
         {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && <Waiting />}
-        {view.pending
-          .filter((item) => item.kind === "owner")
-          .map((item) => {
-            const said = describeCall(item.call);
-            const diagrams = diagramGate(item.call);
-            const checks = view.checks?.[item.call.id];
-            return (
-              <div className="ag-prop" key={item.call.id}>
-                <div className="ph">
-                  <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>{said.title}</span>
-                  <span className="sp" />
-                  <span>{item.call.tool}</span>
-                </div>
-                {said.detail && item.call.tool !== said.detail && <p className="quote">{said.detail}</p>}
-                {said.diff && (
-                  <p className="quote" aria-label="The change">
-                    {said.diff.map((part, index) =>
-                      part.op === "keep" ? (
-                        <span key={index}>{part.text}</span>
-                      ) : (
-                        <span key={index} className={part.op === "del" ? "ai-del" : "ai-ins"}>
-                          {part.text}
-                        </span>
-                      ),
-                    )}
-                  </p>
-                )}
-                <OpenFindings findings={diagrams.finding ? [...(checks ?? []), diagrams.finding] : checks} />
-                <div className="ag-tw">
-                  <button className="k-btn xs go" type="button" disabled={diagrams.blocked} onClick={() => onDecide(item.call.id, true)}>{said.allow}</button>
-                  <button className="k-btn xs" type="button" onClick={() => onDecide(item.call.id, false)}>{said.refuse}</button>
-                </div>
+        {asked.map((item) => {
+          const said = describeCall(item.call);
+          const diagrams = diagramGate(item.call);
+          const checks = view.checks?.[item.call.id];
+          return (
+            <div className="ag-prop" key={item.call.id}>
+              <div className="ph">
+                <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>{said.title}</span>
+                <span className="sp" />
+                <span>{item.call.tool}</span>
               </div>
-            );
-          })}
+              {said.detail && item.call.tool !== said.detail && <p className="quote">{said.detail}</p>}
+              {said.diff && (
+                <p className="quote" aria-label="The change">
+                  {said.diff.map((part, index) =>
+                    part.op === "keep" ? (
+                      <span key={index}>{part.text}</span>
+                    ) : (
+                      <span key={index} className={part.op === "del" ? "ai-del" : "ai-ins"}>
+                        {part.text}
+                      </span>
+                    ),
+                  )}
+                </p>
+              )}
+              <OpenFindings findings={diagrams.finding ? [...(checks ?? []), diagrams.finding] : checks} />
+              {item.unsent && <RefusedNote reason={NOT_SENT} onRetry={() => void onDecide(item.call.id, item.unsent === "accept")} />}
+              <div className="ag-tw">
+                <button className="k-btn xs go" type="button" disabled={diagrams.blocked} onClick={() => void onDecide(item.call.id, true)}>{said.allow}</button>
+                <button className="k-btn xs" type="button" onClick={() => void onDecide(item.call.id, false)}>{said.refuse}</button>
+              </div>
+            </div>
+          );
+        })}
+        <AnswerAll calls={asked.map((item) => item.call)} onAnswer={(call, approve) => onDecide(call.id, approve)} />
+        {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} />}
         {view.denied.length > 0 && (
           <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>
         )}
         {drafting}
-        {view.runId && !streaming && <Changes run={view.runId} />}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
-        {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={{ retry: onRetry, stop, ...steps }} />}
+        {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={{ retry: onRetry, ask_again: onRetry, stop, ...steps }} />}
         {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} busy={busy} onRegenerate={onRetry} onEdit={onEdit} />}
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import RichAnswer from "../../ai/RichAnswer";
+import AnswerAll from "./AnswerAll";
 import Changes from "./Changes";
 import AnswerActions from "./AnswerActions";
 import PartialCard from "./PartialCard";
@@ -12,6 +13,7 @@ import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
 import { say } from "../../../lib/agent/messages";
+import { changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import Notice, { type Steps } from "./Notice";
 import PanelBanner from "./PanelBanner";
 import type { Turn } from "./useAssistant";
@@ -34,8 +36,9 @@ function Waiting() {
   );
 }
 
-function Bot({ turn, number, last, actions, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+function Bot({ turn, number, last, actions, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, onChanged, aboutSelection, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => Promise<boolean>; onTryAgain: (call: string) => void; onRunPlan?: () => void; onChanged?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
+  const asked = waitingForOwner(view);
   return (
     <>
       {view.status === "streaming" ? (
@@ -72,14 +75,14 @@ function Bot({ turn, number, last, actions, steps, onStop, onKeepWaiting, onRetr
         </div>
       )}
       {actions && view.text && view.status === "done" && <AnswerActions turn={turn} last={last} busy={false} onRegenerate={onRetry} />}
-      {view.pending
-        .filter((item) => item.kind === "owner")
-        .map((item) => (
-          <ProposalCard key={item.call.id} call={item.call} findings={view.checks?.[item.call.id]} onAllow={() => onDecide(item.call.id, true)} onRefuse={() => onDecide(item.call.id, false)} onTryAgain={() => onTryAgain(item.call.id)} />
-        ))}
+      {asked.map(({ call, unsent }) => (
+        <ProposalCard key={call.id} call={call} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={() => void onDecide(call.id, true)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />
+      ))}
+      <AnswerAll calls={asked.map((item) => item.call)} onAnswer={(call, approve) => onDecide(call.id, approve)} />
+      {/* Right where the cards were, so Undo is there as soon as the change is made. */}
+      {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} onAdded={onChanged} />}
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
       {drafting}
-      {view.runId && view.status !== "streaming" && <Changes run={view.runId} />}
       {ENDINGS[view.status] && <p className="note">{ENDINGS[view.status]}</p>}
       {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={steps} />}
     </>
@@ -102,6 +105,7 @@ export default function Transcript({
   onDecide,
   onTryAgain,
   onRunPlan,
+  onChanged,
   aboutSelection,
   answerActions = false,
   nextSteps,
@@ -111,10 +115,13 @@ export default function Transcript({
   /** The owner chose to wait out a stalled run; without it a stall offers no such button. */
   onKeepWaiting?: () => void;
   onRetry: (prompt: string) => void;
-  onDecide: (turn: number, call: string, approve: boolean) => void;
+  /** True when the answer reached the run. */
+  onDecide: (turn: number, call: string, approve: boolean) => Promise<boolean>;
   onTryAgain: (turn: number, call: string) => void;
   /** Sends the go-ahead after a plan the owner asked to see first; without it a plan shows no button. */
   onRunPlan?: () => void;
+  /** A change was just made and its Undo is on screen now, below what was there. */
+  onChanged?: () => void;
   aboutSelection?: AboutSelection;
   /** Copy, Regenerate, Pin and "This was wrong" under each finished answer. Only valid for the shared assistant thread, which they act on. */
   answerActions?: boolean;
@@ -143,7 +150,7 @@ export default function Transcript({
             number={runNumber}
             last={turn === lastBot}
             actions={answerActions}
-            steps={{ retry: () => onRetry(turn.prompt), stop: onStop, ...nextSteps?.(turn.prompt) }}
+            steps={{ retry: () => onRetry(turn.prompt), ask_again: () => onRetry(turn.prompt), stop: onStop, ...nextSteps?.(turn.prompt) }}
             aboutSelection={aboutSelection && turn === lastBot ? { fix: () => aboutSelection.fix(turn.view.text), source: aboutSelection.source } : undefined}
             onStop={onStop}
             onKeepWaiting={onKeepWaiting}
@@ -151,6 +158,7 @@ export default function Transcript({
             onDecide={(call, approve) => onDecide(turn.id, call, approve)}
             onTryAgain={(call) => onTryAgain(turn.id, call)}
             onRunPlan={onRunPlan}
+            onChanged={onChanged}
             // `onRetry` sends a prompt; a card's suggestion is one.
             drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={onRetry} />)}
           />

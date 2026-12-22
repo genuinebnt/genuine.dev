@@ -45,7 +45,7 @@ describe("the assistant's marks", () => {
   it("call a waiting change out of date once its block is edited, not when another is", () => {
     const editor = open("first paragraph", "second paragraph");
     const first = editor.state.doc.child(0).nodeSize;
-    presence.propose(editor, { id: "c1", from: 0, to: first, ops: diffWords("first paragraph", "first section"), replacement: "first section", number: 1, stale: false });
+    presence.propose(editor, { id: "c1", from: 0, to: first, ops: diffWords("first paragraph", "first section"), replacement: "first section", number: 1, stale: false, waiting: 1 });
     type(editor, first + 4);
     expect(presence.state(editor.state).proposal?.stale).toBe(false);
     type(editor, 4);

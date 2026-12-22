@@ -105,6 +105,8 @@ export const CATALOGUE = {
   undo_failed: { place: "inline", tone: "error", cause: "journal.unreachable", what: "The change could not be taken back", means: "The server did not answer. Check the draft before trying again.", next: RETRY },
   draft_changed: { place: "inline", tone: "warn", cause: "run.draft_changed", what: "The draft changed while the run was stopped", means: "Your newer text was left as it is.", next: { label: "Check it again", step: "ask_again" } },
   stale_proposal: { place: "inline", tone: "warn", cause: "proposal.stale", what: "The proposal is out of date", means: "The text changed after it was made. Nothing was applied.", next: { label: "Ask again", step: "ask_again" } },
+  proposal_not_made: { place: "inline", tone: "warn", cause: "proposal.not_waiting", what: "That change was not made", means: "Its text changed since it was suggested, or it was answered somewhere else.", next: { label: "Ask again", step: "ask_again" } },
+  answer_too_late: { place: "inline", tone: "warn", cause: "proposal.run_over", what: "The run had ended before your answer reached it", means: "That change was not made. Anything made earlier is listed here with Undo.", next: { label: "Ask again", step: "ask_again" } },
   resumed: { place: "toast", tone: "info", cause: "run.resumed", what: "Picked up where it stopped", means: "The server restarted during a run. Finished steps were not repeated.", next: { label: "Open the run", step: "review" } },
   memory_stale: { place: "inline", tone: "info", cause: "memory.stale", what: "A note it remembered may be out of date", means: "The answer used it. Nothing was changed.", next: { label: "Review the note", step: "review" } },
 } satisfies Record<string, Entry>;

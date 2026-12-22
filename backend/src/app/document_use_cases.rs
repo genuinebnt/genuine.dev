@@ -161,8 +161,8 @@ where
     }
 
     /// Refuses the save with `AppError::EditedElsewhere` when the stored document is no longer at
-    /// `version`, the state the editor loaded. `None` saves without the check (new documents,
-    /// the assistant, imports).
+    /// `version`, the state the editor or the assistant read. `None` saves without the check (new
+    /// documents, imports).
     pub fn expecting_version(mut self, version: Option<DocumentVersion>) -> Self {
         self.expected_version = version;
         self
@@ -344,12 +344,15 @@ where
         doc: Document,
         rendered: &Rendered,
     ) -> Result<(Document, Option<Uuid>), AppError> {
-        match &self.note {
-            Some(source) => {
-                let note = source.for_document(&doc);
-                self.content_repo.upsert_noted(&doc, &note).await?;
+        let note = self.note.as_ref().map(|source| source.for_document(&doc));
+        match (self.expected_version, &note) {
+            (Some(expected), note) => {
+                self.content_repo
+                    .upsert_expecting(&doc, expected, note.as_ref())
+                    .await?;
             }
-            None => self.content_repo.upsert(&doc).await?,
+            (None, Some(note)) => self.content_repo.upsert_noted(&doc, note).await?,
+            (None, None) => self.content_repo.upsert(&doc).await?,
         }
         let slug = Slug::parse(&doc.slug)
             .map_err(|_| AppError::Validation("invalid slug/title".to_owned()))?;
@@ -884,6 +887,15 @@ mod tests {
             docs.retain(|d| d.slug != doc.slug);
             docs.push(doc.clone());
             Ok(())
+        }
+
+        async fn upsert_expecting(
+            &self,
+            doc: &Document,
+            _expected: crate::domain::DocumentVersion,
+            _note: Option<&crate::app::ports::ChangeNote>,
+        ) -> Result<(), AppError> {
+            self.upsert(doc).await
         }
 
         async fn upsert_noted(
