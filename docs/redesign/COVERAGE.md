@@ -48,6 +48,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | Codebase | Multi-file code project block (reader, phone, editor, run) | reader built (CP0-CP2); editor, import and Run not built; design in CODEBASE.md | none |
 | Agent | Writing and reading assistant: presence, proposals, block diffs, `/ai`, checks, outputs, packs and agents, capacity, insights, chat screen, floating panel, loading and long-task states | not built; design in AGENT-PLAN.md and AGENT-ARCHITECTURE.md (ADR-110 proposed), awaiting the owner's answers and a phase to start | Agent thread |
 | EditorAssist | Editor assistant tools: one tool registry, select anything, references, writing style, Edit with AI, convert and make it visual | drawn 2026-12-20, awaiting approval; logic modules built (`lib/editor/convert.ts`, `lib/referenceDetect.ts`, `lib/editor/styleChecks.ts`), screens not built | Editor assistant thread |
+| AgentMotion | Agent-driven motion: presence banner states, target ring, pointer, streamed text, block, explorer and preference changes, Undo run, 390 px, reduced motion | drawn 2026-12-22, awaiting approval; not built | Agent thread |
 | Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`) | n/a |
 | Extras | Glossary (A–Z page, hovercards) | not built | Extras/ReaderPlus |
 | Extras | TIL notes feed (and `/til.xml`) | not built | Extras/ReaderPlus |
