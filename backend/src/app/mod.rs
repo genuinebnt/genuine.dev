@@ -1,5 +1,6 @@
 //! Application layer — ports (traits) and use cases over the domain.
 
+pub mod case_check;
 pub mod claim_check;
 pub mod code_check;
 pub mod code_tools;

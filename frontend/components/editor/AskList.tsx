@@ -156,9 +156,9 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
       {panelRow}
     </>
   );
-  const registryRow = (id: string, label: string) => {
+  const registryRow = (id: string, label: string, hint?: string) => {
     const tool = toolById(id);
-    return tool && row(label, act(() => runTool(session, tool, range)), tool.hint);
+    return tool && row(label, act(() => runTool(session, tool, range)), hint ?? tool.hint);
   };
 
   const wordRows = (
@@ -204,6 +204,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
       {registryRow("explain-code", "Explain")}
       {CODE_EDITS.map((codeEdit) => row(codeEdit.label, () => edit({ kind: codeEdit.label, instruction: codeEdit.instruction })))}
       {registryRow("add-test", "Add a test")}
+      {registryRow("state-matrix", "Missing cases", "each one tried")}
       {more("Convert", "convert", "to another language")}
       {row("Fix this error", openError, undefined)}
       {commonRows}

@@ -17,6 +17,7 @@ import { BlockMenu } from "./BlockMenu";
 import { BlockRunBar } from "./BlockRunBar";
 import { CodeWindow } from "./CodeWindow";
 import { useBlockMenu } from "./useBlockMenu";
+import { CaseCards } from "./CaseCard";
 import { ComposeCard } from "./ComposeCard";
 import { PickUpCard } from "./PickUpCard";
 import { PromiseBar, StartEntry, StartSectionCard, StartStrip } from "./startPost/StartPost";
@@ -333,6 +334,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <SuggestCard session={session} column={column} />
           <ImageAssistCard session={session} column={column} />
           <RewriteCards session={session} />
+          <CaseCards editor={editor} />
           <WaitingLines session={session} />
           <GhostActions session={session} />
           <TableHandles session={session} column={column} />

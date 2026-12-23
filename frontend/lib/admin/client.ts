@@ -5,6 +5,7 @@ import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/vis
 import type { PostBrief } from "../editor/postBrief";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
 import type { CompareReport } from "../editor/contradictions";
+import type { CaseRequests } from "../editor/caseTrial";
 import type { CodeOutcome, FixAttempt, FixRound } from "../editor/codeResults";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
@@ -1105,6 +1106,13 @@ export const adminTestBlock = async (document: string, block: number): Promise<C
 /** One round of fixing a failing block; `attempts` are the rounds already tried, so the server keeps no state. */
 export const adminFixBlock = async (document: string, block: number, attempts: FixAttempt[]): Promise<FixRound> =>
   (await authed("/api/admin/code/fix", { method: "POST", body: JSON.stringify({ document, block, attempts }) })).json();
+
+/** What tries the cases a block of code may not handle: they are named by the model, and each is run in the sandbox. */
+export const adminCaseRequests: CaseRequests = {
+  cases: async (subject, unbuilt) => (await authed("/api/admin/code/cases", { method: "POST", body: JSON.stringify({ ...subject, unbuilt }) })).json(),
+  tryCase: async (subject, one) => (await authed("/api/admin/code/cases/try", { method: "POST", body: JSON.stringify({ ...subject, case: one }) })).json(),
+  fix: async (subject, broken, attempts) => (await authed("/api/admin/code/cases/fix", { method: "POST", body: JSON.stringify({ ...subject, broken, attempts }) })).json(),
+};
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 

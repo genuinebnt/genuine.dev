@@ -877,6 +877,27 @@ export const SCREENS = [
       await p.getByRole("button", { name: "Let it read this section" }).waitFor();
     },
   }),
+  // Cases put to a code block: one breaks it and one could not be run, with a change that holds drawn in the block.
+  admin("editor-cases", EDITOR, {
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/code/status": { available: true, reason: null },
+      "/api/admin/code/cases": [
+        { name: "More asked for than there are", input: "3 entries, capacity 10", trial: {} },
+        { name: "Nothing in it", input: "0 entries", trial: {} },
+        { name: "Two readers at once", input: "", cannot: "It needs a database, and the sandbox has none." },
+      ],
+      "/api/admin/code/cases/try": ({ case: one }) => (one.cannot ? { outcome: "not_run", says: one.cannot } : one.name === "Nothing in it" ? { outcome: "returned", says: "Returns an empty list" } : { outcome: "broke", says: "Panics: range end index 10 out of range for slice of length 3" }),
+      "/api/admin/code/cases/fix": ({ code }) => ({ round: 1, rounds_left: 2, state: "passes", code: `// Never more than there are.\n${code}`, failure: null }),
+    },
+    open: async (p) => {
+      await p.locator("figure.cb").filter({ hasText: "fn " }).first().locator("code").click({ timeout: 30_000, position: { x: 8, y: 8 } });
+      await p.locator(".ed-bar button.ask").click();
+      await p.getByRole("button", { name: "Missing cases" }).click();
+      await p.getByRole("button", { name: "Fix the one that breaks" }).click();
+      await p.getByRole("button", { name: "Use this fix and try again" }).waitFor();
+    },
+  }),
   // Two sides, a link card and a video, with the choices a pasted address gets under them.
   admin("editor-pasted-link", "/admin/new", {
     open: async (p) => {
