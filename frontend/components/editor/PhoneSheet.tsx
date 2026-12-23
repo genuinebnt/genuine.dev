@@ -10,6 +10,7 @@ import { AiSlot } from "./AiSlot";
 import { onTabListKey } from "../../lib/tabKeys";
 import { ChecksTab } from "./ChecksTab";
 import { DocumentTab } from "./DocumentTab";
+import { SheetIcon, type SheetIconName } from "./SheetIcon";
 import { History, type RevisionsState } from "./HistoryPanel";
 import { Outline } from "./OutlinePanel";
 import type { CuttingsState } from "./useCuttings";
@@ -188,17 +189,11 @@ function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; c
   const headings = outlineOf(session.editor.state.doc).filter((entry) => entry.heading).length;
   return (
     <>
-      <div className="ed-mmeta">
-        <button type="button" onClick={() => onOpen("outline")}>
-          Outline
-          <small>{headings === 0 ? "no sections yet" : headings === 1 ? "1 section" : `${headings} sections`}</small>
-        </button>
-        <button type="button" onClick={() => onOpen("history")}>
-          History
-          <small>{cuttings > 0 ? `versions · ${cuttings} cut` : "versions and cuttings"}</small>
-        </button>
-      </div>
       <div className="pad">
+        <div className="ed-jumps">
+          <Jump icon="outline" title="Outline" about={headings === 0 ? "No sections yet" : headings === 1 ? "1 section" : `${headings} sections`} onClick={() => onOpen("outline")} />
+          <Jump icon="history" title="History" about={cuttings > 0 ? `${cuttings} cut out` : "Past versions"} onClick={() => onOpen("history")} />
+        </div>
         <DocumentTab session={session} />
       </div>
       {reviews.length > 0 && (
@@ -240,5 +235,18 @@ function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; c
         </>
       )}
     </>
+  );
+}
+
+/** A press away from the form: another view of the sheet, as a card of its own. */
+function Jump({ icon, title, about, onClick }: { icon: SheetIconName; title: string; about: string; onClick: () => void }) {
+  return (
+    <button type="button" className="ed-group ed-fold-h" onClick={onClick}>
+      <SheetIcon name={icon} />
+      <span className="tx">
+        <b>{title}</b>
+        <small>{about}</small>
+      </span>
+    </button>
   );
 }

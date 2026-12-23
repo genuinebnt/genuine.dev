@@ -10,7 +10,9 @@ export function showSetting({ id, section }: { id: string; section: string | nul
     const copies = [...document.querySelectorAll<HTMLElement>(`#${CSS.escape(id)}`)];
     const target = copies.find((copy) => copy.getClientRects().length > 0) ?? copies[0];
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "center" });
+    // A section that is still unfolding has no height yet, so the setting is brought to the middle once it has.
+    const unfolding = target?.closest(".ed-fold-o")?.getAnimations() ?? [];
+    void Promise.allSettled(unfolding.map((animation) => animation.finished)).then(() => target?.scrollIntoView({ block: "center" }));
   }, 0);
 }
 
