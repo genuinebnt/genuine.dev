@@ -20,6 +20,7 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     "app-key": "GitHub App private key",
   },
   appearance: {
+    "default-mode": "Open in light or dark mode",
     "default-light": "Default theme and accent in light mode",
     "default-dark": "Default theme and accent in dark mode",
     "reader-themes": "Themes readers can pick",
