@@ -135,6 +135,42 @@ function runBootScript(
   return { attrs, style, dataset };
 }
 
+describe("swapping light and dark", () => {
+  /** What the page was asked to do, in order: `measure` is the moment the browser settles the new colours. */
+  function swap(from: string, to: string): string[] {
+    const steps: string[] = [];
+    const dataset = new Proxy<Record<string, string>>({}, {
+      set: (target, key: string, value: string) => Boolean(key === "recolour" && steps.push("hold fades")) || Reflect.set(target, key, value),
+      deleteProperty: (target, key: string) => Boolean(key === "recolour" && steps.push("release fades")) || Reflect.deleteProperty(target, key),
+    });
+    const documentElement = {
+      dataset,
+      setAttribute: (name: string, value: string) => name === "data-theme" && steps.push(value),
+      removeAttribute() {},
+      classList: { add() {}, remove() {} },
+      style: { setProperty() {}, removeProperty() {} },
+    };
+    const body = { get offsetHeight() { return steps.push("measure"); } };
+    const page: { __setTheme?: (theme: string) => void } = {};
+    new Function("document", "window", "localStorage", "matchMedia", themeBootScript(site))(
+      { documentElement, body }, page, { getItem: () => null }, () => ({ matches: false }),
+    );
+    page.__setTheme?.(from);
+    steps.length = 0;
+    page.__setTheme?.(to);
+    return steps;
+  }
+
+  it("holds every fade off until the new colours are settled", () => {
+    expect(swap("genuine", "nord-light")).toEqual(["hold fades", "nord-light", "measure", "release fades"]);
+    expect(swap("genuine-light", "genuine")).toEqual(["hold fades", "genuine", "measure", "release fades"]);
+  });
+
+  it("leaves a change of family within one mode to fade as before", () => {
+    expect(swap("genuine", "nord")).toEqual(["nord"]);
+  });
+});
+
 describe("themeBootScript / resolveTheme parity", () => {
   it("matches resolveTheme for the owner's default, dark and light", () => {
     for (const light of [false, true]) {

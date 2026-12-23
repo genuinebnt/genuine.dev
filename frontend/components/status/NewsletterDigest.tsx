@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { setNewsletterDigest, type TopicsResult } from "../../lib/newsletter";
+import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
 import { StatusCentre, StatusIcon } from "./StatusCentre";
 
 /** The page an email footer's "digest instead" / "every post as it's published" link opens: it switches the subscription as it loads. */
@@ -48,7 +49,7 @@ export function NewsletterDigest({ token, mode }: { token: string; mode: "on" | 
         <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
           <p>It may be from an address that has since unsubscribed, or the digest may be switched off.</p>
           <div className="st-row">
-            <Link className="k-btn go" href="/#subscribe">Subscribe again</Link>
+            <Link className="k-btn go" href={FOLLOW_EMAIL_HREF}>Subscribe again</Link>
             <Link className="k-btn ghost" href="/">Home</Link>
           </div>
         </StatusCentre>

@@ -20,6 +20,7 @@ import {
   editHref,
   isAdminPath,
   isEditorPath,
+  hasPhonePages,
   parseNavigation,
   phoneTabsFor,
   readableSlug,
@@ -250,7 +251,8 @@ export default function Header() {
   const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting });
   const place = useHeaderPlace();
   // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
-  const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
+  // Follow shows both of its parts at once, so neither of its tabs is the current one.
+  const current = area === "follow" ? undefined : (tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname));
 
   // On a phone tier two scrolls sideways; keep the current tab in view. Counts arrive after the first paint and the
   // mono font swaps in later, and both widen the tabs, so the tab is revealed again once each has landed.
@@ -319,7 +321,7 @@ export default function Header() {
   const showDock = !reading && !inEditor;
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
   // On a phone an area's tabs are pages one swipe apart, and they stay when the rest of the header leaves (`PhoneTabs`).
-  const paged = !reading && !inEditor && area in PUBLIC_AREAS ? phoneTabsFor(area as PublicArea, pathname, summary) : null;
+  const paged = !reading && !inEditor && hasPhonePages(area) ? phoneTabsFor(area, pathname, summary) : null;
   // These go without a second row there: Home's tabs jump within the page, Settings has its own picker of every section, and the
   // Assistant's screens are none of the Library's tabs.
   const phoneTabs = !reading && !inEditor && area !== "home" && area !== "settings" && !isAssistantScreen(pathname) && (paged !== null || tabs.length > 1);
@@ -399,7 +401,7 @@ export default function Header() {
                   </svg>
                   <span>Site</span>
                 </IconButton>
-                <IconButton label={modeTitle} hint="theme" className="hd-mode" onClick={toggleMode}>
+                <IconButton label={modeTitle} hint="theme" className="hd-mode" onClick={(event) => toggleMode(event.currentTarget)}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </IconButton>
                 {signedIn && <Notifications />}
@@ -415,18 +417,12 @@ export default function Header() {
               </>
             ) : (
               <>
-                <IconButton label="RSS and JSON feeds" className="hd-widget" href="/feeds">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                    <path d="M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13" />
-                    <circle cx="3.6" cy="12.4" r="1" fill="currentColor" />
-                  </svg>
-                </IconButton>
                 {widgets.reading && readable && (
                   <IconButton label="Reading settings" onClick={() => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT))}>
                     <span className="hd-aa">Aa</span>
                   </IconButton>
                 )}
-                <IconButton label={modeTitle} hint="theme" className="hd-mode" onClick={toggleMode}>
+                <IconButton label={modeTitle} hint="theme" className="hd-mode" onClick={(event) => toggleMode(event.currentTarget)}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </IconButton>
                 {widgets.theme && <ThemePicker />}
@@ -444,9 +440,12 @@ export default function Header() {
                     <AssistantButtons tray={false} />
                   </>
                 ) : (
-                  <a className="hd-cta" href="#subscribe">
-                    Subscribe<small>email · rss</small>
-                  </a>
+                  <Link className="hd-cta" href="/follow">
+                    Follow
+                    <small>
+                      <span className="hd-by-email">email · </span>rss
+                    </small>
+                  </Link>
                 )}
                 <Link
                   className="k-av"
@@ -477,9 +476,13 @@ export default function Header() {
               <>
                 <nav className="hd-crumb" aria-label="Breadcrumb">
                   {crumbSteps(
-                    area in PUBLIC_AREAS ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href } : { label: areaLabel(area, navigation), href: "" },
+                    area in PUBLIC_AREAS
+                      ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href }
+                      : area === "follow"
+                        ? { label: "Home", href: "/" }
+                        : { label: areaLabel(area, navigation), href: "" },
                     place?.trail ?? [],
-                    place?.here ?? current?.label ?? "Overview",
+                    place?.here ?? current?.label ?? (area === "follow" ? areaLabel(area, navigation) : "Overview"),
                   ).map((step, i) => (
                     <Fragment key={i}>
                       {i > 0 && <i>/</i>}

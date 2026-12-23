@@ -32,6 +32,8 @@
 }
 // A post on a phone ends with its own subscribe card, a thumb's length above this one.
 @media (max-width: $phone-max) { body:has(.nlp) .ft2-nl-wrap { display: none; } }
+// The Follow page is this form with choices; a second one under it would only ask again.
+body:has(.fo-form) .ft2 .ft2-nl-wrap { display: none; }
 .ft2-btn {
   position: relative; height: 36px; padding: 0 14px; display: inline-flex; align-items: center;
   border-radius: 4px; border: 1px solid var(--grn); background: var(--grn); color: var(--on-acc);

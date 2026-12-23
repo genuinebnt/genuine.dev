@@ -15,6 +15,7 @@ import {
   subscribeToNewsletter,
   unsubscribeFromNewsletter,
 } from "../../lib/newsletter";
+import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
 import { forgetPromptAnswer, rememberSubscribed } from "../../lib/subscribePrompt";
 import { topicColor, deriveTopic } from "../../lib/topic";
 import { StatusCentre, StatusIcon } from "./StatusCentre";
@@ -77,7 +78,7 @@ export function NewsletterOutcome({ action, token, latest }: Props) {
           <div className="st-row">
             <a className="k-btn" href={`${BROWSER_API}/feed.xml`}>feed.xml</a>
             <a className="k-btn" href={`${BROWSER_API}/feed.json`}>feed.json</a>
-            <Link className="k-btn ghost" href="/#subscribe">Resubscribe</Link>
+            <Link className="k-btn ghost" href={FOLLOW_EMAIL_HREF}>Resubscribe</Link>
           </div>
         </StatusCentre>
       );
@@ -88,7 +89,7 @@ export function NewsletterOutcome({ action, token, latest }: Props) {
         <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
           <p>It may have been used already, or copied with a character missing.</p>
           <div className="st-row">
-            <Link className="k-btn go" href="/#subscribe">Subscribe again</Link>
+            <Link className="k-btn go" href={FOLLOW_EMAIL_HREF}>Subscribe again</Link>
             <Link className="k-btn ghost" href="/">Home</Link>
           </div>
         </StatusCentre>

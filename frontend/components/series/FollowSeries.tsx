@@ -4,7 +4,7 @@ import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { checkInboxPath, followProblem, followSeries, slowDownPath } from "../../lib/newsletter";
+import { checkInboxPath, followSeries, slowDownPath, subscribeProblem } from "../../lib/newsletter";
 import { usePhone } from "../../lib/phone";
 import type { SeriesRecord } from "../../lib/series";
 import Sheet from "../ui/Sheet";
@@ -62,7 +62,7 @@ export function FollowSeries({
       setFollowing(true);
       setOpen(false);
     } else {
-      setProblem(followProblem(result));
+      setProblem(subscribeProblem(result));
     }
   }
 

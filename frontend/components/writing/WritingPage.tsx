@@ -65,6 +65,7 @@ import { articleInsights, INSIGHT_KINDS, type ArticleInsight } from "../../lib/a
 import { AgentCaption, AgentInsightCards } from "./AgentInsights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
+import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
 import { formatDay, formatMonth } from "../../lib/dates";
@@ -896,7 +897,7 @@ function Follow({ current }: { current: ReturnType<TopicLookup> | null }) {
         <span>Follow {current?.label ?? "the writing"}</span>
       </h5>
       <div className="wri-follow">
-        <Link className="k-btn go xs" href="/#subscribe">
+        <Link className="k-btn go xs" href={FOLLOW_EMAIL_HREF}>
           Subscribe
         </Link>
         <a className="k-btn xs" href={feed}>

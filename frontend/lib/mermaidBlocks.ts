@@ -3,6 +3,7 @@ import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
 import { followTo } from "./figureFollow";
 import { loadMermaid } from "./loadMermaid";
 import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
+import { revealSettled } from "./motion";
 import { PHONE_QUERY } from "./phone";
 
 /** A chart's own size; narrower on a screen that cannot take it, so it is drawn to fit rather than cut off. */
@@ -277,6 +278,7 @@ export function drawMermaid(root: ParentNode): () => void {
       const waiting = new Set(blocks);
       while (waiting.size > 0) {
         await pause(nextToDraw(waiting).near);
+        await revealSettled();
         if (stopped) return;
         // Asked again: the reader may have scrolled in the meantime.
         const { block } = nextToDraw(waiting);

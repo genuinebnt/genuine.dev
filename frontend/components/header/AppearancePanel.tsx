@@ -59,7 +59,7 @@ function ModeField({ mode: current, label }: { mode: ThemeMode; label: string })
       <span className="k-lab">{label}</span>
       <div className="thp-seg" role="group" aria-label={label}>
         {MODES.map(({ mode, label }) => (
-          <button key={mode} type="button" className={current === mode ? "on" : ""} aria-pressed={current === mode} onClick={() => setReaderMode(mode)}>
+          <button key={mode} type="button" className={current === mode ? "on" : ""} aria-pressed={current === mode} onClick={(event) => setReaderMode(mode, event.currentTarget)}>
             {label}
           </button>
         ))}

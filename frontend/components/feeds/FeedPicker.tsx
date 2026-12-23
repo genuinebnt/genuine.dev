@@ -11,9 +11,9 @@ import { useOneOpen } from "../extras/useOneOpen";
 import { Checkbox } from "../ui/Checkbox";
 
 const GROUPS: { title: string; holds: (row: FeedRow) => boolean }[] = [
-  { title: "Site", holds: (row) => row.kind !== "topic" && row.kind !== "series" },
-  { title: "Topics", holds: (row) => row.kind === "topic" },
-  { title: "Series", holds: (row) => row.kind === "series" },
+  { title: "The site", holds: (row) => row.kind !== "topic" && row.kind !== "series" },
+  { title: "One topic", holds: (row) => row.kind === "topic" },
+  { title: "One series", holds: (row) => row.kind === "series" },
 ];
 
 function download(name: string, text: string) {
@@ -26,12 +26,12 @@ function download(name: string, text: string) {
 }
 
 /**
- * Every feed with a tick, grouped, one opened on its newest entries, and the ticked ones taken
- * to a reader app in one OPML file (docs/redesign board 53).
+ * Every feed with a tick, in a column of its own for the site, the topics and the series. A name opens on its newest entries and
+ * its address, and the ticked ones go to a reader app in one OPML file (docs/redesign board 58).
  */
 export function FeedPicker({ rows }: { rows: FeedRow[] }) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const { open, toggle } = useOneOpen(rows.find((row) => row.kind === "topic")?.path ?? rows[0]?.path ?? null);
+  const { open, toggle } = useOneOpen(null);
 
   const pick = (path: string, on: boolean) => {
     const next = new Set(picked);
@@ -43,7 +43,7 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
 
   return (
     <>
-      <div className="xt-panel">
+      <div className="xt-panel fe-groups">
         {GROUPS.map(({ title, holds }) => {
           const group = rows.filter(holds);
           if (group.length === 0) return null;
@@ -64,9 +64,6 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
                       <button type="button" className="fe-name" aria-expanded={isOpen} onClick={(event) => toggle(row.path, event.currentTarget)}>
                         {row.label}
                       </button>
-                      <a className="fe-path" href={`${BROWSER_API}${row.path}`}>
-                        {row.path}
-                      </a>
                       <CopyLink href={`${BROWSER_API}${row.path}`} name={`the ${row.label} feed address`} />
                     </div>
                     <Fold open={isOpen}>
@@ -84,6 +81,9 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
                           ))}
                         </ul>
                       )}
+                      <a className="fe-path" href={`${BROWSER_API}${row.path}`}>
+                        {row.path}
+                      </a>
                     </Fold>
                   </div>
                 );
@@ -94,12 +94,12 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
       </div>
       <div className="fe-bar" data-picked={chosen.length > 0 ? "" : undefined}>
         <p className="fe-count" aria-live="polite">
-          {chosen.length === 0 ? "Tick the feeds you want" : `${chosen.length} picked`}
+          {chosen.length === 0 ? "Tick several to take them in one file" : `${chosen.length} picked`}
         </p>
         <p className="xt-meta fe-also">
-          Also: <a href={`${BROWSER_API}/feed.xml`}>RSS</a>
+          Everything as <a href={`${BROWSER_API}/feed.xml`}>RSS</a>
           <a href={`${BROWSER_API}/feed.atom`}>Atom</a>
-          <a href={`${BROWSER_API}/feed.json`}>JSON of everything</a>
+          <a href={`${BROWSER_API}/feed.json`}>JSON</a>
         </p>
         <button className="k-btn go" type="button" disabled={chosen.length === 0} onClick={() => download("feeds.opml", opml(chosen, window.location.origin))}>
           {/* One child, so the button's gap does not open holes between the words. */}

@@ -27,7 +27,7 @@ const FEATURES: Switchable[] = [
   { key: "guestbook", label: "Guestbook", shows: "The /guestbook page and its form. Notes already left stay in Admin → Guestbook." },
   { key: "til", label: "Short notes", shows: "/til, its notes and feed, and the tab in the Library. Existing notes are kept." },
   { key: "glossary", label: "Glossary", shows: "/glossary and the dotted terms inside posts." },
-  { key: "newsletter", label: "Newsletter sign-up", shows: "The form in the footer, on Home and after a finished post, and the Subscribe button. Links in emails already sent keep working." },
+  { key: "newsletter", label: "Newsletter sign-up", shows: "The form in the footer, on Home and after a finished post, and the email part of the Follow page. Links in emails already sent keep working." },
   { key: "code_runner", label: "Code runner", shows: "The Run button under code that can run. The sandbox still has to be set up on the server." },
 ];
 

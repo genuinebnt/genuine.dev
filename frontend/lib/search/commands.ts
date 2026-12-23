@@ -83,17 +83,6 @@ export function isEditor(pathname: string): boolean {
   return pathname.startsWith("/admin/edit") || pathname === "/admin/new";
 }
 
-/** Brings the footer's newsletter form into view, from wherever the reader is. */
-function subscribe(navigate: (href: string) => void) {
-  const form = document.getElementById("subscribe");
-  if (!form) {
-    navigate("/#subscribe");
-    return;
-  }
-  form.scrollIntoView({ behavior: "smooth", block: "center" });
-  form.querySelector("input")?.focus({ preventScroll: true });
-}
-
 /** One step up or down the font sizes, stopping at either end. */
 function stepFontScale(by: 1 | -1) {
   const at = FONT_SCALES.indexOf(readReadingPrefs().fontScale);
@@ -220,13 +209,12 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     go("go-topics", "Topics", "/topics", undefined, ["tags", "subjects"]),
     { id: "go-saved", section: "go", label: "Go to saved posts", keywords: ["bookmarks", "read later", "favourites"], run: () => run({ kind: "go", href: "/writing?state=saved" }) },
     go("go-changelog", "Changelog", "/changelog", undefined, ["what's new", "updates", "releases"]),
-    go("go-feeds", "Feeds", "/feeds", undefined, ["rss", "atom", "subscribe"]),
+    go("go-follow", "Follow", "/follow", undefined, ["subscribe", "newsletter", "email", "updates", "past emails", "issues", "rss", "atom", "json", "feeds", "reader app", "opml"]),
     go("go-status", "Status", "/status", undefined, ["uptime", "health", "down"]),
   );
   if (featureIsOn("til")) commands.push(go("go-til", word("til"), "/til", undefined, ["short notes", "today i learned", "notes"]));
   if (featureIsOn("glossary")) commands.push(go("go-glossary", "Glossary", "/glossary", undefined, ["terms", "definitions"]));
   if (featureIsOn("guestbook")) commands.push(go("go-guestbook", word("guestbook"), "/guestbook", undefined, ["notes", "say hello", "sign"]));
-  if (featureIsOn("newsletter")) commands.push(go("go-newsletter", "Newsletter archive", "/newsletter", undefined, ["issues", "emails", "past"]));
 
   if (signedIn) {
     commands.push({ id: "new-post", section: "author", label: "New post", sub: "start writing", keys: "N", keywords: ["write", "create", "draft", "compose"], run: () => run({ kind: "new-post" }) });
@@ -273,8 +261,6 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     { id: "font-larger", section: "read", label: "Larger text", keywords: ["font size", "bigger", "zoom in"], run: () => stepFontScale(1) },
     { id: "font-smaller", section: "read", label: "Smaller text", keywords: ["font size", "zoom out"], run: () => stepFontScale(-1) },
     ...timerCommands(navigation),
-    { id: "subscribe", section: "site", label: "Subscribe to the newsletter", sub: "new posts by email", keywords: ["email", "follow", "updates"], run: () => subscribe(navigate) },
-    { id: "rss", section: "site", label: "Open the RSS feed", keywords: ["atom", "feed", "follow", "reader"], run: () => window.open("/feed.xml", "_blank", "noopener") },
     { id: "shortcuts", section: "site", label: "Keyboard shortcuts", keys: "?", keywords: ["keys", "help", "hotkeys"], run: () => run({ kind: "help" }) },
   );
 

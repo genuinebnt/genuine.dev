@@ -3,27 +3,36 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { checkInboxPath, slowDownPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
+import { checkInboxPath, followSeries, slowDownPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
 
 /**
- * A subscribe field. The footer's is `#subscribe`, the header CTA's target; another one on the
- * same page (Home with no posts yet) takes its own `id`.
+ * An email field and its button. On its own it asks for every post; `digest` asks for one email with everything new instead, and
+ * `series` for the new parts of one series only. Each one on a page takes its own `id`.
  */
-export function NewsletterForm({ id = "subscribe" }: { id?: string }) {
+export function NewsletterForm({ id = "subscribe", digest = false, series }: { id?: string; digest?: boolean; series?: { slug: string; name: string } }) {
   const router = useRouter();
-  const [problem, setProblem] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // What was said about one choice says nothing about the next.
+  const choice = `${digest} ${series?.slug ?? ""}`;
+  const [noteFor, setNoteFor] = useState(choice);
+  if (noteFor !== choice) {
+    setNoteFor(choice);
+    setNote(null);
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const email = String(data.get("email"));
+    const website = String(data.get("website") ?? "");
     setSending(true);
-    const result = await subscribeToNewsletter(email, String(data.get("website") ?? ""));
+    const result = series ? await followSeries(email, series.slug, website) : await subscribeToNewsletter(email, website, digest);
     setSending(false);
     if (result.kind === "check_email") router.push(checkInboxPath(email));
     else if (result.kind === "rate_limited") router.push(slowDownPath(result.retryAfter));
-    else setProblem(subscribeProblem(result));
+    else if (result.kind === "following") setNote(`Done. New parts of ${series?.name} come to ${email}.`);
+    else setNote(subscribeProblem(result));
   }
 
   return (
@@ -38,9 +47,9 @@ export function NewsletterForm({ id = "subscribe" }: { id?: string }) {
           Subscribe
         </button>
       </form>
-      {problem && (
+      {note && (
         <p className="ft2-msg" role="status">
-          {problem}
+          {note}
         </p>
       )}
     </div>
