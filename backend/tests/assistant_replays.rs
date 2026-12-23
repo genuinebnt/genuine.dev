@@ -349,18 +349,11 @@ async fn arguments_the_contract_does_not_accept_go_back_to_the_model_without_run
 }
 
 #[tokio::test]
-async fn three_failures_in_a_row_end_the_run() {
-    let (calls, ends) = played(
-        ChatMode::Edit,
-        vec![
-            read_drafts().fails(),
-            read_drafts().fails(),
-            read_drafts().fails(),
-            read_drafts(),
-        ],
-    )
-    .await;
-    assert_eq!(calls, vec!["admin.find: failed Failed"; 3]);
+async fn five_failures_in_a_row_end_the_run() {
+    let mut steps: Vec<_> = (0..5).map(|_| read_drafts().fails()).collect();
+    steps.push(read_drafts());
+    let (calls, ends) = played(ChatMode::Edit, steps).await;
+    assert_eq!(calls, vec!["admin.find: failed Failed"; 5]);
     assert_eq!(ends, "tool_errors");
 }
 
