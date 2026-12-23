@@ -360,6 +360,25 @@ export const SCREENS = [
       await p.getByRole("listbox", { name: "What the assistant can do" }).waitFor();
     },
   }),
+  admin("search-actions", "/", {
+    open: async (p) => {
+      await p.keyboard.press("Control+k");
+      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      await p.keyboard.type("rust");
+      await p.getByRole("option").first().waitFor();
+      await p.keyboard.press("Control+k");
+      await p.getByRole("listbox", { name: "Actions" }).waitFor();
+    },
+  }),
+  admin("search-schedule", "/", {
+    open: async (p) => {
+      await p.keyboard.press("Control+k");
+      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      await p.keyboard.type("schedule a post");
+      await p.getByRole("option", { name: /Schedule a post/ }).first().click();
+      await p.getByLabel("Post to schedule").waitFor();
+    },
+  }),
   page("shortcuts", "/", {
     widths: WIDE,
     open: async (p) => {
@@ -372,6 +391,19 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator(".gr-modes-open").click();
       await p.locator(".gr-lay.open").waitFor();
+    },
+  }),
+  admin("editor-change-settings", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/ai/edit-fields": { kind: "document", proposals: ["title", "summary"].map((field) => ({ field, label: field, before: "A long line", after: "A line" })), unchanged: ["tags"], rejected: [], attempts: 1, model: "test" },
+    },
+    open: async (p) => {
+      await openInspector(p, { tab: /^Document/, sheet: "Details" });
+      await p.getByRole("combobox", { name: "Find a setting, or say what to change" }).fill("make it shorter please");
+      await p.getByRole("button", { name: "Ask ↵" }).click();
+      await p.getByRole("button", { name: "Apply 2 to the form" }).waitFor();
     },
   }),
   // The Document and Checks tabs with every section open, in the panel and in the phone's sheet.

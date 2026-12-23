@@ -90,7 +90,7 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
   const found = useFoundReferences({ markdown, rows, paragraphAt, onAdd: (drafts) => setField("references", [...rows, ...drafts]) });
 
   return (
-    <Fold id="references" title="References" hint={saved ? String(saved) : undefined}>
+    <Fold id="references" icon="references" title="References" hint={saved ? `${saved} listed under the post` : "Papers, posts and videos under the post"}>
       <div className="ed-refs">
         <ReferenceHealth rows={rows} blocks={blocks} onChange={(next) => setField("references", next)} />
         {rows.map((row, index) => {

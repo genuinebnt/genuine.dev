@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties, ReactNode } from "react";
+import CountUp from "../ui/CountUp";
 import type { Check } from "../../lib/editor/checks";
 import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
@@ -11,10 +13,11 @@ import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { EditorInsights } from "./EditorInsights";
 import { Fold } from "./Fold";
 import { runStylePass } from "./passTools";
-import { ReadyLine } from "./ReadyLine";
+import { ReadyCard } from "./ReadyCard";
 import { SheetRow } from "./SheetRow";
 import { SplitCard } from "./SplitCard";
 import type { EditorSession } from "./useEditorSession";
+import { usePasses } from "./usePasses";
 import { VisualPassCard } from "./VisualPassCard";
 
 /** Padding words can be fixed in one go; what the other rules find is looked at one by one. */
@@ -23,32 +26,35 @@ const FIXED_AT_ONCE: ReadonlySet<StyleKind> = new Set(["hedging"]);
 /** The style rows' buttons act on the document only, so they need none of the layout hooks a check's button can ask for. */
 const noUi = { focusField: () => {}, showLine: () => {} };
 
-/** The Checks tab: whether the document can go out, what was found, and behind closed sections its style, code and numbers. */
+/** The Checks tab: whether the document can go out, what was found, its numbers, and behind closed sections its style and code. */
 export function ChecksTab({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
   const { codeBlocks, visualPass, split, styleCounts } = session;
+  const passes = usePasses(session);
   const toTest = codeBlocks.targets.length;
   const styleTotal = Object.values(styleCounts ?? {}).reduce((sum, count) => sum + count, 0);
   return (
     <div className="ed-sheet">
-      <ReadyLine session={session} />
-      <ChecksList session={session} onAction={onAction} />
+      <ReadyCard session={session} passes={passes} onPass={(pass) => passes.dispatch({ type: "pick", pass })} />
+      <ChecksList session={session} passes={passes} onAction={onAction} />
       {session.fields.slug && <EditorInsights slug={session.fields.slug} />}
       <BlockUpgrades session={session} />
-      {styleCounts && (
-        <Fold id="style" title="Writing style" hint={styleTotal ? `${styleTotal} to look at` : "clean"}>
-          <WritingStyle session={session} counts={styleCounts} />
-        </Fold>
-      )}
-      {codeBlocks.hasCode && (
-        <Fold id="code" title="Code blocks" hint={toTest ? `${toTest} readers can run` : undefined} held={codeBlocks.testing || codeBlocks.fix !== null}>
-          <CodeBlocksGroup session={session} />
-        </Fold>
-      )}
-      <Fold id="reshape" title="Reshape the post" hint="richer blocks, a series" held={visualPass.state.phase !== "idle" || split.state.phase !== "idle"}>
-        <VisualPassCard session={session} onAction={onAction} />
-        <SplitCard session={session} />
-      </Fold>
       <Numbers session={session} />
+      <div className="ed-group">
+        {styleCounts && (
+          <Fold id="style" icon="style" title="Writing style" hint={styleTotal ? `${styleTotal} to look at` : "Clean"}>
+            <WritingStyle session={session} counts={styleCounts} />
+          </Fold>
+        )}
+        {codeBlocks.hasCode && (
+          <Fold id="code" icon="code" title="Code blocks" hint={toTest ? `${toTest} readers can run` : "Run and fix them all at once"} held={codeBlocks.testing || codeBlocks.fix !== null}>
+            <CodeBlocksGroup session={session} />
+          </Fold>
+        )}
+        <Fold id="reshape" icon="reshape" title="Reshape the post" hint="Richer blocks, or a series" held={visualPass.state.phase !== "idle" || split.state.phase !== "idle"}>
+          <VisualPassCard session={session} onAction={onAction} />
+          <SplitCard session={session} />
+        </Fold>
+      </div>
     </div>
   );
 }
@@ -96,25 +102,23 @@ function WritingStyle({ session, counts }: { session: EditorSession; counts: Par
 function Numbers({ session }: { session: EditorSession }) {
   const { stats, grammarOn, grammarIssues } = session;
   const voice = activeVoiceSample();
-  const grammar = !grammarOn ? "off" : grammarIssues === null ? "checking…" : grammarIssues ? `${grammarIssues} to look at` : "clean";
-  const rows: [string, string][] = [
-    ["Words", stats.words.toLocaleString()],
-    ["Reading time", `${stats.readingMinutes} min`],
-    ...(stats.grade !== null ? [["Reads at", `grade ${Math.round(stats.grade)}`] as [string, string]] : []),
-    ...(voice ? [["Your usual", `grade ${Math.round(voice.grade.mean)} ± ${Math.max(1, Math.round(voice.grade.spread))}`] as [string, string]] : []),
-    ["Links", stats.links === 0 ? "none" : `${stats.links}, ${stats.brokenLinks ? `${stats.brokenLinks} broken` : "all reachable"}`],
-    ["Grammar", grammar],
+  const grammar = !grammarOn ? { value: "off" } : grammarIssues === null ? { value: "…" } : grammarIssues ? { value: grammarIssues, tone: "var(--warn)" } : { value: "✓", tone: "var(--grn)" };
+  const tiles: { value: ReactNode; about: string; tone?: string }[] = [
+    { value: <CountUp value={stats.words} format={(words) => Math.round(words).toLocaleString()} />, about: "words" },
+    { value: stats.readingMinutes, about: "min to read" },
+    ...(stats.grade !== null ? [{ value: Math.round(stats.grade), about: voice ? `grade, usually ${Math.round(voice.grade.mean)}` : "grade level" }] : []),
+    { value: stats.links, about: stats.brokenLinks ? `links, ${stats.brokenLinks} broken` : stats.links ? "links, all reachable" : "links", tone: stats.brokenLinks ? "var(--bad)" : undefined },
+    { about: grammarIssues ? "in grammar" : "grammar", ...grammar },
+    { value: stats.headings, about: "sections" },
   ];
   return (
-    <Fold id="numbers" title="Numbers" hint={`${stats.words.toLocaleString()} words · ${stats.readingMinutes} min`}>
-      <dl className="ed-nums">
-        {rows.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </Fold>
+    <dl className="ed-nums" aria-label="Numbers">
+      {tiles.map((tile) => (
+        <div key={tile.about} style={tile.tone ? ({ "--c": tile.tone } as CSSProperties) : undefined}>
+          <dt>{tile.about}</dt>
+          <dd>{tile.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

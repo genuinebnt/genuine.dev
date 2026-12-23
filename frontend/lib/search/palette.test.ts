@@ -31,6 +31,34 @@ const input = (over: Partial<GroupInput>): GroupInput => ({
 
 const server = (over: Partial<SearchResponse>): SearchResponse => ({ text: [], code: [], meaning: null, ...over });
 
+describe("stepping through the palette", () => {
+  const after = (...events: Parameters<typeof paletteReducer>[1][]) => events.reduce(paletteReducer, CLOSED);
+
+  it("lists the row's actions on a second ⌘K and puts them away on a third", () => {
+    const listed = after({ type: "toggle" }, { type: "type", query: "raft" }, { type: "toggle" });
+    expect(listed).toMatchObject({ open: true, query: "raft", actions: { query: "", selected: 0 } });
+    expect(paletteReducer(listed, { type: "toggle" })).toMatchObject({ open: true, query: "raft", actions: null });
+  });
+
+  it("types and moves in the actions while they are listed, leaving the results as they were", () => {
+    const listed = after({ type: "toggle" }, { type: "type", query: "raft" }, { type: "move", by: 2, count: 5 }, { type: "toggle" });
+    const used = [{ type: "type", query: "co" } as const, { type: "move", by: 1, count: 2 } as const].reduce(paletteReducer, listed);
+    expect(used).toMatchObject({ query: "raft", selected: 2, actions: { query: "co", selected: 1 } });
+  });
+
+  it("goes back one step at a time: actions, the assistant, the words, then out", () => {
+    const steps = [after({ type: "toggle" }, { type: "type", query: "raft" }, { type: "toggleAssistant" }, { type: "toggle" })];
+    for (let i = 0; i < 4; i++) steps.push(paletteReducer(steps[i], { type: "back" }));
+    expect(steps.map(({ open, scope, query, actions }) => [open, scope, query, actions !== null])).toEqual([
+      [true, "ask", "", true],
+      [true, "ask", "", false],
+      [true, "all", "raft", false],
+      [true, "all", "", false],
+      [false, "all", "", false],
+    ]);
+  });
+});
+
 describe("fuse", () => {
   it("ranks a document found by several tiers above one found by one", () => {
     const fused = fuse([

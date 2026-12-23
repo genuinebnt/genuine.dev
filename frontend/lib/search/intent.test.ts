@@ -44,6 +44,10 @@ describe("parseIntent", () => {
     expect(parseIntent("publish rust ownership", now, false).lifecycle).toBeNull();
     expect(parseIntent("publish", now).lifecycle).toBeNull();
   });
+
+  it("does not read what is to be scheduled as a kind of page to look for", () => {
+    expect(parseIntent("schedule a post friday", now)).toMatchObject({ kind: null, since: null, text: "schedule a post friday", lifecycle: { verb: "schedule" } });
+  });
 });
 
 describe("run phrases", () => {

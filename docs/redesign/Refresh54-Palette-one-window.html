@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>⌘K as one window</title>
+<meta name="claude:search" content="Design board for a command palette in the spirit of Raycast 2.0. A live prototype at the top takes typing, arrows, Tab for the assistant and ⌘K for actions; labelled frames below show each state in dark and light and on a phone.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+.t-dark{--bg:oklch(0.135 0.012 262);--panel:oklch(0.158 0.013 262);--raise:oklch(0.185 0.015 262);--line:oklch(0.285 0.016 262);--line2:oklch(0.215 0.014 262);--grid:oklch(0.17 0.012 262);--fg:oklch(0.95 0.005 255);--mut:oklch(0.79 0.012 262);--dim:oklch(0.66 0.014 262);--acc:oklch(0.76 0.11 55);--acc-bg:oklch(0.76 0.11 55 / 0.14);--vio:oklch(0.70 0.13 290);--vio-bg:oklch(0.70 0.13 290 / 0.13);--grn:oklch(0.73 0.12 160);--grn-bg:oklch(0.73 0.12 160 / 0.13);--bad:oklch(0.68 0.14 26);--bad-bg:oklch(0.68 0.14 26 / 0.13);--warn:oklch(0.80 0.11 80);--warn-bg:oklch(0.80 0.11 80 / 0.12);--fnc:oklch(0.74 0.10 235);--fnc-bg:oklch(0.74 0.10 235 / 0.13);--on-acc:oklch(0.17 0.02 255);--kw:oklch(0.75 0.12 290);--ty:oklch(0.82 0.10 70);--fn:oklch(0.79 0.10 235);--str:oklch(0.79 0.11 160);--num:oklch(0.79 0.11 45);--mac:oklch(0.79 0.09 200);--lt:oklch(0.77 0.12 340);--com:oklch(0.63 0.012 255);--inlay:oklch(0.67 0.012 255);--inlay-bg:oklch(0.19 0.013 262);--sel:oklch(0.76 0.11 55 / 0.07);--shadow:oklch(0 0 0 / 0.5);color-scheme:dark}
+.t-light{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
+.fx{--inset:color-mix(in oklab,color-mix(in oklab,var(--bg) 45%,var(--panel)) 97%,var(--fg) 3%);
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--code:'Fira Code',ui-monospace,SFMono-Regular,Menlo,monospace;--sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);--fs-crumb:13px;--fs-sub:16px;--fs-lab:12px;--fs-cap:12px;--hdr-h:102px;--r-1:4px;--r-2:8px;--r-3:12px;--r-4:16px;
+  /* the site's areas: Writing copper, Series violet, Wiki teal (the family key colour), Graph blue */
+  --a-writing:var(--acc);--a-series:var(--vio);--a-wiki:var(--grn);--a-graph:var(--fnc);
+  /* topic accents, re-tuned for this ground (checked ≥ 4.5:1 as text on --bg) */
+  --tp-rust:var(--acc);--tp-dist:var(--vio);--tp-sec:var(--bad);--tp-db:var(--grn);--tp-sys:var(--fnc);
+  background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-variant-numeric:lining-nums;accent-color:var(--acc);min-height:100%;box-sizing:border-box}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#07080b;color:#e9ebf0;font:400 15px/1.6 Inter,sans-serif;overflow-x:clip}
+.sheet{max-width:1500px;margin:0 auto;padding:44px 40px 72px;display:grid;gap:22px}
+h1{margin:0;font:700 30px/1.15 Inter,sans-serif;letter-spacing:-.02em}
+h2{margin:34px 0 -6px;font:700 20px/1.2 Inter,sans-serif;letter-spacing:-.015em}
+.note{margin:-8px 0 0;max-width:78ch;color:#9aa1ad}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 26px;align-items:start}
+.g.ph{grid-template-columns:repeat(4,minmax(0,1fr))}
+figure{margin:0;display:grid;gap:10px}
+figcaption{color:#9aa1ad;font-size:13.5px;line-height:1.55}
+figcaption b{color:#e9ebf0;font-weight:600}
+.st{position:relative;border-radius:16px;padding:26px 22px;background:var(--bg);overflow:hidden;color:var(--fg);font-family:Inter,sans-serif;display:grid;justify-items:center;border:1px solid var(--line2)}
+.st::before,.st::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);opacity:.34;pointer-events:none}
+.st::before{width:360px;height:220px;background:var(--acc);inset:-90px auto auto -60px}.st::after{width:420px;height:240px;background:var(--vio);inset:auto -90px -110px auto}
+.live{padding:40px 22px 48px;min-height:640px;align-content:start}
+.sw{position:absolute;z-index:3;inset:12px 14px auto auto;display:flex;gap:6px}
+.sw button{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--mut);font:600 12px Inter,sans-serif;cursor:pointer}
+/* the window */
+.w{position:relative;z-index:1;width:100%;max-width:820px;display:flex;flex-direction:column;border:1px solid color-mix(in oklab,var(--line) 85%,transparent);border-radius:16px;overflow:hidden;background:color-mix(in oklab,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 40px 90px -30px var(--shadow,#000),inset 0 1px 0 color-mix(in oklab,var(--fg) 9%,transparent)}
+kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:color-mix(in oklab,var(--fg) 9%,transparent);font:500 11px Inter,sans-serif;color:var(--mut)}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sb{display:flex;align-items:center;gap:12px;height:60px;padding:0 14px 0 18px;border-bottom:1px solid var(--line2);flex:none;color:var(--dim)}
+.sb input,.sb .v{flex:1;border:0;outline:0;background:none;color:var(--fg);font:500 17px Inter,sans-serif;height:58px;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.sb input::placeholder,.sb .p{color:var(--dim);opacity:1}
+.car{display:inline-block;width:2px;height:20px;background:var(--acc);margin-inline:1px}
+.bk{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:color-mix(in oklab,var(--fg) 8%,transparent);color:var(--mut);cursor:pointer;padding:0;flex:none}
+.ask{display:flex;align-items:center;gap:7px;height:32px;padding:0 7px 0 11px;border:0;border-radius:9px;background:color-mix(in oklab,var(--vio) 15%,transparent);color:var(--vio);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap;flex:none}
+.ask svg,.sp svg{fill:currentColor;stroke:none;width:14px;height:14px}.ask kbd{background:color-mix(in oklab,var(--vio) 20%,transparent);color:var(--vio)}
+.arg{display:flex;gap:6px;flex:none}.arg span{display:flex;align-items:center;height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);color:var(--dim);font:500 13px Inter,sans-serif}.arg .on{border-color:var(--acc);color:var(--fg)}
+.fl{display:flex;gap:4px;padding:8px 12px 0;flex:none;overflow:hidden}
+.fl span{display:flex;gap:6px;align-items:center;height:28px;padding:0 10px;border-radius:8px;font:500 12.5px Inter,sans-serif;color:var(--mut);white-space:nowrap}
+.fl .on{background:color-mix(in oklab,var(--fg) 10%,transparent);color:var(--fg)}.fl i{font-style:normal;color:var(--dim);font-size:12px}.fl .t::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--fnc)}.fl .t{margin-inline-start:auto}
+.bd{display:grid;grid-template-columns:minmax(0,1fr);height:392px;min-height:0}
+.bd.pv{grid-template-columns:minmax(0,1fr) 262px}
+.ls{padding:6px 8px 10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.gp{padding:10px 10px 5px;font:600 12px Inter,sans-serif;color:var(--dim)}
+.r{display:flex;align-items:center;gap:11px;width:100%;height:40px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--fg);font:500 14px Inter,sans-serif;text-align:start;cursor:pointer}
+.r.on{background:color-mix(in oklab,var(--fg) 9%,transparent)}
+.r .ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;flex:none;background:color-mix(in oklab,var(--c,var(--mut)) 18%,transparent);color:var(--c,var(--mut))}.r .ic svg{width:14px;height:14px}
+.r .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}.r .s{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-weight:400;font-size:13px}
+.r .k{flex:none;color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
+.r mark{background:none;color:var(--acc);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 6px 4px}
+.cd{display:grid;gap:3px;align-content:start;min-height:92px;padding:12px;border-radius:12px;background:color-mix(in oklab,var(--c) 13%,transparent);color:var(--fg)}
+.cd.on{box-shadow:0 0 0 2px var(--c)}
+.cd small{display:flex;gap:6px;align-items:center;color:var(--c);font:600 12px Inter,sans-serif}.cd small svg{width:13px;height:13px}
+.cd b{font:600 14px/1.3 Inter,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cd span{color:var(--dim);font-size:12.5px}
+.bar{height:4px;border-radius:2px;background:color-mix(in oklab,var(--c) 22%,transparent);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.pr{border-inline-start:1px solid var(--line2);padding:16px;display:grid;gap:10px;align-content:start;color:var(--mut);font-size:13px;line-height:1.55;overflow:hidden}
+.pr b.h{font:600 17px/1.25 Inter,sans-serif;color:var(--fg);letter-spacing:-.01em}.pr mark{background:color-mix(in oklab,var(--acc) 22%,transparent);color:var(--fg);border-radius:3px}
+.kv{display:grid;margin-top:4px}.kv div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line2)}.kv b{color:var(--fg);font-weight:500}
+.ft{display:flex;align-items:center;gap:8px;height:46px;padding:0 8px 0 14px;border-top:1px solid var(--line2);background:color-mix(in oklab,var(--bg) 40%,transparent);flex:none;font:500 13px Inter,sans-serif;color:var(--dim)}
+.ft .l{flex:1;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}.ft .l svg{width:14px;height:14px}
+.ft button{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px 0 10px;border:0;border-radius:9px;background:none;color:var(--fg);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap}.ft button.on{background:color-mix(in oklab,var(--fg) 9%,transparent)}.ft button.m{color:var(--mut);font-weight:500}
+.ft hr{width:1px;height:18px;border:0;margin:0;background:var(--line)}.dot{width:8px;height:8px;border-radius:50%;background:var(--grn);flex:none}
+.ap{position:absolute;z-index:4;inset:auto 10px 54px auto;width:332px;max-width:calc(100% - 20px);border:1px solid var(--line);border-radius:14px;background:color-mix(in oklab,var(--raise) 94%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 60px -20px var(--shadow,#000);overflow:hidden}
+.ap .r{height:36px;font-size:13.5px}.ap .r .k{display:flex;gap:3px}.ap .in{padding:6px}.ap hr{border:0;height:1px;background:var(--line2);margin:5px 0}
+.ap .q{height:42px;border-top:1px solid var(--line2);display:flex;align-items:center;padding:0 14px;color:var(--dim);font-size:13.5px}.ap .r>svg{width:15px;height:15px;color:var(--mut)}.ap .gp{padding:7px 10px 3px}
+.dim .bd,.dim .sb,.dim .fl{opacity:.5}
+.an{grid-auto-rows:max-content;padding:16px 20px;overflow:auto;overscroll-behavior:contain;display:grid;gap:12px;align-content:start;font-size:14.5px;line-height:1.65;scrollbar-width:none}
+.an p{margin:0}.an .q{font:600 18px/1.35 Inter,sans-serif;letter-spacing:-.01em}.an .sp{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px}.an .sp svg{color:var(--vio)}
+.an pre{margin:0;padding:12px 14px;border-radius:10px;background:color-mix(in oklab,var(--bg) 70%,transparent);font:500 12.5px/1.6 'JetBrains Mono',monospace;color:var(--mut);overflow:auto}
+.src{display:grid;margin:0 -10px}.src .r{height:36px}
+.ctx{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;background:color-mix(in oklab,var(--fg) 8%,transparent);color:var(--mut);font:500 12.5px Inter,sans-serif;white-space:nowrap;flex:none}.ctx svg{width:13px;height:13px}
+/* phone */
+.pn{position:relative;width:100%;max-width:330px;height:640px;border-radius:34px;border:1px solid var(--line);background:var(--bg);overflow:hidden;color:var(--fg);font-family:Inter,sans-serif}
+.pn .w{position:absolute;inset:auto 0 0;height:86%;max-width:none;border-radius:22px 22px 0 0;border-width:1px 0 0}
+.pn .gr{align-self:center;width:36px;height:4px;border-radius:2px;background:var(--line);margin:9px 0 0;flex:none}
+.pn .bd{height:auto;flex:1}.pn .r{height:auto;min-height:52px;padding-block:7px}.pn .ap{inset:auto 0 0;width:auto;max-width:none;border-radius:20px 20px 0 0}.pn .ap .r{height:46px;font-size:15px}
+.pn .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.pn .r .m{display:grid;flex:1;line-height:1.3}.pn .r .m small{color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn .r .m span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.pn .sb input,.pn .sb .v{font-size:16px}.pn .ft{height:60px;padding-bottom:8px}.pn .more{width:36px;height:44px;display:grid;place-items:center;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:start;padding:9px 14px 9px 0;border-top:1px solid #20242c;vertical-align:top}th{color:#9aa1ad;font-weight:600;border:0}td{color:#c9ced8}td:first-child{color:#e9ebf0;font-weight:600;white-space:nowrap}
+a{color:#8fc3ff}
+@media(max-width:1000px){.g{grid-template-columns:minmax(0,1fr)}.g.ph{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.sheet{padding:26px 14px 50px}.g.ph{grid-template-columns:minmax(0,1fr);justify-items:center}.st{padding:16px 10px}.live{padding-top:56px}.w:not(.pn .w) .bd.pv{grid-template-columns:minmax(0,1fr)}.w:not(.pn .w) .pr{display:none}.cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cards .cd:nth-child(3){display:none}.r .s{display:none}.r .t{flex:1}td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<main class="sheet">
+<h1>54 · ⌘K as one window</h1>
+<p class="note">Results first, the assistant one Tab away in the same window, and every action of a row behind a second ⌘K. The behaviour follows the Raycast 2.0 manual; the colours, type and rows stay this site's. Try the window: type “rust”, use ↑ ↓, press Tab, then ⌘K (or the buttons).</p>
+<div class="st t-dark fx live" id="live"></div>
+
+<h2>What opens, and what typing does</h2>
+<div class="g">
+<figure><div class="st t-dark fx" data-f="empty"></div><figcaption><b>Before typing.</b> Up to three cards of live facts, chosen in the window itself; then pins, with ⌥1 to ⌥9; then recent. No suggestions from the assistant. A visitor sees Continue reading and the newest post.</figcaption></figure>
+<figure><div class="st t-light fx" data-f="typed"></div><figcaption><b>Results.</b> One line per row, so titles have room: the pane beside them says what the selected one is about. The tabs with counts appear only now, and the topics join them at the end instead of taking a second row. ⇧⇥ turns the tabs.</figcaption></figure>
+<figure><div class="st t-light fx" data-f="actions"></div><figcaption><b>⌘K again: actions.</b> Everything you can do with the selected row, searchable, each with its own key. The star and “new tab” move in here, and the long line of key hints goes. Esc goes back one step.</figcaption></figure>
+<figure><div class="st t-dark fx" data-f="args"></div><figcaption><b>Fields in the bar.</b> A command that needs something asks in the search bar. “schedule” takes a post and a time; Tab moves between them. Typing it as one sentence still works.</figcaption></figure>
+</div>
+
+<h2>The assistant, in place</h2>
+<div class="g">
+<figure><div class="st t-dark fx" data-f="ai0"></div><figcaption><b>Tab with nothing typed.</b> The same window turns to the assistant: what it can do on this page, and earlier chats. ⌫ in an empty box, Esc or Tab goes back to your search.</figcaption></figure>
+<figure><div class="st t-light fx" data-f="ai1"></div><figcaption><b>Tab with words typed.</b> They are asked at once. The answer is written as it comes, with what it looked at and its sources as ordinary rows you can open. Keep typing to follow up.</figcaption></figure>
+<figure><div class="st t-light fx" data-f="ai2"></div><figcaption><b>Actions on an answer.</b> Insert into the open post, copy, make a draft, ask again with another model, or ⌥J to carry the chat on in the panel. “Summarise this post” now answers here instead of opening the panel.</figcaption></figure>
+<figure><div class="st t-dark fx" data-f="none"></div><figcaption><b>Nothing found.</b> The one place the assistant is offered without Tab, because there is no result for it to push down.</figcaption></figure>
+</div>
+
+<h2>On a phone</h2>
+<div class="g ph">
+<figure><div class="pn t-dark fx" data-p="empty"></div><figcaption><b>Opens as the sheet.</b> Ask AI sits in the bar, where Tab is on a keyboard.</figcaption></figure>
+<figure><div class="pn t-light fx" data-p="typed"></div><figcaption><b>Results.</b> Long titles keep two lines, as now. ⋯ or a long press opens its actions.</figcaption></figure>
+<figure><div class="pn t-light fx" data-p="actions"></div><figcaption><b>Actions.</b> A second sheet with full-size rows.</figcaption></figure>
+<figure><div class="pn t-dark fx" data-p="ai1"></div><figcaption><b>Answer.</b> The back arrow returns to the results.</figcaption></figure>
+</div>
+
+<h2>Keys</h2>
+<table><tr><th>Key</th><th>In results</th><th>In the assistant</th></tr>
+<tr><td>⇥</td><td>Ask what is typed, or open the assistant</td><td>Back to the same results</td></tr>
+<tr><td>↵ · ⌘↵</td><td>Open · open in a new tab</td><td>Ask · copy the answer</td></tr>
+<tr><td>⌘K</td><td>Actions for the row</td><td>Actions for the answer</td></tr>
+<tr><td>Esc · ⌫ when empty</td><td>Clear the words, then close</td><td>Back to the results</td></tr>
+<tr><td>⌥1 to ⌥9</td><td>Open a pin</td><td>Open an earlier chat</td></tr>
+<tr><td>↑ on the first row</td><td>Go through past searches</td><td>Edit the last question</td></tr>
+<tr><td>⌥J · ⌥R</td><td></td><td>Carry on in the panel · ask again</td></tr>
+</table>
+<p class="note" style="margin-top:0">What changes from today: ⌘K a second time opens actions instead of closing; Esc takes one step back. The <b>&gt; # @ / = ! ?</b> prefixes, calculator, resizing, pins and publishing commands all stay. Where a browser keeps a ⌘ key for itself (⌘1, ⌘J, ⌘R), ⌥ is used instead. Behaviour taken from the Raycast manual: <a href="https://manual.raycast.com/ai/quick-ai">Quick AI</a>, <a href="https://manual.raycast.com/search-bar">Search bar</a>, <a href="https://manual.raycast.com/action-panel">Action panel</a>, <a href="https://manual.raycast.com/keyboard-shortcuts">Keyboard</a>, <a href="https://manual.raycast.com/widgets">Widgets</a>. Posts, numbers and answers here are samples.</p>
+</main>
+<script>
+{
+const I={find:'<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>',doc:'<path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M6 8h4M6 10.7h4"/>',book:'<path d="M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z"/><path d="M3 11.5a2 2 0 0 1 2-2h7.5"/>',code:'<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>',cog:'<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6 5 5M11 11l1.4 1.4M12.4 3.6 11 5M5 11l-1.4 1.4"/>',star:'<path d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z"/>',spark:'<path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/>',cal:'<rect x="2.2" y="3" width="11.6" height="10.8" rx="2"/><path d="M2.2 6.5h11.6M5.3 1.6v2.6M10.7 1.6v2.6"/>',eye:'<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/>',link:'<path d="M6.5 9.5a2.7 2.7 0 0 0 4 .2l2-2a2.8 2.8 0 0 0-4-4l-1 1M9.5 6.5a2.7 2.7 0 0 0-4-.2l-2 2a2.8 2.8 0 0 0 4 4l1-1"/>',pen:'<path d="m3 13 .7-3L10.8 2.9l2.3 2.3L6 12.3z"/>',tab:'<path d="M9.5 2.5h4v4M13.2 2.8 7.5 8.5M11.5 9v4.5h-9v-9H7"/>',copy:'<rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.2A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5a1.5 1.5 0 0 0 .7 1.3"/>',back:'<path d="M9.5 3.5 5 8l4.5 4.5"/>',redo:'<path d="M13 8a5 5 0 1 1-1.6-3.7M13 2v3h-3"/>',panel:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/>',up:'<path d="M8 13V3.5M4 7l4-4 4 4"/>',clock:'<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.6"/>',inbox:'<path d="M2 9.5 4 3h8l2 6.5V13H2z"/><path d="M2 9.5h3.5l1 1.6h3l1-1.6H14"/>',moon:'<path d="M13 9.6A5.6 5.6 0 0 1 6.4 3 5.6 5.6 0 1 0 13 9.6z"/>',sum:'<path d="M3 4h10M3 8h10M3 12h6"/>',shield:'<path d="M8 1.8 13 4v4c0 3-2.2 5-5 6.2C5.200 13 3 11 3 8V4z"/><path d="m5.800 8 1.600 1.600 3-3"/>',plus:'<path d="M8 3v10M3 8h10"/>',x:'<path d="m4 4 8 8M12 4l-8 8"/>',chat:'<path d="M2.500 3.500h11v7.500H7L4 13.500V11H2.500z"/>'};
+const i=n=>`<svg viewBox="0 0 16 16" aria-hidden="true">${I[n]}</svg>`, k=(...s)=>s.map(x=>`<kbd>${x}</kbd>`).join('');
+const D=[
+ ['Posts','doc','fnc','Pin and self-referential structs in Rust','Why Pin exists, and when a future needs it','Post · 10 min'],
+ ['Posts','doc','fnc','An LRU cache is easy; the data structure Rust won’t let you write isn’t','Doubly linked lists need two owners','Post · 29 min'],
+ ['Posts','doc','fnc','A ring buffer in Rust, file by file','A queue that forgets its oldest entry','Post · 5 min'],
+ ['Posts','doc','fnc','An async executor from scratch','Wakers, a task queue and a timer','Post · 43 min'],
+ ['Wiki','book','grn','Rust interview prep','Ownership, traits, concurrency','Wiki · 2 min'],
+ ['Wiki','book','grn','Atomics cheat sheet','Orderings, compare_exchange','Wiki · 4 min'],
+ ['Code','code','acc','impl<T> RustQueue<T>','src/queue.rs, line 14','Code'],
+ ['Commands','cog','mut','Settings: Code runner','Rust, Go and Python run','Settings']];
+const PINS=[['doc','fnc','Writing a lock-free queue','','Post'],['cal','warn','Calendar','','Page'],['cog','mut','Settings: Newsletter','','Settings']];
+const REC=[['book','grn','Job queues in Postgres','','Wiki'],['moon','mut','Toggle theme','','Command']];
+const AI=[['sum','vio','Summarise this post','two sentences'],['shield','vio','Check the claims','which lack a source'],['find','vio','Find posts like this','yours that relate']];
+const CH=[['chat','mut','Which posts are out of date?','','Today'],['chat','mut','Plan next week','','Yesterday']];
+const ACT=[['','up','Open post',k('↵')],['','tab','Open in a new tab',k('⌘','↵')],['','spark','Ask AI about it',k('⌥','↵')],['-'],['','pen','Edit',k('⌘','E')],['','link','Copy link',k('⇧','⌘','C')],['','star','Pin',k('⌘','D')],['','cal','Unpublish or reschedule…','']];
+const AACT=[['','copy','Copy answer',k('⌘','↵')],['','plus','Insert into the open post',''],['','pen','New draft from this',''],['-'],['','redo','Ask again',k('⌥','R')],['','spark','Ask again with…',''],['','panel','Carry on in the panel',k('⌥','J')],['','chat','New chat','']];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mk=(s,q)=>{const a=q?s.toLowerCase().indexOf(q.toLowerCase()):-1;return a<0?esc(s):esc(s.slice(0,a))+'<mark>'+esc(s.slice(a,a+q.length))+'</mark>'+esc(s.slice(a+q.length))};
+const cards=(ph)=>{const c=[['warn','cal','Next up','Reclaiming memory, part 3','Friday 9:00'],['grn','eye','Readers today','148','31 more than last Tuesday'],['vio','inbox','Waiting for you','2 comments, 1 draft','oldest 3 hours']];return `<div class="cards">${(ph?c.slice(0,2):c).map(([a,ic,s,b,t])=>`<div class="cd" style="--c:var(--${a})"><small>${i(ic)}${s}</small><b>${b}</b><span>${t}</span></div>`).join('')}</div>`};
+function rows(st){ // groups: [label, rows[]]
+ if(st.v==='ai'&&!st.asked)return [['On this post',AI],['Earlier',CH]];
+ if(!st.q)return [['Pinned',PINS],['Recent',REC]];
+ const h=D.filter(d=>(d[3]+d[4]+d[0]).toLowerCase().includes(st.q.toLowerCase())),g=[];
+ for(const d of h){let x=g.find(y=>y[0]===d[0]);if(!x)g.push(x=[d[0],[]]);x[1].push(d.slice(1))}
+ return g}
+const ANS=`<p>Because a <b>Pin</b> stops a value from being moved. An async block can hold a reference to its own field; if the future moved, that reference would point at the old place.</p><pre>let mut fut = pin!(read_page(id));
+fut.as_mut().poll(&amp;mut cx);</pre><p>You only meet it when you poll a future by hand. <b>.await</b> does the pinning for you.</p>`;
+const bar=(l,a,b,on)=>`<div class="ft"><span class="l">${l}</span>${a}<hr><button class="m${on?' on':''}" data-a="act">Actions ${k('⌘','K')}</button></div>`;
+const panel=(A,sel=0,ph)=>{let n=-1;return `<div class="ap" role="dialog" aria-label="Actions"><div class="in"><div class="gp">${A===ACT?'Pin and self-referential structs in Rust':'This answer'}</div>${A.map(([a,ic,t,key])=>{if(a==='-')return '<hr>';n++;return `<button class="r${n===sel?' on':''}">${i(ic)}<span class="t">${t}</span><span class="s"></span>${ph?'':`<span class="k">${key}</span>`}</button>`}).join('')}</div>${ph?'':'<div class="q">Search actions…</div>'}</div>`};
+function pal(st,ph){
+ const ai=st.v==='ai',G=rows(st),flat=G.flatMap(g=>g[1]),live=st.live;let n=-1;
+ const inp=live?`<input id="q" autocomplete="off" spellcheck="false" aria-label="Search" placeholder="${ai?(st.asked?'Ask a follow-up…':'Ask anything about the site…'):'Search posts, pages and commands…'}" value="${esc(st.t??st.q??'')}">`:`<span class="v">${st.args?'Schedule':ai?(st.asked?'<span class="p">Ask a follow-up…</span>':'<i class="car"></i><span class="p">Ask anything about the site…</span>'):st.q?esc(st.q)+'<i class="car"></i>':'<i class="car"></i><span class="p">'+(ph?'Search…':'Search posts, pages and commands…')+'</span>'}</span>`;
+ const right=st.args?`<span class="arg"><span class="on">Reclaiming memory, part 3</span><span>When? friday 9am</span></span>`:ai?(ph?'':`<span class="ctx">${i('doc')}This post</span>`):`<button class="ask" data-a="ai">${i('spark')}Ask AI${ph?'':k('⇥')}</button>`;
+ const sb=`<div class="sb">${ai||st.args?`<button class="bk" data-a="back" aria-label="Back">${i('back')}</button>`:i('find')}${inp}${right}</div>`;
+ const doc=!ai&&st.q&&flat.length&&!st.args&&!ph;
+ const row=(r)=>{n++;let [ic,c,t,s,kd]=r;if(doc){s=ic==='code'?s:'';kd=kd.split(' · ')[1]||''}const num=!st.q&&!ai&&n<3?k('⌥'+(n+1)):'';return ph?`<button class="r${n===st.s?' on':''}" style="--c:var(--${c})"><span class="ic">${i(ic)}</span><span class="m"><span>${mk(t,ai?'':st.q)}</span>${s||kd?`<small>${esc([kd,s].filter(Boolean).join(' · '))}</small>`:''}</span><span class="more">⋯</span></button>`:`<button class="r${n===st.s?' on':''}" data-n="${n}" style="--c:var(--${c})"><span class="ic">${i(ic)}</span><span class="t">${mk(t,ai?'':st.q)}</span><span class="s">${esc(s||'')}</span><span class="k">${num||esc(kd||'')}</span></button>`};
+ let body,prev='';
+ if(st.args)body=`<div class="ls"><div class="gp">Drafts and scheduled posts</div>${[['doc','warn','Reclaiming memory, part 3','edited today','Draft'],['doc','warn','Ownership and borrowing notes','','Friday 9:00'],['doc','warn','What a page cache owes you','edited 4 days ago','Draft']].map(row).join('')}</div>`;
+ else if(ai&&st.asked)body=`<div class="an"><div class="q">${esc(st.asked)}</div><div class="sp">${i('spark')}${st.busy?'Reading your posts…':'Read 3 posts · 2.4 s'}</div>${st.busy?'':ANS+`<div class="src">${[['doc','fnc','Pin and self-referential structs in Rust','section 2','Post'],['doc','fnc','An async executor from scratch','section 4','Post']].map(r=>{const o=st.s;st.s=-1;const h=row(r);st.s=o;return h}).join('')}</div>`}</div>`;
+ else if(!flat.length)body=`<div class="ls" style="display:grid;place-content:center;justify-items:center;gap:12px;text-align:center"><div style="font:600 16px Inter">Nothing on “${esc(st.q)}” yet</div><div style="color:var(--dim);font-size:14px">Try a broader word, or let the assistant look.</div><button class="ask" data-a="ai">${i('spark')}Ask AI ${k('⇥')}</button></div>`;
+ else body=`<div class="ls">${!st.q&&!ai?cards(ph):''}${G.map(([l,r])=>`<div class="gp">${l}</div>`+r.map(row).join('')).join('')}</div>`;
+ if(doc){const r=flat[st.s]||flat[0];prev=`<div class="pr"><b class="h">${esc(r[2])}</b><span>${mk(r[3]+'. '+(r[0]==='doc'?'A future that borrows from itself cannot be moved, and Rust has to know that before it is polled.':''),st.q)}</span><div class="kv"><div><span>Kind</span><b>${esc(r[4].split(' · ')[0])}</b></div>${r[4].includes('·')?`<div><span>Read</span><b>${r[4].split(' · ')[1]}</b></div><div><span>Topic</span><b>Systems</b></div>`:''}</div></div>`}
+ const cnt=t=>D.filter(d=>d[0]===t&&(d[3]+d[4]+d[0]).toLowerCase().includes((st.q||'').toLowerCase())).length;
+ const fl=st.q&&!ai&&!st.args&&flat.length?`<div class="fl"><span class="on">All <i>${flat.length}</i></span>${['Posts','Wiki','Code'].concat(ph?[]:['Commands']).map(t=>`<span>${t} <i>${cnt(t)}</i></span>`).join('')}${ph?'':'<span class="t">Systems</span>'}</div>`:'';
+ const first=st.args?'Schedule post':ai?(st.asked?(st.busy?'Stop':'Copy answer'):'Ask'):flat.length?(flat[st.s]||[])[4]?.startsWith('Command')?'Run':'Open '+((flat[st.s]||[])[4]||'').split(' · ')[0].toLowerCase():'Suggest this topic';
+ const left=ai?`${i('chat')}${st.asked?'New chat, saved to Earlier':'Answers from 62 pages'}`:st.args?`${i('clock')}Friday 25 December, 9:00`:st.q?(flat.length?`${flat.length} results in 4 ms`:'No results'):`<kbd>&gt;</kbd> commands <kbd>#</kbd> tag <kbd>=</kbd> calculate`;
+ const foot=ph?(ai?`<div class="ft"><span class="l">Read 3 posts</span><button data-a="act">Actions</button></div>`:''):bar(left,`<button data-a="go">${first} ${k(ai&&st.asked&&!st.busy?'⌘↵':'↵')}</button>`,0,st.act);
+ return `<div class="w${st.act?' dim':''}" role="dialog" aria-label="Search">${ph?'<div class="gr"></div>':''}${sb}${fl}<div class="bd${doc?' pv':''}">${body}${prev}</div>${foot}${st.act?panel(ai?AACT:ACT,st.as||0,ph):''}</div>`}
+const F={empty:{q:'',s:0},typed:{q:'rust',s:0},actions:{q:'rust',s:0,act:1},args:{q:'x',args:1,s:0},ai0:{v:'ai',q:'',s:0},ai1:{v:'ai',asked:'why does async rust need pin?',s:0},ai2:{v:'ai',asked:'why does async rust need pin?',s:0,act:1},none:{q:'kubernetes operators',s:0}};
+document.querySelectorAll('[data-f]').forEach(e=>e.innerHTML=pal({...F[e.dataset.f]}));
+document.querySelectorAll('[data-p]').forEach(e=>e.innerHTML=pal({...F[e.dataset.p]},true));
+// the live window
+const L=document.getElementById('live');let st={live:1,q:'',s:0,v:'',t:''},timer;
+const draw=(focus=true)=>{L.innerHTML=`<div class="sw"><button data-a="theme">Light or dark</button></div>`+pal(st);const q=L.querySelector('#q');if(focus&&q){q.focus({preventScroll:true});q.setSelectionRange(q.value.length,q.value.length)}const on=L.querySelector('.ls .r.on');if(on){const b=on.closest('.ls');if(on.offsetTop+44>b.scrollTop+b.clientHeight+b.offsetTop)b.scrollTop=on.offsetTop-b.offsetTop-b.clientHeight+60;if(st.s===0)b.scrollTop=0}};
+const ask=t=>{clearTimeout(timer);st={...st,v:'ai',asked:t,busy:1,t:'',s:0,act:0};draw();timer=setTimeout(()=>{st.busy=0;draw()},900)};
+const toAi=()=>{st.kept=st.q;if(st.q.trim())ask(st.q.trim());else{st={...st,v:'ai',asked:'',s:0,t:''};draw()}};
+const back=()=>{clearTimeout(timer);const q=st.kept||'';st={live:1,q,t:q,s:0,v:'',kept:q};draw()};
+const count=()=>rows(st).flatMap(g=>g[1]).length;
+const go=()=>{if(st.v==='ai'){if((st.t||'').trim())ask(st.t.trim());else if(!st.asked){const r=rows(st).flatMap(g=>g[1])[st.s];if(r)ask(r[2])}}};
+L.addEventListener('input',e=>{if(e.target.id!=='q')return;st.t=e.target.value;if(st.v!=='ai'){st.q=st.t;st.s=0;draw()}});
+L.addEventListener('keydown',e=>{const m=e.metaKey||e.ctrlKey,A=st.v==='ai'?AACT:ACT,an=A.filter(a=>a[0]!=='-').length;
+ if(m&&e.key.toLowerCase()==='k'){e.preventDefault();st.act=st.act?0:1;st.as=0;draw();return}
+ if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();st.v==='ai'?back():toAi();return}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const d=e.key==='ArrowDown'?1:-1;if(st.act)st.as=(st.as+d+an)%an;else st.s=Math.max(0,Math.min(count()-1,st.s+d));draw();return}
+ if(e.key==='Enter'){e.preventDefault();if(st.act){st.act=0;draw()}else go();return}
+ if(e.key==='Escape'){e.preventDefault();if(st.act){st.act=0;draw()}else if(st.v==='ai')back();else{st.q=st.t='';st.s=0;draw()}return}
+ if(e.key==='Backspace'&&st.v==='ai'&&!e.target.value){e.preventDefault();back()}});
+L.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a,r=e.target.closest('[data-n]');if(a==='theme'){L.classList.toggle('t-dark');L.classList.toggle('t-light')}else if(a==='ai')toAi();else if(a==='back')back();else if(a==='act'){st.act=st.act?0:1;st.as=0;draw()}else if(a==='go')go();else if(e.target.closest('.ap')){st.act=0;draw()}else if(r){st.s=+r.dataset.n;draw();if(st.v==='ai')go()}});
+draw(false);
+}
+</script>
+</body>
+</html>
