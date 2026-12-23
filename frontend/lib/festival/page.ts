@@ -2,7 +2,7 @@ import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
 import { twoDigits } from "../dates";
-import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, zoom, type PagePlace } from "./measure";
+import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
 import { rightOfWords, roomIn } from "./room";
 
 /** The parts of a page a festival takes to, by what they are. */

@@ -3,6 +3,7 @@
 import { useDeferredValue } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Check } from "../../lib/editor/checks";
+import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 import { Rendered } from "./Rendered";
 import { SheetRow } from "./SheetRow";
@@ -29,7 +30,7 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
     );
 
   if (state.phase === "idle") {
-    const found = waiting > 0 ? `${waiting} block${waiting === 1 ? "" : "s"} could be something richer. It picks at most three` : "No block needs it. It can still look for a missing diagram";
+    const found = waiting > 0 ? `${plural(waiting, "block")} could be something richer. It picks at most three` : "No block needs it. It can still look for a missing diagram";
     return (
       <SheetRow name="Visual pass" about={found}>
         <button type="button" className="k-btn xs" disabled={!aiModel} data-tip={aiModel ? undefined : (aiReason ?? undefined)} onClick={() => void visualPass.run()}>
@@ -47,7 +48,7 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
         : state.phase === "ready"
           ? state.places.length === 0 && !state.diagram
             ? { text: "nothing to add", tone: "var(--grn)" }
-            : { text: `${state.places.length} place${state.places.length === 1 ? "" : "s"}`, tone: "var(--vio)" }
+            : { text: plural(state.places.length, "place"), tone: "var(--vio)" }
           : null;
 
   return (
@@ -97,7 +98,7 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
         <>
           <p className="sub">
             {state.places.length === 0 && !state.diagram
-              ? `No block here would read better than it does. Looked at ${state.looked} block${state.looked === 1 ? "" : "s"}.`
+              ? `No block here would read better than it does. Looked at ${plural(state.looked, "block")}.`
               : `Looked at ${state.looked} blocks with the editor’s own rules, then asked the assistant about ${state.asked}. Nothing changes until you accept.`}
           </p>
           {state.places.map((place, index) => (

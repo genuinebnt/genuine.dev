@@ -1,6 +1,7 @@
 import { CARD_QUOTE_MAX, type SocialSettings } from "../socialCard";
 import { authed } from "./client";
 import { weekdayName } from "../dates";
+import { plural } from "../plural";
 
 // ── Review links (/api/admin/docs/{slug}/review-links, /api/admin/review-links/…) ──
 
@@ -178,6 +179,6 @@ export function importSummary(result: ImportResult): string {
     [result.paragraphs, "paragraph"],
     [result.figures, "figure"],
   ] as const;
-  const named = parts.filter(([n]) => n > 0).map(([n, noun]) => `${n} ${noun}${n === 1 ? "" : "s"}`);
+  const named = parts.filter(([n]) => n > 0).map(([n, noun]) => plural(n, noun));
   return named.length > 0 ? named.join(", ") : "an empty draft";
 }

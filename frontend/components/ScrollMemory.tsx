@@ -20,7 +20,11 @@ export default function ScrollMemory() {
 
   useEffect(() => {
     // The event comes before anything has changed in the frame, so the place costs no layout. Its address is the one at that moment.
-    const save = () => scrolled.later({ url: currentUrl(), place: currentPlace() });
+    const save = () => {
+      // The skeleton of the next page stands here already, under the address of this one.
+      if (document.querySelector("#main > [aria-busy]")) return;
+      scrolled.later({ url: currentUrl(), place: currentPlace() });
+    };
     window.addEventListener("scroll", save, { passive: true });
     return () => window.removeEventListener("scroll", save);
   }, []);

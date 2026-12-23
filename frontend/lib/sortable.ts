@@ -35,3 +35,10 @@ export function edgeScroll(y: number, height: number, zone = 96, most = 12): num
   if (y > height - zone) return most * Math.min(1, (y - height + zone) / zone);
   return 0;
 }
+
+/** The arrow keys on a row's handle, so the order is reachable without a pointer. */
+export function moveByKey(event: Pick<KeyboardEvent, "key" | "preventDefault">, index: number, onMove: (from: number, to: number) => void) {
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  event.preventDefault();
+  onMove(index, index + (event.key === "ArrowUp" ? -1 : 1));
+}

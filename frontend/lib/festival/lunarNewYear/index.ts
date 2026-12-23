@@ -1,6 +1,6 @@
 import type { Costume, Drawing, Footer, MakeCostume } from "../costume";
 import { SCENE } from "../backdrop";
-import { TAU, type Pen } from "../look";
+import { TAU } from "../look";
 import { driftDown, scatter, smaller, withFallingBeside, type Falling } from "../scatter";
 import { court } from "./court";
 import { courtyard } from "./courtyard";

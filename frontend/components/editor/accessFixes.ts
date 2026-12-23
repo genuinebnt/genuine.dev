@@ -3,6 +3,7 @@ import { blockAtLine } from "../../lib/editor/blockLines";
 import { captionedOpening, figureWords, withReducedMotion } from "../../lib/editor/figureText";
 import type { EditorSession } from "./useEditorSession";
 import { failureWords } from "../../lib/failureWords";
+import { plural } from "../../lib/plural";
 
 /** The block an audit finding names by line, as Markdown, with where it sits; `null` when the draft has changed since. */
 function blockAt(session: EditorSession, line: number): { range: { from: number; to: number }; markdown: string } | null {
@@ -32,7 +33,7 @@ export function putColoursOnTokens(session: EditorSession, line: number): boolea
     session.notify({
       icon: "✓",
       tone: mapped > 0 ? "var(--grn)" : "var(--dim)",
-      text: mapped > 0 ? `Put ${mapped} ${mapped === 1 ? "colour" : "colours"} on theme tokens` : "No colour was close to a theme token",
+      text: mapped > 0 ? `Put ${plural(mapped, "colour")} on theme tokens` : "No colour was close to a theme token",
       detail: cleaned.kept_colours.length > 0 ? `${cleaned.kept_colours.slice(0, 3).join(", ")} stay as drawn · ⌘Z undoes it` : "⌘Z undoes it",
     });
   } catch (error) {

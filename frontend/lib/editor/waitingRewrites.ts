@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { DAY_MS } from "../dates";
 
 /**
  * The suggestions waiting in a draft, kept in this browser so a reload does not throw away an answer that was paid for.
@@ -22,7 +23,7 @@ export type KeptRewrite = {
 type KeptDraft = { savedAt: number; rewrites: KeptRewrite[] };
 
 const STORAGE_KEY = "editor-waiting-rewrites";
-const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const KEEP_MS = 7 * DAY_MS;
 const MAX_DRAFTS = 20;
 
 /** Every draft's kept suggestions that are not too old, by slug. */

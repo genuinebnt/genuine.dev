@@ -17,6 +17,7 @@ import { requestEdit, requestRewrite } from "./aiTasks";
 import { captionImage, runnerErrorAt, sortTable, tableColumns } from "./blockAssist";
 import { errorDigest } from "../../lib/runnerReport";
 import { useAssistantOn } from "../../lib/agent/available";
+import { plural } from "../../lib/plural";
 import { focusAskField } from "./drawing/useAskPlace";
 import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
@@ -291,7 +292,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
           <div className="ctx">
             Looking at
             <span className="k-chip">
-              {block ? `${name} · ¶ ${paragraph}` : `¶ ${paragraph} · ${sentences} sentence${sentences === 1 ? "" : "s"}`}
+              {block ? `${name} · ¶ ${paragraph}` : `¶ ${paragraph} · ${plural(sentences, "sentence")}`}
               <button type="button" aria-label="Stop looking at the selection" onClick={stopLooking}>
                 ×
               </button>

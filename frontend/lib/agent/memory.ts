@@ -1,8 +1,10 @@
 import { ownerFetch } from "../auth/session";
+import { DAY_MS } from "../dates";
 import { AgentRefused } from "./client";
 import { describeEdit } from "../editor/askFlow";
 import type { FlowEdit, FlowSpec } from "../editor/renderWasm";
 import { diffWords, type DiffOp } from "../editor/wordDiff";
+import { plural } from "../plural";
 import type { ToolCall } from "./wire";
 
 /** One thing the assistant has been asked to keep in mind. */
@@ -274,7 +276,7 @@ export function describeCall(call: ToolCall): CallDescription {
   if (call.tool === "notifications.mark_read") {
     const ids = (call.args as { ids?: unknown } | undefined)?.ids;
     const count = Array.isArray(ids) ? ids.length : 0;
-    return { title: "Mark notifications read", detail: count ? `${count} ${count === 1 ? "notification" : "notifications"}` : "Every unread one among the newest 50", allow: "Mark them read", refuse: "Leave them" };
+    return { title: "Mark notifications read", detail: count ? plural(count, "notification") : "Every unread one among the newest 50", allow: "Mark them read", refuse: "Leave them" };
   }
   if (call.tool === "calendar.set_due") {
     const args = (call.args ?? {}) as Record<string, unknown>;
@@ -335,7 +337,7 @@ export function describeCall(call: ToolCall): CallDescription {
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
     const tags = Array.isArray(args.tags) ? (args.tags as unknown[]).filter((tag): tag is string => typeof tag === "string").join(", ") : "";
     const alts = Array.isArray(args.alt_text) ? args.alt_text.length : 0;
-    const parts = [text("slug") && `Draft: ${text("slug")}`, text("title") && `Title: ${text("title")}`, text("summary") && `Summary: ${text("summary")}`, tags && `Tags: ${tags}`, alts > 0 && `Alt text for ${alts} ${alts === 1 ? "image" : "images"}`];
+    const parts = [text("slug") && `Draft: ${text("slug")}`, text("title") && `Title: ${text("title")}`, text("summary") && `Summary: ${text("summary")}`, tags && `Tags: ${tags}`, alts > 0 && `Alt text for ${plural(alts, "image")}`];
     return { title: "Change the title, summary, tags or alt text", detail: parts.filter(Boolean).join("\n") || undefined, allow: "Save the change", refuse: "Leave it" };
   }
   if (call.tool === "docs.add_change_note" || call.tool === "docs.set_social" || call.tool === "reviews.create_link") {
@@ -470,9 +472,9 @@ const REMOVALS: Record<string, { field: string; label: string; what: string; all
 /** "3 uses · last used 2 days ago" for the memory list. */
 export function usage(item: Pick<MemoryItem, "uses" | "last_used_at">, now: Date): string {
   if (item.uses === 0 || !item.last_used_at) return "not used yet";
-  const days = Math.floor((now.getTime() - new Date(item.last_used_at).getTime()) / 86_400_000);
+  const days = Math.floor((now.getTime() - new Date(item.last_used_at).getTime()) / DAY_MS);
   const when = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-  return `${item.uses} ${item.uses === 1 ? "use" : "uses"} · last ${when}`;
+  return `${plural(item.uses, "use")} · last ${when}`;
 }
 
 /** A question a note was shown for. `question` is empty when that conversation was cleared. */

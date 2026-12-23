@@ -244,8 +244,9 @@ export function hills(look: Look) {
       blades(g, x, standing(x) + 1.5, Math.floor(h * 0.55), h * 0.34, q);
     }
     for (let i = 0; i < 16; i++) {
-      const x = 980 + q() * 450,
-        s = q();
+      const x = 980 + q() * 450;
+      // One number is passed over: the stream decides where every later flower stands.
+      q();
       daisy(g, x, standing(x) + 1, 7 + q() * 7, 2.6 + q(), q, 0);
     }
     for (const x of [1018, 1098, 1140, 1188, 1258, 1312, 1346, 1380, 1432]) blades(g, x, standing(x) + 2, 12, 9, q);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { chartsDrawn, drawMermaid } from "../../lib/mermaidBlocks";
+import { plural } from "../../lib/plural";
 import { renderMath } from "../DocInteractive";
 
 export type PrintChapter = { part: number; title: string; html: string; url: string };
@@ -53,7 +54,7 @@ export function SeriesPrint({
         <h1>{name}</h1>
         {description && <p>{description}</p>}
         <span className="k-cap">
-          {chapters.length} {chapters.length === 1 ? "part" : "parts"} · {minutes} min
+          {plural(chapters.length, "part")} · {minutes} min
         </span>
       </header>
       {chapters.map((chapter) => (

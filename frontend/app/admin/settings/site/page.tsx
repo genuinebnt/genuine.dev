@@ -2,8 +2,6 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useLoadError } from "../../../../hooks/useLoadError";
-import LoadError from "../../../../components/admin/LoadError";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";

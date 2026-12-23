@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import type { Audience } from "./client";
 
 export interface PublishQuestion {
@@ -8,7 +9,7 @@ export interface PublishQuestion {
   emailSwitch?: { label: string; confirmLabelOff: string; bodyOff: string };
 }
 
-const readers = (count: number) => `${count.toLocaleString("en")} reader${count === 1 ? "" : "s"}`;
+const readers = (count: number) => plural(count, "reader");
 
 /** Why a publish that could have emailed people will not, or "" when there is nothing worth saying. */
 function whyNobody(audience: Audience, posts: number): string {

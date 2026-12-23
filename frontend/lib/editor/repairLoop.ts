@@ -32,6 +32,13 @@ export function parseJsonObject(answer: string): unknown | null {
   return null;
 }
 
+/** The request again, with the answer it got and what is wrong with that. A long answer is cut to what the server accepts. */
+export const askedAgain = (first: string) => (answer: string, problems: string[]) => {
+  const wrong = `These problems were found with it:\n${problems.map((problem) => `- ${problem}`).join("\n").slice(0, 600)}\nAnswer with the corrected JSON only.`;
+  const room = INSTRUCTION_ROOM - first.length - wrong.length;
+  return `${first}\nYour last answer was:\n${answer.slice(0, Math.max(0, room))}\n${wrong}`;
+};
+
 /**
  * Asks, checks the answer with something that is not a model, and sends what is wrong back until it is right or the rounds run out.
  * The best usable answer is kept (fewest problems). `abandoned` is checked before each correction so a closed card stops spending requests.

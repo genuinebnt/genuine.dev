@@ -4,6 +4,7 @@ import { copyText } from "../../lib/copyCheck";
 import { useMemo, useState } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Cutting } from "../../lib/editor/cuttingsKeeper";
+import { plural } from "../../lib/plural";
 import EmptyState from "../ui/EmptyState";
 import { Typeahead } from "../ui/Typeahead";
 import { ago } from "./ago";
@@ -63,7 +64,7 @@ export function CuttingsList({ session, cuttings }: { session: EditorSession; cu
       {shown.map((cutting) => {
         const on = cutting === selected;
         const place = hasPlace(cutting);
-        const facts = [place ? (cutting.section ? `from ${cutting.section}` : "from the opening") : "the section is gone", cutting.origin, cutting.words > 0 ? `${cutting.words} ${cutting.words === 1 ? "word" : "words"}` : null, ago(cutting.cutAt / 1000)];
+        const facts = [place ? (cutting.section ? `from ${cutting.section}` : "from the opening") : "the section is gone", cutting.origin, cutting.words > 0 ? plural(cutting.words, "word") : null, ago(cutting.cutAt / 1000)];
         return (
           <article key={cutting.id} className={`ed-cut${on ? " on" : ""}`} data-tile="editor-cutting">
             <button type="button" className="txt" aria-expanded={on} onClick={() => setPicked(cutting.id)}>

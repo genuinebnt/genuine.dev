@@ -6,6 +6,8 @@ import type { ProjectCommand } from "../../../lib/codeProject/commands";
 import type { CodeProject } from "../../../lib/codeProject/model";
 import { applyReplacements, previewReplacements, replacementProblem, type Replacement } from "../../../lib/codeProject/replace";
 import { DEFAULT_SEARCH, MAX_HITS, searchProject, type SearchOptions } from "../../../lib/codeProject/search";
+import { plural } from "../../../lib/plural";
+import { useFocusBack } from "./useFocusBack";
 
 interface ReplacePanelProps {
   project: CodeProject;
@@ -42,18 +44,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
 
   useEffect(() => queryRef.current?.focus(), []);
 
-  // Closing hands the keyboard back to where it was (the code area), so the next shortcut still reaches the block.
-  useEffect(() => {
-    const before = document.activeElement;
-    const block = before?.closest(".cpe");
-    return () => {
-      // The file may have changed meanwhile (a new file opens), so the code area is looked up again.
-      requestAnimationFrame(() => {
-        if (before instanceof HTMLElement && before.isConnected) before.focus();
-        else block?.querySelector<HTMLElement>(".cpe-ta")?.focus();
-      });
-    };
-  }, []);
+  useFocusBack();
 
   const files = project.files.map((f) => ({ path: f.path, text: f.code }));
   const result = searchProject(files, query, options);
@@ -81,7 +72,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
   };
 
   const count =
-    query === "" ? "" : result.error ? "" : previews.length === 0 ? "no results" : `${result.truncated ? `first ${MAX_HITS}` : previews.length} hit${previews.length === 1 ? "" : "s"} in ${fileCount} file${fileCount === 1 ? "" : "s"}`;
+    query === "" ? "" : result.error ? "" : previews.length === 0 ? "no results" : `${result.truncated ? `first ${MAX_HITS}` : previews.length} hit${previews.length === 1 ? "" : "s"} in ${plural(fileCount, "file")}`;
 
   return (
     <div

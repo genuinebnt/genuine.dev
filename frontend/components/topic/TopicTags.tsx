@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { TagCount } from "../../lib/topicPage";
 import FillBar from "../ui/FillBar";

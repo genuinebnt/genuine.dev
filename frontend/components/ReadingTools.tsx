@@ -71,14 +71,16 @@ function Seg<T extends string>({
   value,
   onPick,
   label,
+  className = "k-seg",
 }: {
   options: { id: T; label: string }[];
   value: T;
   onPick: (id: T) => void;
   label: string;
+  className?: string;
 }) {
   return (
-    <span className="k-seg" role="group" aria-label={label}>
+    <span className={className} role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.id}
@@ -109,16 +111,8 @@ function FontCards({ value, onPick }: { value: ReadingPrefs["fontFamily"]; onPic
 }
 
 /** A small three-way switch: none, one step, two steps. */
-function Steps({ label, value, onPick }: { label: string; value: (typeof SPACING_STEPS)[number]; onPick: (id: (typeof SPACING_STEPS)[number]) => void }) {
-  return (
-    <span className="rdl-gl" role="group" aria-label={label}>
-      {SPACING_OPTIONS.map((o) => (
-        <button key={o.id} type="button" className={value === o.id ? "on" : ""} aria-pressed={value === o.id} onClick={() => onPick(o.id)}>
-          {o.label}
-        </button>
-      ))}
-    </span>
-  );
+function Steps(props: { label: string; value: (typeof SPACING_STEPS)[number]; onPick: (id: (typeof SPACING_STEPS)[number]) => void }) {
+  return <Seg className="rdl-gl" options={SPACING_OPTIONS} {...props} />;
 }
 
 function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: React.ReactNode }) {

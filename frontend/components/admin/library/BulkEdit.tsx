@@ -9,6 +9,7 @@ import type { AdminItem } from "@/lib/admin/types";
 import type { SeriesRecord } from "@/lib/series";
 import { fetchTopics, topicColor, type Topic } from "@/lib/topic";
 import { showToast, showUndoToast } from "@/lib/toast";
+import { plural } from "../../../lib/plural";
 
 type Field = "topic" | "tags" | "series" | "email";
 const FIELDS: { id: Field; label: string }[] = [
@@ -18,7 +19,7 @@ const FIELDS: { id: Field; label: string }[] = [
   { id: "email", label: "Email" },
 ];
 
-const documents = (n: number) => `${n} ${n === 1 ? "document" : "documents"}`;
+const documents = (n: number) => plural(n, "document");
 
 /**
  * Topic, Tags, Series and Email on the Library's selection bar (docs/redesign `AdminTools`, section 6): one change to every
@@ -171,7 +172,7 @@ function SeriesEdit({ items, series, busy, onSave }: { items: AdminItem[]; serie
         <Select value={picked} options={series.map((one) => ({ value: one.slug, label: one.name }))} onChange={setPicked} ariaLabel="Series" placeholder={series.length > 0 ? "Pick a series…" : "No series yet"} disabled={series.length === 0} />
       </div>
       <span className="k-help">{target ? joinsAs(target, posts.length) : others > 0 ? "Only posts can be parts of a series; the others stay out." : "Added at its end, in the order they were published."}</span>
-      <Foot says={leaving > 0 ? `${leaving} ${leaving === 1 ? "leaves" : "leave"} another series` : ""} action={posts.length > 0 ? `Add ${posts.length}` : "Add"} disabled={busy || posts.length === 0} onSave={() => target && onSave(target, posts)} />
+      <Foot says={leaving > 0 ? `${plural(leaving, "leaves", "leave")} another series` : ""} action={posts.length > 0 ? `Add ${posts.length}` : "Add"} disabled={busy || posts.length === 0} onSave={() => target && onSave(target, posts)} />
     </>
   );
 }

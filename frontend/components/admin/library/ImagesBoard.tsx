@@ -38,6 +38,7 @@ import { Typeahead } from "../../ui/Typeahead";
 import LoadError from "../LoadError";
 import { Segmented } from "../settings/controls";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
+import { plural } from "../../../lib/plural";
 
 /** Where the page stacks its columns: the details open in a sheet instead of under a long grid. */
 const STACKED_QUERY = "(max-width: 900px)";
@@ -247,7 +248,7 @@ function ImageDetails({ asset, busy, onDiscard }: { asset: MediaAsset; busy: boo
     <div className="ad-detail">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={asset.url} alt="" />
-      <h6 className="k-lab">{Array.isArray(uses) && uses.length > 0 ? `Used in ${uses.length} place${uses.length === 1 ? "" : "s"}` : "Used in"}</h6>
+      <h6 className="k-lab">{Array.isArray(uses) && uses.length > 0 ? `Used in ${plural(uses.length, "place")}` : "Used in"}</h6>
       {uses === null ? (
         <p className="k-help" aria-busy="true">
           Looking…

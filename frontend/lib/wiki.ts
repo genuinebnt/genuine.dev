@@ -1,5 +1,6 @@
 import type { PostItem, WikiBook, WikiHistoryEntry } from "./api";
 import { formatDay } from "./dates";
+import { plural } from "./plural";
 
 /** Where a page of `book` is served: the book's own URL for its root page, under it otherwise. */
 export function wikiPagePath(book: string, slug: string): string {
@@ -114,6 +115,6 @@ export function changeLabel(entry: WikiHistoryEntry): string {
     case "edited":
       return "edited";
     case "resized":
-      return `${entry.words > 0 ? "+" : "−"}${Math.abs(entry.words)} ${Math.abs(entry.words) === 1 ? "word" : "words"}`;
+      return `${entry.words > 0 ? "+" : "−"}${plural(Math.abs(entry.words), "word")}`;
   }
 }

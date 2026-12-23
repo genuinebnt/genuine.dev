@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
 import { indentNode, moveNode, outdentNode, type WikiTreeNode } from "../../../lib/adminWiki";
+import { plural } from "../../../lib/plural";
 import { docStatusKind } from "../../../lib/statusLabel";
 import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
@@ -40,7 +41,7 @@ export default function WikiChaptersPhone({ model }: { model: WikiModel }) {
             <header className="lb-ph-head">
               <h2>{titleOf(book)}</h2>
               <span className="m">
-                {pages.length} {pages.length === 1 ? "page" : "pages"}
+                {plural(pages.length, "page")}
               </span>
             </header>
             {reorder.refusalOf(book) && <RefusedNote reason={reorder.refusalOf(book)?.reason} onRetry={() => void reorder.retry(book)} />}

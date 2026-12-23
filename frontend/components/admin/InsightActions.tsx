@@ -9,7 +9,9 @@ import { insightDoes, type InsightDoes } from "../../lib/admin/insightDoes";
 import { leadsHere, type AgentInsight } from "../../lib/admin/insights";
 import type { FoldedCard } from "../../lib/admin/useAgentInsights";
 import { askAbout } from "../../lib/agent/askAbout";
+import { DAY_MS } from "../../lib/dates";
 import { Tip } from "../ui/Tip";
+import { dropdownKey } from "../ui/menuKeyboard";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 
 /** What Snooze offers: how long to leave the card alone. */
@@ -21,7 +23,7 @@ export const SNOOZE_CHOICES = [
 
 /** "Jan 4": the day a snooze of `days` ends. */
 export function snoozeEnds(days: number, from = new Date()): string {
-  return new Date(from.getTime() + days * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return new Date(from.getTime() + days * DAY_MS).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 const ICONS = {
@@ -77,17 +79,7 @@ export function InsightActions({
     if (open) menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
   }, [open]);
 
-  const onMenuKey = (event: KeyboardEvent) => {
-    const items = [...(menuRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (step) items[(at + step + items.length) % items.length]?.focus();
-    else if (event.key === "Home") items[0]?.focus();
-    else if (event.key === "End") items[items.length - 1]?.focus();
-    else if (event.key === "Tab") close(false);
-    else return;
-    event.preventDefault();
-  };
+  const onMenuKey = (event: KeyboardEvent) => dropdownKey(event, menuRef.current, () => close(false));
 
   const does = onDo ? insightDoes(insight) : null;
   const [doing, setDoing] = useState(false);

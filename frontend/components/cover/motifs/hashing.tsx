@@ -1,5 +1,5 @@
 import { W, range, type MotifDraw } from "./draw";
-import { Script, during, scene, staysFrom, step, travel, type Playback, type Point, type Stop } from "./script";
+import { Script, during, scene, staysFrom, travel, type Playback, type Point, type Stop } from "./script";
 
 const tinted = (play: Playback, fill: string): Playback => ({ ...play, style: { ...play.style, fill } });
 

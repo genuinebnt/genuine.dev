@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { probeServer } from "./connection";
 
 /** Seconds between checks while the server is away. */
 export const RECOVERY_POLL_MS = 5000;
@@ -15,12 +16,7 @@ export function useServerRecovery(active: boolean) {
     if (!active) return;
     let stopped = false;
     const timer = window.setInterval(async () => {
-      try {
-        const response = await fetch("/healthz", { cache: "no-store" });
-        if (response.ok && !stopped) window.location.reload();
-      } catch {
-        // Still unreachable; the next tick asks again.
-      }
+      if ((await probeServer()) && !stopped) window.location.reload();
     }, RECOVERY_POLL_MS);
     return () => {
       stopped = true;

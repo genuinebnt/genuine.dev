@@ -1,5 +1,5 @@
 import { around, edge, type Drawing, type Part } from "../costume";
-import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
+import { TAU, glow, smooth, type Look, type Pen } from "../look";
 import { at, fill, line } from "../pen";
 import { rimLight } from "../rim";
 import { gusty, scatter, type Place } from "../scatter";

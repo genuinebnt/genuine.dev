@@ -5,7 +5,7 @@
  */
 import type { AdminItem, PublishingSlot } from "./admin/types";
 import type { Idea } from "./contentTools";
-import { weekColumn, twoDigits } from "./dates";
+import { weekColumn, twoDigits, DAY_MS } from "./dates";
 
 /** What a day can hold, in the order the day's cell and card list it: posts, then due drafts, then ideas. */
 export type DayKind = "published" | "scheduled" | "due" | "idea" | "slot";
@@ -36,7 +36,6 @@ export type CalendarDay = {
 
 export type CalendarWeek = { number: number; days: CalendarDay[]; planned: number };
 
-
 /** `YYYY-MM-DD` for a local date; the calendar's day key. */
 export function dayKey(date: Date): string {
   return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
@@ -53,7 +52,7 @@ export function isoWeek(date: Date): number {
   const weekday = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - weekday);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / DAY_MS + 1) / 7);
 }
 
 /** The first day of the week (the owner's choice, Monday by default) on or before `date`. */
@@ -124,7 +123,7 @@ export function quietGaps(events: Map<string, DayEvent[]>, today: Date, usualGap
   for (let i = 0; i + 1 < postDays.length; i++) {
     const from = parseDayKey(postDays[i]);
     const to = parseDayKey(postDays[i + 1]);
-    const emptyDays = Math.round((to.getTime() - from.getTime()) / 86_400_000) - 1;
+    const emptyDays = Math.round((to.getTime() - from.getTime()) / DAY_MS) - 1;
     if (emptyDays <= threshold || postDays[i + 1] < todayKey) continue;
     const middle = Math.ceil(emptyDays / 2);
     for (let offset = middle; offset <= emptyDays; offset++) {

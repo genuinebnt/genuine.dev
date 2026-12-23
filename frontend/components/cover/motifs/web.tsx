@@ -1,4 +1,4 @@
-import { CX, CY, cycle, grid, range, row, vars, type MotifDraw } from "./draw";
+import { CY, cycle, grid, range, row, vars, type MotifDraw } from "./draw";
 import { at, box, leg, over, slotsFrom, type Point } from "./slots";
 
 /** Packets going out and back on parallel rails (y offsets), so a round trip never overdraws itself. */

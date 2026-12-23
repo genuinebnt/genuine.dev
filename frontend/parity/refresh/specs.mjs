@@ -438,13 +438,13 @@ export const TILES = [
         await page.fill("#site-name-input", "Genuine.dev");
         await page.fill("#site-tagline-input", "Systems, slowly");
         await page.waitForSelector("[data-tile=save-bar]");
-        // The board draws the bar in a 320px tile; in the app it fills the content column.
-        await page.addStyleTag({ content: "[data-tile=save-bar]{width:320px}" });
+        // The board draws the bar in a narrow tile; in the app it fills the content column.
+        await page.addStyleTag({ content: "[data-tile=save-bar]{width:330px}" });
       },
       root: "[data-tile=save-bar]",
     },
     // The board draws the bar over the fields behind it; the part under test is the bar.
-    board_setup: async (page) => { await page.addStyleTag({ content: ".mx8-save{position:static!important;width:320px;box-sizing:border-box}.mx8-in{display:none!important}" }); },
+    board_setup: async (page) => { await page.addStyleTag({ content: ".mx3-st{overflow:visible!important}.mx8-save{position:static!important;width:330px;box-sizing:border-box}.mx8-in{display:none!important}" }); },
     ignoreStyle: ["textAlign"], // the board draws the fix as a span, the app as a button // button vs span defaults; nothing visible
     ignoreExtra: true, // the app adds a visually hidden copy of the count for screen readers
     tolerancePx: 2,

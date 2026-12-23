@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { worldTools } from "../worldTools";
 import { bridge } from "./bridge";
@@ -54,14 +54,9 @@ export const space: MakeCostume = (look, moving) => {
       }
     g.globalAlpha = 1;
   };
-  const spot = (box: Box, seed: number) => {
-    const q = seeded(seed * 41 + 7);
-    const inset = box.r + 26 + q() * Math.min(46, box.w * 0.1);
-    return q() < 0.66 ? box.w - inset : inset;
-  };
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
-    const x = standingRoom(part, spot(box, index + 3), 25, 31);
+    const x = standingRoom(part, cardEnd(box, index + 3), 25, 31);
     if (x === null) return null;
     const kind = index % 4;
     const under = (g: Pen) => {

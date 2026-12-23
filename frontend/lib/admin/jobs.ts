@@ -1,4 +1,5 @@
 import { formatDay, formatTime } from "../dates";
+import { plural } from "../plural";
 import { authed } from "./client";
 
 /** What the server does on its own, as `GET /api/admin/jobs` lists it (backend `infra::jobs`). */
@@ -49,5 +50,5 @@ export function tookInWords(ms: number): string {
 /** The panel's heading note: how many failed last time. */
 export function jobsNeedingALook(jobs: JobRow[]): string {
   const failed = jobs.filter((job) => job.error).length;
-  return failed === 0 ? "all fine" : `${failed} ${failed === 1 ? "needs" : "need"} a look`;
+  return failed === 0 ? "all fine" : `${plural(failed, "needs", "need")} a look`;
 }

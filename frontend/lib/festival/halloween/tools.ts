@@ -1,8 +1,8 @@
-import { edge, type Drawing, type Part } from "../costume";
+import { type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
-import { scatter, type Place } from "../scatter";
+import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
 import type { bats } from "./bats";
 import { halloweenInks } from "./inks";
@@ -103,7 +103,7 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
     });
 
   // ── ⌘K and the assistant's panel ──
-  const leafPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 12, 8), still: (g) => scatter(g, box, box.w > 500 ? 11 : 6, index + 31, lying) });
+  const leafPanel = (part: Part) => onPanel(part, [6, 11], lying);
   /** On ⌘K's top edge stands a piece of the fence, with an owl on it and pumpkins before it. */
   const fenceSearch = (part: Part): Drawing => {
     const { box } = part;
@@ -142,7 +142,7 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
         },
       ],
     });
-  const leafKey = ({ box, index }: Part): Drawing => ({ area: edge(box, 8, 3), still: (g) => scatter(g, box, 1, index + 83, lying) });
+  const leafKey = (part: Part) => onKey(part, 8, lying);
 
   // ── What reading earns ──
   /** A candle 15 high on a small dish. */

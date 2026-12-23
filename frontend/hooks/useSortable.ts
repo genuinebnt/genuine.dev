@@ -11,7 +11,7 @@ const LIFT_PX = 4;
  * Reordering a list by dragging its rows, one behaviour for finger, pen and mouse. The list takes the returned ref; in it a row
  * carries `data-sortable` and its handle `data-grip`. A finger drags by the handle, since the rest of the row scrolls the page; a
  * mouse by any part that is not a control. The row follows the pointer, the others move aside, and `onMove` is called once, when it
- * has landed. Escape puts it back. `first` is the first place a row may take. The arrow keys are the caller's: what they mean differs.
+ * has landed. Escape puts it back. `first` is the first place a row may take. The arrow keys are `moveByKey`, or the caller's own where they mean something else.
  */
 export function useSortable(onMove: (from: number, to: number) => void, first = 0) {
   const land = useRef(onMove);

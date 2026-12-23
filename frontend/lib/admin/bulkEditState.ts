@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import type { EditAnswer, FieldProposal, FormValues } from "./editWithAi";
 
 /** One selected row of a list: what to call it on the card and its fields as the list holds them now. */
@@ -124,4 +125,4 @@ export function pendingSaves(state: BulkState, items: BulkItem[]): { saves: { id
 export const saveLabel = (count: number, toDraft = false): string => (toDraft ? `Accept ${count}` : `Accept ${count}, save`);
 
 /** "3 calls · mock-model": what the list will spend, said before and after the instruction runs. */
-export const callsLine = (calls: number, model: string | null): string => `${calls} ${calls === 1 ? "call" : "calls"}${model ? ` · ${model}` : ""}`;
+export const callsLine = (calls: number, model: string | null): string => `${plural(calls, "call")}${model ? ` · ${model}` : ""}`;

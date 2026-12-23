@@ -19,10 +19,11 @@ import {
 import { formatBytes } from "../../../lib/admin/media";
 import { formatDay } from "../../../lib/dates";
 import { failureWords } from "../../../lib/failureWords";
+import { plural } from "../../../lib/plural";
 import SettingField from "./SettingField";
 import { Segmented } from "./controls";
 
-const conversations = (n: number) => `${n.toLocaleString()} ${n === 1 ? "conversation" : "conversations"}`;
+const conversations = (n: number) => plural(n, "conversation");
 
 /**
  * Settings, AI, Data (docs/redesign `AssistantScreens`): what the assistant keeps, for how long, who outside this server is sent

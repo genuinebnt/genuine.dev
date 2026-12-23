@@ -7,6 +7,7 @@ import { useLayer } from "../../../../hooks/useLayer";
 import type { Asked } from "../../../../lib/agent/finished/open";
 import { isIn, isShown, undecided, VIEWS, type Item } from "../../../../lib/agent/finished/session";
 import { leaveMotion } from "../../../../lib/leaveMotion";
+import { plural } from "../../../../lib/plural";
 import RefusedNote from "../../../ui/RefusedNote";
 import { Bar } from "../../../ui/Skeleton";
 import { useFocusTrap } from "../../../ui/useFocusTrap";
@@ -15,8 +16,6 @@ import { useBrowserChecks } from "../useBrowserChecks";
 import FinishedText from "./FinishedText";
 import { useFinished, type FinishedReading } from "./useFinished";
 import CloseIcon from "../../../ui/CloseIcon";
-
-const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 /**
  * A post with every waiting change in it, read once and answered once (docs/redesign/ReadFinished.html). Small fixes start
@@ -54,7 +53,7 @@ export default function ReadFinished({ slug, asked }: { slug: string; asked: Ask
       <div ref={dialog} className="ed-dialog rfn" role="dialog" aria-modal="true" aria-labelledby="rfn-title" tabIndex={-1}>
         <header className="rfn-top">
           <h1 id="rfn-title">
-            {total > 0 ? count(total, "suggestion") : "Suggestions"}
+            {total > 0 ? plural(total, "suggestion") : "Suggestions"}
             <small>{post?.title ?? slug}</small>
           </h1>
           <div className="k-seg rfn-seg" role="group" aria-label="What to show">
@@ -286,7 +285,7 @@ function Foot({ reading, leave }: { reading: FinishedReading; leave: () => Promi
     return (
       <footer className="rfn-foot done">
         <p role="status">
-          <b>{count(inDraft.length, "change")} in the editor</b>
+          <b>{plural(inDraft.length, "change")} in the editor</b>
           {waiting ?? "The site changes when you save there"}
         </p>
         <button type="button" className="k-btn" onClick={() => void leave().then(() => router.push(`/admin/edit/${encodeURIComponent(slug)}`))}>
@@ -298,7 +297,7 @@ function Foot({ reading, leave }: { reading: FinishedReading; leave: () => Promi
   return (
     <footer className="rfn-foot done">
       <p role="status">
-        <b>{count(inDraft.length, "change")} applied</b>
+        <b>{plural(inDraft.length, "change")} applied</b>
         {waiting ?? "Saved in your draft"}
       </p>
       <button type="button" className="k-btn" disabled={busy} onClick={() => void takeBack(inDraft)}>

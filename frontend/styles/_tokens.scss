@@ -74,6 +74,10 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
   }
 }
 
+// A part that a class or an attribute on something else shows (`display` from none) fades in. One that is added to the page or loses its
+// `hidden` attribute needs nothing: `lib/pressMotion.ts` moves it.
+@mixin appears { transition: opacity var(--dur) var(--ease); @starting-style { opacity: 0; } }
+
 // ── A dot that is live ────────────────────────────────────────────────────
 // Its ring is a copy of the dot that the graphics card enlarges and fades. A growing shadow looks the same and has to be painted by the
 // page in every frame, on screen or not, which keeps a phone's processor half busy with nothing going on.
@@ -126,6 +130,7 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
 @mixin unjoined-letters { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
 
 // Words a screen reader says and nobody sees.
+// stylelint-disable-next-line declaration-property-value-disallowed-list -- the one place it is written
 @mixin spoken-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 // A key drawn as a keycap.

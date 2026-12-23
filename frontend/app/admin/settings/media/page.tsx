@@ -21,7 +21,7 @@ const WIDTH: { value: MaxWidth; label: string }[] = [
 
 /** Settings → Media (docs/redesign board 27, M212). */
 export default function MediaSettingsPage() {
-  const { saved, draft, set, field, reload } = useSettingsForm({ initial: DEFAULT_MEDIA_SETTINGS, load: fetchMediaSettings, save: saveMediaSettings });
+  const { draft, set, field, reload } = useSettingsForm({ initial: DEFAULT_MEDIA_SETTINGS, load: fetchMediaSettings, save: saveMediaSettings });
 
   return (
     <SettingsFrame section="media">

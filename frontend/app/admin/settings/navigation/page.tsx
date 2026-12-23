@@ -1,9 +1,9 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { type CSSProperties, type KeyboardEvent } from "react";
+import { type CSSProperties } from "react";
 import { useSortable } from "../../../../hooks/useSortable";
-import { moveEntry } from "../../../../lib/sortable";
+import { moveEntry, moveByKey } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
@@ -12,8 +12,6 @@ import { isChanged } from "../../../../lib/admin/settingsDraft";
 import { adminPutNavigation } from "../../../../lib/admin/client";
 import { getNavigation } from "../../../../lib/api";
 import { PUBLIC_AREAS, defaultNavigation, parseNavigation, type AreaSetting, type HeaderWidgets } from "../../../../lib/navigation";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import { useAdopt } from "../../../../hooks/useAdopt";
 
 const WIDGET_LABELS: Record<keyof HeaderWidgets, string> = {
   search: "Search",
@@ -37,14 +35,6 @@ export default function NavigationSettingsPage() {
 
   function patchArea(index: number, patch: Partial<AreaSetting>) {
     setDraft({ ...draft, areas: draft.areas.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
-  }
-
-  // The handle also takes arrow keys, so the order is reachable without a pointer.
-  function onHandleKey(event: KeyboardEvent, index: number) {
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      event.preventDefault();
-      move(index, index + (event.key === "ArrowUp" ? -1 : 1));
-    }
   }
 
   return (
@@ -79,7 +69,7 @@ export default function NavigationSettingsPage() {
                     className="h"
                     data-grip
                     aria-label={`Move ${area.label}, use the arrow keys`}
-                    onKeyDown={(e) => onHandleKey(e, index)}
+                    onKeyDown={(e) => moveByKey(e, index, move)}
                   >
                     ⋮⋮
                   </button>

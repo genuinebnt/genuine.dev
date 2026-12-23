@@ -13,6 +13,7 @@ import { signInWithPasskey, supportsPasskeys, type PasskeyResult } from "../../.
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { formatDay, formatTime } from "../../../lib/dates";
 import { LogoMark } from "../../../components/ui/LogoMark";
+import { plural } from "../../../lib/plural";
 
 const MAX_ATTEMPTS = 5;
 const TYPE_MS = 90;
@@ -135,7 +136,7 @@ export default function Login() {
             The writing desk
           </div>
           <h2 className="lg-rv lg-lede" style={{ "--i": 1 } as CSSProperties}>
-            {articles === null ? "The site is up." : `${articles.toLocaleString()} ${articles === 1 ? "article" : "articles"} out.`}{" "}
+            {articles === null ? "The site is up." : `${plural(articles, "article")} out.`}{" "}
             Back to the <em className="rgb">desk.</em>
           </h2>
           <div className="lg-term lg-rv" style={{ "--i": 2 } as CSSProperties}>

@@ -70,7 +70,7 @@ export function RightPanel({
   onPopOut?: () => void;
   onBringBack: () => void;
 }) {
-  const { layout, dispatchLayout } = session;
+  const { layout } = session;
   const counts = useTabCounts(session);
   const viewSource = useViewSources();
   const onPhone = usePhoneEditor();

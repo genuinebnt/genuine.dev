@@ -495,7 +495,7 @@ export const SCREENS = [
   page("series", "/series"),
   page("series-one", "/series/caching-algorithms-in-rust"),
   page("topics", "/topics"),
-  page("topic", "/topics/rust"),
+  page("topic", "/topics/systems"),
   page("wiki", "/wiki"),
   page("graph", "/graph"),
   page("discover", "/discover"),
@@ -522,7 +522,7 @@ export const SCREENS = [
     },
   }),
   page("offline", "/offline"),
-  page("gone", "/gone"),
+  page("gone", "/gone", { status: 404 }),
   page("slow-down", "/slow-down"),
   page("login", "/admin/login"),
 
@@ -595,6 +595,14 @@ export const SCREENS = [
     admin(`extend-${festival}`, `/admin/extend?festival=${festival}`),
   ]),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
+  // The save bar shows once a field has changed; the change is not saved.
+  admin("settings-save-bar", "/admin/settings/site", {
+    widths: [DESKTOP, PHONE],
+    open: async (p) => {
+      await p.fill("#site-name-input", "Another name");
+      await p.waitForSelector("[data-tile=save-bar]");
+    },
+  }),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {
     widths: [DESKTOP, PHONE],

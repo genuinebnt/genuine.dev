@@ -6,12 +6,13 @@ import type { Node } from "@tiptap/pm/model";
 import { NodeSelection, type EditorState, type Selection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { NodeRangeSelection } from "@tiptap/extension-node-range";
+import { plural } from "../plural";
 
 /** A run of top-level blocks: the first and last index, and the document range they cover. */
 export type BlockRun = { first: number; last: number; from: number; to: number };
 
 export const countOf = (run: BlockRun): number => run.last - run.first + 1;
-export const blocksLabel = (count: number): string => `${count} block${count === 1 ? "" : "s"}`;
+export const blocksLabel = (count: number): string => plural(count, "block");
 
 export type Box = { left: number; top: number; right: number; bottom: number };
 

@@ -3,6 +3,7 @@
  * here. A comment it does not place goes under "Other", an id it invents is dropped, a comment is shown once, and a group
  * marked as a conflict must hold at least two reviewers. It proposes a fix per theme and never takes a side in a conflict.
  */
+import { plural } from "../plural";
 import type { AiComposeReq } from "./client";
 import type { ReviewComment } from "./authorTools";
 import { sectionOf } from "./reviewTriage";
@@ -74,7 +75,7 @@ export function parseThemes(answer: string, comments: ReviewComment[]): Theme[] 
 export function themeChip(theme: Theme, comments: ReviewComment[]): string {
   const own = comments.filter((comment) => theme.ids.includes(comment.id));
   const people = new Set(own.map((comment) => comment.author)).size;
-  return `${own.length} comment${own.length === 1 ? "" : "s"} · ${people} reviewer${people === 1 ? "" : "s"}`;
+  return `${plural(own.length, "comment")} · ${plural(people, "reviewer")}`;
 }
 
 /** What the reply drafter is told about a comment: the words it quotes ride along, because the draft should answer that place. */

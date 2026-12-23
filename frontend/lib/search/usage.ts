@@ -1,3 +1,5 @@
+import { DAY_MS } from "../dates";
+
 /**
  * What the reader opens from the palette, kept only in their browser. Opening a
  * page or running a command raises it the next time (frecency: frequent and
@@ -6,7 +8,7 @@
 
 const KEY = "folio:palette-usage";
 const KEEP = 60;
-const HALF_LIFE_MS = 14 * 24 * 60 * 60 * 1000;
+const HALF_LIFE_MS = 14 * DAY_MS;
 
 export type UsageEntry = { id: string; count: number; last: number };
 

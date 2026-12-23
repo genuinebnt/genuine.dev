@@ -4,6 +4,7 @@ import { startTransition, useState, type CSSProperties, type ReactNode } from "r
 import { useRoomWidth } from "../../../hooks/useRoomWidth";
 import { healthArea, healthRow, type AgentInsight, type HealthArea } from "../../../lib/admin/insights";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
+import { plural } from "../../../lib/plural";
 import Reflow from "../../motion/Reflow";
 import { InsightActions, InsightFolded } from "../InsightActions";
 
@@ -49,7 +50,7 @@ export default function NeedsALook({ folded = false }: { folded?: boolean }) {
         <summary style={{ "--k": SEVERITY_COLOR[list[0].severity] } as CSSProperties}>
           <i aria-hidden="true" />
           <b>
-            {list.length} {list.length === 1 ? "needs" : "need"} a look
+            {plural(list.length, "needs", "need")} a look
           </b>
           <span>{list[0].headline}</span>
         </summary>

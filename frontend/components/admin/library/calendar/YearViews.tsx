@@ -1,5 +1,6 @@
 import { dayKey, type DayEvent } from "../../../../lib/publishingCalendar";
 import { weekColumn } from "../../../../lib/dates";
+import { plural } from "../../../../lib/plural";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const INITIALS = "JFMAMJJASOND";
@@ -14,7 +15,7 @@ export function YearStrip({ counts, year, current, onJump }: { counts: number[];
           key={month}
           type="button"
           className={`c-ym${month === current ? " on" : ""}`}
-          aria-label={`${MONTH_NAMES[month]} ${year}: ${count} post${count === 1 ? "" : "s"}`}
+          aria-label={`${MONTH_NAMES[month]} ${year}: ${plural(count, "post")}`}
           aria-current={month === current ? "date" : undefined}
           onClick={() => onJump(month)}
         >

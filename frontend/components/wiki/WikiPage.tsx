@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { FestivalLayer } from "../FestivalLayer";
 import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
 import type { LinkedPage } from "../../lib/linkPreview";
+import { plural } from "../../lib/plural";
 import { WhereRead } from "../reader/WhereRead";
 import { READING_TARGET_ID } from "../../lib/scrollProgress";
 import { deriveTopic, topicColor } from "../../lib/topic";
@@ -85,7 +86,7 @@ export default function WikiPage({
             <span>{doc.reading_min} min</span>
             <span>
               updated {shortDay(doc.updated)}
-              {history.length > 0 && ` · ${history.length} ${history.length === 1 ? "edit" : "edits"}`}
+              {history.length > 0 && ` · ${plural(history.length, "edit")}`}
             </span>
           </div>
           <PostBody

@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { adminGet, adminList } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
 import { buildVoiceSample, MIN_SAMPLE_POSTS, proseFromMarkdown, readVoiceSample, sampleIsUsable, usual, writeVoiceSample, type VoiceSample } from "../../../lib/editor/voice";
+import { plural } from "../../../lib/plural";
 import SettingField from "./SettingField";
 
 /** More posts than this is a slow read for little gain; the newest ones are the voice the author has now. */
@@ -62,7 +63,7 @@ export function VoicePanel({ onChange }: { onChange: () => void }) {
       <SettingField
         id="voice-sample"
         label="Voice sample"
-        help={sample ? `Built from ${sample.posts.length} post${sample.posts.length === 1 ? "" : "s"} you wrote (${sample.words.toLocaleString()} words). Only these numbers and the post addresses are kept, in this browser.` : `No sample yet. Choose ${MIN_SAMPLE_POSTS} or more posts you wrote; drift stays off until then.`}
+        help={sample ? `Built from ${plural(sample.posts.length, "post")} you wrote (${sample.words.toLocaleString()} words). Only these numbers and the post addresses are kept, in this browser.` : `No sample yet. Choose ${MIN_SAMPLE_POSTS} or more posts you wrote; drift stays off until then.`}
         wide
       >
         {sample && (
@@ -125,7 +126,7 @@ export function VoicePanel({ onChange }: { onChange: () => void }) {
             </div>
             {posts && posts.length > 0 && (
               <button type="button" className="k-btn go sm" disabled={busy || picked.size === 0} onClick={() => void measure([...picked])}>
-                {busy ? "Measuring…" : `Measure ${picked.size} post${picked.size === 1 ? "" : "s"}`}
+                {busy ? "Measuring…" : `Measure ${plural(picked.size, "post")}`}
               </button>
             )}
           </div>

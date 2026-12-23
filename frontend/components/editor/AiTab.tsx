@@ -17,6 +17,7 @@ import { readinessOf } from "../../lib/editor/readiness";
 import { rememberStage, stageFor, STAGES, type Stage, type StageTool } from "../../lib/editor/stages";
 import { COSTS, toolHint } from "../../lib/editor/toolCommands";
 import { OUTLINE_PROMPT, toolById, toolsFor } from "../../lib/editor/tools";
+import { plural } from "../../lib/plural";
 import { PresenceSettingsSwitches } from "./agent/PresenceSettingsSwitches";
 import { AiResults } from "./AiResults";
 import { AiStages, toolsOf } from "./AiStages";
@@ -29,7 +30,7 @@ import type { EditorSession } from "./useEditorSession";
 /** "2 to fix, 1 to look at, 3 notes": what waits in Checks, on the row that opens it. */
 function checksHint(checks: EditorSession["checks"]): string {
   const { blockers, advice, notes } = readinessOf(checks);
-  const waiting = [blockers && `${blockers} to fix`, advice && `${advice} to look at`, notes && `${notes} note${notes === 1 ? "" : "s"}`].filter(Boolean);
+  const waiting = [blockers && `${blockers} to fix`, advice && `${advice} to look at`, notes && plural(notes, "note")].filter(Boolean);
   return waiting.join(", ") || "nothing left to fix";
 }
 

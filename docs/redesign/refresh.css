@@ -660,7 +660,8 @@ body{margin:0;background:#07080b;font-family:Inter,system-ui,sans-serif}
 .mx8-sf .c{grid-row:1/3;grid-column:2;display:flex;align-items:center;gap:8px}
 .mx8-sw{width:32px;height:18px;border-radius:9px;background:var(--grn);position:relative}.mx8-sw:after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--fg)}
 .mx8-sw.off{background:var(--line)}.mx8-sw.off:after{right:auto;left:2px}
-.mx8-save{position:absolute;left:10px;right:10px;bottom:8px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--raise);display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;box-shadow:0 -10px 24px -14px #000;font:500 12px var(--sans);color:var(--fg)}
+.mx8-save{position:absolute;left:10px;right:10px;bottom:8px;min-height:60px;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;background:var(--raise);display:flex;align-items:center;gap:10px;padding:9px 10px 9px 20px;box-shadow:0 10px 28px -12px light-dark(rgb(15 23 42/.32),rgb(0 0 0/.75));font:600 15px/1.35 var(--sans);color:var(--fg)}
+.mx8-save .mx8-btn{height:40px;padding:0 18px;border-radius:10px;font-size:14px;gap:8px}.mx8-save .mx8-kbd{font-size:12px}.mx8-save .t{flex:1 1 auto}
 .mx8-dlg{position:absolute;inset:12px 26px;border:1px solid var(--line);border-radius:12px;background:var(--raise);padding:12px;display:grid;gap:8px;align-content:start;box-shadow:0 20px 40px -20px #000}
 .mx8-dlg b{font:600 13px var(--sans);color:var(--fg)}
 /* motion tiles (board 25 and 27) */

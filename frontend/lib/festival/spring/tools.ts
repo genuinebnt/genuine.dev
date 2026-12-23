@@ -1,9 +1,9 @@
-import { edge, type Drawing, type Part } from "../costume";
+import { type Drawing, type Part } from "../costume";
 import type { cherry } from "../cherry";
 import { TAU, haze, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, line } from "../pen";
-import { scatter, type Place } from "../scatter";
+import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
 import { songbird } from "../songbird";
 import type { garden } from "./garden";
@@ -101,7 +101,7 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
     });
 
   // ── ⌘K and the assistant's panel ──
-  const petalPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 9, 8), still: (g) => scatter(g, box, box.w > 500 ? 14 : 8, index + 31, lying) });
+  const petalPanel = (part: Part) => onPanel(part, [8, 14], lying, 9);
   /** On ⌘K's top edge tea is served under the parasol, beside a tree in flower. */
   const gardenSearch = (part: Part): Drawing => {
     const { box } = part;
@@ -139,7 +139,7 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
         },
       ],
     });
-  const petalKey = ({ box, index }: Part): Drawing => ({ area: edge(box, 7, 3), still: (g) => scatter(g, box, 1, index + 83, lying) });
+  const petalKey = (part: Part) => onKey(part, 7, lying);
 
   // ── What reading earns ──
   /** Down the left of a series' parts grows a twig: in bud at each part, in flower where it is read. */

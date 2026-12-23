@@ -351,7 +351,7 @@ Decisions:
 - **Topic, "Follow":** Email goes to the footer's newsletter form on Home; per-topic subscriptions arrive with
   `subscriber_topics` (Settings). The feeds are real: `/topics/{key}.xml` and `.json`.
 - **Topic, phones:** the board is drawn at 1440. Below 700 px the table drops its tags column.
-- **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
+- **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. It would also hold each first visit back for 300 ms. A public page that is slow to come after a press gets its skeleton from `AppChrome` (ADR 2026-12-23-nothing-waits-in-front-of-the-first-page).
 
 - **Home, lead art:** drawn from the post's own data in the board's diagram form: the post's cover animation
   on top, then the post's code glyph (`metadata.glyph`), one chip per line, in the board's chip colours.

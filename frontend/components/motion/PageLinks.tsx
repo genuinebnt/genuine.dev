@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { askForCodeFont } from "../../lib/codeFont";
 import { leadsToPage, navigatesInPlace } from "../../lib/navMotion";
 import { MEANS_IT_AFTER_MS, WHOLE_PAGE, connectionHint, mayReadAhead } from "../../lib/readAhead";
 
@@ -38,7 +39,9 @@ export default function PageLinks() {
     let reached: HTMLAnchorElement | null = null;
     let timer = 0;
     const fetchPage = (link: HTMLAnchorElement) => {
-      if (opensPageHere(link)) router.prefetch(link.href, WHOLE_PAGE);
+      if (!opensPageHere(link)) return;
+      router.prefetch(link.href, WHOLE_PAGE);
+      askForCodeFont();
     };
     // Crossing a link on the way to another is not reaching for it.
     const onReach = (event: Event) => {

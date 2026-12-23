@@ -1,6 +1,6 @@
 import { range, type MotifDraw } from "./draw";
 import { Script, blip, during, staysFrom } from "./script";
-import { arrow, beat, box, disc, glow, line, outline, pop, spread, swell, until, way } from "./story";
+import { arrow, beat, box, disc, glow, line, outline, pop, spread, until, way } from "./story";
 
 /** Locals are dropped in the opposite order from their declaration: the last one declared goes first. */
 export const rustDropOrder: MotifDraw = ({ int, float }) => {
@@ -207,12 +207,14 @@ export const rustPin: MotifDraw = ({ float }) => {
   );
 };
 
+/** One of three shapes, each standing for a type. */
+const glyph = (kind: number, x: number, y: number, cls: string, play?: ReturnType<Script["play"]>) =>
+  kind === 0 ? disc(x, y, 7, { cls, play }) : kind === 1 ? box(x - 7, y - 7, 14, 14, { cls, play }) : outline(`M${x} ${y - 8} L${x + 8} ${y + 7} L${x - 8} ${y + 7} Z`, { cls: `${cls} fl`, play });
+
 /** One generic function is compiled into a separate, specialised copy for each concrete type it is used with. */
 export const rustMonomorph: MotifDraw = ({ float }) => {
   const script = new Script(float(9, 12));
   const ys = [38, 75, 112];
-  const glyph = (kind: number, x: number, y: number, cls: string, play?: ReturnType<Script["play"]>) =>
-    kind === 0 ? disc(x, y, 7, { cls, play }) : kind === 1 ? box(x - 7, y - 7, 14, 14, { cls, play }) : outline(`M${x} ${y - 8} L${x + 8} ${y + 7} L${x - 8} ${y + 7} Z`, { cls: `${cls} fl`, play });
   return (
     <>
       {script.sheet()}
@@ -333,8 +335,7 @@ export const rustReprLayout: MotifDraw = ({ float }) => {
   return (
     <>
       {script.sheet()}
-      {[1, 2, 3].map((p) => box(x(p) + 1, y, pitch - 2, 26, { key: p, cls: "fl dashbox", play: script.play(until(move + 0.05)) }))}
-      {[9, 10, 11].map((p) => box(x(p) + 1, y, pitch - 2, 26, { key: p, cls: "fl dashbox", play: script.play(until(move + 0.05)) }))}
+      {[1, 2, 3, 9, 10, 11].map((p) => box(x(p) + 1, y, pitch - 2, 26, { key: p, cls: "fl dashbox", play: script.play(until(move + 0.05)) }))}
       {[6, 7].map((p) => box(x(p) + 1, y, pitch - 2, 26, { key: p, cls: "fl dashbox", play: script.play(staysFrom(move + 0.16)) }))}
       {box(x(0) + 1, y, pitch - 2, 26, { cls: "fl lit", play: slide(0, 4) })}
       {[4, 5, 6, 7].map((b, k) => box(x(b) + 1, y, pitch - 2, 26, { key: b, cls: "fl lit", play: slide(b, k) }))}
@@ -350,8 +351,6 @@ export const rustTraitBounds: MotifDraw = ({ int, float }) => {
   const script = new Script(float(10, 13));
   const lanes = [42, 75, 108];
   const items = range(5).map((i) => ({ lane: lanes[i % 3], passes: int(0, 2) > 0, kind: i % 3 }));
-  const glyph = (kind: number, x: number, y: number, cls: string, play?: ReturnType<Script["play"]>) =>
-    kind === 0 ? disc(x, y, 7, { cls, play }) : kind === 1 ? box(x - 7, y - 7, 14, 14, { cls, play }) : outline(`M${x} ${y - 8} L${x + 8} ${y + 7} L${x - 8} ${y + 7} Z`, { cls: `${cls} fl`, play });
   return (
     <>
       {script.sheet()}

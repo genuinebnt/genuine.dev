@@ -1,4 +1,5 @@
 import { authed } from "./admin/client";
+import { plural } from "./plural";
 
 // ── Redirects ──
 
@@ -68,7 +69,7 @@ export const adminStartDraftFromIdea = async (id: string): Promise<{ slug: strin
 /** "last post 9 days ago · usual rhythm 7", or what can be said with the data there is. */
 export function cadenceLabel({ days_since_last, usual_gap_days }: Cadence): string {
   if (days_since_last === null) return "no posts published yet";
-  const ago = days_since_last === 0 ? "last post today" : `last post ${days_since_last} ${days_since_last === 1 ? "day" : "days"} ago`;
+  const ago = days_since_last === 0 ? "last post today" : `last post ${plural(days_since_last, "day")} ago`;
   return usual_gap_days === null ? ago : `${ago} · usual rhythm ${usual_gap_days}`;
 }
 

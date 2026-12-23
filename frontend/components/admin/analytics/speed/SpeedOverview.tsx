@@ -23,6 +23,7 @@ import {
   type SpeedTile,
   type SpeedView,
 } from "../../../../lib/admin/speed";
+import { DAY_MS } from "../../../../lib/dates";
 import type { Parts } from "../../../../lib/speed/visit";
 import Panel from "../Panel";
 import Segments from "../Segments";
@@ -67,7 +68,7 @@ export default function SpeedOverview({ data, compare, show, reload }: { data: S
   );
 }
 
-const FEW_DAYS_MS = 3 * 86_400_000;
+const FEW_DAYS_MS = 3 * DAY_MS;
 const isNew = (data: SpeedReport) => data.first_at === null || Date.now() - Date.parse(data.first_at) < FEW_DAYS_MS;
 
 const percent = (part: number, whole: number) => Math.round((part / whole) * 100);

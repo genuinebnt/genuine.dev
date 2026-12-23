@@ -13,6 +13,7 @@ import { Checkbox } from "../../ui/Checkbox";
 import { Select } from "../../ui/Select";
 import { Dialog } from "../Dialogs";
 import { failureWords } from "../../../lib/failureWords";
+import { plural } from "../../../lib/plural";
 import FillBar from "../../ui/FillBar";
 
 interface ImportDialogProps {
@@ -132,7 +133,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
             <span className="cpe-imp-cap">Adds to the project; names that clash are asked about.</span>
             <button type="button" className="k-btn ghost" onClick={back}>Back</button>
             <button type="button" className="k-btn" disabled={busy || picked.size === 0} aria-disabled={budget.over} onClick={run}>
-              {budget.over ? "Choose which to keep" : `Import ${picked.size} file${picked.size === 1 ? "" : "s"}`}
+              {budget.over ? "Choose which to keep" : `Import ${plural(picked.size, "file")}`}
             </button>
           </>
         ) : (
@@ -211,7 +212,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
             {analysis.workspace && (
               <div className="r">
                 <i>✓</i>
-                <span>The workspace has {analysis.workspace.length} folder{analysis.workspace.length === 1 ? "" : "s"}. Importing <b>{analysis.workspace.find((w) => w.path === analysis.root)?.name ?? analysis.root}</b>.</span>
+                <span>The workspace has {plural(analysis.workspace.length, "folder")}. Importing <b>{analysis.workspace.find((w) => w.path === analysis.root)?.name ?? analysis.root}</b>.</span>
                 {analysis.workspace.length > 1 && (
                   <Select
                     ariaLabel="Workspace folder to import"
@@ -242,7 +243,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
           </div>
 
           <div>
-            <div className="cpe-imp-lab">Found · {analysis.scan.found.length} file{analysis.scan.found.length === 1 ? "" : "s"}, {picked.size} ticked</div>
+            <div className="cpe-imp-lab">Found · {plural(analysis.scan.found.length, "file")}, {picked.size} ticked</div>
             <div className="cpe-imp-files" role="group" aria-label="Files to import">
               {analysis.scan.found.length === 0 && <div className="none">No source files were found.</div>}
               {analysis.scan.found.map((f) => (
@@ -261,7 +262,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
 
           {analysis.scan.skipped.length > 0 && (
             <div>
-              <div className="cpe-imp-lab">Left out · {analysis.scan.skippedTotal} item{analysis.scan.skippedTotal === 1 ? "" : "s"}</div>
+              <div className="cpe-imp-lab">Left out · {plural(analysis.scan.skippedTotal, "item")}</div>
               <div className="cpe-imp-skip">
                 {analysis.scan.skipped.map((s) => (
                   <span key={s.label} className="chip">{s.label} <em>{s.folder && s.count === 1 ? "folder" : s.count}</em></span>

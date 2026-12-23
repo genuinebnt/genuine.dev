@@ -44,17 +44,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   position: relative;
   display: block;
 }
-.prose :is(h2, h3, h4).has-anchor > a[id] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
+.prose :is(h2, h3, h4).has-anchor > a[id] { @include spoken-only; }
 .heading-anchor {
   opacity: 0;
   position: absolute;

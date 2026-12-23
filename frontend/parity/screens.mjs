@@ -34,7 +34,7 @@ export const SCREENS = [
   { board: "Writing", prefixes: ["wri"], route: "/writing" },
   { board: "Post", prefixes: ["rdl"], route: ({ slug }) => `/writing/${slug}` },
   { board: "Series", prefixes: ["sp"], route: "/series" },
-  { board: "Topic", route: "/topics/rust" },
+  { board: "Topic", route: "/topics/systems" },
   { board: "Wiki", route: ({ wikiPage }) => wikiPage },
   { board: "WikiIndex", route: "/wiki" },
   { board: "Graph", prefixes: ["lg"], route: "/graph" },

@@ -27,7 +27,7 @@
 // The whole row opens the post, but the save toggle inside it is its own control,
 // so the title link stretches over the row rather than wrapping it.
 .wri-row {
-  position: relative;
+  position: relative; transition: background-color var(--dur-fast) var(--ease);
   .k-pt::after { content: ""; position: absolute; inset: 0; }
   .k-pt:focus-visible { outline: none; }
   &:has(.k-pt:focus-visible) { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }

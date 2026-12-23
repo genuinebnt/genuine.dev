@@ -1,4 +1,5 @@
 import { easterSunday, inYear, partsOf, type Day, type Festival } from "../festivals";
+import { plural } from "../plural";
 
 /** The day a festival is about, by its name in a sentence. Seasons and meteor nights have none. */
 const OCCASIONS: Partial<Record<Festival, { name: string; on: (year: number) => Day }>> = {
@@ -18,5 +19,5 @@ export function untilOccasion(festival: Festival, today: Day): string | null {
   const { year } = partsOf(today);
   const days = Math.min(...[year, year + 1].map((each) => occasion.on(each) - today).filter((away) => away >= 0));
   if (days > COUNTED) return null;
-  return days === 0 ? occasion.name : `${days} ${days === 1 ? "day" : "days"} to ${occasion.name}`;
+  return days === 0 ? occasion.name : `${plural(days, "day")} to ${occasion.name}`;
 }

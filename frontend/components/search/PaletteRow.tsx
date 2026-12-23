@@ -5,6 +5,7 @@ import { useLongPress } from "../../hooks/useLongPress";
 import { highlightRuns } from "../../lib/search/fuzzy";
 import { scopeOfGroup, type PaletteGroup, type PaletteItem, type ResultScope } from "../../lib/search/palette";
 import { timeAgo } from "../../lib/admin/notifications";
+import { plural } from "../../lib/plural";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { KeyHint } from "../KeyHint";
 import { Icon, iconOf } from "./icons";
@@ -29,7 +30,7 @@ export function rowText(item: PaletteItem): RowText {
     case "code":
       return { color: item.doc ? topicColor(topicOf(item.doc)) : "var(--mut)", title: item.hit.text, sub: `${item.hit.filename ?? item.hit.language} · ${item.hit.title}`, end: `line ${item.hit.line}` };
     case "tag":
-      return { color: topicColor(item.tag), title: `#${item.tag}`, sub: "", end: `${item.count} ${item.count === 1 ? "page" : "pages"}` };
+      return { color: topicColor(item.tag), title: `#${item.tag}`, sub: "", end: plural(item.count, "page") };
     case "command":
       return { color: item.command.section === "agent" || item.command.section === "next" ? "var(--vio)" : "var(--mut)", title: item.command.label, sub: item.command.sub ?? "", end: "", keys: item.command.keys };
     case "tool":

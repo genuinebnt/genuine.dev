@@ -4,6 +4,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCompareVersions, adminRestoreVersion, adminWorkflowVersions, whenWords, type Change, type WorkflowVersion } from "../../../lib/admin/workflows";
+import { plural } from "../../../lib/plural";
 
 /** One difference as the board draws it: the old line struck red, the new one green. */
 function ChangeLines({ change }: { change: Change }) {
@@ -80,7 +81,7 @@ export default function WorkflowVersions({ name, onRestored }: { name: string; o
             )}
             {version.changes.length > 0 && (
               <small className="wf-why">
-                {version.changes.length} change{version.changes.length === 1 ? "" : "s"}: {version.changes.map((change) => change.what).slice(0, 3).join(", ")}
+                {plural(version.changes.length, "change")}: {version.changes.map((change) => change.what).slice(0, 3).join(", ")}
               </small>
             )}
           </li>

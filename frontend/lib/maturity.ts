@@ -1,3 +1,4 @@
+import { DAY_MS } from "./dates";
 import { plural } from "./plural";
 
 /**
@@ -14,7 +15,6 @@ export function postMaturity(metadata?: Record<string, unknown>): PostMaturity |
   return MATURITIES.find((known) => known === metadata?.maturity) ?? null;
 }
 
-const DAY = 86_400_000;
 /** A dismissed suggestion stays away this long. */
 export const DISMISSED_DAYS = 90;
 const RULES: Record<Exclude<PostMaturity, "evergreen">, { to: PostMaturity; edits: number; links: number; days: number }> = {
@@ -36,7 +36,6 @@ export type PromotionInput = {
 
 export type Promotion = { to: PostMaturity; because: string };
 
-
 function age(days: number): string {
   if (days >= 60) return `${Math.round(days / 30)} months old`;
   return `${plural(days, "day")} old`;
@@ -45,9 +44,9 @@ function age(days: number): string {
 /** The promotion worth suggesting, or null: only for a published post that has a maturity, has earned the next one, and was not dismissed lately. */
 export function promotion(input: PromotionInput): Promotion | null {
   if (!input.maturity || input.maturity === "evergreen" || !input.publishedAt) return null;
-  if (input.dismissedAt !== null && input.now - input.dismissedAt < DISMISSED_DAYS * DAY) return null;
+  if (input.dismissedAt !== null && input.now - input.dismissedAt < DISMISSED_DAYS * DAY_MS) return null;
   const rule = RULES[input.maturity];
-  const days = Math.floor((input.now - Date.parse(input.publishedAt)) / DAY);
+  const days = Math.floor((input.now - Date.parse(input.publishedAt)) / DAY_MS);
   if (!Number.isFinite(days) || input.edits < rule.edits || input.backlinks < rule.links || days < rule.days) return null;
   return { to: rule.to, because: `Edited ${plural(input.edits, "time")}, linked from ${plural(input.backlinks, "post")}, ${age(days)}.` };
 }

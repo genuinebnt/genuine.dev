@@ -6,7 +6,7 @@ import { routineLine, type RoutineRun } from "../../../../lib/calendarRoutines";
 import { usePhone } from "../../../../lib/phone";
 import { useLongPress } from "../../../../hooks/useLongPress";
 import { topicColor } from "../../../../lib/topic";
-import { KIND_COLOR, KIND_LABEL, type Dragged } from "./constants";
+import { KIND_COLOR, KIND_LABEL } from "./constants";
 import { formatTime, weekOrder, weekdayName } from "../../../../lib/dates";
 
 const weekdayHeads = () => weekOrder().map((weekday) => weekdayName(weekday).toUpperCase());

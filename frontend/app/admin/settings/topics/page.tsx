@@ -29,8 +29,6 @@ import { getPosts, type PostItem } from "../../../../lib/api";
 import { Select } from "@/components/ui/Select";
 import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import { useAdopt } from "../../../../hooks/useAdopt";
 import CloseIcon from "../../../../components/ui/CloseIcon";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
@@ -87,7 +85,7 @@ export default function TopicSettingsPage() {
   const [picked, setPicked] = useState<string[]>([]);
   const [aiOpen, setAiOpen] = useState(false);
 
-  const { saved, draft, setDraft } = useSettingsForm({
+  const { draft, setDraft } = useSettingsForm({
     initial: NO_TOPICS,
     load: async () => {
       const [topics, published] = await Promise.all([fetchTopics(), getPosts()]);

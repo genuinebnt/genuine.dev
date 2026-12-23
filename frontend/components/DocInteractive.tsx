@@ -21,6 +21,7 @@ import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/di
 import { attachFollowers } from "../lib/followText";
 import { fitFormulas } from "../lib/formulaFit";
 import { drawFormula, loadKatex } from "../lib/katex";
+import { oncePageSettled } from "../lib/pageSettled";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
@@ -210,7 +211,6 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
 
   const deactivateRunnable = activateRunnableBlocks(root, options.runSlug);
-  const deactivateCodeProjects = activateCodeProjectsOnDemand(root);
   const deactivateTraces = activateTraceBlocks(root);
 
   const detachPlayers = attachPlayers(root);
@@ -238,14 +238,18 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);
   attachImageLightbox(root);
-  const stopMermaid = drawMermaid(root);
-  void renderMath(root);
+  // Each of these brings its own library, and reading one in takes longer than a frame.
+  let stopLoaded = () => {};
+  const callOffLoading = oncePageSettled(() => {
+    const stops = [activateCodeProjectsOnDemand(root), drawMermaid(root)];
+    stopLoaded = () => stops.forEach((stop) => stop());
+    void renderMath(root);
+  });
 
   return () => {
     stopFades.forEach((stop) => stop());
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     deactivateRunnable();
-    deactivateCodeProjects();
     deactivateTraces();
     detachCodeEnds();
     detachCodeToggles();
@@ -255,6 +259,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     tabLists.forEach((list) => list.removeEventListener("keydown", handleTabKey));
     detachPlayers();
     stopFollowing();
-    stopMermaid();
+    callOffLoading();
+    stopLoaded();
   };
 }

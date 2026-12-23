@@ -72,6 +72,7 @@ import { YearStrip, YearView } from "./calendar/YearViews";
 import { SHORT_DATE, ZONE_NAME, type Dragged } from "./calendar/constants";
 import { formatDay, formatMonth, getTimeSettings, formatTime, formatWallTime, monthName, weekOrder, weekdayName } from "../../../lib/dates";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import { plural } from "../../../lib/plural";
 
 type View = "month" | "week" | "year" | "list";
 
@@ -521,7 +522,7 @@ export default function PublishingCalendar() {
           id="calendar"
           label={title}
           tip="The dates on screen and the day that is open"
-          text={`The publishing calendar shows ${title}${topic ? `, only the topic ${topic}` : ""}, with ${inThisMonth.length} thing${inThisMonth.length === 1 ? "" : "s"} on it. The open day is ${selected}: ${dayEvents.length ? dayEvents.map((event) => `“${event.title}” (${event.kind})`).join(", ") : "nothing planned"}.`}
+          text={`The publishing calendar shows ${title}${topic ? `, only the topic ${topic}` : ""}, with ${plural(inThisMonth.length, "thing")} on it. The open day is ${selected}: ${dayEvents.length ? dayEvents.map((event) => `“${event.title}” (${event.kind})`).join(", ") : "nothing planned"}.`}
           outside={false}
         />
         <SummaryTiles items={items} month={month} goal={goal} streak={streak} queue={queue} slots={slots} today={today} />

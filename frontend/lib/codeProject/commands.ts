@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { diffRegion, followEdit, type EditRegion } from "./edit";
 import {
   baseName,
@@ -122,7 +123,7 @@ function followSteps(steps: readonly CodeStep[], path: string, region: EditRegio
     if (ranges.length === 0) lostSteps++;
     return { ...step, ranges };
   });
-  if (lostSteps > 0) notes.push(`${lostSteps} step${lostSteps === 1 ? "" : "s"} in ${path} lost the lines they pointed at and now show the whole file`);
+  if (lostSteps > 0) notes.push(`${plural(lostSteps, "step")} in ${path} lost the lines they pointed at and now show the whole file`);
   return followed;
 }
 
@@ -223,7 +224,7 @@ function run(project: CodeProject, command: ProjectCommand): Outcome {
       const gone = new Set(command.paths.flatMap((path) => expand(project, path)));
       const steps = project.steps.filter((step) => !gone.has(step.file));
       const removed = project.steps.length - steps.length;
-      if (removed > 0) notes.push(`Removed ${removed} step${removed === 1 ? "" : "s"} that pointed at the deleted file${gone.size === 1 ? "" : "s"}`);
+      if (removed > 0) notes.push(`Removed ${plural(removed, "step")} that pointed at the deleted file${gone.size === 1 ? "" : "s"}`);
       return {
         project: { ...project, files: project.files.filter((f) => !gone.has(f.path)), steps, entry: project.entry !== null && gone.has(project.entry) ? null : project.entry },
         changes: [...gone].map((path): Change => ({ entity: "file", op: "removed", ref: path })),
@@ -292,7 +293,7 @@ function run(project: CodeProject, command: ProjectCommand): Outcome {
       }
       checkLimits(next.files);
       const added = next.files.length - project.files.length;
-      return { project: next, changes: added > 0 ? [{ entity: "file", op: "added", ref: `${added} file${added === 1 ? "" : "s"}` }] : [], notes };
+      return { project: next, changes: added > 0 ? [{ entity: "file", op: "added", ref: plural(added, "file") }] : [], notes };
     }
     case "addStep": {
       const file = requireFile(project, command.file);

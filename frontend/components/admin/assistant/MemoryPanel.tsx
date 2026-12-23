@@ -29,6 +29,7 @@ import { HeaderPlace } from "../../header/HeaderPlace";
 import StyleSheetPanel from "./StyleSheetPanel";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { failureWords } from "../../../lib/failureWords";
+import { plural } from "../../../lib/plural";
 
 /** The post opened last in the editor, which is what "This post" means here; none when it is gone. */
 function useLastPost() {
@@ -255,7 +256,7 @@ export default function MemoryPanel() {
         <Typeahead listsMatches className="k-inp" aria-label="Search memories" placeholder="Search memories" value={query} onChange={setQuery} items={suggestions} recentScope="assistant-memory" />
         {total > 0 && !trashed && (
           <button type="button" className={`k-btn xs${tidyCount > 0 ? " go" : ""}`} aria-expanded={cleaning} onClick={() => setCleaning((open) => !open)}>
-            {tidyCount > 0 ? `Clean up · ${tidyCount} ${tidyCount === 1 ? "suggestion" : "suggestions"}` : "Clean up"}
+            {tidyCount > 0 ? `Clean up · ${plural(tidyCount, "suggestion")}` : "Clean up"}
           </button>
         )}
         {!trashed && (

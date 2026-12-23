@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { formatDay, monthName } from "../../lib/dates";
 import { motionIsReduced } from "../../lib/motion";
 import { usePhone } from "../../lib/phone";
+import { plural } from "../../lib/plural";
 import { filterTils, inWeek, noteWeeks, tilTopics, type TilNote } from "../../lib/til";
 import { deriveTopic } from "../../lib/topic";
 import { CopyLink } from "../extras/CopyLink";
@@ -56,7 +57,7 @@ export function NoteList({ notes, topics, today }: { notes: TilNote[]; topics: R
       <div className="xt-tools">
         <div className="sn-weeks" role={phone ? "img" : "group"} aria-label="Notes by week" data-picked={week ? "" : undefined}>
           {weeks.map((entry) => {
-            const label = `${entry.count} ${entry.count === 1 ? "note" : "notes"}, ${formatDay(entry.from)} to ${formatDay(entry.to)}`;
+            const label = `${plural(entry.count, "note")}, ${formatDay(entry.from)} to ${formatDay(entry.to)}`;
             const height = entry.count > 0 ? ({ "--h": `${Math.min(6 + entry.count * 8, 46)}px` } as CSSProperties) : undefined;
             // Twenty-six bars are too narrow for a finger, so on a phone the strip is only a picture.
             if (entry.count === 0 || phone) return <i key={entry.from} data-on={entry.count > 0 ? "" : undefined} style={height} aria-hidden />;

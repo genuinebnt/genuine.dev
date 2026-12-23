@@ -1,4 +1,4 @@
-import { TAU, seeded, smooth, type Look, type Pen, type Rand } from "../look";
+import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME } from "../onTools";
 import { passed, places, traveller } from "../strip";
 import type { WorldTools } from "../worldTools";

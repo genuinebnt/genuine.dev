@@ -4,6 +4,7 @@
  * RFC number) need no lookup. An answer that is not "found" never invents a title: the row falls back to
  * what the draft itself said, and the status says it could not be checked.
  */
+import { plural } from "./plural";
 import { canonicalAddress, guessKind, type DetectedReference } from "./referenceDetect";
 import { blankReference, REFERENCE_LIMITS, type ReferenceDraft, type ReferenceKind } from "./references";
 import type { TextQuote } from "./textQuote";
@@ -158,7 +159,7 @@ export function searchSummary(suggestions: Suggestions): string {
   const asked = suggestions.searched.filter((name) => !suggestions.failed.includes(name)).join(", ") || "nothing";
   const failed = suggestions.failed.length ? ` (${suggestions.failed.join(" and ")} did not answer)` : "";
   const { used, limit } = suggestions.budget;
-  return `Searched ${asked}${failed} · ${suggestions.kept} result${suggestions.kept === 1 ? "" : "s"} kept of ${suggestions.found} · budget ${used} of ${limit} searches today`;
+  return `Searched ${asked}${failed} · ${plural(suggestions.kept, "result")} kept of ${suggestions.found} · budget ${used} of ${limit} searches today`;
 }
 
 const QUERY_TAGS = 2;

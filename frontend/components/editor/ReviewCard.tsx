@@ -5,6 +5,7 @@ import { useEffect, useReducer, useRef, useState, type CSSProperties } from "rea
 import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewReader, type ReviewSection } from "../../lib/admin/client";
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
 import { postBrief } from "../../lib/editor/postBrief";
+import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 import { acceptedBy, createRewrite } from "./extensions/aiSuggestion";
 import { leftOf, ResultHead } from "./ResultHead";
@@ -187,7 +188,7 @@ export function ReviewCard({ session, reader }: { session: EditorSession; reader
       >
         {!running && run && (
           <span className="tp" style={{ "--c": open.length ? "var(--warn)" : "var(--grn)" } as CSSProperties}>
-            {open.length ? `${open.length} finding${open.length === 1 ? "" : "s"}` : "clean"}
+            {open.length ? plural(open.length, "finding") : "clean"}
           </span>
         )}
         {running && session.aiModel && <span className="cap">{session.aiModel}</span>}
@@ -197,16 +198,16 @@ export function ReviewCard({ session, reader }: { session: EditorSession; reader
       {running && (
         <>
           <p className="sub" role="status">
-            {reading ? `Reading “${reading.heading || "the opening"}”` : "Splitting the draft"} · {open.length} finding{open.length === 1 ? "" : "s"} so far
+            {reading ? `Reading “${reading.heading || "the opening"}”` : "Splitting the draft"} · {plural(open.length, "finding")} so far
           </p>
           <FillBar fraction={null} />
         </>
       )}
       {!running && run && (
         <p className="sub">
-          {read_ - failed.length} of {sections.length} section{sections.length === 1 ? "" : "s"} read
-          {open.length ? ` · ${counts.error} error${counts.error === 1 ? "" : "s"}, ${counts.warn} not sure, ${counts.nit} nit${counts.nit === 1 ? "" : "s"}` : `. ${reader ? READERS[reader].clean : "Nothing found: no wrong claim, no code error, every directive renders."}`}
-          {failed.length ? ` · ${failed.length} section${failed.length === 1 ? "" : "s"} could not be read` : ""}
+          {read_ - failed.length} of {plural(sections.length, "section")} read
+          {open.length ? ` · ${plural(counts.error, "error")}, ${counts.warn} not sure, ${plural(counts.nit, "nit")}` : `. ${reader ? READERS[reader].clean : "Nothing found: no wrong claim, no code error, every directive renders."}`}
+          {failed.length ? ` · ${plural(failed.length, "section")} could not be read` : ""}
         </p>
       )}
 

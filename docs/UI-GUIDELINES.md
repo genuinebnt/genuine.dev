@@ -17,12 +17,13 @@ Each rule comes from a bug a person reported from a screenshot.
 | A layout breakpoint actually fires. | In `@container`, write a Sass variable as `#{$name}`; bare, it is left as text and the query never matches. | Stylelint `genuine/container-query-variables` |
 | Text has room: at least 6px from a control it does not belong to. | Space label, field, help and caption with `gap`, not with line height. | layout `crammed` |
 | One component owns a class. | Before naming a class, search `frontend/styles` for it. Prefix it with the component's own name, and scope its rules under the component. A part meant for reuse belongs in a kit file (`kits` in `stylelint.config.mjs`); a class that others restyle on purpose is in its `adjusted` list. | Stylelint `genuine/one-file-per-selector`, `genuine/page-wide-class` |
-| One look is written once. | Before writing a card, a head, a field or an animation, look for it in the kit files, the mixins of `_tokens.scss` and the keyframes of `_motion.scss`. A part used in markup is a class; lines two components share are a mixin. A copy button uses `useCopied`, a settings page `useSettingsForm`, a store `createListeners`. | Stylelint `genuine/no-copied-block`; ESLint `no-restricted-syntax` |
+| One look is written once. | Before writing a card, a head, a field or an animation, look for it in the kit files, the mixins of `_tokens.scss` and the keyframes of `_motion.scss`. A part used in markup is a class; lines two components share are a mixin. A copy button uses `useCopied`, a settings page `useSettingsForm`, a store `createListeners`, a count with its word `plural`. | Stylelint `genuine/no-copied-block`; ESLint `genuine/no-copied-function`, `genuine/use-plural`, `no-restricted-syntax` |
 | Labels, cards and columns line up. | Use the kit's parts and the same gap for siblings. | **By eye.** `npm run review` lists near-misses (`misaligned`, `loose-gap`, `empty-band`) but does not block. |
 
 Rules that already had their own checks:
 
 - New style lines use logical properties (`scripts/check-logical-css.py`) and motion tokens (`scripts/check-motion-durations.py`).
+- What a press shows or hides moves by itself (`lib/pressMotion.ts`). A part shown by a class needs `@include appears`; one with motion of its own gets `data-own-motion`. `npm run motion:hidden -- --only <page>` lists what still jumps; the whole table is in [redesign/MOTION.md](redesign/MOTION.md).
 - An endless loop moves only `transform` and `opacity` (the `dot-*`, `waiting` and `colour-line` mixins in `_tokens.scss`), and what follows
   the scroll goes through `followPage` (`lib/pageFrame.ts`). `npm run perf:audit` names what does not (ADR 2026-12-23-loops-on-the-graphics-card).
 - A style that only pages under `/admin` need goes in a partial of `styles/owner.scss`, everything else in one of `globals.scss`, so readers

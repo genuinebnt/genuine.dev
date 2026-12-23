@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
-import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, type Pen } from "../look";
 import { fadeScene, worldCostume } from "../world";
 import { sliceThings } from "./things";
 import { sliceTools } from "./tools";

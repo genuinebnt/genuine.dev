@@ -1,4 +1,4 @@
-import { askUntilRight, CHANGES_NOTHING, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
+import { askedAgain, askUntilRight, CHANGES_NOTHING, parseJsonObject, type Ask } from "./repairLoop";
 import { CLEARER_SUGGESTION, type Suggestion } from "./askKinds";
 import { fixable } from "./diagramSpec";
 import type { FlowEdit, FlowEdited, FlowSpec, FlowTone, Renderer } from "./renderWasm";
@@ -204,11 +204,7 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
   const result = await askUntilRight<FlowProposal>(
     ask,
     first,
-    (answer, problems) => {
-      const wrong = `These problems were found with it:\n${problems.map((problem) => `- ${problem}`).join("\n").slice(0, 600)}\nAnswer with the corrected JSON only.`;
-      const room = INSTRUCTION_ROOM - first.length - wrong.length;
-      return `${first}\nYour last answer was:\n${answer.slice(0, Math.max(0, room))}\n${wrong}`;
-    },
+    askedAgain(first),
     block,
     (reply) => {
       const read = parseJsonObject(reply) as { answer?: unknown; changes?: unknown } | null;

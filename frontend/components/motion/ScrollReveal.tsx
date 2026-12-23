@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { LATE_CONTENT_MS, REVEAL_BLOCKS, REVEAL_NEVER, startsBelowFold } from "../../lib/reveal";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
+import { oncePageSettled } from "../../lib/pageSettled";
 import { motionIsReduced, motionScale } from "../../lib/motion";
 
 type Held = { arrival: Animation; inside: Animation[] };
@@ -63,23 +64,40 @@ export default function ScrollReveal() {
         }),
       { rootMargin: "0px 0px -24px 0px" },
     );
-    const holdBack = () =>
-      main.querySelectorAll<HTMLElement>(REVEAL_BLOCKS).forEach((block) => {
-        if (seen.has(block) || block.closest(REVEAL_NEVER)) return;
-        for (let outer = block.parentElement; outer && outer !== main; outer = outer.parentElement) if (waiting.has(outer)) return;
-        if (!startsBelowFold(block.getBoundingClientRect(), window.innerHeight)) return;
+    // All are measured before the first is held: holding one makes the browser work the page out again for the next measurement.
+    let queued = 0;
+    const holdBack = () => {
+      queued = 0;
+      const below = new Set<HTMLElement>();
+      const isInside = (block: HTMLElement) => {
+        for (let outer = block.parentElement; outer && outer !== main; outer = outer.parentElement) if (waiting.has(outer) || below.has(outer)) return true;
+        return false;
+      };
+      for (const block of main.querySelectorAll<HTMLElement>(REVEAL_BLOCKS)) {
+        if (seen.has(block) || block.closest(REVEAL_NEVER) || isInside(block)) continue;
+        if (startsBelowFold(block.getBoundingClientRect(), window.innerHeight)) below.add(block);
+      }
+      for (const block of below) {
         seen.add(block);
         waiting.set(block, hold(block));
         reached.observe(block);
-      });
+      }
+    };
 
-    holdBack();
-    const arrivals = new MutationObserver(holdBack);
-    arrivals.observe(main, { childList: true, subtree: true });
+    // Once a frame and before it is drawn, however often the page adds to itself meanwhile.
+    const arrivals = new MutationObserver(() => {
+      queued ||= requestAnimationFrame(holdBack);
+    });
+    const callOff = oncePageSettled(() => {
+      holdBack();
+      arrivals.observe(main, { childList: true, subtree: true });
+    });
     const settled = window.setTimeout(() => arrivals.disconnect(), LATE_CONTENT_MS);
     return () => {
+      callOff();
       reached.disconnect();
       arrivals.disconnect();
+      cancelAnimationFrame(queued);
       window.clearTimeout(settled);
       waiting.forEach(release);
     };

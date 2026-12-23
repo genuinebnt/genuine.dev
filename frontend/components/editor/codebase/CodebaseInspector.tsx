@@ -1,6 +1,7 @@
 "use client";
 
 import { setCodebaseUi } from "../../../lib/codeProject/editorUi";
+import { plural } from "../../../lib/plural";
 import { useCodebase } from "./useCodebase";
 
 /**
@@ -14,7 +15,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
   const { project } = loaded;
   return (
     <div className="k-fld">
-      <span className="k-fld-l">Project · {project.files.length} {project.files.length === 1 ? "file" : "files"}, {project.steps.length} {project.steps.length === 1 ? "step" : "steps"}</span>
+      <span className="k-fld-l">Project · {plural(project.files.length, "file")}, {plural(project.steps.length, "step")}</span>
       <button type="button" className="k-btn xs" onClick={() => setCodebaseUi({ expanded: true })}>Open project editor</button>
       <span className="k-help">Write the walkthrough steps beside the code, see how much of the limits the files use, and fix what Checks finds.</span>
     </div>

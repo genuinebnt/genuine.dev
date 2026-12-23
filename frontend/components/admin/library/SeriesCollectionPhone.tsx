@@ -6,6 +6,7 @@ import { useChangedMark } from "../../../hooks/useSiteChanges";
 import { shift } from "../../../lib/adminSeries";
 import { useAssistantOn } from "../../../lib/agent/available";
 import { type LibraryRow } from "../../../lib/library";
+import { plural } from "../../../lib/plural";
 import { docStatusKind } from "../../../lib/statusLabel";
 import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
@@ -64,7 +65,7 @@ export default function SeriesCollectionPhone({ model }: { model: SeriesModel })
               )}
               <span className="m">
                 <StatusLabel kind={SERIES_STATUS[record.status]} />
-                {parts.length} {parts.length === 1 ? "part" : "parts"}
+                {plural(parts.length, "part")}
                 {planned > 0 && ` · ${planned} planned`}
               </span>
               {parts.length + planned > 0 && (
@@ -117,7 +118,7 @@ export default function SeriesCollectionPhone({ model }: { model: SeriesModel })
         <header className="lb-ph-head">
           <h2>Not in a series</h2>
           <span className="m">
-            {loose.length} {loose.length === 1 ? "post" : "posts"}
+            {plural(loose.length, "post")}
           </span>
         </header>
         {loose.map((post) => (

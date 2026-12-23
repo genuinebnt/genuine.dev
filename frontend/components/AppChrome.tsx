@@ -6,6 +6,8 @@ import { isLibraryRoute } from "../lib/library";
 import { isEditorPath, isSeriesPrintPath } from "../lib/navigation";
 import { HeaderPlaceProvider } from "./header/HeaderPlace";
 import PageTransition from "./motion/PageTransition";
+import { useSlowPage } from "./motion/useSlowPage";
+import { PageSkeleton } from "./ui/Skeleton";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -53,11 +55,17 @@ function PageChrome({
   children: React.ReactNode;
   footer: React.ReactNode;
 }) {
-  const path = usePathname();
+  const here = usePathname();
+  const slowPage = useSlowPage();
+  const waitingFor = slowPage?.startsWith("/admin") ? null : slowPage;
+  // The skeleton stands in the frame of the page to come, so nothing moves when that arrives.
+  const path = waitingFor ?? here;
 
   const isEditor = isEditorPath(path);
   // Admin pages get the same transition from their own layout, which must stay mounted between them.
-  const page = path.startsWith("/admin") ? children : <PageTransition id={path}>{children}</PageTransition>;
+  const page = waitingFor ? (
+    <PageTransition id={`to ${waitingFor}`}><PageSkeleton path={waitingFor} /></PageTransition>
+  ) : path.startsWith("/admin") ? children : <PageTransition id={path}>{children}</PageTransition>;
 
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.

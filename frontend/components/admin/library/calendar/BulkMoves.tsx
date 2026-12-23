@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { AdminItem, PublishingSlot } from "../../../../lib/admin/types";
 import { pushBack, seriesToSpread, spreadSeries, type Move } from "../../../../lib/calendarMoves";
 import { clock, minutesOf } from "../../../../lib/calendarWeek";
+import { plural } from "../../../../lib/plural";
 import { dayKey } from "../../../../lib/publishingCalendar";
 import { SHORT_DATE } from "./constants";
 
@@ -48,7 +49,7 @@ export default function BulkMoves({
   const moves = open?.kind === "push" ? pushBack(rows, dayKeyValue, days) : chosen ? spreadSeries(chosen.parts, slots, todayKey, busyDays) : [];
   const text =
     open?.kind === "push"
-      ? `Pushed ${moves.length} post${moves.length === 1 ? "" : "s"} back ${STEPS.find((step) => step.days === days)?.label}`
+      ? `Pushed ${plural(moves.length, "post")} back ${STEPS.find((step) => step.days === days)?.label}`
       : `Scheduled ${moves.length} parts of “${chosen?.name}”`;
 
   return (

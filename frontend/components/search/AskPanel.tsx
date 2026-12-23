@@ -5,6 +5,7 @@ import { waitingForOwner, type RunView } from "../../lib/agent/reducer";
 import { sourcesOf } from "../../lib/agent/sources";
 import { doingLabel, took } from "../../lib/agent/steps";
 import type { IndexDocument } from "../../lib/api";
+import { plural } from "../../lib/plural";
 import type { AskConversation } from "../../lib/search/useAskConversation";
 import { topicColor } from "../../lib/topic";
 import RichAnswer from "../ai/RichAnswer";
@@ -82,7 +83,7 @@ export function AskPanel({ talk, pages, onOpenPage, onOpenPanel }: { talk: AskCo
           <div key={i} className="sp-a">
             {message.took !== undefined && (
               <Status>
-                {message.looked ? `Looked in ${message.looked} ${message.looked === 1 ? "place" : "places"} · ` : "Answered in "}
+                {message.looked ? `Looked in ${plural(message.looked, "place")} · ` : "Answered in "}
                 {took(message.took)}
               </Status>
             )}

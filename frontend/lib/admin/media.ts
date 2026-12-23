@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { authed, trashEntry } from "./client";
 
 /** An asset in the media library. `url` is the public path it's served at. */
@@ -42,7 +43,7 @@ export const IMAGE_SORTS: Record<ImageSort, string> = { newest: "Newest", larges
 export function placesInWords(asset: Pick<MediaAsset, "unused" | "places">): string {
   if (asset.unused) return "not used";
   if (asset.places === 0) return "older versions only";
-  return `${asset.places} place${asset.places === 1 ? "" : "s"}`;
+  return plural(asset.places, "place");
 }
 
 /** The images the page shows for what is typed and picked. */

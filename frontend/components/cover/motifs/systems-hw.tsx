@@ -1,5 +1,5 @@
-import { CX, CY, H, TOP, W, cycle, grid, range, row, staggered, vars, type MotifDraw } from "./draw";
-import { box, shuttle, travel } from "./systems-kit";
+import { CX, CY, H, TOP, W, cycle, grid, range, row, staggered, type MotifDraw } from "./draw";
+import { box, travel } from "./systems-kit";
 
 // ── Hardware ────────────────────────────────────────────────────────────────
 

@@ -22,6 +22,7 @@ import { STRIP_TOOLS } from "../../lib/editor/tools";
 import type { AiAction } from "./FormatStrip";
 import { blocksAround } from "./useComposer";
 import { sectionHeadingId } from "../../lib/editor/documentSettings";
+import { plural } from "../../lib/plural";
 import { showSetting } from "./showSetting";
 import type { EditorSession } from "./useEditorSession";
 
@@ -260,7 +261,7 @@ export function mendDirectives(session: EditorSession, line?: number) {
   session.notify({
     icon: "✓",
     tone: "var(--grn)",
-    text: `Fixed ${mended.mended} directive${mended.mended === 1 ? "" : "s"}`,
+    text: `Fixed ${plural(mended.mended, "directive")}`,
     detail: left ? `${left} left for the assistant or you · ⌘Z undoes it` : "⌘Z undoes it",
   });
 }

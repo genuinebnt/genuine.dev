@@ -11,8 +11,8 @@ const ROUND = 2.8;
 /** Underwater city on the pages beyond Home and on the site's own tools: a stretch of its sea bed. */
 export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: City): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, coral, kelp, fish, jelly, submarine, clam, octopus, hermit, diver, starfish, bubble, pebbles } = sea;
-  const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
+  const { ink, pens, coral, kelp, fish, submarine, clam, octopus, hermit, diver, starfish, bubble, pebbles } = sea;
+  const { line, wash, form, draw, disc, plate, at, label } = pens;
   const colours: readonly Rgb[] = [ink.coral, ink.pink, ink.violet, ink.brass, ink.glow];
 
   /** A board on two posts, its foot at x, 0. */
@@ -105,10 +105,6 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: C
   const reef = (g: Pen, seed: number) => {
     for (const [i, [x, h]] of [[-13, 19], [0, 26], [12, 16], [20, 10]].entries()) coral(g, x, 0, h, i + seed, colours[(i + seed) % 5]);
     pebbles(g, 2, 0, 44, seed);
-  };
-  const shellHome = (g: Pen) => {
-    hermit(g, -10, 0, 1.2, 0, 0);
-    board(g, "zsh", 15, 11, 4.6, 0.05);
   };
   const pearl = (g: Pen) => {
     clam(g, -10, 0, 1.24, light ? 0.3 : 0.5);

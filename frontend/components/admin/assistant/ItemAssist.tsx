@@ -2,7 +2,7 @@
 
 import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cancelRun } from "../../../lib/agent/client";
 import { editedLine } from "../../../lib/agent/edited";
 import { refreshEdited, useEdited } from "../../../lib/agent/editedStore";

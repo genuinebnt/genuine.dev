@@ -5,6 +5,8 @@ import { createListeners } from "./listeners";
  * save may report it with `markConnectionDown`; a successful `/healthz` probe turns it back on.
  * Ported from anneal's connection state.
  */
+import { API } from "./api";
+
 let down = false;
 const listeners = createListeners();
 
@@ -23,10 +25,13 @@ export const subscribeConnection = listeners.subscribe;
 export const isNetworkError = (error: unknown) =>
   error instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(error.message);
 
-/** Asks the server once; true when it answered. */
+/**
+ * Asks the server once; true when it answered. A `HEAD`, so there is no body: one that nobody reads keeps the request open for as long as
+ * the page is.
+ */
 export async function probeServer(): Promise<boolean> {
   try {
-    return (await fetch("/healthz", { cache: "no-store" })).ok;
+    return (await fetch(`${API}/healthz`, { method: "HEAD", cache: "no-store" })).ok;
   } catch {
     return false;
   }

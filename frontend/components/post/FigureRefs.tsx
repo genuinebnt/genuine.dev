@@ -75,7 +75,7 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const { count, undo } = markFigures(root);

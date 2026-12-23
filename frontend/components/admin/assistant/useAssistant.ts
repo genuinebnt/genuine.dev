@@ -13,7 +13,7 @@ import { readPageContent } from "../../../lib/agent/pageContent";
 import type { SentFile } from "../../../lib/agent/files";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { waitForRoom } from "../../../lib/agent/line";
-import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
+import { emptyView, isGoing, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
 import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import type { Given } from "../../../lib/agent/given";

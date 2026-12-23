@@ -7,6 +7,7 @@ import { CITE_ACTIONS, CITE_CHOICE_KEY, CITE_LABELS, citationText, parseCiteChoi
 import { copyText } from "../../lib/copyCheck";
 import { copyPostMarkdown } from "../../lib/postMarkdown";
 import CheckMark from "../ui/CheckMark";
+import { dropdownKey } from "../ui/menuKeyboard";
 import { useCopied } from "../ui/useCopied";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 
@@ -59,17 +60,7 @@ export function CiteMenu({ source, slug }: { source: CitationSource; slug: strin
     }
   }
 
-  const onMenuKey = (event: KeyboardEvent) => {
-    const items = [...(menuRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (step) items[(at + step + items.length) % items.length]?.focus();
-    else if (event.key === "Home") items[0]?.focus();
-    else if (event.key === "End") items[items.length - 1]?.focus();
-    else if (event.key === "Tab") close(false);
-    else return;
-    event.preventDefault();
-  };
+  const onMenuKey = (event: KeyboardEvent) => dropdownKey(event, menuRef.current, () => close(false));
 
   return (
     <>

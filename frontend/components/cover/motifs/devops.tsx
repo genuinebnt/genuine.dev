@@ -1,5 +1,5 @@
 import { grid, range, row, type MotifDraw } from "./draw";
-import { Hop, Link, peak, phase, spread } from "./flow";
+import { Hop, Link, peak, phase } from "./flow";
 import { Script, during, type Point } from "./script";
 
 

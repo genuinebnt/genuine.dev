@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { displayTitle } from "../../lib/displayTitle";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";

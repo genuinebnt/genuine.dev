@@ -1,4 +1,5 @@
 import { API } from "./api";
+import { DAY_MS } from "./dates";
 import { askApi } from "./speed/answers";
 
 /** One approved note on the guestbook page (`GET /api/guestbook`). The email is never served. */
@@ -87,7 +88,7 @@ export function writePending(notes: PendingNote[]): void {
 
 /** The pending notes that are neither on the wall by now nor too old to still be waiting. */
 export function stillWaiting(pending: PendingNote[], published: Pick<GuestbookNote, "name" | "body">[], now: Date): PendingNote[] {
-  const oldest = now.getTime() - PENDING_DAYS * 86_400_000;
+  const oldest = now.getTime() - PENDING_DAYS * DAY_MS;
   return pending.filter(
     (note) => Date.parse(note.sent) >= oldest && !published.some((shown) => shown.name.trim() === note.name.trim() && shown.body.trim() === note.body.trim()),
   );

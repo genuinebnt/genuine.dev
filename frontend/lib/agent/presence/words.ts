@@ -1,3 +1,5 @@
+import { plural } from "../../plural";
+
 /**
  * What the presence banner says in each state and what is announced, from the board "Assistant: motion and presence"
  * (docs/redesign/AgentMotion.dc.html). Pure, so every state can be tested without a screen.
@@ -22,8 +24,6 @@ export type Banner = {
   buttons: { press: Press; label: string; bad?: boolean }[];
 };
 
-const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-
 const STOP = { press: "stop", label: "Stop", bad: true } as const;
 const UNDO = { press: "undo", label: "Undo run" } as const;
 const REDO = { press: "redo", label: "Redo run" } as const;
@@ -38,25 +38,25 @@ export function bannerOf(phase: Phase): Banner {
     case "working":
       return {
         dot: "run",
-        head: phase.batch ? `Applying ${count(phase.batch, "change")}` : phase.changes > 0 ? "Assistant is editing" : "Assistant is working",
+        head: phase.batch ? `Applying ${plural(phase.batch, "change")}` : phase.changes > 0 ? "Assistant is editing" : "Assistant is working",
         detail: phase.batch ? "one highlight" : phase.doing,
         buttons: [{ press: "pause", label: "Pause" }, STOP, ...undoIf(phase.changes)],
       };
     case "paused": {
-      const after = phase.queued > 0 ? `after ${phase.changes} of ${count(phase.changes + phase.queued, "change")}` : phase.changes > 0 ? `after ${count(phase.changes, "change")}` : "before any change";
+      const after = phase.queued > 0 ? `after ${phase.changes} of ${plural(phase.changes + phase.queued, "change")}` : phase.changes > 0 ? `after ${plural(phase.changes, "change")}` : "before any change";
       const detail = phase.by === "typing" ? `you are typing in ${phase.where ?? "that block"}` : phase.by === "budget" ? "this month's AI budget is spent" : after;
       return { dot: "paused", head: "Paused", detail, buttons: [...(phase.by === "budget" ? [] : [{ press: "resume", label: "Resume" } as const]), STOP, ...undoIf(phase.changes)] };
     }
     case "stopped":
-      return { dot: "stopped", head: "Stopped", detail: `${count(phase.changes, "change")} kept`, buttons: [REVIEW, ...undoIf(phase.changes), DISMISS] };
+      return { dot: "stopped", head: "Stopped", detail: `${plural(phase.changes, "change")} kept`, buttons: [REVIEW, ...undoIf(phase.changes), DISMISS] };
     case "ruled":
       return { dot: "stopped", head: "Stopped", detail: phase.why, buttons: [{ press: "why", label: "See why" }, ...undoIf(phase.changes), DISMISS] };
     case "done":
-      return { dot: "done", head: "Done", detail: `${count(phase.changes, "change")}, ${phase.cost}`, buttons: [REVIEW, ...undoIf(phase.changes), DISMISS] };
+      return { dot: "done", head: "Done", detail: `${plural(phase.changes, "change")}, ${phase.cost}`, buttons: [REVIEW, ...undoIf(phase.changes), DISMISS] };
     case "undoing":
       return { dot: "paused", head: `Undoing run ${phase.run}`, detail: `${phase.at} of ${phase.of}`, buttons: [] };
     case "undone":
-      return { dot: "stopped", head: `Run ${phase.run} undone`, detail: `${count(phase.changes, "change")} put back`, buttons: [REDO, DISMISS] };
+      return { dot: "stopped", head: `Run ${phase.run} undone`, detail: `${plural(phase.changes, "change")} put back`, buttons: [REDO, DISMISS] };
     case "partial": {
       const kept = phase.kept ? `kept ¶ ${phase.kept.block}, you edited it` : phase.why;
       const show = phase.kept ? [{ press: "show" as const, label: `Show ¶ ${phase.kept.block}` }] : [];
@@ -69,20 +69,20 @@ export function bannerOf(phase: Phase): Banner {
 export function announcementOf(phase: Phase): string {
   switch (phase.kind) {
     case "working":
-      return phase.batch ? `Applying ${count(phase.batch, "change")}.` : `Assistant started: ${phase.doing.charAt(0).toLowerCase()}${phase.doing.slice(1)}.`;
+      return phase.batch ? `Applying ${plural(phase.batch, "change")}.` : `Assistant started: ${phase.doing.charAt(0).toLowerCase()}${phase.doing.slice(1)}.`;
     case "paused":
       if (phase.by === "typing") return "Paused. You are editing the paragraph.";
-      return phase.by === "budget" ? "Paused. This month's AI budget is spent." : `Paused after ${phase.queued > 0 ? `${phase.changes} of ${count(phase.changes + phase.queued, "change")}` : count(phase.changes, "change")}.`;
+      return phase.by === "budget" ? "Paused. This month's AI budget is spent." : `Paused after ${phase.queued > 0 ? `${phase.changes} of ${plural(phase.changes + phase.queued, "change")}` : plural(phase.changes, "change")}.`;
     case "stopped":
-      return `Stopped. ${count(phase.changes, "change")} ${phase.changes === 1 ? "is" : "are"} kept.`;
+      return `Stopped. ${plural(phase.changes, "change")} ${phase.changes === 1 ? "is" : "are"} kept.`;
     case "ruled":
       return `Stopped: ${phase.why}.`;
     case "done":
-      return `Done. ${count(phase.changes, "change")}.`;
+      return `Done. ${plural(phase.changes, "change")}.`;
     case "undoing":
       return `Undoing run ${phase.run}.`;
     case "undone":
-      return `Run ${phase.run} undone. ${count(phase.changes, "change")} put back.`;
+      return `Run ${phase.run} undone. ${plural(phase.changes, "change")} put back.`;
     case "partial":
       return phase.kept ? `Undid ${phase.done} of ${phase.of}. Paragraph ${phase.kept.block} kept because you edited it.` : `Undid ${phase.done} of ${phase.of}. ${phase.why}`;
   }

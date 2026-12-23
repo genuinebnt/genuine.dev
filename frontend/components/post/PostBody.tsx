@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
 import { drawDiagramsOnView } from "../../lib/drawDiagrams";
 import { playFigureEntrances } from "../../lib/figureEntrances";
+import { oncePageSettled } from "../../lib/pageSettled";
 import { linkDrawings } from "../../lib/linkDrawings";
 import { codeParts } from "../../lib/inlineCode";
 import { CitationMarks } from "./CitationMarks";
@@ -43,25 +44,36 @@ export function PostBody({
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // What changes the article's own markup is done before it is first drawn, so the page is worked out once with everything in it.
+  useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
     const deactivate = activateRenderedDoc(root, { runSlug: page?.slug });
     const unlinkDrawings = linkDrawings(root);
+    return () => {
+      unlinkDrawings();
+      deactivate();
+    };
+  }, [html, page?.slug]);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let stopFigures = () => {};
     // Here and not in `activateRenderedDoc`: the editor redraws its preview on every change.
-    const stopDrawing = drawDiagramsOnView(root);
-    const stopEntrances = playFigureEntrances(root);
+    const callOff = oncePageSettled(() => {
+      const stops = [drawDiagramsOnView(root), playFigureEntrances(root)];
+      stopFigures = () => stops.forEach((stop) => stop());
+    });
     // `#L12` links to a line of code.
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
     return () => {
-      unlinkDrawings();
-      deactivate();
-      stopDrawing();
-      stopEntrances();
+      callOff();
+      stopFigures();
       window.removeEventListener("hashchange", highlightCodeLineFromHash);
     };
-  }, [html, page?.slug]);
+  }, [html]);
 
   return (
     <div className="px">

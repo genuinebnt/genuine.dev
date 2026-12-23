@@ -1,3 +1,5 @@
+import { plural } from "../plural";
+
 /** How many fields differ between what is saved and what is typed: the "2 changes" in the save bar (M223). */
 export function countChanges<T extends object>(saved: T, draft: T): number {
   const keys = new Set([...Object.keys(saved), ...Object.keys(draft)]) as Set<keyof T>;
@@ -13,7 +15,7 @@ export function isChanged<T extends object, K extends keyof T>(saved: T, draft: 
 
 /** The save bar's count: "1 change", "2 changes". */
 export function changesText(changes: number): string {
-  return `${changes} ${changes === 1 ? "change" : "changes"}`;
+  return plural(changes, "change");
 }
 
 /** What the pass/fail of a Test reads as beside its button: "OK · 412 ms", "Failed · sender" (M220). */

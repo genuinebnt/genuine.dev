@@ -9,6 +9,8 @@ const GIVE_UP_MS = 600;
  * takes its place for the length of the exit: it can't be focused, pressed or found by a screen reader, and the
  * component's own state is never held open for an animation.
  *
+ * Only for what can also leave by itself (a toast, a hover card): what a press takes away leaves without it (`pressMotion`).
+ *
  * A ref callback: `<div ref={leaveMotion}>`, or `useLeaveRef(ref)` where the element already has a ref.
  */
 export function leaveMotion(node: HTMLElement | null) {
@@ -30,25 +32,41 @@ export function useLeaveRef<T extends HTMLElement>(ref: RefObject<T | null>) {
   );
 }
 
+const leavingByItself = new WeakSet<Node>();
+
+/** Whether this element's own ref already sees to its way out, so `pressMotion` leaves it alone. */
+export const leavesByItself = (node: Node) => leavingByItself.has(node);
+
+/** A copy to look at only: nothing in it can be focused, pressed, submitted or found by a script or a screen reader. */
+export function stillCopy(node: HTMLElement): HTMLElement {
+  const copy = node.cloneNode(true) as HTMLElement;
+  for (const element of [copy, ...copy.querySelectorAll<HTMLElement>("[id], [role], [name], [data-tile]")]) {
+    for (const name of ["id", "role", "name", "data-tile"]) element.removeAttribute(name);
+  }
+  copy.hidden = false;
+  copy.classList.add("k-leaving");
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+  return copy;
+}
+
 function leaveCopy(node: HTMLElement) {
+  leavingByItself.add(node);
   const { parentNode: parent, nextSibling: next } = node;
   // Without animations (tests, Reduce motion) the element just goes.
   if (!parent || typeof node.animate !== "function" || motionIsReduced()) return;
   queueMicrotask(() => {
     // Still there: the ref was only moved. Parent gone too: the whole page is changing.
     if (node.isConnected || !parent.isConnected) return;
-    const copy = node.cloneNode(true) as HTMLElement;
-    for (const element of [copy, ...copy.querySelectorAll<HTMLElement>("[id], [role], [data-tile]")]) {
-      element.removeAttribute("id");
-      element.removeAttribute("role");
-      element.removeAttribute("data-tile");
-    }
-    copy.classList.add("k-leaving");
-    copy.inert = true;
-    copy.setAttribute("aria-hidden", "true");
+    const copy = stillCopy(node);
     parent.insertBefore(copy, next?.isConnected ? next : null);
-    const drop = () => copy.remove();
-    copy.addEventListener("animationend", (event) => event.target === copy && drop());
-    setTimeout(drop, GIVE_UP_MS);
+    dropOnceFaded(copy);
   });
+}
+
+/** Takes a still copy away once the stylesheet's exit (`.k-leaving`) has played. */
+export function dropOnceFaded(copy: HTMLElement) {
+  const drop = () => copy.remove();
+  copy.addEventListener("animationend", (event) => event.target === copy && drop());
+  setTimeout(drop, GIVE_UP_MS);
 }

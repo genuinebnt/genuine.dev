@@ -18,3 +18,11 @@ export function moveMenuFocus(event: { key: string; ctrlKey: boolean; metaKey: b
     items[at].focus();
     return true;
 }
+
+/** The keys of a menu that hangs from a button: those of `moveMenuFocus`, and Tab, which closes it. */
+export function dropdownKey(event: Parameters<typeof moveMenuFocus>[0], menu: HTMLElement | null, close: () => void) {
+    if (event.key === "Tab") {
+        event.preventDefault();
+        close();
+    } else if (menu) moveMenuFocus(event, menu, "[role=menuitem]");
+}

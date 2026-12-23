@@ -19,6 +19,7 @@ const config = {
     "genuine/container-query-variables": true,
     "genuine/no-copied-block": true,
     "unit-disallowed-list": [["vh"], { message: "Use dvh or svh: on a phone vh counts the space under the browser's toolbar, which cuts panels off." }],
+    "declaration-property-value-disallowed-list": [{ clip: ["/rect/"], "clip-path": ["/inset\\(50%/"] }, { message: "Words only a screen reader gets: use .k-spoken, or @include spoken-only." }],
     // Style preferences, not layout or correctness.
     "scss/operator-no-unspaced": null,
     "scss/comment-no-empty": null,

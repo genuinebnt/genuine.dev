@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
+import { plural } from "../../lib/plural";
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { heroTitle, plannedLabel, resumeLabel, seriesReading, type SeriesReading } from "../../lib/seriesView";
@@ -61,7 +62,7 @@ function ReadingPhase({ reading }: { reading: SeriesReading }) {
   if (reading.stage === "finished") return null;
   return (
     <div className="k-phase ahead big">
-      {total} {total === 1 ? "part" : "parts"}
+      {plural(total, "part")}
       <span>{reading.totalMinutes} min</span>
     </div>
   );
