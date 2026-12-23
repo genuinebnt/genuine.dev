@@ -2,7 +2,7 @@ import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill as fillPath, line as linePath } from "../pen";
 import { passed, places, traveller } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { isCorner, nightStars, type WorldTools } from "../worldTools";
 import type { Craft } from "./craft";
 import { planets, type World } from "./planets";
 
@@ -44,27 +44,33 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     for (let at = x; at <= x + w; at += 3) {
       const u = (at - x) / w;
       const k = smooth(u * 5) * smooth((1 - u) * 5);
-      const jag = 0.5 + 0.24 * Math.sin(at * 0.021 + a) + 0.16 * Math.sin(at * 0.057 + b) + 0.07 * Math.sin(at * 0.19 + c);
+      const jag = (0.72 + 0.4 * Math.sin(at * 0.0067 + b * 2)) * (0.56 + 0.24 * Math.sin(at * 0.021 + a) + 0.16 * Math.sin(at * 0.057 + b) + 0.07 * Math.sin(at * 0.19 + c));
       g.lineTo(at, y - high * k * jag);
     }
     g.lineTo(x + w, y + 1);
     g.fill();
   };
-  const land: WorldTools["land"] = (g, x, w, y, high) => {
-    ridge(g, x, w, y, high, 3, tone(light ? 0.14 : 0.13, ink.violet));
-    ridge(g, x, w, y, high * 0.6, 8, tone(light ? 0.24 : 0.2, ink.hull));
+  const moon = (g: Pen, x: number, w: number, y: number, high: number, seed: number) => {
+    ridge(g, x, w, y, high, seed, tone(light ? 0.14 : 0.13, ink.violet));
+    ridge(g, x, w, y, high * 0.6, seed + 5, tone(light ? 0.24 : 0.2, ink.hull));
     g.fillStyle = thinningOut(g, x, w, dust, light ? 0.8 : 0.46, 0.1);
     g.beginPath();
     g.moveTo(x, y + 1.4);
     for (let at = x; at <= x + w; at += 4) g.lineTo(at, y - 2 - rise(at) * 0.7);
     g.lineTo(x + w, y + 1.4);
     g.fill();
-    const q = seeded(4);
+    const q = seeded(seed + 1);
     for (let i = 0; i < w / 44; i++) {
       const at = x + w * (0.1 + q() * 0.8);
       if (q() < 0.5) boulder(g, at, y - 1, 1.4 + q() * 2);
       else crater(g, at, y - 0.8, 4 + q() * 5);
     }
+  };
+
+  const land: WorldTools["land"] = (g, x, w, y, high) => moon(g, x, w, y, high, 3);
+  const onward: WorldTools["onward"] = (g, x, w, high) => {
+    if (!light) nightStars(g, x, w);
+    moon(g, x, w, 0, high * 0.8, 22);
   };
 
   const flag = (g: Pen, s = 1) =>
@@ -87,6 +93,11 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     for (let y = 0; y < 48; y += 6) stroke(g, y % 12 ? [[l, -y], [r, -y - 6]] : [[r, -y], [l, -y - 6]], 0.45);
     for (const y of [-20, -40]) stroke(g, [[l, y], [6, y]], 1.3, panel);
     lamp(g, 14, -50, 1.1, ink.coral);
+  };
+  const landingPad = (g: Pen) => {
+    g.beginPath();
+    g.roundRect(-31, -2.4, 62, 3, 1);
+    fill(g, panel, 0.5);
   };
   const launch = (g: Pen) => {
     gantry(g);
@@ -307,18 +318,39 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
 
   return {
     land,
+    onward,
     shelf: {
-      // A base and its rocket, and the way between them.
-      stands: [[-6, (g) => world(g, "ringed", 0, -78, 11, true, 4)], [-112, (g) => dome(g, 0, 0), 2.2], [98, launch, 1.66]],
-      few: [[-34, (g) => dome(g, 0, 0), 1.3], [34, (g) => rocket(g, 0, 0), 1]],
-      moves: (g, put, t, wide) => {
-        if (!wide) return put(4, (g) => astronaut(g, 0, 0, 1, ink.coral, Math.sin(t * 2) * 0.3), 0.9);
-        put(-66, (g) => dish(g, 0, 0, 1, Math.sin((t / 12) * TAU) * 0.4, (t / 3) % 1), 1.8);
-        put(-6 + Math.sin((t / 24) * TAU) * 9, (g) => rover(g, 0, 0, 1, Math.sin((t / 8) * TAU) * 0.4), 1.5);
-        put(56, (g) => {
+      // Somebody out for a walk with the flag, the garden under glass they came from, and a long way on the ship and the dish.
+      stands: [[-20, (g) => world(g, "ringed", 0, -88, 9, true, 4)], [-104, (g) => dome(g, 0, 0), 2]],
+      farther: [[-306, launch, 0.9], [-616, (g) => dish(g, 0, 0, 1, 0.3), 1], [-452, (g) => world(g, "ice", 0, -94, 5, true, 6)], [-742, (g) => world(g, "ocean", 0, -62, 3.4, true, 3)]],
+      few: [[-14, (g) => dome(g, 0, 0), 1.3]],
+      moves: (g, put, t, from) => {
+        const wave = Math.sin((t / 1.5) * TAU) * 0.24 * smooth(Math.sin((t / 12) * TAU) * 3);
+        if (isCorner(from)) return put(28, (g) => astronaut(g, 0, 0, 1, ink.coral, wave), 0.8);
+        put(-24 + Math.sin((t / 24) * TAU) * 8, (g) => rover(g, 0, 0, 1, Math.sin((t / 8) * TAU) * 0.4), 1.2);
+        put(138, (g) => {
           flag(g, 1.1);
-          astronaut(g, -8, 0, 1, ink.coral, Math.sin((t / 1.5) * TAU) * 0.24 * smooth(Math.sin((t / 12) * TAU) * 3));
-        }, 1.3);
+          astronaut(g, -8, 0, 1, ink.coral, wave);
+        }, 1.8);
+      },
+    },
+    library: {
+      // The shuttle has just landed, and everyone is out there to unload it. The house with the garden waits.
+      stands: [[138, (g) => dome(g, 0, 0), 1.9], [-54, (g) => astronaut(g, 0, 0, 1, ink.coral, 0.2), 1.1]],
+      farther: [[-150, (g) => (landingPad(g), shuttle(g, 0, -2.4)), 1.3], [-640, launch, 0.7], [-420, (g) => world(g, "moon", 0, -90, 7, true, 2)]],
+      moves: (g, put, t, from) => {
+        if (!isCorner(from)) put(-82 + Math.sin((t / 24) * TAU) * 8, (g) => rover(g, 0, 0, 1, Math.sin((t / 8) * TAU) * 0.4), 1);
+      },
+    },
+    calendar: {
+      // Waiting for the next pass: the dish follows the station, a very long way up.
+      stands: [[-6, (g) => astronaut(g, 0, 0, 1, ink.coral, 0.9), 1.2]],
+      farther: [[-300, (g) => dome(g, 0, 0), 0.8], [-352, launch, 0.7], [-690, (g) => world(g, "desert", 0, -80, 4, true, 5)]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) return;
+        const u = Math.sin((t / 24) * TAU);
+        put(20 + u * 130, (g) => ship.station(g, 0, -150, 1, (t / 24) * TAU), 0.6);
+        put(-66, (g) => dish(g, 0, 0, 1, u * 0.4, (t / 3) % 1), 2.5);
       },
     },
     facts: [
@@ -333,9 +365,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
       },
     ],
     perch: (g) => {
-      g.beginPath();
-      g.roundRect(-64, -2.4, 62, 3, 1);
-      fill(g, panel, 0.5);
+      at(g, -33, 0, 0, 1, () => landingPad(g));
       shuttle(g, -33, -2.4, 1.6);
       astronaut(g, -78, 0, 1.36, ink.coral, 0.3);
       dish(g, -104, 0, 1.5, 0.2);

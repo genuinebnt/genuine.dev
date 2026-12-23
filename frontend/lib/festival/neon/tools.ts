@@ -2,7 +2,7 @@ import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../loo
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill, line } from "../pen";
 import { passed, places, traveller } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { gathers, isCorner, type WorldTools } from "../worldTools";
 import type { city } from "./city";
 import type { gear } from "./gear";
 import type { Sign, Signs } from "./signs";
@@ -11,6 +11,11 @@ import type { Sign, Signs } from "./signs";
 const ROUND = 1.8;
 /** How long the street's front is lit from, in pixels, before a pool of a sign's light is gone. */
 const POOL = 22;
+/** How high the train runs over the street. */
+const LINE = 30;
+/** The line is only there where the city goes on for this much, and it ends behind the first house of a place. */
+const LINE_FROM = 330;
+const LINE_ENDS = 84;
 
 /** Neon city on the pages beyond Home and on the site's own tools: one street of it, after the rain. */
 export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, things: ReturnType<typeof gear>, town: ReturnType<typeof city>): WorldTools {
@@ -23,12 +28,12 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
   /** A sign with its middle at 0, `y`. */
   const says = (g: Pen, y: number, what: Omit<Sign, "x" | "y">, on = 1) => sign(g, { x: 0, y, ...what }, on);
   /** Houses side by side, `high` at the most, thinning out at both ends. */
-  const row = (g: Pen, x: number, w: number, y: number, high: number, seed: number, face: number, isLit: boolean) => {
+  const row = (g: Pen, x: number, w: number, y: number, high: number, seed: number, face: number, isLit: boolean, rise: (u: number) => number = () => 1) => {
     const q = seeded(seed);
     for (let from = x + 4; from < x + w - 6; ) {
       const wide = 12 + q() * 18;
       const u = (from + wide / 2 - x) / w;
-      const h = high * (0.45 + q() * 0.6) * smooth(u * 5) * smooth((1 - u) * 5);
+      const h = high * (0.45 + q() * 0.6) * rise(u) * smooth(u * 5) * smooth((1 - u) * 5);
       if (h > 4) {
         g.fillStyle = tone(face, ink.wall);
         g.fillRect(from, y - h, wide, h);
@@ -38,18 +43,37 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
       from += wide + (q() < 0.3 ? 3 + q() * 8 : 0);
     }
   };
-  const land: WorldTools["land"] = (g, x, w, y, high) => {
-    row(g, x, w, y, high * 1.3, 3, light ? 0.1 : 0.09, false);
-    row(g, x, w, y, high * 0.8, 8, light ? 0.19 : 0.16, true);
+  const street = (g: Pen, x: number, w: number, y: number, high: number, seed: number, rise?: (u: number) => number) => {
+    row(g, x, w, y, high * 1.3, seed, light ? 0.1 : 0.09, false, rise);
+    row(g, x, w, y, high * 0.8, seed + 5, light ? 0.19 : 0.16, true, rise);
     g.fillStyle = thinningOut(g, x, w, night, light ? 0.5 : 0.34, 0.1);
     g.fillRect(x, y - 1.6, w, 2.6);
     // What the wet street gives back.
-    const q = seeded(6);
+    const q = seeded(seed + 3);
     for (let i = 0; i < w / 26; i++) {
       const at = x + w * (0.1 + q() * 0.78);
       g.fillStyle = `rgba(${[ink.pink, ink.cyan, ink.amber, ink.violet][i % 4]},${light ? 0.5 : 0.7})`;
       g.fillRect(at, y - 1, 4 + q() * 9, 0.9);
     }
+  };
+  const land: WorldTools["land"] = (g, x, w, y, high) => street(g, x, w, y, high, 3);
+  /** The rest of the city, and the line that runs through all of it. */
+  const onward: WorldTools["onward"] = (g, x, w, high) => {
+    street(g, x, w, 0, high * 2, 40, gathers(0.36, 0.13, 0.42));
+    const runs = -LINE_ENDS - x;
+    g.save();
+    g.beginPath();
+    g.rect(x, -LINE, runs, LINE);
+    g.clip();
+    g.fillStyle = thinningOut(g, x, runs * 2, night, light ? 0.6 : 0.5, 0.08);
+    g.fillRect(x, -LINE, runs, 3);
+    for (let post = x + 70; post < -LINE_ENDS; post += 96) {
+      g.fillRect(post - 1.4, -LINE, 2.8, LINE);
+      g.fillRect(post - 5, -LINE + 3, 10, 1.6);
+    }
+    g.fillStyle = thinningOut(g, x, runs * 2, ink.cyan, light ? 0.6 : 0.8, 0.08);
+    g.fillRect(x, -LINE + 2, runs, 0.7);
+    g.restore();
   };
   /** A house at the corner with a sign down its side. */
   const house = (g: Pen, wide: number, high: number, seed: number, face = light ? 0.3 : 0.22) => {
@@ -69,7 +93,45 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
   };
   const teaHouse = (g: Pen) => {
     stall(g, 0, 0, 1, 0, 0);
+    for (const x of [-7, 6]) plate(g, x, -25, 1, 5, 0, tone(light ? 0.6 : 0.5, ink.wall), 0.3);
     at(g, 0, 0, 0, 1, () => says(g, -29.5, { kind: "flat", says: "418", ink: "amber", size: 7 }));
+  };
+  const archive = (g: Pen) => {
+    house(g, 58, 62, 21);
+    town.roof(g, 12, -63, 0, light ? 0.3 : 0.22);
+    says(g, -52, { kind: "flat", says: "tar.gz", ink: "cyan", size: 9 });
+    at(g, -8, 0, 0, 1, () => says(g, -10, { kind: "flat", says: "/var", ink: "amber", size: 7 }));
+  };
+  const nightJobs = (g: Pen) => {
+    house(g, 40, 78, 16);
+    town.roof(g, 6, -79, 1, light ? 0.3 : 0.22);
+    at(g, 23, 0, 0, 1, () => says(g, -50, { kind: "tall", says: "cron", ink: "lime", size: 9.4 }));
+    at(g, -3, 0, 0, 1, () => says(g, -11, { kind: "flat", says: "03:00", ink: "pink", size: 7 }));
+  };
+  /** The train comes through every forty seconds, and is gone behind the first tall house. */
+  const trainBy = (g: Pen, from: number, t: number) => {
+    const u = (t / 40) % 1;
+    if (u > 0.6) return;
+    const x = from + 60 + (u / 0.6) * (-from - 200);
+    g.save();
+    g.beginPath();
+    g.rect(from, -LINE - 14, -LINE_ENDS - from, 18);
+    g.clip();
+    g.globalAlpha = smooth((x - from - 60) / 90);
+    at(g, x, -LINE, 0, 0.8, () => town.train(g, 0));
+    g.restore();
+  };
+  const block = (g: Pen, wide: number, high: number, seed: number, top: number) => {
+    house(g, wide, high, seed);
+    town.roof(g, wide * 0.1, -high - 1, top, light ? 0.3 : 0.22);
+  };
+  /** Stairs up to the line, a lit board, and whoever has just missed the train. */
+  const trainStop = (g: Pen) => {
+    plate(g, -26, -LINE - 3, 52, 3.4, 0.6, tone(light ? 0.5 : 0.4, ink.wall), 0.5);
+    for (let step = 0; step < 7; step++) plate(g, 26 + step * 3.4, -LINE + step * 4.3, 4.4, LINE - step * 4.3, 0, tone(light ? 0.4 : 0.3, ink.wall), 0.4);
+    for (const x of [-15, 14]) plate(g, x, -LINE - 9, 1.2, 6, 0, tone(light ? 0.6 : 0.5, ink.wall), 0.3);
+    says(g, -LINE - 13, { kind: "flat", says: "/dev/tty", ink: "cyan", size: 6 });
+    for (const [x, colour] of [[-16, ink.amber], [-3, ink.pink], [9, ink.lime]] as const) at(g, x, 0, 0, 1.3, () => walker(g, 0, 0, colour));
   };
   const kiosk = (g: Pen) => {
     machine(g, 0, 0, 1, 0.7);
@@ -273,10 +335,11 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
 
   return {
     land,
+    onward,
     shelf: {
       // One corner late at night: the tea house between two tall houses, and somebody on the way to it.
       stands: [
-        [-84, corner, 1.05],
+        [-84, corner, 1.16],
         [
           94,
           (g) => {
@@ -284,17 +347,32 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
             town.roof(g, 8, -61, 1, light ? 0.3 : 0.22);
             at(g, 18, 0, 0, 1, () => says(g, -38, { kind: "tall", says: "NaN", ink: "cyan", size: 9 }));
           },
-          1.05,
+          1.12,
         ],
-        [-140, (g) => machine(g, 0, 0, 1, 0.7), 1.5],
-        [14, teaHouse, 1.7],
-        [-46, (g) => walker(g, 0, 0, ink.cyan), 1.7],
-        [138, (g) => walker(g, 0, 0, ink.violet), 1.7],
+        [-46, (g) => machine(g, 0, 0, 1, 0.7), 0.94],
+        [14, teaHouse, 1.36],
+        [-138, (g) => walker(g, 0, 0, ink.cyan), 1.44],
+        [140, (g) => walker(g, 0, 0, ink.violet), 1.44],
       ],
-      few: [[-44, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [-20, (g) => walker(g, 0, 0, ink.pink), 1.2], [24, teaHouse, 1.1]],
-      moves: (g, put, t, wide) => {
-        if (wide) put(82, (g) => at(g, 0, -64, 0, 1, () => drone(g, 0, 0, 1, smooth(Math.sin((t / 20) * TAU) * 2 + 1), t)));
+      // A stop under the line, where a few people wait, and quiet streets on both sides of it.
+      farther: [[-268, (g) => town.car(g, 0, -92, -1, 0.9, ink.pink)], [-452, (g) => town.car(g, 0, -101, 1, 0.7, ink.cyan)], [-704, (g) => town.car(g, 0, -74, 1, 0.5, ink.amber)], [-352, (g) => block(g, 30, 52, 44, 0), 0.95], [-560, trainStop], [-608, (g) => block(g, 24, 70, 51, 2), 0.9]],
+      few: [[-28, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [16, teaHouse, 1.05]],
+      moves: (g, put, t, from) => {
+        if (from < -LINE_FROM) trainBy(g, from, t);
+        if (!isCorner(from)) put(82, (g) => at(g, 0, -64, 0, 1, () => drone(g, 0, 0, 1, smooth(Math.sin((t / 20) * TAU) * 2 + 1), t)));
       },
+    },
+    library: {
+      // Where everything is kept: the archive never closes, and its cooler hums outside.
+      stands: [[-54, archive, 1.05], [24, (g) => cooler(g, 0, 0, 1, 0, 0), 1.2], [66, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [112, (g) => walker(g, 0, 0, ink.pink), 1.7]],
+      farther: [[-318, (g) => stall(g, 0, 0, 1, 0, 0), 1.2], [-286, (g) => walker(g, 0, 0, ink.lime), 1.4], [-352, (g) => walker(g, 0, 0, ink.cyan), 1.4], [-560, (g) => block(g, 40, 40, 73, 2), 0.95], [-606, (g) => block(g, 22, 72, 80, 1), 0.88]],
+      moves: (g, _, t, from) => {
+        if (from < -LINE_FROM) trainBy(g, from, t);
+      },
+    },
+    calendar: {
+      // The bar where the night's jobs wait for their hour.
+      stands: [[44, nightJobs, 1.05], [-50, (g) => stall(g, 0, 0, 1, 0, 0), 1.7], [-104, (g) => walker(g, 0, 0, ink.violet), 1.7], [92, (g) => walker(g, 0, 0, ink.cyan), 1.7]],
     },
     facts: [
       teaHouse,

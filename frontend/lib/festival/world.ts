@@ -41,7 +41,7 @@ export type WorldParts = {
   beyond: WorldTools;
 };
 
-/** The costume of a world that lasts all year. It keeps to the rules every world has in common: nothing over words, nothing on the admin. */
+/** The costume of a world that lasts all year. It keeps to the rules every world has in common: nothing over words, and nothing else on the admin than what the festivals have there. */
 export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   const beyond = worldTools(parts.beyond);
   const fromMiddle = ({ box }: Part, by: number, draw: (g: Pen, box: Box) => void): Drawing => ({
@@ -73,7 +73,8 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
       case "card":
         return card(part);
       case "tile":
-        return { area: around(box, 8), still: (g) => parts.tile(g, box, index) };
+        // Every other one: the same thing on all four reads as a pattern.
+        return index % 2 ? null : { area: around(box, 18), still: (g) => parts.tile(g, box, index) };
       case "button":
         return index % 2 ? null : { area: edge(box, 14, 5), still: (g) => parts.button(g, box.r + 6) };
       case "bar": {

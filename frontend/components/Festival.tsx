@@ -23,7 +23,7 @@ function undressRoot() {
 
 /**
  * Dresses the site for the festival that is on, by the reader's own calendar, or in the scenery they or the owner picked for
- * the rest of the year. Nothing is loaded or drawn on a plain day, and scenery stays off the admin's pages. The drawings lie over
+ * the rest of the year. Nothing is loaded or drawn on a plain day. The drawings lie over
  * the page in two layers that take no clicks and are not read out: one behind everything, for Home's scene and what falls through
  * the air, and one that rests on the page's cards.
  */
@@ -42,7 +42,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     // Asked once for each page, so worlds that take turns never change under a reader.
     const outfit = previewedFestival() ?? outfitOn(settings, today(), pick, clockNow());
     if (sceneryOf(settings, pick) === "turns" && paceOf(settings, pick) === "visit") countVisit();
-    if (!outfit || outfit === "none" || (admin && isWorld(outfit)) || isSeriesPrintPath(path)) return undressRoot();
+    if (!outfit || outfit === "none" || isSeriesPrintPath(path)) return undressRoot();
     if (root.dataset.festival !== outfit) root.dataset.festival = outfit;
 
     const home = path === "/";

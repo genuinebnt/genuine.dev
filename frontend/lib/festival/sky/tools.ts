@@ -1,16 +1,26 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { THIN, WIDE_PLACE, gathers, isCorner, type WorldTools } from "../worldTools";
 import type { SkyThings } from "./things";
 
 /** Seconds the small taxi takes once round the assistant's star. */
 const ROUND = 2.6;
+/** Where the island at the far end of the cable floats, from the middle of the quay. */
+const ISLAND = -520;
+/** And a smaller one on the way there. */
+const HALFWAY = -232;
+/** The cable: from the far island over the near one to the nearest of the quay's towers. */
+const CABLE = [[ISLAND + 26, -50], [HALFWAY, -62], [-40, -64]] as const;
+/** How much of a place the quay takes, from its middle to each end. */
+const QUAY = 0.41;
+/** How high over the clouds the quay hangs. */
+const ALOFT = 15;
 
 /** Sky city on the pages beyond Home and on the site's own tools: a quay of it, with its gardens and its wind. */
 export function skyTools(look: Look, things: SkyThings): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, terrarium, balloon, needle, greenhouse, strip } = things;
+  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, terrarium, balloon, needle, greenhouse, terrace, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
 
   /** Words on a dark plate with a light in them, their middle at x, y. */
@@ -24,12 +34,12 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
     const q = seeded(seed);
     const G = g.createLinearGradient(0, y - high, 0, y);
     G.addColorStop(0, tone(k, ink.sky));
-    G.addColorStop(1, tone(k * 0.3, ink.sky));
+    G.addColorStop(1, tone(0, ink.sky));
     g.fillStyle = G;
     g.beginPath();
     for (let from = x + 6; from < x + w - 6; from += 9 + q() * 13) {
       const u = (from - x) / w;
-      const r = high * (0.4 + q() * 0.5) * smooth(u * 4) * smooth((1 - u) * 4);
+      const r = high * (0.4 + q() * 0.5) * smooth(u * 4) * smooth((1 - u) * 4) * (0.62 + 0.5 * Math.sin((from + seed * 9) * 0.021));
       if (r > 2) {
         g.moveTo(from + r * 1.2, y);
         g.ellipse(from, y, r * 1.2, r, 0, Math.PI, TAU);
@@ -38,14 +48,20 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
     g.fill();
   };
   /** Towers far away, over the clouds. */
-  const far = (g: Pen, x: number, w: number, y: number, high: number, seed: number) => {
+  const far = (g: Pen, x: number, w: number, y: number, high: number, seed: number, broad = 0, rise: (u: number) => number = () => 1) => {
     const q = seeded(seed);
     g.fillStyle = tone(light ? 0.13 : 0.2, ink.shell);
-    for (let from = x + 20; from < x + w - 20; from += 26 + q() * 40) {
+    for (let from = x + 20; from < x + w - 20; from += (26 + q() * 40) / (broad ? rise((from - x) / w) * 1.6 : 1)) {
       const u = (from - x) / w;
-      const h = high * (0.6 + q() * 0.7) * smooth(u * 5) * smooth((1 - u) * 5);
+      const h = high * (0.6 + q() * 0.7) * rise(u) * smooth(u * 5) * smooth((1 - u) * 5);
       const wide = 2.4 + q() * 2.6;
       g.beginPath();
+      // Some are halls under one round roof.
+      if (q() < broad) {
+        g.ellipse(from, y, 13 + wide * 3, h * 0.5, 0, Math.PI, TAU);
+        g.fill();
+        continue;
+      }
       g.moveTo(from - wide, y);
       g.quadraticCurveTo(from - wide * 0.4, y - h * 0.6, from, y - h);
       g.quadraticCurveTo(from + wide * 0.4, y - h * 0.6, from + wide, y);
@@ -67,6 +83,67 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
     quay(g, x, w, y);
     const q = seeded(17);
     for (let i = 0; i < w / 34; i++) bush(g, x + w * (0.1 + q() * 0.8), y - 1.4, 1.1 + q() * 1.3, q() < 0.8 ? ink.leaf : ink.coral);
+  };
+
+  /** The quay where it hangs in the air: it ends at both sides. */
+  const deck: WorldTools["land"] = (g, x, w, y, high) => {
+    const [from, wide] = [x + w * (0.5 - QUAY), w * QUAY * 2];
+    far(g, x, w, y, high * 1.2, 5);
+    bank(g, x, w, y, high * 0.62, 12, light ? 0.26 : 0.3);
+    plate(g, from, y - 1.8, wide, 3.2, 1.6, white, 0.5);
+    draw(g, `M${from + 3} ${y}L${from + wide - 3} ${y}`, 0.7, `rgb(${ink.teal})`);
+    const q = seeded(17);
+    for (let i = 0; i < w / 34; i++) bush(g, from + 6 + q() * (wide - 12), y - 1.4, 1.1 + q() * 1.3, q() < 0.8 ? ink.leaf : ink.coral);
+  };
+
+  /** Beyond the quay is open sky: far towers over the clouds, and a cable that goes out to an island. */
+  const onward: WorldTools["onward"] = (g, x, whole, high) => {
+    const w = whole - WIDE_PLACE + 130;
+    far(g, x, w, 0, high * 1.3, 31, 0.86, gathers(0.66, 0.16, 0.3));
+    bank(g, x, w, 1, high * 0.8, 44, light ? 0.24 : 0.28);
+    bank(g, x, w, 1, high * 0.5, 52, light ? 0.3 : 0.34);
+    deck(g, x + whole - WIDE_PLACE, WIDE_PLACE, 0, high);
+  };
+  /** The keel of the quay, and the clouds it hangs over. */
+  const under = (g: Pen, x: number, w: number) => {
+    bank(g, x, w, 0, 15, 71, light ? 0.3 : 0.4);
+    const [from, to] = [x + Math.max(0, w - WIDE_PLACE), x + w];
+    const [a, b] = [from + (to - from) * (0.52 - QUAY), to - (to - from) * (0.52 - QUAY)];
+    form(g, `M${a} ${-ALOFT}C${a + 20}-7 ${(a + b) / 2 - 40}-5 ${(a + b) / 2}-3C${(a + b) / 2 + 40}-5 ${b - 20}-7 ${b} ${-ALOFT}Z`, shade, 0.5);
+    draw(g, `M${a + 34}-9.4C${(a + b) / 2 - 30}-7 ${(a + b) / 2 + 30}-7 ${b - 34}-9.4`, 0.9, `rgba(${ink.teal},.9)`);
+    bank(g, from, to - from, 1, 8, 83, light ? 0.34 : 0.46);
+  };
+  /** The cable from one of its ends to the next, and how far along it something is. */
+  const cableAt = (leg: 0 | 1, v: number) => {
+    const [[x0, y0], [x1, y1]] = [CABLE[leg], CABLE[leg + 1]];
+    return [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v + Math.sin(v * Math.PI) * 6] as const;
+  };
+  const cable = (g: Pen, leg: 0 | 1) => {
+    for (const lower of [0, 2.4]) draw(g, Array.from({ length: 21 }, (_, i) => cableAt(leg, i / 20)).map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${(y + lower).toFixed(1)}`).join(""), 0.6, tone(light ? 0.6 : 0.62, ink.line));
+  };
+  const cabin = (g: Pen) => {
+    draw(g, "M-3 0L3 0M0 0L0 6", 1);
+    plate(g, -7, 6, 14, 10, 2.6, white, 0.6);
+    plate(g, -5.4, 7.8, 10.8, 4, 1, glass, 0.4);
+    draw(g, "M0 7.8L0 11.8", 0.4);
+    draw(g, "M-6.4 13.6L6.4 13.6", 1.2, wash(ink.coral, 0.9));
+    if (!light) glow(g, 0, 10, 14, ink.lamp, 0.4);
+  };
+  const island = (g: Pen) => {
+    at(g, 0, -34, 0.9, () => {
+      needle(g, -12, 0, 44, 5, 5);
+      needle(g, 6, 0, 30, 4, 4);
+      terrace(g, 0, 0, 34, 7);
+    });
+    draw(g, "M26-34L26-51", 1.2);
+  };
+  const halfway = (g: Pen) => {
+    at(g, 0, -40, 0.6, () => {
+      needle(g, -13, 0, 30, 4, 4);
+      greenhouse(g, 12, 0, 9);
+      terrace(g, 0, 0, 34, 11);
+    });
+    draw(g, "M0-40L0-62M-3-62L3-62", 1.2);
   };
 
   // ── What stands on the quay ──
@@ -326,17 +403,27 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
 
   return {
     land,
+    onward,
+    aloft: { by: ALOFT, under, land: deck },
     shelf: {
       // One quay: the towers, the garden that feeds them and what keeps them level.
       stands: [
         [124, (g) => (turbine(g, 0, 0, 1, 0, 0), turbine(g, 19, 0, 0.7, 0, 0.4)), 1.8],
         [-26, towers, 1.06],
         [-100, garden, 1.1],
-        [54, balancer, 1.6],
+        [58, balancer, 1.1],
       ],
-      few: [[-34, (g) => greenhouse(g, 0, 0, 20), 1], [4, (g) => gardener(g, 0, 0, 1, 0, 0), 1.1], [42, (g) => turbine(g, 0, 0, 1, 0, 0), 1.3]],
-      moves: (g, put, t, wide) => {
-        if (!wide) return;
+      farther: [[HALFWAY, (g) => at(g, -HALFWAY, 0, 1, () => cable(g, 1))], [ISLAND, (g) => at(g, -ISLAND, 0, 1, () => cable(g, 0))], [ISLAND, island], [HALFWAY, halfway], [-372, (g) => balloon(g, 0, -108, 1, 0, 0), 0.62], [-650, (g) => balloon(g, 0, -120, 1, 0, 0), 0.36], [-726, (g) => things.airship(g, 0, -150, 1), 0.34]],
+      few: [[-22, (g) => greenhouse(g, 0, 0, 17), 1.1], [12, (g) => gardener(g, 0, 0, 1, 0, 0), 1.1]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) return;
+        const reaches = [ISLAND, HALFWAY].findIndex((end) => from < end - THIN);
+        if (reaches >= 0) {
+          // To the last island there is room for, and back.
+          const along = (0.5 - 0.46 * Math.cos((t / 60) * TAU)) * (2 - reaches) + reaches;
+          const [x, y] = along < 1 ? cableAt(0, along) : cableAt(1, along - 1);
+          put(x, () => at(g, 0, y + 1, 1, () => cabin(g)));
+        }
         // A ferry over the gardens, up in the wind.
         const u = (t / 60) % 1;
         g.globalAlpha = Math.min(1, u * 12, (1 - u) * 12);
@@ -347,6 +434,14 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
         }));
         g.globalAlpha = 1;
       },
+    },
+    library: {
+      // Where seeds are kept: one glass for each, and somebody who waters them.
+      stands: [[-82, (g) => greenhouse(g, 0, 0, 27), 1.5], [-26, (g) => gardener(g, 0, 0, 1, 0, 0), 1.15], [14, (g) => terrarium(g, 0, 0, 1, 0, 0), 1.4], [72, (g) => (tree(g, 0, -1.4, 13), bush(g, 16, 0, 4, ink.coral)), 1.8]],
+    },
+    calendar: {
+      // The first balloon of the morning, and the wind it waits for.
+      stands: [[-70, (g) => (needle(g, 0, 0, 74, 8, 8), tree(g, 15, 0, 4.4, ink.coral)), 1.1], [18, (g) => balloon(g, 0, 0, 1, 0, 0), 2.1], [58, (g) => gardener(g, 0, 0, 1, 0, 0), 1.6], [104, (g) => (turbine(g, 0, 0, 1, 0, 0), turbine(g, -17, 0, 0.7, 0, 0.4)), 1.8]],
     },
     facts: [
       (g) => (terrarium(g, 0, 0, 1.7, 0, 0), bush(g, 24, 0, 3, ink.coral)),

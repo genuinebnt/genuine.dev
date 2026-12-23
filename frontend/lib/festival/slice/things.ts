@@ -169,6 +169,20 @@ export function sliceThings(look: Look) {
     for (let u = x + 1; u < x + w; u += 3) draw(c, `M${u.toFixed(1)} ${y - h}l${((x + w / 2 - u) * 0.36).toFixed(1)} ${(-w * 0.29).toFixed(1)}`, 0.22);
     for (let i = 0; i < Math.floor(w / 7); i++) for (let v = 0; v < Math.floor(h / 8); v++) if (q() < 0.8) plate(c, x + 2.6 + i * 7, y - h + 3 + v * 8, 3.8, 3.6, 0.2, light || q() < 0.7 ? pane : tone(0.3, ink.roof), 0.35);
   };
+  /** An old house of one floor: doors that slide, a porch, and a roof of tiles. Its feet at x, 0; 92 wide and 49 high. */
+  const oldHouse = (g: Pen, x: number) => {
+    plate(g, x - 34, -27, 68, 27, 0, tone(light ? 0.36 : 0.4, ink.wall), 0.6);
+    for (const dx of [-29, -15, 5, 19]) {
+      plate(g, x + dx, -21, 12, 17, 0.4, light ? tone(0.24, ink.sky) : `rgba(${ink.lamp},.86)`, 0.5);
+      draw(g, `M${x + dx + 6} -21l0 17M${x + dx} -13l12 0`, 0.35);
+    }
+    plate(g, x - 40, -4, 80, 2.4, 0.4, wash(ink.wood, 0.8), 0.5);
+    for (const dx of [-37, 36]) plate(g, x + dx - 1, -27, 2.4, 27, 0.2, wash(ink.wood, 0.9), 0.4);
+    form(g, `M${x - 46} -26L${x - 26} -47L${x + 26} -47L${x + 46} -26Z`, wash(ink.roof, 0.7), 0.65);
+    for (let u = -42; u < 44; u += 5) draw(g, `M${x + u} -26L${(x + u * 0.58).toFixed(1)} -47`, 0.35);
+    for (const up of [5, 10, 15]) draw(g, `M${x - 46 + up * 0.95} ${-26 - up}L${x + 46 - up * 0.95} ${-26 - up}`, 0.3);
+    plate(g, x - 28, -49, 56, 3, 1, wash(ink.roof, 0.9), 0.5);
+  };
   const tree = (c: Pen, x: number, y: number, r: number, seed: number, k = 0.5) => {
     const q = seeded(seed);
     for (const [amount, n, share] of [[k * (light ? 1.24 : 0.8), 14, 1], [k, 12, 0.84], [k * (light ? 0.74 : 1.24), 7, 0.56]] as const) {
@@ -203,6 +217,25 @@ export function sliceThings(look: Look) {
       form(g, "M-3.2-17C-3.8-22 3.8-22 3.2-17C2.6-15.6-2.6-15.6-3.2-17Z", hair, 0.4);
       if (bag) (plate(g, -2.8, -14.4, 5.6, 5.8, 1.2, wash(bag, 0.86), 0.45), draw(g, "M-2.8-11.4L2.8-11.4", 0.4));
     });
+  /** Somebody on the bicycle, in the bicycle's own units: a grown person beside it stands about 34 high. */
+  const rider = (g: Pen, x: number, y: number, s: number, top: Rgb, low: Rgb, hair: string) =>
+    at(g, x, y, s, () => {
+      const skin = light ? "#f0cba8" : "#c9a48a";
+      const leg = (knee: string, foot: readonly [number, number], tint: string) => {
+        draw(g, `M-4.6-21.6L${knee}L${foot[0]} ${foot[1]}`, 3.4, line);
+        draw(g, `M-4.6-21.6L${knee}L${foot[0]} ${foot[1]}`, 2.5, tint);
+        draw(g, `M${foot[0] - 1} ${foot[1]}l4 0`, 2.2, dark);
+      };
+      leg("1.6-18.6", [-2.4, -10], tone(light ? 0.5 : 0.4, low));
+      bicycle(g, 0, 0, 1);
+      leg("3.6-15.4", [0.6, -4], wash(low, 0.9));
+      form(g, "M-8-21C-8.4-28-5-33.6-.8-33.4C2.4-33.2 2.6-29 .8-25C0-23-1-21.4-1.4-20.4Z", wash(top, 0.8), 0.6);
+      draw(g, "M-.6-31.4C1.4-27.4 4-24.6 8-22", 3, line);
+      draw(g, "M-.6-31.4C1.4-27.4 4-24.6 8-22", 2.1, wash(top, 1));
+      disc(g, 8.4, -21.8, 1.3, skin, 0.4);
+      disc(g, 1.6, -37.4, 4.2, skin, 0.5);
+      form(g, "M5.4-39.4C4.6-43.6-3.6-43.8-3.2-37.4C-3-34.8-1.4-33.6-.2-34C-.4-37 1.6-39.4 5.4-39.4Z", hair, 0.45);
+    });
   const leafy = (g: Pen, x: number, y: number, r: number, turn: number) => at(g, x, y, r / 5, () => form(g, "M0 0C-4-1-6-4-4-7C-2-7-1-6 0-5C1-6 2-7 4-7C6-4 4-1 0 0Z", tone(light ? 0.62 : 0.54, ink.leaf), 0.35), turn);
   const bloom = (g: Pen, x: number, y: number, r: number, colour: Rgb) => {
     disc(g, x, y, r, wash(colour, 0.72), 0.45);
@@ -225,6 +258,6 @@ export function sliceThings(look: Look) {
       form(g, "M-6.6-1C-7.4-3-2-11 0-11C2-11 7.4-3 6.6-1C6-.2-6-.2-6.6-1Z", white, 0.55);
       form(g, "M-2.8-4.6L2.8-4.6L3-.3L-3-.3Z", dark, 0.3);
     });
-  return { ink, pens, white, dark, pane, bird, cat, vending, bicycle, fan, noodles, plane, house, tree, signalPost, person, leafy, bloom, sunflower, riceBall };
+  return { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall };
 }
 export type SliceThings = ReturnType<typeof sliceThings>;

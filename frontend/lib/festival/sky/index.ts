@@ -67,8 +67,8 @@ export const sky: MakeCostume = (look, moving) => {
         }
         if (light) for (const [x, y, w, a] of [[930, 40, 60, 0.8], [1120, 28, 46, 0.7], [1330, 84, 40, 0.8]]) cloud(c, x, y, w, a);
         // Rails between the terraces.
-        draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1312 96", 2.6, line);
-        draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1312 96", 1.7, white);
+        draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1322 97", 2.6, line);
+        draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1322 97", 1.7, white);
         for (const [x, y, turn] of [[1108, 110.6, -0.18], [1282, 107, -0.5]]) at(c, x, y - 2.4, 1, () => {
           plate(c, -10, -4, 20, 5.4, 2.6, white, 0.5);
           for (const dx of [-6, -2, 2, 6]) lamp(c, dx, -1.6, 0.9, ink.lamp, 1, 5);
@@ -132,7 +132,7 @@ export const sky: MakeCostume = (look, moving) => {
       plate(g, x - 6, top - 22 + drop, 12, 2.4, 1, white, 0.5);
     }
     // Small wheels of wind over the gardens.
-    for (const [x, y, h, k] of [[1020, 118, 16, 1], [1406, 96, 20, 1.3], [1156, 131, 15, 0.8]]) {
+    for (const [x, y, h, k] of [[1029, 118, 16, 1], [1400, 96, 20, 1.3], [1161, 131, 15, 0.8]]) {
       draw(g, `M${x} ${y}L${x} ${y - h}`, 0.8, white);
       for (let i = 0; i < 3; i++) at(g, x, y - h, 1, () => form(g, "M-.5 0C-1-3-.6-5 .2-7C.8-5 .8-3 .5 0Z", white, 0.35), (i * TAU) / 3 + q * 12 * k);
     }

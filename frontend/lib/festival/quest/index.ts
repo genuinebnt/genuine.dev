@@ -361,5 +361,5 @@ export const quest: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 12px 0 10px", scene, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "6px 12px 0 10px", scene, dress, footer, air };
 };

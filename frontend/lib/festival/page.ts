@@ -5,6 +5,8 @@ import { twoDigits } from "../dates";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
 import { rightOfWords, roomIn } from "./room";
 
+/** The lines beside the names of sections. */
+const LINES = ".k-sech .rule, .pa-part > i, .post-rule";
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
@@ -13,7 +15,7 @@ const PARTS: [PartKind, string][] = [
   ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts, .xt-panel, .fo-email, .fo-form, .fo-past)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
   ["numeral", "main :is(.ft-num, .hp-no)"],
-  ["rule", "main :is(.k-sech .rule, .pa-part > i, .post-rule)"],
+  ["rule", `main :is(${LINES})`],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
   // The end of a post: its card, and the medal on it.
   ["card", "main section.done"],
@@ -71,11 +73,14 @@ function emptiness(element: Element, also: string, from?: PagePlace): (area: Are
 
 /** How far up the page's tree the words over a part are looked for: they stand in what comes just before it, or before what holds it. */
 const LEVELS = 4;
-/** Whether neither words nor a section's line stand in a stretch over a part, for what is tall enough to reach them. */
+/** Whether a box cuts off what reaches out of its top, as a phone's row of cards does that is moved sideways. */
+const cutsOff = (holder: Element, from: PagePlace, area: Area) => getComputedStyle(holder).overflowY !== "visible" && placeOf(holder).top - from.top > area.y;
+/** Whether something in a stretch over a part is seen whole and reaches neither words nor a section's line. */
 function isClearOver(element: Element, area: Area): boolean {
   const from = placeOf(element);
   for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++)
-    if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, .rule`, from)(area)) return false;
+    if (node !== element && cutsOff(node, from, area)) return false;
+    else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}`, from)(area)) return false;
   return true;
 }
 

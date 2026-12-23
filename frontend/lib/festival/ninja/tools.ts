@@ -1,7 +1,7 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { gathers, type WorldTools } from "../worldTools";
 import type { NinjaThings } from "./things";
 
 /** Seconds a throwing star takes once round the assistant's star. */
@@ -16,7 +16,7 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
   const inkOn = light ? line : dark;
 
   /** Peaks far away, their feet in the mist. */
-  const peaks = (g: Pen, x: number, w: number, y: number, high: number, seed: number, k: number) => {
+  const peaks = (g: Pen, x: number, w: number, y: number, high: number, seed: number, k: number, rise: (u: number) => number = () => 1) => {
     const q = seeded(seed);
     const G = g.createLinearGradient(0, y - high, 0, y);
     G.addColorStop(0, tone(k, ink.cliff));
@@ -25,9 +25,10 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     g.beginPath();
     g.moveTo(x, y);
     for (let from = x + 4; from < x + w - 14; ) {
-      const wide = 26 + q() * 34;
+      // A high one is a broad one.
+      const wide = (26 + q() * 34) * (0.5 + rise((from + 20 - x) / w));
       const u = (from + wide / 2 - x) / w;
-      const h = high * (0.4 + q() * 0.6) * smooth(u * 4) * smooth((1 - u) * 4);
+      const h = high * (0.4 + q() * 0.6) * Math.min(1, rise(u)) * smooth(u * 4) * smooth((1 - u) * 4);
       g.lineTo(from, y - h * 0.22);
       g.lineTo(from + wide * (0.36 + q() * 0.2), y - h);
       g.lineTo(from + wide * 0.7, y - h * 0.56);
@@ -36,16 +37,29 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     g.lineTo(x + w, y);
     g.fill();
   };
-  const land: WorldTools["land"] = (g, x, w, y, high) => {
-    peaks(g, x, w, y, high * 1.3, 7, light ? 0.18 : 0.26);
-    peaks(g, x, w, y, high * 0.8, 15, light ? 0.26 : 0.34);
+  const mountain = (g: Pen, x: number, w: number, y: number, high: number, seed: number, rise?: (u: number) => number) => {
+    peaks(g, x, w, y, high * 1.3, seed, light ? 0.18 : 0.26, rise);
+    peaks(g, x, w, y, high * 0.8, seed + 8, light ? 0.26 : 0.34, rise);
     g.fillStyle = thinningOut(g, x, w, ink.moss, light ? 0.7 : 0.62, 0.12);
     g.fillRect(x, y - 1.6, w, 2.6);
-    const q = seeded(4);
+    const q = seeded(seed + 2);
     for (let i = 0; i < w / 12; i++) {
       const at1 = x + w * (0.1 + q() * 0.8);
       draw(g, `M${at1.toFixed(1)} ${y - 1}q0-3 ${((q() - 0.5) * 4).toFixed(1)} -${(3 + q() * 5).toFixed(1)}`, 0.8, tone(light ? 0.5 : 0.46, q() < 0.6 ? ink.bamboo : ink.pine));
     }
+  };
+
+  const land: WorldTools["land"] = (g, x, w, y, high) => mountain(g, x, w, y, high, 7);
+  const onward: WorldTools["onward"] = (g, x, w, high) => {
+    // After the high ones only long low hills, half in the mist: a row of small peaks reads as a border.
+    for (const [from, to, tall, k] of [[0.34, 0.78, 15, 0.2], [0.5, 0.96, 10, 0.26]] as const) {
+      const G = g.createLinearGradient(0, -tall, 0, 0);
+      G.addColorStop(0, tone(light ? k : k * 1.3, ink.cliff));
+      G.addColorStop(1, tone(0, ink.cliff));
+      const [a, b] = [x + w * from, x + w * to];
+      form(g, `M${a} 0C${a + (b - a) * 0.3} 0 ${a + (b - a) * 0.34} ${-tall} ${a + (b - a) * 0.52} ${-tall}C${a + (b - a) * 0.7} ${-tall} ${a + (b - a) * 0.8} 0 ${b} 0Z`, G, 0);
+    }
+    mountain(g, x, w, 0, high * 1.9, 33, (u) => 1.8 * gathers(0.26, 0.11, 0)(u));
   };
 
   // ── What stands on the path ──
@@ -79,8 +93,29 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
       plate(g, -15 + i * 7.6, -12.6, 7, 6.4, 0.3, wash(ink.cloth, 0.86), 0.4);
       label(g, ["$", "_", "s", "h"][i], -11.5 + i * 7.6, -9.2, 4.6, white);
     }
-    draw(g, "M27-22L27-18", 0.6);
+    draw(g, "M31 0L31-20L27-20L27-17", 0.9);
     lantern(g, 27, -16, 0.8, true);
+  };
+  /** A few houses on the far hills, pale with the distance. `practice` is where the others train: one on the roof, and a straw target. */
+  const hamlet = (g: Pen, practice = false) => {
+    const rise = (u: number) => -13 * Math.exp(-((u / 74) ** 2));
+    g.fillStyle = thinningOut(g, -170, 340, ink.moss, light ? 0.3 : 0.34, 0.3);
+    g.beginPath();
+    g.moveTo(-170, 0);
+    for (let u = -170; u <= 170; u += 5) g.lineTo(u, rise(u));
+    g.lineTo(170, 0);
+    g.fill();
+    g.save();
+    g.globalAlpha = 0.68;
+    for (const [u, s] of [[-40, 0.72], [0, 1]] as const) at(g, u, rise(u) + 1.4, s, () => house(g, 0, 0, 34, 1, ink.roof, 1));
+    if (practice) {
+      at(g, 1, rise(0) - 24, 0.46, () => figure(g, 0, 0, 1, ink.cloth, "stand", 0.6));
+      at(g, 38, rise(38) + 1, 0.44, () => target(g, 0, 0, 0));
+    }
+    g.restore();
+  };
+  const flock = (g: Pen) => {
+    for (const [x, y, s] of [[0, -88, 1], [15, -94, 0.8], [27, -87, 0.8], [-150, -72, 0.6], [-162, -76, 0.5]]) at(g, x, y, s, () => draw(g, "M-6-2.4Q-3-3.4 0 0Q3-3.4 6-2.4", 1, tone(light ? 0.5 : 0.56, ink.cliff)));
   };
   /** The one you were looking for has left this in their place. */
   const log = (g: Pen) => {
@@ -291,17 +326,29 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
 
   return {
     land,
+    onward,
     shelf: {
       // One yard: the house against the bamboo, the old pine over its roof, and somebody very quiet under it.
       stands: [
-        [-142, grove, 1.16],
-        [-84, home, 1.36],
-        [78, (g) => pine(g, 0, 0, 1), 2],
-        [-16, stoneLantern, 1.1],
-        [44, (g) => calm(g, 0, 0, 0), 1.5],
-        [126, (g) => target(g, 0, 0, 0), 1.4],
+        [-158, grove, 1.2],
+        [-86, home, 1.7],
+        [92, (g) => pine(g, 0, 0, 1), 2],
+        [6, stoneLantern, 0.8],
+        [58, (g) => calm(g, 0, 0, 0), 1.05],
       ],
-      few: [[-46, grove, 0.7], [-8, (g) => calm(g, 0, 0, 0), 1.2], [38, (g) => tanuki(g, 0, 0, 0), 1.16]],
+      // Where the others practise, down in the valley and well out of the way of anyone who thinks.
+      farther: [[-404, (g) => hamlet(g, true), 0.72], [-690, hamlet, 0.46], [-566, flock, 1]],
+      few: [[-24, grove, 0.7], [18, (g) => calm(g, 0, 0, 0), 1.3]],
+    },
+    library: {
+      // What is written down stays here, and the one who keeps it never hurries.
+      stands: [[-94, (g) => pine(g, 0, 0, 1), 2], [-42, (g) => tanuki(g, 0, 0, 0), 1.15], [4, (g) => scroll(g, 0, 1, 0), 1.15], [52, stoneLantern, 1.15], [118, grove, 0.9]],
+      farther: [[-340, hamlet, 0.66], [-600, hamlet, 0.48]],
+    },
+    calendar: {
+      // Practice, the same hour every day, where one path becomes two.
+      stands: [[-112, grove, 1.2], [-58, fork, 1.4], [10, (g) => figure(g, 0, 0, 1, ink.cloth, "stand", 0.4), 1.8], [68, (g) => target(g, 0, 0, 0), 1.7], [116, stoneLantern, 1.1]],
+      farther: [[-296, hamlet, 0.46], [-540, hamlet, 0.66]],
     },
     facts: [
       (g) => (at(g, 6, 0, 1, () => house(g, 0, 0, 34, 2, ink.roof, 1)), at(g, -24, 0, 0.62, () => pine(g, 0, 0, 1))),

@@ -587,7 +587,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].flatMap(dressedAdmin),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "slice"].flatMap(dressedAdmin),
   // Every festival draws the same parts there, so two stand for all: snow lies on an edge, and ice goes round a panel.
   ...["christmas", "winter"].flatMap((festival) => [
     admin(`settings-${festival}`, `/admin/settings/publish?festival=${festival}`),

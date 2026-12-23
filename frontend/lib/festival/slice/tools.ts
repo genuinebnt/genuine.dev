@@ -1,16 +1,18 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { isCorner, type WorldTools } from "../worldTools";
 import type { SliceThings } from "./things";
 
 /** Seconds the fan behind the assistant's star takes for one turn. */
 const ROUND = 1.5;
+/** How far from the end of the long street its first post stands. */
+const OVER = 480;
 
 /** Slice of life on the pages beyond Home and on the site's own tools: one street of the town, and nobody in a hurry. */
 export function sliceTools(look: Look, things: SliceThings): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, noodles, house, tree, person, leafy, bloom, sunflower, riceBall } = things;
+  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, noodles, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const hair = light ? "#4a4a5c" : "#2a2d44";
 
@@ -84,25 +86,28 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     pavement(g, x, w, y);
   };
 
-  // ── What stands in the street ──
-  /** A house goes on below its ground on the hill at Home; here it ends there. */
-  const standing = (g: Pen, content: () => void) => {
-    g.save();
-    g.beginPath();
-    g.rect(-80, -120, 160, 120.4);
-    g.clip();
-    content();
-    g.restore();
+  /** The street goes on out of town: roofs on the hills, and the wires along the road. */
+  const onward: WorldTools["onward"] = (g, x, w, high) => {
+    hills(g, x, w, 0, high * 0.9, 8);
+    pavement(g, x, w, 0);
+    // The road runs away from the town: every post is a little further off than the one before.
+    const posts: { post: number; k: number }[] = [];
+    for (let post = x + w - OVER, k = 1; post > x + 90 && k > 0.4; post -= 132 * k, k *= 0.84) posts.push({ post, k });
+    // One post alone would hold up nothing.
+    if (posts.length < 2) return;
+    for (const [i, { post, k }] of posts.entries()) {
+      at(g, post, 0, k, () => draw(g, "M0 0L0-48M-7-44L7-44M-6-38L6-38", 1.3, tone((light ? 0.46 : 0.48) * k, ink.line)));
+      const next = posts[i + 1];
+      if (next) for (const [dx, y] of [[-7, -44], [7, -44], [-6, -38]]) draw(g, `M${post + dx * k} ${y * k}Q${(post + next.post) / 2 + dx * k} ${y * next.k + 7 * k} ${next.post + dx * next.k} ${y * next.k}`, 0.5, tone((light ? 0.4 : 0.44) * k, ink.line));
+    }
   };
+
+  // ── What stands in the street ──
   const home = (g: Pen) => {
-    tree(g, 27, 0, 19, 5);
-    draw(g, "M27 0L27-8", 1.6, wash(ink.wood, 0.9));
-    standing(g, () => house(g, -22, 0, 38, 24, ink.roof, 7));
-    plate(g, -8, -11, 8, 11, 0.4, wash(ink.teal, 0.7), 0.45);
-    disc(g, -1.8, -5.4, 0.6, white, 0.25);
+    oldHouse(g, 0);
     // Washing that will be dry by four.
-    draw(g, "M18-19C30-16 40-16 52-20M52 0L52-21", 0.7);
-    for (const [x, y, colour] of [[34, -17, ink.red], [43, -17.4, ink.yellow]] as const) form(g, `M${x - 3} ${y}L${x + 3} ${y}L${x + 5} ${y + 3}L${x + 3} ${y + 4}L${x + 3} ${y + 10}L${x - 3} ${y + 10}L${x - 3} ${y + 4}L${x - 5} ${y + 3}Z`, wash(colour, 0.7), 0.45);
+    draw(g, "M50 0L50-23M78 0L78-23M50-22C58-19 70-19 78-22", 0.8, wash(ink.wood, 1));
+    for (const [x, y, colour] of [[58, -20, ink.red], [70, -20, ink.yellow]] as const) form(g, `M${x - 3} ${y}L${x + 3} ${y}L${x + 5} ${y + 3}L${x + 3} ${y + 4}L${x + 3} ${y + 10}L${x - 3} ${y + 10}L${x - 3} ${y + 4}L${x - 5} ${y + 3}Z`, wash(colour, 0.7), 0.45);
   };
   /** Everybody who waits here is promised a bus. */
   const busStop = (g: Pen) => {
@@ -114,6 +119,7 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     label(g, "todo!()", -8, -18.6, 3);
     plate(g, -18, -8, 32, 2, 0.4, wash(ink.wood, 0.95), 0.45);
     draw(g, "M-14-6L-14 0M10-6L10 0", 1.2, wash(ink.wood, 1));
+    if (!light) lamp(g, -2, -27, 1.1, ink.lamp, 1, 24);
     // The pole with the timetable.
     draw(g, "M34 0L34-24", 1.3, tone(light ? 0.6 : 0.56, ink.stone));
     disc(g, 34, -29, 7.6, white, 0.6);
@@ -123,10 +129,14 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     for (const y of [-17.6, -15.6, -13.6]) draw(g, `M31 ${y}l6 0`, 0.4);
   };
   const waiting = (g: Pen) => (busStop(g), person(g, 8, 0, 1.06, ink.pink, ink.roof, hair, ink.teal));
+  const bigTree = (g: Pen) => {
+    form(g, "M-4 0C-2.6-14-3-24-4-34L4-34C3-24 3-14 5 0Z", wash(ink.wood, 0.8), 0.6);
+    tree(g, 0, -28, 38, 5);
+  };
   const flowers = (g: Pen) => {
-    sunflower(g, -10, 0.4, 30, -3);
-    sunflower(g, 0, 0.4, 42, 2);
-    sunflower(g, 10, 0.4, 25, 4);
+    sunflower(g, -10, 0.4, 24, -3);
+    sunflower(g, 0, 0.4, 32, 2);
+    sunflower(g, 10, 0.4, 20, 3);
   };
 
   // ── The last stop ──
@@ -175,7 +185,9 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
         plate(g, -58, -6, 100, 8, 0.6, tone(light ? 0.36 : 0.42, ink.stone), 0.55);
         plate(g, -58, -6, 100, 1.8, 0.4, wash(ink.yellow, 0.7), 0.35);
         for (const x of [-15, 19]) draw(g, `M${x} -6L${x} -27`, 1.4, wash(ink.roof, 1));
-        plate(g, -21, -34, 46, 19, 1, white, 0.6);
+        // By night the board is what the two of them wait by.
+        if (!light) glow(g, 2, -24, 62, ink.lamp, 0.34);
+        plate(g, -21, -34, 46, 19, 1, light ? white : `rgba(${ink.lamp},.96)`, 0.6);
         plate(g, -21, -23, 46, 3, 0, wash(ink.teal, 0.8), 0);
         form(g, "M-1-23L5-23L2-20Z", wash(ink.red, 0.95), 0);
         const words = light ? line : dark;
@@ -200,7 +212,7 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     const half = WELCOME / 2;
     hills(g, -half, WELCOME, 0, 18, 5);
     pavement(g, -half, WELCOME, 0);
-    at(g, -88, -1, 0.62, () => standing(g, () => house(g, -18, 0, 36, 22, ink.roof, 7)));
+    at(g, -86, -1, 0.56, () => oldHouse(g, 0));
     cat(g, -50, -1, 0.72, ink.ginger);
     at(g, 52, -1, 0.72, () => bicycle(g, 0, 0, 1, 0, 0));
     at(g, 80, -1, 0.62, () => vending(g, 0, 0, 1, 0, 0));
@@ -326,19 +338,22 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
 
   return {
     land,
+    onward,
     shelf: {
       // One corner of the street: the last bus stop, and the house behind it.
       stands: [
-        [-180, flowers, 0.8],
-        [-134, home, 1.24],
-        [-32, (g) => vending(g, 0, 0, 1, 0, 0), 1.36],
-        [46, waiting, 1.36],
-        [142, (g) => bicycle(g, 0, 0, 1, 0, 0), 1.36],
+        [-202, flowers, 1],
+        [-142, home, 1.12],
+        [-28, (g) => vending(g, 0, 0, 1, 0, 0), 1.06],
+        [56, waiting, 1.36],
+        [142, (g) => bicycle(g, 0, 0, 1, 0, 0), 0.96],
       ],
-      few: [[-34, (g) => vending(g, 0, 0, 1, 0, 0), 0.94], [16, waiting, 0.94]],
-      moves: (g, put, t, wide) => {
+      // Two on their way home from the sea, a good way off.
+      farther: [[-392, (g) => rider(g, 0, 0, 1, ink.yellow, ink.tile, hair), 0.47], [-446, (g) => person(g, 0, 0, 1.06, ink.red, ink.roof, hair), 0.7]],
+      few: [[-4, waiting, 1]],
+      moves: (g, put, t, from) => {
         // Now and then a gull goes by, a long way up.
-        if (!wide) return;
+        if (isCorner(from)) return;
         const u = ((t / 30) % 1) * 1.6;
         if (u > 1) return;
         g.globalAlpha = Math.min(1, u * 8, (1 - u) * 8);
@@ -348,6 +363,14 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
         });
         g.globalAlpha = 1;
       },
+    },
+    library: {
+      // The cool side of the street, where one can read until five.
+      stands: [[-76, bigTree, 1], [-24, (g) => cat(g, 0, 0, 1, ink.ginger), 0.8], [22, (g) => person(g, 0, 0, 1.06, ink.teal, ink.roof, hair, ink.red), 1.6], [68, (g) => vending(g, 0, 0, 1, 0, 0), 1.2], [118, flowers, 0.8]],
+    },
+    calendar: {
+      // The crossing at the end of the street: the 17:04 is on time.
+      stands: [[-82, (g) => signalPost(g, 0, 0, 1, 1), 1.7], [-34, (g) => (person(g, 0, 0, 1.06, ink.pink, ink.roof, hair, ink.teal), person(g, 9, 0, 0.94, ink.teal, ink.tile, hair)), 1.6], [62, busStop, 1.3], [128, flowers, 0.9]],
     },
     facts: [
       (g) => (cat(g, 0, 0, 1.5, ink.ginger), sunflower(g, 27, 0, 34, 1)),
