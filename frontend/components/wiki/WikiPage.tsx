@@ -1,12 +1,15 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
+import { WhereRead } from "../reader/WhereRead";
 import { READING_TARGET_ID } from "../../lib/scrollProgress";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { shortDay, wikiPagePath } from "../../lib/wiki";
 import { NoteStack } from "../post/NoteStack";
 import { PostBody } from "../post/PostBody";
 import { PostContents } from "../post/PostContents";
+import { PhoneAsides } from "../reader/PhoneAsides";
+import { ReadNext } from "../reader/ReadNext";
 import { ReadingTools } from "../ReadingTools";
 import { HeaderPlace } from "../header/HeaderPlace";
 import WikiHistory from "./WikiHistory";
@@ -56,10 +59,10 @@ export default function WikiPage({
 
   return (
     <div className="ly-page wiki-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
-      <HeaderPlace here={`${book.title} / ${doc.title}`} minutes={doc.reading_min} headings={doc.headings} />
+      <HeaderPlace here={doc.title} trail={[{ label: book.title, href: wikiPagePath(book.slug, book.slug) }]} />
       <NoteStack>
       <div className="ly-lay rails-drawer">
-        <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} />
+        <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} reading={{ headings: doc.headings, minutes: doc.reading_min }} />
 
         <article id={READING_TARGET_ID} className="ly-cp wiki-article" data-panel-main>
           <div className="ly-crumb">
@@ -103,16 +106,19 @@ export default function WikiPage({
               )}
             </nav>
           )}
+          {next && <ReadNext next={{ href: next.href, title: next.title, kicker: next.label === "Next book" ? next.label : "Next page", detail: book.title, color: "var(--grn)" }} />}
         </article>
 
         <aside className="ly-rp" data-panel="right">
           {doc.headings.length > 0 && (
-            <section className="ly-pn">
-              <h5 className="ly-pnh">
-                <span>On this page</span>
-              </h5>
-              <PostContents headings={doc.headings} readingMin={doc.reading_min} progress={false} />
-            </section>
+            <WhereRead on="larger">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
+                  <span>On this page</span>
+                </h5>
+                <PostContents headings={doc.headings} readingMin={doc.reading_min} progress={false} />
+              </section>
+            </WhereRead>
           )}
           {doc.backlinks && doc.backlinks.length > 0 && (
             <section className="ly-pn">
@@ -133,10 +139,11 @@ export default function WikiPage({
             </section>
           )}
           <WikiHistory entries={shownHistory} />
+          <PhoneAsides slug={doc.slug} />
         </aside>
+        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
       </div>
       </NoteStack>
-      <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
     </div>
   );
 }

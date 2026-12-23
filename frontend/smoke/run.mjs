@@ -123,13 +123,12 @@ const checks = [
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
-  ["a post at 390px keeps text-size-adjust off, code, tables and chips at their styled size, and the floats clear of each other", async (page) => {
+  ["a post at 390px keeps text-size-adjust off, code, tables and chips at their styled size", async (page) => {
     const response = await page.goto(base + TABLES_POST);
     assert(response?.ok(), `${TABLES_POST} did not answer 2xx`);
     // The article streams in behind its skeleton, on a slow machine after `load`.
     await page.locator(".px-body").waitFor({ state: "visible" });
     const measured = await page.evaluate(async () => {
-      const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
       const code = document.querySelector(".cb pre");
       // iOS Safari reads only the prefixed property, and Chromium's computed style can't show whether the build kept
       // it (the CSS compiler once stripped it while the unprefixed one stayed), so read the shipped stylesheets.
@@ -139,9 +138,6 @@ const checks = [
         codeSize: code ? parseFloat(getComputedStyle(code).fontSize) : null,
         codeSizes: [...new Set([...document.querySelectorAll(".cb pre")].map((block) => parseFloat(getComputedStyle(block).fontSize)))],
         browserMonospace: [...document.querySelectorAll("code, pre")].filter((element) => getComputedStyle(element).fontFamily === "monospace").length,
-        fab: rect(".rdl-fab"),
-        bar: rect(".pbar:not(.away)"),
-        viewportHeight: window.innerHeight,
         tables: document.querySelectorAll(".px-body table").length,
         unframedTables: document.querySelectorAll(".px-body table:not(:is(.tbl-x, .comm-matrix-wrap) > table)").length,
         tableTextSize: document.querySelector(".px-body td") ? parseFloat(getComputedStyle(document.querySelector(".px-body td")).fontSize) : null,
@@ -154,12 +150,8 @@ const checks = [
     assert(measured.codeSizes.length <= 1, `code blocks draw at ${measured.codeSizes.join(", ")}px, they share one size`);
     assert(measured.tables > 0, "no tables on the post that is there to check them");
     assert(measured.unframedTables === 0, `${measured.unframedTables} table(s) not inside the .tbl-x or .comm-matrix-wrap frame, so WebKit draws a double border`);
-    if (measured.tableTextSize !== null) assert(measured.tableTextSize <= 14, `table text ${measured.tableTextSize}px, the board draws 14px`);
+    if (measured.tableTextSize !== null) assert(measured.tableTextSize <= 15, `table text ${measured.tableTextSize}px, the board draws 15px`);
     assert(measured.splitChips === 0, `${measured.splitChips} inline code chip(s) in tables wrap across lines`);
-    for (const [name, box] of [["contents pill", measured.fab], ["next-part bar", measured.bar]]) {
-      if (box) assert(measured.viewportHeight - box.bottom >= 16 - 0.5, `${name} sits ${measured.viewportHeight - box.bottom}px from the bottom, under the browser toolbar`);
-    }
-    if (measured.fab && measured.bar) assert(measured.bar.left >= measured.fab.right, "next-part bar overlaps the contents pill");
   }],
   ["the reading panel keeps every row inside itself, and the pill can be dragged anywhere and put back", async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });

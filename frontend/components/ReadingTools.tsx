@@ -4,7 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getNavigation, type Heading, type PostNavItem } from "../lib/api";
 import { useSignedIn } from "../lib/auth/useSignedIn";
-import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, parseNavigation } from "../lib/navigation";
+import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_MENU_EVENT, OPEN_READING_SETTINGS_EVENT, parseNavigation } from "../lib/navigation";
+import { useAssistantOn } from "../lib/agent/available";
+import { toggleDock } from "../lib/agent/dock";
+import { useCompanionReady } from "../hooks/useCompanionReady";
+import { useHighlights } from "../lib/highlights";
 import { jumpToHeading, jumpToHighlight, leaveSheetFor } from "../lib/jumpTo";
 import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
@@ -13,11 +17,16 @@ import { useReadingPace } from "../lib/useReadingPace";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { AppearancePanel } from "./header/AppearancePanel";
 import { ReadingPresets } from "./post/ReadingPresets";
-import { ContentsLeft, ContentsOutline, type SeriesPlace, type SheetTool } from "./post/ContentsOutline";
+import { ContentsLeft, ContentsOutline, type SeriesPlace } from "./post/ContentsOutline";
 import { ExportHighlights, HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 import { CompanionPanel } from "./companion/CompanionPanel";
 import { ListenPanel } from "./post/ListenPanel";
+import { FONTS, LINES } from "./post/readingOptions";
+import { ListenBar } from "./reader/ListenBar";
+import { PhoneReader } from "./reader/PhoneReader";
+import { ReaderMenu, type ReaderAction } from "./reader/ReaderMenu";
+import { TextSheet } from "./reader/TextSheet";
 import { useReadAloud } from "./post/useReadAloud";
 import { useArticleSelection } from "./companion/useArticleSelection";
 import { usePlacement, type PillPosition } from "./companion/usePlacement";
@@ -32,20 +41,8 @@ const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
   { id: "standard", label: "Std" },
   { id: "wide", label: "Wide" },
 ];
-/** The face names are drawn in stand-in faces so opening Aa fetches nothing: Source Serif and Atkinson load only when picked (M345). */
-const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face: string; caption: string; tracking?: string }[] = [
-  { id: "sans", label: "Sans", face: "var(--sans)", caption: "Site font" },
-  { id: "serif", label: "Serif", face: "Georgia, serif", caption: "Source Serif" },
-  { id: "mono", label: "Mono", face: "var(--mono)", caption: "JetBrains" },
-  { id: "clear", label: "Clear", face: "Verdana, sans-serif", caption: "Atkinson Hyperlegible", tracking: ".04em" },
-];
 const SPACING_LABELS: Record<(typeof SPACING_STEPS)[number], string> = { normal: "0", wide: "+", wider: "++" };
 const SPACING_OPTIONS = SPACING_STEPS.map((id) => ({ id, label: SPACING_LABELS[id] }));
-const LINES: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
-  { id: "compact", label: "Tight" },
-  { id: "default", label: "Normal" },
-  { id: "relaxed", label: "Airy" },
-];
 const PARAGRAPHS: { id: ReadingPrefs["paragraphSpacing"]; label: string }[] = [
   { id: "tight", label: "Tight" },
   { id: "normal", label: "Normal" },
@@ -133,10 +130,10 @@ function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void;
 }
 
 /**
- * The Aa panel. Zen swaps Font and Lines for the page colour and its own
- * switches (Zen board); the rest is shared. `position` is left out in a phone's sheet, which has no pill to put back.
+ * The Aa panel. Zen swaps Font and Lines for the page colour and its own switches (Zen board); the rest is shared.
+ * `position` is left out in a phone's sheet, which has no pill to put back. `finer` leaves out what a phone's `TextSheet` has already.
  */
-function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: ReadingPrefs; position?: PillPosition; className?: string }) {
+function ReadingSettings({ prefs, position, finer = false, className = "rdl-panel" }: { prefs: ReadingPrefs; position?: PillPosition; finer?: boolean; className?: string }) {
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const zen = prefs.focusMode;
   // `site` shows as whichever mode the reader is already in.
@@ -145,6 +142,8 @@ function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: 
     <div className={className} role="group" aria-label="Reading settings">
       <div className="k-lab">Reading</div>
       <ReadingPresets prefs={prefs} />
+      {!finer && (
+      <>
       <div className="rdl-row">
         <span className="k-lab">Size</span>
         <Slider
@@ -165,6 +164,8 @@ function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: 
           onPick={(proseWidth) => writeReadingPrefs({ proseWidth })}
         />
       </div>
+      </>
+      )}
       {zen ? (
         <div className="rdl-row">
           <span className="k-lab">Page</span>
@@ -172,12 +173,14 @@ function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: 
         </div>
       ) : (
         <>
-          <div className="rdl-row">
-            <span className="k-lab">Page</span>
-            <Seg label="Page colour" options={TONES} value={prefs.pageTone} onPick={(pageTone) => writeReadingPrefs({ pageTone })} />
-          </div>
+          {!finer && (
+            <div className="rdl-row">
+              <span className="k-lab">Page</span>
+              <Seg label="Page colour" options={TONES} value={prefs.pageTone} onPick={(pageTone) => writeReadingPrefs({ pageTone })} />
+            </div>
+          )}
           <div className="rdl-font" data-tile="reading-fonts">
-            <FontCards value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
+            {!finer && <FontCards value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />}
             <div className="rdl-spacing">
               <span className="rdl-pair">
                 <span className="k-lab">Letters</span>
@@ -189,10 +192,12 @@ function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: 
               </span>
             </div>
           </div>
-          <div className="rdl-row">
-            <span className="k-lab">Lines</span>
-            <Seg label="Lines" options={LINES} value={prefs.lineSpacing} onPick={(lineSpacing) => writeReadingPrefs({ lineSpacing })} />
-          </div>
+          {!finer && (
+            <div className="rdl-row">
+              <span className="k-lab">Lines</span>
+              <Seg label="Lines" options={LINES} value={prefs.lineSpacing} onPick={(lineSpacing) => writeReadingPrefs({ lineSpacing })} />
+            </div>
+          )}
           <div className="rdl-row">
             <span className="k-lab">Paragraphs</span>
             <Seg label="Paragraph spacing" options={PARAGRAPHS} value={prefs.paragraphSpacing} onPick={(paragraphSpacing) => writeReadingPrefs({ paragraphSpacing })} />
@@ -207,6 +212,12 @@ function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: 
         <span className="k-lab">Notes</span>
         <Seg label="Notes" options={NOTES} value={prefs.notes} onPick={(notes) => writeReadingPrefs({ notes })} />
       </div>
+      {finer && (
+        <Switch on={zen} onToggle={() => writeReadingPrefs({ focusMode: !zen })}>
+          Focus reading
+          <span className="k-cap">only the words</span>
+        </Switch>
+      )}
       {zen && (
         <Switch on={prefs.focusParagraph} onToggle={() => writeReadingPrefs({ focusParagraph: !prefs.focusParagraph })}>
           Focus paragraph
@@ -243,15 +254,20 @@ function leaveZen() {
   writeReadingPrefs({ focusMode: false });
 }
 
-type PanelName = "settings" | "appearance" | "highlights" | "companion" | "listen";
+type PanelName = "settings" | "appearance" | "highlights" | "companion" | "listen" | "text" | "menu";
 
 const PANEL_TITLES: Record<PanelName, string> = {
   settings: "Reading settings",
-  appearance: "Appearance",
+  appearance: "Theme and accent",
   highlights: "My highlights",
   companion: "Reading companion",
   listen: "Listen",
+  text: "Text and page",
+  menu: "This article",
 };
+
+/** The panels whose choices show on the page behind them, which their sheet therefore leaves in sight. */
+const LOOK_PANELS: ReadonlySet<PanelName | "contents" | null> = new Set(["text", "settings", "appearance"]);
 
 /** Sepia lives on this reading page only (`html[data-page-tone]`): it never follows the reader to another page. */
 function usePageTone(tone: ReadingPrefs["pageTone"]) {
@@ -298,8 +314,8 @@ export function ReadingTools({
   const [panel, setPanel] = useState<PanelName | null>(null);
   const phone = useReadingBar();
   const [outline, setOutline] = useState(false);
-  // A tool opened from the contents sheet takes its place in the same sheet, with a way back to it.
-  const [fromContents, setFromContents] = useState(false);
+  // On a phone a panel opened from another one takes its place in the same sheet, with a way back to it.
+  const [cameFrom, setCameFrom] = useState<PanelName | null>(null);
   // On a phone a panel is a sheet over the page; on a larger screen it is a popover beside the pill.
   const sheetView = outline ? "contents" : phone && open ? panel : null;
   const [copied, setCopied] = useState(false);
@@ -308,45 +324,39 @@ export function ReadingTools({
   const selection = useArticleSelection();
   const router = useRouter();
   const signedIn = useSignedIn();
-  // A reading page on a phone has no header button for the look, so the sheet has it, unless the owner switched it off.
+  const assistantOn = useAssistantOn();
+  // A reading page on a phone has no header button for the look, so its menu has it, unless the owner switched it off.
   const [appearance, setAppearance] = useState(false);
+  const menuOpen = panel === "menu";
   useEffect(() => {
-    if (!outline) return;
+    if (!menuOpen) return;
     getNavigation().then(
       (value) => setAppearance(parseNavigation(value).widgets.theme),
       () => setAppearance(true),
     );
-  }, [outline]);
+  }, [menuOpen]);
   // Lives here, above the panel, so the voice keeps going when the panel is closed.
   const listen = useReadAloud();
   useReadingPace(slug, readingMin);
 
   useEffect(() => {
-    const openSettings = () => {
-      setFromContents(false);
+    const opens = (name: PanelName) => () => {
+      setCameFrom(null);
       setOpen(true);
-      setPanel("settings");
+      setPanel(name);
     };
-    window.addEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
-    return () => window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
-  }, []);
-
-  useEffect(() => {
-    const openCompanion = () => {
-      setFromContents(false);
-      setOpen(true);
-      setPanel("companion");
+    const events: [string, () => void][] = [
+      [OPEN_READING_SETTINGS_EVENT, opens(phone ? "text" : "settings")],
+      [OPEN_READING_MENU_EVENT, opens("menu")],
+      [OPEN_COMPANION_EVENT, opens("companion")],
+    ];
+    // A phone has the contents on the page to the left (`PhoneReader`).
+    if (!phone) events.push([OPEN_CONTENTS_EVENT, () => setOutline(true)]);
+    for (const [name, run] of events) window.addEventListener(name, run);
+    return () => {
+      for (const [name, run] of events) window.removeEventListener(name, run);
     };
-    window.addEventListener(OPEN_COMPANION_EVENT, openCompanion);
-    return () => window.removeEventListener(OPEN_COMPANION_EVENT, openCompanion);
-  }, []);
-
-  // A post without headings still opens the sheet from the bar: its tools live there on a phone.
-  useEffect(() => {
-    const openContents = () => setOutline(true);
-    window.addEventListener(OPEN_CONTENTS_EVENT, openContents);
-    return () => window.removeEventListener(OPEN_CONTENTS_EVENT, openContents);
-  }, []);
+  }, [phone]);
 
   // Esc closes what's open first, then leaves zen.
   useEffect(() => {
@@ -382,40 +392,45 @@ export function ReadingTools({
     window.setTimeout(() => setCopied(false), 1600);
   }
 
-  const openFromContents = (name: PanelName) => {
-    setFromContents(true);
-    setOutline(false);
-    setOpen(true);
+  const openFrom = (from: PanelName, name: PanelName) => {
+    setCameFrom(from);
     setPanel(name);
-  };
-  const backToContents = () => {
-    setPanel(null);
-    setOutline(true);
   };
   const closeSheet = () => {
     setOutline(false);
     setPanel(null);
   };
+  const highlights = useHighlights();
+  const canAsk = useCompanionReady();
   const epubFile = `/api/posts/${encodeURIComponent(slug)}/epub`;
-  const sheetTools: SheetTool[] = [
-    { id: "settings", label: "Settings", name: PANEL_TITLES.settings, icon: "M2.5 12.5 6 3.5l3.5 9M3.8 9.5h4.4M10.5 12.5l2.2-5.5 2.2 5.5M11.2 10.8h3", run: () => openFromContents("settings") },
-    ...(appearance ? [{ id: "appearance", label: "Appearance", name: PANEL_TITLES.appearance, icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5", run: () => openFromContents("appearance") }] : []),
-    { id: "highlights", label: "Highlights", name: PANEL_TITLES.highlights, icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openFromContents("highlights") },
-    ...(listen.supported ? [{ id: "listen", label: "Listen", name: PANEL_TITLES.listen, icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openFromContents("listen") }] : []),
-    { id: "companion", label: "Companion", name: PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFromContents("companion") },
-    { id: "link", label: copied ? "Copied" : "Copy link", name: copied ? "Copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
-    { id: "markdown", label: markdown === "copied" ? "Copied" : markdown === "failed" ? "Failed" : "Markdown", name: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
-    { id: "epub", label: "EPUB", name: "Download as an EPUB book", icon: BOOK_ICON, file: epubFile },
-    // The header's Edit button has no room on a phone.
-    ...(signedIn ? [{ id: "edit", label: "Edit", name: "Edit this page", icon: "M10.5 2.5 13.5 5.5 6 13H3v-3zM9 4l3 3", run: () => leaveSheetFor(() => router.push(`/admin/edit/${slug}`)) }] : []),
+  const share = () => void navigator.share({ title, url: window.location.href.split("#")[0] }).catch(() => undefined); // A dismissed share sheet rejects.
+  const actions: ReaderAction[] = [
+    ...(listen.supported ? [{ id: "listen", name: PANEL_TITLES.listen, note: readingMin ? `${readingMin} min` : undefined, icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openFrom("menu", "listen") }] : []),
+    { id: "highlights", name: PANEL_TITLES.highlights, note: String(highlights.length), icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openFrom("menu", "highlights") },
+    { id: "companion", name: canAsk ? "Ask about this article" : PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFrom("menu", "companion") },
+    ...(appearance ? [{ id: "appearance", name: PANEL_TITLES.appearance, icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5", run: () => openFrom("menu", "appearance") }] : []),
+    ...(typeof navigator !== "undefined" && "share" in navigator ? [{ id: "share", name: "Share", icon: "M8 10V2.5M5 5.2 8 2.3l3 2.9M3 8.5v5h10v-5", run: share }] : []),
+    { id: "link", name: copied ? "Link copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
+    { id: "markdown", name: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
+    { id: "epub", name: "Save as an EPUB book", icon: BOOK_ICON, file: epubFile },
+    ...(signedIn
+      ? [
+          ...(assistantOn ? [{ id: "assistant", name: "Assistant", note: "only you", icon: "M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z", run: () => leaveSheetFor(toggleDock) }] : []),
+          { id: "edit", name: "Edit", note: "only you", icon: "M10.5 2.5 13.5 5.5 6 13H3v-3zM9 4l3 3", run: () => leaveSheetFor(() => router.push(`/admin/edit/${slug}`)) },
+        ]
+      : []),
   ];
 
   /** One of the pill's panels: `shell` is the popover's class beside the pill, or the plain one inside a phone's sheet. */
   const drawPanel = (name: PanelName, shell: "rdl-panel" | "rdl-tool") => {
     const position = shell === "rdl-panel" ? placement.position : undefined;
     switch (name) {
+      case "menu":
+        return <ReaderMenu actions={actions} />;
+      case "text":
+        return <TextSheet prefs={prefs} onMore={() => openFrom("text", "settings")} />;
       case "settings":
-        return <ReadingSettings prefs={prefs} position={position} className={shell} />;
+        return <ReadingSettings prefs={prefs} position={position} finer={shell === "rdl-tool"} className={shell} />;
       case "appearance":
         return (
           <div className={shell}>
@@ -456,13 +471,16 @@ export function ReadingTools({
 
   return (
     <>
+      <PhoneReader headings={headings} readingMin={readingMin} />
+      {phone && listen.count > 0 && sheetView !== "listen" && <ListenBar listen={listen} onOpen={() => (setCameFrom(null), setOpen(true), setPanel("listen"))} />}
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
       <Sheet
         open={sheetView !== null}
         onClose={closeSheet}
         view={sheetView ?? undefined}
+        className={LOOK_PANELS.has(sheetView) ? "look-sheet" : undefined}
         title={sheetView === null || sheetView === "contents" ? "Contents" : PANEL_TITLES[sheetView]}
-        onBack={sheetView !== "contents" && fromContents ? backToContents : undefined}
+        onBack={cameFrom && sheetView !== "contents" ? () => (setPanel(cameFrom), setCameFrom(null)) : undefined}
         aside={
           sheetView === "contents" ? (
             <ContentsLeft headings={headings} readingMin={readingMin} />
@@ -472,7 +490,7 @@ export function ReadingTools({
         }
       >
         {sheetView === "contents" ? (
-          <ContentsOutline headings={headings} prefs={prefs} readingMin={readingMin} series={series} tools={sheetTools} onClose={closeSheet} />
+          <ContentsOutline headings={headings} prefs={prefs} readingMin={readingMin} series={series} onClose={closeSheet} />
         ) : (
           sheetView && drawPanel(sheetView, "rdl-tool")
         )}

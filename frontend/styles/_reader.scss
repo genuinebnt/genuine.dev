@@ -20,9 +20,11 @@ html.focus-mode[data-prose-width="standard"] {
 // (`.ed-ws .ProseMirror`), so one preference gives the same typography wherever the owner
 // is reading or writing prose.
 $reader-prose: ".ed-ws .ProseMirror";
+html[data-font-scale="xsmall"] { #{$reader-prose} { font-size: 0.86rem; } }
 html[data-font-scale="small"] { #{$reader-prose} { font-size: 0.92rem; } }
 html[data-font-scale="large"] { #{$reader-prose} { font-size: 1.08rem; } }
 html[data-font-scale="xlarge"] { #{$reader-prose} { font-size: 1.24rem; } }
+html[data-font-scale="xxlarge"] { #{$reader-prose} { font-size: 1.36rem; } }
 html[data-line-spacing="compact"] { #{$reader-prose} { line-height: 1.45; } }
 html[data-line-spacing="relaxed"] { #{$reader-prose} { line-height: 1.9; } }
 html[data-font-family="serif"] {

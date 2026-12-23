@@ -169,7 +169,7 @@ html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is
     .cb pre { padding: 12px 0; }
     .cb .ln { padding: 0 14px; }
     // Tables scroll sideways: the first column stays put (M179, board 26).
-    .tbl-x :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line2); }
+    .tbl-x:not(.stack) :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line2); }
     .tbl-x th:first-child { background: var(--panel); }
   }
   .post-main .h-hero { font-size: 28px; line-height: 1.08; }
@@ -181,9 +181,11 @@ html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is
 // Aa > Paragraphs (M182): the gap between paragraphs scales; Normal is the board's 18px (14px on a phone).
 html[data-paragraph-spacing="tight"] .px { --px-gap-scale: 0.6; }
 html[data-paragraph-spacing="airy"] .px { --px-gap-scale: 1.5; }
+html[data-font-scale="xsmall"] .px { --px-scale: 0.86; }
 html[data-font-scale="small"] .px { --px-scale: 0.912; }
 html[data-font-scale="large"] .px { --px-scale: 1.088; }
 html[data-font-scale="xlarge"] .px { --px-scale: 1.176; }
+html[data-font-scale="xxlarge"] .px { --px-scale: 1.3; }
 @media (min-width: calc(#{$phone-max} + 1px)) {
   html[data-line-spacing="compact"] .px { --px-lh: 1.6; }
   html[data-line-spacing="relaxed"] .px { --px-lh: 1.95; }
@@ -296,7 +298,7 @@ html[data-code-lines="off"] .cb { @include code-lines-off; }
 .k-fn { color: var(--fn); }
 .k-str { color: var(--str); }
 // `k-num` is also the kit's mono label (_kit.scss), so the number token only colours inside code.
-:is(pre, code) .k-num { color: var(--num); }
+:is(pre, code) .k-num { font: inherit; color: var(--num); }
 .k-mac { color: var(--mac); }
 .k-lt { color: var(--lt); }
 .k-com { color: var(--com); font-style: italic; }
@@ -592,29 +594,6 @@ html[data-finish="playing"] {
 html[data-motion="reduce"] {
   &[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .done > *) { animation-delay: 0s; }
 }
-// After a part of a series. A larger screen has two cards side by side, the overview and the next part; a phone has the next part
-// as one card, last on the page so it is under the thumb, with the way back and the overview as quiet links above it.
-.k-pnav.upn :is(.upn-pv, .cv, .k-parts) { display: none; }
-@media (max-width: $phone-max) {
-  .k-pnav.upn {
-    grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px;
-    :is(.upn-pv, .upn-ov) {
-      display: flex; align-items: center; min-block-size: 44px; padding: 0; border: 0; background: none; text-align: start; font: 500 13px var(--sans); color: var(--dim);
-      @include lit { color: var(--fg); transform: none; }
-      small { display: none; }
-      b { font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    }
-    .upn-ov { justify-self: end; max-inline-size: 100%; b::before { content: "↑ "; } &:first-child { grid-column: 1 / -1; } }
-    .upn-nx {
-      grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; padding: 16px; border-radius: 16px; overflow: hidden; text-align: start;
-      border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--vio) 14%, transparent), transparent 65%), var(--panel);
-      small { grid-column: 1 / -1; letter-spacing: 0.04em; color: var(--vio); }
-      b { font: 800 19px/1.25 var(--sans); letter-spacing: -0.02em; align-self: start; }
-      .cv { @include cover-band; order: -1; margin: -16px -16px 6px; }
-      .k-parts { display: flex; grid-column: 1 / -1; margin-block-start: 6px; i { flex: 1; } }
-    }
-  }
-}
 // The end-of-post subscribe prompt (board 40): a panel in the flow, never a popup. It is added once the post is finished and rises in
 // like the next step does, after the Finished moment when that plays.
 .nlp { display: grid; gap: 12px; animation: fm-next var(--dur-slow) var(--ease) both; }
@@ -695,49 +674,16 @@ html[data-motion="reduce"] {
 // Ambient reading: chrome dims to 30%, fades further on the way down, returns on the way up or on hover/focus.
 // Prose is never touched, and high contrast turns the mode off.
 html.ambient:not([data-contrast="high"]) {
-  .hdr, .post-rail, .rdl, .pbar:not(.away), .ft2 {
+  .hdr, .post-rail, .rdl, .ft2 {
     opacity: 0.3; transition: opacity 0.4s var(--ease), transform 0.18s var(--ease);
     &:is(:hover, :focus-within) { opacity: 1; }
   }
-  &[data-ambient-scroll="down"] :is(.hdr, .post-rail, .rdl, .pbar:not(.away), .ft2):not(:hover, :focus-within) { opacity: 0.08; }
+  &[data-ambient-scroll="down"] :is(.hdr, .post-rail, .rdl, .ft2):not(:hover, :focus-within) { opacity: 0.08; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.ambient :is(.hdr, .post-rail, .rdl, .pbar, .ft2) { transition: none; }
+  html.ambient :is(.hdr, .post-rail, .rdl, .ft2) { transition: none; }
 }
 
-// The slim "next part" bar for phones: sits beside the reading pill, steps aside when the end card shows.
-.pbar { display: none; }
-@media (max-width: 900px) {
-  .pbar {
-    // One row with the reading pill (`.rdl`, 54px wide at 16px from the edge) along the bottom edge, not floating
-    // above it in the middle of the article.
-    position: fixed; left: calc(16px + 54px + 8px); right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 19; display: flex; align-items: stretch; min-height: 54px;
-    border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
-    background: color-mix(in oklab, var(--panel) 82%, transparent);
-    -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
-    box-shadow: 0 18px 40px -20px var(--shadow); transition: opacity 0.2s var(--ease), translate 0.2s var(--ease);
-    // It floats over the text, so it leaves the way the header does once the reader scrolls down and comes back on the way up.
-    &.away, html[data-chrome="away"] &:not(:focus-within) { opacity: 0; translate: 0 12px; pointer-events: none; }
-  }
-  .pbar .st {
-    flex: none; width: 44px; display: grid; place-items: center; border-right: 1px solid var(--line2); color: var(--fg);
-    font: 400 22px/1 var(--sans); text-decoration: none;
-    &.off { color: var(--dim); opacity: 0.4; }
-  }
-  .pbar .nx {
-    flex: 1; min-width: 0; display: grid; gap: 2px; padding: 8px 14px; color: inherit; text-decoration: none;
-    small { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio); }
-    b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  }
-  .pbar-hint {
-    position: absolute; inset: 0; display: grid; place-items: center; padding: 0 14px; font: 500 12px var(--sans); font-style: normal;
-    background: var(--panel); color: var(--mut); animation: part-hint 4.5s var(--ease) 0.6s both; pointer-events: none;
-  }
-  html.focus-mode .pbar { display: none; }
-  // The last lines of the article scroll clear of the two floats.
-  .post-frame { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
-}
-@keyframes part-hint { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 // What changed (ReaderPlus board): the callout above the body and the list under it.
 .post-updated a { color: var(--c); }
 .post-changes {
@@ -961,20 +907,6 @@ html.ambient:not([data-contrast="high"]) {
 }
 .ls-bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s var(--ease); } }
 .ls-say { border-radius: 6px; background: var(--acc-bg); box-shadow: 0 0 0 6px var(--acc-bg); transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
-
-// Heading scrubber (board 29, M261): a strip down the right edge that does nothing until a finger rests on it. Held, a
-// rail and a thumb appear with the heading under the finger in a bubble; lifting jumps there. `.q261` on the board.
-.hs {
-  position: fixed; right: 0; top: calc(var(--nav-h) + 12px); bottom: 12px; width: 22px; z-index: 40; touch-action: pan-x pan-y;
-  .hs-rail { position: absolute; right: 10px; top: 0; bottom: 0; width: 2px; background: var(--line2); }
-  .hs-thumb {
-    position: absolute; right: 8px; width: 6px; height: 30px; border-radius: 3px; background: var(--acc);
-    span {
-      position: absolute; right: 16px; top: 4px; max-width: calc(100vw - 56px); overflow: hidden; text-overflow: ellipsis; padding: 3px 9px; border-radius: 7px;
-      background: var(--raise); border: 1px solid var(--line); font: 700 11px var(--sans); color: var(--fg); white-space: nowrap;
-    }
-  }
-}
 
 // History slider (board 29, M266): the kit's slider over the dates, the day labels under it, then the update's words.
 .post-changes .hist {
@@ -1321,22 +1253,6 @@ html[data-motion="reduce"] .sel-float { animation: none; }
   &:hover { background: var(--raise); }
 }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
-// The tools as one row of icons over their names, so the sheet's height goes to the sections; a row too long for the screen scrolls.
-.rdl-tools {
-  flex: none; display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 10px;
-  :is(button, a) {
-    display: grid; justify-items: center; align-content: center; gap: 6px; min-block-size: 56px; padding: 0 4px; border: 0; border-radius: 10px; background: none; cursor: pointer;
-    font: 500 11px var(--sans); color: var(--mut); white-space: nowrap; text-decoration: none;
-    svg { width: 18px; height: 18px; }
-    &:active { background: var(--raise); color: var(--fg); }
-    @media (hover: hover) { &:hover { background: var(--raise); color: var(--fg); } }
-  }
-}
-// Elsewhere the pill has them.
-@media (max-width: $phone-max), #{$landscape-phone} { .rdl-tools { display: grid; } }
-@media #{$landscape-phone} { .rdl-tools :is(button, a) { gap: 3px; min-block-size: 44px; padding: 0; svg { width: 14px; height: 14px; } } }
-@media #{$landscape-phone} and (min-width: 800px) { .rdl-tools :is(button, a) { grid-auto-flow: column; justify-content: center; align-items: center; } }
-
 // A panel of the pill inside a phone's sheet: the popover's rows without its box, as tall as a thumb and clear of each other.
 .rdl-tool {
   // As tall as its rows: the sheet's body is what scrolls, and a panel shrunk to fit would lay the rows over each other.
@@ -1388,7 +1304,7 @@ html.focus-mode[data-zen].focus-para :is(.px-lede, .px-body > p, .prose > p) {
 }
 html.focus-mode[data-zen].hide-images :is(.px-body, .prose) :is(img, picture, figure, video) { display: none; }
 // Paper: warm page tokens over the reader's light variant. Sepia (M86, Aa > Page) is the same paper outside Zen.
-html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
+html:is([data-zen-page="paper"], [data-page-tone="sepia"]), .rdr-opts [data-page="sepia"] {
   --bg: #f6f1e7; --panel: #fbf8f1; --raise: #efe8da; --line: #d9cfbd; --line2: #e7dfcf;
   --fg: #2a251d; --mut: #4a4236; --dim: #6e6455; --acc-base: #a8521c; --acc: var(--acc-base);
   --vio: #6d4c8f; --grn: #3f7a52; --bad: #a93a2e; --warn: #8d6a12; --fnc: #2d5f8a; --on-acc: #fbf8f1;
@@ -1410,18 +1326,11 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
 }
 // Nothing floats over the text on a phone (Refresh board 5): the pill's tools are in the contents sheet, and so are its panels.
 @media (max-width: $phone-max), #{$landscape-phone} { .rdl { display: none; } }
-// Held sideways, the screen is too short for the part bar as well; the end of the post and the edge swipe lead to the other parts.
-@media #{$landscape-phone} { .pbar { display: none; } }
-@media (max-width: $phone-max) {
-  .pbar { left: 16px; }
-  .post-frame { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
-}
 @media print {
-  .post-rail, .rdl, .pbar, .zen-bar, .zprog, .post-end, .endbar, .keep-reading, section.done, .post-pnav, .post-comments { display: none !important; }
+  .post-rail, .rdl, .zen-bar, .zprog, .post-end, .endbar, .keep-reading, section.done, .post-pnav, .post-comments { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .pbar, .pbar-hint, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
-  .pbar-hint { display: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }

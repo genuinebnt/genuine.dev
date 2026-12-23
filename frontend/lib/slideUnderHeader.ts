@@ -1,8 +1,8 @@
 import { DURATION_MS, EASING } from "./motionTokens";
 import { motionIsReduced } from "./motion";
 
-/** Marks what sticks under the site's header (`--stick-top`), so it can travel with it. */
-const STICKERS = "[data-under-header]";
+/** What sticks under the site's header (`--stick-top`) and travels with it: what is marked, and the head of a code block on a phone. */
+const STICKERS = "[data-under-header], .px-body .cb-h";
 
 /**
  * Runs `toggle`, which shows or hides the header, and takes what sticks under it along. The stylesheet moves their sticking

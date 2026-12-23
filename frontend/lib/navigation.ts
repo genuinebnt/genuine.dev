@@ -292,5 +292,8 @@ export const OPEN_READING_SETTINGS_EVENT = "open-reading-settings";
 /** Fired by the selection menu's Ask ✦ to open the reading companion, which picks up the selected passage. */
 export const OPEN_COMPANION_EVENT = "open-companion";
 
-/** Fired by the phone header's reading bar to open the contents sheet. */
+/** Fired by whatever offers the contents of the page being read. */
 export const OPEN_CONTENTS_EVENT = "open-contents";
+
+/** Fired by the phone's reading bar for everything else that can be done with the article: listen, share, save. */
+export const OPEN_READING_MENU_EVENT = "open-reading-menu";

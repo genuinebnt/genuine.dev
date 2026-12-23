@@ -34,7 +34,7 @@ import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { isAssistantScreen } from "../../lib/agent/dock";
-import { PHONE_QUERY } from "../../lib/phone";
+import { PHONE_QUERY, useReadingBar } from "../../lib/phone";
 import { useScrollProgress, useScrollProgressLine } from "../../lib/useReadingPosition";
 import { isLightTheme, toggleMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
@@ -331,7 +331,9 @@ export default function Header() {
   const reading = readable !== null;
   // While a document is open its own row takes tier two's place (EditorRoom board).
   const inEditor = isEditorPath(pathname) && !shutOut;
-  useChromeAway(!inEditor);
+  // A phone's article shows and hides its bars together (`PhoneReader`).
+  const readingBar = useReadingBar();
+  useChromeAway(!inEditor && !(reading && readingBar));
   const showDock = !reading && !inEditor;
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
   // On a phone these go without them: Home's tabs jump within the page, Settings has its own picker of every section, and the
@@ -479,7 +481,13 @@ export default function Header() {
           </div>
         </div>
 
-        {reading && <ReaderBar progress={progress} minutes={place?.minutes} headings={place?.headings ?? []} title={place?.here} backHref={backHref} />}
+        {reading && (
+          <ReaderBar
+            crumbs={[...(area in PUBLIC_AREAS ? [{ label: areaLabel(area, navigation), href: backHref }] : []), ...(place?.trail ?? []).slice(0, 1)]}
+            backHref={backHref}
+            saves={area === "writing" ? readable : null}
+          />
+        )}
 
         {!oneTier && (
           <div className={`hd-t2${area === "library" ? " lib" : ""}`}>

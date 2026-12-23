@@ -4,10 +4,11 @@ import { leaveMotion } from "./leaveMotion";
 import { MIN_ZOOM, clampPan, clampZoom, pictureCaption, readableZoom, stepPicture, type Size } from "./lightboxMath";
 import { motionIsReduced, motionScale } from "./motion";
 import { DURATION_MS, EASING } from "./motionTokens";
-import { SWIPE_MIN_DISTANCE_PX } from "./swipe";
 
 const ZOOM_KEY_STEP = 0.5;
 const DOUBLE_TAP_ZOOM = 2.5;
+/** How far a finger must travel sideways before it asks for the next picture. */
+const SWIPE_MIN_DISTANCE_PX = 72;
 /** How far past its own size a drawing is enlarged to fill a big screen; beyond this its lettering looks like a poster. */
 const DRAWING_MAX_SCALE = 2.5;
 

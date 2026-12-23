@@ -38,7 +38,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 37;
+pub const RENDERER_VERSION: i64 = 38;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -164,8 +164,72 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
         .filter(|node| matches!(node.data().value, NodeValue::Table(_)))
         .collect();
     for table in tables {
-        wrap_block(table, arena, r#"<div class="tbl-x">"#, "</div>");
+        wrap_block(table, arena, &table_frame("tbl-x", table), "</div>");
     }
+}
+
+/// How many letters of a table's text a phone holds side by side, and how many the space between two columns takes from that.
+const PHONE_TABLE_CHARS: usize = 46;
+const COLUMN_GAP_CHARS: usize = 3;
+/// A longer cell is broken over lines before its column gets any wider.
+const READABLE_CELL_CHARS: usize = 26;
+
+/// The opening tag of a table's frame. A table a phone has no width for is marked `stack`: there every row is an entry of its own with
+/// the column's name beside each value, which the stylesheet takes from here (`--c2` is the second column's name).
+fn table_frame<'a>(class: &str, table: &'a AstNode<'a>) -> String {
+    let rows: Vec<Vec<String>> = table
+        .children()
+        .map(|row| row.children().map(cell_text).collect())
+        .collect();
+    let columns = rows.first().map_or(0, Vec::len);
+    let width: usize = (0..columns)
+        .map(|column| {
+            let longest = rows
+                .iter()
+                .filter_map(|row| row.get(column))
+                .map(|cell| cell.trim().chars().count())
+                .max();
+            longest.unwrap_or(0).min(READABLE_CELL_CHARS) + COLUMN_GAP_CHARS
+        })
+        .sum();
+    if columns < 3 || width <= PHONE_TABLE_CHARS {
+        return format!(r#"<div class="{class}">"#);
+    }
+    let names: String = rows[0]
+        .iter()
+        .enumerate()
+        .skip(1)
+        .map(|(at, name)| format!("--c{}:{};", at + 1, css_string(name.trim())))
+        .collect();
+    format!(
+        r#"<div class="{class} stack" style="{}">"#,
+        escape_html(&names)
+    )
+}
+
+/// What a table's cell says, its code included.
+fn cell_text<'a>(cell: &'a AstNode<'a>) -> String {
+    cell.descendants()
+        .map(|node| match &node.data().value {
+            NodeValue::Text(text) => text.to_string(),
+            NodeValue::Code(code) => code.literal.clone(),
+            _ => String::new(),
+        })
+        .collect()
+}
+
+/// `text` as a CSS string. Whatever could end the string or the rule is written by its number.
+fn css_string(text: &str) -> String {
+    let mut quoted = String::from("'");
+    for letter in text.chars() {
+        if letter.is_alphanumeric() || letter == ' ' {
+            quoted.push(letter);
+        } else {
+            quoted.push_str(&format!("\\{:x} ", u32::from(letter)));
+        }
+    }
+    quoted.push('\'');
+    quoted
 }
 
 /// Puts HTML of ours before and after a block.
@@ -982,8 +1046,18 @@ pub(crate) fn render_matrix(body: &str) -> String {
     let mut options = Options::default();
     options.extension.table = true;
     options.render.escape = true;
-    let table_html = markdown_html(body, &options);
-    format!(r#"<div class="comm-matrix-wrap">{table_html}</div>"#)
+    let arena = Arena::new();
+    let root = formula::parse(&arena, body, &options);
+    let frame = root
+        .children()
+        .find(|node| matches!(node.data().value, NodeValue::Table(_)))
+        .map_or_else(
+            || r#"<div class="comm-matrix-wrap">"#.to_owned(),
+            |table| table_frame("comm-matrix-wrap", table),
+        );
+    let mut table_html = String::new();
+    format_html(root, &options, &mut table_html).expect("formatting into a String cannot fail");
+    format!("{frame}{table_html}</div>")
 }
 
 /// `:::accordion 1 "Phase title" "subtitle" [color] [open]`
@@ -2196,6 +2270,34 @@ mod wikilink_tests {
 mod tests {
     use super::*;
     use crate::types::NoLinkTargets;
+
+    #[test]
+    fn a_table_too_wide_for_a_phone_names_its_columns_for_the_stacked_entries() {
+        let html = MarkdownRenderer::new()
+            .render("| Mode | What it does | When to use it |\n|---|---|---|\n| fast | skips the check for a held lock | reads that may be stale |", &NoLinkTargets)
+            .html;
+        assert!(
+            html.starts_with(r#"<div class="tbl-x stack" style="--c2:'"#),
+            "{html}"
+        );
+        assert!(html.contains("What it does"), "{html}");
+    }
+
+    #[test]
+    fn a_table_a_phone_has_room_for_stays_a_table() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "| Queue | Reads | P95 |\n|---|---|---|\n| mutex | 1,204 | 18 ms |",
+                &NoLinkTargets,
+            )
+            .html;
+        assert!(html.starts_with("<div class=\"tbl-x\">"), "{html}");
+    }
+
+    #[test]
+    fn a_column_name_cannot_leave_its_css_string() {
+        assert_eq!(css_string("a';b\\"), r"'a\27 \3b b\5c '");
+    }
 
     #[test]
     fn a_quoted_title_on_a_free_text_child_loses_its_quotes_and_is_escaped() {

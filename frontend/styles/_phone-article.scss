@@ -1,0 +1,102 @@
+@use "tokens" as *;
+
+// Everything an article is made of, on a phone (docs/redesign/Refresh55-Phone-app.html). A reader who changes the text size changes all
+// of it: every block takes one of the sizes below, each a share of the text's own, and none goes under what can be read at arm's length.
+@media (max-width: $phone-max), #{$landscape-phone} {
+  .px {
+    --a-h2: max(23px, 26px * var(--px-scale));
+    --a-h3: max(18.5px, 20.5px * var(--px-scale));
+    --a-name: max(15.5px, 17.5px * var(--px-scale)); // a card's or an entry's title
+    --a-text: max(14.5px, 16.5px * var(--px-scale)); // the words inside a block
+    --a-cell: max(14px, 15px * var(--px-scale)); // a table
+    --a-side: max(13px, 14px * var(--px-scale)); // captions and what is said beside a name
+    --a-tag: max(12px, 12.5px * var(--px-scale)); // labels, dates and chips, in the mono face
+    --a-ui: clamp(13px, 13.5px * var(--px-scale), 16px); // a player's own buttons
+    --code-size: max(12.5px, 13.5px * var(--px-scale)); --code-lh: 1.65;
+
+    h2 { margin-block-start: 48px; font-size: var(--a-h2); line-height: 1.2; }
+    h3 { margin-block-start: 34px; font-size: var(--a-h3); line-height: 1.28; }
+    .heading-anchor { display: none; }
+    :is(.section-label, .eyebrow) { font-size: var(--a-tag); }
+
+    // ── words in a block ─────────────────────────────────────────────────────
+    :is(.callout, .say, .details-body, .phase-body, .decision, .tab-panel) :is(p, li),
+    :is(.concept-desc, .cov-impl, .stack-role, .svc-details, .icard-desc, .tl-desc, .lc-d, .nsc-val, .npi-label, .nr-title, .ui-name, .trace-note, .unresolved-directive) {
+      font-size: var(--a-text); line-height: 1.55;
+    }
+    :is(.pl-line > span, .cp-say-stack > span:not(.where), .cp-steps li, .pl-caption) { font-size: var(--a-text); line-height: 1.5; }
+    .footnotes :is(p, li) { font-size: var(--a-side); }
+    sup.footnote-ref a { font-size: var(--a-tag); }
+    .callout .lead { font-size: var(--a-name); }
+
+    // ── names ────────────────────────────────────────────────────────────────
+    :is(.icard-stack .icard-title, .tl-title, .concept-name, .decision-title, .cov-service, .stack-crate, .svc-name, .phase-title, .lc-t) { font-size: var(--a-name); line-height: 1.3; }
+    :is(.details, .trace) > :is(summary, figcaption), .cp .cp-h > b { font-size: var(--a-name); }
+    .callout .ctitle, .aside .who { font-size: var(--a-tag); }
+    .pullquote blockquote p { font-size: max(19px, 22px * var(--px-scale)); }
+
+    // ── beside a name, and under a figure ────────────────────────────────────
+    :is(.svc-owns, .ui-desc, .nsc-sub, .nr-author, .pullquote-cite, .phase-sub) { font-size: var(--a-side); line-height: 1.45; }
+    figure > figcaption:not(.trace > *) { font-size: var(--a-side); line-height: 1.45; }
+    :is(.cp-tree .it .t, .cp-tree .dir) { font-size: var(--a-side); }
+    :is(.tl-year, .svc-tag, .meta-pill, .now-chip, .ui-tag, .nsc-label, .now-prog-label, .npi-pct, .phase-num) { font-size: var(--a-tag); }
+    .phase-num { inline-size: auto; min-inline-size: 40px; block-size: auto; padding: 4px 8px; }
+
+    // ── code, players and projects ───────────────────────────────────────────
+    .cb :is(.lang, .fn, .cb-cp), .cp :is(.cp-path, .cp-path > *, .cp-tab button, .statusb, .statusb b) { font-size: var(--a-tag); }
+    .cb .cb-h { block-size: auto; min-block-size: 44px; }
+    .cb .cb-cp { block-size: 32px; }
+    :is(.pl, .cp) :is(.pl-ctl button, .cp-h .k-btn) { font-size: var(--a-ui); }
+    :is(.pl, .cp) :is(.pl-foot .n, .cp-narr .n, .pl-h .lab, .pl-line > b, .pl-say > b, .where, .cp-flag > span) { font-size: var(--a-tag); }
+    .tabs-wrap .tab { block-size: auto; min-block-size: 34px; font-size: var(--a-ui); }
+
+    // ── tables ───────────────────────────────────────────────────────────────
+    :is(.comm-matrix-wrap, .tbl-x) {
+      table { font-size: var(--a-cell); line-height: 1.45; }
+      th, th code { font-size: var(--a-tag); }
+      td :is(code, a) { font-size: inherit; }
+      td code { font-size: 0.9em; }
+    }
+
+    // ── edge to edge ─────────────────────────────────────────────────────────
+    // Code, figures and tables have the whole screen; the words keep the text's own margin.
+    > .px-body > :is(.cb, .cp, .pl, .trace, .tbl-x, .comm-matrix-wrap, .mermaid-wrap, .diagram-wrap, .math-block):not(.stack) {
+      margin-inline: -20px; max-inline-size: none; inline-size: auto; border-inline-width: 0; border-radius: 0;
+    }
+    > .px-body > .cb { .cb-h { padding-inline: 20px 12px; } .ln { padding-inline: 20px; } }
+    > .px-body > :is(.tbl-x, .comm-matrix-wrap):not(.stack) :is(th, td) { &:first-child { padding-inline-start: 20px; } &:last-child { padding-inline-end: 20px; } }
+    > .px-body > :is(.diagram-wrap, .mermaid-wrap) figcaption { padding-inline: 20px; }
+    > .px-body > :is(.pl, .cp) > :is(.pl-h, .pl-foot, .pl-say, .cp-h, .cp-narr, .statusb), > .px-body > .trace > * { padding-inline: 20px; }
+    > .px-body > .math-block { padding-inline: 20px; scroll-padding-inline: 20px; }
+  }
+  .endbar { padding: 18px 16px; }
+  // The Like button after the last line has the same number, and the line above the text stays one line.
+  .px-likes { display: none; }
+  .nlp .ly-pnh button { flex: none; white-space: nowrap; }
+}
+@media (max-width: $phone-max) {
+  .px {
+    // One that has no room side by side (`stack`, from the renderer) is a card with an entry for each row: its name, then what the
+    // columns say about it, each beside its column's name.
+    .stack {
+      hyphens: manual; overflow: visible; margin-block: 22px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
+      table, tbody, td { display: block; inline-size: auto; min-inline-size: 0; }
+      thead { @include spoken-only; }
+      tr { display: block; padding: 16px 18px; + tr { border-block-start: 1px solid var(--line2); } }
+      td {
+        padding: 0; border: 0; text-align: start; white-space: normal; overflow-wrap: break-word; color: var(--mut);
+        &:first-child { color: var(--fg); font-size: var(--a-name); font-weight: 700; line-height: 1.35; }
+        &:not(:first-child) {
+          // The column's name is a float in the cell's own margin: a cell can hold words, code and links on one line.
+          --label: calc(var(--a-cell) * 8.2);
+          display: flow-root; margin-block-start: 8px; padding-inline-start: var(--label);
+          &::before { content: var(--name); float: inline-start; box-sizing: border-box; inline-size: var(--label); margin-inline-start: calc(-1 * var(--label)); padding-inline-end: 12px; font: 500 var(--a-tag)/1.55 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+        }
+        &:empty { display: none; }
+        // A chip moves to the next line whole, and only one longer than a line breaks, inside itself.
+        code { display: inline-block; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+        @for $column from 2 through 12 { &:nth-child(#{$column}) { --name: var(--c#{$column}, ""); } }
+      }
+    }
+  }
+}

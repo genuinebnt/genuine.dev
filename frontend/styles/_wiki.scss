@@ -55,10 +55,3 @@
   .k-pnav { margin-top: 32px; max-width: 720px; }
 }
 .wiki-meta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font: 500 12px var(--mono); color: var(--dim); }
-
-// On a phone the page is the article (Refresh board 5): the book's pages are a tap away on the crumb and the prev/next cards, not a rail stacked above the title.
-@media (max-width: $phone-max) {
-  .wiki-page .ly-lay > .ly-lp { display: none; }
-  // The outline's rows are touch targets here.
-  .wiki-page .ly-rp .toc a { display: flex; align-items: center; min-height: 44px; }
-}
