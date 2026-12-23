@@ -32,7 +32,6 @@ const LEFT_OUT: &[&str] = &[
     "PronounContraction",
     "QuantifierNumeralConflict",
     "ThatThan",
-    "ToTwoToo",
     "TheHowWhy",
     "WrongNegative",
     // Capitals by one spelling per word: "NS" for "ns", "Stack Overflow" for a stack overflow, "Day One" for day one.

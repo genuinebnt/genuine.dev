@@ -254,6 +254,8 @@ fn is_false_alarm(
                 || (text == "A" && (!place.opens_sentence || place.names_variables))
                 || (text.eq_ignore_ascii_case("a") && follows_a_name(&place.next_word))
         }
+        // It knows "too wait" for a mistake, but takes "back to normal" for one too.
+        "ToTwoToo" => text.eq_ignore_ascii_case("to"),
         "CapitalizePersonalPronouns" | "PronounVerbAgreement" => place.names_variables,
         _ => false,
     }
