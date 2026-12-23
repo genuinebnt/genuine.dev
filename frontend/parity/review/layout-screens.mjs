@@ -17,6 +17,7 @@ const WIDE = [DESKTOP, LAPTOP];
 const MVCC = "/writing/postgres-mvcc-dead-tuples-and-vacuum";
 const EDITOR = "/admin/edit/lru-cache-arena-not-rc-refcell";
 const MODEL_READY = { model: "test", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, features: [{ feature: "rewrite", state: "ready" }] };
+const ASSISTANT_READY = { ...MODEL_READY, features: [{ feature: "agent", state: "ready" }] };
 const DRAWING_ANSWER = JSON.stringify({
   answer: "",
   changes: [
@@ -281,6 +282,15 @@ export const SCREENS = [
       await p.keyboard.press("Control+k");
       await p.getByRole("dialog", { name: "Search" }).waitFor();
       await p.keyboard.type("rust");
+    },
+  }),
+  admin("search-ask", "/", {
+    mock: { "/api/admin/ai/availability": ASSISTANT_READY, "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
+    open: async (p) => {
+      await p.keyboard.press("Control+k");
+      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      await p.keyboard.press("Tab");
+      await p.getByRole("listbox", { name: "What the assistant can do" }).waitFor();
     },
   }),
   page("shortcuts", "/", {

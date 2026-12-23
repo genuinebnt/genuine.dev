@@ -433,6 +433,8 @@ You said "no floating chat window for agent workflow, need to design it". My rea
 - **M101. The assistant page** stays as the full history, memory and settings.
 - **M102. ⌘K has agent use cases** (you, 2026-12-20).
   - The first row is "Ask: …". A question is answered in the palette with sources, and can be opened in the docked panel.
+    **Changed by the owner on 2026-12-22:** results come first and the assistant's rows never stand among them. ⇥ (on a phone, the ✦ Ask tab)
+    goes to the assistant, asks what was typed, and lists the actions below.
   - Actions fit the page you are on:
     - post: Summarise, Check links, Suggest related;
     - editor: Rewrite selection, Draft intro, Turn into table;
