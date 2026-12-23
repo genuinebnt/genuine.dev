@@ -7,3 +7,4 @@
 - Clock: its tip counts the days to the festival, and on the day itself a small fir stands beside it.
 - Settings, Festivals: the lists name the new places.
 - Layout checks: rows for Articles on every width, a half-read post, ⌘K with nothing found, the timer's card and the docked assistant with Christmas on.
+- Layout checks: the row for a drawing in steps failed by chance, because its made-up answer always preferred the first of two versions and the page shows them in a random order. The answer now looks for the new one.

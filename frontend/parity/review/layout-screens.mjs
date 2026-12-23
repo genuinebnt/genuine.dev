@@ -28,14 +28,21 @@ const DRAWING_ANSWER = JSON.stringify({
   ],
 });
 
-/** Answers a question about a figure with `changes`, and the comparison that follows with a verdict and something to check. */
-const comparedAnswer = (changes) => ({ instruction }) => ({
-  markdown: /^Two versions of one figure/.test(instruction)
-    ? JSON.stringify({ better: "V1", why: "V1 shows what happens to a job when its worker stops, which the text spends most of its words on, and V2 leaves it out.", wrong: [{ in: "V1", what: "The arrow back to the queue crosses the words on the one above it." }, { in: "V2", what: "Nothing says who puts a job back." }] })
-    : changes,
-  diagnostics: [],
-  attempts: 1,
-});
+/**
+ * Answers a question about a figure with `changes`, and the comparison that follows with a verdict and something to check. The page tosses
+ * a coin for which version it shows first, so the answer looks for the new one, which has `added` in it: a fixed "V1" kept the change or
+ * threw it away by chance.
+ */
+const comparedAnswer = (changes, added) => (request) => {
+  if (!/^Two versions of one figure/.test(request.instruction)) return { markdown: changes, diagnostics: [], attempts: 1 };
+  const [theNew, theOld] = JSON.stringify(request).split("V2:\\n").at(-1).includes(added) ? ["V2", "V1"] : ["V1", "V2"];
+  const verdict = {
+    better: theNew,
+    why: `${theNew} shows what happens to a job when its worker stops, which the text spends most of its words on, and ${theOld} leaves it out.`,
+    wrong: [{ in: theNew, what: "The arrow back to the queue crosses the words on the one above it." }, { in: theOld, what: "Nothing says who puts a job back." }],
+  };
+  return { markdown: JSON.stringify(verdict), diagnostics: [], attempts: 1 };
+};
 
 /** Pastes text into the editor, as a real clipboard would. */
 const paste = (p, text) =>
@@ -750,7 +757,7 @@ export const SCREENS = [
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
-      "/api/admin/ai/compose": comparedAnswer(DRAWING_ANSWER),
+      "/api/admin/ai/compose": comparedAnswer(DRAWING_ANSWER, "lease ran out"),
     },
     open: async (p) => {
       await p.locator('.fa-figure [data-part="node-claimed"]').filter({ visible: true }).first().click();
@@ -764,7 +771,7 @@ export const SCREENS = [
   admin("editor-ask-sequence", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
-      "/api/admin/ai/compose": comparedAnswer(linesAnswer({ words: "Say what the reader should look at in the second step", edits: [{ do: "caption", step: 2, text: "Look at the second job: nobody waits for the first one any more" }] })),
+      "/api/admin/ai/compose": comparedAnswer(linesAnswer({ words: "Say what the reader should look at in the second step", edits: [{ do: "caption", step: 2, text: "Look at the second job: nobody waits for the first one any more" }] }), "nobody waits for the first one"),
     },
     open: async (p) => {
       await p.locator(".fa-lines .pl-h").first().click({ timeout: 30_000 });
