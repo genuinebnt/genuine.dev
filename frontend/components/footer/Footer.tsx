@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { API } from "../../lib/api";
+import { BROWSER_API } from "../../lib/apiBase";
 import { buildTape, loadFooterSummary, publishingCadence, splitTagline } from "../../lib/footer";
 import type { SiteFeatures } from "../../lib/siteFeatures";
 import type { SiteProfile } from "../../lib/siteProfile";
@@ -51,8 +51,8 @@ export default async function Footer({
           <NewsletterForm />
           <div className="ft2-feeds">
             {cadence && <span>{cadence}</span>}
-            <a href={`${API}/feed.xml`}>RSS</a>
-            <a href={`${API}/feed.json`}>JSON</a>
+            <a href={`${BROWSER_API}/feed.xml`}>RSS</a>
+            <a href={`${BROWSER_API}/feed.json`}>JSON</a>
           </div>
         </div>
       </div>

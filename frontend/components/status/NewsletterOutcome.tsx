@@ -4,7 +4,8 @@ import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useState, type CSSProperties } from "react";
-import { API, type PostItem } from "../../lib/api";
+import type { PostItem } from "../../lib/api";
+import { BROWSER_API } from "../../lib/apiBase";
 import { postPath } from "../../lib/cmsPages";
 import {
   checkInboxPath,
@@ -74,8 +75,8 @@ export function NewsletterOutcome({ action, token, latest }: Props) {
         <StatusCentre tone="var(--dim)" title="You're off the list.">
           <p>No more email, and your address is deleted. Feeds still work if you&rsquo;d rather read that way.</p>
           <div className="st-row">
-            <a className="k-btn" href={`${API}/feed.xml`}>feed.xml</a>
-            <a className="k-btn" href={`${API}/feed.json`}>feed.json</a>
+            <a className="k-btn" href={`${BROWSER_API}/feed.xml`}>feed.xml</a>
+            <a className="k-btn" href={`${BROWSER_API}/feed.json`}>feed.json</a>
             <Link className="k-btn ghost" href="/#subscribe">Resubscribe</Link>
           </div>
         </StatusCentre>
