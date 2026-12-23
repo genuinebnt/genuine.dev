@@ -890,25 +890,6 @@ export async function adminReembedDocument(slug: string): Promise<void> {
   await authed(`/api/admin/ai/reembed/${encodeURIComponent(slug)}`, { method: "POST" });
 }
 
-// ── The assistant is told what is open in the editor ───────────────────────
-
-/** The document currently open in the editor, if any — see `window.__getEditorDoc`
- *  in `useEditorSession.ts`. Sent fresh per message as background for the assistant, never kept in the conversation. Field
- *  names are snake_case to match the backend's `DocContext` JSON shape directly
- *  (no camelCase conversion layer in between). */
-export interface AiDocContext {
-  title: string;
-  body: string;
-  /** Whether it was imported and not published since, so its words may be someone else's. */
-  outside: boolean;
-  kind?: string;
-  status?: string;
-  tags?: string;
-  series_name?: string;
-  series_part?: string;
-  wiki_book?: string;
-}
-
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });
 

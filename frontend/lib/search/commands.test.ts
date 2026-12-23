@@ -36,7 +36,7 @@ describe("paletteCommands", () => {
 
   it("keeps the assistant's pages and tray from an owner who has not switched it on", () => {
     expect(ids({ signedIn: true })).not.toContain("assistant-jobs");
-    const agent = { actions: [], open: () => {} };
+    const agent = { actions: [], ask: () => {}, open: () => {} };
     const on = paletteCommands({ signedIn: true, pathname: "/", topics: [], run: () => {}, navigate: () => {}, agent }).map((c) => c.id);
     expect(on).toEqual(expect.arrayContaining(["assistant-open", "assistant-jobs", "go-/admin/assistant/inbox"]));
   });

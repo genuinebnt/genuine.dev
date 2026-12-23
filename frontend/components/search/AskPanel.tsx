@@ -1,206 +1,132 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { sourcesOf, type Source } from "../../lib/agent/sources";
-import { listThreads, patchThread, type ThreadSummary } from "../../lib/agent/threads";
-import { adminSave } from "../../lib/auth";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { waitingForOwner, type RunView } from "../../lib/agent/reducer";
+import { sourcesOf } from "../../lib/agent/sources";
+import { doingLabel, took } from "../../lib/agent/steps";
+import type { IndexDocument } from "../../lib/api";
 import type { AskConversation } from "../../lib/search/useAskConversation";
+import { topicColor } from "../../lib/topic";
 import RichAnswer from "../ai/RichAnswer";
+import { Icon, iconOf } from "./icons";
+import { kindLabel, topicOf } from "./PaletteRow";
 
-function Spark({ className = "" }: { className?: string }) {
-  return (
-    <svg className={`k-spark ${className}`} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
-    </svg>
-  );
+/** What the run is doing now, in its own words, until the answer itself says it. */
+function doing(view: RunView): string {
+  const step = view.steps.findLast(({ state }) => state === "running");
+  if (step) return `${doingLabel(step.call)}…`;
+  return view.text ? "Writing…" : view.steps.length > 0 ? "Thinking it over…" : "Thinking…";
 }
 
-/** The site's pages an answer used, as chips that open them. */
-function Sources({ of, pages, onOpen }: { of: string; pages: Source[]; onOpen: (href: string) => void }) {
-  const sources = sourcesOf(of, pages);
+/** The site's pages an answer used, as rows that open them. */
+function Sources({ of, pages, onOpen }: { of: string; pages: IndexDocument[]; onOpen: (href: string) => void }) {
+  const byHref = new Map(pages.map((page) => [page.href, page]));
+  const sources = sourcesOf(of, pages).flatMap(({ href }) => byHref.get(href) ?? []);
   if (sources.length === 0) return null;
   return (
-    <div className="sp-src">
-      {sources.map((source) => (
-        <button key={source.href} type="button" className="k-chip sm" onClick={() => onOpen(source.href)}>
-          {source.title}
-        </button>
+    <ul className="sp-src" aria-label="Pages this answer used">
+      {sources.map((doc) => (
+        <li key={doc.href}>
+          <button type="button" className="sp-opt" style={{ "--c": topicColor(topicOf(doc)) } as CSSProperties} onClick={() => onOpen(doc.href)}>
+            <span className="ic">
+              <Icon name={iconOf({ type: "doc", doc, match: null, snippet: null })} />
+            </span>
+            <span className="tx">
+              <span>{doc.title}</span>
+            </span>
+            <small>{kindLabel(doc.kind)}</small>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
 /**
- * The assistant inside ⌘K (docs/redesign Search board): the palette's box is the question, and the answer, which can search
- * the site, stands where the results were. Owner-only. Until something is asked it shows what can be asked for (`children`)
- * and the earlier conversations.
+ * The assistant inside ⌘K (docs/redesign/Refresh54-Palette-one-window.html): the palette's box is the question and the answer stands
+ * where the results were, written as it comes. Owner-only. What can be done with an answer is behind ⌘K, as it is for a row.
  */
-export function AskPanel({
-  talk,
-  pages,
-  children,
-  onClose,
-  onOpenPage,
-  onOpenPanel,
-}: {
-  talk: AskConversation;
-  /** The site's pages, which an answer's sources are recognised among. */
-  pages: Source[];
-  children?: ReactNode;
-  onClose: () => void;
-  onOpenPage: (href: string) => void;
-  /** Carries the conversation to the assistant's panel; null where there is no panel or nothing to carry. */
-  onOpenPanel: (() => void) | null;
-}) {
-  const router = useRouter();
-  const { messages, sending, error } = talk;
-  const [conversations, setConversations] = useState<ThreadSummary[]>([]);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const refreshList = () => {
-    listThreads("", "chats")
-      .then(setConversations)
-      .catch(() => {});
-  };
+export function AskPanel({ talk, pages, onOpenPage, onOpenPanel }: { talk: AskConversation; pages: IndexDocument[]; onOpenPage: (href: string) => void; onOpenPanel: (() => void) | null }) {
+  const { messages, view, error } = talk;
+  const feed = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const asked = messages.length;
 
-  // Every answer can add a conversation to the list or rename one in it.
-  useEffect(refreshList, [talk.thread]);
-
+  // The newest question stands at the top with its answer growing under it, until the owner scrolls away from the end.
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages, sending]);
+    following.current = true;
+  }, [asked]);
+  useEffect(() => {
+    if (following.current) feed.current?.scrollTo({ top: feed.current.scrollHeight });
+  }, [messages, view, error]);
 
-  function archiveConversation(id: string, e: React.MouseEvent) {
-    e.stopPropagation();
-    patchThread(id, { archived: true })
-      .then(refreshList)
-      .catch(() => {});
-  }
-
-  /** Asks the last question again as a new turn of the same conversation. */
-  function askAgain() {
-    const last = messages.findLast((m) => m.role === "user");
-    if (last) void talk.send(last.content);
-  }
-
-  function insertAsDraft(content: string) {
-    const firstLine = content.trim().split("\n")[0]?.replace(/^#+\s*/, "") ?? "Untitled";
-    const title = firstLine.length > 80 ? `${firstLine.slice(0, 80)}…` : firstLine;
-    adminSave({
-      slug: "",
-      kind: "post",
-      title,
-      summary: "",
-      status: "draft",
-      scheduled_at: null,
-      body: content,
-      cover_image: null,
-      series: null,
-      metadata: {},
-    })
-      .then(({ slug }) => {
-        onClose();
-        router.push(`/admin/edit/${slug}`);
-      })
-      .catch(() => talk.fail("Couldn't create a draft from that message. Try again."));
-  }
-
-  if (!talk.active) {
-    return (
-      <div className="sp-ans">
-        <p className="sp-ans-hint">
-          Ask about anything on the site. The assistant searches your posts to answer.
-        </p>
-        {error && <p className="sp-ans-err" role="alert">{error}</p>}
-        {children}
-        {conversations.length > 0 && (
-          <>
-            <span className="sp-grp">Earlier</span>
-            <ul className="sp-convs">
-              {conversations.map((c) => (
-                <li key={c.id}>
-                  <button type="button" className="sp-conv" onClick={() => talk.open(c.id)}>
-                    {c.title}
-                  </button>
-                  <button
-                    type="button"
-                    className="sp-conv-del"
-                    aria-label={`Archive conversation: ${c.title}`}
-                    onClick={(e) => archiveConversation(c.id, e)}
-                  >
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-    );
-  }
-
+  const wants = view ? waitingForOwner(view) : [];
   return (
-    <div className="sp-ans" ref={scrollRef}>
-      {messages.map((m, i) =>
-        m.role === "user" ? (
-          <div key={i} className="k-msg me">
-            {m.content}
-          </div>
+    <div
+      className="sp-ans"
+      ref={feed}
+      role="log"
+      aria-live="polite"
+      aria-busy={view !== null}
+      aria-label="Answer"
+      onScroll={({ currentTarget: at }) => {
+        following.current = at.scrollHeight - at.scrollTop - at.clientHeight < 40;
+      }}
+    >
+      {messages.map((message, i) =>
+        message.role === "user" ? (
+          <h2 key={i} className="sp-asked">
+            {message.content}
+          </h2>
         ) : (
-          <div key={i} className="k-ai-card">
-            <div className="h">
-              <Spark />
-              Answer
-            </div>
-            <RichAnswer text={m.content} streaming={false} />
-            <Sources of={m.content} pages={pages} onOpen={onOpenPage} />
-            <div className="k-ai-acts">
-              <button type="button" onClick={() => void navigator.clipboard.writeText(m.content)}>
-                Copy
-              </button>
-              <button type="button" onClick={() => insertAsDraft(m.content)}>
-                New draft from this
-              </button>
-              {i === messages.length - 1 && (
-                <button type="button" onClick={askAgain} disabled={sending}>
-                  ↻ Again
-                </button>
-              )}
-              {i === messages.length - 1 && onOpenPanel && (
-                <button type="button" className="go" onClick={onOpenPanel}>
-                  Open in panel →
-                </button>
-              )}
-            </div>
+          <div key={i} className="sp-a">
+            {message.took !== undefined && (
+              <Status>
+                {message.looked ? `Looked in ${message.looked} ${message.looked === 1 ? "place" : "places"} · ` : "Answered in "}
+                {took(message.took)}
+              </Status>
+            )}
+            <RichAnswer text={message.content} streaming={false} />
+            <Sources of={message.content} pages={pages} onOpen={onOpenPage} />
           </div>
         ),
       )}
-      {sending && (
-        <div className="k-ai-card" aria-live="polite">
-          <div className="h">
-            <Spark className="k-shim" />
-            Answering
-          </div>
-          <span className="k-typing" aria-label="Answering">
-            <i />
-            <i />
-            <i />
-          </span>
+      {view && (
+        <div className="sp-a">
+          {wants.length > 0 ? (
+            <>
+              <Status>It wants to change something and needs your yes first.</Status>
+              {onOpenPanel && (
+                <button type="button" className="k-btn" onClick={onOpenPanel}>
+                  Look at it in the panel
+                </button>
+              )}
+            </>
+          ) : (
+            <Status busy>{doing(view)}</Status>
+          )}
+          {view.text && <RichAnswer text={view.text} streaming />}
         </div>
       )}
       {error && (
-        <div className="k-ai-card" role="alert">
+        <div className="sp-a" role="alert">
           <p className="sp-ans-err">{error}</p>
-          <div className="k-ai-acts">
-            <button type="button" onClick={askAgain} disabled={sending}>
-              ↻ Try again
+          {messages.at(-1)?.role === "user" && (
+            <button type="button" className="k-btn" onClick={() => talk.again()}>
+              Try again
             </button>
-          </div>
+          )}
         </div>
       )}
-      <button type="button" className="sp-ans-new" onClick={talk.reset}>
-        + New conversation
-      </button>
     </div>
+  );
+}
+
+function Status({ busy = false, children }: { busy?: boolean; children: ReactNode }) {
+  return (
+    <p className={`sp-status${busy ? " busy" : ""}`}>
+      <Icon name="spark" />
+      {children}
+    </p>
   );
 }
