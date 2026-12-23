@@ -16,6 +16,9 @@ export function hills(look: Look) {
   const { rabbit, fly, firefly } = animals(look);
   const { limb, twigs, leaf } = branches(look);
   const W = SCENE.sheet;
+  /** Where a flower opens for each post after the twelfth, in that order. The first twelve each paint an egg; until then it is plain. */
+  const LATE_FLOWERS = [1010, 1112, 1148, 1176, 1062, 1262, 1272, 978, 1126, 1190, 1026, 1432];
+  const { finished } = look;
   /** The twig ends the eggs hang from: known once the branch is drawn, which is always before `near`. */
   let hooks: Tip[] = [];
 
@@ -51,7 +54,7 @@ export function hills(look: Look) {
       g.quadraticCurveTo(m * 1.6, len + 1.8, m * 3, len + 4);
       g.stroke();
     }
-    egg(g, 0, len + h + 0.8, h, 0, i * 2 + 1);
+    egg(g, 0, len + h + 0.8, h, 0, i * 2 + 1, finished > [1, 4, 7, 10][i]);
     g.restore();
   };
   /** A windmill on the far hill. */
@@ -230,12 +233,14 @@ export function hills(look: Look) {
     ];
     for (const x of [1284, 1350, 1384, 1405, 1424, 1086, 1036])
       daisy(g, x, standing(x) - 2, 22 + q() * 13, 4.4, q, 1 + Math.floor(q() * 4));
-    for (const [x, h, a, i] of eggs) {
+    for (const [i, x] of LATE_FLOWERS.slice(0, Math.max(0, finished - 12)).entries())
+      daisy(g, x, standing(x) - 1, 17 + ((i * 7) % 9), 4.2, seeded(200 + i), 1 + (i % 4));
+    for (const [n, [x, h, a, i]] of eggs.entries()) {
       g.fillStyle = light ? "rgba(50,70,40,.2)" : "rgba(0,0,0,.4)";
       g.beginPath();
       g.ellipse(x + h * 0.06, standing(x) - 1, h * 0.42, h * 0.07, 0, 0, TAU);
       g.fill();
-      egg(g, x, standing(x) - 0.6, h, a, i);
+      egg(g, x, standing(x) - 0.6, h, a, i, finished > [0, 2, 3, 6, 5, 9, 8, 11][n]);
       blades(g, x, standing(x) + 1.5, Math.floor(h * 0.55), h * 0.34, q);
     }
     for (let i = 0; i < 16; i++) {

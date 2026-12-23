@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { boats } from "./boats";
 import { fireworks } from "./fireworks";
 import { partyInks } from "./inks";
 import { partyPaper } from "./paper";
@@ -117,6 +118,7 @@ export function harbour(look: Look) {
     }
   };
 
+  const drawBoats = boats(look, QUAY);
   const far = (c: Pen) => {
     if (light) {
       stamp(c, sky([190, 206, 232], 0.62));
@@ -134,6 +136,7 @@ export function harbour(look: Look) {
     });
     stamp(c, shore);
     stamp(c, water(shore));
+    drawBoats(c);
   };
   /** The water, with the town upside down in it, broken into strips by the ripples. */
   const water = (pic: HTMLCanvasElement) =>

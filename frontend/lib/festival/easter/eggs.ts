@@ -20,7 +20,7 @@ export function eggs(look: Look) {
   const INK = easterInks(look).paints;
 
   /** A painted egg standing on x, y and `h` tall. The bands are bent round the shell. */
-  const egg = (g: Pen, x: number, y: number, h: number, rot: number, design: number) => {
+  const egg = (g: Pen, x: number, y: number, h: number, rot: number, design: number, painted = true) => {
     const { pattern, inks: C } = EGGS[design % EGGS.length];
     const w = h * 0.37,
       k = light ? 1 : 0.8;
@@ -36,7 +36,7 @@ export function eggs(look: Look) {
       g.bezierCurveTo(-w * 1.12, -h * 0.3, -w * 0.95, 0, 0, 0);
     };
     shell();
-    g.fillStyle = tone(k, INK[C[0]]);
+    g.fillStyle = painted ? tone(k, INK[C[0]]) : light ? "#fbf3e4" : tone(0.72, [240, 228, 206]);
     g.fill();
     g.save();
     shell();
@@ -170,7 +170,7 @@ export function eggs(look: Look) {
         for (const m of [-1, 0, 1]) sprig(0.16, m * w * 0.55 - h * 0.05, 1, B);
       },
     };
-    paint[pattern]();
+    if (painted) paint[pattern]();
 
     // round shell: shade low on the right, light high on the left
     const G = g.createRadialGradient(-w * 0.4, -h * 0.68, h * 0.04, 0, -h * 0.42, h * 0.66);
