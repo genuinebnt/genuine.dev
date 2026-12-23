@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use similar::{ChangeTag, TextDiff};
+use similar::{Algorithm, ChangeTag, capture_diff_slices, diff_ratio};
 
 use crate::claims;
 use crate::directive::{Args, Block, FencedCode, Node};
@@ -170,21 +170,15 @@ fn mark_changes(before: &mut CodeFence, old: &str, after: &mut CodeFence, new: &
     if before.language != after.language || before.marks.any() || after.marks.any() {
         return;
     }
-    let trimmed = |code: &str| {
-        code.lines()
-            .map(|line| line.trim_end().to_owned() + "\n")
-            .collect::<String>()
-    };
-    let (old, new) = (trimmed(old), trimmed(new));
-    let diff = TextDiff::configure()
-        .indent_heuristic(true)
-        .diff_lines(&old, &new);
-    if diff.ratio() < LEAST_ALIKE {
+    let old: Vec<&str> = old.lines().map(str::trim_end).collect();
+    let new: Vec<&str> = new.lines().map(str::trim_end).collect();
+    let steps = capture_diff_slices(Algorithm::Myers, &old, &new);
+    if diff_ratio(&steps, old.len(), new.len()) < LEAST_ALIKE {
         return;
     }
     let mut removed = HashSet::new();
     let mut added = HashSet::new();
-    for change in diff.iter_all_changes() {
+    for change in steps.iter().flat_map(|step| step.iter_changes(&old, &new)) {
         match (change.tag(), change.old_index(), change.new_index()) {
             (ChangeTag::Delete, Some(line), _) => removed.insert(line + 1),
             (ChangeTag::Insert, _, Some(line)) => added.insert(line + 1),
@@ -234,17 +228,6 @@ mod tests {
         assert_eq!(html.matches(r#"class="ln del""#).count(), 1);
         assert_eq!(html.matches(r#"class="ln add""#).count(), 2);
         assert!(html.contains(r#"class="ln del" data-line="1""#));
-    }
-
-    #[test]
-    fn a_new_function_is_marked_from_its_own_attribute_to_the_blank_line_after_it() {
-        let one = "#[test]\nfn a() {}\n\n#[test]\nfn c() {}";
-        let two = "#[test]\nfn a() {}\n\n#[test]\nfn b() {}\n\n#[test]\nfn c() {}";
-        let html = two_versions("rust", one, two);
-        let added: Vec<usize> = (1..=8)
-            .filter(|line| html.contains(&format!(r#"class="ln add" data-line="{line}""#)))
-            .collect();
-        assert_eq!(added, [4, 5, 6]);
     }
 
     #[test]

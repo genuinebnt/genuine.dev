@@ -8,8 +8,8 @@
 - **A grammar rule is back:** `OneOfTheSingular` ("one of the fastest queue") no longer misfires on the project's prose, so it is no longer left out.
 - **The editor keeps link addresses that are still needed.** Opening a post and saving it dropped every `[label]: address` line, which broke a link inside a footnote and lost an
   address nothing used yet. A line stays unless every link that names it was given the address itself (comrak's `leave_link_reference_definitions`).
-- **Side-by-side code marks a change where git would:** a new function is marked from its own attribute or comment to the blank line after it, not from the middle of the one before
-  (`similar`'s `indent_heuristic`). `RENDERER_VERSION` is 38.
+- `RENDERER_VERSION` is 38, so stored pages follow comrak's small rule changes.
+- **Tried and left out:** `similar` 3.3 can place a change where git would (`indent_heuristic`), but only through an API that made the editor's WASM 450 KB (a third) larger.
 - An empty `JWT_SECRET` is refused as a signing key in every build, not only at the start of a release build (`jsonwebtoken` 12).
 - A formula may end in an escaped backslash (`$a\\$`), and `\$` works inside `$$…$$`: comrak's rules since 1.2, which the editor now follows too.
 - comrak 1.2 and 1.3 also close several ways a short text could make the renderer work for a very long time.
