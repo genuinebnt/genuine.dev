@@ -110,7 +110,7 @@ export function PostSubscribe({ slug, nextPart = null }: { slug: string; nextPar
         </p>
       )}
       <p className="nlp-f">
-        <Link href="/feeds">RSS instead</Link> · <Link href="/newsletter">Past emails</Link>
+        <Link href="/follow">Other ways to follow</Link>
       </p>
     </section>
   );

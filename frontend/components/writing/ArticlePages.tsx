@@ -8,7 +8,7 @@ import { BROWSER_API } from "../../lib/apiBase";
 import { articleInsights, INSIGHT_KINDS } from "../../lib/articleInsights";
 import { postPath } from "../../lib/cmsPages";
 import { displayTitle } from "../../lib/displayTitle";
-import { MOST_READ_HREF, PUBLIC_AREAS } from "../../lib/navigation";
+import { FOLLOW_EMAIL_HREF, MOST_READ_HREF, PUBLIC_AREAS } from "../../lib/navigation";
 import { ARTICLE_PAGES, articlesPageAt } from "../../lib/phoneArticles";
 import type { PopularPost } from "../../lib/popular";
 import { READ_PERCENT, type ReadHistory } from "../../lib/readHistory";
@@ -128,7 +128,7 @@ function MostRead({ posts, series, popular, history, nameOf }: { posts: PostItem
       <PartHead>Follow the writing</PartHead>
       <div className="pa-acts">
         {featureIsOn("newsletter") && (
-          <Link className="k-btn go" href="/#subscribe">
+          <Link className="k-btn go" href={FOLLOW_EMAIL_HREF}>
             Subscribe
           </Link>
         )}

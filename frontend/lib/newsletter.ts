@@ -35,8 +35,8 @@ async function retryAfterOf(res: Response): Promise<number> {
   return body.retry_after_secs ?? (Number(res.headers.get("retry-after")) || 60);
 }
 
-/** The words shown under a form for a result that didn't lead to the "check your inbox" page. */
-export function subscribeProblem(result: SubscribeResult): string | null {
+/** The words shown under a form for a result that asks the reader to try something else; `null` for one that worked or leads to a page of its own. */
+export function subscribeProblem(result: SubscribeResult | FollowResult): string | null {
   switch (result.kind) {
     case "already_subscribed":
       return "You're already subscribed.";
@@ -45,6 +45,7 @@ export function subscribeProblem(result: SubscribeResult): string | null {
     case "failed":
       return "Something went wrong. Try again in a moment.";
     case "check_email":
+    case "following":
     case "rate_limited":
       return null;
   }
@@ -74,20 +75,6 @@ export async function followSeries(email: string, series: string, website: strin
     return { kind: body.status };
   } catch {
     return { kind: "failed" };
-  }
-}
-
-/** The words shown in the follow panel for a result that didn't lead to another page. */
-export function followProblem(result: FollowResult): string | null {
-  switch (result.kind) {
-    case "invalid":
-      return "Enter a valid email.";
-    case "failed":
-      return "Something went wrong. Try again in a moment.";
-    case "check_email":
-    case "following":
-    case "rate_limited":
-      return null;
   }
 }
 

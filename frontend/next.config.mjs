@@ -29,6 +29,9 @@ const nextConfig = {
       // Tags became filters on topic pages; `/topics` picks the topic a tag belongs to.
       { source: "/tags", destination: "/topics", permanent: true },
       { source: "/tags/:tag", destination: "/topics?tag=:tag", permanent: true },
+      // Both became parts of the Follow page. The addresses under `/newsletter/` are links in emails, and stay.
+      { source: "/newsletter", destination: "/follow", permanent: true },
+      { source: "/feeds", destination: "/follow?by=feed#feeds", permanent: true },
     ];
   },
   async rewrites() {

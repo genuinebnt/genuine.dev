@@ -308,8 +308,23 @@ export const SCREENS = [
   page("changelog", "/changelog"),
   page("glossary", "/glossary"),
   page("guestbook", "/guestbook"),
-  page("feeds", "/feeds"),
-  page("newsletter", "/newsletter"),
+  // Both parts of Follow, which a phone shows as two pages, and each again with what a press adds: the series to pick from, and a
+  // feed's newest entries with the bar of what is ticked.
+  page("follow", "/follow"),
+  page("follow-feeds", "/follow?by=feed"),
+  page("follow-series", "/follow", {
+    open: async (p) => {
+      await p.getByRole("radio", { name: "One series" }).filter({ visible: true }).click();
+      await p.locator(".fo-series").filter({ visible: true }).waitFor();
+    },
+  }),
+  page("follow-feeds-picked", "/follow?by=feed", {
+    open: async (p) => {
+      await p.getByRole("checkbox", { name: "Take Everything" }).filter({ visible: true }).click();
+      await p.locator(".fe-name").filter({ visible: true }).first().click();
+      await p.locator(".fe-row[data-open]").filter({ visible: true }).waitFor();
+    },
+  }),
   page("offline", "/offline"),
   page("gone", "/gone"),
   page("slow-down", "/slow-down"),

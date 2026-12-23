@@ -92,7 +92,7 @@ export default function FeedsSettingsPage() {
         <SettingField
           id="feed-topics"
           label="Every topic and series has its own feed"
-          help="Off removes them: their addresses stop answering and the Feeds page lists only Everything, TIL and Changelog. Readers already subscribed to one stop getting updates."
+          help="Off removes them: their addresses stop answering and the Follow page lists only Everything, TIL and Changelog. Readers already subscribed to one stop getting updates."
           changed={isChanged(saved, draft, "topic_feeds")}
           onReset={() => reset("topic_feeds")}
         >

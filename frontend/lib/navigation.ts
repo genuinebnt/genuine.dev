@@ -11,7 +11,9 @@ import { word } from "./words";
 
 export type PublicArea = "writing" | "series" | "wiki" | "explore";
 export type AdminArea = "library" | "analytics" | "settings";
-export type HeaderArea = PublicArea | AdminArea | "home";
+/** An area whose tabs are pages one swipe apart on a phone: the public ones, and Follow, which has no tab of its own beside them. */
+export type PagedArea = PublicArea | "follow";
+export type HeaderArea = PagedArea | AdminArea | "home";
 
 export type AreaSetting = { area: PublicArea; enabled: boolean; label: string };
 export type HeaderWidgets = {
@@ -52,6 +54,9 @@ export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
   },
   settings: { label: "Settings", href: "/admin/settings", color: "var(--vio)", routes: ["/admin/settings"] },
 };
+
+/** Reached from the Follow button and the footer, not from an area tab, so it is none of the areas Settings orders and names. */
+const FOLLOW: AreaDefinition = { label: "Follow", href: "/follow", color: "var(--grn)", routes: ["/follow"] };
 
 const PUBLIC_ORDER: PublicArea[] = ["writing", "series", "wiki", "explore"];
 
@@ -115,7 +120,7 @@ export function areaForPath(pathname: string): HeaderArea {
     ? (Object.entries(ADMIN_AREAS) as [AdminArea, AreaDefinition][]).flatMap(([id, def]) =>
         def.routes.map((route): [HeaderArea, string] => [id, route]),
       )
-    : (Object.entries(PUBLIC_AREAS) as [PublicArea, AreaDefinition][]).flatMap(([id, def]) =>
+    : ([...Object.entries(PUBLIC_AREAS), ["follow", FOLLOW]] as [PagedArea, AreaDefinition][]).flatMap(([id, def]) =>
         def.routes.map((route): [HeaderArea, string] => [id, route]),
       );
   const best = table
@@ -197,6 +202,11 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         // A switched-off one of these is hidden by `_features.scss`.
         ...alsoInExplore().map(({ label, href }) => ({ label, href })),
       ];
+    case "follow":
+      return [
+        { label: "By email", href: FOLLOW_EMAIL_HREF },
+        { label: "In a reader app", href: "/follow#feeds" },
+      ];
     case "library":
       return [
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
@@ -232,6 +242,11 @@ export const START_HERE_HREF = "/graph?at=start";
 export const ALSO_HERE_HREF = "/graph?at=more";
 export const MOST_READ_HREF = "/writing?at=most";
 
+/** The Follow page at its email part: what a Subscribe link opens. Hidden with the newsletter (`_features.scss`). */
+export const FOLLOW_EMAIL_HREF = "/follow#email";
+/** Follow's two pages on a phone. */
+export const FOLLOW_PAGES = { email: { label: "By email", href: FOLLOW.href }, feeds: { label: "In a reader app", href: "/follow?by=feed" } } as const;
+
 /** What Explore holds besides the graph, with a line on each for a phone, where they are a page of links. */
 export const alsoInExplore = (): { label: string; href: string; note: string }[] => [
   { label: "Discover", href: "/discover", note: "Find a passage by its meaning, not its words." },
@@ -241,8 +256,10 @@ export const alsoInExplore = (): { label: string; href: string; note: string }[]
   { label: "Changelog", href: "/changelog", note: "What changed on the site, and when." },
 ];
 
+export const hasPhonePages = (area: HeaderArea): area is PagedArea => area in PUBLIC_AREAS || area === "follow";
+
 /** An area's tabs on a phone, and which of them a route sits under. */
-export function phoneTabsFor(area: PublicArea, pathname: string, summary: NavSummary | null): { tabs: PhoneTab[]; current: number } {
+export function phoneTabsFor(area: PagedArea, pathname: string, summary: NavSummary | null): { tabs: PhoneTab[]; current: number } {
   const count = (n: number | undefined) => (summary ? n : undefined);
   switch (area) {
     case "writing":
@@ -270,6 +287,8 @@ export function phoneTabsFor(area: PublicArea, pathname: string, summary: NavSum
         ],
         current: matches(pathname, "/graph") ? 1 : 2,
       };
+    case "follow":
+      return { tabs: [FOLLOW_PAGES.email, FOLLOW_PAGES.feeds], current: 0 };
   }
 }
 
@@ -289,6 +308,7 @@ export function activeTab(tabs: HeaderTab[], pathname: string): HeaderTab | unde
 
 export function areaLabel(area: HeaderArea, settings: NavigationSettings): string {
   if (area === "home") return "Home";
+  if (area === "follow") return FOLLOW.label;
   if (area in ADMIN_AREAS) return ADMIN_AREAS[area as AdminArea].label;
   const custom = settings.areas.find((a) => a.area === area)?.label.trim();
   if (custom) return custom;
@@ -297,6 +317,7 @@ export function areaLabel(area: HeaderArea, settings: NavigationSettings): strin
 
 export function areaColor(area: HeaderArea): string {
   if (area === "home") return "var(--grn)";
+  if (area === "follow") return FOLLOW.color;
   if (area in ADMIN_AREAS) return ADMIN_AREAS[area as AdminArea].color;
   return PUBLIC_AREAS[area as PublicArea].color;
 }

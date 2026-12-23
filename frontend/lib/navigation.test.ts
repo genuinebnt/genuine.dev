@@ -33,6 +33,11 @@ describe("areaForPath", () => {
     expect(areaForPath("/")).toBe("home");
   });
 
+  it("keeps Follow out of the areas, since no area tab leads to it", () => {
+    expect(areaForPath("/follow")).toBe("follow");
+    expect(areaForPath("/newsletter/confirm/a-token")).toBe("home");
+  });
+
   it("prefers the most specific admin area", () => {
     expect(areaForPath("/admin/analytics/server")).toBe("analytics");
     expect(areaForPath("/admin/settings/appearance")).toBe("settings");

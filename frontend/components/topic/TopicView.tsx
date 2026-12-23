@@ -6,6 +6,7 @@ import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
+import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
 import {
   agoLabel,
   formatMinutes,
@@ -249,7 +250,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
           <section className="ly-pn">
             <h5 className="ly-pnh"><span>Follow {topic.label}</span></h5>
             <div className="topic-follow">
-              <Link className="k-btn go xs" href="/#subscribe">Email</Link>
+              <Link className="k-btn go xs" href={FOLLOW_EMAIL_HREF}>Email</Link>
               {topicFeeds && (
                 <>
                   <a className="k-btn xs" href={`/topics/${topic.key}.xml`}>{topic.key}.xml</a>
