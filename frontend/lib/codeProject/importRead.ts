@@ -36,6 +36,13 @@ export function sourceFromDirectoryInput(files: FileList | readonly File[]): Imp
   };
 }
 
+/** Files picked or dropped one by one. A zip among them is opened, as it is on a drop. */
+export async function sourceFromFiles(files: readonly File[]): Promise<ImportSource | null> {
+  const zip = files.find((file) => /\.zip$/i.test(file.name));
+  if (zip) return sourceFromZip(zip);
+  return files.length === 0 ? null : { name: "", files: files.map((file) => ({ path: file.name, size: file.size, read: () => bytesOf(file) })) };
+}
+
 const readBatch = (reader: FileSystemDirectoryReader) => new Promise<FileSystemEntry[]>((done, fail) => reader.readEntries(done, fail));
 
 async function walk(dir: FileSystemDirectoryEntry, prefix: string, out: SourceFile[]): Promise<void> {
@@ -66,9 +73,5 @@ export async function sourceFromDrop(data: DataTransfer): Promise<ImportSource |
     await walk(dir, "", files);
     return { name: dir.name, files };
   }
-  const zip = Array.from(data.files).find((f) => /\.zip$/i.test(f.name));
-  if (zip) return sourceFromZip(zip);
-  const plain = Array.from(data.files);
-  if (plain.length === 0) return null;
-  return { name: "", files: plain.map((file) => ({ path: file.name, size: file.size, read: () => bytesOf(file) })) };
+  return sourceFromFiles(Array.from(data.files));
 }

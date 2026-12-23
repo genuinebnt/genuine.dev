@@ -14,6 +14,7 @@ import { Outline } from "./OutlinePanel";
 import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { ToolsTab } from "./ToolsTab";
+import { usePhoneEditor } from "./usePhoneEditor";
 import { StartPanel } from "./startPost/StartPost";
 import { useViewSources } from "./ViewDrag";
 import type { PurposeCheck } from "./usePurposeCheck";
@@ -72,6 +73,7 @@ export function RightPanel({
   const { layout, dispatchLayout } = session;
   const counts = useTabCounts(session);
   const viewSource = useViewSources();
+  const onPhone = usePhoneEditor();
   return (
     <section className={`pane r${layout.rightOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-label="Inspector" aria-hidden={!layout.rightOpen}>
       <div className="inner">
@@ -132,7 +134,8 @@ export function RightPanel({
               </button>
             </div>
           )}
-          {layout.right === "start" && <StartPanel session={session} />}
+          {/* The phone draws it in its sheet; drawn twice, it would ask each interview question twice. */}
+          {layout.right === "start" && !onPhone && <StartPanel session={session} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
           {layout.right === "outline" && <Outline session={session} check={purposes} />}
         </div>

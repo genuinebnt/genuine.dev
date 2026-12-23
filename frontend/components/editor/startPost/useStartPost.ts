@@ -268,7 +268,7 @@ export function useStartPost(deps: {
   );
 
   const progress = { section: currentSection(flow), total: flow.outline?.length ?? 0 };
-  return { flow, dispatch, recipe, recipes, changeRecipe, readSource, addSourceAsReference, unread, busy, error, setError, removed, interviewDone, review, progress, cancel, findFacts, askNext, makeOutlines, draftSection, accept, checkPromise, factKey };
+  return { flow, loaded, dispatch, recipe, recipes, changeRecipe, readSource, addSourceAsReference, unread, busy, error, setError, removed, interviewDone, review, progress, cancel, findFacts, askNext, makeOutlines, draftSection, accept, checkPromise, factKey };
 }
 
 export type StartPost = ReturnType<typeof useStartPost>;
