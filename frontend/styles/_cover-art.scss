@@ -92,16 +92,17 @@
 html[data-motion="reduce"] .cva *, html[data-moments-off~="covers"] .cva * { animation: none !important; }
 
 // ── editor: the Document tab's cover animation section ─────────────────────
-.cva-sel { display: grid; gap: 10px; outline: none; }
+.cva-sel { display: grid; gap: 10px; outline: none; .k-fld-l { font: 500 12.5px var(--sans); color: var(--mut); } }
 .cva-tile {
   position: relative; display: block; aspect-ratio: 1.9 / 1; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden;
   background: radial-gradient(90% 120% at 0% 100%, color-mix(in oklab, var(--c) 18%, transparent), transparent 65%), var(--inset);
-  &.big { width: 130px; flex: none; }
   &.on { border-color: var(--acc); }
 }
 .cva-item { display: grid; gap: 4px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; font: 500 10.5px var(--mono); color: var(--dim); &:hover { color: var(--fg); .cva-tile { border-color: var(--line); } } }
 .cva-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.cva-now, .cva-ai { display: flex; gap: 12px; align-items: center; > div { display: grid; gap: 4px; justify-items: start; } }
+.cva-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; b { font-weight: 500; color: var(--fg); } }
+.cva-all { justify-self: start; }
+.cva-ai { display: flex; gap: 12px; align-items: center; > div { display: grid; gap: 4px; justify-items: start; } }
 .cva-ai .cva-item { width: 110px; flex: none; }
 .cva-head { display: flex; align-items: center; justify-content: space-between; }
 .cva-actions { display: flex; gap: 6px; }

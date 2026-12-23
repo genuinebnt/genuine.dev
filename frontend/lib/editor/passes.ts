@@ -3,12 +3,12 @@ import type { Check } from "./checks";
 /** The five passes of "Edit in passes" (AGENT-PLAN N12): the checks that exist, taken in the order an editor would. */
 export type PassId = "structure" | "facts" | "clarity" | "style" | "publish";
 
-export const PASSES: { id: PassId; label: string }[] = [
-  { id: "structure", label: "Structure" },
-  { id: "facts", label: "Facts and code" },
-  { id: "clarity", label: "Clarity" },
-  { id: "style", label: "Style" },
-  { id: "publish", label: "Before publish" },
+export const PASSES: { id: PassId; label: string; /** For a step in a narrow row. */ short: string }[] = [
+  { id: "structure", label: "Structure", short: "Structure" },
+  { id: "facts", label: "Facts and code", short: "Facts" },
+  { id: "clarity", label: "Clarity", short: "Clarity" },
+  { id: "style", label: "Style", short: "Style" },
+  { id: "publish", label: "Before publish", short: "Publish" },
 ];
 
 /** One thing a pass asks you to look at: a check, or a step the kind of post still needs (which has no check behind it). */
@@ -46,30 +46,28 @@ export type PassState = {
   picked: PassId | null;
   skipped: PassId[];
   ignoredKinds: string[];
-  /** Which item of the pass is showing; "Next item" moves it. */
-  cursor: number;
 };
 
-export const FRESH_PASSES: PassState = { picked: null, skipped: [], ignoredKinds: [], cursor: 0 };
+export const FRESH_PASSES: PassState = { picked: null, skipped: [], ignoredKinds: [] };
 
 export type PassAction =
   | { type: "pick"; pass: PassId }
-  | { type: "next" }
   | { type: "skip"; pass: PassId }
   | { type: "ignoreKind"; kind: string }
+  | { type: "showIgnored" }
   /** Takes up what was saved for this draft. */
   | { type: "load"; state: PassState };
 
 export function passReducer(state: PassState, action: PassAction): PassState {
   switch (action.type) {
     case "pick":
-      return { ...state, picked: action.pass, skipped: state.skipped.filter((pass) => pass !== action.pass), cursor: 0 };
-    case "next":
-      return { ...state, cursor: state.cursor + 1 };
+      return { ...state, picked: action.pass, skipped: state.skipped.filter((pass) => pass !== action.pass) };
     case "skip":
-      return { ...state, picked: null, skipped: state.skipped.includes(action.pass) ? state.skipped : [...state.skipped, action.pass], cursor: 0 };
+      return { ...state, picked: null, skipped: state.skipped.includes(action.pass) ? state.skipped : [...state.skipped, action.pass] };
     case "ignoreKind":
-      return state.ignoredKinds.includes(action.kind) ? state : { ...state, ignoredKinds: [...state.ignoredKinds, action.kind], cursor: 0 };
+      return state.ignoredKinds.includes(action.kind) ? state : { ...state, ignoredKinds: [...state.ignoredKinds, action.kind] };
+    case "showIgnored":
+      return { ...state, ignoredKinds: [] };
     case "load":
       return action.state;
   }
@@ -82,29 +80,33 @@ export function openItems(items: PassItem[], state: PassState): Record<PassId, P
   return open;
 }
 
-export type PassStatus = { id: PassId; label: string; state: "done" | "on" | "todo" | "skipped"; left: number };
+export type PassStatus = { id: PassId; label: string; short: string; state: "done" | "on" | "todo" | "skipped"; left: number };
 
 /** A pass is done when its list is empty (or all ignored) and skipped when the writer said so; the current one is the picked pass, else the first not done. */
 export function passStatuses(items: PassItem[], state: PassState): PassStatus[] {
   const open = openItems(items, state);
   const settled = (id: PassId) => open[id].length === 0 || state.skipped.includes(id);
   const current = state.picked ?? PASSES.find((pass) => !settled(pass.id))?.id ?? null;
-  return PASSES.map(({ id, label }) => ({
+  return PASSES.map(({ id, label, short }) => ({
     id,
     label,
+    short,
     left: open[id].length,
     state: id === current ? "on" : state.skipped.includes(id) && open[id].length > 0 ? "skipped" : open[id].length === 0 ? "done" : "todo",
   }));
 }
 
-/** The item showing now: the cursor wraps round the pass's list. Null when nothing is left in the current pass. */
-export function currentItem(items: PassItem[], state: PassState): { pass: PassId | null; item: PassItem | null; index: number; total: number } {
-  const current = passStatuses(items, state).find((status) => status.state === "on")?.id ?? null;
-  if (!current) return { pass: null, item: null, index: 0, total: 0 };
-  const list = openItems(items, state)[current];
-  if (list.length === 0) return { pass: current, item: null, index: 0, total: 0 };
-  const index = state.cursor % list.length;
-  return { pass: current, item: list[index], index, total: list.length };
+export type CheckGroup = { title: string; kind: string; items: PassItem[] };
+
+/** The items said once per title, in the order the first of each comes: twelve long sentences are one line and twelve places. */
+export function groupByTitle(items: PassItem[]): CheckGroup[] {
+  const groups = new Map<string, CheckGroup>();
+  for (const item of items) {
+    const group = groups.get(item.title);
+    if (group) group.items.push(item);
+    else groups.set(item.title, { title: item.title, kind: item.kind, items: [item] });
+  }
+  return [...groups.values()];
 }
 
 /** Saved state is read back only if it has the shape; anything else starts the passes over. */
@@ -117,7 +119,6 @@ export function parsePassState(raw: string | null): PassState {
       picked: known(value.picked) ? value.picked : null,
       skipped: Array.isArray(value.skipped) ? value.skipped.filter(known) : [],
       ignoredKinds: Array.isArray(value.ignoredKinds) ? value.ignoredKinds.filter((kind): kind is string => typeof kind === "string") : [],
-      cursor: typeof value.cursor === "number" && value.cursor >= 0 ? Math.floor(value.cursor) : 0,
     };
   } catch {
     return FRESH_PASSES;

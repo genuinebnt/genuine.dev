@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { blockUpgrades, upgradeInstruction, type Upgrade } from "../../lib/editor/blockUpgrades";
 import { readIgnored, rememberIgnored } from "../../lib/editor/ignoredIssues";
 import type { EditorSession } from "./useEditorSession";
@@ -29,25 +29,27 @@ export function BlockUpgrades({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div style={{ display: "grid", gap: 6, marginTop: 4 }} data-tile="block-upgrades">
-      <span className="k-fld-l">Could be a block</span>
+    <section className="ed-issue" style={{ "--c": "var(--vio)" } as CSSProperties} data-tile="block-upgrades">
+      <div className="ed-issue-h">
+        <i aria-hidden="true" />
+        <b>Could be a block</b>
+        {offers.length > 1 && <em>{offers.length}</em>}
+      </div>
       {offers.map((offer) => (
-        <div key={offer.key} className="k-diag ed-diag i ed-upgrade">
-          <i />
-          <span>
-            <b>{offer.title}</b>
-            {offer.detail}
-          </span>
-          <span className="ed-upgrade-acts">
-            <button type="button" className="ab-btn sm" onClick={() => tryIt(offer)}>
-              ✦ try it
+        <div key={offer.key} className="ed-issue-p">
+          <p>
+            <b>{offer.title}</b> {offer.detail}
+          </p>
+          <div className="ed-issue-m" data-cloud="">
+            <button type="button" onClick={() => tryIt(offer)}>
+              ✦ Try it
             </button>
-            <button type="button" className="ab-btn sm ghost" onClick={() => never(offer)} data-tip="Never suggest this one">
-              never
+            <button type="button" onClick={() => never(offer)}>
+              Never suggest this
             </button>
-          </span>
+          </div>
         </div>
       ))}
-    </div>
+    </section>
   );
 }

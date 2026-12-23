@@ -26,20 +26,17 @@ export function CodeBlocksGroup({ session }: { session: EditorSession }) {
 
   return (
     <div className="ed-codes" role="group" aria-label="Code blocks">
-      <div className="ed-codes-head">
-        <b>Code blocks</b>
-        <span className="cap">{targets.length}</span>
-        <span className="sp" />
-        {testing ? (
-          <button type="button" className="chip sm" onClick={codeBlocks.stopTesting}>
-            Stop
+      {testing ? (
+        <button type="button" className="k-btn xs ed-codes-go" onClick={codeBlocks.stopTesting}>
+          Stop
+        </button>
+      ) : (
+        targets.length > 0 && (
+          <button type="button" className="k-btn xs ed-codes-go" disabled={off || status === null} onClick={() => void codeBlocks.testAll()}>
+            Test all blocks
           </button>
-        ) : (
-          <button type="button" className="chip sm" style={{ "--c": "var(--vio)" } as CSSProperties} disabled={off || targets.length === 0 || status === null} onClick={() => void codeBlocks.testAll()}>
-            ▶ Test all blocks
-          </button>
-        )}
-      </div>
+        )
+      )}
       {off && <p className="sub ed-codes-note">{status.reason ?? "Running code isn’t set up on this site."}</p>}
       {targets.length === 0 ? (
         <p className="sub">No block in this draft is marked “Readers can run it”. Mark one in the Block tab and it shows here.</p>

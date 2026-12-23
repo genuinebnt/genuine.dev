@@ -4,9 +4,10 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { digitsOnly, stepDigits } from "@/lib/numberField";
 
 /** Replaces the browser number input for whole numbers: no browser spinner; Arrow Up/Down step. */
-export function NumberField({ value, onChange, ariaLabel, min = 0, placeholder, width }: { value: string; onChange: (value: string) => void; ariaLabel: string; min?: number; placeholder?: string; width?: number }) {
+export function NumberField({ id, value, onChange, ariaLabel, min = 0, placeholder, width }: { id?: string; value: string; onChange: (value: string) => void; ariaLabel: string; min?: number; placeholder?: string; width?: number }) {
   return (
     <input {...fieldProps("number")}
+      id={id}
       className="k-inp mono"
       aria-label={ariaLabel}
       placeholder={placeholder}

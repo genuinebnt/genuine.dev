@@ -58,7 +58,7 @@ export function SuggestedReferences({
 
   return (
     <>
-      <button type="button" className="k-chip sm ed-refs-find" disabled={query.length < 3 || state.phase === "asking"} data-tip={query.length < 3 ? "Give the post a title first" : `Search for: ${query}`} onClick={() => void search()}>
+      <button type="button" className="k-btn xs" disabled={query.length < 3 || state.phase === "asking"} data-tip={query.length < 3 ? "Give the post a title first" : `Search for: ${query}`} onClick={() => void search()}>
         {state.phase === "asking" ? "Searching…" : "✦ Suggest more"}
       </button>
       {state.phase === "asking" && <span className="k-help">Searching papers, RFCs, documentation and talks, then opening each page to check its title…</span>}

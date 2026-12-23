@@ -31,11 +31,11 @@ describe("readinessOf", () => {
   const check = (id: string, severity: Check["severity"]): Check => ({ id, severity, area: "basics", pos: null, title: id, detail: "", action: null });
 
   it("is ready with nothing found, and still ready with only notes", () => {
-    expect(readinessOf([])).toMatchObject({ label: "ready", tone: "var(--grn)" });
+    expect(readinessOf([])).toMatchObject({ heading: "Ready to publish", label: "ready", tone: "var(--grn)" });
     expect(readinessOf([check("cover", "note")])).toMatchObject({ label: "ready · 1 note", detail: "1 note", tone: "var(--grn)" });
   });
 
   it("puts what stops a publish before advice, whatever its severity", () => {
-    expect(readinessOf([check("title", "error"), check("dead-3", "error"), check("tags", "note")])).toMatchObject({ label: "1 must be fixed · 1 to look at · 1 note", tone: "var(--bad)" });
+    expect(readinessOf([check("title", "error"), check("dead-3", "error"), check("tags", "note")])).toMatchObject({ heading: "Not ready to publish", label: "1 must be fixed · 1 to look at · 1 note", tone: "var(--bad)" });
   });
 });

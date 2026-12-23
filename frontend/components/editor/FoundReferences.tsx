@@ -69,7 +69,7 @@ export function useFoundReferences({
   };
 
   const button = (
-    <button type="button" className="k-chip sm ed-refs-find" onClick={() => void find()}>
+    <button type="button" className="k-btn xs" onClick={() => void find()}>
       ✦ Find in draft
     </button>
   );

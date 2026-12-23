@@ -4,6 +4,7 @@ import { useDeferredValue } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Check } from "../../lib/editor/checks";
 import { Rendered } from "./Rendered";
+import { SheetRow } from "./SheetRow";
 import type { EditorSession } from "./useEditorSession";
 import { countCandidates, acceptLabel } from "./useVisualPass";
 import { Working } from "../admin/assistant/Progress";
@@ -14,7 +15,7 @@ import { Working } from "../admin/assistant/Progress";
  * the author asks, and nothing changes until a place is taken.
  */
 export function VisualPassCard({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
-  const { editor, renderer, visualPass, checks, aiModel, composer } = session;
+  const { editor, renderer, visualPass, checks, aiModel, aiReason, composer } = session;
   const { state } = visualPass;
   const doc = useDeferredValue(useEditorState({ editor, selector: ({ editor: e }) => e?.state.doc ?? null }));
   const waiting = state.phase === "idle" && doc ? countCandidates(doc, renderer) : 0;
@@ -25,6 +26,17 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
       `Write a diagram for the section “${heading}”: a :::flow block if it is boxes and arrows, a :::mermaid block for a sequence or a state chart, otherwise a small :::diagram SVG. Use only what the section says. Answer with the diagram only.`,
       { mode: "insert", from: to, to },
     );
+
+  if (state.phase === "idle") {
+    const found = waiting > 0 ? `${waiting} block${waiting === 1 ? "" : "s"} could be something richer. It picks at most three` : "No block needs it. It can still look for a missing diagram";
+    return (
+      <SheetRow name="Visual pass" about={found}>
+        <button type="button" className="k-btn xs" disabled={!aiModel} data-tip={aiModel ? undefined : (aiReason ?? undefined)} onClick={() => void visualPass.run()}>
+          Look
+        </button>
+      </SheetRow>
+    );
+  }
 
   const chip =
     state.phase === "working"
@@ -51,21 +63,6 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
           </span>
         )}
       </div>
-
-      {state.phase === "idle" && (
-        <>
-          <p className="sub">
-            {waiting > 0
-              ? `${waiting} block${waiting === 1 ? "" : "s"} could read better as something richer. The assistant looks at those and picks at most three. Nothing changes until you accept.`
-              : "No list or paragraph looks like it needs a richer block. The assistant can still check for a missing diagram."}
-          </p>
-          <div className="k-ai-acts">
-            <button type="button" className="go" disabled={!aiModel} onClick={() => void visualPass.run()}>
-              Look for richer blocks
-            </button>
-          </div>
-        </>
-      )}
 
       {state.phase === "working" && (
         <>
