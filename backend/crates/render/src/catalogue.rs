@@ -66,6 +66,51 @@ impl DirectiveSpec {
             | Fallback::Drop => false,
         }
     }
+
+    /// How the body is read for its wording. A code project holds files, which are fences, and steps, which are sentences.
+    pub fn body_words(&self) -> BodyWords {
+        match self.name {
+            "icon-cards" => return BodyWords::Fields { skip: 1 },
+            "now-status" | "now-progress" | "uses-section" => {
+                return BodyWords::Fields { skip: 0 };
+            }
+            _ => {}
+        }
+        // No catch-all, so a new kind of block has to say which it is.
+        match self.fallback {
+            Fallback::Figure
+            | Fallback::Steps
+            | Fallback::Fence(_)
+            | Fallback::Numbers
+            | Fallback::Layout
+            | Fallback::Values => BodyWords::Data,
+            Fallback::Arrows => BodyWords::Settings,
+            Fallback::List => BodyWords::Fields { skip: 0 },
+            Fallback::Callout
+            | Fallback::Aside
+            | Fallback::Quote
+            | Fallback::Details
+            | Fallback::Label
+            | Fallback::Table
+            | Fallback::Headings
+            | Fallback::Link
+            | Fallback::Body
+            | Fallback::Drop => BodyWords::Sentences,
+        }
+    }
+}
+
+/// What a block's body is to someone who reads it for its wording.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BodyWords {
+    /// Markdown: sentences, lists, tables.
+    Sentences,
+    /// `name | what it is` on each line; the first `skip` fields are not words (an icon).
+    Fields { skip: usize },
+    /// Boxes and arrows, with sentences only in its `@about` and `@step` settings.
+    Settings,
+    /// Nothing to read: a drawing, numbers, source text.
+    Data,
 }
 
 /// One directive as a writer sees it.

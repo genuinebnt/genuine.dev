@@ -130,6 +130,17 @@ pub unsafe extern "C" fn parse(pointer: *mut u8, len: usize, capacity: usize) {
     write_json(&parse_markdown(&markdown));
 }
 
+/// Markdown → the passages a grammar checker reads (`render::passages`), as JSON. The editor asks for one `:::` block at a
+/// time; the paragraphs around it are read from its own document.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn passages(pointer: *mut u8, len: usize, capacity: usize) {
+    let markdown = unsafe { take_input(pointer, len, capacity) };
+    write_json(&render::passages::passages(&markdown));
+}
+
 /// The editor's document, in the stream `frontend/lib/editor/wire.ts` writes → Markdown.
 /// Replies with the Markdown itself, or an empty reply when the stream is malformed, which
 /// the host treats as a failed save rather than an empty document.

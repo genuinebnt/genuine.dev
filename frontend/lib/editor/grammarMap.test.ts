@@ -38,6 +38,22 @@ describe("extractProseWithMap", () => {
     expect(text).toBe("Before.");
   });
 
+  it("keeps the sentences of a block apart from the text and maps them to its source", () => {
+    const source = ":::icon-cards\nshield | Safe | Nothing is lossed.\n:::";
+    const doc = docWith([
+      { type: "paragraph", content: [{ type: "text", text: "Before." }] },
+      { type: "directive", attrs: { name: "icon-cards", source } },
+      { type: "paragraph", content: [{ type: "text", text: "After." }] },
+    ]);
+    const words = "Nothing is lossed.";
+    const { text, segments, blocks } = extractProseWithMap(doc, () => [
+      { text: words, runs: [{ textFrom: 0, textTo: words.length, sourceFrom: source.indexOf(words) }], standIns: [] },
+    ]);
+    expect(text).toBe("Before.\n\nNothing is lossed.\n\nAfter.");
+    expect(segments).toHaveLength(2);
+    expect(blocks).toEqual([{ textFrom: 9, textTo: 27, pos: 9, sourceFrom: source.indexOf(words) }]);
+  });
+
   it("skips code block content — identifiers/syntax aren't prose to grammar-check", () => {
     const doc = schema.nodeFromJSON({
       type: "doc",

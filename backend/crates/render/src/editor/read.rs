@@ -12,7 +12,7 @@ use crate::types::Diagnostic;
 
 /// The comrak options the reader uses. They match the renderer's, so the editor reads a
 /// document exactly as the site renders it.
-fn codec_options() -> Options<'static> {
+pub(crate) fn codec_options() -> Options<'static> {
     let mut options = Options::default();
     options.extension.table = true;
     options.extension.strikethrough = true;

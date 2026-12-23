@@ -201,6 +201,8 @@ export type Renderer = {
   blockMarkdown(proposal: { directive: string; args: Record<string, unknown>; body: string }): { ok: string } | { error: string };
   /** The text with every `:::` block written as plain Markdown (a callout as a labelled quote, tabs as headings), for feeds, print and cross-posts. */
   plainMarkdown(markdown: string): string;
+  /** The words of a block that a grammar checker can read, each run with its place in `markdown`; every offset counts characters. */
+  passages(markdown: string): PassageWire[];
   /** Where the formulas stand in a stretch of the editor's text, dollars included, by the rule the page is drawn with. */
   formulas(text: string): [number, number][];
   /** The pages `[[wikilinks]]` resolve to, until set again. */
@@ -210,6 +212,15 @@ export type Renderer = {
   parseCodebase(source: string): ParsedCodebaseWire | null;
   /** A project → the block's Markdown. Throws if the module refused it, which is a bug. */
   writeCodebase(project: CodebaseWire): string;
+};
+
+/** One passage of a block: a title, a paragraph, a field of a `name | what it is` line. */
+export type PassageWire = {
+  text: string;
+  /** `[offset in text, offset in the Markdown, length]` of each run written the same way in both. */
+  runs: [number, number, number][];
+  /** `[start, end]` in `text` of each noun that stands for code or a formula. */
+  stand_ins: [number, number][];
 };
 
 type Exports = {
@@ -227,6 +238,7 @@ type Exports = {
   access_issues(ptr: number, len: number, capacity: number): void;
   proposal_problems(ptr: number, len: number, capacity: number): void;
   plain_markdown(ptr: number, len: number, capacity: number): void;
+  passages(ptr: number, len: number, capacity: number): void;
   clean_svg(ptr: number, len: number, capacity: number): void;
   compile_diagram(ptr: number, len: number, capacity: number): void;
   edit_flow(ptr: number, len: number, capacity: number): void;
@@ -235,7 +247,7 @@ type Exports = {
   formulas(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas" | "passages";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -308,6 +320,7 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       return JSON.parse(reply) as { ok: string } | { error: string };
     },
     plainMarkdown: (markdown) => call("plain_markdown", markdown),
+    passages: (markdown) => JSON.parse(call("passages", markdown)) as PassageWire[],
     formulas: (text) => JSON.parse(call("formulas", text)) as [number, number][],
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),
     parseCodebase: (source) => JSON.parse(call("codebase_parse", source)) as ParsedCodebaseWire | null,

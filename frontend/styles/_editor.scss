@@ -543,6 +543,9 @@
 }
 .ed-ws .grammar-issue { text-decoration: underline wavy var(--warn); text-underline-offset: 4px; text-decoration-skip-ink: none; cursor: pointer; }
 .ed-ws .grammar-issue.grammar-spelling { text-decoration-color: var(--bad); }
+// The same marks on the words of a drawn block, which `blockMarks.ts` cannot wrap in an element. The tint is for browsers that draw no underline here.
+.ed-ws ::highlight(grammar-issue) { text-decoration: underline wavy var(--warn); background-color: color-mix(in oklab, var(--warn) 12%, transparent); }
+.ed-ws ::highlight(grammar-spelling) { text-decoration: underline wavy var(--bad); background-color: color-mix(in oklab, var(--bad) 12%, transparent); }
 
 // AI on a selection: a diff you accept or discard, and ghost text you take with Tab.
 .ed-ws .ghosttx {

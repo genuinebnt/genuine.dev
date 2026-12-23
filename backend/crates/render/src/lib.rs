@@ -21,6 +21,7 @@ mod linked;
 pub mod lint;
 mod memory;
 mod page;
+pub mod passages;
 pub mod project;
 pub mod proposal;
 pub mod prose_only;
