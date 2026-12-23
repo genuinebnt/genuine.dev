@@ -32,7 +32,6 @@
   // "Turn into" brings its own list, which in here is the menu's content rather than a second box inside it.
   .k-fld { margin: 0; }
   .k-fld-l { padding: 10px 12px 0; }
-  .k-fld > .ag-menu { border: 0; border-radius: 0; box-shadow: none; background: none; }
 }
 // The block bar sits at the column's end, so what it opens lines up with that edge.
 .ed-ws .ed-bar .ag-menu.mk { inset-inline: auto 0; top: calc(100% + 8px); max-width: calc(100vw - 32px); }
@@ -387,18 +386,6 @@
 }
 .ed-ws .ed-ref .ed-found-acts { display: flex; gap: 6px; flex-wrap: wrap; }
 
-// "Turn into": a block's conversion menu (board "convert and make it visual"), inline in the Block tab. The panel is too narrow for a
-// note beside the label, so the note sits under it.
-.ed-ins .k-fld > .ag-menu { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; .mi { margin-inline: -8px; inline-size: calc(100% + 16px); padding-inline: 8px; border-radius: 8px; } small { font: 400 12px/1.4 var(--sans); } .mg { padding: 8px 0 4px; font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; } }
-.ed-ws .k-fld .ag-menu {
-  .mi {
-    width: 100%; height: auto; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans);
-    grid-template-columns: 22px minmax(0, 1fr); row-gap: 1px; padding-block: 6px; &:hover:not(:disabled) { background: var(--inset); color: var(--fg); }
-    i { grid-row: 1 / span 2; align-self: center; }
-    small { grid-column: 2; text-align: start; white-space: normal; }
-  }
-  .mi.dis { opacity: 0.45; cursor: not-allowed; }
-}
 // Meaning check under a result: what it dropped, with one press to put a sentence back.
 .ed-ws .ag-cardx .ed-md .ed-md-drop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; + .ed-md-drop { margin-block-start: 8px; } }
 

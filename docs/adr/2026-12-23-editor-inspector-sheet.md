@@ -4,6 +4,9 @@
 - Status: ✅ accepted
 - Supersedes: none
 
+The look described here (no boxes, names left and values right, `ReadyLine`) was replaced by ADR 2026-12-23-editor-panel-cards.
+How settings are listed, found and folded still holds.
+
 ## Context
 Every tab of the right panel had grown its own cards. The Document and Checks tabs were each about 4,000px tall, the same
 finding showed up to nine times, readiness was worked out in two places that disagreed, and the phone had a second

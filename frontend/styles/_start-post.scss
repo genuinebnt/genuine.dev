@@ -59,6 +59,8 @@ input.sp-box:focus, textarea.sp-box:focus { border-color: var(--acc); box-shadow
 textarea.sp-box::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
 
 .sp-panel { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 14px; }
+// Buttons whose labels carry a recipe's name have no width to share a row with, so each takes one.
+.sp-btns.stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .sp-panel .sp-lead { font-size: 13px; line-height: 1.55; color: var(--mut); }
 .sp-panel .sp-checks { display: grid; gap: 7px; margin-top: 4px; }
 .sp-phonebar { display: none; }
