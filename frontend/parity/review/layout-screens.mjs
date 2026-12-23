@@ -322,7 +322,7 @@ const attachFiles = async (p) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon"].map((festival) =>
+  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
   page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
@@ -508,9 +508,25 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: "Appearance" }).waitFor();
     },
   }),
+  page("appearance-scenery", "/", {
+    widths: WIDE,
+    open: async (p) => {
+      await p.keyboard.press("Control+Shift+L");
+      await p.locator(".thp-now").click();
+      await p.getByRole("dialog", { name: "Scenery" }).waitFor();
+    },
+  }),
   // A phone's button in the header: what a desktop keeps in its header and footer.
   page("you-sheet", "/", { widths: [PHONE], open: openYou() }),
   page("you-look", "/", { widths: [PHONE], open: openYou("Theme, motion and comfort", "Theme and accent") }),
+  page("you-scenery", "/", {
+    widths: [PHONE],
+    open: async (p) => {
+      await openYou("Theme, motion and comfort", "Theme and accent")(p);
+      await p.locator(".thp-now").click();
+      await p.getByRole("dialog", { name: "Scenery" }).waitFor();
+    },
+  }),
   page("you-timer", "/", { widths: [PHONE], open: openYou("Focus timer", "Focus timer") }),
   // The areas' tabs are pages one swipe apart on a phone; the first of each area is a row above.
   page("articles-most", "/writing?at=most", { widths: [PHONE] }),

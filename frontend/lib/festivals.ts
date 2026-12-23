@@ -10,12 +10,18 @@ export type Festival = (typeof FESTIVALS)[number];
 export type LongSeason = "winter" | "spring" | "autumn";
 export const isLongSeason = (festival: Festival): festival is LongSeason => festival === "winter" || festival === "spring" || festival === "autumn";
 
-/** Scenery that lasts all year, for whoever picks it: the mood of a story, with drawings of our own. */
-export const WORLDS = ["quest", "space", "arcade", "neon"] as const;
+const CALM = ["seasons", "plain"] as const;
+/** Scenery that lasts all year, for whoever picks it: the mood of a story or a place, with drawings of our own. */
+export const WORLDS = ["quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"] as const;
 export type World = (typeof WORLDS)[number];
 /** What the site can wear while no holiday is on. */
-export const SCENERY = [...WORLDS, "seasons", "plain"] as const;
+export const SCENERY = [...CALM, ...WORLDS] as const;
 export type Scenery = (typeof SCENERY)[number];
+/** How a picker lays them out. */
+export const SCENERY_GROUPS: readonly { name: string; scenery: readonly Scenery[] }[] = [
+  { name: "Calm", scenery: CALM },
+  { name: "Worlds", scenery: WORLDS },
+];
 export const isWorld = (value: Festival | Scenery): value is World => (WORLDS as readonly string[]).includes(value);
 /** Everything the site has drawings for. */
 export type Outfit = Festival | World;
@@ -80,6 +86,10 @@ export const SCENERY_NAME: Record<Scenery, string> = {
   space: "Space opera",
   arcade: "Retro arcade",
   neon: "Neon city",
+  deep: "Underwater city",
+  sky: "Sky city",
+  ninja: "Ninja village",
+  slice: "Slice of life",
   seasons: "Seasons",
   plain: "Plain",
 };
@@ -99,6 +109,10 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   space: () => import("./festival/space").then((m) => m.space),
   arcade: () => import("./festival/arcade").then((m) => m.arcade),
   neon: () => import("./festival/neon").then((m) => m.neon),
+  deep: () => import("./festival/deep").then((m) => m.deep),
+  sky: () => import("./festival/sky").then((m) => m.sky),
+  ninja: () => import("./festival/ninja").then((m) => m.ninja),
+  slice: () => import("./festival/slice").then((m) => m.slice),
 };
 export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 

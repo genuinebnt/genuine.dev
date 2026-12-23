@@ -125,6 +125,14 @@ pub enum Scenery {
     Arcade,
     /// A city of neon in the rain; its signs come on as the reader finishes posts.
     Neon,
+    /// Towers on islands in the clouds.
+    Sky,
+    /// Domes on the sea floor, among corals.
+    Deep,
+    /// A village of ninjas in the mountains.
+    Ninja,
+    /// A summer day at a station by the sea.
+    Slice,
     /// Winter, spring and autumn, each in its own days.
     #[default]
     Seasons,

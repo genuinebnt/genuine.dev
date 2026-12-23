@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { KeyHint } from "../KeyHint";
 import IconButton from "../ui/IconButton";
 import Sheet from "../ui/Sheet";
-import { AppearancePanel } from "./AppearancePanel";
+import { AppearancePanel, SceneryGallery } from "./AppearancePanel";
 import { onOutsidePress } from "../../lib/outsidePress";
 
 /** ⌘⇧L (Ctrl+Shift+L elsewhere), as the board's popover shows. */
@@ -14,9 +14,13 @@ function isAppearanceShortcut(e: KeyboardEvent) {
   return (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "l";
 }
 
+type View = "look" | "scenery";
+const TITLES: Record<View, string> = { look: "Appearance", scenery: "Scenery" };
+
 /** The header's Appearance button: the reader's own look, in a popover, or a bottom sheet on a phone. */
 export function ThemePicker() {
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<View>("look");
   const phone = usePhone();
   const wrapRef = useRef<HTMLSpanElement>(null);
 
@@ -29,6 +33,17 @@ export function ThemePicker() {
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
+
+  const toLook = () => setView("look");
+  if (!open && view !== "look") toLook();
+
+  // The control that changed the view has left with it; the sheet sees to this by itself.
+  useEffect(() => {
+    const popover = wrapRef.current?.querySelector<HTMLElement>(".thp-pop");
+    if (!popover || popover.contains(document.activeElement)) return;
+    popover.scrollTop = 0;
+    popover.focus({ preventScroll: true });
+  }, [view]);
 
   // The sheet closes itself; only the popover needs telling that it was left.
   useEffect(() => {
@@ -43,6 +58,8 @@ export function ThemePicker() {
     };
   }, [open, phone]);
 
+  const panel = view === "scenery" ? <SceneryGallery /> : <AppearancePanel onScenery={() => setView("scenery")} />;
+
   return (
     <span className="thp-wrap" ref={wrapRef}>
       <IconButton label="Appearance" hint="appearance" open={open} onClick={() => setOpen((v) => !v)}>
@@ -52,17 +69,24 @@ export function ThemePicker() {
         </svg>
       </IconButton>
       {phone ? (
-        <Sheet open={open} onClose={() => setOpen(false)} title="Appearance" className="look-sheet">
-          <AppearancePanel />
+        <Sheet open={open} onClose={() => setOpen(false)} title={TITLES[view]} view={view} onBack={view === "scenery" ? toLook : undefined} className="look-sheet">
+          {panel}
         </Sheet>
       ) : (
         open && (
-          <div ref={leaveMotion} className="thp-pop" role="dialog" aria-label="Appearance">
+          <div ref={leaveMotion} className="thp-pop" role="dialog" aria-label={TITLES[view]} tabIndex={-1}>
             <div className="thp-head">
-              <b>Appearance</b>
+              {view === "scenery" && (
+                <IconButton label="Back" onClick={toLook}>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M10 3.5 5.5 8l4.5 4.5" />
+                  </svg>
+                </IconButton>
+              )}
+              <b>{TITLES[view]}</b>
               <KeyHint>⌘⇧L</KeyHint>
             </div>
-            <AppearancePanel />
+            {panel}
           </div>
         )
       )}
