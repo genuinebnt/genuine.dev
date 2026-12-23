@@ -59,7 +59,7 @@ export function Preview({ item }: { item: PaletteItem }) {
       <div className="sp-prev-t">{title}</div>
       {body && <div className="sp-prev-snip">{body}</div>}
       {facts.length > 0 && (
-        <div className="k-kv">
+        <div className="ly-kv">
           {facts.map(([label, value]) => (
             <div key={label}>
               <span>{label}</span>

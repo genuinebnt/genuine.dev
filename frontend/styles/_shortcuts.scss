@@ -23,8 +23,7 @@
   &:hover { color: var(--fg); border-color: var(--line); }
 }
 .sk-overlay kbd {
-  min-width: 22px; text-align: center; font: 500 11px var(--mono); border: 1px solid var(--line2);
-  border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim);
+  @include keycap; min-width: 22px; text-align: center;
 }
 .keys {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px;

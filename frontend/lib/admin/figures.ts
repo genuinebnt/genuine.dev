@@ -1,4 +1,4 @@
-import { dayKey, formatDay, formatTime } from "../dates";
+import { dayKey, formatDay, formatTime, DAY_MS } from "../dates";
 
 /** What the views of Analytics share: their ranges, how they write a figure, and how they name a moment. */
 
@@ -51,7 +51,6 @@ export function carried(values: (number | null)[]): number[] {
 /** `14:00` for an hour, `23 Dec` for a day. */
 export const stepText = (at: string, step: Step) => (step === "hour" ? formatTime(at, { local: true }) : formatDay(at, { local: true }));
 
-const DAY_MS = 86_400_000;
 
 /** The heading over a day's lines of a log. */
 export function dayHeading(at: string, now: Date): string {

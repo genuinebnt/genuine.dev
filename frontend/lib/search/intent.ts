@@ -1,3 +1,5 @@
+import { DAY_MS } from "../dates";
+
 /**
  * Reads what was typed in the palette for more than words to match: a prefix
  * (`>` for commands, `#` for a tag, `/` for settings, `@` for a series, `!` to ask the
@@ -38,7 +40,6 @@ const KINDS: [RegExp, "post" | "wiki" | "page", string][] = [
 /** Words that carry no topic when they lead or join a phrase. */
 const FILLER = new Set(["about", "on", "of", "the", "a", "an", "all", "any", "show", "me", "find", "list", "from", "in", "my", "written", "published", "updated", "since", "during"]);
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);

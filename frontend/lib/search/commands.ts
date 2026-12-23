@@ -4,6 +4,7 @@
  * Which commands exist depends on where the reader is and whether they are signed in.
  */
 
+import { copyWithToast } from "../copyCheck";
 import { SETTINGS_SECTIONS, type SettingsSection } from "../admin/settingsSections";
 import type { RailFacts } from "../admin/settingsFacts";
 import type { AgentAction } from "../agent/actions";
@@ -95,7 +96,7 @@ function stepFontScale(by: 1 | -1) {
 }
 
 function copy(text: string) {
-  void navigator.clipboard.writeText(text);
+  void copyWithToast(text);
 }
 
 /** Save or unsave the post being read, and step through its series. */

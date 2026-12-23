@@ -1,24 +1,23 @@
+import { createListeners } from "./listeners";
+
 /**
  * Whether the admin can reach the server. The browser's offline event turns it off; a failed
  * save may report it with `markConnectionDown`; a successful `/healthz` probe turns it back on.
  * Ported from anneal's connection state.
  */
 let down = false;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 function set(value: boolean) {
   if (down === value) return;
   down = value;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 export const markConnectionDown = () => set(true);
 export const markConnectionUp = () => set(false);
 export const isConnectionDown = () => down;
-export function subscribeConnection(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribeConnection = listeners.subscribe;
 
 /** A fetch that never got an answer, as opposed to an answer that was an error. */
 export const isNetworkError = (error: unknown) =>

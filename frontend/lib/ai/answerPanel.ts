@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import type { Heading } from "../api";
 import type { LinkPolicy } from "../agent/answer";
 import type { AnswerState } from "../companion/answer";
+import { createListeners } from "../listeners";
 
 /** What a card hands the panel to draw. `tone` picks the accent: the reader's accent, or the owner's violet. */
 export type PanelSession = {
@@ -28,12 +29,12 @@ const sessions = new Map<string, PanelSession>();
 let openId: string | null = null;
 let opener: HTMLElement | null = null;
 let snapshot: PanelSnapshot = { open: false, session: null };
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 function refresh() {
   const session = openId ? (sessions.get(openId) ?? null) : null;
   snapshot = { open: session !== null, session };
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 /** A card keeps the panel's copy of its answer current while it streams. */
@@ -73,15 +74,8 @@ export function isAnswerOpen(id: string): boolean {
   return openId === id;
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
 const SERVER_SNAPSHOT: PanelSnapshot = { open: false, session: null };
 
 export function useAnswerPanel(): PanelSnapshot {
-  return useSyncExternalStore(subscribe, () => snapshot, () => SERVER_SNAPSHOT);
+  return useSyncExternalStore(listeners.subscribe, () => snapshot, () => SERVER_SNAPSHOT);
 }

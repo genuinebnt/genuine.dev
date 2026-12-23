@@ -75,7 +75,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .lbx {
   position: fixed; inset: 0; z-index: 9000; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center;
   background: rgba(0,0,0,.88); padding: 24px 24px max(16px, env(safe-area-inset-bottom)); cursor: zoom-out;
-  animation: nt-in 0.2s var(--ease) both;
+  animation: k-pop-in var(--dur-fast) var(--ease) both;
   // Pinch, pan and swipe are read from pointer events, so the browser must not scroll or zoom the page itself.
   .lb-stage { width: 100%; min-height: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: zoom-in; }
   &.zoomed .lb-stage { cursor: grab; }

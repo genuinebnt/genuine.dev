@@ -4,8 +4,9 @@ import Link from "next/link";
 import { issueDay, type NewsletterIssue } from "../../lib/newsletter";
 import { Fold } from "../extras/Fold";
 import { useOneOpen } from "../extras/useOneOpen";
+import { twoDigits } from "../../lib/dates";
 
-const issueNumber = (number: number) => String(number).padStart(2, "0");
+const issueNumber = (number: number) => twoDigits(number);
 
 /** Sent emails, newest first, one open with its opening lines and cover (docs/redesign board 53). */
 export function IssueList({ issues, summaries }: { issues: NewsletterIssue[]; summaries: Record<string, string> }) {
@@ -20,7 +21,7 @@ export function IssueList({ issues, summaries }: { issues: NewsletterIssue[]; su
         <div className="nl-main">
           <h2>
             <button type="button" aria-expanded={isOpen} onClick={(event) => toggle(issue.slug, event.currentTarget)}>
-              <span className="xt-sr">Issue {issue.number}: </span>
+              <span className="k-spoken">Issue {issue.number}: </span>
               <span className="nl-title">{issue.title}</span>
               <span className="xt-meta">
                 {issueDay(issue.sent_on)} · {issue.reading_min} min read

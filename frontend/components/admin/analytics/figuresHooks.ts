@@ -112,3 +112,5 @@ export function useLogLines<Line>(ask: (after: Line | undefined, signal?: AbortS
   }
   return { log, error, older, loadingOlder };
 }
+
+export type LogLines<Line> = ReturnType<typeof useLogLines<Line>>;

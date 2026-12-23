@@ -4,6 +4,7 @@ import type { DocStatus } from "../lifecycle";
 import { ago, hasUnsavedChanges, type SaveState } from "./saveState";
 import { splitBlocks } from "./merge3";
 import { diffWords } from "./wordDiff";
+import { plural } from "../plural";
 
 /** Pending changes the server holds for a live post: when the last autosave of them landed (epoch milliseconds). */
 export type Pending = { at: number };
@@ -35,7 +36,6 @@ function newBlocks(before: string, after: string): number {
   }).length;
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** What "Publish changes" would do to the live text, for the dialog: "3 paragraphs · +41 words · −12 words". */
 export function describeChange(live: string, pending: string): string {

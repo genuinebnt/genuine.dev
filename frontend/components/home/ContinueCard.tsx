@@ -38,7 +38,7 @@ export function ContinueCard({
     <div className="cr" style={{ "--c": series ? "var(--vio)" : post.color } as CSSProperties}>
       <div className="cr-card">
         <div className="cr-no">
-          <span className="cr-sr">{isPost ? `${target}% read` : `Part ${item.part} of ${item.total}`}</span>
+          <span className="k-spoken">{isPost ? `${target}% read` : `Part ${item.part} of ${item.total}`}</span>
           <b aria-hidden="true">
             <NumberReels value={shown} digits={isPost ? 1 : 2} />
             {isPost && <em>%</em>}

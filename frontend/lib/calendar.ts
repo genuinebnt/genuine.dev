@@ -1,5 +1,5 @@
 /** Small calendar helpers for the schedule picker (local dates, no TZ math). */
-import { formatMonth, monthName, weekColumn } from "./dates";
+import { formatMonth, monthName, weekColumn, twoDigits } from "./dates";
 
 export function parseIsoDate(iso: string): { year: number; month: number; day: number } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -12,8 +12,7 @@ export function parseIsoDate(iso: string): { year: number; month: number; day: n
 }
 
 export function toIsoDate(year: number, month: number, day: number): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${year}-${pad(month)}-${pad(day)}`;
+  return `${year}-${twoDigits(month)}-${twoDigits(day)}`;
 }
 
 export function daysInMonth(year: number, month: number): number {

@@ -84,8 +84,8 @@ export default function FindReplacePanel() {
   const on = found ? ticked(found, left).reduce((sum, document) => sum + document.picked.length, 0) : 0;
   return (
     <section id="find-and-replace" className="ad-13 ad-find" aria-label="Find and replace">
-      <div className="k-pn">
-        <h5 className="k-pnh">
+      <div className="ly-pn">
+        <h5 className="ly-pnh">
           <span>Find and replace</span>
         </h5>
         <form onSubmit={(event) => void find(event)}>
@@ -107,8 +107,8 @@ export default function FindReplacePanel() {
           </button>
         </form>
       </div>
-      <div className="k-pn">
-        <h5 className="k-pnh">
+      <div className="ly-pn">
+        <h5 className="ly-pnh">
           <span>Hits</span>
           {found && <span className="ax-leg">{foundInWords(found)}</span>}
         </h5>

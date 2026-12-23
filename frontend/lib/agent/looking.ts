@@ -2,28 +2,24 @@ import { ADMIN_AREAS, PUBLIC_AREAS, areaForPath, isAdminPath, readableSlug, type
 import { SETTINGS_SECTIONS } from "../admin/settingsSections";
 import { useSyncExternalStore } from "react";
 import type { OpenPage } from "./context";
+import { createListeners } from "../listeners";
 
 /** What the assistant is told the owner is looking at: a short label for the chip, and the sentence sent with a request. */
 export type Looking = { label: string; sentence: string };
 
 /** What a page says about itself beyond its place: "1 selected" on the Library, "3 comments" on a draft. Cleared on navigation. */
 let detail = "";
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 export function setLookingDetail(next: string) {
   if (detail === next) return;
   detail = next;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 export function useLookingDetail(): string {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    listeners.subscribe,
     () => detail,
     () => "",
   );

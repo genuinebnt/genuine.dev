@@ -7,7 +7,6 @@
 @mixin panel { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); overflow: clip; }
 
 .xt { max-width: 1120px; margin: 0 auto; }
-.xt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .xt-head {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-block: 6px 24px;
   h1 { margin: 10px 0 0; font: 800 46px/1.05 var(--sans); letter-spacing: -0.035em; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWithToast } from "../../../lib/copyCheck";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -240,11 +241,7 @@ function ImageDetails({ asset, busy, onDiscard }: { asset: MediaAsset; busy: boo
     };
   }, [asset.url]);
 
-  const copy = () =>
-    navigator.clipboard.writeText(asset.url).then(
-      () => showToast({ text: "Address copied", detail: asset.url }),
-      () => showToast({ tone: "error", text: "Not copied", detail: "The browser refused access to the clipboard." }),
-    );
+  const copy = () => copyWithToast(asset.url, "Address copied", asset.url);
   const size = imageDimensions(asset.url);
   return (
     <div className="ad-detail">

@@ -39,7 +39,7 @@ export default function SpeedOverview({ data, compare, show, reload }: { data: S
   const openLog = (narrow: Partial<SpeedView>) => show({ ...WHOLE_LOG, ...narrow, view: "log" });
   return (
     <>
-      <div className="k-ly-cp" data-panel-main>
+      <div className="ly-cp" data-panel-main>
         <WhatPeopleFelt data={data} openLog={openLog} />
         <WhereItGoes data={data} percentile={percentile} onPercentile={setPercentile} />
         <WorthDoing
@@ -57,7 +57,7 @@ export default function SpeedOverview({ data, compare, show, reload }: { data: S
         <SpeedChart data={data} percentile={percentile} />
         <SlowestFirst data={data} percentile={percentile} openLog={openLog} />
       </div>
-      <aside className="k-ly-rp" data-panel="right">
+      <aside className="ly-rp" data-panel="right">
         <SpeedNow />
         <OneTrip trips={data.trips} />
       </aside>
@@ -123,7 +123,7 @@ function OnceOpen({ data }: { data: SpeedReport }) {
   return (
     <div>
       <h6>Once it was open</h6>
-      <div className="k-kv">
+      <div className="ly-kv">
         <div>
           <span>A press answers in</span>
           <b>{msText(press_ms)}</b>

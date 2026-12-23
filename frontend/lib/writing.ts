@@ -8,6 +8,7 @@ import type { PostItem } from "./api";
 import { postTags } from "./metadata";
 import { READ_PERCENT, type ReadHistory } from "./readHistory";
 import { deriveTopic } from "./topic";
+import { DAY_MS } from "./dates";
 
 export const READ_STATES = ["all", "unread", "started", "read", "saved"] as const;
 export type ReadState = (typeof READ_STATES)[number];
@@ -68,7 +69,6 @@ function oneOf<T extends string>(options: readonly T[], value: string | null, fa
   return options.find((option) => option === value) ?? fallback;
 }
 
-const DAY_MS = 86_400_000;
 
 /** A `YYYY-MM-DD` that is a real day, or null: what a hand-edited address may hold in `week`. */
 function weekStart(value: string | null): string | null {

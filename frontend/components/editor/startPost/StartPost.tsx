@@ -55,16 +55,16 @@ export function StartEntry({ session }: { session: EditorSession }) {
   if (half) {
     const where = flow.way === "interview" ? `Interview, question ${questionsAsked(flow)}` : STEP_NAME[flow.step];
     return (
-      <div className="sp-card v" role="group" aria-label="Pick up where you left off" data-tile="start-post-resume">
+      <div className="ab-card v" role="group" aria-label="Pick up where you left off" data-tile="start-post-resume">
         <b>Pick up where you left off</b>
         <p>
           {where}. {flow.kind && flow.promise ? "Kind and promise kept." : flow.kind ? "Kind kept." : ""}
         </p>
-        <div className="sp-btns">
-          <button type="button" className="sp-btn sm pri" onClick={open}>
+        <div className="ab-btns">
+          <button type="button" className="ab-btn sm pri" onClick={open}>
             Continue
           </button>
-          <button type="button" className="sp-btn sm ghost" onClick={() => dispatch({ type: "reset" })}>
+          <button type="button" className="ab-btn sm ghost" onClick={() => dispatch({ type: "reset" })}>
             Start over
           </button>
         </div>
@@ -72,7 +72,7 @@ export function StartEntry({ session }: { session: EditorSession }) {
     );
   }
   return (
-    <div className="sp-card v sp-entry" role="group" aria-label="Start a post" data-tile="start-post-entry">
+    <div className="ab-card v sp-entry" role="group" aria-label="Start a post" data-tile="start-post-entry">
       <span className="sp-mk" aria-hidden="true">
         ✦
       </span>
@@ -80,7 +80,7 @@ export function StartEntry({ session }: { session: EditorSession }) {
         <b>Start a post</b>
         <span>Pick a kind, say what the reader gets, then bring material or be asked questions. Nothing is written without a source.</span>
       </div>
-      <button type="button" className="sp-btn pri" onClick={open}>
+      <button type="button" className="ab-btn pri" onClick={open}>
         Start a post
       </button>
     </div>
@@ -126,7 +126,7 @@ export function StartStrip({ session }: { session: EditorSession }) {
           const state = status[step];
           return (
             <div key={step} role="listitem" aria-current={state === "on" ? "step" : undefined} className={state === "done" || state === "skipped" ? "done" : state === "on" ? "on" : undefined}>
-              <span className={`sp-k ${state === "on" ? "a" : state === "todo" ? "" : "g"}`}>
+              <span className={`ab-k ${state === "on" ? "a" : state === "todo" ? "" : "g"}`}>
                 {state === "done" ? "✓ " : state === "skipped" ? "– " : ""}
                 {at + 1}
               </span>
@@ -136,18 +136,18 @@ export function StartStrip({ session }: { session: EditorSession }) {
           );
         })}
       </div>
-      <div className="sp-row">
-        <button type="button" className="sp-btn ghost sm" onClick={() => dispatch({ type: "skip" })} disabled={flow.step === "draft"}>
+      <div className="ab-row">
+        <button type="button" className="ab-btn ghost sm" onClick={() => dispatch({ type: "skip" })} disabled={flow.step === "draft"}>
           Skip this step
         </button>
-        <button type="button" className="sp-btn ghost sm" onClick={() => dispatch({ type: "back" })} disabled={flow.step === "kind"}>
+        <button type="button" className="ab-btn ghost sm" onClick={() => dispatch({ type: "back" })} disabled={flow.step === "kind"}>
           Back
         </button>
-        <span className="sp-m r">Esc leaves the flow; what you gave is kept in this browser</span>
+        <span className="ab-m r">Esc leaves the flow; what you gave is kept in this browser</span>
       </div>
-      <div className="sp-row" style={{ marginTop: 6 }}>
-        <span className="sp-chip">Skipped steps show as a dash, not a failure</span>
-        <span className="sp-chip">Reload keeps your place</span>
+      <div className="ab-row" style={{ marginTop: 6 }}>
+        <span className="ab-chip">Skipped steps show as a dash, not a failure</span>
+        <span className="ab-chip">Reload keeps your place</span>
       </div>
     </div>
   );
@@ -160,16 +160,16 @@ export function PromiseBar({ session }: { session: EditorSession }) {
   const summary = summaryFromPromise(flow.promise);
   const seeds = summary !== null && !session.fields.summary.trim();
   return (
-    <div className="sp-card sp-promise" data-tile="start-post-promise">
-      <div className="sp-row">
-        <span className="sp-k">Promise</span>
+    <div className="ab-card sp-promise" data-tile="start-post-promise">
+      <div className="ab-row">
+        <span className="ab-k">Promise</span>
         <span>{flow.promise}</span>
         {seeds && (
-          <button type="button" className="sp-btn ghost sm" onClick={() => session.takeFields({ summary }, { text: "Summary set" })}>
+          <button type="button" className="ab-btn ghost sm" onClick={() => session.takeFields({ summary }, { text: "Summary set" })}>
             Use as summary
           </button>
         )}
-        <button type="button" className="sp-btn ghost sm r" onClick={() => dispatch({ type: "goto", step: "promise" })}>
+        <button type="button" className="ab-btn ghost sm r" onClick={() => dispatch({ type: "goto", step: "promise" })}>
           Edit
         </button>
       </div>
@@ -180,10 +180,10 @@ export function PromiseBar({ session }: { session: EditorSession }) {
 function DoneMeter({ results, name }: { results: NeedResult[]; name: string }) {
   const present = presentCount(results);
   return (
-    <div className="sp-card" data-tile="start-post-meter">
-      <div className="sp-row">
-        <span className="sp-k">Done meter · {name}</span>
-        <span className="sp-m r">
+    <div className="ab-card" data-tile="start-post-meter">
+      <div className="ab-row">
+        <span className="ab-k">Done meter · {name}</span>
+        <span className="ab-m r">
           {present} of {results.length}
         </span>
       </div>
@@ -192,10 +192,10 @@ function DoneMeter({ results, name }: { results: NeedResult[]; name: string }) {
       </div>
       <div className="sp-checks">
         {results.map((result) => (
-          <div key={result.need.id} className="sp-ck">
+          <div key={result.need.id} className="ab-ck">
             <i className={result.state === "present" ? "y" : result.state === "partial" ? "p" : "n"}>{result.state === "present" ? "✓" : result.state === "partial" ? "·" : ""}</i>
             <span>{result.need.label}</span>
-            <span className="sp-m">{result.state === "present" ? (result.where ?? "") : result.state === "partial" ? "draft" : result.state === "unchecked" ? "not checked" : "missing"}</span>
+            <span className="ab-m">{result.state === "present" ? (result.where ?? "") : result.state === "partial" ? "draft" : result.state === "unchecked" ? "not checked" : "missing"}</span>
           </div>
         ))}
       </div>
@@ -227,37 +227,37 @@ function RecipeEditor({ session, recipe, onClose }: { session: EditorSession; re
   const lines = (values: string[], set: (next: string[]) => void, label: string, limit: number) => (
     <div className="sp-recipe-lines">
       {values.map((value, at) => (
-        <div className="sp-row" key={at}>
+        <div className="ab-row" key={at}>
           <input {...fieldProps("text")} className="sp-box" aria-label={`${label} ${at + 1}`} value={value} onChange={(event) => set(values.map((line, i) => (i === at ? event.target.value : line)))} />
-          <button type="button" className="sp-btn ghost sm" aria-label={`Remove ${label.toLowerCase()} ${at + 1}`} onClick={() => set(values.filter((_, i) => i !== at))}>
+          <button type="button" className="ab-btn ghost sm" aria-label={`Remove ${label.toLowerCase()} ${at + 1}`} onClick={() => set(values.filter((_, i) => i !== at))}>
             Remove
           </button>
         </div>
       ))}
       {values.length < limit && (
-        <button type="button" className="sp-btn ghost sm" onClick={() => set([...values, ""])}>
+        <button type="button" className="ab-btn ghost sm" onClick={() => set([...values, ""])}>
           Add
         </button>
       )}
     </div>
   );
   return (
-    <div className="sp-card" role="group" aria-label={`Edit the ${recipe.name} recipe`} data-tile="start-post-recipe-editor">
-      <span className="sp-k">Edit the {recipe.name} recipe · saved for every draft</span>
+    <div className="ab-card" role="group" aria-label={`Edit the ${recipe.name} recipe`} data-tile="start-post-recipe-editor">
+      <span className="ab-k">Edit the {recipe.name} recipe · saved for every draft</span>
       <b>Outline headings</b>
       {lines(skeleton, setSkeleton, "Heading", MAX_HEADINGS)}
       <b>Also needs</b>
-      <span className="sp-m">Each is met by a heading that says it, and shows in the done meter.</span>
+      <span className="ab-m">Each is met by a heading that says it, and shows in the done meter.</span>
       {lines(needs, setNeeds, "Extra need", MAX_EXTRA_NEEDS)}
-      {(problem || failure) && <span className="sp-m" role="alert">{failure ?? problem}</span>}
-      <div className="sp-btns">
-        <button type="button" className="sp-btn pri sm" disabled={saving || problem !== null} onClick={() => void save(changeFor(shipped, skeleton, needs))}>
+      {(problem || failure) && <span className="ab-m" role="alert">{failure ?? problem}</span>}
+      <div className="ab-btns">
+        <button type="button" className="ab-btn pri sm" disabled={saving || problem !== null} onClick={() => void save(changeFor(shipped, skeleton, needs))}>
           {saving ? "Saving…" : "Save recipe"}
         </button>
-        <button type="button" className="sp-btn ghost sm" data-tip="Back to the shipped recipe" disabled={saving} onClick={() => void save(null)}>
+        <button type="button" className="ab-btn ghost sm" data-tip="Back to the shipped recipe" disabled={saving} onClick={() => void save(null)}>
           Reset
         </button>
-        <button type="button" className="sp-btn ghost sm" disabled={saving} onClick={onClose}>
+        <button type="button" className="ab-btn ghost sm" disabled={saving} onClick={onClose}>
           Cancel
         </button>
       </div>
@@ -277,15 +277,15 @@ function KindStep({ session }: { session: EditorSession }) {
         {recipes.map((recipe) => {
           const on = chosen === recipe.id;
           return (
-            <button key={recipe.id} type="button" className={`sp-card sp-kind${on ? " on" : ""}`} aria-pressed={on} onClick={() => dispatch({ type: "chooseKind", kind: recipe.id as PostKindId })}>
-              <div className="sp-row">
+            <button key={recipe.id} type="button" className={`ab-card sp-kind${on ? " on" : ""}`} aria-pressed={on} onClick={() => dispatch({ type: "chooseKind", kind: recipe.id as PostKindId })}>
+              <div className="ab-row">
                 <b>{recipe.name}</b>
-                {on ? <span className="sp-chip a r">Chosen</span> : recipe.needsCopy ? <span className="sp-chip r">1 skeleton</span> : null}
+                {on ? <span className="ab-chip a r">Chosen</span> : recipe.needsCopy ? <span className="ab-chip r">1 skeleton</span> : null}
               </div>
               <p>{recipe.blurb}</p>
               {recipe.needsCopy && (
                 <div className="sp-needs">
-                  <span className={`sp-k${on ? " a" : ""}`}>This kind needs</span>
+                  <span className={`ab-k${on ? " a" : ""}`}>This kind needs</span>
                   {recipe.needsCopy.map((line) => (
                     <span key={line}>{line}</span>
                   ))}
@@ -295,21 +295,21 @@ function KindStep({ session }: { session: EditorSession }) {
           );
         })}
       </div>
-      <div className="sp-btns stack">
-        <button type="button" className="sp-btn pri" disabled={!chosen} onClick={() => dispatch({ type: "next" })}>
+      <div className="ab-btns stack">
+        <button type="button" className="ab-btn pri" disabled={!chosen} onClick={() => dispatch({ type: "next" })}>
           {chosenRecipe ? `Use ${chosenRecipe.name}` : "Pick a kind"}
         </button>
         {chosenRecipe && (
-          <button type="button" className="sp-btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          <button type="button" className="ab-btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>
             Edit this recipe
           </button>
         )}
-        <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "skip" })}>
+        <button type="button" className="ab-btn ghost" onClick={() => dispatch({ type: "skip" })}>
           No kind, just a blank outline
         </button>
       </div>
       {editing && chosenRecipe && <RecipeEditor key={chosenRecipe.id} session={session} recipe={chosenRecipe} onClose={() => setEditing(false)} />}
-      <span className="sp-m">The kind is one field on the draft; change it any time from the done meter.</span>
+      <span className="ab-m">The kind is one field on the draft; change it any time from the done meter.</span>
     </>
   );
 }
@@ -320,26 +320,26 @@ function PromiseStep({ session }: { session: EditorSession }) {
   const example = flow.kind ? PROMISE_EXAMPLES[flow.kind] : undefined;
   return (
     <>
-      <div className="sp-k">After this post, the reader can…</div>
+      <div className="ab-k">After this post, the reader can…</div>
       <textarea {...areaProps("text")} className="sp-box foc sp-promise-field" rows={3} aria-label="After this post, the reader can" placeholder={example} value={flow.promise} onChange={(event) => dispatch({ type: "setPromise", promise: event.target.value.replace(/\n/g, " ") })} />
-      <div className="sp-row">
-        {check.good && <span className="sp-chip g">One claim ✓</span>}
-        <span className="sp-chip">
+      <div className="ab-row">
+        {check.good && <span className="ab-chip g">One claim ✓</span>}
+        <span className="ab-chip">
           {check.chars} of about {PROMISE_LIMIT} characters
         </span>
       </div>
       {check.nudge && (
-        <div className="sp-card" style={{ background: "var(--inset)" }}>
-          <span className="sp-k">{check.good ? "Good" : "Not yet a promise"}</span>
+        <div className="ab-card" style={{ background: "var(--inset)" }}>
+          <span className="ab-k">{check.good ? "Good" : "Not yet a promise"}</span>
           <p>{check.nudge}</p>
         </div>
       )}
-      <p className="sp-m">One sentence, kept with the draft. It later seeds the TL;DR and the meta description and is the yardstick for the promise check.</p>
-      <div className="sp-btns">
-        <button type="button" className="sp-btn pri" onClick={() => dispatch({ type: "next" })}>
+      <p className="ab-m">One sentence, kept with the draft. It later seeds the TL;DR and the meta description and is the yardstick for the promise check.</p>
+      <div className="ab-btns">
+        <button type="button" className="ab-btn pri" onClick={() => dispatch({ type: "next" })}>
           Next
         </button>
-        <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "skip" })}>
+        <button type="button" className="ab-btn ghost" onClick={() => dispatch({ type: "skip" })}>
           Skip
         </button>
       </div>
@@ -356,10 +356,10 @@ function FactRow({ fact, struck, session }: { fact: Fact; struck: boolean; sessi
   const key = factKey(fact);
   return (
     <div style={struck ? { opacity: 0.5 } : undefined}>
-      <span className={`sp-chip ${fact.class === "answer" ? "a" : "f"}`}>{fact.class}</span>
+      <span className={`ab-chip ${fact.class === "answer" ? "a" : "f"}`}>{fact.class}</span>
       <span style={struck ? { textDecoration: "line-through" } : undefined}>{fact.text}</span>
-      <span className="sp-m r">{struck ? "struck by you" : where}</span>
-      <button type="button" className="sp-btn ghost sm" onClick={() => dispatch({ type: struck ? "restore" : "strike", key })}>
+      <span className="ab-m r">{struck ? "struck by you" : where}</span>
+      <button type="button" className="ab-btn ghost sm" onClick={() => dispatch({ type: struck ? "restore" : "strike", key })}>
         {struck ? "Restore" : "Strike"}
       </button>
     </div>
@@ -371,37 +371,37 @@ function FactsList({ session }: { session: EditorSession }) {
   const live = liveFacts(flow);
   return (
     <>
-      <div className="sp-k">
+      <div className="ab-k">
         Facts · {flow.facts.length} found in {flow.pieces.length} piece{flow.pieces.length === 1 ? "" : "s"} of material
       </div>
       {removed.length > 0 && (
-        <div className="sp-card w">
-          <span className="sp-k w">Scrubbed first</span>
+        <div className="ab-card w">
+          <span className="ab-k w">Scrubbed first</span>
           <p>
-            {removed.length} secret{removed.length === 1 ? "" : "s"} removed from what you gave before anything left the server. <span className="sp-m">{removed.map((each) => each.preview).join(" ")}</span>
+            {removed.length} secret{removed.length === 1 ? "" : "s"} removed from what you gave before anything left the server. <span className="ab-m">{removed.map((each) => each.preview).join(" ")}</span>
           </p>
         </div>
       )}
-      <div className="sp-list">
+      <div className="ab-list">
         {flow.facts.map((fact) => (
           <FactRow key={`${fact.id}-${factKey(fact)}`} fact={fact} struck={flow.struck.includes(factKey(fact))} session={session} />
         ))}
         {flow.gaps.map((gap) => (
           <div key={gap}>
-            <span className="sp-chip w">gap</span>
+            <span className="ab-chip w">gap</span>
             <span>{gap}</span>
-            <span className="sp-m r">no source</span>
-            <button type="button" className="sp-btn sm" onClick={() => { dispatch({ type: "chooseWay", way: "interview" }); dispatch({ type: "askQuestion", question: `${gap.replace(/\?*$/, "")}?` }); }}>
+            <span className="ab-m r">no source</span>
+            <button type="button" className="ab-btn sm" onClick={() => { dispatch({ type: "chooseWay", way: "interview" }); dispatch({ type: "askQuestion", question: `${gap.replace(/\?*$/, "")}?` }); }}>
               Answer
             </button>
           </div>
         ))}
       </div>
-      <div className="sp-row">
-        <span className="sp-chip g">Every command, number and snippet appears verbatim in your material ✓</span>
+      <div className="ab-row">
+        <span className="ab-chip g">Every command, number and snippet appears verbatim in your material ✓</span>
       </div>
-      <div className="sp-btns">
-        <button type="button" className="sp-btn pri sm" disabled={live.length === 0 || busy !== null} onClick={() => void makeOutlines()}>
+      <div className="ab-btns">
+        <button type="button" className="ab-btn pri sm" disabled={live.length === 0 || busy !== null} onClick={() => void makeOutlines()}>
           {busy === "outlines" ? "Making outlines…" : "Make outline"}
         </button>
       </div>
@@ -422,19 +422,19 @@ function SourceReader({ session }: { session: EditorSession }) {
   };
   return (
     <div className="sp-tile-block" data-tile="start-post-source">
-      <span className="sp-k">Read this source</span>
+      <span className="ab-k">Read this source</span>
       <textarea {...areaProps("text")} className="sp-box" rows={3} aria-label="Source to read" placeholder="Paste text, a web address or an arXiv id…" value={text} onChange={(event) => setText(event.target.value)} />
-      <div className="sp-btns">
-        <button type="button" className="sp-btn sm" disabled={text.trim() === "" || busy !== null} onClick={read}>
+      <div className="ab-btns">
+        <button type="button" className="ab-btn sm" disabled={text.trim() === "" || busy !== null} onClick={read}>
           {busy === "source" ? "Reading…" : "Read it"}
         </button>
       </div>
-      {unread && <span className="sp-m">{unread}</span>}
+      {unread && <span className="ab-m">{unread}</span>}
       {flow.sources.map((source) => (
-        <div className="sp-card" key={source.id} role="group" aria-label={`Research notes: ${source.label}`}>
-          <div className="sp-row">
-            <span className="sp-k">Research notes · private to this draft</span>
-            <button type="button" className="sp-btn ghost sm r" onClick={() => dispatch({ type: "sourceDropped", id: source.id })}>
+        <div className="ab-card" key={source.id} role="group" aria-label={`Research notes: ${source.label}`}>
+          <div className="ab-row">
+            <span className="ab-k">Research notes · private to this draft</span>
+            <button type="button" className="ab-btn ghost sm r" onClick={() => dispatch({ type: "sourceDropped", id: source.id })}>
               Remove
             </button>
           </div>
@@ -444,7 +444,7 @@ function SourceReader({ session }: { session: EditorSession }) {
               <b>Claims</b> · {source.notes.claims.length}, each with where it sits
             </span>
             {source.notes.claims.map((claim) => (
-              <span key={claim.quote} className="sp-m">
+              <span key={claim.quote} className="ab-m">
                 {claim.text} · line {claim.line}
               </span>
             ))}
@@ -455,11 +455,11 @@ function SourceReader({ session }: { session: EditorSession }) {
             )}
             {source.notes.quotes.length > 0 && (
               <span>
-                <b>Quotes</b> · {source.notes.quotes.length}, <span className="sp-chip g">exact match ✓</span>
+                <b>Quotes</b> · {source.notes.quotes.length}, <span className="ab-chip g">exact match ✓</span>
               </span>
             )}
             {source.notes.quotes.map((quote) => (
-              <span key={quote.text} className="sp-m">
+              <span key={quote.text} className="ab-m">
                 “{quote.text}” · line {quote.line}
               </span>
             ))}
@@ -469,23 +469,23 @@ function SourceReader({ session }: { session: EditorSession }) {
               </span>
             )}
             {source.notes.open_questions.map((question) => (
-              <span key={question} className="sp-m">
+              <span key={question} className="ab-m">
                 {question}
               </span>
             ))}
-            {source.cut && <span className="sp-m">The page is longer than one reading holds, so these notes are of its first 30,000 characters.</span>}
-            {source.notes.dropped > 0 && <span className="sp-m">{source.notes.dropped} proposed notes were left out because their text is not in the source.</span>}
+            {source.cut && <span className="ab-m">The page is longer than one reading holds, so these notes are of its first 30,000 characters.</span>}
+            {source.notes.dropped > 0 && <span className="ab-m">{source.notes.dropped} proposed notes were left out because their text is not in the source.</span>}
           </div>
           {source.reference && (
-            <div className="sp-btns">
-              <button type="button" className="sp-btn sm" onClick={() => addSourceAsReference(source.reference!)}>
+            <div className="ab-btns">
+              <button type="button" className="ab-btn sm" onClick={() => addSourceAsReference(source.reference!)}>
                 Add as reference
               </button>
             </div>
           )}
         </div>
       ))}
-      <span className="sp-m">A page that can&rsquo;t be read, such as one behind a sign-in, says so. Nothing is guessed.</span>
+      <span className="ab-m">A page that can&rsquo;t be read, such as one behind a sign-in, says so. Nothing is guessed.</span>
     </div>
   );
 }
@@ -583,11 +583,11 @@ function MaterialStep({ session }: { session: EditorSession }) {
   };
   return (
     <>
-      <div className="sp-btns" role="tablist" aria-label="How to bring your material">
-        <button type="button" role="tab" aria-selected={!asking} className={`sp-btn sm${asking ? " ghost" : " pri"}`} onClick={() => dispatch({ type: "chooseWay", way: "material" })}>
+      <div className="ab-btns" role="tablist" aria-label="How to bring your material">
+        <button type="button" role="tab" aria-selected={!asking} className={`ab-btn sm${asking ? " ghost" : " pri"}`} onClick={() => dispatch({ type: "chooseWay", way: "material" })}>
           Bring material
         </button>
-        <button type="button" role="tab" aria-selected={asking} className={`sp-btn sm${asking ? " pri" : " ghost"}`} onClick={() => dispatch({ type: "chooseWay", way: "interview" })}>
+        <button type="button" role="tab" aria-selected={asking} className={`ab-btn sm${asking ? " pri" : " ghost"}`} onClick={() => dispatch({ type: "chooseWay", way: "interview" })}>
           Interview me
         </button>
       </div>
@@ -607,18 +607,18 @@ function MaterialStep({ session }: { session: EditorSession }) {
             </ul>
           )}
           {said && (
-            <div className="sp-m sp-said" role="status">
+            <div className="ab-m sp-said" role="status">
               <span>{said.text}</span>
               {said.undo && (
-                <button ref={undoButton} type="button" className="sp-btn sm ghost" onClick={() => putBack(said.undo!)}>
+                <button ref={undoButton} type="button" className="ab-btn sm ghost" onClick={() => putBack(said.undo!)}>
                   Undo
                 </button>
               )}
             </div>
           )}
-          {pasteProblem && <span className="sp-m" role="alert">{pasteProblem}</span>}
-          <div className="sp-btns">
-            <button ref={choose} type="button" className="sp-btn" disabled={busy !== null} onClick={() => files.current?.click()}>
+          {pasteProblem && <span className="ab-m" role="alert">{pasteProblem}</span>}
+          <div className="ab-btns">
+            <button ref={choose} type="button" className="ab-btn" disabled={busy !== null} onClick={() => files.current?.click()}>
               Choose files
             </button>
             <input
@@ -635,16 +635,16 @@ function MaterialStep({ session }: { session: EditorSession }) {
               }}
             />
             {postCode.length > 0 && (
-              <button type="button" className="sp-btn" disabled={busy !== null} onClick={() => take(addPostCode(postCode, flow.pieces))}>
+              <button type="button" className="ab-btn" disabled={busy !== null} onClick={() => take(addPostCode(postCode, flow.pieces))}>
                 Use this post&rsquo;s code · {postCode.length} {postCode.length === 1 ? "file" : "files"}
               </button>
             )}
             {paste.trim() !== "" && (
-              <button type="button" className="sp-btn" disabled={pasteProblem !== null || busy !== null} onClick={addPaste}>
+              <button type="button" className="ab-btn" disabled={pasteProblem !== null || busy !== null} onClick={addPaste}>
                 Add more
               </button>
             )}
-            <button type="button" className="sp-btn pri" disabled={(paste.trim() === "" && flow.pieces.length === 0) || pasteProblem !== null || busy !== null} onClick={sort}>
+            <button type="button" className="ab-btn pri" disabled={(paste.trim() === "" && flow.pieces.length === 0) || pasteProblem !== null || busy !== null} onClick={sort}>
               {busy === "facts" ? "Sorting…" : "Sort it"}
             </button>
           </div>
@@ -656,17 +656,17 @@ function MaterialStep({ session }: { session: EditorSession }) {
       {asking && (
         <>
           {flow.pieces.filter((piece) => piece.question !== undefined).slice(-2).map((piece) => (
-            <div key={piece.id} className="sp-q">
+            <div key={piece.id} className="ab-q">
               “{piece.text.length > 140 ? `${piece.text.slice(0, 139)}…` : piece.text}”
               <br />
-              <span className="sp-m" style={{ fontStyle: "normal" }}>
+              <span className="ab-m" style={{ fontStyle: "normal" }}>
                 your answer {piece.id.slice(1)}, kept as a quote
               </span>
             </div>
           ))}
           {waiting && (
             <>
-              <div className="sp-card v">
+              <div className="ab-card v">
                 <div className="sp-gl">
                   <i>✦</i>
                   <b style={{ fontSize: 13.5 }}>
@@ -675,31 +675,31 @@ function MaterialStep({ session }: { session: EditorSession }) {
                 </div>
               </div>
               <textarea {...areaProps("text")} className="sp-box sp-answer" rows={3} aria-label="Your answer" placeholder="Type your answer…" value={answer} onChange={(event) => setAnswer(event.target.value)} />
-              {answerProblem && <span className="sp-m" role="alert">{answerProblem}</span>}
-              <div className="sp-btns">
-                <button type="button" className="sp-btn sm pri" disabled={answer.trim() === "" || answerProblem !== null || busy !== null} onClick={() => reply("answer")}>
+              {answerProblem && <span className="ab-m" role="alert">{answerProblem}</span>}
+              <div className="ab-btns">
+                <button type="button" className="ab-btn sm pri" disabled={answer.trim() === "" || answerProblem !== null || busy !== null} onClick={() => reply("answer")}>
                   Answer
                 </button>
-                <button type="button" className="sp-btn sm ghost" disabled={busy !== null} onClick={() => reply("skip")}>
+                <button type="button" className="ab-btn sm ghost" disabled={busy !== null} onClick={() => reply("skip")}>
                   Skip
                 </button>
-                <button type="button" className="sp-btn sm ghost" disabled={busy !== null} onClick={() => reply("later")}>
+                <button type="button" className="ab-btn sm ghost" disabled={busy !== null} onClick={() => reply("later")}>
                   Come back later
                 </button>
               </div>
             </>
           )}
-          {!waiting && busy !== "question" && (interviewDone || open) && <p className="sp-m">{interviewDone ? "That is enough to work from." : "Ask for the next question, or make the outline now."}</p>}
+          {!waiting && busy !== "question" && (interviewDone || open) && <p className="ab-m">{interviewDone ? "That is enough to work from." : "Ask for the next question, or make the outline now."}</p>}
           {!waiting && busy === null && !interviewDone && (
-            <button type="button" className="sp-btn sm" onClick={() => void askNext()}>
+            <button type="button" className="ab-btn sm" onClick={() => void askNext()}>
               {open ? "Next question" : "Ask the first question"}
             </button>
           )}
-          <div className="sp-row">
-            <span className="sp-m">
+          <div className="ab-row">
+            <span className="ab-m">
               Question {Math.max(questionsAsked(flow), 1)} of about {INTERVIEW_QUESTIONS}
             </span>
-            <button type="button" className="sp-btn ghost sm r" disabled={flow.pieces.length === 0 || busy !== null} onClick={() => void findFacts()}>
+            <button type="button" className="ab-btn ghost sm r" disabled={flow.pieces.length === 0 || busy !== null} onClick={() => void findFacts()}>
               Enough, make an outline
             </button>
           </div>
@@ -721,10 +721,10 @@ function OutlineStep({ session }: { session: EditorSession }) {
     return (
       <>
         <p className="sp-lead">Outlines are made from the facts you kept. Nothing is written until you pick one.</p>
-        <button type="button" className="sp-btn pri" disabled={busy !== null || liveFacts(flow).length === 0} onClick={() => void makeOutlines()}>
+        <button type="button" className="ab-btn pri" disabled={busy !== null || liveFacts(flow).length === 0} onClick={() => void makeOutlines()}>
           {busy === "outlines" ? "Making outlines…" : "Make outlines"}
         </button>
-        {liveFacts(flow).length === 0 && <span className="sp-m">There are no facts yet: go back and bring material or answer some questions.</span>}
+        {liveFacts(flow).length === 0 && <span className="ab-m">There are no facts yet: go back and bring material or answer some questions.</span>}
       </>
     );
   }
@@ -732,30 +732,30 @@ function OutlineStep({ session }: { session: EditorSession }) {
     <>
       <div className="sp-shapes">
         {flow.shapes.map((shape) => (
-          <button key={shape.name} type="button" aria-pressed={!mixing && picked === shape} className={`sp-card sp-shape${!mixing && picked === shape ? " on" : ""}`} onClick={() => { setPickedName(shape.name); dispatch({ type: "setMixing", on: false }); }}>
-            <div className="sp-row">
+          <button key={shape.name} type="button" aria-pressed={!mixing && picked === shape} className={`ab-card sp-shape${!mixing && picked === shape ? " on" : ""}`} onClick={() => { setPickedName(shape.name); dispatch({ type: "setMixing", on: false }); }}>
+            <div className="ab-row">
               <b>{shape.name}</b>
-              {!mixing && picked === shape && <span className="sp-chip a r">Picked</span>}
+              {!mixing && picked === shape && <span className="ab-chip a r">Picked</span>}
             </div>
             <ol>
               {shape.sections.map((section) => (
                 <li key={section.title}>{section.title}</li>
               ))}
             </ol>
-            <span className="sp-k">Leaves out</span>
+            <span className="ab-k">Leaves out</span>
             <span className="sp-leaves">{shape.leavesOut || "Nothing it can name."}</span>
           </button>
         ))}
       </div>
       {mix && (
-        <div className="sp-card" data-tile="start-post-mix">
-          <span className="sp-k a">Your outline · {mix.length} section{mix.length === 1 ? "" : "s"}</span>
-          <span className="sp-m">Tap sections in the order you want them; tap one again to take it out.</span>
-          <div className="sp-chips">
+        <div className="ab-card" data-tile="start-post-mix">
+          <span className="ab-k a">Your outline · {mix.length} section{mix.length === 1 ? "" : "s"}</span>
+          <span className="ab-m">Tap sections in the order you want them; tap one again to take it out.</span>
+          <div className="ab-chips">
             {mixChoices(flow.shapes).map((section) => {
               const at = mix.findIndex((taken) => taken.title === section.title);
               return (
-                <button key={section.title} type="button" aria-pressed={at >= 0} className={`sp-chip${at >= 0 ? " a" : ""}`} onClick={() => dispatch({ type: "toggleMix", title: section.title })}>
+                <button key={section.title} type="button" aria-pressed={at >= 0} className={`ab-chip${at >= 0 ? " a" : ""}`} onClick={() => dispatch({ type: "toggleMix", title: section.title })}>
                   {at >= 0 ? `${at + 1}.` : "+"} {section.title}
                 </button>
               );
@@ -763,24 +763,24 @@ function OutlineStep({ session }: { session: EditorSession }) {
           </div>
         </div>
       )}
-      <div className="sp-btns">
+      <div className="ab-btns">
         {mix ? (
-          <button type="button" className="sp-btn pri" disabled={mix.length < 2} onClick={() => dispatch({ type: "useOutline", sections: mix })}>
+          <button type="button" className="ab-btn pri" disabled={mix.length < 2} onClick={() => dispatch({ type: "useOutline", sections: mix })}>
             Use these {mix.length} sections
           </button>
         ) : (
-          <button type="button" className="sp-btn pri" onClick={() => dispatch({ type: "useOutline", sections: picked.sections })}>
+          <button type="button" className="ab-btn pri" onClick={() => dispatch({ type: "useOutline", sections: picked.sections })}>
             Use {picked.name}
           </button>
         )}
-        <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "setMixing", on: !mixing })}>
+        <button type="button" className="ab-btn ghost" onClick={() => dispatch({ type: "setMixing", on: !mixing })}>
           {mixing ? "Pick a whole shape" : "Mix sections from several"}
         </button>
-        <button type="button" className="sp-btn ghost" disabled={busy !== null} onClick={() => void makeOutlines()}>
+        <button type="button" className="ab-btn ghost" disabled={busy !== null} onClick={() => void makeOutlines()}>
           Another shape
         </button>
       </div>
-      <span className="sp-m">One cheap call from the same facts list, so no new facts appear.</span>
+      <span className="ab-m">One cheap call from the same facts list, so no new facts appear.</span>
     </>
   );
 }
@@ -792,58 +792,58 @@ function DraftStep({ session }: { session: EditorSession }) {
   const states = flow.sectionStates;
   return (
     <>
-      <div className="sp-list">
+      <div className="ab-list">
         {outline.map((section, index) => (
           <div key={`${section.title}-${index}`}>
-            <span className={`sp-chip ${states[index] === "accepted" ? "g" : states[index] === "proposed" ? "a" : ""}`}>
+            <span className={`ab-chip ${states[index] === "accepted" ? "g" : states[index] === "proposed" ? "a" : ""}`}>
               {states[index] === "accepted" ? "✓" : states[index] === "skipped" ? "–" : "§"}
               {index + 1}
             </span>
             <span>{section.title}</span>
-            <span className="sp-m r">{states[index] === "accepted" ? "accepted" : states[index] === "skipped" ? "skipped" : states[index] === "proposed" ? "waiting for your decision" : section.factIds.length ? "from your facts" : "needs your answer"}</span>
+            <span className="ab-m r">{states[index] === "accepted" ? "accepted" : states[index] === "skipped" ? "skipped" : states[index] === "proposed" ? "waiting for your decision" : section.factIds.length ? "from your facts" : "needs your answer"}</span>
           </div>
         ))}
       </div>
       {at !== null && states[at] === "todo" && (
-        <div className="sp-btns">
-          <button type="button" className="sp-btn pri" disabled={busy !== null} onClick={() => void draftSection(at)}>
+        <div className="ab-btns">
+          <button type="button" className="ab-btn pri" disabled={busy !== null} onClick={() => void draftSection(at)}>
             {busy === "section" ? "Writing…" : `Write §${at + 1}, ${outline[at].title}`}
           </button>
-          <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "skipSection" })}>
+          <button type="button" className="ab-btn ghost" onClick={() => dispatch({ type: "skipSection" })}>
             Skip it
           </button>
         </div>
       )}
-      {at !== null && states[at] === "proposed" && <p className="sp-m">§{at + 1} is on the page. Accept, tweak or reject it there.</p>}
-      <span className="sp-m">The flow only proposes the next section when you accept or skip this one.</span>
+      {at !== null && states[at] === "proposed" && <p className="ab-m">§{at + 1} is on the page. Accept, tweak or reject it there.</p>}
+      <span className="ab-m">The flow only proposes the next section when you accept or skip this one.</span>
       {at === null && (
-        <div className="sp-card" data-tile="start-post-finish">
-          <span className="sp-k g">Finish</span>
+        <div className="ab-card" data-tile="start-post-finish">
+          <span className="ab-k g">Finish</span>
           <p>Every section is accepted or skipped. The done meter shows what is still missing; the promise check reads the draft against your sentence.</p>
-          <div className="sp-btns">
-            <button type="button" className="sp-btn sm pri" disabled={busy !== null || !flow.promise.trim()} onClick={() => void runPromise()}>
+          <div className="ab-btns">
+            <button type="button" className="ab-btn sm pri" disabled={busy !== null || !flow.promise.trim()} onClick={() => void runPromise()}>
               {busy === "promise" ? "Checking…" : "Check the promise"}
             </button>
-            <button type="button" className="sp-btn sm ghost" onClick={() => dispatch({ type: "leave" })}>
+            <button type="button" className="ab-btn sm ghost" onClick={() => dispatch({ type: "leave" })}>
               Leave the flow
             </button>
           </div>
-          {!flow.promise.trim() && <span className="sp-m">Write the promise first: it is what the check reads against.</span>}
+          {!flow.promise.trim() && <span className="ab-m">Write the promise first: it is what the check reads against.</span>}
         </div>
       )}
       {review && (
-        <div className="sp-card" data-tile="start-post-review">
-          <span className="sp-k">Promise check · notes, never edits</span>
+        <div className="ab-card" data-tile="start-post-review">
+          <span className="ab-k">Promise check · notes, never edits</span>
           {review.ending && <p>{review.ending.delivers ? "The ending delivers the promise." : `The ending does not deliver it yet. ${review.ending.why}`}</p>}
           {review.sections.filter((note) => note.verdict === "drifting").map((note) => (
-            <div key={note.anchor} className="sp-q">
+            <div key={note.anchor} className="ab-q">
               {note.anchor}: drifting. {note.why}
               {note.quote && <> “{note.quote}”</>}
             </div>
           ))}
           {review.missing.length > 0 && (
             <>
-              <span className="sp-k w">The reader needs, and never gets</span>
+              <span className="ab-k w">The reader needs, and never gets</span>
               <ul className="sp-missing">
                 {review.missing.map((step) => (
                   <li key={step}>{step}</li>
@@ -896,10 +896,10 @@ export function StartPanel({ session }: { session: EditorSession }) {
   if (!flow.active) {
     return (
       <div className="sp-panel" data-tile="start-post-panel">
-        <div className="sp-card">
+        <div className="ab-card">
           <b>Start a post</b>
           <p>Pick a kind, say what the reader gets, then bring material or be asked questions. Nothing is written without a source.</p>
-          <button type="button" className="sp-btn sm pri" onClick={() => dispatch({ type: "begin" })}>
+          <button type="button" className="ab-btn sm pri" onClick={() => dispatch({ type: "begin" })}>
             Start a post
           </button>
         </div>
@@ -911,7 +911,7 @@ export function StartPanel({ session }: { session: EditorSession }) {
   return (
     <div className="sp-panel" data-tile="start-post-panel">
       <div className="sp-phonebar" aria-hidden="true">
-        <span className="sp-m">
+        <span className="ab-m">
           {STEPS.indexOf(step) + 1} of 5 · {STEP_NAME[step]}
         </span>
         <div className="sp-bar a">
@@ -919,27 +919,27 @@ export function StartPanel({ session }: { session: EditorSession }) {
         </div>
       </div>
       {recipe && step !== "kind" && step !== "promise" && <DoneMeter results={meter} name={recipe.name} />}
-      <div className="sp-k a">{TITLE[step]}</div>
+      <div className="ab-k a">{TITLE[step]}</div>
       {!aiModel && modelStep && (
-        <div className="sp-card">
+        <div className="ab-card">
           <b>Start a post is off</b>
           <p>Turn the assistant on in Settings → AI to use it. The empty editor stays as it is.{aiReason ? ` ${aiReason}` : ""}</p>
-          <Link href={aiSettings} className="sp-btn sm">
+          <Link href={aiSettings} className="ab-btn sm">
             Open Settings → AI
           </Link>
         </div>
       )}
       {error?.cap && (
-        <div className="sp-card w" role="alert">
+        <div className="ab-card w" role="alert">
           <b>This month&apos;s limit is used</b>
           <p>Steps 1 and 2 still work. The interview and drafting resume next month or when you raise the cap.</p>
-          <Link href="/admin/settings/ai#set-ai-cap" className="sp-btn sm ghost">
+          <Link href="/admin/settings/ai#set-ai-cap" className="ab-btn sm ghost">
             Raise the cap
           </Link>
         </div>
       )}
       {error && !error.cap && (
-        <div className="sp-card w" role="alert">
+        <div className="ab-card w" role="alert">
           <b>That did not work</b>
           <p>{error.message}</p>
         </div>
@@ -957,20 +957,20 @@ export function StartPanel({ session }: { session: EditorSession }) {
       {busy !== null && (
         <>
           <Working label={BUSY_WORDS[busy]} />
-          <button type="button" className="sp-btn ghost sm" onClick={cancel}>
+          <button type="button" className="ab-btn ghost sm" onClick={cancel}>
             Stop
           </button>
         </>
       )}
       <div className="sp-dock">
-        <button type="button" className="sp-btn ghost" disabled={step === "kind"} onClick={() => dispatch({ type: "back" })}>
+        <button type="button" className="ab-btn ghost" disabled={step === "kind"} onClick={() => dispatch({ type: "back" })}>
           Back
         </button>
-        <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "leave" })}>
+        <button type="button" className="ab-btn ghost" onClick={() => dispatch({ type: "leave" })}>
           Leave
         </button>
         {status[step] === "on" && step !== "kind" && step !== "draft" && (
-          <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "skip" })}>
+          <button type="button" className="ab-btn ghost" onClick={() => dispatch({ type: "skip" })}>
             Skip
           </button>
         )}
@@ -1000,15 +1000,15 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
   const lines = (tweak ?? value.markdown).split("\n");
   const body = lines.filter((line, at) => !(at === 0 && line.startsWith("## "))).join("\n").trim();
   return (
-    <div ref={card} className="sp-card v sp-section" role="group" aria-label="Proposed section" data-tile="start-post-section">
-      <div className="sp-row">
+    <div ref={card} className="ab-card v sp-section" role="group" aria-label="Proposed section" data-tile="start-post-section">
+      <div className="ab-row">
         <span className="sp-mk" aria-hidden="true">
           ✦
         </span>
         <b style={{ fontSize: 13 }}>
           Section {proposal.index + 1} of {outline.length} · {section?.title}
         </b>
-        <span className={`sp-chip ${value.refused.length === 0 ? "g" : "w"} r`}>{value.refused.length === 0 ? "Check passed" : `${value.refused.length} held back`}</span>
+        <span className={`ab-chip ${value.refused.length === 0 ? "g" : "w"} r`}>{value.refused.length === 0 ? "Check passed" : `${value.refused.length} held back`}</span>
       </div>
       {tweak === null ? (
         <p className="sp-section-text">
@@ -1017,41 +1017,41 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
       ) : (
         <textarea {...areaProps("text")} className="sp-box sp-tweak" rows={8} aria-label="Edit the section before accepting" value={tweak} onChange={(event) => setTweak(event.target.value)} />
       )}
-      <div className="sp-row sp-sources">
+      <div className="ab-row sp-sources">
         {from.map((fact) => (
-          <span key={fact.id} className="sp-chip">
+          <span key={fact.id} className="ab-chip">
             {fact.class === "answer" ? `from your answer ${fact.source.slice(1)}` : `from ${fact.path ?? (fact.class === "log" ? "the log" : "your paste")}, ${linesOf(fact)}`}
           </span>
         ))}
         {value.todos.length > 0 && (
-          <span className="sp-chip w">
+          <span className="ab-chip w">
             {value.todos.length} gap{value.todos.length === 1 ? "" : "s"}: <b>TODO: you</b>
           </span>
         )}
       </div>
       {value.refused.length > 0 && (
-        <p className="sp-m">
+        <p className="ab-m">
           {value.refused.length} sentence{value.refused.length === 1 ? " was" : "s were"} held back and left as a note: {value.refused.map((each) => each.why).join("; ")}.
         </p>
       )}
-      <div className="sp-btns">
+      <div className="ab-btns">
         <button
           type="button"
-          className="sp-btn sm pri"
+          className="ab-btn sm pri"
           onClick={() => accept(tweak ?? value.markdown)}
         >
           Accept
         </button>
-        <button type="button" className="sp-btn sm ghost" onClick={() => setTweak(tweak === null ? value.markdown : null)}>
+        <button type="button" className="ab-btn sm ghost" onClick={() => setTweak(tweak === null ? value.markdown : null)}>
           {tweak === null ? "Tweak" : "Stop editing"}
         </button>
-        <button type="button" className="sp-btn sm ghost" onClick={() => { dispatch({ type: "discardProposal" }); }}>
+        <button type="button" className="ab-btn sm ghost" onClick={() => { dispatch({ type: "discardProposal" }); }}>
           Reject
         </button>
-        <button type="button" className="sp-btn sm ghost" onClick={() => { dispatch({ type: "discardProposal" }); void draftSection(proposal.index); }}>
+        <button type="button" className="ab-btn sm ghost" onClick={() => { dispatch({ type: "discardProposal" }); void draftSection(proposal.index); }}>
           Try again
         </button>
-        <span className="sp-m r">Nothing is written until you accept</span>
+        <span className="ab-m r">Nothing is written until you accept</span>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "../../../../lib/copyCheck";
 import { useFloatingMenu } from "@/components/ui/useFloatingMenu";
 import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
@@ -47,12 +48,8 @@ export default function FeedPanel() {
 
   async function copy() {
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast({ text: "Calendar link copied" });
-    } catch {
-      setError("Copying was blocked. Select the link and copy it.");
-    }
+    if (await copyText(url)) showToast({ text: "Calendar link copied" });
+    else setError("Copying was blocked. Select the link and copy it.");
   }
 
   async function replace() {

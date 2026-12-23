@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "../../lib/copyCheck";
 import { useEffect, useRef, useState } from "react";
 import { cssTranslation, writeChoreography, type Choreographed } from "../../lib/editor/choreography";
 import { Slider } from "../ui/Slider";
@@ -119,12 +120,12 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
 
   const copyCss = async () => {
     if (!compiled) return;
-    try {
-      await navigator.clipboard.writeText(compiled.css);
-      session.notify({ icon: "✓", tone: "var(--grn)", text: "CSS copied", detail: "it selects by id, so use it on one diagram per page" });
-    } catch {
-      session.notify({ icon: "!", tone: "var(--warn)", text: "Copy was blocked", detail: "the browser did not allow the clipboard here" });
-    }
+    const copied = await copyText(compiled.css);
+    session.notify(
+      copied
+        ? { icon: "✓", tone: "var(--grn)", text: "CSS copied", detail: "it selects by id, so use it on one diagram per page" }
+        : { icon: "!", tone: "var(--warn)", text: "Copy was blocked", detail: "the browser did not allow the clipboard here" },
+    );
   };
 
   const written = state.name === "done" ? state.written : null;

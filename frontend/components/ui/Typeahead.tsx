@@ -177,7 +177,7 @@ export function Typeahead({
               {noMatches && <div className="k-opt none">No suggestions for “{typed}”</div>}
               {remote.pending && listed.length === 0 && <div className="k-opt none">Searching…</div>}
             </div>
-            <div className="k-suggest-live" role="status">
+            <div className="k-spoken" role="status">
               {listed.length > 0 ? `${listed.length} suggestion${listed.length === 1 ? "" : "s"}` : ""}
             </div>
           </div>,

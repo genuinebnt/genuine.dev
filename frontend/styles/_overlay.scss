@@ -1,13 +1,15 @@
+@use "tokens" as *;
+
 // What opens over a page, the owner's or a reader's: the small card at a selection or a button (`.ed-pop`), and the dialog with what it
 // dims (`.ed-dialog`, `.ed-scrim`). What only the editor puts in them is in `_editor.scss`.
 .ed-pop {
   position: fixed; z-index: 60; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--panel) 82%, transparent); color: var(--fg);
   -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
-  animation: nt-in var(--dur) var(--ease) both;
+  animation: k-pop-in var(--dur) var(--ease) both;
   max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+  kbd { @include keycap-small; }
   .gh { display: block; padding: 8px 10px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 }
 .ed-pop [role="listbox"] { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

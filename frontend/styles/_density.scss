@@ -3,7 +3,7 @@
 // lib/comfort.ts), so each rule names the lists its audience sees.
 
 html[data-density="compact"] {
-  .wri-row { min-height: 40px; padding-block: 4px; .pt small { display: none; } }
+  .wri-row { min-height: 40px; padding-block: 4px; .k-pt small { display: none; } }
   .pa-post { padding-block: 14px; .pa-sum { display: none; } }
   .sq-part { padding-block: 11px; }
   .k-part { padding-block: 10px; }

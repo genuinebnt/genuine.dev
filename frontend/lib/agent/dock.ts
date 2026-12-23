@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { createPlacements } from "../floating/placements";
 import { PHONE_QUERY } from "../phone";
+import { createListeners } from "../listeners";
 
 const STORAGE_KEY = "genuine:assistant.dock";
 const MODE_KEY = "genuine:assistant.dock.mode";
@@ -26,11 +27,7 @@ export function isAssistantScreen(pathname: string): boolean {
 let open = false;
 let mode: DockMode = "float";
 let request: DockRequest | null = null;
-const listeners = new Set<() => void>();
-
-function emit() {
-  listeners.forEach((listener) => listener());
-}
+const listeners = createListeners();
 
 function onPhone(): boolean {
   return typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches;
@@ -49,7 +46,7 @@ export function setDockOpen(value: boolean) {
   if (open === value) return;
   open = value;
   if (!onPhone()) remember(value);
-  emit();
+  listeners.tell();
 }
 
 export const toggleDock = () => setDockOpen(!open);
@@ -66,7 +63,7 @@ export function setDockMode(next: DockMode) {
   } catch {
     // Private mode: the mode is not remembered.
   }
-  emit();
+  listeners.tell();
 }
 
 /** What the owner asked the panel to show when it opened: a conversation, a prompt to send, or a sentence to finish in the box. */
@@ -79,7 +76,7 @@ export type DockRequest = { thread?: string; prompt?: string; draft?: string };
 export function openAssistant(next: DockRequest = {}) {
   request = next.thread || next.prompt || next.draft ? next : null;
   if (!open) setDockOpen(true);
-  else emit();
+  else listeners.tell();
 }
 
 /**
@@ -89,7 +86,7 @@ export function openAssistant(next: DockRequest = {}) {
 export function handToAssistant(next: DockRequest, pathname: string, goTo: (href: string) => void) {
   if (dockAvailable(pathname)) return openAssistant(next);
   request = next;
-  emit();
+  listeners.tell();
   if (pathname !== "/admin/assistant") goTo("/admin/assistant");
 }
 
@@ -107,30 +104,23 @@ export function restoreDock() {
     if (localStorage.getItem(MODE_KEY) === "docked") mode = "docked";
     dockPlacements.restore();
     if (localStorage.getItem(STORAGE_KEY) === "open") open = true;
-    emit();
+    listeners.tell();
   } catch {
     // Nothing remembered.
   }
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
 /** The request waiting for the panel, if any. */
 export function useDockRequest(): DockRequest | null {
-  return useSyncExternalStore(subscribe, () => request, () => null);
+  return useSyncExternalStore(listeners.subscribe, () => request, () => null);
 }
 
 /** Re-renders when the panel opens or closes. */
 export function useDockOpen(): boolean {
-  return useSyncExternalStore(subscribe, () => open, () => false);
+  return useSyncExternalStore(listeners.subscribe, () => open, () => false);
 }
 
 /** Re-renders when the panel changes between floating and docked. */
 export function useDockMode(): DockMode {
-  return useSyncExternalStore(subscribe, () => mode, () => "float");
+  return useSyncExternalStore(listeners.subscribe, () => mode, () => "float");
 }

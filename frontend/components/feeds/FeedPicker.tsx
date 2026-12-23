@@ -59,7 +59,7 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
                   <div key={row.path} className="xt-row fe-row" data-open={isOpen ? "" : undefined} data-topic={row.kind === "topic" ? "" : undefined} style={{ "--t": row.kind === "topic" ? row.colour : undefined } as CSSProperties}>
                     <div className="fe-line">
                       <Checkbox checked={picked.has(row.path)} onChange={(on) => pick(row.path, on)}>
-                        <span className="xt-sr">Take {row.label}</span>
+                        <span className="k-spoken">Take {row.label}</span>
                       </Checkbox>
                       <button type="button" className="fe-name" aria-expanded={isOpen} onClick={(event) => toggle(row.path, event.currentTarget)}>
                         {row.label}

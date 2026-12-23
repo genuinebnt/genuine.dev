@@ -34,7 +34,6 @@
   i { width: 8px; height: 8px; border-radius: 2px; margin-inline-start: 6px; }
 }
 .ax-note { letter-spacing: 0; text-transform: none; }
-.ax-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
 
 // The visitors chart: an area for this period, a dashed line for the previous one,
 // and a point with its tooltip that follows the pointer.
@@ -55,9 +54,9 @@
   .a { fill: url(#ax-area); }
   .l {
     fill: none; stroke: var(--acc); stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: round;
-    stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: ax-draw 1.4s var(--ease) 0.2s forwards;
+    stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: k-draw 1.4s var(--ease) 0.2s forwards; // motion: drawn after the part before it
   }
-  .p { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; animation: ax-fade 0.6s var(--ease) both; }
+  .p { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; animation: k-fade-in var(--dur-slow) var(--ease) both; }
 }
 :is(.ax-ch, .ax-ln) {
   // M244: the crosshair, point and tooltip glide between steps instead of jumping.
@@ -82,9 +81,7 @@
   }
 }
 
-@keyframes ax-draw { to { stroke-dashoffset: 0; } }
-.ax-ch .a { animation: ax-fade 0.8s var(--ease) 0.3s both; }
-@keyframes ax-fade { from { opacity: 0; } }
+.ax-ch .a { animation: k-fade-in var(--dur-slow) var(--ease) 300ms both; } // motion: once the line is drawn
 
 // Sparklines and the Server line charts wipe in left to right; a clip is used rather than a
 // dash offset because `vector-effect: non-scaling-stroke` makes dash lengths depend on the screen.
@@ -135,7 +132,7 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 .ax-bar {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;
   &::before { content: ""; grid-area: 1 / 1; height: 4px; border-radius: 2px; background: var(--line2); }
-  i { grid-area: 1 / 1; display: block; height: 4px; border-radius: 2px; min-width: 2px; transform-origin: left; animation: an-grow 0.9s var(--ease) both; transition: width 0.6s var(--ease); }
+  i { grid-area: 1 / 1; display: block; height: 4px; border-radius: 2px; min-width: 2px; transform-origin: left; animation: k-grow var(--dur-slow) var(--ease) both; transition: width 0.6s var(--ease); } // motion: the figure growing to its value
 }
 // The widest figure of the column sets the room for all of them, so the tracks of a table start and end together.
 .ax-tr {
@@ -150,13 +147,13 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 .ax-bars {
   touch-action: pan-y;
   display: flex; align-items: flex-end; gap: 1px; height: 120px;
-  i { flex: 1; min-width: 1px; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--acc) 65%, var(--line2)); transform-origin: bottom; animation: ax-rise 0.7s var(--ease) both; transition: height 0.6s var(--ease); }
+  i { flex: 1; min-width: 1px; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--acc) 65%, var(--line2)); transform-origin: bottom; animation: k-grow-up var(--dur-slow) var(--ease) both; transition: height 0.6s var(--ease); } // motion: the figure growing to its value
   i.err { background: var(--bad); }
   i[data-picked] { background: var(--fg); }
 }
 .ax-disk {
   height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden;
-  i { display: block; height: 100%; background: var(--grn); border-radius: 4px; transform-origin: left; animation: an-grow 0.9s var(--ease) both; transition: width 0.6s var(--ease), background 0.5s var(--ease); }
+  i { display: block; height: 100%; background: var(--grn); border-radius: 4px; transform-origin: left; animation: k-grow var(--dur-slow) var(--ease) both; transition: width 0.6s var(--ease), background 0.5s var(--ease); } // motion: the figure growing to its value
   &[data-level="warn"] i { background: var(--warn); }
   &[data-level="bad"] i { background: var(--bad); }
   position: relative;
@@ -228,7 +225,7 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
   div { display: grid; grid-template-columns: 110px minmax(0, 1fr) 54px; gap: 12px; align-items: center; font-size: 12.5px; color: var(--mut); }
   u {
     display: block; height: 22px; border-radius: 5px; background: color-mix(in oklab, var(--c, var(--grn)) 75%, transparent);
-    width: var(--w); transform-origin: left; animation: an-grow 0.9s var(--ease) both;
+    width: var(--w); transform-origin: left; animation: k-grow var(--dur-slow) var(--ease) both;
   }
   b { font: 600 12px var(--mono); color: var(--fg); text-align: right; }
 }
@@ -242,8 +239,6 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 }
 @keyframes ax-heat-hit { from { background: var(--acc); } }
 .an-heat-rows { display: grid; gap: 3px; touch-action: pan-y; }
-@keyframes an-grow { from { transform: scaleX(0); } }
-@keyframes ax-rise { from { transform: scaleY(0); } }
 
 @container room (max-width: 1100px) {
   .ax-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -256,12 +251,12 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
   .ax-read { display: block; }
   :is(.ax-ch, .ax-ln) .tip { display: none; }
   // The header has the Readers and Server tabs, and the figures below say what the tiles do.
-  .ax-head > :is(.k-seg, .k-ly-tiles) { display: none; }
-  .ax-range { padding: 0; border: 0; background: none; .k-pnh { display: none; } }
+  .ax-head > :is(.k-seg, .ly-tiles) { display: none; }
+  .ax-range { padding: 0; border: 0; background: none; .ly-pnh { display: none; } }
   .ax-kpi small { white-space: normal; }
   // A legend has the line under the title to itself.
-  .k-pnh:has(> .ax-leg) { flex-wrap: wrap; row-gap: 6px; }
-  .k-pnh > .ax-leg { flex: 1 0 100%; flex-wrap: wrap; i:first-child { margin-inline-start: 0; } }
+  .ly-lay .ly-pnh:has(> .ax-leg) { flex-wrap: wrap; row-gap: 6px; }
+  .ly-lay .ly-pnh > .ax-leg { flex: 1 0 100%; flex-wrap: wrap; i:first-child { margin-inline-start: 0; } }
   .ax-post .ax-post-kpis > :last-child { grid-column: 1 / -1; }
   // A row says what it is over the width it needs, with its figure at the end and its bar under it; what a column's head would say
   // stands beside the figure.

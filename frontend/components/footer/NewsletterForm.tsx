@@ -38,7 +38,7 @@ export function NewsletterForm({ id = "subscribe", digest = false, series }: { i
   return (
     <div className="ft2-nl-wrap">
       <form className="ft2-nl" id={id} onSubmit={onSubmit}>
-        <label className="ft2-sr" htmlFor={`${id}-email`}>
+        <label className="k-spoken" htmlFor={`${id}-email`}>
           Email
         </label>
         <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />

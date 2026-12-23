@@ -49,8 +49,8 @@ export function CapacityPanel() {
   }, []);
 
   return (
-    <section className="k-pn cap" aria-label="The assistant on this server">
-      <h5 className="k-pnh">
+    <section className="ly-pn cap" aria-label="The assistant on this server">
+      <h5 className="ly-pnh">
         <span>The assistant on this server</span>
         {failed && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>out of date</span>}
       </h5>
@@ -67,7 +67,7 @@ function Figures({ capacity }: { capacity: Capacity }) {
   const calls = capacity.model_calls;
   return (
     <>
-      <div className="k-kv ax-kv">
+      <div className="ly-kv ax-kv">
         <div>
           <span>Runs now</span>
           <b>

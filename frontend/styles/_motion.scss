@@ -38,25 +38,31 @@ html[data-accent-words="off"] .rgb { animation: none; }
 
 // ── Page and panel entrances (board motion block; anneal layout.css) ─────────
 // A staggered group: set `--i` on each child. The delay stops growing after the eighth item so a long list does not crawl in (M171; `staggerDelayMs` in lib/motionTokens.ts).
-.k-stag > * { animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
-@keyframes k-cat-rise { from { opacity: 0; transform: translateY(14px); } }
+.k-stag > * { animation: k-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
+
+// ── The entrances and loops everything shares ───────────────────────────────
+// One name per movement; a part picks one and sets its own duration. Each says only where it starts, so it ends at the part's own
+// look and a hover can still move it afterwards.
+@keyframes k-fade-in { from { opacity: 0; } }
+@keyframes k-fade-out { to { opacity: 0; } }
+@keyframes k-settle { from { opacity: 0; transform: translateY(6px); } }
+@keyframes k-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes k-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes k-sheet-up { from { opacity: 0; transform: translateY(24px); } }
+@keyframes k-pop-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } }
 @keyframes k-pip-in { from { opacity: 0; transform: scale(0.4); } }
+@keyframes k-grow { from { transform: scaleX(0); } }
+@keyframes k-grow-up { from { transform: scaleY(0); } }
+@keyframes k-draw { to { stroke-dashoffset: 0; } }
+@keyframes k-shine { to { inset-inline-start: 115%; } }
+@keyframes k-spin { to { transform: rotate(360deg); } }
+@keyframes k-blink { 50% { opacity: 0; } }
 
 // ── Loops rest when nobody can see them (M172) ──────────────────────────────
 // `lib/loops.ts` sets the attribute while the element is off screen.
 [data-loop-paused], [data-loop-paused] *, :is([data-loop-paused], [data-loop-paused] *)::before, :is([data-loop-paused], [data-loop-paused] *)::after { animation-play-state: paused !important; }
 
 // ── Buttons and chrome (anneal design.css / kit.css) ────────────────────────
-// A light streak that crosses the control on hover; the host must clip it.
-.k-shine { position: relative; overflow: hidden; }
-.k-shine::after {
-  content: ""; position: absolute; top: 0; bottom: 0; width: 46px; left: -70px; pointer-events: none;
-  background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--bg) 45%, transparent), transparent);
-  transform: skewX(-18deg);
-}
-.k-shine:hover::after { animation: k-shine-sweep 0.8s var(--ease); }
-@keyframes k-shine-sweep { to { left: 115%; } }
-
 // A count or badge that just changed: add the class, remove it on animationend.
 .k-bump { animation: k-bump var(--dur-slow) var(--ease); }
 @keyframes k-bump { 40% { transform: scale(1.22); color: var(--acc); } }
@@ -68,9 +74,6 @@ html[data-accent-words="off"] .rgb { animation: none; }
 @keyframes dot-beat { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(var(--ring)); } }
 @keyframes dot-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(var(--ring)); } }
 
-// A ring that expands and fades around a thing that needs notice.
-.k-halo { position: absolute; inset: -6px; border-radius: inherit; border: 1.5px solid var(--c, var(--bad)); pointer-events: none; animation: k-halo 1.4s var(--ease) infinite; }
-@keyframes k-halo { 0% { opacity: 0.7; transform: scale(0.85); } 100% { opacity: 0; transform: scale(1.5); } }
 
 // Press ripple, added by lib/pressEffects.ts at the pointer; the host clips it.
 .fx-host { position: relative; overflow: hidden; }
@@ -78,7 +81,7 @@ html[data-accent-words="off"] .rgb { animation: none; }
 @keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .k-stag > *, .k-halo, .fx-rip, .k-shine:hover::after { animation: none; }
+  .k-stag > *, .fx-rip { animation: none; }
 }
 
 // The reader's own "Reduce motion" switch (Appearance popover): the same as the OS

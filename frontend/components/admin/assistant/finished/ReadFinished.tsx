@@ -14,6 +14,7 @@ import OpenFindings from "../OpenFindings";
 import { useBrowserChecks } from "../useBrowserChecks";
 import FinishedText from "./FinishedText";
 import { useFinished, type FinishedReading } from "./useFinished";
+import CloseIcon from "../../../ui/CloseIcon";
 
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
@@ -64,9 +65,7 @@ export default function ReadFinished({ slug, asked }: { slug: string; asked: Ask
             ))}
           </div>
           <button type="button" className="rfn-x" aria-label="Close" onClick={close}>
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </svg>
+            <CloseIcon size={16} />
           </button>
         </header>
         <div className="rfn-mid">

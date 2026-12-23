@@ -2,11 +2,13 @@ import Link from "next/link";
 import { displayTitle } from "../../lib/displayTitle";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
-import { plural, shortDate, type LeadStats } from "../../lib/home";
+import { shortDate, type LeadStats } from "../../lib/home";
 import { postGlyph } from "../../lib/metadata";
 import type { SeriesRecord } from "../../lib/series";
 import { PostCover } from "../cover/PostCover";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
+import { plural } from "../../lib/plural";
+import { twoDigits } from "../../lib/dates";
 
 /** The lead art's code lines take the board's chip colours in turn: violet, green, red. */
 const CHIP_TONES = ["v", "g", "b"];
@@ -92,7 +94,7 @@ export function Featured({
             const sideLook = lookOf(post, looks);
             return (
               <Link key={post.slug} className="ft-mini k-lift" href={postPath(post.slug)} data-vt-series={post.series?.name} style={topicStyle(sideLook.color, i)}>
-                <span className="ft-num">{String(i + 2).padStart(2, "0")}</span>
+                <span className="ft-num">{twoDigits(i + 2)}</span>
                 <div>
                   <div className="ft-top">
                     <span className="k-tp">{sideLook.label}</span>

@@ -2,7 +2,7 @@
 
 import type { PublishingSlot } from "../admin/types";
 import { localSlot } from "../publishingCalendar";
-import { formatTime, formatWeekday } from "../dates";
+import { formatTime, formatWeekday, twoDigits } from "../dates";
 
 /** The next time, after `now`, that the busiest reading slot comes round, as a
  *  local date-and-time value in the browser's zone. */
@@ -22,8 +22,7 @@ export function nextSlot(slots: PublishingSlot[], now: Date): string | null {
 }
 
 export function toLocalInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
 /** "Tue 09:00" for the Schedule button. */

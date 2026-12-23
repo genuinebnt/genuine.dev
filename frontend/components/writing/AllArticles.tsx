@@ -17,6 +17,7 @@ import EmptyState from "../ui/EmptyState";
 import IconButton from "../ui/IconButton";
 import Sheet from "../ui/Sheet";
 import { FILTER_GROUPS } from "./filters";
+import CloseIcon from "../ui/CloseIcon";
 
 const DRAWN_AS: Record<View, { name: string; icon: string }> = {
   list: { name: "List", icon: "M3 4.3h10M3 8h10M3 11.7h10" },
@@ -100,9 +101,7 @@ export function AllArticles({
           </button>
           {!plain && (
             <IconButton label="Show all posts" size="lg" onClick={clear}>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                <path d="M4 4l8 8M12 4l-8 8" />
-              </svg>
+              <CloseIcon />
             </IconButton>
           )}
         </span>

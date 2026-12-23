@@ -11,27 +11,26 @@
 .wri-table {
   container-type: inline-size;
   .k-tr { grid-template-columns: 22px 64px minmax(0, 1fr) 130px 120px 64px 28px; }
-  .k-tr.yr { grid-template-columns: 1fr auto; }
-  .pt { color: inherit; text-decoration: none; }
+  .k-tr.grp { grid-template-columns: 1fr auto; }
 }
 // With 360px and 320px rails the middle column is narrow on a laptop, so the table
 // gives up columns (series first, then topic) before it squeezes the titles.
 @container (max-width: 760px) {
-  .wri-table .k-tr:not(.yr) { grid-template-columns: 22px 64px minmax(0, 1fr) 130px 64px 28px; }
-  .wri-table .k-tr:not(.yr) > :nth-child(5) { display: none; }
+  .wri-table .k-tr:not(.grp) { grid-template-columns: 22px 64px minmax(0, 1fr) 130px 64px 28px; }
+  .wri-table .k-tr:not(.grp) > :nth-child(5) { display: none; }
 }
 @container (max-width: 600px) {
-  .wri-table .k-tr:not(.yr) { grid-template-columns: 22px minmax(0, 1fr) 56px 28px; }
-  .wri-table .k-tr:not(.yr) > :is(:nth-child(2), :nth-child(4), :nth-child(5)) { display: none; }
+  .wri-table .k-tr:not(.grp) { grid-template-columns: 22px minmax(0, 1fr) 56px 28px; }
+  .wri-table .k-tr:not(.grp) > :is(:nth-child(2), :nth-child(4), :nth-child(5)) { display: none; }
 }
 
 // The whole row opens the post, but the save toggle inside it is its own control,
 // so the title link stretches over the row rather than wrapping it.
 .wri-row {
   position: relative;
-  .pt::after { content: ""; position: absolute; inset: 0; }
-  .pt:focus-visible { outline: none; }
-  &:has(.pt:focus-visible) { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
+  .k-pt::after { content: ""; position: absolute; inset: 0; }
+  .k-pt:focus-visible { outline: none; }
+  &:has(.k-pt:focus-visible) { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
   &:hover { background: color-mix(in oklab, var(--acc) 7%, transparent); }
 }
 .wri-save {
@@ -58,7 +57,7 @@
 .wri-tl-items {
   display: grid; gap: 2px; margin-top: 14px;
   .k-frow { height: 36px; }
-  .num { display: inline-block; width: 52px; font: 500 12px var(--mono); color: var(--dim); }
+  .k-num { display: inline-block; width: 52px; }
 }
 .wri-tl-t { color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

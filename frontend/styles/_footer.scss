@@ -21,7 +21,6 @@
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0;
   h3 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; max-width: 520px; }
 }
-.ft2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ft2-nl {
   display: flex; align-items: center; gap: 8px; max-width: 460px; padding: 5px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s;
@@ -73,17 +72,15 @@ body:has(.fo-form) .ft2 .ft2-nl-wrap { display: none; }
   position: absolute; inset-inline-start: calc(var(--x) * 100% - var(--w) / 2); inset-block-end: calc(var(--b) * 100%);
   width: var(--w); height: max(2px, var(--h) * 100% - 2px); border-radius: 2px; pointer-events: none; transform-origin: bottom;
   background: var(--c); opacity: 0.55; transition: opacity var(--dur-fast), box-shadow var(--dur-fast);
-  .drawn & { animation: ft2-grow var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--x) * 2 * var(--dur-slow)); }
+  .drawn & { animation: k-grow-up var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--x) * 2 * var(--dur-slow)); }
   &.on, &.lit { opacity: 1; box-shadow: 0 0 12px -2px var(--c); }
   .sifted &:not(.lit) { opacity: 0.12; box-shadow: none; }
 }
-@keyframes ft2-grow { from { transform: scaleY(0); } }
 // Today: a cursor at the end of the track.
 .ft2-now {
   position: absolute; inset-inline-end: -10px; inset-block-end: -1px; width: 2px; height: 20px; background: var(--fg);
-  pointer-events: none; animation: ft2-blink var(--dur-pulse) steps(2, jump-none) infinite;
+  pointer-events: none; animation: k-fade-out var(--dur-pulse) steps(2, jump-none) infinite;
 }
-@keyframes ft2-blink { to { opacity: 0; } }
 .ft2-months {
   position: relative; height: 16px; margin-block-start: 6px; margin-inline: 3px 12px; font: 500 11px var(--mono); color: var(--dim);
   span { position: absolute; inset-inline-start: calc(var(--x) * 100%); }
@@ -106,8 +103,7 @@ body:has(.fo-form) .ft2 .ft2-nl-wrap { display: none; }
   }
   .ft2-link { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
   kbd {
-    font: 500 10px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px;
-    background: var(--inset); color: var(--dim);
+    @include keycap; font-size: 10px;
   }
 }
 

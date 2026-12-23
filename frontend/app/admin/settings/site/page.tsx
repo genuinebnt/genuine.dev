@@ -1,16 +1,16 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLoadError } from "../../../../hooks/useLoadError";
 import LoadError from "../../../../components/admin/LoadError";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Switch } from "../../../../components/admin/settings/controls";
 import GithubAppFields from "../../../../components/admin/settings/GithubAppFields";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { isChanged } from "../../../../lib/admin/settingsDraft";
 import {
   adminList,
   failureReason,
@@ -18,14 +18,7 @@ import {
 } from "../../../../lib/admin/client";
 import { IMAGE_ACCEPT, imageFileProblem } from "../../../../lib/admin/media";
 import { SITE_URL } from "../../../../lib/site";
-import {
-  DEFAULT_SITE_PROFILE,
-  fetchSiteProfile,
-  saveSiteProfile,
-  type SiteProfile,
-} from "../../../../lib/siteProfile";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import { useAdopt } from "../../../../hooks/useAdopt";
+import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile } from "../../../../lib/siteProfile";
 
 const SOCIALS = [
   { key: "github", label: "GitHub", placeholder: "https://github.com/you" },
@@ -35,17 +28,10 @@ const SOCIALS = [
 
 /** Settings → Profile and SEO (docs/redesign `SettingsMore`, the Site panel). */
 export default function SiteSettingsPage() {
-  const [saved, setSaved] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
-  const [profile, setProfile] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { saved, draft: profile, setDraft: setProfile, set, field } = useSettingsForm({ initial: DEFAULT_SITE_PROFILE, load: fetchSiteProfile, save: saveSiteProfile });
   const [cardTitle, setCardTitle] = useState("Your latest post");
 
   useEffect(() => {
-    void fetchSiteProfile().then((p) => {
-      setSaved(p);
-      setProfile(p);
-    });
     void adminList()
       .then((items) => {
         const latest = items.find((item) => item.kind === "post" && item.status === "published");
@@ -53,37 +39,6 @@ export default function SiteSettingsPage() {
       })
       .catch(() => {});
   }, []);
-  const adopt = useAdopt(saved, setSaved, setProfile);
-  useSiteChanges(["settings"], () => fetchSiteProfile().then(adopt));
-
-  const set = <K extends keyof SiteProfile>(key: K, value: SiteProfile[K]) =>
-    setProfile((prev) => ({ ...prev, [key]: value }));
-
-  async function save(next: SiteProfile = profile) {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveSiteProfile(next);
-      setSaved(next);
-      setProfile(next);
-    } catch {
-      setError("not saved");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved, profile),
-    saving,
-    error,
-    onSave: () => save(),
-    onDiscard: () => setProfile(saved),
-  });
-  const field = <K extends keyof SiteProfile>(key: K) => ({
-    changed: isChanged(saved, profile, key),
-    onReset: () => set(key, saved[key]),
-  });
 
   return (
     <SettingsFrame section="site">

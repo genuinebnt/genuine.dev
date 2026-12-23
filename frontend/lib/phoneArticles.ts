@@ -1,5 +1,5 @@
 import type { PostItem } from "./api";
-import { monthName } from "./dates";
+import { monthName, twoDigits } from "./dates";
 import { DEFAULT_QUERY, groupByMonth, groupByYear, type WritingQuery } from "./writing";
 
 /** The pages of Articles on a phone, in the order they lie: Topics, All articles, Most read. */
@@ -56,7 +56,7 @@ export function yearsOfPosts(posts: PostItem[]): YearOfPosts[] {
       year,
       total: own.length,
       months: Array.from({ length: 12 }, (_, at) => {
-        const key = `${year}-${String(at + 1).padStart(2, "0")}`;
+        const key = `${year}-${twoDigits(at + 1)}`;
         return { key, name: monthName(at + 1), count: own.filter((post) => post.date?.startsWith(key)).length };
       }),
     }));

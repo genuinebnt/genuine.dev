@@ -327,12 +327,11 @@
 .set-save {
   position: sticky; inset-block-end: calc(var(--dock-h, 0px) + 12px); z-index: 5; height: 36px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
   display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; font: 500 12px var(--sans); color: var(--fg);
-  box-shadow: 0 -10px 24px -14px #000; animation: set-save-in var(--dur) var(--ease) backwards;
+  box-shadow: 0 -10px 24px -14px #000; animation: k-up var(--dur) var(--ease) backwards;
   transition: transform var(--dur) var(--ease);
   html[data-chrome="away"] & { transform: translateY(var(--dock-h, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .set-save { transition: none; } }
-@keyframes set-save-in { from { opacity: 0; transform: translateY(8px); } }
 
 // A Test: its status label sits left of the button.
 .set-test { display: inline-flex; align-items: center; min-width: 0; }
@@ -405,7 +404,6 @@
 .set-edit { height: 22px; width: min(220px, 100%); }
 // A row that is still loading: the row's own size, a slow breath instead of a spinner (M224).
 .set-li.skel { height: 28px; border-color: var(--line2); @include waiting(var(--panel), var(--raise)); }
-.set-vh { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .set-start-body { display: grid; gap: 8px; min-width: 0; }
 .set-list-bar .set-list-sort { flex: none; width: 150px; min-width: 0; }
 .set-list-bar .set-list-sort { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
@@ -588,7 +586,7 @@
 .wf-dry-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 9px 12px; font: 500 11.5px var(--mono); color: var(--dim); }
 .wf-dry-h b { color: var(--fg); font-weight: 600; }
 .wf-dry-step { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 28px; padding: 4px 12px; border-top: 1px solid var(--line2); font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
-.wf-dry-step i { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; font: 700 8px var(--mono); font-style: normal; color: var(--on-acc); background: var(--grn); }
+.wf-dry-step i { @include step-mark; }
 .wf-dry-step small { font: 500 11px var(--mono); color: var(--dim); }
 .wf-dry .wf-why { padding: 8px 12px 10px; border-top: 1px solid var(--line2); }
 .wf-money { display: flex; flex-wrap: wrap; gap: 12px; }

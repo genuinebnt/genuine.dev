@@ -22,7 +22,7 @@ export default function AiLogDetail({ line }: { line: LogLine }) {
         {result.word}
       </span>
       {why && <p>{why}</p>}
-      <div className="k-kv">
+      <div className="ly-kv">
         <Fact name="What ran" value={line.name} />
         <Fact name="Started by" value={starterText(line)} />
         <Fact name={line.models.length > 1 ? "Models" : "Model"} value={line.models.join(", ") || "Not known"} />
@@ -35,7 +35,7 @@ export default function AiLogDetail({ line }: { line: LogLine }) {
       {line.held && <WhatItHeld held={line.held} />}
       {line.steps && (
         <>
-          <h5 className="k-pnh">
+          <h5 className="ly-pnh">
             <span>Step by step</span>
           </h5>
           <ol className="aiu-stp">
@@ -83,7 +83,7 @@ function WhatItHeld({ held }: { held: HeldParts }) {
   if (all === 0) return null;
   return (
     <>
-      <h5 className="k-pnh">
+      <h5 className="ly-pnh">
         <span>What one request held</span>
       </h5>
       <div className="aiu-prt" aria-hidden="true">

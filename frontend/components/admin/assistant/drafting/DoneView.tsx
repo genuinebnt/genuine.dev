@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { listJournal, changesOf, undoMany, undoSummary } from "../../../../lib/agent/journal";
 import { tellPresence } from "../../../../lib/agent/presence/bus";
-import { blocksOf, marksOf, moveJob, plural, sectionsOf, wordsOf, type Job } from "../../../../lib/drafting";
+import { blocksOf, marksOf, moveJob, sectionsOf, wordsOf, type Job } from "../../../../lib/drafting";
 import { useConfirm } from "../../../ui/ConfirmDialog";
 import { failureWords } from "../../../../lib/failureWords";
+import { plural } from "../../../../lib/plural";
 
 /** What a finished job left: its drafts, what needs a look, things to ask next and one Undo for the lot. */
 export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: Job) => void; say: (text: string) => void }) {

@@ -8,7 +8,7 @@
 .ag-run .rh b{color:var(--fg);font-weight:600}
 .ag-run .rh .sp{flex:1}
 .ag-run .st{width:auto;height:auto;border:0;border-radius:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:4px 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
-.ag-run .st i{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font:700 8px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn)}
+.ag-run .st i{@include step-mark;}
 .ag-run .st i.run{background:var(--vio)}
 .ag-run .st small{font:500 11px var(--mono);color:var(--dim)}
 .ag-prop{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
@@ -44,11 +44,10 @@
 .ag-cb .code pre{margin:0;padding:10px 12px;font:500 12.5px/1.65 var(--mono-code);color:var(--fg);overflow:hidden;white-space:pre}
 .ag-cb .code pre i{font-style:normal;color:var(--vio)}
 .ag-cb .code pre s{text-decoration:none;color:var(--dim)}
-.ag-cb .srcs{display:flex;flex-wrap:wrap;gap:6px}
 .ag-cb .acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:-2px}
 .ag-cb .acts .k-btn{color:var(--dim)}
 .ag-cb .acts .ag-cnt{margin-inline-start:6px}
-.ag-cb .caret,.ag-tr .caret{display:inline-block;width:7px;height:15px;margin-inline-start:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite} /* motion: caret blink is a texture, not a response to input */
+.ag-cb .caret,.ag-tr .caret{display:inline-block;width:7px;height:15px;margin-inline-start:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:k-blink 1s steps(2,jump-none) infinite} /* motion: caret blink is a texture, not a response to input */
 .ag-cb .jump{position:sticky;bottom:6px;justify-self:center;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font:600 11.5px var(--mono);color:var(--mut);box-shadow:0 10px 24px -12px var(--shadow)}
 .ag-cb .cmp{padding:6px 0 14px}
 .ag-cb .fine{text-align:center;font:500 11px var(--mono);color:var(--dim);padding-top:6px}
@@ -103,7 +102,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-rich { display: grid; gap: 10px; min-width: 0; }
 // A `:::` block still being written waits as the plain lines the model sent, until its closing line arrives (board 39, M434).
 .ag-held { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 12.5px/1.6 var(--mono-code); color: var(--mut); }
-.ag-held.streaming::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; } /* motion: caret blink is a texture, not a response to input */
+.ag-held.streaming::after { @include writing-caret; } /* motion: caret blink is a texture, not a response to input */
 .ag-ans :is(h1, h2, h3, h4) { margin: 6px 0 0; font: 600 15px/1.4 var(--sans); color: var(--fg); }
 .ag-ans :is(b, strong) { color: var(--fg); font-weight: 600; }
 .ag-ans :is(ol, ul) { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
@@ -122,7 +121,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ans .cb pre { padding: 10px 0; font: 500 12.5px/1.65 var(--mono-code); }
 .ag-ans .cb.nolines .ln { padding-inline: var(--sign-room, 12px) 12px; }
 .ag-ans .cb { @include hljs-tokens; }
-.ag-ans.streaming > :last-child::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
+.ag-ans.streaming > :last-child::after { @include writing-caret; } // motion: a loop of its own length
 // On a phone the chat fills what the header (with its tab strip) and the dock leave, and drops the hint.
 @media (max-width: $phone-max) {
   main.shell:has(.ag-page) { padding-inline: 0; }
@@ -192,7 +191,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // A post's title can be longer than the panel: the chip gives way with an ellipsis, and the lead-in never wraps.
 :is(.ag-dk-main, .ag-sheet) .ctx { min-width: 0; flex-wrap: wrap; row-gap: 6px; white-space: nowrap; > .k-chip { flex: 0 1 auto; min-width: 0; .lk { min-width: 0; overflow: hidden; text-overflow: ellipsis; } } > :not(.k-chip) { flex: none; } }
 // The words the owner selected in the editor and asked about (AGENT-PLAN §64.1 S3).
-.ag-dk-main .ag-quote { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+.ag-dk-main .ag-quote { @include quoted-words; }
 .ag-dk-main .ctx .k-chip.off { color: var(--dim); }
 .k-chip.cx.off { color: var(--dim); .lk { text-decoration: line-through; } }
 :is(.ag-dk-main, .ag-tr) .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
@@ -304,10 +303,9 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   .ag-hl .row .open b span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .ag-hl .row .ren { height: 44px; }
 }
-@keyframes ag-fade { from { opacity: 0; } }
 
 // The jobs tray (board 16, `.mx2-tray`).
-.ag-tray { position: fixed; z-index: 120; top: calc(var(--nav-h) + 6px); inset-inline-end: 20px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-h) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 30px 70px -30px #000; animation: ag-fade var(--dur) var(--ease) both; }
+.ag-tray { position: fixed; z-index: 120; top: calc(var(--nav-h) + 6px); inset-inline-end: 20px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-h) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 30px 70px -30px #000; animation: k-fade-in var(--dur) var(--ease) both; }
 .ag-tray::-webkit-scrollbar { display: none; }
 .ag-tray .h { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); }
 .ag-tray .h span { font: 500 11px var(--mono); color: var(--dim); }
@@ -345,7 +343,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hl .tabs{display:flex;gap:4px;padding:0 10px 6px}
 .ag-hl .tabs button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
 .ag-hl .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
-.ag-hl .undo{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 10px;border-radius:8px;background:var(--raise);font-size:12px;color:var(--mut);animation:ag-msg-in var(--dur) var(--ease) both}
+.ag-hl .undo{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 10px;border-radius:8px;background:var(--raise);font-size:12px;color:var(--mut);animation:k-up var(--dur) var(--ease) both}
 .ag-hl .undo i{position:absolute;inset:auto 0 0 0;height:2px;background:var(--vio);transform-origin:left;animation:ag-drain linear forwards}
 .ag-hl .undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ag-hl .undo button{border:0;background:transparent;font:600 12px var(--sans);color:var(--vio);cursor:pointer}
@@ -355,7 +353,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hl h5 span{font-weight:500;letter-spacing:0}
 .ag-hl .none.keep{margin:8px 8px 0;font-size:11.5px}
 .ag-hl .none{margin:18px 10px;font-size:12.5px;line-height:1.55;color:var(--dim)}
-.ag-hl .row{position:relative;display:flex;align-items:flex-start;border-radius:8px;transition:background var(--dur-fast) var(--ease);animation:ag-msg-in var(--dur) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+.ag-hl .row{position:relative;display:flex;align-items:flex-start;border-radius:8px;transition:background var(--dur-fast) var(--ease);animation:k-up var(--dur) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
 .ag-hl .row:hover,.ag-hl .row.cur{background:var(--raise)}
 .ag-hl .row .open{flex:1;min-width:0;display:grid;gap:1px;padding:7px 8px;border:0;background:transparent;text-align:start;cursor:pointer;color:var(--mut)}
 .ag-hl .row .open:disabled{opacity:.6;cursor:not-allowed}
@@ -377,7 +375,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hl .row .acts button.on{color:var(--vio)}
 .ag-hl .row .acts button.del:hover{color:var(--bad)}
 .ag-hl .sk{display:grid;gap:10px;padding:12px 8px}
-.ag-hl .sk div{display:grid;gap:6px;animation:ag-msg-in var(--dur) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+.ag-hl .sk div{display:grid;gap:6px;animation:k-up var(--dur) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
 .ag-hl .sk b,.ag-hl .sk span{position:relative;overflow:hidden;height:11px;border-radius:4px;background:var(--raise)}
 .ag-hl .sk b{width:62%;height:13px}
 .ag-hl .sk span{width:90%}
@@ -434,7 +432,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 @media (pointer:coarse){.ag-mem .kept button{min-height:44px}}
 .ag-mem .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ag-mem .bar > :first-child{flex:1;min-width:200px}
-.ag-mem .clean{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}
+.ag-mem .clean,.ag-styl{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}
 .ag-mem .clean > b{color:var(--fg);font-size:13.5px}
 .ag-cl{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:12.5px;color:var(--mut);line-height:1.5}
 .ag-cl b{color:var(--fg);font-weight:600}
@@ -456,7 +454,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-mem .list li.none{border-style:dashed;color:var(--dim);font-size:13px}
 .ag-mem .list p{margin:0;font-size:14px;line-height:1.6;color:var(--fg);overflow-wrap:anywhere}
 .ag-mem .list .edit{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--vio);border-radius:8px;background:var(--panel);font:400 14px/1.6 var(--sans);color:var(--fg);resize:vertical;outline:0}
-.ag-styl{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}
 .ag-styl .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .ag-styl .top > div{display:grid;gap:2px}
 .ag-styl .top b{color:var(--fg);font-size:13.5px}
@@ -531,7 +528,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 /* Review deck (board 28, M279 and M280): many proposals as a stack, swiped or keyed, "Why?" flips to the facts. */
 .ag-rd-switch{display:flex;justify-content:flex-end}
 .ag-rd{display:grid;gap:10px;justify-items:center;padding-block:6px 4px}
-.ag-rd-count{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ag-rd-stack{position:relative;inline-size:min(100%,360px);perspective:900px;outline:none;touch-action:pan-y}
 .ag-rd-stack:focus-visible{outline:2px solid var(--focus,var(--acc));outline-offset:6px;border-radius:14px}
 .ag-rd-card{border:1px solid var(--line);border-radius:12px;background:var(--raise);box-shadow:0 14px 30px -18px color-mix(in oklab,#000 80%,transparent);transform-style:preserve-3d;user-select:none;-webkit-user-select:none}
@@ -652,20 +648,17 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 
 
 // Alive, never stuck (AGENT-PLAN §53, board 30): everything below moves with `transform` and `opacity` only, on the shared tokens.
-@keyframes ag-blink { 50% { opacity: 0; } }
-@keyframes ag-msg-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes ag-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes ag-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
-@keyframes ag-spin { to { transform: rotate(360deg); } }
 @keyframes ag-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes ag-ring { from { opacity: 0.55; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
 
 .ag-cb .fd { overflow-anchor: none; }
-.ag-cb .col > :is(.me, .bot, .day) { animation: ag-msg-in var(--dur) var(--ease) both; }
-.ag-cb .wel > *, .ag-cb .sug button, .ag-cb .rec { animation: ag-msg-in var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
+.ag-cb .col > :is(.me, .bot, .day) { animation: k-up var(--dur) var(--ease) both; }
+.ag-cb .wel > *, .ag-cb .sug button, .ag-cb .rec { animation: k-up var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
 .ag-cb .wel > :nth-child(2) { --i: 1; }
 .ag-cb .wel > :nth-child(3) { --i: 2; }
-.ag-cb .wel .ai-spark svg { transform-origin: center; animation: ag-spin calc(9000ms * var(--motion-scale)) linear infinite; } /* motion: a slow idle turn, one per empty screen */
+.ag-cb .wel .ai-spark svg { transform-origin: center; animation: k-spin calc(9000ms * var(--motion-scale)) linear infinite; } /* motion: a slow idle turn, one per empty screen */
 .ag-cb .sug button { transition: transform var(--dur) var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
 .ag-cb .sug button:hover { transform: translateY(-2px); border-color: var(--line); }
 .ag-cb .sug button:active { transform: scale(0.98); }
@@ -673,7 +666,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // The one running answer: a turning spark with a ring, a line that says what it is doing and a bar that says it is alive.
 .ag-cb .bot .av { position: relative; &[data-worn] .ai-spark { visibility: hidden; } }
 .ag-cb .bot.working .av::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid var(--vio); pointer-events: none; animation: ag-ring calc(1400ms * var(--motion-scale)) var(--ease) infinite; } /* motion: shows the run is alive */
-.ag-cb .bot.working .av .ai-spark svg { animation: ag-spin calc(2400ms * var(--motion-scale)) linear infinite; } /* motion: shows the run is alive */
+.ag-cb .bot.working .av .ai-spark svg { animation: k-spin calc(2400ms * var(--motion-scale)) linear infinite; } /* motion: shows the run is alive */
 .ag-run { position: relative; }
 .ag-run .rh { appearance: none; width: 100%; border: 0; background: none; text-align: start; cursor: pointer; transition: background var(--dur-fast) var(--ease); }
 .ag-run .rh:disabled { cursor: default; }
@@ -681,13 +674,13 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-run .rh .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-run .rh .chev { flex: none; margin-inline-start: auto; transition: transform var(--dur) var(--ease); }
 .ag-run.open .rh .chev { transform: rotate(180deg); }
-.ag-run .steps { display: grid; animation: ag-msg-in var(--dur) var(--ease) both; }
+.ag-run .steps { display: grid; animation: k-up var(--dur) var(--ease) both; }
 .ag-run .st i.bad { background: var(--bad); }
 .ag-run .bar { position: absolute; inset: auto 0 0 0; height: 2px; overflow: hidden; background: var(--line2); }
 .ag-run.stalled .bar::after { animation: none; width: 0; }
 .ag-run.stalled .rh b { color: var(--warn); }
 .ag-run .bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--vio); animation: ag-slide calc(1400ms * var(--motion-scale)) var(--ease) infinite; } /* motion: shows the run is alive */
-.ag-cb .skel, .ag-tr .skel { display: grid; gap: 10px; padding-block: 4px; animation: ag-msg-in var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */
+.ag-cb .skel, .ag-tr .skel { display: grid; gap: 10px; padding-block: 4px; animation: k-up var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */ // motion: a wait, not a speed
 .ag-cb .skel span, .ag-tr .skel span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
 .ag-cb .skel span::after, .ag-tr .skel span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--fg) 8%, transparent), transparent); animation: ag-shimmer calc(1400ms * var(--motion-scale)) linear infinite; } /* motion: loading texture */
 
@@ -695,7 +688,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-cb .acts .k-btn:hover:not(:disabled) { border-color: var(--line2); color: var(--fg); }
 .ag-cb .acts .k-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .ag-cb .day { padding-block: 2px; }
-.ag-cb .jump { animation: ag-msg-in var(--dur) var(--ease) both; cursor: pointer; }
+.ag-cb .jump { animation: k-up var(--dur) var(--ease) both; cursor: pointer; }
 .ag-cb .rec button { border: 0; background: none; cursor: pointer; }
 .ag-cb .rec button:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
@@ -732,9 +725,9 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz .meter { padding: 2px 7px; border: 1px solid var(--line2); border-radius: 6px; color: var(--mut); }
 .cz .meter.full { border-color: color-mix(in oklab, var(--warn) 55%, var(--line2)); color: var(--warn); }
 .cz .att, .cz .atch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cz .att { animation: ag-msg-in var(--dur) var(--ease) both; }
+.cz .att { animation: k-up var(--dur) var(--ease) both; }
 .cz .att .q { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--mut); }
-.cz .atch .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 9px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); font: 500 11.5px var(--mono); color: var(--mut); animation: ag-msg-in var(--dur) var(--ease) both; }
+.cz .atch .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 9px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); font: 500 11.5px var(--mono); color: var(--mut); animation: k-up var(--dur) var(--ease) both; }
 .cz .atch .chip.post { color: var(--vio); }
 .cz .atch .chip .nm { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cz .atch .chip button { width: 18px; height: 18px; border: 0; border-radius: 5px; background: none; color: var(--dim); cursor: pointer; }
@@ -748,7 +741,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz .cz-round:not(:disabled):active { transform: scale(0.94); }
 .cz .cz-round:disabled { opacity: 0.45; cursor: not-allowed; }
 // An attached file: a picture shows itself, anything else its kind, name and size.
-.cz-file { position: relative; display: inline-flex; min-width: 0; max-width: 100%; border: 1px solid var(--line2); border-radius: 10px; background: var(--raise); animation: ag-msg-in var(--dur) var(--ease) both; }
+.cz-file { position: relative; display: inline-flex; min-width: 0; max-width: 100%; border: 1px solid var(--line2); border-radius: 10px; background: var(--raise); animation: k-up var(--dur) var(--ease) both; }
 .cz-file.pic { width: 56px; height: 56px; overflow: hidden; }
 .cz-file .open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .cz-file .open:focus-visible { outline: 2px solid var(--vio); outline-offset: -2px; }
@@ -770,7 +763,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-sent .cz-file.pic { width: min(180px, 100%); height: 132px; border-radius: 12px; }
 .cz-sent .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 6px; font: 500 11.5px var(--mono); color: var(--vio); }
 // Speaking: these stand where the composer's controls were.
-.cz-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; animation: ag-msg-in var(--dur-fast) var(--ease) both; }
+.cz-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; animation: k-up var(--dur-fast) var(--ease) both; }
 .cz-voice .wave { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 28px; overflow: hidden; }
 .cz-voice .wave i { flex: none; width: 3px; height: 100%; border-radius: 2px; background: var(--vio); transform: scaleY(calc(0.1 + 0.9 * var(--h))); }
 .cz-voice .tm { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); }
@@ -778,7 +771,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-say { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
 .cz-say.warn { color: var(--warn); .k-btn { margin-inline-start: 6px; } }
 .cz-note { margin: 0; font-size: 12.5px; color: var(--bad); }
-.cz-menu { position: absolute; inset: auto 0 calc(100% + 6px) 0; z-index: 6; display: grid; gap: 1px; padding: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -20px var(--shadow); animation: ag-msg-in var(--dur-fast) var(--ease) both; }
+.cz-menu { position: absolute; inset: auto 0 calc(100% + 6px) 0; z-index: 6; display: grid; gap: 1px; padding: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -20px var(--shadow); animation: k-up var(--dur-fast) var(--ease) both; }
 .cz-menu::-webkit-scrollbar { display: none; }
 .cz-menu.none { padding: 10px 12px; font-size: 12.5px; color: var(--dim); }
 .cz-menu button { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: start; cursor: pointer; color: var(--mut); }
@@ -796,10 +789,10 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // Under a finished answer: "What was wrong?" and the pressed states of Pin and Marked wrong.
 .ag-cb .acts, .ag-tr .acts { flex-wrap: wrap; }
 .acts .k-btn.on, .acts .k-btn[aria-pressed="true"] { color: var(--vio); }
-.wrong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; animation: ag-msg-in var(--dur) var(--ease) both; }
+.wrong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; animation: k-up var(--dur) var(--ease) both; }
 .wrong input { flex: 1 1 220px; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 400 13px var(--sans); color: var(--fg); outline: 0; }
 .wrong input:focus { border-color: var(--vio); }
-.exported { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); animation: ag-msg-in var(--dur) var(--ease) both; }
+.exported { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); animation: k-up var(--dur) var(--ease) both; }
 .exported-line { margin: 0; max-inline-size: 100%; padding: 8px 10px; border-radius: 8px; background: var(--panel); font: 400 12px var(--mono); color: var(--fg); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: pre; }
 .exported-line::-webkit-scrollbar { display: none; }
 
@@ -842,7 +835,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-run .said-now { margin: 0 12px 8px 56px; padding: 2px 12px; border-inline-start: 2px solid var(--vio); font-size: 12.5px; line-height: 1.65; color: var(--mut); overflow-wrap: anywhere; }
 .ag-run button.st { appearance: none; inline-size: 100%; border-block-start: 1px solid var(--line2); background: none; font-family: inherit; text-align: start; color: var(--dim); cursor: pointer; }
 .ag-run button.st:hover { background: var(--raise); }
-.ag-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A one-shot AI action at work: the words, how long, and after a while that it is the model being slow. */
 .ag-think { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
@@ -853,22 +845,22 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
    properties only), a still warning ring when it has gone quiet, a still violet ring when it needs the owner. */
 .hd-ib.ag-ask { position: relative; }
 .hd-ib.ag-ask.ring-working::after, .hd-ib.ag-ask.ring-stalled::after, .hd-ib.ag-ask.ring-needs::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid var(--vio); pointer-events: none; }
-.hd-ib.ag-ask.ring-working::after { animation: ag-ring var(--dur-pulse) var(--ease) infinite; }
+.hd-ib.ag-ask.ring-working::after { animation: ag-ask-ring var(--dur-pulse) var(--ease) infinite; }
 .hd-ib.ag-ask.ring-stalled::after { border-color: var(--warn); }
-@keyframes ag-ring { from { transform: scale(0.92); opacity: 0.9; } to { transform: scale(1.14); opacity: 0; } }
+@keyframes ag-ask-ring { from { transform: scale(0.92); opacity: 0.9; } to { transform: scale(1.14); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hd-ib.ag-ask.ring-working::after { animation: none; opacity: 0.6; } }
 
 // The empty pane (option A, chosen 2026-12-22): greeting, starters for the page beside it, recent conversations.
-.ag-restoring { display: grid; gap: 10px; padding-block: 6px; animation: ag-msg-in var(--dur-slow) var(--ease) both; animation-delay: var(--stagger); > .k-sk:first-child { justify-self: end; margin-block-end: 8px; } }
+.ag-restoring { display: grid; gap: 10px; padding-block: 6px; animation: k-up var(--dur-slow) var(--ease) both; animation-delay: var(--stagger); > .k-sk:first-child { justify-self: end; margin-block-end: 8px; } }
 .ag-wl { position: relative; margin-block: auto; display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
-.ag-wl > * { animation: ag-msg-in var(--dur-slow) var(--ease) both; }
+.ag-wl > * { animation: k-up var(--dur-slow) var(--ease) both; }
 .ag-wl > h4 { animation-delay: var(--stagger); margin: 0; font: 800 21px/1.25 var(--sans); letter-spacing: -0.02em; color: var(--fg); overflow-wrap: anywhere; }
 .ag-wl > p { animation-delay: calc(2 * var(--stagger)); margin: 0; max-width: 32ch; font: 400 13px/1.55 var(--sans); color: var(--mut); }
 .ag-wl .orb { width: 52px; height: 52px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 16px; background: color-mix(in oklab, var(--vio) 14%, transparent); box-shadow: 0 0 40px -8px color-mix(in oklab, var(--vio) 60%, transparent); }
 .ag-wl .orb .ai-spark { color: var(--vio); }
-.ag-wl .orb svg { transform-origin: center; animation: ag-spin calc(9000ms * var(--motion-scale)) linear infinite; } /* motion: a slow idle turn, one per empty screen */
+.ag-wl .orb svg { transform-origin: center; animation: k-spin calc(9000ms * var(--motion-scale)) linear infinite; } /* motion: a slow idle turn, one per empty screen */
 .ag-wl .cards { width: 100%; display: grid; gap: 7px; margin-top: 12px; animation: none; }
-.ag-wl .card { display: flex; gap: 11px; align-items: center; min-width: 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); text-align: start; cursor: pointer; animation: ag-msg-in var(--dur-slow) var(--ease) both; animation-delay: calc(var(--i) * var(--stagger)); transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.ag-wl .card { display: flex; gap: 11px; align-items: center; min-width: 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); text-align: start; cursor: pointer; animation: k-up var(--dur-slow) var(--ease) both; animation-delay: calc(var(--i) * var(--stagger)); transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .ag-wl .card:hover:not(:disabled) { border-color: color-mix(in oklab, var(--c) 55%, var(--line2)); background: color-mix(in oklab, var(--c) 7%, var(--panel)); transform: translateY(-1px); }
 .ag-wl .card:focus-visible { outline: 2px solid var(--vio); outline-offset: 1px; }
 .ag-wl .card:disabled { opacity: 0.6; cursor: default; }

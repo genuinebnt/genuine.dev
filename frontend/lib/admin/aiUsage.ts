@@ -2,6 +2,7 @@ import { stepLabel } from "../agent/steps";
 import { dayKey, formatTime } from "../dates";
 import { authed } from "./client";
 import { RANGES, browserZone, countText, oneOf, type Range, type Step } from "./figures";
+import { plural } from "../plural";
 
 // ── Payloads (GET /api/admin/ai/report and /log) ─────────────────────────────
 
@@ -244,7 +245,6 @@ export const WHOLE_LOG = { went: "all", features: [], model: null, day: null, ho
 
 // ── Words and figures ────────────────────────────────────────────────────────
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 export const requestsText = (count: number) => plural(count, "request");
 
 /** Up to one decimal, without ending in `.0`: `4.6%`, `12%`. */

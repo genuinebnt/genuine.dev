@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesText, countChanges, countListChanges, isChanged, rebaseDraft, rebaseList, testResultText } from "./settingsDraft";
+import { changesText, countChanges, countListChanges, isChanged, rebaseDraft, rebaseList, testResultText, countPartChanges, rebaseParts } from "./settingsDraft";
 
 describe("countChanges", () => {
   it("counts each field that differs, including lists compared by value", () => {
@@ -59,5 +59,19 @@ describe("a saved value that changes under an open form", () => {
     const draft = [{ k: "a", v: 9 }, { k: "b", v: 1 }];
     const fresh = [{ k: "a", v: 1 }, { k: "b", v: 2 }, { k: "c", v: 1 }];
     expect(rebaseList(saved, draft, fresh, key)).toEqual([{ k: "a", v: 9 }, { k: "b", v: 2 }, { k: "c", v: 1 }]);
+  });
+});
+
+describe("a form of several records saved together", () => {
+  const saved = { digest: { on: false, day: "monday" }, letters: { sender: "a" } };
+  const draft = { digest: { on: true, day: "monday" }, letters: { sender: "b" } };
+
+  it("counts the changed fields of every record", () => {
+    expect(countPartChanges(saved, draft)).toBe(2);
+  });
+
+  it("keeps what was typed in each record and follows the rest", () => {
+    const fresh = { digest: { on: false, day: "friday" }, letters: { sender: "c" } };
+    expect(rebaseParts(saved, draft, fresh)).toEqual({ digest: { on: true, day: "friday" }, letters: { sender: "b" } });
   });
 });

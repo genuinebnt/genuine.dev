@@ -65,8 +65,8 @@ export default function ReviewRequestsPanel({ version, onChanged }: { version: n
   if (!requests?.length) return null;
   const now = new Date();
   return (
-    <section id="review-requests" className="k-pn at-reqs">
-      <h5 className="k-pnh">
+    <section id="review-requests" className="ly-pn at-reqs">
+      <h5 className="ly-pnh">
         <span>Review requests</span>
         <span className="ax-leg">{requestsInWords(requests)}</span>
       </h5>

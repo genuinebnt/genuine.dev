@@ -1,3 +1,4 @@
+import { copyText } from "../copyCheck";
 import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { fadeEdges } from "../edgeFade";
@@ -886,12 +887,9 @@ function activateOne(figure: HTMLElement): () => void {
     showToast({ text, tone });
   }
 
-  function copyText(text: string, done: string) {
-    if (!navigator.clipboard) return notice("Could not copy", "error");
-    void navigator.clipboard.writeText(text).then(
-      () => notice(done),
-      () => notice("Could not copy", "error"),
-    );
+  async function copyAndSay(text: string, done: string) {
+    if (await copyText(text)) notice(done);
+    else notice("Could not copy", "error");
   }
 
   function copySelection(what: "link" | "lines") {
@@ -899,10 +897,10 @@ function activateOne(figure: HTMLElement): () => void {
     if (!selection) return;
     const range: LineRange = [selection.from, selection.to];
     if (what === "link") {
-      copyText(`${window.location.href.split("#")[0]}${deepLinkHash(slug, selection.file, [range])}`, `Copied a link to ${selection.file}, ${rangesLabel([range])}`);
+      void copyAndSay(`${window.location.href.split("#")[0]}${deepLinkHash(slug, selection.file, [range])}`, `Copied a link to ${selection.file}, ${rangesLabel([range])}`);
     } else {
       const lines = (byPath.get(selection.file)?.text ?? "").split("\n").slice(selection.from - 1, selection.to);
-      copyText(lines.join("\n"), `Copied ${lines.length} line${lines.length === 1 ? "" : "s"}`);
+      void copyAndSay(lines.join("\n"), `Copied ${lines.length} line${lines.length === 1 ? "" : "s"}`);
     }
   }
 
@@ -935,11 +933,7 @@ function activateOne(figure: HTMLElement): () => void {
 
   function copyAll() {
     const entries = project.files.map((f) => ({ path: f.path, content: f.text }));
-    if (!navigator.clipboard) return notice("Could not copy", "error");
-    void navigator.clipboard.writeText(copyAllText(entries)).then(
-      () => notice(`Copied ${entries.length} file${entries.length === 1 ? "" : "s"}`),
-      () => notice("Could not copy", "error"),
-    );
+    void copyAndSay(copyAllText(entries), `Copied ${entries.length} file${entries.length === 1 ? "" : "s"}`);
   }
 
   function download() {

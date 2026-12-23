@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "../../ui/useCopied";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -29,14 +30,13 @@ type BotTurn = Extract<Turn, { role: "bot" }>;
 export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void }) {
   const router = useRouter();
   const { thread, togglePin, markWrong, showVersion, busy } = useAssistantThread();
-  const [copied, setCopied] = useState(false);
+  const { copy, said } = useCopied();
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
   const [remember, setRemember] = useState(false);
   const [failed, setFailed] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
   const [exportFailed, setExportFailed] = useState(false);
-  const [lineCopied, setLineCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const field = useRef<HTMLInputElement>(null);
   const flagged = turn.view.flag !== undefined;
@@ -108,23 +108,6 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
     if (asking) field.current?.focus();
   }, [asking]);
 
-  const copy = () => {
-    void navigator.clipboard.writeText(turn.view.text).then(() => {
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    });
-  };
-
-  const copyLine = () => {
-    if (exported === null) return;
-    void navigator.clipboard.writeText(exported).then(() => {
-      setLineCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setLineCopied(false), 1600);
-    });
-  };
-
   const sendFlag = async () => {
     const said = note.trim();
     markWrong(turn.id, said);
@@ -152,8 +135,8 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
             </button>
           </span>
         )}
-        <button className="k-btn xs ghost" type="button" onClick={copy}>
-          {copied ? "Copied" : "Copy"}
+        <button className="k-btn xs ghost" type="button" onClick={() => void copy(turn.view.text, "answer")}>
+          {said("Copy", { which: "answer" })}
         </button>
         {run && (
           <>
@@ -187,8 +170,8 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
         <div className="exported">
           <span className="ag-cnt">Copy this into a post. The copy is named by its content, so the post can only ever show what you exported.</span>
           <pre className="exported-line">{exported}</pre>
-          <button className="k-btn xs go" type="button" onClick={copyLine}>
-            {lineCopied ? "Copied" : "Copy"}
+          <button className="k-btn xs go" type="button" onClick={() => void copy(exported, "line")}>
+            {said("Copy", { which: "line" })}
           </button>
         </div>
       )}

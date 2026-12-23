@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { type ListSort } from "../../../../components/admin/settings/SettingsList";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import IconButton from "../../../../components/ui/IconButton";
 import { countListChanges, rebaseList } from "../../../../lib/admin/settingsDraft";
 import { TOPIC_CONTRAST_MIN, contrastRatio, suggestPassing, worstContrast, type Background } from "../../../../lib/contrast";
@@ -31,6 +31,7 @@ import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { useAdopt } from "../../../../hooks/useAdopt";
+import CloseIcon from "../../../../components/ui/CloseIcon";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
 const START_HERE_MAX = 3;
@@ -73,45 +74,34 @@ const TOPIC_SORTS: ListSort<Topic>[] = [
   { id: "name", label: "A to Z", compare: (a, b) => a.label.localeCompare(b.label) },
 ];
 
+const NO_TOPICS: Topic[] = [];
+const keyOf = (topic: Topic) => topic.key;
+
 /** Settings → Topics (docs/redesign `Settings`, the Topic colours panel), editing the topic record. */
 export default function TopicSettingsPage() {
   const [site, setSite] = useState<SiteTheme>(SITE_THEME_FALLBACK);
-  const [saved, setSaved] = useState<Topic[]>([]);
-  const [draft, setDraft] = useState<Topic[]>([]);
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [newKey, setNewKey] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [aiOpen, setAiOpen] = useState(false);
 
-  useEffect(() => {
-    void Promise.all([fetchSiteTheme(), fetchTopics(), getPosts()]).then(([theme, topics, published]) => {
-      setSite(theme);
-      setSaved(topics);
-      setDraft(topics);
+  const { saved, draft, setDraft } = useSettingsForm({
+    initial: NO_TOPICS,
+    load: async () => {
+      const [topics, published] = await Promise.all([fetchTopics(), getPosts()]);
       setPosts(published);
-    });
-  }, []);
-  const adopt = useAdopt(saved, setSaved, setDraft, (was, typed, now) => rebaseList(was, typed, now, (topic) => topic.key));
-  useSiteChanges(["settings", "documents"], () =>
-    Promise.all([fetchTopics(), getPosts()]).then(([topics, published]) => {
-      adopt(topics);
-      setPosts(published);
-    }),
-  );
+      return topics;
+    },
+    save: saveTopics,
+    count: (was, typed) => countListChanges(was, typed, keyOf),
+    rebase: (was, typed, now) => rebaseList(was, typed, now, keyOf),
+    follow: ["settings", "documents"],
+  });
+  useEffect(() => void fetchSiteTheme().then(setSite), []);
 
   const backgrounds = useMemo(() => backgroundsFor(site), [site]);
-  useSettingsDraft({
-    changes: countListChanges(saved, draft, (topic) => topic.key),
-    saving,
-    error,
-    onSave: () => save(),
-    onDiscard: () => setDraft(saved),
-  });
-
   function change(key: string, patch: Partial<Topic>) {
     setDraft((prev) => prev.map((t) => (t.key === key ? { ...t, ...patch } : t)));
   }
@@ -134,19 +124,6 @@ export default function TopicSettingsPage() {
     setDraft((prev) => [...prev, newTopic(key)]);
     setOpen(key);
     setNewKey("");
-  }
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveTopics(draft);
-      setSaved(draft);
-    } catch {
-      setError("not saved");
-    } finally {
-      setSaving(false);
-    }
   }
 
   return (
@@ -193,7 +170,7 @@ export default function TopicSettingsPage() {
               <div key={topic.key} className="set-topic">
                 <div className="set-colour" style={{ "--c": topicInk(topic) } as CSSProperties}>
                   <Checkbox checked={picked.includes(topic.key)} onChange={(on) => setPicked((all) => (on ? [...all, topic.key] : all.filter((key) => key !== topic.key)))}>
-                    <span className="set-vh">Select {topic.label}</span>
+                    <span className="k-spoken">Select {topic.label}</span>
                   </Checkbox>
                   <i aria-hidden />
                   <button
@@ -221,9 +198,7 @@ export default function TopicSettingsPage() {
                     <span className="k-pill c k-st-draft">fails {worst.ratio.toFixed(1)}</span>
                   )}
                   <IconButton size="sm" label={`Remove ${topic.label}`} onClick={() => remove(topic.key)}>
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                      <path d="m4 4 8 8M12 4l-8 8" />
-                    </svg>
+                    <CloseIcon />
                   </IconButton>
                 </div>
                 {isOpen && (

@@ -200,7 +200,7 @@ export default function TagSettingsPage() {
             <>
             <SettingsRow selected={selected.includes(use.tag)} meta={<span className="meta">{use.documents} {use.documents === 1 ? "post" : "posts"}</span>}>
               <Checkbox checked={selected.includes(use.tag)} onChange={(on) => toggle(use.tag, on)}>
-                <span className="set-vh">Select {use.tag}</span>
+                <span className="k-spoken">Select {use.tag}</span>
               </Checkbox>
               <InlineEdit
                 value={use.tag}

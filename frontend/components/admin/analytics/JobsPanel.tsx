@@ -58,8 +58,8 @@ export default function JobsPanel() {
   if (!jobs && !loadError) return null;
   const now = new Date();
   return (
-    <section id="jobs" className="k-pn ax-all">
-      <h5 className="k-pnh">
+    <section id="jobs" className="ly-pn ax-all">
+      <h5 className="ly-pnh">
         <span>Background jobs</span>
         {jobs && <span className="ax-leg">{jobsNeedingALook(jobs)}</span>}
       </h5>

@@ -95,7 +95,7 @@ export function PostSubscribe({ slug, nextPart = null }: { slug: string; nextPar
         </div>
       )}
       <form className="ft2-nl nlp-form" onSubmit={onSubmit}>
-        <label className="ft2-sr" htmlFor="post-subscribe-email">
+        <label className="k-spoken" htmlFor="post-subscribe-email">
           Email
         </label>
         <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />

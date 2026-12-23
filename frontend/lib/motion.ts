@@ -1,4 +1,5 @@
 import { DURATION_MS } from "./motionTokens";
+import { storedRecord } from "./storedRecord";
 
 /**
  * The reader's Motion switches in the Appearance popover (Themes board). Kept in
@@ -17,13 +18,7 @@ export type MotionPrefs = {
 };
 
 export function parseMotionPrefs(raw: string | null): MotionPrefs {
-  let stored: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    if (parsed && typeof parsed === "object") stored = parsed as Record<string, unknown>;
-  } catch {
-    // An unreadable value is the same as none.
-  }
+  const stored = storedRecord(raw);
   return {
     accentWords: typeof stored.accentWords === "boolean" ? stored.accentWords : null,
     reduceMotion: stored.reduceMotion === true,

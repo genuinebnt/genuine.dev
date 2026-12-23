@@ -57,7 +57,7 @@
 }
 .ed-ws .fa-box {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block-start: 8px; padding: 14px; border-block-start: 1px solid var(--line2); border-radius: 0 0 6px 6px; background: var(--panel); outline: none;
-  font: 400 15px/1.5 var(--sans); color: var(--fg); scroll-margin-block: 16px; animation: nt-in var(--dur) var(--ease) both;
+  font: 400 15px/1.5 var(--sans); color: var(--fg); scroll-margin-block: 16px; animation: k-pop-in var(--dur) var(--ease) both;
   p { margin: 0; font: inherit; color: inherit; }
   .fa-now {
     display: flex; align-items: center; gap: 10px; min-height: 24px; color: var(--mut);
@@ -101,7 +101,7 @@
 // The cases tried on a code block, in a card of its own under it (board DrawingAndMedia.html, section 4).
 .ed-ws .ed-cases {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 14px;
-  background: color-mix(in oklab, var(--vio) 5%, var(--panel)); font: 400 15px/1.45 var(--sans); color: var(--fg); text-align: start; scroll-margin-block: 16px; animation: nt-in var(--dur) var(--ease) both;
+  background: color-mix(in oklab, var(--vio) 5%, var(--panel)); font: 400 15px/1.45 var(--sans); color: var(--fg); text-align: start; scroll-margin-block: 16px; animation: k-pop-in var(--dur) var(--ease) both;
   :is(p, ul, h4) { margin: 0; padding: 0; font: inherit; color: inherit; }
   .ed-cases-h { display: flex; gap: 12px; align-items: start; > div { flex: 1; min-width: 0; } }
   .ed-cases-h h4 { font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--fg); }
@@ -119,7 +119,7 @@
     flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--raise); color: var(--dim); font: normal 800 13px var(--sans);
     &.g { background: var(--grn-bg); color: var(--grn); }
     &.x { background: var(--bad-bg); color: var(--bad); }
-    &.w { border: 2px solid var(--line); border-block-start-color: var(--vio); background: none; animation: ag-spin calc(800ms * var(--motion-scale)) linear infinite; } /* motion: shows the case is running */
+    &.w { border: 2px solid var(--line); border-block-start-color: var(--vio); background: none; animation: k-spin calc(800ms * var(--motion-scale)) linear infinite; } /* motion: shows the case is running */
   }
   .ed-cases-now { display: flex; align-items: center; gap: 10px; color: var(--mut); }
   .k-ai-acts { flex-wrap: wrap; margin: 0; }

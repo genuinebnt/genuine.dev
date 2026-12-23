@@ -47,7 +47,7 @@ export default function GraphList({
   if (rows.length === 0) {
     return (
       <div className="gr-list" data-tile="graph-list">
-        <p className="gr-sr" role="status">{listSummary(groups, sort)}</p>
+        <p className="k-spoken" role="status">{listSummary(groups, sort)}</p>
         <EmptyState
           title="No pages match"
           text={filtered ? "The filters hide every page. Clear them to see the whole graph." : "There is nothing to list yet."}
@@ -59,7 +59,7 @@ export default function GraphList({
 
   return (
     <div className="gr-list" data-tile="graph-list" ref={listRef} onKeyDown={onKeyDown}>
-      <p className="gr-sr" role="status">{listSummary(groups, sort)}</p>
+      <p className="k-spoken" role="status">{listSummary(groups, sort)}</p>
       {groups.map((group) => (
         <section key={group.topic} className="gr-lgrp" aria-labelledby={`gr-lg-${group.topic}`}>
           <h3 className="gr-lk" id={`gr-lg-${group.topic}`}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWithToast } from "../../lib/copyCheck";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { PageLine } from "../ui/ProgressLine";
 import RollingNumber from "../ui/RollingNumber";
@@ -62,7 +63,7 @@ export function PostContents({
         jumpToHeading(headings[next].id);
       } else if (key === "c" && current >= 0) {
         e.preventDefault();
-        void navigator.clipboard.writeText(sectionUrl(headings[current].id));
+        void copyWithToast(sectionUrl(headings[current].id), "Link to this section copied");
       }
     };
     window.addEventListener("keydown", onKey);

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { formatDay } from "../../lib/dates";
-import { DAY_MS, PACES, SCENERY_GROUPS, SCENERY_NAME, WORLDS, type Pace, type Scenery, type Turn, type World } from "../../lib/festivals";
+import { formatDay, DAY_MS } from "../../lib/dates";
+import { PACES, SCENERY_GROUPS, SCENERY_NAME, WORLDS, type Pace, type Scenery, type Turn, type World } from "../../lib/festivals";
 
 const pictureOf = (scenery: Scenery, light: boolean) => `/festivals/scene-${scenery}-${light ? "light" : "dark"}.webp`;
 

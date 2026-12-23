@@ -3,11 +3,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
-import { countChanges, isChanged, rebaseDraft } from "../../../../lib/admin/settingsDraft";
+import { countPartChanges, isChanged, rebaseParts } from "../../../../lib/admin/settingsDraft";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, applyFonts, type FontSettings } from "../../../../lib/fonts";
-import { DEFAULT_SITE_LAYOUT, WIDTH_RANGES, applyLayout, type PostRails, type SiteLayout } from "../../../../lib/siteLayout";
+import { DEFAULT_SITE_LAYOUT, WIDTH_RANGES, applyLayout, type PostRails } from "../../../../lib/siteLayout";
 import {
   fetchFontSettings,
   fetchSiteLayout,
@@ -57,7 +57,7 @@ export default function AppearanceSettingsPage() {
 type Look = { theme: SiteTheme; fonts: FontSettings };
 
 /** The theme and font settings side by side, so one count covers both. */
-const lookFields = (look: Look) => ({ ...look.theme, ...look.fonts });
+const DEFAULT_LOOK: Look = { theme: SITE_THEME_FALLBACK, fonts: DEFAULT_FONT_SETTINGS };
 
 /** The theme with an edit laid over it. Readers can always pick a default, so the list keeps both, in catalogue order. */
 function withDefaultsOffered(theme: SiteTheme): SiteTheme {
@@ -94,22 +94,19 @@ function DefaultLookField({ id, light, saved, theme, families, onChange }: { id:
 }
 
 function AppearancePanel() {
-  const [saved, setSaved] = useState<Look>({ theme: SITE_THEME_FALLBACK, fonts: DEFAULT_FONT_SETTINGS });
-  const [look, setLook] = useState<Look>(saved);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { saved, draft: look, setDraft: setLook } = useSettingsForm({
+    initial: DEFAULT_LOOK,
+    load: () => Promise.all([fetchSiteTheme(), fetchFontSettings()]).then(([theme, fonts]) => ({ theme, fonts })),
+    save: async ({ theme, fonts }) => {
+      await Promise.all([persistSiteTheme(theme), saveFontSettings(fonts)]);
+      applyFonts(fonts);
+    },
+    count: countPartChanges,
+    // Theme and fonts are one form, so each is rebased on its own fields.
+    rebase: rebaseParts,
+  });
   /** The mode the preview shows; null is the one this page is in. A look being edited comes into view. */
   const [previewLight, setPreviewLight] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    void Promise.all([fetchSiteTheme(), fetchFontSettings()]).then(([theme, fonts]) => {
-      setSaved({ theme, fonts });
-      setLook({ theme, fonts });
-    });
-  }, []);
-  // Theme and fonts are one form, so each is rebased on its own fields.
-  const adopt = useAdopt(saved, setSaved, setLook, (was, typed, now) => ({ theme: rebaseDraft(was.theme, typed.theme, now.theme), fonts: rebaseDraft(was.fonts, typed.fonts, now.fonts) }));
-  useSiteChanges(["settings"], () => Promise.all([fetchSiteTheme(), fetchFontSettings()]).then(([theme, fonts]) => adopt({ theme, fonts })));
 
   const setTheme = (patch: Partial<SiteTheme>) => setLook((prev) => ({ ...prev, theme: withDefaultsOffered({ ...prev.theme, ...patch }) }));
   const setFonts = (patch: Partial<FontSettings>) => setLook((prev) => ({ ...prev, fonts: { ...prev.fonts, ...patch } }));
@@ -130,28 +127,6 @@ function AppearancePanel() {
     const picks = look.theme.reader_families;
     setTheme({ reader_families: picks.includes(key) ? picks.filter((k) => k !== key) : [...picks, key] });
   }
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await Promise.all([persistSiteTheme(look.theme), saveFontSettings(look.fonts)]);
-      applyFonts(look.fonts);
-      setSaved(look);
-    } catch {
-      setError("not saved");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(lookFields(saved), lookFields(look)),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setLook(saved),
-  });
 
   const themeField = (key: keyof SiteTheme) => ({ changed: isChanged(saved.theme, look.theme, key) });
   const fontField = <K extends keyof FontSettings>(key: K) => ({
@@ -325,46 +300,7 @@ const SLIDERS: { key: "reading_column" | "left_rail" | "right_rail"; label: stri
 const STEP = 20;
 
 function LayoutPanel() {
-  const [saved, setSaved] = useState<SiteLayout>(DEFAULT_SITE_LAYOUT);
-  const [layout, setLayout] = useState<SiteLayout>(DEFAULT_SITE_LAYOUT);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    void fetchSiteLayout().then((value) => {
-      setSaved(value);
-      setLayout(value);
-    });
-  }, []);
-  const adopt = useAdopt(saved, setSaved, setLayout);
-  useSiteChanges(["settings"], () => fetchSiteLayout().then(adopt));
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveSiteLayout(layout);
-      applyLayout(layout);
-      setSaved(layout);
-    } catch {
-      setError("not saved");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved, layout),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setLayout(saved),
-  });
-
-  const field = <K extends keyof SiteLayout>(key: K) => ({
-    changed: isChanged(saved, layout, key),
-    onReset: () => setLayout((prev) => ({ ...prev, [key]: saved[key] })),
-  });
+  const { draft: layout, setDraft: setLayout, field } = useSettingsForm({ initial: DEFAULT_SITE_LAYOUT, load: fetchSiteLayout, save: (draft) => saveSiteLayout(draft).then(() => applyLayout(draft)) });
 
   const indexValue = layout.index_pages === null ? "full" : String(layout.index_pages);
   return (

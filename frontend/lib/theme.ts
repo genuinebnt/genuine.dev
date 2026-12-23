@@ -7,6 +7,7 @@ import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_LAYOUT, layoutProperties, type SiteLayout } from "./siteLayout";
 import { DEFAULT_SITE_READING, motionAttributes, readingDefaults, type SiteReading } from "./siteReading";
+import { storedRecord } from "./storedRecord";
 
 export const THEME_PRESETS = [
   "genuine", "genuine-light",
@@ -138,13 +139,7 @@ export interface ThemePrefs {
 }
 
 export function parseThemePrefs(raw: string | null): ThemePrefs {
-  let stored: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    if (parsed && typeof parsed === "object") stored = parsed as Record<string, unknown>;
-  } catch {
-    // An unreadable value is the same as none.
-  }
+  const stored = storedRecord(raw);
   const { family, mode, accent, tones } = stored;
   return {
     family: typeof family === "string" ? family : undefined,

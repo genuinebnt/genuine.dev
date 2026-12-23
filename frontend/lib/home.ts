@@ -1,6 +1,6 @@
 import type { PostItem } from "./api";
 import { deriveTopic } from "./topic";
-import { formatDay } from "./dates";
+import { formatDay, DAY_MS } from "./dates";
 
 /**
  * The Home page's derived numbers (docs/redesign Main board), as pure functions of the
@@ -8,7 +8,6 @@ import { formatDay } from "./dates";
  * own history is in `./homeProgress`, which the server-rendered parts don't import.
  */
 
-const DAY_MS = 86_400_000;
 
 /** Posts newest first; undated posts sort last. */
 export function newestFirst(posts: PostItem[]): PostItem[] {
@@ -147,11 +146,6 @@ function sortPosts(posts: PostItem[], sort: PostSort): PostItem[] {
 export function shortDate(date: string | null): string {
   if (!date) return "";
   return formatDay(date);
-}
-
-/** "1 post" / "14 posts". */
-export function plural(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
 /** The lead story's reader response, shown under it. */

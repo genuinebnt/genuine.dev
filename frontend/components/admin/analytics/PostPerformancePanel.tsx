@@ -60,8 +60,8 @@ export default function PostPerformancePanel({
   const color = data?.topic ? topicColor(data.topic) : "var(--acc)";
 
   return (
-    <section className="k-pn ax-post" style={{ "--c": color } as CSSProperties}>
-      <h5 className="k-pnh">
+    <section className="ly-pn ax-post" style={{ "--c": color } as CSSProperties}>
+      <h5 className="ly-pnh">
         <span>{data ? data.title : "Post"}</span>
         <span className="ax-note">{range}</span>
       </h5>

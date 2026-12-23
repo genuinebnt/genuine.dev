@@ -7,7 +7,7 @@ export function ExtrasNumeralView({ value, unit }: { value: number; unit: string
       <b aria-hidden>
         <NumberReels value={value} />
       </b>
-      <span className="xt-sr">{value} </span>
+      <span className="k-spoken">{value} </span>
       <small>{unit}</small>
     </p>
   );

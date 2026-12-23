@@ -11,6 +11,7 @@ import SearchPanel from "../ui/SearchPanel";
 import { KeyHint } from "../KeyHint";
 import TopicStack from "./TopicStack";
 import { allTags, bestTopicHref, searchTopics, shortDate, splitForIndex, type RankedTopic, type TopicSearchHit, type TopicSort } from "../../lib/topicPage";
+import { twoDigits } from "../../lib/dates";
 
 const SORTS: { value: TopicSort; label: string }[] = [
   { value: "posts", label: "Most posts" },
@@ -167,7 +168,7 @@ function TopicRows({ topics }: { topics: RankedTopic[] }) {
         <li key={topic.key} style={{ "--c": topic.color } as CSSProperties}>
           <Link className="tc-ix-row ranked" href={`/topics/${topic.key}`}>
             <i className="ts-rank" aria-hidden>
-              {String(topic.rank).padStart(2, "0")}
+              {twoDigits(topic.rank)}
             </i>
             <b>{topic.label}</b>
             <span>

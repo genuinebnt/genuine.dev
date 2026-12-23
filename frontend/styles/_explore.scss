@@ -32,8 +32,6 @@
 
 // The row still navigates on click; the title is an anchor so the browser's
 // own verbs (new tab, copy link) work too.
-.pt-title-link { text-decoration: none; color: inherit; }
-.pt-title-link:hover { text-decoration: underline; }
 
 // ── /discover (board: Discover) ─────────────────────────────────────────────
 // The page frame, rail, panels and bar are the shared kit (`_reading-kit.scss`,
@@ -173,7 +171,6 @@
   i { flex: 1; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--dim) 45%, transparent); }
   i.k { background: var(--fnc); }
 }
-.dsc-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
 .dsc-kv { font-size: 12.5px; }
 
 @keyframes s-grow { from { inline-size: 0; } }

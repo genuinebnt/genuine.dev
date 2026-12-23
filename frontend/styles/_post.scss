@@ -262,7 +262,7 @@ html.nolig .px { @include unjoined-letters; }
   .ln .g .sg { position: absolute; left: 8px; font-weight: 700; }
   .ln.add .g .sg { color: var(--grn); }
   .ln.del .g .sg { color: var(--bad); }
-  .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ln .g .sr { @include spoken-only; }
   .cb-tg { &[aria-pressed="true"] { color: var(--fg); border-color: var(--line); } }
   &.wrap pre { grid-template-columns: minmax(0, 1fr); }
   &.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -386,7 +386,7 @@ html[data-notes="hover"] .px {
   sup.footnote-ref.open + .sidenote {
     display: block; position: absolute; z-index: 5; width: 320px; margin-top: 6px; padding: 12px 14px;
     border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 18px 40px -18px var(--shadow);
-    font-size: 13.5px; color: var(--mut); animation: nt-in 0.18s var(--ease) both;
+    font-size: 13.5px; color: var(--mut); animation: k-pop-in var(--dur-fast) var(--ease) both;
   }
 }
 // Side notes hang in the margin of a page in zen, which says when it has room for them (`ZenMode`, `marginHoldsNotes`).
@@ -429,12 +429,12 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
 .pl-say {
   display: flex; gap: 12px; align-items: center; min-height: 50px; margin: 14px 16px 0; padding: 11px 16px; border-radius: 13px;
   background: color-mix(in oklab, var(--c, var(--vio)) 12%, transparent); border: 1px solid color-mix(in oklab, var(--c, var(--vio)) 26%, transparent);
-  color: var(--fg); font-size: 14px; line-height: 1.5; animation: rd-up 0.35s var(--ease);
+  color: var(--fg); font-size: 14px; line-height: 1.5; animation: k-sheet-up var(--dur-slow) var(--ease);
   b { flex: none; font: 700 11px var(--mono); letter-spacing: 0.12em; color: var(--c, var(--vio)); }
 }
 // A diagram's captions lie on one another too, so the words move, not the box.
 .pl > .pl-say { display: grid; animation: none; }
-.pl-line { display: flex; gap: 12px; align-items: center; &.on { animation: rd-up var(--dur-slow) var(--ease); } }
+.pl-line { display: flex; gap: 12px; align-items: center; &.on { animation: k-sheet-up var(--dur-slow) var(--ease); } }
 .pl-ctl {
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 16px 8px;
   button {
@@ -461,12 +461,11 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
     // While it plays, the current step's tick fills in the time the step has.
     [data-playing] &.now { background: color-mix(in oklab, var(--c, var(--vio)) 35%, var(--line2)); }
     [data-playing] &.now::before {
-      content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c, var(--vio)); transform-origin: 0 50%; animation: pl-fill var(--step-hold, 3s) linear both;
+      content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c, var(--vio)); transform-origin: 0 50%; animation: k-grow var(--step-hold, 3s) linear both;
     }
     &:dir(rtl)::before { transform-origin: 100% 50%; }
   }
 }
-@keyframes pl-fill { from { transform: scaleX(0); } }
 .pl-keys { margin-left: auto; font: 500 11px var(--mono); color: var(--dim); }
 .pl-foot {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
@@ -570,11 +569,10 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
   &[data-phase="hidden"] { visibility: hidden; }
   &[data-phase="playing"] {
     .fmed { animation: fm-medal calc(560ms * var(--motion-scale)) var(--ease) both; } // motion: the moment's timeline (MOMENT_MS in FinishMoment.tsx)
-    .done > :where(:not(.fmed)) { animation: fm-text calc(280ms * var(--motion-scale)) var(--ease) calc(600ms * var(--motion-scale)) both; }
+    .done > :where(:not(.fmed)) { animation: k-settle calc(280ms * var(--motion-scale)) var(--ease) calc(600ms * var(--motion-scale)) both; } // motion: drawn after the part before it
   }
 }
 @keyframes fm-medal { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
-@keyframes fm-text { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fm-next { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 // The next step waits for the words, then 300 ms more; the top reading line has completed and fades while the medal rises.
 html[data-finish="playing"] {
@@ -851,7 +849,7 @@ html.ambient:not([data-contrast="high"]) {
   // (a switch's caption) and pushed every row past the panel's right edge.
   padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border: 1px solid var(--line);
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
+  box-shadow: 0 24px 60px -22px var(--shadow); animation: k-pop-in var(--dur) var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
 }
 .rdl-row, .ls-row {
   display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center;
@@ -944,13 +942,12 @@ html[data-code-theme="warm"] .px .cb {
   position: fixed; z-index: 45; width: 210px; max-width: calc(100vw - 16px); pointer-events: auto; box-sizing: border-box;
   display: grid; gap: 4px; padding: 8px 10px; text-decoration: none; color: inherit;
   border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
-  box-shadow: 0 14px 30px -16px var(--shadow); animation: nt-in var(--dur) var(--ease) both;
+  box-shadow: 0 14px 30px -16px var(--shadow); animation: k-pop-in var(--dur) var(--ease) both;
   font-family: var(--sans);
   &.hc-gl { width: 260px; }
   &.hc-sym { width: 300px; }
   .hc-code { margin: 0; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 500 11.5px/1.65 var(--mono-code); color: var(--mut); white-space: pre-wrap; overflow-wrap: anywhere; }
   b { font: 600 12.5px var(--sans); color: var(--fg); }
-  .hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
   .hc-k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); }
   .hc-def { font: 400 12px/1.45 var(--sans); color: var(--mut); }
   .hc-open { font: 600 11.5px var(--sans); color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
@@ -1024,7 +1021,6 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
 .chart[data-comparing] { .chart-bar b { font-size: 11px; } .chart-group:not(.base) .chart-bar { background: color-mix(in oklab, var(--c) 62%, var(--panel)); } }
 // Held at nothing only while below the screen; on paper there is no waiting.
 @media screen { .chart[data-waiting] .chart-bar { --v: 0 !important; b { opacity: 0; } } }
-.chart-said, .mem-said { @include spoken-only; }
 .fig-data {
   margin-block-start: 14px;
   summary { width: fit-content; padding-block: 4px; color: var(--dim); cursor: pointer; @media (pointer: coarse) { padding-block: 14px; } }
@@ -1130,18 +1126,20 @@ figure.explore { margin-block: 26px; }
   &[data-ok="false"] { color: var(--warn); &::before { content: "! "; } }
 }
 
-.hc-dg:empty { display: none; }
-.hc-fig {
-  width: 220px;
-  .hc-dg { display: grid; place-items: center; padding: 6px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line2); svg { max-width: 100%; max-height: 120px; height: auto; } }
+.hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
+// A figure drawn small, in a hover card or in the margin.
+.hc-dg {
+  display: grid; place-items: center; padding: 6px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line2);
+  svg { max-width: 100%; max-height: 120px; height: auto; }
+  &:empty { display: none; }
 }
+.hc-fig { width: 220px; }
 // M264: the figure a paragraph is talking about stays in view. A card in the margin on a desktop; on a phone a thumbnail under the reader bar.
 .fig-pin {
   position: fixed; z-index: 44; right: 20px; top: calc(var(--nav-h) + 28px); width: 210px; box-sizing: border-box; display: grid; gap: 4px; padding: 8px 10px; text-align: left;
   border: 1px solid var(--line); border-radius: 10px; background: var(--raise); box-shadow: 0 14px 30px -16px var(--shadow); cursor: pointer; font-family: var(--sans); color: inherit;
-  animation: nt-in var(--dur) var(--ease) both;
-  .hc-dg { display: grid; place-items: center; padding: 6px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line2); svg { max-width: 100%; max-height: 110px; height: auto; } }
-  .hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
+  animation: k-pop-in var(--dur) var(--ease) both;
+  .hc-dg svg { max-height: 110px; }
   @media (max-width: $phone-max) {
     width: 76px; right: 12px; top: calc(var(--nav-h) + 12px); padding: 4px;
     .hc-meta { display: none; }
@@ -1170,7 +1168,7 @@ mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(-
 
 // The one selection menu (Refresh board 33 M346, components/ui/SelectionMenu.tsx): Highlight, Note, Ask, Quote and "⋯".
 // `.sel-float` only places it; the note and quote card are the editor's popover (`.ed-pop`, `.note-pop`).
-.sel-float { position: fixed; z-index: 60; animation: nt-in var(--dur) var(--ease) both; }
+.sel-float { position: fixed; z-index: 60; animation: k-pop-in var(--dur) var(--ease) both; }
 .sel-menu {
   position: relative; display: flex; align-items: center; gap: 2px; width: max-content; max-width: calc(100vw - 16px); padding: 3px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--raise); color: var(--fg); box-shadow: 0 14px 28px -14px var(--shadow);
@@ -1207,7 +1205,7 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 .sel-def {
   position: absolute; inset-inline-start: 0; width: 280px; padding: 12px 14px; display: grid; gap: 6px;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
-  box-shadow: 0 24px 60px -20px var(--shadow); animation: nt-in 0.18s var(--ease) both;
+  box-shadow: 0 24px 60px -20px var(--shadow); animation: k-pop-in var(--dur-fast) var(--ease) both;
   b { color: var(--vio); font-size: 14px; }
   p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--mut); }
   a { font: 600 11px var(--mono); color: var(--vio); text-decoration: none; }
@@ -1288,8 +1286,6 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 }
 
 @keyframes rdl-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
-@keyframes rd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes nt-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
 
 // ── zen ──────────────────────────────────────────────────────────────────────
 // Everything but the words fades; the header and footer come back on hover. Keyed

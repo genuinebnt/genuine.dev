@@ -16,7 +16,7 @@ function HistogramCard({ title, label, bins }: { title: string; label: string; b
           <i key={index} className={bin.returned ? "k" : ""} style={{ height: `${8 + bin.height * 84}px` }} />
         ))}
       </div>
-      <div className="dsc-ax">
+      <div className="k-axis">
         <span>near</span>
         <span>far</span>
       </div>

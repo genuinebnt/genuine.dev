@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "../ui/useCopied";
 import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -405,25 +406,11 @@ function useMirrorStatus(publishedAt: number, willSyncNow: boolean): MirrorState
   return state;
 }
 
-const copyText = async (text: string): Promise<boolean> => {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 function CopyButton({ text, label }: { text: string; label: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  useEffect(() => {
-    if (state === "idle") return;
-    const timer = window.setTimeout(() => setState("idle"), 1800);
-    return () => window.clearTimeout(timer);
-  }, [state]);
+  const { copy, said } = useCopied();
   return (
-    <button className="k-btn xs" type="button" onClick={() => void copyText(text).then((ok) => setState(ok ? "copied" : "failed"))}>
-      {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label}
+    <button className="k-btn xs" type="button" onClick={() => void copy(text)}>
+      {said(label)}
     </button>
   );
 }
