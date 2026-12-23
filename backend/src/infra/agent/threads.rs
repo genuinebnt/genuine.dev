@@ -106,6 +106,8 @@ pub struct TurnRow {
     pub flag_note: String,
     /// Whether its run held text people outside wrote, which the answer may repeat. Known once the turn has ended.
     pub outside_text: bool,
+    /// Whether its run changed something, so that only those are asked for their list of changes.
+    pub changed: bool,
     /// The turns asked at this same point, oldest first, this one among them: more than one when the owner went another way.
     pub versions: Vec<Uuid>,
     /// What the model was given besides the question; empty for a turn from before this was kept.
@@ -531,6 +533,7 @@ pub async fn get(
     let Some(head) = head else { return Ok(None) };
     let mut turns: Vec<TurnRow> = sqlx::query_as(
         "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.given,
+                exists(select 1 from action_journal j where j.run_id = t.run_id) as changed,
                 array(select v.run_id from agent_thread_turns v
                       where v.thread_id = t.thread_id and v.after_run is not distinct from t.after_run
                       order by v.created_at, v.run_id) as versions

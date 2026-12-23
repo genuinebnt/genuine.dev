@@ -317,6 +317,33 @@ async fn a_turn_still_running_shows_no_answer_yet() {
 }
 
 #[tokio::test]
+async fn a_turn_says_whether_its_run_changed_anything() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Edits").await.expect("create");
+    turn(&pool, thread, "read it", "read", Ending::Finished).await;
+    let edited = turn(&pool, thread, "fix it", "fixed", Ending::Finished).await;
+    sqlx::query(
+        "insert into action_journal (id, run_id, actor, tool, target_kind, target_id, before, after, state) \
+         values ($1, $2, 'assistant', 'docs.replace', 'document', 'epochs', '{}', '{}', 'applied')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(edited)
+    .execute(&pool)
+    .await
+    .expect("change");
+
+    let (_, turns) = threads::get(&pool, thread)
+        .await
+        .expect("get")
+        .expect("exists");
+
+    assert_eq!(
+        turns.iter().map(|turn| turn.changed).collect::<Vec<_>>(),
+        [false, true]
+    );
+}
+
+#[tokio::test]
 async fn search_finds_words_in_title_question_or_answer_and_takes_wildcards_literally() {
     let pool = fresh_database().await;
     let a = threads::create(&pool, "Lock-free queues").await.expect("a");

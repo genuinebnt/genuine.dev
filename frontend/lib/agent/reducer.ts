@@ -45,6 +45,8 @@ export type RunView = {
   problem?: Problem;
   /** The run waits on purpose before it goes on: a model is tried again, or left alone for a while. */
   waiting?: Waiting;
+  /** The server said this ended run changed nothing, so its changes are not asked for. */
+  changedNothing?: boolean;
   /** The owner paused it: what was running has finished, and nothing new starts until Resume. */
   held?: boolean;
   /** The server speaks a newer contract than this page was built for. */
@@ -96,8 +98,8 @@ export const askedOf = (view: RunView, call: ToolCall): Asked => ({ run: view.ru
 /** Differs whenever the run may have changed something more: a step ended, or the run did. */
 export const changeStamp = (view: RunView) => `${view.status} ${endedSteps(view)}`;
 
-/** Whether there may be changes of this run to list: it ended, or a step of it did. */
-export const mayHaveChanged = (view: RunView) => !isGoing(view) || view.steps.some((step) => step.state !== "running");
+/** Whether there may be changes of this run to list: it ended, or a step of it did, and it is not known to have changed nothing. */
+export const mayHaveChanged = (view: RunView) => !view.changedNothing && (!isGoing(view) || view.steps.some((step) => step.state !== "running"));
 
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 

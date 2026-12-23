@@ -26,6 +26,7 @@ import PageProposal from "./PageProposal";
 import PartialCard from "./PartialCard";
 import InLine, { isInLine, messageState } from "./InLine";
 import PlanCard from "./PlanCard";
+import Restoring from "./Restoring";
 import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
 import Closable from "./Closable";
@@ -270,6 +271,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
             </>
           ) : (
             <div className="col" ref={column}>
+              {restoring && turns.length === 0 && <Restoring />}
               <PanelBanner turns={turns} onStop={stop} />
               {turns.map((turn, at) => {
                 const state = turn.role === "me" ? messageState(turns, at) : null;
