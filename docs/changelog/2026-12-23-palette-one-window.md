@@ -10,3 +10,4 @@
 - `window.__getEditorDoc` is gone: the editor already hands its draft to the assistant through `provideContext`.
 - The layout check looks at the actions list and the schedule form. Board: `docs/redesign/Refresh54-Palette-one-window.html`.
 - Editor, right panel: the answer to "say what to change" stands as the other narrow AI cards do, Apply on a row of its own. Its three buttons wrapped unevenly; the layout check now opens it every time.
+- Editor, right panel: 4px between its rows instead of 2, so two neighbours outlined at once (one open, the next focused) no longer touch. The layout check failed on this for every open PR.
