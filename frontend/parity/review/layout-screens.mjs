@@ -118,7 +118,7 @@ async function openInspector(p, { tab, sheet }) {
 }
 
 /** What a browser holds of a reader who has finished a post. */
-const readBefore = (slug) => ({ "folio-progress": JSON.stringify({ [slug]: { percent: 100, updatedAt: 1 } }) });
+const readBefore = (slug, percent = 100) => ({ "folio-progress": JSON.stringify({ [slug]: { percent, updatedAt: 1 } }) });
 
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
@@ -332,6 +332,14 @@ const dressed = (festival) => {
         await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
       },
     }),
+    // With a post half read ⌘K has two cards, and the drawing has the least room.
+    page(`search-cards-${name}`, `/?festival=${festival}`, {
+      storage: readBefore("crafting-a-parser-lexer", 42),
+      open: async (p) => {
+        await p.keyboard.press("Control+k");
+        await p.locator(".sp-now .fest-behind canvas").nth(1).waitFor();
+      },
+    }),
     page(`series-${name}`, `/series/crafting-a-parser-in-rust?festival=${festival}`, { storage: readBefore("crafting-a-parser-lexer") }),
     page(`post-finished-${name}`, `/writing/crafting-a-parser-lexer?festival=${festival}`, {
       storage: readBefore("crafting-a-parser-lexer"),
@@ -358,8 +366,7 @@ export const SCREENS = [
   ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon"].map((festival) =>
     page(`home-${festival.replaceAll("_", "-")}`, `/?festival=${festival}`),
   ),
-  ...["christmas", "new_year", "lunar_new_year", "holi"].flatMap(dressed),
-  page("writing-winter", "/writing?festival=winter"),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "holi"].flatMap(dressed),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
@@ -477,7 +484,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year", "lunar_new_year", "holi"].flatMap(dressedAdmin),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "holi"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {

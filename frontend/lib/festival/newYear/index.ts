@@ -1,6 +1,8 @@
 import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
+import { onFacts } from "../onTools";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, scatter, type Place } from "../scatter";
 import { onStrip } from "../strip";
@@ -87,8 +89,8 @@ export const newYear: MakeCostume = (look, moving) => {
   const onlyBits: Place = (g, x, y, q) => bit(g, x, y - 1.2, q, 0, 0.75);
 
   const out = people(look);
-  const { besideTitle, morningAfter } = quay(look, moving, out);
-  const { timerFuse, thinking, welcome, newYearDate, paperPanel, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, lying);
+  const { besideTitle, morningAfter, farSide, stones } = quay(look, moving, out);
+  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, lying);
 
   /** A few cards have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
@@ -124,6 +126,23 @@ export const newYear: MakeCostume = (look, moving) => {
       },
     };
   };
+
+  /** The harbour lies along the foot of the facts over ⌘K's rows. */
+  const harbourLead = (part: Part) =>
+    onFacts(part, {
+      ground: (g, x, w, floor) => {
+        farSide(g, x, w, floor - 1, 17);
+        stones(g, x, w, floor);
+      },
+      stands: [
+        (g) => {
+          at(g, 10, 0, 0, 0.94, () => out.lampPost(g));
+          at(g, -10, 1, 0, 1.05, () => out.child(g, 0));
+        },
+        (g) => at(g, 0, 1, 0, 1.2, () => out.rockets(g)),
+        (g) => at(g, 0, 0, 0, 1.1, () => out.pair(g)),
+      ],
+    });
 
   /** The progress ring is a clock face: a mark lights for every minute of the way. */
   const clock = ({ box, share }: Part): Drawing => ({
@@ -305,6 +324,12 @@ export const newYear: MakeCostume = (look, moving) => {
       case "lost":
       case "empty":
         return morningAfter(part);
+      case "search":
+        return partySearch(part);
+      case "lead":
+        return harbourLead(part);
+      case "key":
+        return { area: edge(box, 5, 3), still: (g) => scatter(g, box, 2, index + 71, onlyBits) };
       case "panel":
         return paperPanel(part);
       case "welcome":

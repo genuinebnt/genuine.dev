@@ -345,5 +345,5 @@ export function courtyard(look: Look, moving: boolean) {
     return { area, still: (g) => put(g, x, box.h - 6, size, () => standing(g)) };
   };
   const ink = { gold: tone(0.86, gold), smooth };
-  return { standing, kumquat, besideLibrary, besideCalendar, besideArticles, lost, theDay, ink };
+  return { standing, kumquat, teaTable, besideLibrary, besideCalendar, besideArticles, lost, theDay, ink };
 }

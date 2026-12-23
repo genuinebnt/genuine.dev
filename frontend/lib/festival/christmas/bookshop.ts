@@ -136,9 +136,10 @@ export function bookshopBeside(look: Look) {
     for (const [dx, dw] of [[shop - 28, 20], [shop + 30, 24], [reader - 12, 18], [reader + 13, 14]]) drift(g, dx, y + 2.4, dw, 5);
   };
 
-  return ({ room }: Part): Drawing | null => {
+  const besideTitle = ({ room }: Part): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
     const { x, w, floor } = room;
     return { area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 }, still: (g) => (w < WIDE ? small : large)(g, x, w, floor - 2.6) };
   };
+  return { besideTitle, snowman };
 }

@@ -1,15 +1,19 @@
 import { around, type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, smooth, type Look, type Pen } from "../look";
 import { at, fill, line } from "../pen";
+import { onFacts } from "../onTools";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
 import { courtyard } from "./courtyard";
 import { dragons } from "./dragon";
 import { lunarInks } from "./inks";
 import { lanterns } from "./lantern";
+import { palace } from "./palace";
 import { pieces } from "./pieces";
 import { plum } from "./plum";
 
 const SMALL_RING = 40;
+/** A box narrower than this has no room for the dragon on it. */
+const ROOMY = 420;
 /** How long the dragon on the progress line is. */
 const DRAGON = 66;
 const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
@@ -19,10 +23,11 @@ export function tools(look: Look) {
   const { light, tone } = look;
   const { lamp, stone, gold } = lunarInks(look);
   const { shape } = lanterns(look);
-  const { dragon } = dragons(look);
+  const { dragon, pearl } = dragons(look);
   const { flower, bud, petal } = plum(look);
   const { knot, tassel, cord, gilt, silk, fold } = pieces(look);
-  const { kumquat, standing } = courtyard(look, false);
+  const { kumquat, standing, teaTable } = courtyard(look, false);
+  const { longWall } = palace(look);
 
   /** A red cord winds round the timer with the time that has gone by, and is tied in a knot at the end. */
   const timerCord = ({ box, element }: Part): Drawing => ({
@@ -115,6 +120,41 @@ export function tools(look: Look) {
     },
   });
 
+  /** ⌘K has the same edge, and a dragon over its right end, on its way to the words. */
+  const search = (part: Part): Drawing => {
+    const { box } = part;
+    const edge = panel(part);
+    return {
+      area: { x: -2, y: -64, w: box.w + 4, h: 100 },
+      still: (g, ...rest) => {
+        edge.still?.(g, ...rest);
+        if (box.w < ROOMY) return;
+        at(g, box.w - 206, -25, 0, 1, () => {
+          g.scale(-1, 1);
+          pearl(g, 27, 1, 0.6, 1);
+          dragon(g, (along) => [-along * 0.94, Math.sin(along * 0.082 + 1) * 8 * Math.min(1, along / 26)], 168, 4.4, 1);
+        });
+      },
+    };
+  };
+  /** The palace wall runs along the foot of the facts over ⌘K's rows, with what stands by a door at New Year before it. */
+  const lead = (part: Part) =>
+    onFacts(part, {
+      ground: (g, x, w, floor) => {
+        longWall(g, x, x + w, floor - 3, 13);
+        g.fillStyle = tone(light ? 0.3 : 0.24, stone);
+        g.fillRect(x, floor - 3, w, 3);
+      },
+      stands: [(g) => at(g, 0, 0, 0, 1.1, () => kumquat(g, 4)), (g) => standing(g), (g) => teaTable(g)],
+    });
+  const key = ({ box, index }: Part): Drawing => ({
+    area: around(box, 5),
+    still: (g) => {
+      petal(g, box.w * 0.7, -0.6, 0.2 + index * 0.3, 4.4, 0.6);
+      if (index % 2) petal(g, box.w * 0.26, -0.6, -0.3, 3.8, 0.5);
+    },
+  });
+
   /** A small dragon flies along a red cord with knots in it; the lantern at the end lights when the page is read. */
   const along: AlongStrip = (g, w, p) => {
     const tip = w * p;
@@ -142,5 +182,5 @@ export function tools(look: Look) {
     fill(g, gilt, `M${x - 6} -.4 h2 v.8 h-2 z`);
   };
 
-  return { timerCord, welcome, thinking, theDate, panel, strip: onStrip(along) };
+  return { timerCord, welcome, thinking, theDate, panel, search, lead, key, strip: onStrip(along) };
 }

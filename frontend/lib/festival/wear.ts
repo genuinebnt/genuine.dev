@@ -119,8 +119,8 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     });
     const origins = new Map([...new Set(layered.map(({ layer }) => layer))].map((layer) => [layer, placeOf(layer)]));
     const drawn = layered.map((at) => {
-      const { element, box, share, rows, room, kind, place } = at.part;
-      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${rows.map(({ y, read }) => `${y}${read ? "+" : ""}`)} ${room?.x} ${room?.w} ${room?.floor} ${element.textContent && kind === "numeral" ? element.textContent : ""}`;
+      const { element, box, share, rows, room, row, kind, place } = at.part;
+      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${rows.map(({ y, read }) => `${y}${read ? "+" : ""}`)} ${room?.x} ${room?.w} ${room?.floor} ${row?.x} ${row?.w} ${row?.after} ${element.textContent && kind === "numeral" ? element.textContent : ""}`;
       const wear = worn.get(element);
       const kept = wear?.signature === signature ? wear : undefined;
       return { ...at, signature, old: kept ? undefined : wear, kept, drawing: kept ? null : costume.dress({ ...at.part, sheetX: place.left - sheetLeft } as Part) };

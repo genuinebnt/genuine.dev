@@ -1,64 +1,54 @@
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
-import { TAU, seeded, type Pen } from "../look";
+import { TAU, seeded, type Box, type Pen } from "../look";
+import { onFacts } from "../onTools";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown } from "../scatter";
 import { onStrip } from "../strip";
 import { crystals } from "./frost";
+import { iceHut } from "./hut";
 import { lakeIce } from "./ice";
 import { winterInks } from "./inks";
 import { lake } from "./lake";
 import { lakeBeside } from "./lakeside";
 import { shore } from "./shore";
 import { winterStrip } from "./strip";
+import { tools } from "./tools";
 
 const PERIOD = 12;
+/** Where ice hangs from the header over Home's scene. */
+const HEADER_ICE = { x: 586, y: 0, w: 92, h: 58 };
+/** The ice on a button or a bar, and on one key. */
+const SMALL = { longest: 5.4, thick: 1.7 };
+const TINY = { longest: 3.6, thick: 1.2 };
+/** What a box with ice on it takes up. */
+const iced = ({ w, h }: Box): Area => ({ x: -4, y: -6, w: w + 8, h: h + 22 });
 
 /** A frozen lake, and frost on everything that has an edge. It melts where a reader points. */
 export const winter: MakeCostume = (look, moving) => {
   const strip = onStrip(winterStrip(look));
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
-  const { fern, frost, flake } = crystals(look);
-  const { birch, fox, reeds } = shore(look);
+  const frosty = crystals(look);
+  const { fern, glaze, hang, drips, cornerFrost, flake } = frosty;
+  const onShore = shore(look);
+  const { birch, fox, reeds } = onShore;
   const { far, near } = lake(look);
-  const { pane } = lakeIce(look);
+  const clear = lakeIce(look);
+  const { pane } = clear;
   const lakeside = lakeBeside(look);
+  const hut = iceHut(look, moving, clear, onShore);
+  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, gust, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
   /** Icicles under the header: where each hangs, how long and how wide it is. */
-  const ICICLES = [
-    [604, 7, 2],
-    [610, 13, 2.6],
-    [617, 9, 2.2],
-    [623, 20, 3.1],
-    [631, 12, 2.5],
-    [638, 16, 2.8],
-    [645, 7, 2],
-    [651, 10, 2.2],
-    [657, 5, 1.7],
-  ];
-  const icicle = (g: Pen, x: number, l: number, w: number) => {
-    const G = g.createLinearGradient(0, 0, 0, l);
-    G.addColorStop(0, light ? tone(0.5, ice) : tone(0.72, snow));
-    G.addColorStop(1, light ? tone(0.22, ice) : tone(0.4, ice));
-    g.fillStyle = G;
-    g.beginPath();
-    g.moveTo(x - w, 0);
-    g.quadraticCurveTo(x - w * 0.5, l * 0.4, x, l);
-    g.quadraticCurveTo(x + w * 0.4, l * 0.4, x + w, 0);
-    g.fill();
-    g.strokeStyle = "rgba(255,255,255,.8)";
-    g.lineWidth = 0.5;
-    g.beginPath();
-    g.moveTo(x - w * 0.35, 1);
-    g.lineTo(x - w * 0.1, l * 0.62);
-    g.stroke();
-  };
+  const gutter = hang(5, [HEADER_ICE.x + 4, HEADER_ICE.x + HEADER_ICE.w - 6], 21, (share) => Math.sin(Math.min(1, Math.max(0, share)) * Math.PI) ** 0.6);
+  const longest = gutter.icicles.reduce((a, b) => (b.long > a.long ? b : a));
   const fromHeader: Drawing = {
-    area: { x: 598, y: 0, w: 64, h: 56 },
-    still: (g) => ICICLES.forEach(([x, l, w]) => icicle(g, x, l, w)),
+    area: HEADER_ICE,
+    still: (g) => drips(g, gutter, () => -0.5),
     // The longest one lets a drop go now and then.
     move: moving
       ? (g, t) => {
@@ -67,7 +57,7 @@ export const winter: MakeCostume = (look, moving) => {
           g.globalAlpha = 1 - u * u;
           g.fillStyle = light ? tone(0.6, ice) : tone(0.8, snow);
           g.beginPath();
-          g.ellipse(623, 20 + u * u * 30, 1, 1.5, 0, 0, TAU);
+          g.ellipse(longest.at, longest.long + u * u * 30, 1, 1.5, 0, 0, TAU);
           g.fill();
           g.globalAlpha = 1;
         }
@@ -75,11 +65,32 @@ export const winter: MakeCostume = (look, moving) => {
   };
 
   // ── The parts of the page ──
+  /** The lake lies along the foot of the facts over ⌘K's rows. */
+  const frozenLead = (part: Part) =>
+    onFacts(part, {
+      // Lower than beside a title: its hills end under the words.
+      ground: (g, x, w, floor) => {
+        g.save();
+        g.translate(0, floor);
+        g.scale(1, 0.8);
+        lakeside.acrossLake(g, x, w, 0);
+        g.restore();
+      },
+      stands: [
+        (g) => at(g, -14, 1, 0, 1.12, () => lakeside.fisher(g)),
+        (g) => {
+          birch(g, seeded(5), 12, 0, 45, 3.6, 0.04);
+          lakeside.bank(g, 10, 2, 38, 6);
+          at(g, -10, 0, 0, 1.2, () => lakeside.lantern(g));
+        },
+        (g) => at(g, 0, 0, 0, 1.5, () => hut.skates(g)),
+      ],
+    });
   const card = (part: Part): Drawing => ({
-    area: { x: -4, y: -8, w: part.box.w + 8, h: part.box.h + 12 },
+    area: iced(part.box),
     still: (g) => {
       pane(g, part);
-      frost(g, part.box, part.index + 2, 0);
+      glaze(g, part.box, part.index + 2);
     },
   });
 
@@ -239,20 +250,21 @@ export const winter: MakeCostume = (look, moving) => {
         return card(part);
       case "tile":
         return {
-          area: { x: -4, y: -8, w: box.w + 8, h: box.h + 8 },
+          area: iced(box),
           still: (g) => {
             if (!light) {
               // The northern lights catch the edge of the count tiles under them.
               rimLight(g, box, 980 - part.sheetX, 120, 0.4, aurora);
               rimLight(g, box, 1300 - part.sheetX, 130, 0.35, [126, 190, 226]);
             }
-            frost(g, box, index + 2);
+            glaze(g, box, index + 2);
+            cornerFrost(g, box, index + 2);
           },
         };
       case "button":
-        return { area: edge(box, 8, 4), still: (g) => frost(g, box, index + 60, 0) };
+        return { area: iced(box), still: (g) => glaze(g, box, index + 60, SMALL) };
       case "bar":
-        return { area: edge(box, 8, 4), still: (g) => frost(g, box, index + 80, 0) };
+        return { area: iced(box), still: (g) => glaze(g, box, index + 80, SMALL) };
       case "avatar":
         return earmuffs(part);
       case "rule":
@@ -262,7 +274,32 @@ export const winter: MakeCostume = (look, moving) => {
       case "tools":
         return snowGlobe(part);
       case "shelf":
-        return lakeside(part);
+        return lakeside.besideTitle(part);
+      case "lost":
+      case "empty":
+        return hut.nobodyIn(part);
+      case "search":
+        return frostedSearch(part);
+      case "lead":
+        return frozenLead(part);
+      case "key":
+        return { area: iced(box), still: (g) => glaze(g, box, index + 80, TINY) };
+      case "panel":
+        return frostedPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerIce(part);
+      case "parts":
+        return partsFrost(part);
+      case "medal":
+        return medalIce(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
       case "strip":
         return strip(part);
       default:
@@ -306,7 +343,7 @@ export const winter: MakeCostume = (look, moving) => {
           g.beginPath();
           for (let x = -4; x <= w + 4; x += 3) g.lineTo(x, crest(x));
           g.stroke();
-          if (field) frost(g, field, 91, 0);
+          if (field) glaze(g, field, 91, SMALL);
           // A cap of frost and a few needles on every bar of the timeline.
           for (const bar of bars) {
             g.fillStyle = light ? "#fff" : tone(0.9, snow);
@@ -354,5 +391,5 @@ export const winter: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 10, PERIOD, (pen, x, y, q, i, p) => flake(pen, x, y, 2.6 + q() * 2.6, p * 3 + i, 0.9));
 
-  return { period: PERIOD, avatarMargin: "0 14px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, gust, avatarMargin: "0 14px", scene, fromHeader, dress, footer, air };
 };

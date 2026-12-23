@@ -1,27 +1,22 @@
 import { around, type Costume, type Drawing, type Part } from "../costume";
 import { firs, pineInk } from "../firs";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { WELCOME, thinningOut, timerRing } from "../onTools";
 import { at, fill, line } from "../pen";
 import { snowInks, snowfall } from "../snow";
+import { flurry } from "../flurry";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
 
-/** A ring narrower than this is the header's, too small for berries. The timer's card has a large one. */
-const SMALL_RING = 40;
 /** Where berries sit on a finished ring: near the quarters, clear of the bow at the foot. */
 const RING_BERRIES = [0.07, 0.36, 0.64, 0.93];
 /** Seconds in which the lights of the thinking tree come on, stay, and go out. */
 const LIGHTS = 2.4;
-/** The welcome's ground, across, and how far from its middle the firs stand with how tall they are. */
-const GROUND = 250;
 const WELCOME_FIRS = [[-0.38, 26], [-0.29, 40], [0.27, 44], [0.36, 30], [0.43, 20]];
 /** The thinking tree's lights, from the lowest branch up. */
 const TREE_LIGHTS = [[-3.8, -2.4], [0.6, -2.6], [4, -2.2], [-2.6, -6.6], [2.2, -6.8], [-0.4, -10.4], [1.4, -11.8]];
 
 const dot = (x: number, y: number, R: number) => `M${x - R} ${y} a${R} ${R} 0 1 0 ${R * 2} 0 a${R} ${R} 0 1 0 ${-R * 2} 0`;
-/** How far round a timer is, 0 to 1. While the reader rests the wreath stays finished. */
-const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
-
 /** Christmas on the site's own tools: the focus timer, the assistant, the clock and ⌘K. */
 export function tools(look: Look) {
   const { light, tone } = look;
@@ -33,8 +28,7 @@ export function tools(look: Look) {
   const warm = warmInk(look);
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
 
-  const growRing = (g: Pen, R: number, p: number) => {
-    const small = R < SMALL_RING / 2;
+  const growRing = (g: Pen, R: number, p: number, small: boolean) => {
     const q = seeded(12);
     // The bare twig is all there at the start; the green grows round it with the time.
     g.strokeStyle = tone(light ? 0.42 : 0.4, wood);
@@ -74,27 +68,16 @@ export function tools(look: Look) {
     if (p >= 1) at(g, 0, R + 0.5, 0, small ? 0.55 : 1.2, () => bow(g, 0, 0, 1));
   };
   /** A twig ring that turns into a wreath as the time goes by, and gets its bow at the end. */
-  const timerWreath = ({ box, element }: Part): Drawing => ({
-    area: around(box, 14),
-    replaces: true,
-    follows: {
-      element,
-      read: timeSpent,
-      draw: (g, p) => at(g, box.w / 2, box.h / 2, 0, 1, () => growRing(g, box.w / 2 - (box.w < SMALL_RING ? 1.5 : 0.5), p)),
-    },
-  });
+  const timerWreath = (part: Part) => timerRing(part, growRing);
 
   /** Snow with a few firs on it, its middle at x 0. */
   const clearing = (g: Pen, foot: number) => {
     const q = seeded(44);
-    const end = GROUND / 2;
-    const top = (x: number) => foot - Math.cos((x / GROUND) * Math.PI) * 4;
+    const end = WELCOME / 2;
+    const top = (x: number) => foot - Math.cos((x / WELCOME) * Math.PI) * 4;
     if (!light) haze(g, 0, foot - 2, 74, 9, 0, `rgb(${warm})`, 0.3);
-    for (const [share, h] of WELCOME_FIRS) fir(g, q, share * GROUND, top(share * GROUND) + 2, h, light ? 0.6 : 0.4);
-    const G = g.createLinearGradient(-end, 0, end, 0);
-    const ink = light ? "255,255,255" : "168,190,224";
-    for (const [share, alpha] of [[0, 0], [0.16, 0.9], [0.84, 0.9], [1, 0]]) G.addColorStop(share, `rgba(${ink},${alpha})`);
-    g.fillStyle = G;
+    for (const [share, h] of WELCOME_FIRS) fir(g, q, share * WELCOME, top(share * WELCOME) + 2, h, light ? 0.6 : 0.4);
+    g.fillStyle = thinningOut(g, -end, WELCOME, light ? [255, 255, 255] : [168, 190, 224], 0.9, 0.16);
     g.beginPath();
     g.moveTo(-end, foot + 4);
     for (let x = -end; x <= end; x += 3) g.lineTo(x, top(x));
@@ -104,7 +87,7 @@ export function tools(look: Look) {
   };
   /** The assistant's sign before a conversation stands in a small snowy clearing. */
   const welcome = ({ box, index }: Part): Drawing => ({
-    area: { x: (box.w - GROUND) / 2 - 10, y: -12, w: GROUND + 20, h: box.h + 24 },
+    area: { x: (box.w - WELCOME) / 2 - 10, y: -12, w: WELCOME + 20, h: box.h + 24 },
     still: (g) => {
       at(g, box.w / 2, 0, 0, 1, () => clearing(g, box.h + 2));
       snowOn(g, box, 3.8, index + 11, { ice: 1 });
@@ -150,39 +133,7 @@ export function tools(look: Look) {
       }),
   });
 
-  /** Snow on a gust from the left, thickest in its middle. */
-  const flurry = (g: Pen, w: number, h: number, p: number) => {
-    const q = seeded(64);
-    g.fillStyle = light ? "#ffffff" : tone(0.95, [235, 242, 250]);
-    g.strokeStyle = g.fillStyle;
-    for (let i = 0; i < 260; i++) {
-      const [a, b, c, d] = [q(), q(), q(), q()];
-      const x = (p * 1.9 - 0.45 + (a - 0.5) * 0.7) * w;
-      const y = h * (0.08 + b * 0.8) + (x / w - 0.5) * h * 0.16 + Math.sin(x * 0.011 + c * 6) * 16;
-      const R = 0.7 + d * d * 2.6;
-      g.globalAlpha = (0.3 + d * 0.6) * Math.max(0, 1 - Math.abs(a - 0.5) * 1.6);
-      if (R > 2.4) {
-        g.lineWidth = 0.7;
-        g.beginPath();
-        for (let k = 0; k < 6; k++) {
-          const t = (k * TAU) / 6 + c * 3;
-          g.moveTo(x, y);
-          g.lineTo(x + Math.cos(t) * R * 1.7, y + Math.sin(t) * R * 1.7);
-          for (const s of [-0.5, 0.5]) {
-            g.moveTo(x + Math.cos(t) * R, y + Math.sin(t) * R);
-            g.lineTo(x + Math.cos(t) * R + Math.cos(t + s) * R * 0.6, y + Math.sin(t) * R + Math.sin(t + s) * R * 0.6);
-          }
-        }
-        g.stroke();
-        continue;
-      }
-      g.beginPath();
-      g.arc(x, y, R * 0.8, 0, TAU);
-      g.fill();
-    }
-    g.globalAlpha = 1;
-  };
-  const gust: Costume["gust"] = { words: ["snow", "christmas"], lasts: 2.6, draw: flurry };
+  const gust: Costume["gust"] = { words: ["snow", "christmas"], lasts: 2.6, draw: flurry(look) };
 
   return { timerWreath, welcome, thinking, christmasDate, gust };
 }

@@ -69,6 +69,12 @@ export const holi: MakeCostume = (look, moving) => {
         return tool.theDate(each);
       case "panel":
         return tool.panel(each);
+      case "search":
+        return tool.search(each);
+      case "lead":
+        return tool.lead(each);
+      case "key":
+        return tool.key(each);
       case "strip":
         return tool.strip(each);
       default:

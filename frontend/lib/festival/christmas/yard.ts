@@ -178,5 +178,5 @@ export function yard(look: Look) {
       },
     };
   };
-  return { besideLibrary, besideCalendar, christmasDay, lamp };
+  return { besideLibrary, besideCalendar, christmasDay, lamp, letterBox, sledge };
 }

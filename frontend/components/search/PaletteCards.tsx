@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { useLongPress } from "../../hooks/useLongPress";
 import type { CardId, PaletteCard } from "../../lib/search/cards";
+import { FestivalLayer } from "../FestivalLayer";
 import { Icon, type PaletteIcon } from "./icons";
 
 const LOOK: Record<CardId, { icon: PaletteIcon; tone: string }> = {
@@ -43,6 +44,7 @@ function Card({ card, index, on, phone, onSelect, onOpen, onActions }: { card: P
             <i style={{ inlineSize: `${card.percent}%` }} />
           </i>
         )}
+        <FestivalLayer behind />
       </button>
     </li>
   );

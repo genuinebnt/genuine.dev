@@ -1,6 +1,7 @@
 import { around, type Drawing, type Part } from "../costume";
-import { TAU, glow, haze, smooth, type Look } from "../look";
+import { TAU, glow, haze, smooth, type Look, type Pen } from "../look";
 import { at } from "../pen";
+import { onFacts } from "../onTools";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
 import { ghat } from "./ghat";
 import { POWDERS, holiInks } from "./inks";
@@ -8,6 +9,8 @@ import { powder } from "./powder";
 import { yard } from "./yard";
 
 const SMALL_RING = 40;
+/** A box narrower than this has no room for what stands on it. */
+const ROOMY = 420;
 const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
 
 /** Holi on the site's own tools: the timer, the assistant, the clock, ⌘K and the progress line. */
@@ -83,6 +86,51 @@ export function tools(look: Look) {
     },
   });
 
+  /** ⌘K has the same edge, with pots and a plate of colour on its right end. */
+  const search = (part: Part): Drawing => {
+    const { box } = part;
+    const edge = panel(part);
+    return {
+      area: { x: 0, y: -64, w: box.w, h: 90 },
+      still: (g, ...rest) => {
+        if (box.w > ROOMY) {
+          at(g, box.w - 44, 0.4, 0, 0.86, () => blossoms(g, 1));
+          plate(g, box.w - 96, 0.6, 58, ["rose", "yellow", "teal", "orange", "violet"]);
+          at(g, box.w - 146, 0.4, 0, 0.9, () => pot(g, "rose", 4));
+        }
+        edge.still?.(g, ...rest);
+      },
+    };
+  };
+  /** A white step along the foot of the facts over ⌘K's rows, with colour lying on it. */
+  const lead = (part: Part) =>
+    onFacts(part, {
+      ground: (g: Pen, x, w, floor) => {
+        g.fillStyle = tone(light ? 0.24 : 0.2, stone);
+        g.fillRect(x, floor - 5, w, 5);
+        g.fillStyle = tone(light ? 0.5 : 0.36, stone);
+        g.fillRect(x, floor - 5, w, 0.8);
+        const each = 190;
+        for (let i = 0; i * each < w; i++) {
+          drift(g, x + i * each - 20, x + i * each + 150, floor - 4.6, 5 + (i % 2) * 1.6, i + 3, 4);
+          heap(g, x + i * each + 60, floor - 4.6, 17, 9, POWDERS[(i * 2) % 5], i + 1);
+          heap(g, x + i * each + 76, floor - 4.6, 12, 6, POWDERS[(i * 2 + 1) % 5], i + 2);
+        }
+      },
+      stands: [
+        (g) => at(g, 0, 0, 0, 0.96, () => blossoms(g, 1)),
+        (g) => {
+          at(g, -10, 0, 0, 1.05, () => pot(g, "yellow", 3));
+          at(g, 14, 0, 0, 1.2, () => bowl(g, "rose", 5));
+        },
+        (g) => plate(g, 0, 0, 58, ["rose", "yellow", "teal", "orange", "violet"]),
+      ],
+    });
+  const key = ({ box, index }: Part): Drawing => ({
+    area: around(box, 5),
+    still: (g) => drift(g, 2, box.w - 2, 0.4, 2.4, index + 4, 2),
+  });
+
   /** Everything the reader has passed is coloured; a parakeet flies ahead of it, and the last heap goes up in a puff when the page is read. */
   const along: AlongStrip = (g, w, p) => {
     const tip = w * p;
@@ -115,5 +163,5 @@ export function tools(look: Look) {
       }
     });
   };
-  return { timerRing, welcome, thinking, theDate, panel, strip: onStrip(along) };
+  return { timerRing, welcome, thinking, theDate, panel, search, lead, key, strip: onStrip(along) };
 }
