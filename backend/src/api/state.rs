@@ -34,6 +34,7 @@ use crate::infra::passkeys::Challenges;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
 use crate::infra::runner::RunnerClient;
+use crate::infra::search_index::KeptSearchIndex;
 use crate::infra::system_metrics::SystemMetrics;
 
 #[derive(Clone)]
@@ -56,6 +57,8 @@ pub struct AppState {
     pub drafting: Drafting,
     /// EPUB books already made, for the next reader who asks.
     pub books: BookShelf,
+    /// What ⌘K searches in the browser, until a published page changes.
+    pub search_index: KeptSearchIndex,
     pub link_checker: Arc<LinkChecker>,
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
@@ -145,6 +148,7 @@ impl AppState {
             jobs,
             drafting,
             books: BookShelf::default(),
+            search_index: KeptSearchIndex::default(),
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
             github_publisher,
@@ -241,6 +245,12 @@ impl FromRef<AppState> for Option<RunnerClient> {
 impl FromRef<AppState> for SystemMetrics {
     fn from_ref(state: &AppState) -> SystemMetrics {
         state.system_metrics.clone()
+    }
+}
+
+impl FromRef<AppState> for KeptSearchIndex {
+    fn from_ref(state: &AppState) -> KeptSearchIndex {
+        state.search_index.clone()
     }
 }
 

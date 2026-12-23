@@ -235,7 +235,7 @@ pub async fn meaning(pool: &PgPool, typed: &str) -> Option<Vec<MeaningHit>> {
     Some(hits)
 }
 
-/// One published document as the type-ahead index carries it.
+/// What the type-ahead index is made from, for one published document.
 #[derive(sqlx::FromRow)]
 pub struct IndexEntry {
     pub slug: String,
@@ -250,23 +250,37 @@ pub struct IndexEntry {
     pub body_html: String,
 }
 
-/// Every published document, newest first, and how many code blocks they hold.
-pub async fn index(pool: &PgPool) -> Result<(Vec<IndexEntry>, i64), AppError> {
-    let entries = sqlx::query_as::<_, IndexEntry>(
+/// Every published document, newest first.
+pub async fn index_entries(pool: &PgPool) -> Result<Vec<IndexEntry>, AppError> {
+    Ok(sqlx::query_as(
         "select slug, kind, title, summary, reading_min, metadata, published_at, body_html, \
                 (select s.name from series s where s.id = documents.series_id) as series_name \
          from documents where status = 'published' \
          order by published_at desc nulls last",
     )
     .fetch_all(pool)
-    .await?;
-    let (code_blocks,): (i64,) = sqlx::query_as(
+    .await?)
+}
+
+/// A name for the published documents as they are now, which changes with any of them. It reads the version Postgres
+/// gives a row on every write (`xmin`), because a rename and a tag clean-up change a page and leave `updated_at` alone.
+pub async fn published_version(pool: &PgPool) -> Result<String, AppError> {
+    Ok(sqlx::query_scalar(
+        "select md5(coalesce(string_agg(d.id::text || d.xmin::text || coalesce(s.xmin::text, ''), ',' order by d.id), '')) \
+         from documents d left join series s on s.id = d.series_id where d.status = 'published'",
+    )
+    .fetch_one(pool)
+    .await?)
+}
+
+/// How many code blocks the published documents hold.
+pub async fn published_code_blocks(pool: &PgPool) -> Result<i64, AppError> {
+    Ok(sqlx::query_scalar(
         "select count(*) from document_code_blocks c \
          join documents d on d.id = c.document_id where d.status = 'published'",
     )
     .fetch_one(pool)
-    .await?;
-    Ok((entries, code_blocks))
+    .await?)
 }
 
 /// A published document whose title or address resembles a mistyped one.

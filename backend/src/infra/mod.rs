@@ -82,6 +82,7 @@ pub mod saved_views;
 pub mod scheduler;
 pub mod screens;
 pub mod search;
+pub mod search_index;
 pub mod search_text;
 pub mod secret_box;
 pub mod seed;

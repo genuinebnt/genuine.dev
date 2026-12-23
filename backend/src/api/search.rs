@@ -6,6 +6,7 @@ use std::time::Duration;
 use axum::Json;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
@@ -21,6 +22,7 @@ use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::search;
+use crate::infra::search_index::{IndexDocument, KeptSearchIndex};
 
 /// Meaning queries call the embedding provider; this caps what one reader can spend.
 const MEANING_PER_MINUTE: usize = 30;
@@ -232,24 +234,8 @@ fn location_of(kind: Kind, metadata: &JsonValue, series: Option<&str>) -> String
 }
 
 #[derive(Serialize)]
-struct IndexDocument {
-    slug: String,
-    kind: String,
-    href: String,
-    title: String,
-    summary: Option<String>,
-    reading_min: i32,
-    date: Option<String>,
-    topic: Option<String>,
-    tags: Vec<String>,
-    series: Option<String>,
-    /// Text of the page's `h2`/`h3` headings, so a typeahead can find a section by name.
-    headings: Vec<String>,
-}
-
-#[derive(Serialize)]
-pub struct SearchIndex {
-    documents: Vec<IndexDocument>,
+struct SearchIndex<'a> {
+    documents: Vec<&'a IndexDocument>,
     code_blocks: i64,
 }
 
@@ -259,63 +245,18 @@ pub struct SearchIndex {
 pub async fn index(
     State(pool): State<PgPool>,
     State(settings): State<SharedSiteSettingsRepo>,
-) -> Result<Json<SearchIndex>, ApiError> {
+    State(kept): State<KeptSearchIndex>,
+) -> Result<Response, ApiError> {
     let rules = search_settings(&settings).await;
-    let (entries, code_blocks) = search::index(&pool).await?;
-    let entries: Vec<_> = entries
-        .into_iter()
-        .filter(|entry| rules.searches(&entry.kind))
-        .collect();
-    // Parsing every page's HTML is CPU work; keep it off the async workers.
-    let documents = tokio::task::spawn_blocking(move || index_documents(entries))
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    Ok(Json(SearchIndex {
-        documents,
-        code_blocks,
-    }))
-}
-
-/// The index's documents; a page of another kind or without a public address is left out.
-fn index_documents(entries: Vec<search::IndexEntry>) -> Vec<IndexDocument> {
-    entries
-        .into_iter()
-        .filter_map(|entry| {
-            let kind = Kind::parse(&entry.kind)?;
-            let text_list = |key: &str| -> Vec<String> {
-                entry
-                    .metadata
-                    .get(key)
-                    .and_then(|v| v.as_array())
-                    .map_or_else(Vec::new, |items| {
-                        items
-                            .iter()
-                            .filter_map(|v| v.as_str().map(str::to_owned))
-                            .collect()
-                    })
-            };
-            Some(IndexDocument {
-                href: public_path(kind, &entry.slug, &entry.metadata)?,
-                topic: entry
-                    .metadata
-                    .get("topic")
-                    .and_then(|v| v.as_str())
-                    .map(str::to_owned),
-                tags: text_list("tags"),
-                kind: entry.kind,
-                slug: entry.slug,
-                title: entry.title,
-                summary: entry.summary.map(plain_summary),
-                reading_min: entry.reading_min,
-                date: entry.published_at.map(|t| t.date().to_string()),
-                series: entry.series_name,
-                headings: crate::infra::outline::headings(&entry.body_html)
-                    .into_iter()
-                    .map(|heading| heading.text)
-                    .collect(),
-            })
-        })
-        .collect()
+    let documents = kept.documents(&pool).await?;
+    let index = SearchIndex {
+        documents: documents
+            .iter()
+            .filter(|document| rules.searches(&document.kind))
+            .collect(),
+        code_blocks: search::published_code_blocks(&pool).await?,
+    };
+    Ok(Json(index).into_response())
 }
 
 #[derive(Deserialize)]
