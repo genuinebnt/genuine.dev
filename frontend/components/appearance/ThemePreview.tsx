@@ -1,3 +1,4 @@
+import { ProgressLine } from "../ui/ProgressLine";
 import type { CSSProperties } from "react";
 import { customAccent } from "../../lib/accentCustom";
 import { isCustomAccent, resolveFamily, type ReaderLook } from "../../lib/theme";
@@ -112,9 +113,7 @@ export function ThemePreview({ family, light, accent }: ReaderLook) {
               <span>On this page</span>
               <b>40%</b>
             </div>
-            <i>
-              <u style={{ width: "40%" }} />
-            </i>
+            <ProgressLine percent={40} />
           </div>
           <div className="toc" data-marker="on" style={MARKER_AT}>
             <span className="toc-mk" />

@@ -31,7 +31,8 @@
   &:focus-within::after { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { &::after { animation: none; transform: translateX(-10%); } }
 }
-.sp-ride { position: absolute; inset: auto 0 -1px; height: 2px; }
+html:not([data-festival]) .sp-ride { display: none; }
+.sp-ride :is(.k-line-fill, .k-line-tip) { display: none; }
 .sp-back {
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0; flex: none; border: 0; border-radius: 8px; background: color-mix(in oklab, var(--fg) 8%, transparent); color: var(--mut); cursor: pointer;
   &:hover { color: var(--fg); }

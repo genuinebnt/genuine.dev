@@ -24,7 +24,6 @@
     svg { width: 16px; height: 16px; }
   }
 }
-.cmp-bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s var(--ease); } }
 
 .cmp-jump { display: grid; gap: 6px; }
 .cmp-sel {
@@ -93,11 +92,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cmp-list { animation: none; }
-  .cmp-bar u, .cmp-next { transition: none; }
+  .cmp-next { transition: none; }
 }
 html[data-motion="reduce"] {
   .cmp-list { animation: none; }
-  .cmp-bar u, .cmp-next { transition: none; }
+  .cmp-next { transition: none; }
 }
 
 /* "Ask this post" at the end of a post (board 28, M287). Enter sends; a phone also gets a button. */

@@ -1,5 +1,6 @@
 "use client";
 
+import Meter from "../../ui/Meter";
 import { areaProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import { addLine, loadStyleSheet, MAX_SHEET_BYTES, readVoice, saveStyleSheet, sheetBytes, sheetFill, sheetSize, voiceSummary, type Voice } from "../../../lib/agent/styleSheet";
@@ -74,10 +75,7 @@ export default function StyleSheetPanel() {
         onChange={(event) => setDraft(event.target.value)}
         disabled={saved === null && !failed}
       />
-      <div className="rdbar">
-        <div className="t"><span>Size</span><b className={over ? "bad" : ""}>{sheetSize(draft)}</b></div>
-        <i><u style={{ width: `${sheetFill(draft)}%` }} /></i>
-      </div>
+      <Meter flat label="Size" value={sheetSize(draft)} fraction={sheetFill(draft) / 100} color={over ? "var(--bad)" : "var(--vio)"} />
       {failed && <p className="err" role="alert">{failed}</p>}
       <div className="a">
         <button type="button" className="k-btn xs go" disabled={busy !== null || !dirty || over} onClick={() => void save()}>Save the sheet</button>
