@@ -43,7 +43,7 @@ use crate::infra::agent::reader_context::{
 };
 use crate::infra::agent::run_index;
 use crate::infra::ai::resolve_api_key;
-use crate::infra::ai_usage;
+use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::series::{PartVisibility, PgSeriesRepository};
@@ -384,6 +384,7 @@ pub async fn ask(
         return Ok(told_again(&answer));
     }
     quota::admit_start(&pool, Audience::Guest, &roster.quota).await?;
+    let run = RunId(Uuid::now_v7());
     let assistant = assistant::assemble(
         &pool,
         &settings,
@@ -391,10 +392,16 @@ pub async fn ask(
         roster,
         Class::Interactive,
         domains.governor(),
+        Call::by_reader(
+            &pool,
+            CallKind::Feature(Audience::Guest.feature()),
+            "Question from a reader",
+        )
+        .in_run(run.0)
+        .about_slug(req.slug.as_deref().unwrap_or_default()),
     )
     .await?;
 
-    let run = RunId(Uuid::now_v7());
     run_index::register(&pool, run.0, run_index::Audience::Guest, None, None).await?;
     // A burst of visitors waits a few seconds in line for a slot instead of being turned away at once.
     let watch = hub

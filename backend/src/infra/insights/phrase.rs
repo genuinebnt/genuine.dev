@@ -13,7 +13,7 @@ use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
 use crate::error::AppError;
 use crate::infra::ai;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{Call, CallKind, background};
 
 /// The surfaces whose top cards are worth wording; each is a handful of short calls.
 const SURFACES: [&str; 1] = ["articles"];
@@ -85,7 +85,7 @@ async fn phrase_one(
     store: &PgInsightStore,
     row: &InsightRow,
 ) -> Result<(), AppError> {
-    ai_usage::admit(pool, AiFeature::Brief).await?;
+    background::admit_by_itself(pool, AiFeature::Brief).await?;
     let settings = ai::load_settings(pool).await?;
     let facts = row.facts();
     let note = format!(
@@ -95,6 +95,8 @@ async fn phrase_one(
         facts_text(&facts)
     );
     let mut waits = RATE_LIMIT_WAITS.iter();
+    let kind = CallKind::Feature(AiFeature::Brief);
+    let call = Call::by_itself(pool, kind, "Worded an insight").judged();
     let completed = loop {
         let request = AiRequest {
             messages: vec![
@@ -109,7 +111,7 @@ async fn phrase_one(
             ],
             max_tokens: MAX_TOKENS,
         };
-        match ai::complete(&settings, request).await {
+        match ai::complete(&settings, request, &call).await {
             Err(AppError::AiRateLimited(_)) => match waits.next() {
                 Some(wait) => tokio::time::sleep(*wait).await,
                 None => {
@@ -121,14 +123,9 @@ async fn phrase_one(
             other => break other?,
         }
     };
-    ai_usage::record(
-        pool,
-        CallKind::Feature(AiFeature::Brief),
-        "Insights · wording",
-        &completed.usage,
-    )
-    .await;
-    if let Some(wording) = accepted(&completed.text, &facts) {
+    let wording = accepted(&completed.text, &facts);
+    call.was_useful(wording.is_some()).await;
+    if let Some(wording) = wording {
         store
             .save_phrasing(
                 &row.key,

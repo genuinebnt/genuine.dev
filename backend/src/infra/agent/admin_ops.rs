@@ -61,6 +61,8 @@ const OWN_TEXT: &[&str] = &[
     "sample.status",
     "sample.preview",
     "ai.features",
+    "ai.usage",
+    "ai.log",
     "ai.availability",
     "ai.index",
     "ops.release_status",
@@ -430,9 +432,34 @@ pub const READS: &[ReadOp] = &[
     },
     ReadOp {
         name: "ai.usage",
-        path: "/admin/ai/usage",
-        summary: "AI spend this month by feature, against the cap.",
-        query: &[],
+        path: "/admin/ai/report",
+        summary: "What used AI: requests, tokens, waits and failures by feature, model and who started them, the jobs that run by themselves, how close the key is to its limits, and the month's spend against the cap.",
+        query: &[
+            ("range", "24h, 7d, 30d or 90d (default 30d)"),
+            (
+                "who",
+                "everyone, owner (you), reader or itself (the jobs that run by themselves)",
+            ),
+        ],
+    },
+    ReadOp {
+        name: "ai.log",
+        path: "/admin/ai/log",
+        summary: "The AI log, newest first: one line per thing that ran, with its requests, tokens, wait and how it ended. It never holds what was asked or answered.",
+        query: &[
+            ("range", "24h, 7d, 30d or 90d (default 30d)"),
+            (
+                "who",
+                "everyone, owner (you), reader or itself (the jobs that run by themselves)",
+            ),
+            ("went", "all, badly (something did not work) or slowly"),
+            (
+                "features",
+                "comma-separated: assistant, search, editor, readers, glossary, wording, replies, numbers, pictures, tests",
+            ),
+            ("q", "part of a post's title or of a feature's name"),
+            ("before", "RFC 3339 time: only lines that started before it"),
+        ],
     },
     ReadOp {
         name: "ai.availability",
@@ -1042,6 +1069,26 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "PUT",
         "/admin/ai/features",
         "the assistant may not change its own switches or caps",
+    ),
+    (
+        "GET",
+        "/admin/ai/usage",
+        "the month's spend alone, for a line on the owner's screens; ai.usage answers with it and the rest",
+    ),
+    (
+        "GET",
+        "/admin/ai/limits",
+        "the fields of the key's limits in Settings; ai.usage says how close each is",
+    ),
+    (
+        "PUT",
+        "/admin/ai/limits",
+        "the assistant may not change its own switches or caps",
+    ),
+    (
+        "PUT",
+        "/admin/ai/background",
+        "the assistant may not change its own switches or caps; the owner presses it on the AI page",
     ),
     (
         "POST",

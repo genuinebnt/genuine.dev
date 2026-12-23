@@ -7,7 +7,7 @@ mod support;
 use genuine_dev::app::ports::AiUsage;
 use genuine_dev::domain::AiFeature;
 use genuine_dev::infra::ai_outcomes::{self, AgentOutcomes};
-use genuine_dev::infra::ai_usage::{self, CallKind};
+use genuine_dev::infra::ai_usage::{Call, Outcome};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -41,14 +41,14 @@ async fn call(pool: &PgPool, agent: Option<&str>, cost_usd: f64) {
         cost_usd: Some(cost_usd),
         ..AiUsage::default()
     };
-    ai_usage::record_for(
-        pool,
-        CallKind::Feature(AiFeature::Agent),
-        "assistant step 1",
-        &usage,
-        agent,
-    )
-    .await;
+    let mut request = Call::owners(pool, AiFeature::Agent, "Answer in a conversation");
+    if let Some(agent) = agent {
+        request = request.by_agent(agent);
+    }
+    request
+        .sent("gemini", "a-model")
+        .ended(Outcome::Ok, &usage, &[])
+        .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

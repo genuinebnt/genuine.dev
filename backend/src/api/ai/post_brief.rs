@@ -15,6 +15,8 @@ const LINE_CHARS: usize = 400;
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct PostBrief {
+    /// The post's address, for the usage log; not told to the model.
+    pub slug: String,
     pub title: String,
     pub summary: String,
     pub tags: Vec<String>,

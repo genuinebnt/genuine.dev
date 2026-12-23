@@ -9,10 +9,10 @@ use uuid::Uuid;
 
 use super::chunking::chunk_markdown;
 use super::embeddings::{RigEmbeddingProvider, rate_limit_pause, reindex_batch_size};
-use crate::app::ports::{AiUsage, EmbeddingProvider};
+use crate::app::ports::EmbeddingProvider;
 use crate::domain::{Document, EmbeddingSettings};
 use crate::error::AppError;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::embeddings_repo::{self, EmbeddingRow};
 
 /// The save hook fires `reembed_document` fire-and-forget on every save, and
@@ -65,7 +65,8 @@ pub async fn reembed_document(
             .await;
     }
 
-    let provider = RigEmbeddingProvider::new(settings.clone());
+    let call = Call::by_itself(pool, CallKind::Embeddings, "Saved").about(doc.id);
+    let provider = RigEmbeddingProvider::new(settings.clone(), call);
     let pending: Vec<PendingChunk> = chunks
         .iter()
         .map(|text| PendingChunk {
@@ -74,19 +75,10 @@ pub async fn reembed_document(
         })
         .collect();
     let mut vectors = Vec::with_capacity(chunks.len());
-    let mut usage = AiUsage::default();
     for batch in pending.chunks(reindex_batch_size(settings)) {
         let embedded = embed_batch(&provider, batch).await?;
-        add_usage(&mut usage, &embedded.usage);
         vectors.extend(embedded.vectors);
     }
-    ai_usage::record(
-        pool,
-        CallKind::Embeddings,
-        &format!("embed · {}", doc.title),
-        &usage,
-    )
-    .await;
 
     let rows = chunks
         .into_iter()
@@ -115,8 +107,6 @@ const REINDEX_RATE_LIMIT_RETRIES: usize = 4;
 pub struct ReindexOutcome {
     pub done: usize,
     pub failed: usize,
-    pub chunks: usize,
-    pub usage: AiUsage,
 }
 
 /// Re-embeds `documents`, batching provider calls **across** documents rather than
@@ -131,7 +121,8 @@ pub async fn reembed_all(
     documents: &[Document],
     mut on_group: impl FnMut(&ReindexOutcome) -> bool,
 ) -> ReindexOutcome {
-    let provider = RigEmbeddingProvider::new(settings.clone());
+    let call = Call::by_owner(pool, CallKind::Embeddings, "Indexed every page again");
+    let provider = RigEmbeddingProvider::new(settings.clone(), call);
     let batch_size = reindex_batch_size(settings);
     let mut outcome = ReindexOutcome::default();
     let mut group: Vec<&Document> = Vec::new();
@@ -196,8 +187,6 @@ async fn embed_group(
     for batch in pending.chunks(reindex_batch_size(settings)) {
         match embed_batch(provider, batch).await {
             Ok(embedded) => {
-                add_usage(&mut outcome.usage, &embedded.usage);
-                outcome.chunks += batch.len();
                 for (chunk, embedding) in batch.iter().zip(embedded.vectors) {
                     rows_by_document
                         .entry(chunk.document_id)
@@ -229,13 +218,4 @@ async fn embed_group(
         }
         outcome.done += 1;
     }
-}
-
-fn add_usage(total: &mut AiUsage, call: &AiUsage) {
-    total.input_tokens += call.input_tokens;
-    total.output_tokens += call.output_tokens;
-    total.cost_usd = match (total.cost_usd, call.cost_usd) {
-        (None, None) => None,
-        (a, b) => Some(a.unwrap_or(0.0) + b.unwrap_or(0.0)),
-    };
 }

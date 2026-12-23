@@ -14,8 +14,9 @@ use crate::api::auth::AuthUser;
 use crate::api::site_blob;
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::{AiFeature, ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind};
-use crate::infra::ai::{ConfiguredModel, resolve_api_key};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai::model::MeteredModel;
+use crate::infra::ai::resolve_api_key;
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::health::{ReferenceHealth, reference_health};
 use crate::infra::linkcheck::{LinkChecker, LinkState};
@@ -67,14 +68,16 @@ pub async fn suggest(
     State(settings): State<SharedSiteSettingsRepo>,
     Json(request): Json<SuggestRequest>,
 ) -> Result<Json<SuggestionSet>, ApiError> {
-    let query = search_phrase(&request.query).ok_or_else(|| {
-        ApiError::BadRequest("describe the topic in 3 to 200 characters".to_owned())
-    })?;
-    let budget = ai_usage::take_reference_search(&pool, &format!("references · {query}")).await?;
+    if search_phrase(&request.query).is_none() {
+        return Err(ApiError::BadRequest(
+            "describe the topic in 3 to 200 characters".to_owned(),
+        ));
+    }
+    let budget = ai_usage::take_reference_search(&pool).await?;
     let web_search = site_blob::load::<ReferenceSearchSettings>(&settings).await?;
     let lookup = lookup_client(checker)?.with_web_search(&web_search);
     let model = writing_model(&pool).await;
-    let (set, usage) = suggest_references(
+    let (set, _) = suggest_references(
         &lookup,
         model.as_ref().map_err(String::clone),
         request,
@@ -82,15 +85,6 @@ pub async fn suggest(
     )
     .await
     .ok_or(ApiError::Internal)?;
-    if set.model_line {
-        ai_usage::record(
-            &pool,
-            CallKind::Feature(AiFeature::Rewrite),
-            "References · why each fits",
-            &usage,
-        )
-        .await;
-    }
     Ok(Json(set))
 }
 
@@ -144,7 +138,7 @@ pub async fn put_search_provider(
 }
 
 /// The configured model for the "why it fits" lines, or what to tell the author when there is none to use.
-async fn writing_model(pool: &PgPool) -> Result<ConfiguredModel, String> {
+async fn writing_model(pool: &PgPool) -> Result<MeteredModel, String> {
     ai_usage::admit(pool, AiFeature::Rewrite)
         .await
         .map_err(|error| format!("{error} There is no line on why each result fits."))?;
@@ -154,7 +148,8 @@ async fn writing_model(pool: &PgPool) -> Result<ConfiguredModel, String> {
     if resolve_api_key(&settings).is_none() {
         return Err("No model is set up, so there is no line on why each result fits. Add one in Settings → AI.".to_owned());
     }
-    Ok(ConfiguredModel(settings))
+    let call = Call::owners(pool, AiFeature::Rewrite, "Why each reference fits");
+    Ok(MeteredModel::new(settings, call))
 }
 
 pub(crate) fn lookup_client(checker: Arc<LinkChecker>) -> Result<ReferenceLookup, ApiError> {

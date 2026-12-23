@@ -21,10 +21,10 @@ use super::{
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
+use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
 use crate::infra::ai::{self, Completed};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
 /// Layouts shown side by side.
@@ -63,6 +63,9 @@ pub struct LayoutsReq {
     /// Headings of the whole post, so the section is read in its place.
     #[serde(default)]
     outline: String,
+    /// The post's address, for the usage log.
+    #[serde(default)]
+    slug: String,
 }
 
 #[derive(Serialize)]
@@ -129,9 +132,11 @@ pub async fn layouts(
             content: layouts_prompt(&req),
         },
     ];
+    let call = Call::owners(&pool, AiFeature::Rewrite, "Make it visual").about_slug(&req.slug);
     let outcome = within_budget(super::REQUEST_BUDGET, async {
         layout_rounds(first, &req.section, MAX_ATTEMPTS, |messages| {
             let settings = Arc::clone(&settings);
+            let call = call.clone();
             Box::pin(async move {
                 Ok(ai::complete(
                     &settings,
@@ -139,6 +144,7 @@ pub async fn layouts(
                         messages,
                         max_tokens: MAX_TOKENS,
                     },
+                    &call,
                 )
                 .await?)
             })
@@ -146,15 +152,6 @@ pub async fn layouts(
         .await
     })
     .await?;
-    for usage in &outcome.usage {
-        ai_usage::record(
-            &pool,
-            CallKind::Feature(AiFeature::Rewrite),
-            "make it visual",
-            usage,
-        )
-        .await;
-    }
     Ok(Json(LayoutsOut {
         layouts: outcome.layouts,
         rejected: outcome.rejected,
@@ -233,7 +230,6 @@ pub(super) fn json_array<T: for<'de> Deserialize<'de>>(answer: &str) -> Option<V
 struct LayoutOutcome {
     layouts: Vec<Layout>,
     rejected: Vec<Rejected>,
-    usage: Vec<AiUsage>,
 }
 
 pub(super) type Asked =
@@ -249,10 +245,8 @@ async fn layout_rounds(
 ) -> Result<LayoutOutcome, ApiError> {
     let mut layouts: Vec<Layout> = Vec::new();
     let mut rejected: Vec<Rejected> = Vec::new();
-    let mut usage = Vec::new();
     for attempt in 1..=max_attempts {
         let completed = ask(messages.clone()).await?;
-        usage.push(completed.usage);
         let Some(raw) = json_array::<RawLayout>(&completed.text) else {
             if attempt == max_attempts {
                 return Err(ApiError::AiProvider(
@@ -310,11 +304,7 @@ async fn layout_rounds(
             ),
         });
     }
-    Ok(LayoutOutcome {
-        layouts,
-        rejected,
-        usage,
-    })
+    Ok(LayoutOutcome { layouts, rejected })
 }
 
 // ── The visual pass ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -325,6 +315,9 @@ pub struct PassReq {
     title: String,
     #[serde(default)]
     outline: String,
+    /// The post's address, for the usage log.
+    #[serde(default)]
+    slug: String,
     /// The blocks the editor's own rules flagged, each as Markdown, numbered by the caller.
     candidates: Vec<PassCandidate>,
 }
@@ -394,6 +387,7 @@ pub async fn pass(
             content: pass_prompt(&req, &candidates),
         },
     ];
+    let call = Call::owners(&pool, AiFeature::Rewrite, "Visual pass").about_slug(&req.slug);
     let completed = within_budget(super::REQUEST_BUDGET, async {
         Ok(ai::complete(
             &settings,
@@ -401,17 +395,11 @@ pub async fn pass(
                 messages,
                 max_tokens: MAX_TOKENS,
             },
+            &call,
         )
         .await?)
     })
     .await?;
-    ai_usage::record(
-        &pool,
-        CallKind::Feature(AiFeature::Rewrite),
-        "visual pass",
-        &completed.usage,
-    )
-    .await;
     let places = judge_places(&completed.text, &candidates).ok_or_else(|| {
         ApiError::AiProvider("The visual pass could not be read. Ask again.".to_owned())
     })?;
@@ -472,6 +460,7 @@ fn judge_places(answer: &str, candidates: &[&PassCandidate]) -> Option<Vec<Place
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ports::AiUsage;
     use std::sync::Mutex;
 
     type Seen = Arc<Mutex<Vec<Vec<AiMessage>>>>;

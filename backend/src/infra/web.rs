@@ -167,7 +167,7 @@ impl Web for LiveWeb {
             let mut hits = match self.searches.get(&key) {
                 Some(hits) => hits,
                 None => {
-                    ai_usage::take_web_search(&self.pool, phrase)
+                    ai_usage::take_web_search(&self.pool)
                         .await
                         .map_err(in_words)?;
                     let hits = self.ask(phrase, field, provider).await?;

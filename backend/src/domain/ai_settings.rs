@@ -26,6 +26,18 @@ pub enum AiProviderKind {
     OpenAiCompatible,
 }
 
+impl AiProviderKind {
+    /// The stable name, as stored in the settings and in `ai_calls.provider`.
+    pub fn key(self) -> &'static str {
+        match self {
+            AiProviderKind::Anthropic => "anthropic",
+            AiProviderKind::OpenAi => "openai",
+            AiProviderKind::Gemini => "gemini",
+            AiProviderKind::OpenAiCompatible => "openai-compatible",
+        }
+    }
+}
+
 /// Stored shape — the real key lives here, plaintext, same trust boundary as the
 /// rest of `site_settings`. Never serialized straight back out to a client.
 #[derive(Debug, Clone, Serialize, Deserialize)]

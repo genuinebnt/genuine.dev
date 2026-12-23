@@ -189,6 +189,9 @@ pub struct AiFeatures {
     /// The most web searches the assistant's research may run in a UTC day.
     #[serde(default = "default_web_searches_per_day")]
     pub web_searches_per_day: u32,
+    /// Published pages are read for glossary terms on Mondays only, instead of soon after each changes.
+    #[serde(default)]
+    pub glossary_weekly: bool,
 }
 
 impl Default for AiFeatures {
@@ -206,6 +209,7 @@ impl Default for AiFeatures {
             settings_without_card: false,
             reference_searches_per_day: DEFAULT_REFERENCE_SEARCHES_PER_DAY,
             web_searches_per_day: DEFAULT_WEB_SEARCHES_PER_DAY,
+            glossary_weekly: false,
         }
     }
 }

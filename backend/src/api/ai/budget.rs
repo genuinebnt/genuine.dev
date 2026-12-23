@@ -1,5 +1,5 @@
-//! Where AI shows up, the monthly cap, and what's been spent: the Settings → AI
-//! switches, Budget and Usage panels, plus the model's connection test.
+//! Where AI shows up and the monthly cap: the Settings → AI switches and Budget
+//! panel, plus the model's connection test.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -46,7 +46,7 @@ fn default_web_searches_per_day() -> u32 {
 use crate::infra::agent::assistant::Audience;
 use crate::infra::agent::route_choice;
 use crate::infra::ai;
-use crate::infra::ai_usage::{self, CallKind, UsageSummary};
+use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::PgSiteSettingsRepository;
 
@@ -80,6 +80,8 @@ pub struct AiFeaturesView {
     reference_searches_per_day: u32,
     #[serde(default = "default_web_searches_per_day")]
     web_searches_per_day: u32,
+    #[serde(default)]
+    glossary_weekly: bool,
 }
 
 impl From<&AiFeatures> for AiFeaturesView {
@@ -102,6 +104,7 @@ impl From<&AiFeatures> for AiFeaturesView {
             settings_without_card: settings.settings_without_card,
             reference_searches_per_day: settings.reference_searches_per_day,
             web_searches_per_day: settings.web_searches_per_day,
+            glossary_weekly: settings.glossary_weekly,
         }
     }
 }
@@ -131,6 +134,7 @@ impl From<AiFeaturesView> for AiFeatures {
             settings_without_card: view.settings_without_card,
             reference_searches_per_day: view.reference_searches_per_day,
             web_searches_per_day: view.web_searches_per_day,
+            glossary_weekly: view.glossary_weekly,
         }
     }
 }
@@ -152,13 +156,6 @@ pub async fn put_features(
         .put(ai_usage::SETTINGS_KEY, &value)
         .await?;
     Ok(StatusCode::NO_CONTENT)
-}
-
-pub async fn usage(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-) -> Result<Json<UsageSummary>, ApiError> {
-    Ok(Json(ai_usage::summary(&pool).await?))
 }
 
 #[derive(Serialize)]
@@ -204,7 +201,7 @@ async fn ask_for_one_word(
     settings: &AiSettings,
 ) -> Result<ConnectionTest, ApiError> {
     let started = Instant::now();
-    let completed = ai::complete(
+    ai::complete(
         settings,
         AiRequest {
             messages: vec![AiMessage {
@@ -213,17 +210,12 @@ async fn ask_for_one_word(
             }],
             max_tokens: 64,
         },
+        &Call::by_owner(pool, CallKind::ConnectionTest, "Tested the connection"),
     )
     .await?;
-    let latency_ms = started.elapsed().as_millis();
-    ai_usage::record(
-        pool,
-        CallKind::ConnectionTest,
-        &settings.model,
-        &completed.usage,
-    )
-    .await;
-    Ok(ConnectionTest { latency_ms })
+    Ok(ConnectionTest {
+        latency_ms: started.elapsed().as_millis(),
+    })
 }
 
 #[derive(Serialize)]

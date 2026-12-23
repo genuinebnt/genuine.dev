@@ -52,7 +52,7 @@ use crate::infra::agent::{
     memory, memory_cleanup, memory_export, memory_judge, memory_scope, reworded, style_sheet, voice,
 };
 use crate::infra::ai::model::MeteredModel;
-use crate::infra::ai_usage;
+use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::retrieval;
 
@@ -437,6 +437,15 @@ fn given_for(
     .collect()
 }
 
+/// What the usage log says of an owner's run: a question they asked, or a routine that started by itself.
+pub(super) fn call_of(pool: &PgPool, class: Class) -> Call {
+    let kind = CallKind::Feature(AiFeature::Agent);
+    match class {
+        Class::Background => Call::by_itself(pool, kind, "Routine"),
+        _ => Call::by_owner(pool, kind, "Answer in a conversation"),
+    }
+}
+
 /// Starts the run `run` for `owner`.
 async fn begin(
     owner: Uuid,
@@ -474,6 +483,7 @@ async fn begin(
         roster,
         Class::Interactive,
         domains.governor(),
+        call_of(&pool, Class::Interactive).in_run(run.0),
     )
     .await?;
     req.mode.shape(&mut assistant.config, &domains.auto_tools());
@@ -516,7 +526,7 @@ async fn begin(
         Vec::new()
     } else {
         let asked = super::ai::leading_chars(prompt, 1_000);
-        let by_meaning = memory::embed_question(&pool, asked).await;
+        let by_meaning = memory::embed_question(&pool, asked, run.0).await;
         memory::recall_by_meaning(&pool, asked, &scopes, by_meaning.as_ref()).await?
     };
     memory::record_recall(&pool, run.0, &recalled).await?;
@@ -700,6 +710,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
                 roster,
                 class,
                 domains.governor(),
+                call_of(pool, class).in_run(id),
             )
             .await?;
             // The log is replayed under these rules, so they have to be the ones it was written under.
@@ -863,7 +874,11 @@ async fn alike_threads(
     question: &str,
     known: &[threads::ThreadRow],
 ) -> Result<Vec<threads::ThreadRow>, ApiError> {
-    let embedder = retrieval::configured_embedder(pool).await;
+    let embedder = retrieval::configured_embedder(
+        pool,
+        Call::by_owner(pool, CallKind::Embeddings, "Looked up past chats"),
+    )
+    .await;
     let found = turn_search::search(pool, question, ALIKE_THREADS, embedder.as_ref()).await?;
     let ids: Vec<Uuid> = found
         .turns

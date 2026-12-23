@@ -23,7 +23,7 @@ use crate::domain::attached_file::{AttachedFile, FileKind, MAX_FILE_BYTES};
 use crate::domain::voice_clip::{self, VoiceClip};
 use crate::infra::agent::files::{self, FileRow};
 use crate::infra::ai::{self, hearing};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::ratelimit::RateLimiter;
 
@@ -143,16 +143,10 @@ async fn transcribe(
         )
     })?;
     let vocabulary = crate::infra::vocabulary::of_the_site(&pool).await?;
+    let call = Call::owners(&pool, AiFeature::Agent, "Speech to text");
     let heard = within_budget(REQUEST_BUDGET, async {
-        Ok(hearing::transcribe(&listener, clip, &vocabulary).await?)
+        Ok(hearing::transcribe(&listener, clip, &vocabulary, &call).await?)
     })
     .await?;
-    ai_usage::record(
-        &pool,
-        CallKind::Feature(AiFeature::Agent),
-        "speech to text",
-        &heard.usage,
-    )
-    .await;
     Ok(Json(Heard { text: heard.text }))
 }

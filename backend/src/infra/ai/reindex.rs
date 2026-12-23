@@ -13,7 +13,7 @@ use sqlx::PgPool;
 use super::pipeline::{self, ReindexOutcome};
 use crate::app::ports::ContentRepository;
 use crate::error::AppError;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage;
 use crate::infra::embeddings_repo;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::repo::PgContentRepository;
@@ -118,10 +118,6 @@ impl Reindexer {
             progress.pausing = false;
             (progress.total, paused)
         };
-        if outcome.chunks > 0 {
-            let label = format!("reindex · {} chunks", outcome.chunks);
-            ai_usage::record(pool, CallKind::Embeddings, &label, &outcome.usage).await;
-        }
         // One summary notification, not one per document; per-document failures stay
         // in the log so a bad run doesn't flood the notification panel.
         // A run that left pages out is a failure to act on; only a clean one may clear earlier failures.

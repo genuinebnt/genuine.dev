@@ -13,6 +13,7 @@ use crate::app::ports::EmbeddingProvider;
 use crate::domain::retrieval::fuse;
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
+use crate::infra::ai_usage::{Call, CallKind};
 
 /// The longest a memory may be: a note to keep in mind, not a document.
 pub const MAX_BODY_CHARS: usize = 500;
@@ -499,7 +500,10 @@ pub fn embed_in_background(pool: PgPool) {
         if embeddings::resolve_api_key(&settings).is_none() {
             return;
         }
-        let provider = embeddings::RigEmbeddingProvider::new(settings.clone());
+        let provider = embeddings::RigEmbeddingProvider::new(
+            settings.clone(),
+            Call::by_itself(&pool, CallKind::Embeddings, "Indexed new memories"),
+        );
         if let Err(error) = embed_pending(&pool, &provider, &settings.model).await {
             tracing::warn!(%error, "memories could not be embedded");
         }
@@ -507,8 +511,8 @@ pub fn embed_in_background(pool: PgPool) {
 }
 
 /// The question as a vector, when meaning can help: an embedding key is set and there are more memories than are all shown.
-/// Any failure is no vector, so recall falls back to words (a failed embedding must never cost a run its memories).
-pub async fn embed_question(pool: &PgPool, question: &str) -> Option<Question> {
+/// `run` is the run it is for. Any failure is no vector, so recall falls back to words (a failed embedding must never cost a run its memories).
+pub async fn embed_question(pool: &PgPool, question: &str, run: Uuid) -> Option<Question> {
     let count: i64 = sqlx::query_scalar(
         "select count(*) from agent_memories where state = 'approved' and trashed_at is null",
     )
@@ -520,7 +524,8 @@ pub async fn embed_question(pool: &PgPool, question: &str) -> Option<Question> {
     }
     let settings = embeddings::load_settings(pool).await;
     embeddings::resolve_api_key(&settings)?;
-    match embeddings::embed_query(&settings, question).await {
+    let call = Call::by_owner(pool, CallKind::Embeddings, "Looked up memories").in_run(run);
+    match embeddings::embed_query(&settings, question, &call).await {
         Ok(vector) => Some(Question::new(vector, settings.model)),
         Err(error) => {
             tracing::warn!(%error, "the question could not be embedded; memories are recalled by words");

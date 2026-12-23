@@ -15,6 +15,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
+use crate::infra::ai_usage::{Call, CallKind, StartedBy};
 use crate::infra::embeddings_repo::Scope;
 use crate::infra::retrieval::{self, Meaning};
 
@@ -48,7 +49,7 @@ impl Tool for Passages {
 
     fn call<'a>(
         &'a self,
-        _context: ToolContext,
+        context: ToolContext,
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
@@ -66,7 +67,17 @@ impl Tool for Passages {
                 .limit
                 .unwrap_or(DEFAULT_PASSAGES)
                 .clamp(1, MAX_PASSAGES);
-            let embedder = retrieval::configured_embedder(&self.pool).await;
+            let asker = match self.scope {
+                Scope::PublishedOnly => StartedBy::Reader,
+                Scope::EveryDocument => StartedBy::Owner,
+            };
+            let embedder = retrieval::configured_embedder(
+                &self.pool,
+                Call::by_owner(&self.pool, CallKind::Embeddings, "Looked up passages")
+                    .started_by(asker)
+                    .in_run(context.run.0),
+            )
+            .await;
             let found = retrieval::passages(
                 &self.pool,
                 &args.query,

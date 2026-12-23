@@ -22,12 +22,11 @@ mod review;
 mod settings;
 mod split;
 mod start_post;
+mod usage;
 mod visual;
 
 pub use analytics::ask as ask_analytics;
-pub use budget::{
-    availability, get_features, put_features, test_connection, test_extra_model, usage,
-};
+pub use budget::{availability, get_features, put_features, test_connection, test_extra_model};
 pub(in crate::api) use compose::BODY_LIMIT as COMPOSE_BODY_LIMIT;
 pub use compose::compose;
 pub use directive_evals::{CaseResult, run_directive_evals};
@@ -49,6 +48,10 @@ pub use start_post::{
     facts as start_facts, outlines as start_outlines, promise_check as start_promise_check,
     question as start_question, section as start_section, source as start_source,
 };
+pub use usage::{
+    get_limits, log as usage_log, month as usage_month, put_background, put_limits,
+    report as usage_report,
+};
 pub use visual::{layouts as visual_layouts, pass as visual_pass};
 
 use std::time::Duration;
@@ -60,6 +63,7 @@ use sqlx::PgPool;
 use crate::api::ApiError;
 use crate::domain::AiSettings;
 use crate::infra::ai;
+use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::embeddings_repo::Scope;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 
@@ -212,6 +216,7 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
         query,
         RETRIEVAL_TOP_K,
         Scope::EveryDocument,
+        &Call::by_owner(pool, CallKind::Embeddings, "Looked up related posts"),
     )
     .await
     {
