@@ -24,6 +24,7 @@ import {
 import type { LinkState, WorkingCopyFields } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
+import { catchUpWithCursor } from "../../lib/editor/cursor";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { pageAt } from "../../lib/editor/clipboard";
@@ -224,8 +225,11 @@ export function useEditorSession(initial: EditDoc) {
     editorProps: {
       attributes: { class: "px-body", spellcheck: "false" },
       handleKeyDown(view, event) {
-        // ⌘K over a selection makes a link; anywhere else it's the command palette's.
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !view.state.selection.empty) {
+        if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return false;
+        catchUpWithCursor(view);
+        // ⌘K over a selection makes a link and in a link opens it; anywhere else it's the command palette's.
+        const { empty, $from } = view.state.selection;
+        if (!empty || $from.marks().some((mark) => mark.type.name === "link" || mark.type.name === "wikilink")) {
           event.preventDefault();
           event.stopPropagation();
           runAction("editor.openLink");

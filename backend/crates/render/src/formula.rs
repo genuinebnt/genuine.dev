@@ -3,6 +3,8 @@
 //! The Markdown parser finds formulas, so one keeps the backslashes and underscores Markdown would take from it. It leaves prices
 //! alone (`$5 and $10`), but not words that hold dollars, such as `$argon2id$v=19$…` or `$HOME:$PATH`.
 
+use std::ops::Range;
+
 use comrak::nodes::{AstNode, LineColumn, NodeMath, NodeValue};
 use comrak::{Arena, Options, parse_document};
 
@@ -159,6 +161,25 @@ pub(crate) fn length_at_start(
     (!is_no_tex(&inner[..end])).then_some(end + 2 * dollars)
 }
 
+/// Where the formulas stand in a stretch of the editor's text, dollars included: what the writer would keep as one, so the
+/// editor draws exactly what the page will.
+pub fn formulas_in(text: &str) -> Vec<Range<usize>> {
+    let mut formulas = Vec::new();
+    let mut at = 0;
+    while let Some(next) = text[at..].find('$') {
+        at += next;
+        let before = text[..at].chars().next_back();
+        match length_at_start(before, &text[at..], None) {
+            Some(length) => {
+                formulas.push(at..at + length);
+                at += length;
+            }
+            None => at += text[at..].bytes().take_while(|&byte| byte == b'$').count(),
+        }
+    }
+    formulas
+}
+
 fn inline_end(inner: &str, after: Option<char>) -> Option<usize> {
     let mut escaped = false;
     let mut previous = None;
@@ -177,4 +198,23 @@ fn inline_end(inner: &str, after: Option<char>) -> Option<usize> {
         previous = Some(ch);
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::formulas_in;
+
+    #[test]
+    fn finds_each_formula_and_leaves_prices_and_variables() {
+        let found = |text: &'static str| -> Vec<&str> {
+            formulas_in(text).into_iter().map(|at| &text[at]).collect()
+        };
+        assert_eq!(
+            found(r"Of $n$ keys, $\log_{367} n$ é $$a^2$$."),
+            ["$n$", r"$\log_{367} n$", "$$a^2$$"]
+        );
+        assert_eq!(found("It costs $5 and $10, or US$5$."), [""; 0]);
+        assert_eq!(found("$HOME:$PATH then $x$"), ["$x$"]);
+        assert_eq!(found(r"$5\$$ and $a`b$"), [r"$5\$$"]);
+    }
 }

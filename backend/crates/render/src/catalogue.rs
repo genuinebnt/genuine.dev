@@ -8,6 +8,8 @@
 
 use crate::directive::Block;
 use crate::html::{self, DocumentFence, MarkdownRenderer};
+use crate::linked;
+use crate::tabs::SIDE_BY_SIDE;
 use crate::types::Diagnostic;
 
 mod ai_actions;
@@ -59,6 +61,7 @@ impl DirectiveSpec {
             | Fallback::Label
             | Fallback::List
             | Fallback::Headings
+            | Fallback::Link
             | Fallback::Body
             | Fallback::Drop => false,
         }
@@ -196,6 +199,8 @@ pub enum Fallback {
     Layout,
     /// The sliders' starting values and what follows from them, as words.
     Values,
+    /// The title as a link, then what is said about it.
+    Link,
     /// A heading or bold name per child, then its text.
     Headings,
     /// What the drawing shows in words, then one bullet per arrow.
@@ -820,30 +825,74 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "tabs",
         aliases: &[],
         scope: Scope::Content,
-        summary: "Tabs, each holding concept cards.",
-        when_to_use: "Alternatives of the same thing (per language, per approach) or a concept split into facets.",
-        syntax: "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <word> \"Name\"` cards. The word dist, micro, rust or perf only colours the name; any other single word is shown as a tag, so use one only when it tells the reader something (default, writers). Concept body is plain text.",
+        summary: "Versions of one thing, in tabs or side by side.",
+        when_to_use: "Alternatives of the same thing (per language, per approach) or a concept split into facets. Side by side for two versions the reader looks between, such as code before and after a change; keep code lines short there, each side is half a column.",
+        syntax: "`:::tabs` containing `:::tab \"Label\"` children, one at a time; `:::tabs side-by-side` shows them next to each other. A tab holds Markdown, code, or `:::concept <word> \"Name\"` cards. Side by side, two tabs that are one code fence each in the same language get their changed lines marked by themselves. A concept's word dist, micro, rust or perf only colours the name; any other single word is shown as a tag, so use one only when it tells the reader something (default, writers). Concept body is plain text.",
         children: &["tab", "concept"],
         since: 1,
         fallback: Fallback::Headings,
-        args: &[],
+        args: &[ArgSpec {
+            name: SIDE_BY_SIDE,
+            kind: ArgKind::Flag(SIDE_BY_SIDE),
+            required: false,
+        }],
         a11y: "Every tab needs a label.",
         animates: false,
         example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::tab \"Another tab\"\n:::concept rust \"Its concept\"\nThe other side of it.\n:::\n:::\n:::",
         editor: EditorForm::Source,
         drawing: Drawing::None,
         menu: Some(Menu {
-            title: "Concept tabs",
+            title: "Tabs",
             code: "TAB",
-            label: "Concept tabs",
-            hint: "one concept per tab",
-            keywords: "tabs",
+            label: "Tabs",
+            hint: "one version at a time",
+            keywords: "tabs concept versions switch",
             icon: "⊟",
             tone: None,
             group: MenuGroup::Structure,
             picker: None,
         }),
-        render: |_, block, _, problems| html::render_tabs(block, problems),
+        render: MarkdownRenderer::render_tabs,
+    },
+    DirectiveSpec {
+        name: "link-card",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "One link as a card: its title, a line about it and its site. A YouTube video plays in it.",
+        when_to_use: "A source, tool or talk worth stopping for, on a line of its own. A link inside a sentence stays a link.",
+        syntax: "`:::link-card \"https://address\" \"Title\"`. Body is one line on what is there (who made it, for a video), or empty. A YouTube video address plays in the page once the reader presses it, from its `t=` when it has one.",
+        children: &[],
+        since: 37,
+        fallback: Fallback::Link,
+        args: &[
+            ArgSpec {
+                name: "address",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+            ArgSpec {
+                name: "title",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+        ],
+        a11y: "The title says where the link goes, and names the play button of a video.",
+        animates: false,
+        example: ":::link-card \"https://www.postgresql.org/docs/current/btree.html\" \"PostgreSQL: B-Tree Indexes\"\nHow Postgres lays out B-tree pages, splits them and removes duplicates.\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Link card",
+            code: "LNK",
+            label: "Link card",
+            hint: "a link with its title, or a YouTube video",
+            keywords: "bookmark link card url preview video youtube embed talk",
+            icon: "↗",
+            tone: None,
+            group: MenuGroup::Media,
+            picker: None,
+        }),
+        render: |_, block, _, problems| linked::render(block, problems),
     },
     DirectiveSpec {
         name: "accordion",

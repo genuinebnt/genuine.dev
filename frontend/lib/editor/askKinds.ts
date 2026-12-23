@@ -218,7 +218,7 @@ const tabs: Kind = {
   noun: "block",
   prompt: "Tap a tab or a card, or ask",
   parts: (drawn, lines) => [
-    ...inOrder(all(drawn, ".tab"), lines.filter(({ text }) => /^:::tab\b(?!s)/.test(text)), "tab", (tab) => wordsOf(tab)),
+    ...inOrder(all(drawn, ".tab, .abreast > .tab-panel"), lines.filter(({ text }) => /^:::tab\b(?!s)/.test(text)), "tab", (tab) => tab.getAttribute("aria-label") ?? wordsOf(tab)),
     ...inOrder(all(drawn, ".concept-card"), lines.filter(({ text }) => /^:::concept\b/.test(text)), "card", (card) => wordsOf(card.querySelector(".concept-name"))),
   ],
   whole: () => [{ ask: "Is a side missing?", why: null }, { ask: "Say each side in fewer words", why: null }, EXPLAIN],

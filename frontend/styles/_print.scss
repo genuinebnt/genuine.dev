@@ -27,8 +27,12 @@
 
     // Every tab under its name, and every folded part open.
     .tabs-wrap .tab-panel { display: block; margin-block: 0 14px; animation: none; &::before { content: attr(aria-label); display: block; margin-bottom: 8px; font-weight: 700; break-after: avoid; } }
+    .tabs-wrap.abreast > .tab-panel::before { content: none; }
     details::details-content { display: block; block-size: auto; opacity: 1; content-visibility: visible; }
     summary { list-style: none; &::before, &::after, &::-webkit-details-marker { display: none; } }
+
+    // A video is its title and where to see it.
+    .vid-play { all: unset; display: block; font: 500 var(--fs-cap)/1.5 var(--mono); svg { display: none; } &::after { content: attr(href); } }
 
     // Every step of a player, each under its caption.
     .pl { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; break-inside: auto; }
