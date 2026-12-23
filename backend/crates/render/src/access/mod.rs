@@ -10,6 +10,8 @@
 //! The same function runs natively (the review route, the assistant's tool) and in the editor as WASM, so a proposal
 //! is held to what the Checks tab shows.
 
+use std::sync::LazyLock;
+
 use serde::Serialize;
 
 use crate::catalogue::{self, Drawing};
@@ -66,6 +68,8 @@ struct Region {
     name: Option<String>,
     opening: String,
     text: String,
+    /// The line after the last one in `text`.
+    next_line: usize,
 }
 
 /// Every accessibility and motion problem in `markdown`, in line order.
@@ -305,6 +309,7 @@ fn regions(markdown: &str) -> Vec<Region> {
                     name: Some(name),
                     opening: line.to_owned(),
                     text: line.to_owned(),
+                    next_line: index + 2,
                 });
                 current = Some(found.len() - 1);
             } else if let Some(open) = current {
@@ -336,9 +341,8 @@ fn regions(markdown: &str) -> Vec<Region> {
             continue;
         }
         match found.last_mut() {
-            Some(last)
-                if last.name.is_none() && last.line + last.text.lines().count() == index + 1 =>
-            {
+            Some(last) if last.name.is_none() && last.next_line == index + 1 => {
+                last.next_line += 1;
                 last.text.push('\n');
                 last.text.push_str(raw);
             }
@@ -347,6 +351,7 @@ fn regions(markdown: &str) -> Vec<Region> {
                 name: None,
                 opening: line.to_owned(),
                 text: raw.to_owned(),
+                next_line: index + 2,
             }),
         }
     }
@@ -397,47 +402,27 @@ fn html_images(text: &str) -> impl Iterator<Item = &str> {
     tags(text, "img")
 }
 
+// These run over every line of a draft on each keystroke, so they look for the one character a tag, an attribute or a
+// declaration cannot do without and read what is beside it. Searching for each name instead costs a search per name.
+
 /// The opening tags named `name` (`<img src="…">`), without the angle brackets.
 fn tags<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = &'a str> {
-    let needle = format!("<{name}");
-    let mut offset = 0;
-    std::iter::from_fn(move || {
-        loop {
-            let found = text[offset..].find(&needle)? + offset;
-            let after = found + needle.len();
-            offset = after;
-            let boundary = text[after..]
-                .chars()
-                .next()
-                .is_none_or(|c| c.is_whitespace() || c == '/' || c == '>');
-            if !boundary {
-                continue;
-            }
-            let end = text[after..]
-                .find('>')
-                .map_or(text.len(), |close| after + close);
-            return Some(&text[found + 1..end]);
-        }
+    tags_with_any(text).filter(move |tag| {
+        tag.strip_prefix(name).is_some_and(|after| {
+            after.is_empty() || after.starts_with(|c: char| c.is_whitespace() || c == '/')
+        })
     })
 }
 
 /// The value of `attribute="…"` (or single-quoted) in an opening tag, when it is there.
 fn attribute<'a>(tag: &'a str, attribute: &str) -> Option<&'a str> {
-    let mut offset = 0;
-    while let Some(found) = tag[offset..].find(attribute) {
-        let start = offset + found;
-        offset = start + attribute.len();
-        let before_ok = tag[..start]
-            .chars()
-            .next_back()
-            .is_none_or(|c| c.is_whitespace());
-        let rest = tag[offset..].trim_start();
-        let Some(rest) = rest.strip_prefix('=') else {
+    for (equals, _) in tag.match_indices('=') {
+        let Some(before) = tag[..equals].trim_end().strip_suffix(attribute) else {
             continue;
         };
-        let rest = rest.trim_start();
+        let rest = tag[equals + 1..].trim_start();
         let quote = rest.chars().next().filter(|c| *c == '"' || *c == '\'')?;
-        if !before_ok {
+        if !(before.is_empty() || before.ends_with(char::is_whitespace)) {
             continue;
         }
         let value = &rest[1..];
@@ -548,12 +533,8 @@ fn css_animations(text: &str) -> Vec<Motion> {
             },
         });
     }
-    let duration = declarations(text, "animation-duration")
-        .into_iter()
-        .find_map(seconds_of_first);
-    let iterations = declarations(text, "animation-iteration-count")
-        .into_iter()
-        .next();
+    let duration = declarations(text, "animation-duration").find_map(seconds_of_first);
+    let iterations = declarations(text, "animation-iteration-count").next();
     if let Some(period) = duration {
         let infinite = iterations.is_some_and(|value| value.trim() == "infinite");
         let count = iterations
@@ -573,25 +554,27 @@ fn seconds_of_first(value: &str) -> Option<f64> {
     value.split_whitespace().find_map(seconds)
 }
 
-/// The values of every `property: value` declaration with exactly this property name.
-fn declarations<'a>(text: &'a str, property: &str) -> Vec<&'a str> {
-    let mut found = Vec::new();
-    let mut offset = 0;
-    while let Some(at) = text[offset..].find(property) {
-        let start = offset + at;
-        offset = start + property.len();
-        let before = text[..start].chars().next_back();
-        if before.is_some_and(|c| c.is_alphanumeric() || c == '-') {
-            continue;
-        }
-        let rest = text[offset..].trim_start();
-        let Some(value) = rest.strip_prefix(':') else {
-            continue;
-        };
+/// Every `name: value` in the text: all that is written before the colon, and the value.
+fn declared(text: &str) -> impl Iterator<Item = (&str, &str)> {
+    text.match_indices(':').map(|(colon, _)| {
+        let value = &text[colon + 1..];
         let end = value.find([';', '}', '"', '\n']).unwrap_or(value.len());
-        found.push(value[..end].trim());
-    }
-    found
+        (text[..colon].trim_end(), value[..end].trim())
+    })
+}
+
+/// Whether what is written before a colon ends in exactly this property name.
+fn ends_in_property(before: &str, property: &str) -> bool {
+    before
+        .strip_suffix(property)
+        .is_some_and(|rest| !rest.ends_with(|c: char| c.is_alphanumeric() || c == '-'))
+}
+
+/// The values of every `property: value` declaration with exactly this property name.
+fn declarations<'a>(text: &'a str, property: &str) -> impl Iterator<Item = &'a str> {
+    declared(text)
+        .filter(move |(before, _)| ends_in_property(before, property))
+        .map(|(_, value)| value)
 }
 
 /// `"1.5s"` or `"300ms"` as seconds.
@@ -624,12 +607,11 @@ fn wider_than_a_phone(text: &str) -> Option<String> {
         .find_map(|style| {
             let widest = |property| {
                 declarations(style, property)
-                    .into_iter()
                     .filter_map(pixels)
                     .find(|width| *width > PHONE_WIDTH_PX)
             };
             // A width with a max-width beside it gives way on a small screen; a min-width never does.
-            let gives_way = !declarations(style, "max-width").is_empty();
+            let gives_way = declarations(style, "max-width").next().is_some();
             widest("min-width").or_else(|| widest("width").filter(|_| !gives_way))
         })
         .map(|width| {
@@ -650,27 +632,33 @@ fn pixels(value: &str) -> Option<f64> {
 
 // ── colour ──
 
+const COLOUR_PROPERTIES: [&str; 7] = [
+    "fill",
+    "stroke",
+    "stop-color",
+    "flood-color",
+    "color",
+    "background",
+    "background-color",
+];
+
 fn has_colour_literal(text: &str) -> bool {
-    [
-        "fill",
-        "stroke",
-        "stop-color",
-        "flood-color",
-        "color",
-        "background",
-        "background-color",
-    ]
-    .iter()
-    .any(|property| {
-        let direct =
-            tags_with_any(text).any(|tag| attribute(tag, property).is_some_and(is_colour_literal));
-        direct
-            || declarations(text, property)
-                .into_iter()
-                .any(is_colour_literal)
-    })
+    declared(text).any(|(before, value)| {
+        is_colour_literal(value)
+            && COLOUR_PROPERTIES
+                .iter()
+                .any(|property| ends_in_property(before, property))
+    }) || tags_with_any(text)
+        // Every literal has one of these, and most tags have neither.
+        .filter(|tag| tag.contains(['#', '(']))
+        .any(|tag| {
+            COLOUR_PROPERTIES
+                .iter()
+                .any(|property| attribute(tag, property).is_some_and(is_colour_literal))
+        })
 }
 
+/// Every opening tag, without the angle brackets.
 fn tags_with_any(text: &str) -> impl Iterator<Item = &str> {
     let mut offset = 0;
     std::iter::from_fn(move || {
@@ -694,16 +682,22 @@ fn is_colour_literal(value: &str) -> bool {
         || value.starts_with("hsla(")
 }
 
-fn luminance(rgb: u32) -> f64 {
-    let channel = |shift: u32| {
-        let value = f64::from((rgb >> shift) & 0xff) / 255.0;
+/// How much light each of the 256 levels of a colour channel gives. Every label is held against every theme, and `powf` each
+/// time was the slowest arithmetic in the renderer.
+static CHANNEL_LIGHT: LazyLock<[f64; 256]> = LazyLock::new(|| {
+    std::array::from_fn(|level| {
+        let value = level as f64 / 255.0;
         if value <= 0.03928 {
             value / 12.92
         } else {
             ((value + 0.055) / 1.055).powf(2.4)
         }
-    };
-    0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    })
+});
+
+fn luminance(rgb: u32) -> f64 {
+    let [_, red, green, blue] = rgb.to_be_bytes().map(|level| CHANNEL_LIGHT[level as usize]);
+    0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
 /// WCAG contrast ratio between two colours, 1 to 21.
@@ -727,7 +721,7 @@ struct WeakLabel<'a> {
 fn weak_labels(text: &str) -> Vec<WeakLabel<'_>> {
     let mut found: Vec<WeakLabel> = Vec::new();
     for tag in tags(text, "text") {
-        let fill = attribute(tag, "fill").or_else(|| declarations(tag, "fill").into_iter().next());
+        let fill = attribute(tag, "fill").or_else(|| declarations(tag, "fill").next());
         let Some(name) = fill.and_then(token_name) else {
             continue;
         };
