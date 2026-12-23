@@ -39,6 +39,17 @@ const PICTURE: Record<Festival, ReactNode> = {
       <circle cx="20" cy="18" r="1.5" fill="#dbe8f8" />
     </>
   ),
+  lunar_new_year: (
+    <>
+      <path d="M20 2V6M20 27.5V30.500" stroke="#b98a3c" strokeWidth="1.2" />
+      <path d="M18.500 30.500V34.500M20 30.500V35M21.500 30.500V34.500" stroke="#c9474f" />
+      <ellipse cx="20" cy="16.7" rx="12.500" ry="9.4" fill="#cf4a44" />
+      <path d="M20 7.300C13 9.500 13 24 20 26.100C27 24 27 9.500 20 7.300ZM20 7.300V26.100M12.500 9.200C8.600 13 8.600 20.500 12.500 24.200M27.500 9.200C31.400 13 31.400 20.500 27.500 24.200" stroke="#9c2f33" />
+      <path d="M10.600 13Q12 10.600 14.400 9.600" stroke="#f0a898" strokeWidth="1.5" />
+      <rect x="15" y="5.600" width="10" height="2.800" rx=".8" fill="#d9ac58" />
+      <rect x="15" y="25" width="10" height="2.800" rx=".8" fill="#d9ac58" />
+    </>
+  ),
   valentine: (
     <>
       <rect x="6.5" y="11" width="27" height="18.5" rx="2" fill="#efe4da" />

@@ -54,7 +54,7 @@ export type CheckId =
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it, except the two
  * that run code, which it is not offered (a model cannot run anything).
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "diagram-spec" | "animate-diagram" | "visual-pass" | "split" | "cite" | "test-blocks" | "run-block" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "diagram-spec" | "animate-diagram" | "visual-pass" | "split" | "cite" | "cases" | "test-blocks" | "run-block" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
@@ -168,13 +168,14 @@ export const TOOLS: Tool[] = [
   tool({
     id: "state-matrix",
     label: "Missing states and edge cases",
-    hint: "empty, loading, error, boundary, concurrent, offline, as a table",
+    hint: "code: each one tried in the sandbox; text: as a table",
     group: "Structure",
     places: ["code", "paragraph"],
     instruction:
       "List the states and edge cases this code or description does not yet handle or mention (empty, loading, error, boundary values, concurrent use, offline) as a :::matrix table with the columns State, What happens and What to show or do. Use only what the code or text makes possible; mark anything you are unsure of as a question. Answer with the matrix only.",
     scope: "after",
     cost: "model",
+    handler: "cases",
   }),
   tool({ id: "complexity-note", label: "Add a complexity note", hint: "time and space, marked as an estimate", group: "Code", places: ["code"], instruction: "Write a short note after this code block with its time and space complexity, and say plainly that it is an estimate, not a measurement.", scope: "after", handler: "complexity", checks: ["quoted"] }),
   tool({ id: "command-explainer", label: "Explain the command", hint: "flag by flag", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected shell command flag by flag in a short list after the block, using only flags that appear in the selection. If the selection is not a shell command, say so in one sentence.", scope: "after", handler: "command", checks: ["quoted"] }),

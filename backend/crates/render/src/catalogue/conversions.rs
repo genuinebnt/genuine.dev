@@ -61,6 +61,7 @@ pub const SHAPES: &[ShapeSpec] = &[
     shape("prose", "Paragraph", None, false, None, &[]),
     shape("bullets", "Bulleted list", None, true, None, &[]),
     shape("numbers", "Numbered list", None, true, None, &[]),
+    shape("steps", "Steps", Some("steps"), true, None, &[]),
     shape(
         "stack",
         "Stack",
@@ -136,6 +137,7 @@ const MODEL_CONVERSIONS: &[(&str, &str, &str)] = &[
     ("prose", "callout", "needs a tone and a title"),
     ("prose", "details", "needs a summary line"),
     ("prose", "quote", "needs an attribution"),
+    ("prose", "steps", "needs a title for each step"),
     ("prose", "bullets", "splits the paragraph into points"),
     (
         "bullets",

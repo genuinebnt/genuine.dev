@@ -61,6 +61,7 @@ impl DirectiveSpec {
             | Fallback::Label
             | Fallback::List
             | Fallback::Headings
+            | Fallback::Procedure
             | Fallback::Link
             | Fallback::Body
             | Fallback::Drop => false,
@@ -93,6 +94,7 @@ impl DirectiveSpec {
             | Fallback::Label
             | Fallback::Table
             | Fallback::Headings
+            | Fallback::Procedure
             | Fallback::Link
             | Fallback::Body
             | Fallback::Drop => BodyWords::Sentences,
@@ -248,6 +250,8 @@ pub enum Fallback {
     Link,
     /// A heading or bold name per child, then its text.
     Headings,
+    /// A numbered list, each step's title in bold with what it holds under it.
+    Procedure,
     /// What the drawing shows in words, then one bullet per arrow.
     Arrows,
     /// The body, without the block around it.
@@ -872,6 +876,35 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             picker: None,
         }),
         render: |_, block, _, problems| html::render_timeline(&block.body, block.line, problems),
+    },
+    DirectiveSpec {
+        name: "steps",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "Instructions in numbered steps, each with room for text, code and pictures. A reader ticks a number when it is done.",
+        when_to_use: "Something the reader does in order: an installation, a migration, a runbook. Short steps of one line each are a numbered list, steps of a drawing are `:::flow` with `@step`, and dates are `:::timeline`.",
+        syntax: "`:::steps` containing `:::step \"Title\"` children in the order they are done. The number is written by itself, so the title has none; it starts with a verb. A step holds Markdown, code and other blocks.",
+        children: &["step"],
+        since: 42,
+        fallback: Fallback::Procedure,
+        args: &[],
+        a11y: "Every step needs a title; its number is a button that says whether the step is done.",
+        animates: false,
+        example: ":::steps\n:::step \"Add an index for the free rows\"\nWithout it every worker reads the whole table to find one job.\n\n```sql\nCREATE INDEX jobs_free ON jobs (created_at) WHERE status = 'pending';\n```\n:::\n:::step \"Try it with two windows\"\nOpen `psql` twice and run the query in both. Each should get a different job.\n:::\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Steps",
+            code: "ST",
+            label: "Steps",
+            hint: "instructions a reader ticks off",
+            keywords: "numbered procedure how to tutorial instructions checklist runbook guide",
+            icon: "①",
+            tone: None,
+            group: MenuGroup::Structure,
+            picker: None,
+        }),
+        render: MarkdownRenderer::render_steps,
     },
     DirectiveSpec {
         name: "tabs",

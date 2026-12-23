@@ -41,7 +41,7 @@ function wrapWord(card: HTMLElement, word: Word): HTMLElement | null {
   let holder = card.querySelectorAll<HTMLElement>(word.at)[word.nth];
   if (!holder && word.within && !word.text) {
     holder = document.createElement("p");
-    holder.className = word.at.slice(1);
+    holder.className = /^\.[\w-]+$/.exec(word.at)?.[0].slice(1) ?? "";
     holder.dataset.made = "";
     card.querySelector(word.within)?.append(holder);
   }

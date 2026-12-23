@@ -126,8 +126,8 @@ const checks = [
   ["a post at 390px keeps text-size-adjust off, code, tables and chips at their styled size", async (page) => {
     const response = await page.goto(base + TABLES_POST);
     assert(response?.ok(), `${TABLES_POST} did not answer 2xx`);
-    // The article streams in behind its skeleton, on a slow machine after `load`.
-    await page.locator(".px-body").waitFor({ state: "visible" });
+    // The article streams in behind its skeleton, on a slow machine after `load`; for a moment its hidden copy is in the page too.
+    await page.locator(".px-body").filter({ visible: true }).waitFor();
     const measured = await page.evaluate(async () => {
       const code = document.querySelector(".cb pre");
       // A table with no room side by side is an entry for each row, its first cell the entry's name in a larger size.

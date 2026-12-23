@@ -29,6 +29,7 @@ pub mod passages;
 pub mod project;
 pub mod proposal;
 pub mod prose_only;
+mod steps;
 pub mod svg;
 mod tabs;
 mod tag;

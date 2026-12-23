@@ -6,3 +6,4 @@
 - Scenery is still on the public pages only, and has no day in the header's clock, because a world has no day of its own.
 - Decision: ADR 2026-12-23-worlds-on-every-page. Board: `docs/redesign/Refresh59-All-year-scenery.html`.
 - The words inside the focus timer fit its ring ("FOCUS 1/4"): the last digit used to touch the ring, which shows once the ring is a drawing.
+- The browser smoke test waits for the article that is shown, not for its hidden copy while the page streams in.

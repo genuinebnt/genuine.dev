@@ -283,6 +283,7 @@ impl Writer<'_> {
                 return self.formula(element);
             }
             "div" if is("tabs-wrap") => return self.tabs(element),
+            "div" if is("steps-wrap") => return self.instructions(element),
             "div" if is("tab-h") => {
                 self.out.push_str("<p class=\"tab-h\">");
                 self.children(element);
@@ -937,6 +938,29 @@ impl Writer<'_> {
             self.out.push_str("</div>");
         }
         self.boxed -= 1;
+    }
+
+    /// `:::steps`: the reader's own list numbers, with each title as the head of what is under it.
+    fn instructions(&mut self, element: ElementRef<'_>) {
+        self.out.push_str("<ol class=\"steps\">");
+        let steps = element
+            .child_elements()
+            .filter(|child| child.value().name() == "ol")
+            .flat_map(|list| list.child_elements());
+        for step in steps {
+            self.out.push_str("<li>");
+            for part in step.child_elements() {
+                if part.value().name() == "h4" {
+                    self.out.push_str("<p class=\"head\">");
+                    self.children(part);
+                    self.out.push_str("</p>");
+                } else if has_class(part, "step-b") {
+                    self.children(part);
+                }
+            }
+            self.out.push_str("</li>");
+        }
+        self.out.push_str("</ol>");
     }
 
     fn fold(&mut self, element: ElementRef<'_>) {

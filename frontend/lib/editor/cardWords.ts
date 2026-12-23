@@ -28,6 +28,8 @@ type Kind = {
   item: string;
   /** The directive a card is written as, or `null` when it is one line. */
   child: string | null;
+  /** Its text can hold code and other blocks, which are left as they are written. */
+  holdsBlocks?: true;
   /** Its words, or `null` when it is written in a way this does not know. */
   read: (text: string) => Word[] | null;
   write: (text: string, words: string[]) => string;
@@ -135,6 +137,51 @@ const matrixRow: Kind = {
   fresh: () => "",
 };
 
+const FENCE = /^\s*(`{3,}|~{3,})/;
+/** A line that Markdown reads as more than words: a list, a quote, a heading, a table, a picture, the start of a block. */
+const MORE_THAN_WORDS = /^\s*(?:[-*+>#|]|\d+[.)]\s|:::|!\[|<|`{3,}|~{3,}|\$\$)/;
+
+/** `:::step "Title"`. Its text is typed in place when it is one paragraph of words; anything richer keeps its own lines. */
+const step: Kind = {
+  noun: "step",
+  list: ".steps-wrap > ol",
+  item: ":scope > li",
+  child: "step",
+  holdsBlocks: true,
+  read: (text) => {
+    const [opening, ...lines] = text.split("\n").slice(0, -1);
+    const args = tokens(opening.trim().slice(7));
+    if (args[0]?.quoted && args.length > 1) return null;
+    const title = word("h4", "Title", args[0]?.quoted ? args[0].value : opening.trim().slice(7).trim(), { required: true });
+    const written = lines.join("\n").trim();
+    const plain = !/\n\s*\n/.test(written) && !lines.some((line) => MORE_THAN_WORDS.test(line));
+    return plain ? [title, word(".step-b > p", "Text", joined(lines), { within: ".step-b" })] : [title];
+  },
+  write: (text, [title, words]) => {
+    const opening = `:::step "${title.replaceAll('"', "'")}"`;
+    return words === undefined ? [opening, ...text.split("\n").slice(1)].join("\n") : [opening, ...(words ? [asLine(words)] : []), ":::"].join("\n");
+  },
+  fresh: () => ':::step "New step"\n:::',
+};
+
+/** Where the block that opens at `at` closes, past the blocks and the code inside it; -1 when it does not. */
+export function closingLine(lines: readonly string[], at: number): number {
+  let depth = 0;
+  let fence: string | null = null;
+  for (let line = at; line < lines.length; line += 1) {
+    const text = lines[line].trim();
+    const run = FENCE.exec(text)?.[1];
+    if (fence !== null) {
+      if (run && run[0] === fence[0] && run.length >= fence.length && text === run) fence = null;
+    } else if (run) fence = run;
+    else if (text === ":::") {
+      depth -= 1;
+      if (depth === 0) return line;
+    } else if (/^:::[a-z]/.test(text)) depth += 1;
+  }
+  return -1;
+}
+
 const KINDS: Record<string, Kind> = {
   grid: titled("gitem", "card", ".coverage-grid", ".cov-item", [".cov-service", ".cov-impl"]),
   signals: titled("signal", "card", ".decision-grid", ".decision", [".decision-title", "p"]),
@@ -145,6 +192,7 @@ const KINDS: Record<string, Kind> = {
   "icon-cards": piped("card", ".icard-stack", ".icard", (fields) => (fields.length < 2 ? null : [word(".icard-title", "Title", fields[1], { required: true }), word(".icard-desc", "Text", fields[2] ?? "", { within: ".icard-body" })]), "star | New card | ", 1),
   timeline: timelineEntry,
   matrix: matrixRow,
+  steps: step,
 };
 
 export type Cards = { kind: Kind; head: string[]; cards: Card[]; /** Lines between the heading row of a table and the rest. */ rule: string | null; tail: string[] };
@@ -172,9 +220,8 @@ export function readCards(directive: string, source: string): Cards | null {
     let text = line;
     if (kind.child !== null) {
       if (line.trim().split(/\s/, 1)[0] !== `:::${kind.child}`) return null;
-      const end = inner.findIndex((other, index) => index > at && other.trim().startsWith(":::"));
-      const fenced = inner.slice(at + 1, end).some((other) => /^\s*(`{3,}|~{3,})/.test(other));
-      if (end === -1 || inner[end].trim() !== ":::" || fenced) return null;
+      const end = closingLine(inner, at);
+      if (end === -1 || (!kind.holdsBlocks && inner.slice(at + 1, end).some((other) => other.trim().startsWith(":::") || FENCE.test(other)))) return null;
       text = inner.slice(at, end + 1).join("\n");
       at = end;
     }

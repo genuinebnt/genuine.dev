@@ -322,7 +322,7 @@ const attachFiles = async (p) => {
 
 /** The pages where a festival has drawings of its own besides Home, and the admin's. */
 const dressed = (festival) => {
-  const name = festival.replace("_", "-");
+  const name = festival.replaceAll("_", "-");
   return [
     page(`writing-${name}`, `/writing?festival=${festival}`),
     page(`search-${name}`, `/?festival=${festival}`, {
@@ -354,7 +354,7 @@ const dressed = (festival) => {
   ];
 };
 const dressedAdmin = (festival) => {
-  const name = festival.replace("_", "-");
+  const name = festival.replaceAll("_", "-");
   return [
     admin(`library-${name}`, `/admin?festival=${festival}`),
     admin(`calendar-${name}`, `/admin/calendar?festival=${festival}`),
@@ -364,11 +364,11 @@ const dressedAdmin = (festival) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"].map((festival) =>
-    page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"].map((festival) =>
+    page(`home-${festival.replaceAll("_", "-")}`, `/?festival=${festival}`),
   ),
   // The eight worlds share the code and the styles of these parts (`lib/festival/worldTools.ts`), so two stand for all.
-  ...["christmas", "new_year", "winter", "quest", "slice"].flatMap(dressed),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "quest", "slice"].flatMap(dressed),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
@@ -402,6 +402,16 @@ export const SCREENS = [
       await p.locator(".al-step").nth(2).evaluate((step) => step.scrollIntoView({ block: "center" }));
       await p.locator(".al-rail > i.on").nth(1).waitFor();
       await p.locator(".along [data-lit]").filter({ visible: true }).first().waitFor();
+    },
+  }),
+  // Instructions with the first step ticked off: a line that is done, and one that is not.
+  page("post-steps", "/writing/what-skip-locked-actually-does", {
+    open: async (p) => {
+      const tick = p.locator(".steps-wrap .step-t").first();
+      // The page scrolls smoothly, and a press on the way there lands on something else.
+      await tick.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
+      await tick.click();
+      await p.locator(".steps-top button").waitFor();
     },
   }),
   // The card of a link, which only resting on the link opens (holding it, without a mouse).
@@ -505,7 +515,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year", "winter"].flatMap(dressedAdmin),
+  ...["christmas", "new_year", "winter", "lunar_new_year"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {
@@ -513,7 +523,7 @@ export const SCREENS = [
     open: (p) => p.locator("#set-festival-between .thc", { hasText: "Space opera" }).click(),
   }),
   // The festivals whose dates are not two days of the year.
-  ...["Easter", "Night sky"].map((festival) =>
+  ...["Easter", "Night sky", "Chinese New Year"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {
       widths: [DESKTOP, PHONE],
       open: (p) => p.locator(".fst-pick", { hasText: festival }).click(),
@@ -882,6 +892,27 @@ export const SCREENS = [
       await p.locator(".fa-lines .pl-h").first().click({ timeout: 30_000 });
       await p.locator(".ed-bar button.ask").click();
       await p.getByRole("button", { name: "Let it read this section" }).waitFor();
+    },
+  }),
+  // Cases put to a code block: one breaks it and one could not be run, with a change that holds drawn in the block.
+  admin("editor-cases", EDITOR, {
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/code/status": { available: true, reason: null },
+      "/api/admin/code/cases": [
+        { name: "More asked for than there are", input: "3 entries, capacity 10", trial: {} },
+        { name: "Nothing in it", input: "0 entries", trial: {} },
+        { name: "Two readers at once", input: "", cannot: "It needs a database, and the sandbox has none." },
+      ],
+      "/api/admin/code/cases/try": ({ case: one }) => (one.cannot ? { outcome: "not_run", says: one.cannot } : one.name === "Nothing in it" ? { outcome: "returned", says: "Returns an empty list" } : { outcome: "broke", says: "Panics: range end index 10 out of range for slice of length 3" }),
+      "/api/admin/code/cases/fix": ({ code }) => ({ round: 1, rounds_left: 2, state: "passes", code: `// Never more than there are.\n${code}`, failure: null }),
+    },
+    open: async (p) => {
+      await p.locator("figure.cb").filter({ hasText: "fn " }).first().locator("code").click({ timeout: 30_000, position: { x: 8, y: 8 } });
+      await p.locator(".ed-bar button.ask").click();
+      await p.getByRole("button", { name: "Missing cases" }).click();
+      await p.getByRole("button", { name: "Fix the one that breaks" }).click();
+      await p.getByRole("button", { name: "Use this fix and try again" }).waitFor();
     },
   }),
   // Two sides, a link card and a video, with the choices a pasted address gets under them.

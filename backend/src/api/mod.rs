@@ -621,6 +621,9 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/code/run", post(code::run))
         .route("/admin/code/proposal", post(code::proposal))
         .route("/admin/code/fix", post(code::fix))
+        .route("/admin/code/cases", post(code::cases))
+        .route("/admin/code/cases/try", post(code::try_one_case))
+        .route("/admin/code/cases/fix", post(code::fix_cases))
         .route("/admin/code/check", post(code::check_snippet))
         .route("/admin/code/bench", post(code::bench_snippet))
         // A notebook carries its figures inline as base64, so it can outgrow the

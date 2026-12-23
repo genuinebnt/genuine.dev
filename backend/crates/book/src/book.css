@@ -104,6 +104,8 @@ blockquote { margin: 1.2em 0; padding-left: 0.9em; border-left: 3px solid #888; 
 .tab-h { margin: 0 0 0.5em; font-weight: bold; border-bottom: 2px solid #888; padding-bottom: 0.2em; page-break-after: avoid; break-after: avoid; }
 .tab-h + .items { margin-top: 0; }
 .tab-h + .items > .item:first-child { border-top: 0; padding-top: 0.2em; }
+.steps > li { margin: 0 0 1.2em; }
+.steps > li::marker { font-weight: bold; }
 .chips { font-size: 0.85em; opacity: 0.85; }
 
 /* tables: a wide one becomes a list of rows where the page is narrow */

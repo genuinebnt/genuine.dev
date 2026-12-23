@@ -20,7 +20,7 @@
     :is(.section-label, .eyebrow) { font-size: var(--a-tag); }
 
     // ── words in a block ─────────────────────────────────────────────────────
-    :is(.callout, .say, .details-body, .phase-body, .decision, .tab-panel) :is(p, li),
+    :is(.callout, .say, .details-body, .phase-body, .decision, .tab-panel, .step-b) :is(p, li),
     :is(.concept-desc, .cov-impl, .stack-role, .svc-details, .icard-desc, .tl-desc, .lc-d, .nsc-val, .npi-label, .nr-title, .ui-name, .trace-note) {
       font-size: var(--a-text); line-height: 1.55;
     }
@@ -30,7 +30,7 @@
     .callout .lead { font-size: var(--a-name); }
 
     // ── names ────────────────────────────────────────────────────────────────
-    :is(.icard-stack .icard-title, .tl-title, .concept-name, .decision-title, .cov-service, .stack-crate, .svc-name, .phase-title, .lc-t) { font-size: var(--a-name); line-height: 1.3; }
+    :is(.icard-stack .icard-title, .tl-title, .concept-name, .decision-title, .cov-service, .stack-crate, .svc-name, .phase-title, .lc-t, .steps-wrap h4) { font-size: var(--a-name); line-height: 1.3; }
     :is(.details, .trace) > :is(summary, figcaption), .cp .cp-h > b { font-size: var(--a-name); }
     .callout .ctitle, .aside .who { font-size: var(--a-tag); }
     .pullquote blockquote p { font-size: max(19px, 22px * var(--px-scale)); }

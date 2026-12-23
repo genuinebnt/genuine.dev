@@ -8,9 +8,16 @@ const code = (language: string) => ({ type: "codeBlock", attrs: { language }, co
 const kinds = (doc: ReturnType<typeof testDoc>) => blockUpgrades(doc).map((offer) => offer.directive);
 
 describe("blockUpgrades", () => {
-  it("offers a timeline for three paragraphs that count through a procedure, and not for two", () => {
-    expect(kinds(testDoc([say("First, open the file."), say("Then read it."), say("Finally, close it.")]))).toEqual(["timeline"]);
+  it("offers steps for three paragraphs that count through a procedure, and not for two", () => {
+    expect(kinds(testDoc([say("First, open the file."), say("Then read it."), say("Finally, close it.")]))).toEqual(["steps"]);
     expect(kinds(testDoc([say("First, open the file."), say("Then read it.")]))).toEqual([]);
+  });
+
+  it("offers steps for a numbered list with more in an item than its line, and not for a plain one", () => {
+    const item = (...content: object[]) => ({ type: "listItem", content });
+    const list = (...items: object[]) => ({ type: "orderedList", content: items });
+    expect(kinds(testDoc([list(item(say("Open it"), code("sh")), item(say("Close it")))]))).toEqual(["steps"]);
+    expect(kinds(testDoc([list(item(say("Open it")), item(say("Close it")))]))).toEqual([]);
   });
 
   it("offers tabs for code blocks in two languages side by side, not for two of one language", () => {
@@ -44,7 +51,7 @@ describe("blockUpgrades", () => {
   });
 
   it("asks for a block the site has, leaving room to say the text is better as it is", () => {
-    for (const directive of ["timeline", "tabs", "matrix", "accordion", "callout", "aside"] as const) {
+    for (const directive of ["steps", "tabs", "matrix", "accordion", "callout", "aside"] as const) {
       expect(MAKE_BLOCK_OPTIONS.some((option) => option.directive === directive), directive).toBe(true);
       expect(upgradeInstruction(directive)).toContain("answer with the text unchanged");
     }

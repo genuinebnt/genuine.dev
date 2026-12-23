@@ -226,6 +226,14 @@ const tabs: Kind = {
   about: () => [{ ask: "Say it in fewer words", why: null }, { ask: "Add an example", why: null }, MEANS],
 };
 
+const steps: Kind = {
+  noun: "block",
+  prompt: "Tap a step, or ask",
+  parts: (drawn, lines) => inOrder(all(drawn, ".steps-wrap > ol > li"), lines.filter(({ text }) => /^:::step\b/.test(text)), "step", (step) => wordsOf(step.querySelector("h4"))),
+  whole: () => [{ ask: "Say after each step what the reader should see", why: "So they know that it worked" }, { ask: "Add a step that is missing", why: null }, EXPLAIN],
+  about: () => [{ ask: "Say it in fewer words", why: null }, { ask: "Add the command for it", why: null }, { ask: "What can go wrong here?", why: null }],
+};
+
 /** A drawing kept as its SVG. Its parts are elements rather than lines. */
 const picture: Kind = {
   noun: "drawing",
@@ -261,7 +269,7 @@ const sequence: Kind = {
   about: () => [],
 };
 
-const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, diagram: picture, svg: picture, "safe-svg": picture, "diagram-sequence": sequence };
+const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, steps, diagram: picture, svg: picture, "safe-svg": picture, "diagram-sequence": sequence };
 
 /** Whether a directive's parts are read from what is drawn; a `:::flow` says its own. */
 export const hasTappableParts = (directive: string): boolean => Object.hasOwn(KINDS, directive);

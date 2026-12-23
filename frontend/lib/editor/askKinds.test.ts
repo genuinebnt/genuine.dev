@@ -49,6 +49,10 @@ describe("the parts of a block that can be tapped", () => {
     const html = "<table><tr><th>From</th><th>Notes</th></tr><tr><td>api</td><td></td></tr></table>";
     expect(found("matrix", html, ":::matrix\n| From | Notes |\n|---|---|\n| api | |\n:::")).toEqual([["From", 2], ["Notes", 2], ["api", 4], ["api, Notes", 4]]);
   });
+  it("are the steps of instructions, and not the lists inside them", () => {
+    const html = '<div class="steps-wrap"><ol><li><h4>Install</h4><div class="step-b"><ol><li>one</li></ol></div></li><li><h4>Run</h4></li></ol></div>';
+    expect(found("steps", html, ':::steps\n:::step "Install"\n1. one\n:::\n:::step "Run"\n:::\n:::')).toEqual([["Install", 2], ["Run", 5]]);
+  });
   it("are tabs and the cards in them", () => {
     const html = '<button class="tab">Push</button><div class="concept-card"><div class="concept-name">On write</div></div>';
     expect(found("tabs", html, ':::tabs\n:::tab "Push"\n:::concept micro "On write"\nA copy.\n:::\n:::\n:::')).toEqual([["Push", 2], ["On write", 3]]);

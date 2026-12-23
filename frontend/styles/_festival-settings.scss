@@ -52,6 +52,7 @@
   dd { margin: 0; font-size: 13px; line-height: 1.4; color: var(--fg); }
 }
 .fst-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; > span { font-size: 13px; color: var(--mut); } }
+.fst-dates > .k-select { min-inline-size: 78px; }
 .fst-day { display: inline-flex; gap: 4px; .k-select { min-inline-size: 64px; } }
 .fst-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
