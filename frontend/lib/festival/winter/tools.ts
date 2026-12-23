@@ -183,7 +183,7 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
     const shelf = shelfBeside(part);
     if (!shelf || !part.room) return null;
     const { x, w } = part.room;
-    const floor = part.box.h - 5;
+    const floor = part.room.floor - 0.5;
     return {
       area: shelf.area,
       still: (g) => {
@@ -195,20 +195,19 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
   const besideLibrary = (part: Part) =>
     onIce(part, (g, put) => {
       const q = seeded(8);
-      for (const [share, high, thick, lean] of [[0.17, 48, 3.6, 0.05], [0.21, 62, 4.2, 0.04], [0.82, 66, 4.4, -0.05]]) birch(g, q, put(share).x, put(share).y + 1, high, thick, lean);
-      reeds(g, 24, put(0.25).x, put(0.32).x, () => put(0).y + 1, 10, 15);
-      bank(g, put(0.2).x, put(0).y + 1.6, part.room!.w * 0.15, 7);
-      bank(g, put(0.82).x, put(0).y + 1.6, part.room!.w * 0.12, 6);
-      skater(g, put(0.45).x, put(0).y - 4, 1.6, 1, scarf, 0.8);
-      skater(g, put(0.6).x, put(0).y - 9, 1.05, -1, light ? [208, 152, 58] : [236, 190, 110], -0.6);
+      for (const [share, high, thick, lean] of [[0.6, 50, 3.6, -0.06], [0.64, 74, 4.6, -0.02], [0.69, 60, 4, 0.06]]) birch(g, q, put(share).x, put(share).y + 1, high, thick, lean);
+      reeds(g, 24, put(0.535).x, put(0.59).x, () => put(0).y + 1, 10, 15);
+      bank(g, put(0.65).x, put(0).y + 1.6, part.room!.w * 0.19, 8);
+      skater(g, put(0.36).x, put(0).y - 4, 1.6, 1, scarf, 0.8);
+      skater(g, put(0.46).x, put(0).y - 9, 1.05, -1, light ? [208, 152, 58] : [236, 190, 110], -0.6);
     });
   const besideCalendar = (part: Part) =>
     onIce(part, (g, put) => {
       const q = seeded(6);
-      birch(g, q, put(0.72).x, put(0).y + 1, 64, 4.4, 0.04);
-      birch(g, q, put(0.755).x, put(0).y + 1, 48, 3.4, -0.05);
-      reeds(g, 21, put(0.66).x, put(0.71).x, () => put(0).y + 1, 9, 14);
-      bank(g, put(0.735).x, put(0).y + 1.6, part.room!.w * 0.12, 6);
+      birch(g, q, put(0.63).x, put(0).y + 1, 64, 4.4, 0.04);
+      birch(g, q, put(0.67).x, put(0).y + 1, 48, 3.4, -0.05);
+      reeds(g, 21, put(0.565).x, put(0.62).x, () => put(0).y + 1, 9, 14);
+      bank(g, put(0.65).x, put(0).y + 1.6, part.room!.w * 0.12, 6);
       at(g, put(0.42).x, put(0).y - 2, 0, 1.06, () => hut(g));
       at(g, put(0.42).x - 40, put(0).y, 0, 0.95, () => skates(g));
     });

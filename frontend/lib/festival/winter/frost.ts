@@ -171,5 +171,5 @@ export function crystals(look: Look) {
     g.restore();
   };
 
-  return { fern, glaze, hang, drips, cornerFrost, flake };
+  return { fern, glaze, cornerFrost, flake };
 }

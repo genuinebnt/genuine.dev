@@ -98,6 +98,36 @@ export function people(look: Look) {
     }
   };
 
+  /** A party table on the quay, laid with a paper cloth, a bottle and two glasses. 46 wide, its top 21 high. */
+  const table = (g: Pen) => {
+    line(g, woodDark, 1.5, "M-17 1 V-19 M17 1 V-19");
+    fill(g, pick("#4c7a5c", "#5f9674"), "M-6.4 -21 V-28.4 Q-6.4 -30.4 -5 -31.6 V-36 h2.6 V-31.6 Q-1 -30.4 -1 -28.4 V-21 z");
+    fill(g, tone(light ? 0.9 : 0.8, gold), "M-5.2 -36.4 h3 v3.2 h-3 z M-6.4 -27.6 h5.4 v3.4 h-5.4 z");
+    for (const x of [3.4, 8.8]) {
+      line(g, pick("rgba(86,106,138,.8)", "rgba(206,220,242,.75)"), 0.6, `M${x} -21.4 V-25.4 M${x - 1.5} -21.2 h3 M${x - 1.5} -30.6 L${x - 1.1} -26.6 Q${x} -25 ${x + 1.1} -26.6 L${x + 1.5} -30.6 z`);
+      fill(g, tone(light ? 0.76 : 0.7, gold), `M${x - 1.35} -29.2 L${x - 1.1} -26.6 Q${x} -25 ${x + 1.1} -26.6 L${x + 1.35} -29.2 z`);
+    }
+    const cloth = light ? "#fffdf8" : tone(0.78, [226, 230, 242]);
+    fill(g, cloth, "M-23 -21 H23 L24 -10 Q21 -7.4 18 -10 Q15 -7.4 12 -10 Q9 -7.4 6 -10 Q3 -7.4 0 -10 Q-3 -7.4 -6 -10 Q-9 -7.4 -12 -10 Q-15 -7.4 -18 -10 Q-21 -7.4 -24 -10 Z");
+    line(g, light ? tone(0.5, blue) : tone(0.4, blue), 0.6, "M-23 -21 H23 L24 -10 Q21 -7.4 18 -10 Q15 -7.4 12 -10 Q9 -7.4 6 -10 Q3 -7.4 0 -10 Q-3 -7.4 -6 -10 Q-9 -7.4 -12 -10 Q-15 -7.4 -18 -10 Q-21 -7.4 -24 -10 Z");
+    for (const [i, x] of [-18, -9, 0, 9, 18].entries()) fill(g, tone(light ? 0.8 : 0.66, paper[i % 3]), `M${x - 1.6} -15.6 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0`);
+  };
+  /** A street clock, 54 high, five minutes before midnight. */
+  const clock = (g: Pen) => {
+    if (!light) glow(g, 0, -44, 34, [250, 224, 160], 0.3);
+    line(g, iron, 2, "M0 0 V-34");
+    fill(g, iron, "M-4.6 1 Q-3.8 -4 -1.4 -6 h2.8 Q3.8 -4 4.6 1 z M-3 -33 h6 l-1.4 -2.4 h-3.2 z M-1.2 -54.4 h2.4 v2.4 h-2.4 z");
+    fill(g, iron, "M-9.4 -44 a9.4 9.4 0 1 0 18.8 0 a9.4 9.4 0 1 0 -18.8 0");
+    fill(g, pick("#fffdf6", "#fff0cc"), "M-7.7 -44 a7.7 7.7 0 1 0 15.4 0 a7.7 7.7 0 1 0 -15.4 0");
+    const ink = "#33405a";
+    for (let i = 0; i < 12; i++) {
+      const [c, s] = [Math.cos((i * Math.PI) / 6), Math.sin((i * Math.PI) / 6)];
+      line(g, ink, i % 3 ? 0.4 : 0.9, `M${c * 6.9} ${-44 + s * 6.9} L${c * 5.9} ${-44 + s * 5.9}`);
+    }
+    line(g, ink, 1.1, "M0 -44 L-.2 -48");
+    line(g, ink, 0.8, "M0 -44 L-2.9 -49.2");
+  };
+
   /** A crate of rockets with their sticks in it. */
   const rockets = (g: Pen) => {
     const rocket = (x: number, turn: number, ink: readonly number[], high: number) =>
@@ -153,5 +183,5 @@ export function people(look: Look) {
     }
   };
 
-  return { sparks, pair, child, lampPost, bunting, rockets, popper, hat, iron, wood, woodDark };
+  return { sparks, pair, child, lampPost, bunting, rockets, popper, hat, iron, wood, woodDark, table, clock };
 }

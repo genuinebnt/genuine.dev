@@ -33,13 +33,6 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     },
     { move: (g, t) => near(g, t, moving) },
   ];
-  const fromHeader: Drawing = {
-    area: { x: 594, y: 0, w: 66, h: 92 },
-    move: (g, t) => {
-      const q = (t / 6) * TAU;
-      part.charm(g, 628, 15, 20, Math.sin(q) * 0.06 + Math.sin(q * 2.5) * 0.02);
-    },
-  };
 
   const dress: Costume["dress"] = (each) => {
     switch (each.kind) {
@@ -125,5 +118,5 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
   };
 
   const air: Costume["air"] = (g: Pen, t, at) => driftDown(g, t, at, 7, HALF, (pen, x, y, q, i, p) => petal(pen, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)));
-  return { period: PERIOD, avatarMargin: "0 4px 0 12px", scene, fromHeader, fillsStrip: true, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 4px 0 12px", scene, dress, footer, air };
 };

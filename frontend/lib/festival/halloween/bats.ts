@@ -165,53 +165,6 @@ export function bats(look: Look) {
     g.restore();
   };
 
-  /** A bat asleep, hanging by its feet from 0, 0 with its wings folded round it. */
-  const sleeper = (g: Pen) => {
-    const folded = tone(light ? 0.56 : 0.62);
-    const body = tone(light ? 0.72 : 0.42);
-    g.strokeStyle = folded;
-    g.lineWidth = 0.9;
-    g.beginPath();
-    for (const m of [-1, 1]) {
-      g.moveTo(m * 1.6, 0);
-      g.lineTo(m * 1.4, 3);
-    }
-    g.stroke();
-    g.fillStyle = body;
-    g.beginPath();
-    g.ellipse(0, 8.5, 3.4, 6.4, 0, 0, TAU);
-    g.fill();
-    for (const m of [-1, 1]) {
-      g.fillStyle = folded;
-      g.beginPath();
-      g.moveTo(m * 0.4, 2.4);
-      g.bezierCurveTo(m * 6.4, 3, m * 6.6, 10, m * 1.6, 17);
-      g.bezierCurveTo(m * 1.4, 12, m * 0.2, 9, m * 0.4, 2.4);
-      g.fill();
-      g.strokeStyle = body;
-      g.lineWidth = 0.45;
-      g.beginPath();
-      g.moveTo(m * 1.2, 3.6);
-      g.quadraticCurveTo(m * 4.6, 8, m * 1.8, 15.6);
-      g.stroke();
-    }
-    g.fillStyle = body;
-    g.beginPath();
-    g.arc(0, 16.4, 3, 0, TAU);
-    g.fill();
-    g.strokeStyle = light ? "#fff" : tone(0.9);
-    g.lineWidth = 0.5;
-    for (const m of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(m * 0.7, 18);
-      g.lineTo(m * 2.5, 21.8);
-      g.lineTo(m * 2.9, 16.8);
-      g.fill();
-      g.beginPath();
-      g.arc(m * 1.2, 16.4, 0.8, Math.PI, TAU);
-      g.stroke();
-    }
-  };
 
   /** A web hung in a corner at x, y and spreading towards `sx`: threads sag between uneven spokes, a few are torn. Returns where spoke `i` is, `d` of the way out. */
   const web = (g: Pen, rnd: Rand, x: number, y: number, sx: number, R: number, col: string, A: number) => {
@@ -288,5 +241,5 @@ export function bats(look: Look) {
     spider(g, x, length, 1, stir);
   };
 
-  return { bat, flyer, sleeper, web, spider, spiderOnThread };
+  return { bat, flyer, web, spider, spiderOnThread };
 }

@@ -231,19 +231,20 @@ export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, l
   };
   const besideLibrary = (part: Part) =>
     inMeadow(part, (g, put, place) => {
-      put(0.31, () => (eggTree(g, 4), hungEggs(g)));
-      put(0.45, () => barrow(g), 1.02);
-      put(0.57, () => basket(g), 1.02);
-      egg(g, place(0.61).x, place(0.61).y, 11, 0.26, 6);
-      fence(g, place(0.66).x, place(0.78).x, place(0.72).y, 5);
+      fence(g, place(0.47).x, place(0.66).x, place(0.56).y, 5);
+      put(0.375, () => (eggTree(g, 4), hungEggs(g)));
+      rabbit(g, place(0.44).x, place(0.44).y + 1, 1.04, -1);
+      put(0.515, () => basket(g), 1.02);
+      put(0.605, () => barrow(g), 1.02);
+      egg(g, place(0.553).x, place(0.553).y, 10.6, 0.26, 6);
     });
   const besideCalendar = (part: Part) =>
     inMeadow(part, (g, put, place) => {
-      fence(g, place(0.3).x, place(0.41).x, place(0.36).y, 5);
+      fence(g, place(0.37).x, place(0.48).x, place(0.42).y, 5);
       rabbit(g, place(0.5).x, place(0.5).y + 1, 1.06, -1);
-      put(0.57, () => canes(g));
-      put(0.63, () => hatched(g, false), 1.04);
-      put(0.72, () => (eggTree(g, 9), hungEggs(g, 0.3)));
+      put(0.562, () => canes(g));
+      put(0.61, () => hatched(g, false), 1.04);
+      put(0.675, () => (eggTree(g, 9), hungEggs(g, 0.3)));
     });
   /** Easter Sunday in the calendar: a full basket, unless there is a post in the box. */
   const easterDay = (part: Part): Drawing | null => {

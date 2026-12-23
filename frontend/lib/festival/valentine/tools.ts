@@ -245,20 +245,18 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
   };
   const besideLibrary = (part: Part) =>
     onLawn(part, (g, put, place) => {
-      put(0.3, () => roseTree(g, 12, 4));
-      put(0.42, () => cart(g), 1.08);
-      put(0.56, () => letterBox(g), 1.1);
-      put(0.62, () => letter(g), 0.9);
-      bird(g, place(0.56).x + 1, place(0.56).y - 41, 0.9, 1, BLUE, 0);
-      put(0.72, () => roseTree(g, 10.6, 9));
+      put(0.35, () => roseTree(g, 13, 4), 1.1);
+      put(0.445, () => cart(g), 1.14);
+      put(0.55, () => letterBox(g), 1.1);
+      bird(g, place(0.55).x + 1, place(0.55).y - 41, 0.9, 1, BLUE, 0);
     });
   const besideCalendar = (part: Part) =>
     onLawn(part, (g, put, place) => {
-      if (!light) haze(g, place(0.62).x, place(0.62).y, 40, 5, 0, `rgb(${lamp})`, 0.34);
-      put(0.36, () => roseTree(g, 12, 4));
-      put(0.5, () => bench(g), 1.16);
-      put(0.62, () => lampPost(g));
-      hedge(g, place(0.67).x, place(0.76).x, place(0.71).y, 14, 5);
+      if (!light) haze(g, place(0.565).x, place(0.565).y, 46, 5, 0, `rgb(${lamp})`, 0.34);
+      put(0.565, () => lampPost(g), 1.1);
+      hedge(g, place(0.55).x, place(0.64).x, place(0.6).y, 15, 5);
+      put(0.425, () => roseTree(g, 13, 4), 1.1);
+      put(0.5, () => bench(g), 1.2);
       bird(g, place(0.5).x - 14, place(0.5).y - 24, 0.86, 1, RUST, 0);
     });
   /** The 14th in the calendar: a letter with a cut rose over it, unless there is a post in the box. */

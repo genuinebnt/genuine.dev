@@ -23,7 +23,7 @@ export const halloween: MakeCostume = (look, moving) => {
   const { fallen, moonlight, vine } = halloweenInks(look);
   const { leaf } = branches(look);
   const winged = bats(look);
-  const { sleeper, web, spider, spiderOnThread } = winged;
+  const { web, spider, spiderOnThread } = winged;
   const gourds = pumpkins(look);
   const { pumpkin } = gourds;
   const { far, passing, lightOnGround, patch, smiling } = moonrise(look);
@@ -58,19 +58,6 @@ export const halloween: MakeCostume = (look, moving) => {
       g.globalAlpha = 1;
       g.strokeStyle = g.fillStyle = tone(light ? 0.7 : 0.72);
       spider(g, ...at(6, 0.62), 1.17);
-    },
-  };
-  /** A small spider lets itself down from the header, and further along a bat sleeps. */
-  const fromHeader: Drawing = {
-    area: { x: 612, y: -1, w: 208, h: 42 },
-    move: (g, t) => {
-      const q = (t / PERIOD) * TAU;
-      spiderOnThread(g, 628, 18 + Math.sin(q) * 9, tone(light ? 0.66 : 0.8), q);
-      g.save();
-      g.translate(806, -0.5);
-      g.rotate(Math.sin(q) * 0.07);
-      sleeper(g);
-      g.restore();
     },
   };
 
@@ -403,5 +390,5 @@ export const halloween: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 7, PERIOD, (pen, x, y, _, i, p) => leaf(pen, x, y, p * 9 + i, 6, tone(0.8, fallen[i % 4])));
 
-  return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, dress, footer, air };
 };

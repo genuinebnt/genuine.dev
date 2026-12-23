@@ -171,7 +171,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     const area = { x: SCENE.sheet - STRIP_SHOWS, y: 0, w: STRIP_SHOWS, h: SCENE.height };
     // They hang in the same corner here, where only one of them has room, or neither.
     const { corner } = costume;
-    const fromHeader = corner || costume.fillsStrip ? undefined : costume.fromHeader;
+    const fromHeader = corner ? undefined : costume.fromHeader;
     scene ??= {
       pieces: costume.scene.map((layer) => put(back, scaled(fadedBelow({ ...layer, area, movesIn: layer.movesIn && shared(layer.movesIn, area) }, ...STRIP_ENDS), scale))),
       corner: corner && put(back, scaled(corner, scale)),

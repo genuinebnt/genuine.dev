@@ -178,7 +178,7 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     });
   const fallenPetals = (g: Pen, x0: number, x1: number, y: number, deep: number, count: number, seed: number) => {
     const q = seeded(seed);
-    for (let i = 0; i < count; i++) petal(g, x0 + q() * (x1 - x0), y - 1 + q() * deep, (q() - 0.5) * 0.6, 3 + q() * 1.8, 0.5);
+    for (let i = 0; i < count; i++) petal(g, x0 + q() * (x1 - x0), y - 1 + q() * deep, (q() - 0.5) * 0.6, 3 + q() * 1.8, light ? 0.5 : -0.5, light ? 1 : 0.76);
   };
   /** Cherry trees in flower on the far side, soft and without detail. */
   const farTrees = (g: Pen, x: number, w: number, y: number, tall: number, seed: number) => {
@@ -200,31 +200,36 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     }
     g.restore();
   };
-  /** A brook under the bridge at `x`, `half` wide each way. */
+  /** A brook under the bridge at `x`, `half` wide each way, its near edge on `y`: it lies between two banks and comes towards the reader. */
   const brook = (g: Pen, x: number, y: number, half: number) => {
-    g.fillStyle = thinningOut(g, x - half, half * 2, water, 1, 0.1);
-    g.fillRect(x - half, y - 1, half * 2, 4);
-    line(g, pick("rgba(255,255,255,.8)", "rgba(170,196,226,.5)"), 0.7, `M${x - half * 0.6} ${y + 0.8} h9 M${x - 4} ${y + 1.6} h12 M${x + half * 0.4} ${y + 0.6} h7`);
+    fill(g, `rgb(${water})`, `M${x - half * 0.7} ${y - 7} H${x + half * 0.7} C${x + half * 0.76} ${y - 4} ${x + half} ${y - 2.4} ${x + half} ${y + 1.4} H${x - half} C${x - half} ${y - 2.4} ${x - half * 0.76} ${y - 4} ${x - half * 0.7} ${y - 7} Z`);
+    line(g, pick("rgba(255,255,255,.95)", "rgba(180,204,232,.62)"), 0.8, `M${x - half * 0.56} ${y - 4.6} h${half * 0.3} M${x + half * 0.1} ${y - 5.4} h${half * 0.34} M${x - half * 0.2} ${y - 2.6} h${half * 0.46} M${x - half * 0.76} ${y - 0.6} h${half * 0.3} M${x + half * 0.42} ${y - 0.8} h${half * 0.3}`);
+    for (const m of [-1, 1]) {
+      fill(g, `rgb(${moss})`, `M${x + m * half * 1.5} ${y + 1.4} C${x + m * half * 1.36} ${y - 4} ${x + m * half * 1.1} ${y - 7.6} ${x + m * half * 0.66} ${y - 7.4} C${x + m * half * 0.74} ${y - 4} ${x + m * half * 0.98} ${y - 2.6} ${x + m * half} ${y + 1.4} Z`);
+      rock(g, x + m * half * 0.96, y + 1, 0.56);
+    }
   };
 
   // ── Beside the Articles title ──
+  /** How far along the stone lantern stands, which a bird sits on. */
+  const LANTERN = 0.49;
   const large = (g: Pen, x: number, w: number, y: number) => {
     const put = (share: number) => x + w * share;
     farTrees(g, x, w, y - 1, 30, 7);
     g.fillStyle = thinningOut(g, x, w, moss, light ? 0.95 : 0.9, 0.08);
     g.fillRect(x, y - 2.4, w, 2.8);
-    const over = put(0.5);
-    brook(g, over, y - 1.4, 40);
-    fence(g, put(0.7), put(0.79), y - 1.6);
-    at(g, put(0.13), y - 1.6, 0, 1, () => cherryTree(g, 4));
-    at(g, put(0.3), y - 1.6, 0, 1, () => teaBench(g));
-    at(g, over, y - 1.6, 0, 1, () => bridge(g));
-    if (!light) haze(g, put(0.65), y - 1, 30, 4, 0, `rgb(${lamp})`, 0.3);
-    at(g, put(0.65), y - 1.6, 0, 1.06, () => stoneLantern(g));
-    rock(g, put(0.695), y - 1.2, 0.7);
-    at(g, put(0.87), y - 1.6, 0, 1.08, () => cherryTree(g, 11, -1));
-    fallenPetals(g, put(0.06), put(0.44), y - 1.6, 1, 16, 6);
-    fallenPetals(g, put(0.74), put(0.96), y - 1.6, 1, 11, 9);
+    // Tea under the tree, by the bridge.
+    const over = put(0.615);
+    fence(g, put(0.7), put(0.8), y - 1.6);
+    brook(g, over, y - 1, 38);
+    at(g, put(0.3), y - 1.6, 0, 1.24, () => cherryTree(g, 4));
+    at(g, put(0.395), y - 1.6, 0, 1.04, () => teaBench(g));
+    at(g, over, y - 5, 0, 1, () => bridge(g));
+    if (!light) haze(g, put(LANTERN), y - 1, 30, 4, 0, `rgb(${lamp})`, 0.3);
+    at(g, put(LANTERN), y - 1.6, 0, 1.06, () => stoneLantern(g));
+    rock(g, put(LANTERN) + 14, y - 1.2, 0.7);
+    fallenPetals(g, put(0.18), put(0.46), y - 1.6, 1, 16, 6);
+    fallenPetals(g, put(0.7), put(0.84), y - 1.6, 1, 11, 9);
   };
   const small = (g: Pen, x: number, w: number, y: number) => {
     farTrees(g, x, w, y - 1, 20, 3);
@@ -238,7 +243,7 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     if (!room || room.w < NARROWEST) return null;
     const { x, w, floor } = room;
     const wide = w >= WIDE;
-    const perch = wide ? { x: x + w * 0.65 - 1, y: floor - 51.4, size: 0.72 } : { x: x + w * 0.27 - 1, y: floor - 35.2, size: 0.58 };
+    const perch = wide ? { x: x + w * LANTERN - 1, y: floor - 51.4, size: 0.72 } : { x: x + w * 0.27 - 1, y: floor - 35.2, size: 0.58 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
       movesIn: { x: perch.x - 20, y: perch.y - 18, w: 40, h: 22 },

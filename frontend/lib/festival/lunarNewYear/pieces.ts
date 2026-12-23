@@ -5,7 +5,6 @@ import { rimLight } from "../rim";
 import { gusty, scatter, type Place } from "../scatter";
 import { lunarInks } from "./inks";
 import { lanterns } from "./lantern";
-import { papercut } from "./papercut";
 import { plum } from "./plum";
 
 /** Under this width a list or a card has a phone's shape. */
@@ -17,7 +16,6 @@ export function pieces(look: Look) {
   const { red, deep, gold, lamp, leaf, bark } = lunarInks(look);
   const { petal, twig, flower, bud } = plum(look);
   const { shape, hang } = lanterns(look);
-  const { roundel } = papercut(look);
   const gilt = tone(light ? 0.86 : 0.72, gold);
   const silk = tone(light ? 0.9 : 0.8, red);
   const fold = tone(light ? 0.95 : 0.46, deep);
@@ -327,25 +325,6 @@ export function pieces(look: Look) {
     };
   };
 
-  /** The papercut of the year's animal on a cord, as it hangs in a window. `R` is its radius. */
-  const charm = (g: Pen, x: number, long: number, R: number, swing: number) => {
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing * 0.5);
-    cord(g, (u) => [0, u * (long - 6)], long, 1.1);
-    knot(g, 0, long - 6, 0.6);
-    g.translate(0, long);
-    g.rotate(swing * 0.4);
-    g.fillStyle = tone(light ? 0.02 : 0.05, red);
-    g.beginPath();
-    g.arc(0, R, R * 0.94, 0, TAU);
-    g.fill();
-    roundel(g, 0, R, R, { through: ground });
-    g.rotate(swing * 0.6);
-    knot(g, 0, R * 2 + 3.6, 0.5);
-    tassel(g, 0, R * 2 + 7.4, 11);
-    g.restore();
-  };
 
-  return { lying, card, tile, lyingOn, cord, knot, tassel, cordLine, windowRing, lanternButton, mandarin, lanternCord, charm, hang, gilt, silk, fold };
+  return { lying, card, tile, lyingOn, cord, knot, tassel, cordLine, windowRing, lanternButton, mandarin, lanternCord, hang, gilt, silk, fold };
 }

@@ -25,87 +25,14 @@ export const spring: MakeCostume = (look, moving) => {
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, move: (g, t) => near(g, t, moving) }];
 
-  /** A glass wind bell with a painted blossom, and a strip of paper under it that turns in the wind. */
-  const windBell = (g: Pen, x: number, swing: number, turn: number) => {
-    const string = tone(light ? 0.6 : 0.7);
-    const glass = light ? [96, 150, 190] : [170, 210, 236];
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing * 0.4);
-    g.strokeStyle = string;
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(0, 9);
-    g.stroke();
-    g.translate(0, 9);
-    g.beginPath();
-    g.moveTo(-6.4, 12);
-    g.bezierCurveTo(-11.4, 7, -9.6, 0, 0, 0);
-    g.bezierCurveTo(9.6, 0, 11.4, 7, 6.4, 12);
-    g.closePath();
-    g.fillStyle = `rgba(${glass},.2)`;
-    g.fill();
-    g.strokeStyle = `rgba(${glass},.95)`;
-    g.lineWidth = 0.8;
-    g.stroke();
-    g.beginPath();
-    g.ellipse(0, 12, 6.4, 1.1, 0, 0, TAU);
-    g.stroke();
-    g.strokeStyle = `rgba(255,255,255,${light ? 0.95 : 0.6})`;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.arc(-0.6, 6.6, 6.3, Math.PI * 1.04, Math.PI * 1.36);
-    g.stroke();
-    blossom(g, 2.6, 6.6, 3, 0.3);
-    petal(g, -3, 9, 0.4, 2.6);
-    g.fillStyle = tone(0.9, vermilion);
-    g.beginPath();
-    g.arc(0, 0.2, 1.2, 0, TAU);
-    g.fill();
-    g.rotate(swing * 1.4);
-    g.strokeStyle = g.fillStyle = string;
-    g.lineWidth = 0.6;
-    g.beginPath();
-    g.moveTo(0, 2);
-    g.lineTo(0, 21);
-    g.stroke();
-    g.beginPath();
-    g.arc(0, 13.6, 1.3, 0, TAU);
-    g.fill();
-    const facing = Math.cos(turn);
-    g.translate(0, 21);
-    g.scale(Math.max(0.25, Math.abs(facing)), 1);
-    const [front, back] = light ? ["#fbeef1", "#f3d7de"] : [tone(0.86, [250, 226, 232]), tone(0.72, [240, 200, 212])];
-    g.fillStyle = facing > 0 ? front : back;
-    g.strokeStyle = tone(light ? 0.5 : 0.3, pinks.d);
-    g.lineWidth = 0.5;
-    g.beginPath();
-    g.rect(-3.4, 0, 6.8, 19);
-    g.fill();
-    g.stroke();
-    blossom(g, 0, 13.4, 2.4);
-    g.strokeStyle = tone(0.75, vermilion);
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, 3);
-    g.lineTo(0, 8);
-    g.stroke();
-    g.restore();
-  };
-  const fromHeader: Drawing = {
-    area: { x: 606, y: 0, w: 44, h: 54 },
-    move: (g, t) => {
-      const q = (t / 6) * TAU;
-      windBell(g, 628, Math.sin(q) * 0.09 + Math.sin(q * 2.5) * 0.03, Math.sin(q * 0.5) * 1.6);
-    },
-  };
 
   // ── The parts of the page ──
+  /** At night they are as dusty as the trees, and fewer: pale ones on a dark edge look like scratches. */
   const lying: Place = (g, x, y, q, i, wind) => {
+    if (!light && i % 3 === 1) return;
     const size = 4.2 + q() * 2.2;
     const turn = 0.5 + q() * 0.5;
-    petal(g, x, y - size * 0.24 * turn - q() * 1.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : turn);
+    petal(g, x, y - size * 0.24 * turn - q() * 1.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : light ? turn : -turn, light ? 1 : 0.68);
   };
   const grounds = garden(look, moving, flowers);
   const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
@@ -409,5 +336,5 @@ export const spring: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 12, PERIOD, (pen, x, y, q, i, p) => petal(pen, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)));
 
-  return { period: PERIOD, avatarMargin: "0 4px 0 10px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 4px 0 10px", scene, dress, footer, air };
 };

@@ -33,63 +33,12 @@ export const nightSky: MakeCostume = (look, moving) => {
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 890, y: 0, w: 540, h: 160 }, move: (g, t) => near(g, t, moving) }];
 
-  const onThread = (g: Pen, x: number, length: number, swing: number, draw: () => void) => {
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing);
-    g.strokeStyle = tone(0.42);
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(0, length);
-    g.stroke();
-    draw();
-    g.restore();
-  };
-  /** A folded paper star whose top point is at 0, y. */
-  const paperStar = (g: Pen, y: number, R: number) => {
-    const middle = y + R * 0.96;
-    g.fillStyle = tone(0.82, gold);
-    g.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5;
-      const r = i % 2 ? R * 0.46 : R;
-      g.lineTo(Math.cos(a) * r, middle + Math.sin(a) * r);
-    }
-    g.closePath();
-    g.fill();
-    g.strokeStyle = light ? "rgba(255,255,255,.6)" : "rgba(40,24,0,.3)";
-    g.lineWidth = 0.5;
-    g.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + (i * TAU) / 5;
-      g.moveTo(0, middle);
-      g.lineTo(Math.cos(a) * R, middle + Math.sin(a) * R);
-    }
-    g.stroke();
-  };
-  const paperMoon = (g: Pen, y: number) => {
-    g.fillStyle = moonInk;
-    g.beginPath();
-    g.arc(0, y + 8, 8, -1.9, 1.9);
-    g.arc(-4, y + 8, 7.4, 1.55, -1.55, true);
-    g.fill();
-  };
-  const fromHeader: Drawing = {
-    area: { x: 600, y: 0, w: 62, h: 32 },
-    move: (g, t) => {
-      const q = (t / 6) * TAU;
-      onThread(g, 612, 5, Math.sin(q) * 0.07, () => paperStar(g, 5, 5.4));
-      onThread(g, 631, 9, Math.sin(q + 1) * 0.06, () => paperMoon(g, 9));
-      onThread(g, 650, 3, Math.sin(q + 2) * 0.09, () => paperStar(g, 3, 4.2));
-    },
-  };
 
   // ── The parts of the page ──
   const site = camp(look, moving, sky, hill);
   const { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
   const card = ({ box, index }: Part): Drawing => {
-    const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 26 : 14);
+    const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 11 : 6);
     const resting = index % 2 ? null : chain(box, index + 4, box.w > 500 ? 6 : box.w > 250 ? 5 : 4);
     const joined = chain(box, index + 5, 8);
     return {
@@ -328,14 +277,14 @@ export const nightSky: MakeCostume = (look, moving) => {
           still: (g) => {
             // The observatory's lamp is just above the last tile.
             if (!light) rimLight(g, box, 1300 - part.sheetX, 120, 0.36, lamp);
-            dust(g, box, index + 23, 12);
+            dust(g, box, index + 23, 6);
             if (index % 2 === 0) drawChain(g, chain(box, index + 24, 4));
           },
         };
       case "button":
-        return { area: edge(box, 8, 2), still: (g) => dust(g, box, index + 50, 8) };
+        return { area: edge(box, 8, 2), still: (g) => dust(g, box, index + 50, 4) };
       case "bar":
-        return { area: edge(box, 8, 2), still: (g) => dust(g, box, index + 70, box.w > 200 ? 14 : 7) };
+        return { area: edge(box, 8, 2), still: (g) => dust(g, box, index + 70, box.w > 200 ? 6 : 3) };
       case "avatar":
         return ringed(part);
       case "rule":
@@ -418,7 +367,7 @@ export const nightSky: MakeCostume = (look, moving) => {
           g.lineTo(w + 4, 1);
           g.fill();
           watcher(g, fromRight(1258), slope(fromRight(1258)) + 1, 1.25, coat);
-          if (field) dust(g, field, 91, 16);
+          if (field) dust(g, field, 91, 7);
           const tops = bars.map((bar) => [bar.x + bar.w / 2, bar.y - 3.4] as const).sort((a, b) => a[0] - b[0]);
           g.strokeStyle = tone(light ? 0.42 : 0.46, blue);
           g.lineWidth = 0.6;
@@ -439,7 +388,8 @@ export const nightSky: MakeCostume = (look, moving) => {
       {
         area: { x: 0, y: -122, w, h: 124 },
         move: (g, t) => {
-          if (!light && moving) {
+          if (light) return;
+          if (moving) {
             meteor(g, (t - 0.1) / 1.4, fromRight(1420), -112, 170, 0.36);
             meteor(g, (t - 6.6) / 1.2, fromRight(1230), -104, 110, 0.5);
           }
@@ -449,15 +399,16 @@ export const nightSky: MakeCostume = (look, moving) => {
             const x = i < 10 ? fromRight(1090) + r() * 340 : r() * 120;
             const y = -20 - r() * 94;
             const k = 0.5 + 0.5 * Math.sin(q * (1 + (i % 2)) + i * 2.1);
-            spark(g, x, y, 1.4 + k * 2, light ? tone(0.6, blue) : "#fff", 0.2 + k * 0.6);
+            spark(g, x, y, 1.4 + k * 2, "#fff", 0.2 + k * 0.6);
           }
         },
       },
     ];
   };
 
-  /** A few stars twinkle in the margins. */
+  /** At night a few stars twinkle in the margins. */
   const air: Costume["air"] = (g, t, { w, h, left, right }) => {
+    if (light) return;
     const q = (t / 6) * TAU;
     const r = seeded(9);
     for (let i = 0; i < 14; i++) {
@@ -467,9 +418,9 @@ export const nightSky: MakeCostume = (look, moving) => {
       if (margin < 16) continue;
       const x = 7 + inwards * Math.min(26, margin - 14);
       const k = 0.5 + 0.5 * Math.sin(q * (1 + (i % 2)) + i * 2.1);
-      spark(g, i % 2 ? w - x : x, y, 1.6 + k * 2.2, i % 3 ? blueStar : light ? tone(0.6, gold) : goldStar, 0.2 + k * 0.65);
+      spark(g, i % 2 ? w - x : x, y, 1.6 + k * 2.2, i % 3 ? blueStar : goldStar, 0.2 + k * 0.65);
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 15px 0 9px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 15px 0 9px", scene, dress, footer, air };
 };

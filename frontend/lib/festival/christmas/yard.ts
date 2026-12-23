@@ -1,16 +1,22 @@
 import type { Drawing, Part } from "../costume";
 import { firs } from "../firs";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { fill, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import { snowInks } from "../snow";
 import { DAY_LAMP, warmInk } from "./inks";
 
 const RED: Rgb = [198, 58, 62];
-/** Firs on the snow beside a title: how far along each stands, and its height. */
-const LIBRARY_FIRS = [[0.12, 40], [0.19, 58], [0.26, 36], [0.72, 44], [0.8, 66], [0.88, 48]];
-const CALENDAR_FIRS = [[0.13, 34], [0.17, 50], [0.215, 38], [0.7, 40], [0.745, 58], [0.79, 46], [0.83, 30]];
+/** Firs on the snow beside a title: how far along each stands, its height, and how near it is, from 0 to 1. The far ones come first. */
+const LIBRARY_FIRS = [[0.215, 42, 0.5], [0.305, 32, 0.45], [0.775, 62, 0.6], [0.155, 56, 0.9], [0.255, 72, 1], [0.83, 46, 1], [0.735, 34, 0.8]];
+const CALENDAR_FIRS = [[0.27, 58, 0.5], [0.385, 44, 0.5], [0.745, 48, 0.5], [0.325, 72, 1], [0.225, 36, 0.9], [0.795, 62, 0.9]];
+/** The balls on the calendar's tree, one for each day up to Christmas Eve: how far down it each hangs, and how far out, from -1 to 1. */
+const BALLS = Array.from({ length: 24 }, (_, i) => [0.24 + 0.72 * Math.sqrt((i + 0.4) / 24), Math.sin(i * 2.4 + 0.6) * 0.84]);
 
-/** What Christmas puts in the admin: a letter box and a sledge beside the library's title, a bench under a lamp beside the calendar's, and a small tree on the 25th. */
+/**
+ * What Christmas puts in the admin: a dog that brings a sledge of parcels to the letter box beside the library's title, a tree being trimmed
+ * beside the calendar's, and a small tree on the 25th.
+ */
 export function yard(look: Look) {
   const { light, tone } = look;
   const { snow, snowEdge } = snowInks(look);
@@ -19,15 +25,6 @@ export function yard(look: Look) {
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
   const iron = light ? tone(0.76, [58, 66, 84]) : tone(0.46, [150, 160, 184]);
 
-  const fill = (g: Pen, ink: string, path: string) => {
-    g.fillStyle = ink;
-    g.fill(new Path2D(path));
-  };
-  const line = (g: Pen, ink: string, width: number, path: string) => {
-    g.strokeStyle = ink;
-    g.lineWidth = width;
-    g.stroke(new Path2D(path));
-  };
   /** Snow lying on something `w` wide whose top is at y, with x in its middle. */
   const snowLies = (g: Pen, x: number, y: number, w: number, deep: number) => {
     g.fillStyle = light ? "#fff" : tone(0.88, snow);
@@ -94,16 +91,77 @@ export function yard(look: Look) {
     g.fillStyle = dark;
     for (const leg of [-10, 8]) g.fillRect(leg, -5.6, 1.6, 5);
     line(g, dark, 1.4, "M-17 -0.4 H12 C19 -0.4 21 -4.6 19.4 -8.2 C18.4 -10.4 15.6 -10 15.8 -7.6");
-    line(g, tone(light ? 0.6 : 0.5, wood), 0.6, "M16 -8 C24 -6 30 1.4 38 1");
   }, 1.15);
+  /** A sledge dog on its way to the right, in a red harness, its feet at 0. 38 wide. */
+  const dog = standing((g) => {
+    const coat: Rgb = light ? [120, 128, 146] : [150, 160, 184];
+    const back = tone(light ? 0.86 : 0.66, coat);
+    const far = tone(light ? 0.98 : 0.5, light ? [104, 112, 130] : coat);
+    const pale = light ? "#ffffff" : tone(0.86, [226, 234, 246]);
+    const rim = light ? tone(0.7, coat) : "transparent";
+    line(g, far, 2.4, "M8.6 -9 L6.4 -4.6 L3.6 -1 M-8.6 -9 L-12.4 -5 L-14.8 -1.6");
+    // The tail is curled over its back.
+    line(g, back, 3.6, "M-11.6 -13 C-17.6 -14.4 -17.4 -22 -12 -21.6");
+    line(g, pale, 1.8, "M-15 -19.6 C-14.4 -21.6 -12.4 -22 -11 -20.4");
+    fill(g, back, "M-13 -8.6 C-14.4 -15 -9 -17.2 -3 -16.4 C2 -15.8 5 -17 7.6 -20.4 L8.6 -24 L9.2 -29.4 L12 -25.8 L14 -29 L15.8 -24.4 L21 -21.6 Q22 -19.8 20 -19.2 L15.6 -17.8 L13.4 -13.6 C13 -9.4 11 -7.8 8 -7.6 C2 -7.4 -3 -9.6 -7 -7.4 Z");
+    fill(g, pale, "M20.8 -21 Q21.6 -19.8 20 -19.2 L15.6 -17.8 L13.4 -13.6 C13 -9.4 11 -7.8 8 -7.6 C4 -7.4 0 -8.4 -3 -8.6 C3 -10.4 8.4 -11.6 9.8 -16 C10.8 -19.4 14 -21.4 16.6 -21.8 Z");
+    line(g, rim, 0.45, "M20 -19.2 L15.6 -17.8 L13.4 -13.6 C13 -9.4 11 -7.8 8 -7.6 C2 -7.4 -3 -9.6 -7 -7.4");
+    line(g, back, 2.7, "M-9.6 -10 L-7.4 -5 L-10 -1.6");
+    line(g, pale, 2.4, "M10.2 -9.6 L12.4 -5 L11.8 -1.2 M11.8 -1.1 h1.4 M-10 -1.6 h1.2");
+    fill(g, light ? "#2c3040" : "#1c2130", "M20.6 -21.8 a1 .9 0 1 0 1.8 .6 a1 .9 0 1 0 -1.8 -.6 M14.6 -22.6 a.7 .8 0 1 0 1.4 0 a.7 .8 0 1 0 -1.4 0");
+    line(g, tone(light ? 0.92 : 0.86, RED), 1.7, "M8.4 -20 Q11.6 -17.4 14.4 -16.4 M8.6 -19 C6.6 -14 5.6 -11.4 6 -7.8 M7 -15.4 L-2.4 -15.8");
+  }, 1.05);
+  /** Where the sledge's rope ends, on it and on the dog. */
+  const ROPE = { from: [22, -9], to: [-2.4, -16.6] };
 
-  const bench = standing((g) => {
-    line(g, iron, 1.3, "M-15 1 V-9 M-15 -8 L-16.6 -20 M15 1 V-9 M15 -8 L16.6 -20 M-15 -4 h-3 M15 -4 h3");
-    g.fillStyle = tone(light ? 0.62 : 0.54, wood);
-    for (const slat of [-19.4, -15.8, -9.6]) g.fillRect(-18, slat, 36, 2.3);
-    snowLies(g, 0, -9.4, 34, 5.2);
-    snowLies(g, 0, -19.2, 36, 3);
-  }, 1.1);
+  const starOn = (g: Pen, x: number, y: number, R: number) => {
+    g.fillStyle = light ? "#d99a26" : `rgb(${warm})`;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 ? R * 0.45 : R;
+      g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    g.fill();
+  };
+  const BALL_INKS: Rgb[] = [RED, [214, 160, 60], [92, 128, 178]];
+  const ball = (g: Pen, x: number, y: number, r: number, i: number) => {
+    g.fillStyle = tone(light ? 0.94 : 0.86, BALL_INKS[i % 3]);
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,.7)";
+    g.beginPath();
+    g.arc(x - r * 0.3, y - r * 0.35, r * 0.3, 0, TAU);
+    g.fill();
+  };
+  /** Another ball every day of December until the tree is full, on Christmas Eve. */
+  const hung = () => {
+    const now = new Date();
+    return now.getMonth() === 11 ? Math.min(now.getDate(), BALLS.length) : BALLS.length;
+  };
+  const trimmedFir = (g: Pen, x: number, y: number, h: number) => {
+    if (!light) glow(g, x, y - h * 0.5, h * 0.72, warm, 0.16);
+    fir(g, seeded(8), x, y, h, light ? 0.9 : 0.62);
+    for (const [i, [down, out]] of BALLS.slice(0, hung()).entries()) {
+      const half = h * 0.25 * down ** 0.84;
+      ball(g, x + out * half, y - h + 3 + down * h * 0.9 + Math.abs(out) * half * 0.24, 1.75, i);
+    }
+    starOn(g, x, y - h - 0.5, 4.4);
+  };
+  /** Steps that stand open beside the tree, 42 high, and what is still to be hung in a box at their foot. */
+  const steps = standing((g) => {
+    const near = tone(light ? 0.74 : 0.62, wood);
+    line(g, tone(light ? 0.56 : 0.4, wood), 1.2, "M3 -40 L12 0 M5.4 -28 h3.6 M7.6 -16 h3.6");
+    line(g, near, 1.5, "M-1 -41 L-9 0 M5 -41 L1 0 M-2.8 -32 h7 M-4.8 -22.4 h8 M-6.6 -12.6 h8.6");
+    fill(g, near, "M-3.4 -42.4 h10.4 v2.2 h-10.4 z");
+  }, 1);
+  const boxOfBalls = standing((g) => {
+    for (const [i, x] of [-5.4, -1, 3.8].entries()) ball(g, x, -8.4 - (i % 2), 2.5, i);
+    fill(g, tone(light ? 0.6 : 0.5, [186, 148, 104]), "M-9 -8 H9 L8 1 H-8 Z");
+    line(g, tone(light ? 0.86 : 0.36, [150, 112, 74]), 0.5, "M-9 -8 H9 L8 1 H-8 Z M-8.8 -5.4 H8.8");
+  }, 1);
+
   const lamp = standing((g) => {
     if (!light) glow(g, 0, -34, 56, warm, 0.26);
     g.fillStyle = iron;
@@ -123,24 +181,31 @@ export function yard(look: Look) {
       area,
       still: (g) => {
         const q = seeded(14);
-        for (const [share, height] of trees) fir(g, q, at(share), top(at(share)) + 2, height, light ? 0.58 : 0.36);
+        for (const [share, height, near] of trees) fir(g, q, at(share), top(at(share)) + 1 + near, height, (light ? 0.64 : 0.42) * near);
         if (light) ground(g, [255, 255, 255], 1, { ink: snowEdge, strength: 0.45 });
-        else ground(g, [148, 172, 212], 0.62);
+        else ground(g, [148, 172, 212], 0.3, { ink: snow, strength: 0.7 });
         stand(g, at, top);
       },
     };
   };
   const besideLibrary = (part: Part) =>
     snowyGround(part, LIBRARY_FIRS, (g, at, top) => {
-      letterBox(g, at(0.4), top(at(0.4)) + 3);
-      sledge(g, at(0.56), top(at(0.56)) + 5);
+      const [load, puller, box] = [at(0.38), at(0.38) + 66, at(0.655)];
+      const [x0, y0, x1, y1] = [load + ROPE.from[0], top(load) + 3 + ROPE.from[1], puller + ROPE.to[0], top(puller) + 2 + ROPE.to[1]];
+      line(g, light ? tone(0.5, snowEdge) : tone(0.3, [120, 150, 190]), 0.8, `M${load - 74} ${top(load - 74) + 2.6} Q${load - 40} ${top(load - 40) + 2.2} ${load - 16} ${top(load) + 3}`);
+      sledge(g, load, top(load) + 3);
+      line(g, tone(light ? 0.8 : 0.6, wood), 0.7, `M${x0} ${y0} Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + 2.4} ${x1} ${y1}`);
+      dog(g, puller, top(puller) + 2);
+      letterBox(g, box, top(box) + 2);
     });
   const besideCalendar = (part: Part) =>
     snowyGround(part, CALENDAR_FIRS, (g, at, top) => {
-      const [seat, post] = [at(0.5) - 8, at(0.5) + 32];
-      if (!light) haze(g, post, top(post) + 4, 44, 5, 0, `rgb(${warm})`, 0.4);
-      bench(g, seat, top(seat) + 3);
-      lamp(g, post, top(post) + 3);
+      const [tree, post] = [at(0.54), at(0.675)];
+      if (!light) haze(g, post, top(post) + 2, 44, 4, 0, `rgb(${warm})`, 0.4);
+      trimmedFir(g, tree, top(tree) + 2, 80);
+      steps(g, tree - 30, top(tree - 30) + 2);
+      boxOfBalls(g, tree + 29, top(tree + 29) + 2);
+      lamp(g, post, top(post) + 2);
     });
 
   /** Christmas Day in the calendar: a small tree at the foot of its box, unless there is a post in it. */
@@ -160,15 +225,7 @@ export function yard(look: Look) {
         g.ellipse(x, foot + 1.4, phone ? 13 : 20, phone ? 2 : 3, 0, 0, TAU);
         g.fill();
         fir(g, seeded(8), x, foot, height, light ? 0.9 : 0.62);
-        const R = phone ? 1.8 : 3;
-        g.fillStyle = light ? "#d99a26" : `rgb(${warm})`;
-        g.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + (i * Math.PI) / 5;
-          const reach = i % 2 ? R * 0.45 : R;
-          g.lineTo(x + Math.cos(a) * reach, foot - height + Math.sin(a) * reach);
-        }
-        g.fill();
+        starOn(g, x, foot - height, phone ? 1.8 : 3);
         g.fillStyle = light ? "#b8323c" : tone(0.86, [226, 82, 82]);
         for (const [aside, up] of [[-0.07, 0.62], [0.08, 0.48], [-0.16, 0.3], [0.04, 0.26], [0.18, 0.2]]) {
           g.beginPath();

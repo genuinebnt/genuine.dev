@@ -144,11 +144,9 @@ export const christmas: MakeCostume = (look, moving) => {
       },
     };
   };
-  /** Snow along the foot of the facts over ⌘K's rows, with small firs behind it. */
+  /** Snow along the foot of the facts over ⌘K's rows. */
   const snowyGround = (g: Pen, x: number, w: number, floor: number) => {
     const top = (X: number) => floor - 7 - Math.sin((X - x) * 0.021) * 1.8 - Math.sin((X - x) * 0.007 + 1) * 1.6;
-    const q = seeded(7);
-    for (let X = x + 14 + q() * 20; X < x + w; X += 12 + q() ** 2 * 74) fir(g, q, X, top(X) + 2, 13 + q() * 15, light ? 0.5 : 0.32);
     g.fillStyle = light ? "#ffffff" : tone(0.86, snow);
     g.beginPath();
     g.moveTo(x, floor);
@@ -156,11 +154,29 @@ export const christmas: MakeCostume = (look, moving) => {
     g.lineTo(x + w, floor);
     g.fill();
   };
+  /** Firs close behind something: how far from it each stands, its height and how near it is, from 0 to 1. */
+  const grove = (g: Pen, trees: number[][], seed: number) => {
+    const q = seeded(seed);
+    for (const [from, high, near] of trees) fir(g, q, from, 0, high, (light ? 0.7 : 0.5) * near);
+  };
   /** The snowman of the Articles page reads in ⌘K too. */
   const snowyLead = (part: Part) =>
     onFacts(part, {
       ground: snowyGround,
-      stands: [(g) => at(g, 0, 0, 0, 0.92, () => snowman(g)), (g) => letterBox(g, 0, 0), (g) => sledge(g, 0, 0)],
+      stands: [
+        (g) => {
+          grove(g, [[-24, 26, 0.6], [-15, 40, 0.8], [17, 47, 0.7], [27, 31, 0.9]], 7);
+          at(g, 0, 0, 0, 0.92, () => snowman(g));
+        },
+        (g) => {
+          grove(g, [[-27, 23, 0.6], [-17, 43, 0.9], [23, 34, 0.7]], 9);
+          letterBox(g, 0, 0);
+        },
+        (g) => {
+          grove(g, [[-22, 46, 0.9], [-10, 32, 0.7]], 11);
+          sledge(g, 4, 0);
+        },
+      ],
     });
   const snowyKey = ({ box }: Part): Drawing => ({ area: around(box, 4), still: (g) => snowCap(g, 1.4, 0.4, box.w - 2.8) });
   const snowyCard = ({ box, index }: Part): Drawing => {

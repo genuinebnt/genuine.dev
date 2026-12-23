@@ -18,7 +18,7 @@ type Drawn = { fallen: ReturnType<typeof litter>; trees: ReturnType<typeof wood>
 export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedgehog, tree, blade }, ground: site, lying }: Drawn) {
   const { light, tone, ground: page } = look;
   const { leaves, bark, berry } = autumnInks(look);
-  const { harvest, raked, squirrel, wall, appleTree, fingerPost, mushrooms, farWood, strewn, turf } = site;
+  const { harvest, raked, squirrel, wall, appleTree, fingerPost, mushrooms, lantern, lowMoon, farWood, strewn, turf } = site;
   const wood = tone(light ? 0.7 : 0.62, bark);
   const green: Rgb = light ? [122, 148, 76] : [142, 164, 96];
   /** A leaf's colour on its way from green through amber to red. */
@@ -204,7 +204,7 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
 
   // ── The admin ──
   type Put = (share: number, draw: () => void, size?: number) => void;
-  const inOrchard = (part: Part, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
+  const inOrchard = (part: Part, moonAt: number, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
     const { area, at: along, top, ground } = shelf;
@@ -212,6 +212,7 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     return {
       area,
       still: (g) => {
+        lowMoon(g, along(moonAt), place(moonAt).y - 42, 18);
         farWood(g, along(0.05), along(0.95) - along(0.05), place(0.5).y + 2, 34, 7);
         ground(g, turf, 0.95);
         blade(g, along(0.12), along(0.88), (x) => top(x) + 1, 0.6, 5);
@@ -221,21 +222,23 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     };
   };
   const besideLibrary = (part: Part) =>
-    inOrchard(part, (g, put, place) => {
-      put(0.3, () => appleTree(g, 701), 0.94);
-      put(0.42, () => harvest(g));
-      put(0.55, () => raked(g));
-      hedgehog(g, place(0.64).x, place(0.64).y, 0.98, 0);
-      tree(g, 703, place(0.74).x, place(0.74).y + 1, 76, 2, light ? 0.84 : 0.68);
+    inOrchard(part, 0.56, (g, put, place) => {
+      put(0.345, () => appleTree(g, 701), 1);
+      put(0.435, () => harvest(g));
+      put(0.535, () => raked(g));
+      put(0.487, () => lantern(g), 1.1);
+      hedgehog(g, place(0.615).x, place(0.615).y, 0.98, 0);
+      tree(g, 703, place(0.69).x, place(0.69).y + 1, 72, 2, light ? 0.84 : 0.68);
     });
   const besideCalendar = (part: Part) =>
-    inOrchard(part, (g, put, place) => {
-      tree(g, 702, place(0.32).x, place(0.32).y + 1, 74, 0, light ? 0.84 : 0.68);
-      put(0.43, () => fingerPost(g));
-      put(0.47, () => mushrooms(g), 0.86);
-      wall(g, place(0.55).x, place(0.66).x, place(0.6).y, 5);
-      put(0.6, () => at(g, 0, -16, 0, 1, () => squirrel(g)));
-      put(0.74, () => appleTree(g, 701), 0.92);
+    inOrchard(part, 0.55, (g, put, place) => {
+      tree(g, 702, place(0.42).x, place(0.42).y + 1, 78, 0, light ? 0.84 : 0.68);
+      put(0.51, () => fingerPost(g));
+      put(0.49, () => mushrooms(g), 0.86);
+      wall(g, place(0.53).x, place(0.65).x, place(0.59).y, 5);
+      put(0.625, () => at(g, 0, -16, 0, 1, () => lantern(g)));
+      put(0.58, () => at(g, 0, -16, 0, 1, () => squirrel(g)));
+      put(0.69, () => appleTree(g, 701), 0.92);
     });
 
   return { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar };
