@@ -19,12 +19,19 @@ export type MatchKind = "title" | "tag" | "text" | "meaning";
 /** The results the assistant was opened over: their tab and the words searched for, which leaving it returns to. */
 type Behind = { scope: ResultScope; query: string };
 
-export type PaletteState = { open: boolean; query: string; scope: Scope; behind: Behind; selected: number };
+/** The list of what can be done with the selected row, over the results: its own box and its own selected row. */
+type ActionsList = { query: string; selected: number };
+
+export type PaletteState = { open: boolean; query: string; scope: Scope; behind: Behind; selected: number; actions: ActionsList | null };
 
 export type PaletteEvent =
   | { type: "open"; scope?: Scope }
   | { type: "close" }
+  /** ⌘K: opens the palette, then the selected row's actions, then puts them away. */
   | { type: "toggle" }
+  /** Esc: one step back, and out once there is nothing to go back from. */
+  | { type: "back" }
+  /** Typing, moving and selecting act on the actions while they are listed, else on the results. */
   | { type: "type"; query: string }
   | { type: "scope"; scope: Scope }
   /** The next or previous of the results tabs, wrapping round. */
@@ -34,17 +41,21 @@ export type PaletteEvent =
   | { type: "move"; by: number; count: number }
   | { type: "select"; index: number };
 
-export const CLOSED: PaletteState = { open: false, query: "", scope: "all", behind: { scope: "all", query: "" }, selected: 0 };
+export const CLOSED: PaletteState = { open: false, query: "", scope: "all", behind: { scope: "all", query: "" }, selected: 0, actions: null };
 
 /** The state with `scope` showing. The assistant starts with an empty box; the search it covered comes back with the results. */
-function shown(state: PaletteState, scope: Scope): PaletteState {
-  if (scope === state.scope) return { ...state, selected: 0 };
-  if (scope === "ask") return { ...state, scope, query: "", behind: { scope: state.scope as ResultScope, query: state.query }, selected: 0 };
-  return { ...state, scope, query: state.scope === "ask" ? state.behind.query : state.query, selected: 0 };
+function shown(before: PaletteState, scope: Scope): PaletteState {
+  const state = { ...before, selected: 0, actions: null };
+  if (scope === state.scope) return state;
+  if (scope === "ask") return { ...state, scope, query: "", behind: { scope: state.scope as ResultScope, query: state.query } };
+  return { ...state, scope, query: state.scope === "ask" ? state.behind.query : state.query };
 }
 
 /** The results tab that is showing, or the one behind the assistant. */
 const resultScope = (state: PaletteState): ResultScope => (state.scope === "ask" ? state.behind.scope : state.scope);
+
+/** Row `by` further on in a list of `count`, stopping at either end. */
+const moved = (from: number, by: number, count: number) => Math.max(0, Math.min(from + by, count - 1));
 
 export function paletteReducer(state: PaletteState, event: PaletteEvent): PaletteState {
   switch (event.type) {
@@ -53,9 +64,14 @@ export function paletteReducer(state: PaletteState, event: PaletteEvent): Palett
     case "close":
       return CLOSED;
     case "toggle":
-      return state.open ? CLOSED : { ...CLOSED, open: true };
+      if (!state.open) return { ...CLOSED, open: true };
+      return { ...state, actions: state.actions ? null : { query: "", selected: 0 } };
+    case "back":
+      if (state.actions) return { ...state, actions: null };
+      if (state.scope === "ask") return shown(state, state.behind.scope);
+      return state.query ? { ...state, query: "", selected: 0 } : CLOSED;
     case "type":
-      return { ...state, query: event.query, selected: 0 };
+      return state.actions ? { ...state, actions: { query: event.query, selected: 0 } } : { ...state, query: event.query, selected: 0 };
     case "scope":
       return shown(state, event.scope);
     case "cycle": {
@@ -65,9 +81,11 @@ export function paletteReducer(state: PaletteState, event: PaletteEvent): Palett
     case "toggleAssistant":
       return shown(state, state.scope === "ask" ? state.behind.scope : "ask");
     case "move":
-      return { ...state, selected: Math.max(0, Math.min(state.selected + event.by, event.count - 1)) };
+      return state.actions
+        ? { ...state, actions: { ...state.actions, selected: moved(state.actions.selected, event.by, event.count) } }
+        : { ...state, selected: moved(state.selected, event.by, event.count) };
     case "select":
-      return { ...state, selected: event.index };
+      return state.actions ? { ...state, actions: { ...state.actions, selected: event.index } } : { ...state, selected: event.index };
   }
 }
 
