@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useViewport } from "../../../hooks/useViewport";
 import { useAssistantThread } from "./AssistantProvider";
-import { changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
+import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { SentWith } from "./FileCard";
 import { Spark } from "./icons";
@@ -11,7 +11,7 @@ import { useRecentThreads } from "./useRecentThreads";
 import History from "./History";
 import ContextDrawer from "./ContextDrawer";
 import RichAnswer from "../../ai/RichAnswer";
-import AnswerAll from "./AnswerAll";
+import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
 import { NOT_SENT } from "./ProposalCard";
 import RefusedNote from "../../ui/RefusedNote";
@@ -108,10 +108,14 @@ function Bot({
         {view.text && <RichAnswer text={view.text} streaming={streaming} />}
         {turn.planned && view.status === "done" && view.text && last && <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />}
         {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && <Waiting />}
-        {asked.map(({ call, unsent }) => (
-          <PageProposal key={call.id} call={call} checks={view.checks?.[call.id]} unsent={unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} />
-        ))}
-        <AnswerAll calls={asked.map((item) => item.call)} onAnswer={(call, approve, words) => onDecide(call.id, approve, words)} />
+        <WaitingCards
+          calls={asked.map((item) => item.call)}
+          askedOf={(call) => askedOf(view, call)}
+          card={(call) => (
+            <PageProposal call={call} checks={view.checks?.[call.id]} unsent={asked.find((item) => item.call === call)?.unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} />
+          )}
+          onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
+        />
         {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} />}
         {view.denied.length > 0 && (
           <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>

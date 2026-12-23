@@ -2,7 +2,7 @@
 
 import { Fragment, type ReactNode, type RefObject } from "react";
 import RichAnswer from "../../ai/RichAnswer";
-import AnswerAll from "./AnswerAll";
+import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
 import AnswerActions from "./AnswerActions";
 import PartialCard from "./PartialCard";
@@ -14,7 +14,7 @@ import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
 import { say } from "../../../lib/agent/messages";
-import { changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
+import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import Notice, { type Steps } from "./Notice";
 import PanelBanner from "./PanelBanner";
 import type { ComposerHandle } from "./Composer";
@@ -79,10 +79,15 @@ function Bot({ turn, number, last, steps, onStop, onKeepWaiting, onRetry, onDeci
       {composer && view.text && view.status === "done" && (
         <AnswerActions turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} />
       )}
-      {asked.map(({ call, unsent }) => (
-        <ProposalCard key={call.id} call={call} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />
-      ))}
-      <AnswerAll calls={asked.map((item) => item.call)} onAnswer={(call, approve, words) => onDecide(call.id, approve, words)} />
+      <WaitingCards
+        calls={asked.map((item) => item.call)}
+        askedOf={(call) => askedOf(view, call)}
+        card={(call) => {
+          const unsent = asked.find((item) => item.call === call)?.unsent;
+          return <ProposalCard call={call} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />;
+        }}
+        onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
+      />
       {/* Right where the cards were, so Undo is there as soon as the change is made. */}
       {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} onAdded={onChanged} />}
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}

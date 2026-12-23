@@ -12,6 +12,8 @@ use uuid::Uuid;
 pub struct Entry {
     pub id: Uuid,
     pub run_id: Option<Uuid>,
+    /// The call or stored proposal that asked for the change, where it was written down. An undo has none.
+    pub call_id: Option<String>,
     pub actor: String,
     pub tool: String,
     pub target_kind: String,
@@ -29,7 +31,7 @@ pub struct Entry {
 /// The columns of an [`Entry`]; a macro because sqlx only takes SQL that is known at compile time.
 macro_rules! columns {
     () => {
-        "id, run_id, actor, tool, target_kind, target_id, before, after, state, parent_id, revision_id, created_at"
+        "id, run_id, call_id, actor, tool, target_kind, target_id, before, after, state, parent_id, revision_id, created_at"
     };
 }
 
@@ -319,11 +321,12 @@ pub async fn note_in(
     match note {
         ChangeNote::Made(made) => {
             sqlx::query(
-                "insert into action_journal (id, run_id, tool, target_kind, target_id, before, after)
-                 values ($1, $2, $3, $4, $5, $6, $7) on conflict (id) do nothing",
+                "insert into action_journal (id, run_id, call_id, tool, target_kind, target_id, before, after)
+                 values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (id) do nothing",
             )
             .bind(made.id)
             .bind(made.run)
+            .bind(&made.call)
             .bind(&made.tool)
             .bind(&made.target_kind)
             .bind(&made.target_id)
