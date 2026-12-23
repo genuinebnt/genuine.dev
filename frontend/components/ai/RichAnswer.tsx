@@ -75,9 +75,9 @@ export default function RichAnswer({
   }
   return (
     <div className="ag-rich">
-      <div ref={root} className={`ag-ans${streaming && !held ? " streaming" : ""}`} dangerouslySetInnerHTML={prop} />
+      <div ref={root} data-own-motion="" className={`ag-ans${streaming && !held ? " streaming" : ""}`} dangerouslySetInnerHTML={prop} />
       <LinkPreview rootRef={root} />
-      {held && <p className="ag-held streaming">{held}</p>}
+      {held && <p data-own-motion="" className="ag-held streaming">{held}</p>}
     </div>
   );
 }

@@ -26,9 +26,9 @@ export async function login() {
 }
 
 /** A page of its own for one screen at one width, signed in when `owner` is given. `blocked` collects what the page's own content policy refuses. */
-export async function openPage(browser, screen, width, owner) {
+export async function openPage(browser, screen, width, owner, reducedMotion = "reduce") {
   const phone = width <= TOUCH_MAX_WIDTH;
-  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
+  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion, hasTouch: phone, isMobile: phone });
   await plainSite(context);
   if (owner) await enterAs(context, owner, base);
   await context.addInitScript((storage) => {
@@ -100,7 +100,7 @@ export const quiet = (page, still, limit) =>
   );
 
 /** Lets a fold or a menu that is still opening come to rest: half open, its content reaches past its own box. */
-const atRest = (page) =>
+export const atRest = (page) =>
   page.evaluate(() => {
     const moving = document.getAnimations().filter((animation) => animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime));
     return Promise.race([Promise.allSettled(moving.map((animation) => animation.finished)), new Promise((done) => setTimeout(done, 1500))]).then(() => {});

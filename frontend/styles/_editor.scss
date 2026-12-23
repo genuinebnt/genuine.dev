@@ -185,7 +185,7 @@
 .ed-ws .tree { font: 400 12.5px/1 var(--sans); }
 .ed-ws .tree .it {
   position: relative; display: flex; align-items: center; gap: 8px; height: var(--row-h, 34px); padding: 0 8px; border-radius: 6px; color: var(--mut); white-space: nowrap;
-  width: 100%; text-align: left; text-decoration: none; transition: background 0.15s; overflow: hidden;
+  inline-size: 100%; text-align: start; text-decoration: none; transition: background var(--dur-fast), color var(--dur-fast); overflow: hidden;
   &:hover { background: var(--raise); }
   &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
   // The open file carries a 2 px accent bar at its start (board 42, M470).
