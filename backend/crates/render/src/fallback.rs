@@ -6,7 +6,7 @@
 //! unchanged, so the conversion is safe to run on a whole post.
 
 use crate::catalogue::{Fallback, find};
-use crate::directive::{self, Args, Block, FencedCode, Node};
+use crate::directive::{self, Args, Block, Node};
 
 /// `markdown` with every directive block replaced by its fallback form.
 pub fn plain_markdown(markdown: &str) -> String {
@@ -179,6 +179,7 @@ fn convert(block: &Block) -> String {
             .join("\n"),
         Fallback::Table => block.body.trim().to_owned(),
         Fallback::Headings => headings(block),
+        Fallback::Link => crate::linked::to_markdown(block),
         Fallback::Body => inner(&block.body),
         Fallback::Drop => String::new(),
     }
@@ -252,7 +253,7 @@ fn headings(block: &Block) -> String {
         "tabs" => {
             for tab in block.children_named("tab") {
                 parts.push(format!("### {}", args_of(tab).quoted(0).unwrap_or("Tab")));
-                parts.extend(entries(tab));
+                parts.push(tab_text(tab));
             }
             return parts.join("\n\n");
         }
@@ -276,11 +277,23 @@ fn headings(block: &Block) -> String {
     parts.join("\n\n")
 }
 
-/// Every child of a tab or container as bold name then its text.
-fn entries(block: &Block) -> Vec<String> {
-    block.children.iter().flat_map(entry).collect()
+/// What a tab holds, in order: a concept as its bold name then its text, anything else as in the page.
+fn tab_text(tab: &Block) -> String {
+    let (nodes, _) = directive::parse(&tab.body);
+    let parts: Vec<String> = nodes
+        .iter()
+        .filter_map(|node| match node {
+            Node::Text(text) => Some(text.trim().to_owned()),
+            Node::Code(code) => Some(fence(&code.info, &code.body).trim_end().to_owned()),
+            Node::Directive(card) if card.name == "concept" => entry(card),
+            Node::Directive(block) => Some(convert(block)),
+        })
+        .filter(|part| !part.is_empty())
+        .collect();
+    parts.join("\n\n")
 }
 
+/// One child of a container as bold name then its text.
 fn entry(child: &Block) -> Option<String> {
     let args = args_of(child);
     let name = match child.name.as_str() {
@@ -296,27 +309,29 @@ fn entry(child: &Block) -> Option<String> {
         None => format!("**{name}**"),
     };
     let body = inner(&child.body);
-    let code: Vec<String> = child.code.iter().map(code_text).collect();
     let mut text = heading;
     if !body.is_empty() {
         text.push_str("\n\n");
         text.push_str(&body);
     }
-    for block in code {
-        text.push_str("\n\n");
-        text.push_str(block.trim_end());
-    }
     Some(text)
-}
-
-fn code_text(code: &FencedCode) -> String {
-    fence(&code.info, &code.body)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::catalogue::DIRECTIVES;
+
+    #[test]
+    fn a_tab_reads_as_its_label_then_its_code_once() {
+        let plain = plain_markdown(
+            ":::tabs side-by-side\n:::tab \"Before\"\n```rust\nlet a = 1;\n```\n:::\n:::tab \"After\"\nWords.\n:::\n:::",
+        );
+        assert_eq!(
+            plain,
+            "### Before\n\n```rust\nlet a = 1;\n```\n\n### After\n\nWords.\n"
+        );
+    }
 
     fn plain(markdown: &str) -> String {
         plain_markdown(markdown)

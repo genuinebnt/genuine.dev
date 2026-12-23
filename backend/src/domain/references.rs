@@ -269,7 +269,7 @@ const YOUTUBE_HOSTS: [&str; 5] = [
 ];
 
 /// The video a YouTube link points at. Channels, playlists and the home page have none.
-fn youtube_video_id(url: &Url) -> Option<String> {
+pub(crate) fn youtube_video_id(url: &Url) -> Option<String> {
     let Some(Host::Domain(host)) = url.host() else {
         return None;
     };

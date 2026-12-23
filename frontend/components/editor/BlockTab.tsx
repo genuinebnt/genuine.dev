@@ -130,28 +130,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
-      {node.type.name === "table" && (
-        <div className="k-fld">
-          <span className="k-fld-l">Rows and columns · {description.detail}</span>
-          <div className="chips">
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
-              + row
-            </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>
-              + column
-            </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteRow().run()}>
-              − row
-            </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>
-              − column
-            </button>
-          </div>
-        </div>
-      )}
-
       {node.type.name === "directive" && <BlockAiMenu session={session} pos={pos} node={node} />}
-
 
       <div className="ly-kv ed-blockacts" style={{ fontSize: 12.5 }}>
         <div>

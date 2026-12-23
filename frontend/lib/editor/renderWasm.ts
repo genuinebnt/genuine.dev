@@ -201,6 +201,8 @@ export type Renderer = {
   blockMarkdown(proposal: { directive: string; args: Record<string, unknown>; body: string }): { ok: string } | { error: string };
   /** The text with every `:::` block written as plain Markdown (a callout as a labelled quote, tabs as headings), for feeds, print and cross-posts. */
   plainMarkdown(markdown: string): string;
+  /** Where the formulas stand in a stretch of the editor's text, dollars included, by the rule the page is drawn with. */
+  formulas(text: string): [number, number][];
   /** The pages `[[wikilinks]]` resolve to, until set again. */
   setLinkTargets(targets: LinkTarget[]): void;
   /** A `:::codebase` block's Markdown → its project, or `null` when the text holds none. `problems`
@@ -230,9 +232,10 @@ type Exports = {
   edit_flow(ptr: number, len: number, capacity: number): void;
   compile_choreography(ptr: number, len: number, capacity: number): void;
   block_markdown(ptr: number, len: number, capacity: number): void;
+  formulas(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -305,6 +308,7 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       return JSON.parse(reply) as { ok: string } | { error: string };
     },
     plainMarkdown: (markdown) => call("plain_markdown", markdown),
+    formulas: (text) => JSON.parse(call("formulas", text)) as [number, number][],
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),
     parseCodebase: (source) => JSON.parse(call("codebase_parse", source)) as ParsedCodebaseWire | null,
     writeCodebase: (project) => {

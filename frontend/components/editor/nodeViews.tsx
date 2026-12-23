@@ -1,11 +1,10 @@
 "use client";
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { NodeViewContent, NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
-import { parseLineRanges } from "../../lib/editor/blocks";
-import { describeBlock } from "../../lib/editor/blocks";
+import { captionOf, describeBlock, parseLineRanges, soleImage } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { cardsOf, CardWords } from "./CardWords";
 import { Rendered } from "./Rendered";
@@ -101,6 +100,54 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
         </div>
         <NodeViewContent className="say" />
       </div>
+    </NodeViewWrapper>
+  );
+}
+
+/**
+ * An image, with its caption typed under it as the reader will see it. Only an image on a line of its own has one: inside a
+ * sentence the same words are a tooltip. An image without a caption offers one while it is selected.
+ */
+export function ImageView({ node, updateAttributes, editor, getPos, selected }: NodeViewProps) {
+  const caption = String(node.attrs.title ?? "");
+  const pos = getPos();
+  const alone = pos !== undefined && soleImage(editor.state.doc.resolve(pos).parent) !== null;
+  const [writing, setWriting] = useState(false);
+
+  /** Enter goes on to a new line under the image; Escape selects the image itself. */
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    const at = getPos();
+    if (at === undefined) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      editor.chain().focus().setNodeSelection(at).run();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const after = editor.state.doc.resolve(at).after();
+      editor.chain().insertContentAt(after, { type: "paragraph" }).focus(after + 1).run();
+    }
+  };
+
+  return (
+    <NodeViewWrapper as="span" className={alone ? "nv-img shot" : "nv-img"}>
+      {/* A picture of unknown size at any address: next/image cannot lay it out. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={String(node.attrs.src ?? "")} alt={String(node.attrs.alt ?? "")} data-drag-handle="" />
+      {alone && (caption || selected || writing) && (
+        <textarea {...areaProps("text")}
+          className="nv-cap"
+          rows={1}
+          value={caption}
+          placeholder="Write a caption"
+          aria-label="Image caption"
+          // A tap inside the editor's own selection does not move the focus in Chrome, and the image is selected here.
+          onClick={(event) => event.currentTarget.focus()}
+          onFocus={() => setWriting(true)}
+          onBlur={() => setWriting(false)}
+          onKeyDown={onKeyDown}
+          onChange={(event) => updateAttributes({ title: captionOf(event.target.value) })}
+        />
+      )}
     </NodeViewWrapper>
   );
 }

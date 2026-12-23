@@ -1,5 +1,6 @@
 "use client";
 
+// Static, though KaTeX itself is not (`lib/katex.ts`): Next supports global CSS imports only at module scope.
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
@@ -13,8 +14,10 @@ import { openTab } from "../lib/docTabs";
 import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
+import { attachVideos } from "../lib/videoBlocks";
 import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/diagramPlayer";
 import { fitFormulas } from "../lib/formulaFit";
+import { drawFormula, loadKatex } from "../lib/katex";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
@@ -37,24 +40,15 @@ function activateCodeProjectsOnDemand(root: ParentNode): () => void {
   };
 }
 
-/**
- * Most posts have no maths, so its JS loads only on the pages that do (Mermaid's too, in `lib/mermaidBlocks.ts`).
- * The CSS import above stays static — Next only supports global CSS imports
- * at module scope, not through a dynamic `import()`.
- */
-async function loadKatex(): Promise<typeof import("katex")["default"]> {
-  return (await import("katex")).default;
-}
-
 /** Typesets the renderer's formulas: a `:::math` block, and `$…$` or `$$…$$` in a sentence. */
 export async function renderMath(root: ParentNode) {
   const formulas = root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]");
   if (formulas.length === 0) return;
-  const katex = await loadKatex();
+  await loadKatex();
   formulas.forEach((formula) => {
     const tex = formula.textContent?.trim();
     if (!tex || formula.querySelector(".katex")) return;
-    katex.render(tex, formula, { displayMode: formula.dataset.mathStyle !== "inline", throwOnError: false });
+    drawFormula(formula, tex, formula.dataset.mathStyle !== "inline");
   });
   await fitFormulas(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
 }
@@ -243,7 +237,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
 
   const detachCodeEnds = attachCodeEnds(root);
   const detachCodeToggles = attachCodeToggles(root);
-  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow].map((attach) => attach(root));
+  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos].map((attach) => attach(root));
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);

@@ -71,6 +71,7 @@ export const MarkdownPaste = Extension.create<MarkdownPasteOptions, MarkdownPast
               editor.chain().focus().setLink({ href: url }).run();
               return true;
             }
+            if (url && !inCode) return editor.commands.pasteLink(url);
             if (data.types.includes("text/html")) return false;
             const markdown = data.getData("text/plain");
             if (!LOOKS_LIKE_MARKDOWN.test(markdown)) return false;
