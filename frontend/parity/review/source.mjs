@@ -9,7 +9,7 @@
 import { clashes, readStyles } from "../../lint/selectorIndex.mjs";
 
 /** Files that are allowed to hold raw colours: they are where the tokens are defined. */
-const TOKEN_FILES = new Set(["_tokens.scss"]);
+const TOKEN_FILES = new Set(["_tokens.scss", "_theme.scss"]);
 /** Fixed-hex accents are a product feature (per-topic colours), not a mistake. */
 const COLOUR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\brgba?\([^)]*\)/g;
 

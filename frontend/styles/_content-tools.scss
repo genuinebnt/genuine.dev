@@ -42,3 +42,15 @@
 }
 
 .ct-idea > .ag-ia { grid-column: 1 / -1; }
+
+// The "⋯" of a row on a phone and the sheet it opens, in the admin lists and on the Articles page.
+.lb-ph-more {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line2); border-radius: 10px;
+  background: none; font: 800 17px var(--mono); color: var(--mut); cursor: pointer;
+  &[aria-expanded="true"] { border-color: var(--acc); color: var(--fg); }
+}
+.lb-ph-acts {
+  display: grid; gap: 8px;
+  .k-btn { justify-content: center; height: auto; min-height: 46px; padding-block: 10px; font-size: 14px; white-space: normal; text-align: center; }
+  .lb-ph-danger { color: var(--bad); }
+}

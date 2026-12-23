@@ -17,6 +17,7 @@ import Elsewhere from "./Elsewhere";
 import History from "./History";
 import { useAssistantThread } from "./AssistantProvider";
 import Composer, { type ComposerHandle } from "./Composer";
+import Restoring from "./Restoring";
 import Welcome from "./Welcome";
 import Closable from "./Closable";
 import { useHandedRequest } from "./useHandedRequest";
@@ -108,6 +109,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
             </div>
           </Closable>
         )}
+        {restoring && turns.length === 0 && <Restoring />}
         {empty && <Welcome pathname={pathname} starters={starters} choose={choose} />}
         <Transcript
           composer={composer}

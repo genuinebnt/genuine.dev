@@ -4,16 +4,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { claimMoment, releaseMoment, resetMoments } from "./oneMoment";
 import { DURATION_MS, EASING, STAGGER_LIMIT, STAGGER_STEP_MS, staggerDelayMs } from "./motionTokens";
 
-const tokensScss = readFileSync(join(__dirname, "../styles/_tokens.scss"), "utf8");
+const themeScss = readFileSync(join(__dirname, "../styles/_theme.scss"), "utf8");
 
 describe("motion tokens", () => {
   it("match the CSS variables, so script and stylesheet never time the same motion differently", () => {
-    expect(tokensScss).toContain(`--dur-fast: calc(${DURATION_MS.fast}ms * var(--motion-scale))`);
-    expect(tokensScss).toContain(`--dur: calc(${DURATION_MS.base}ms * var(--motion-scale))`);
-    expect(tokensScss).toContain(`--dur-slow: calc(${DURATION_MS.slow}ms * var(--motion-scale))`);
-    expect(tokensScss).toContain(`--stagger: calc(${STAGGER_STEP_MS}ms * var(--motion-scale))`);
-    expect(tokensScss).toContain(`--ease: ${EASING.standard}`);
-    expect(tokensScss).toContain(`--spring: ${EASING.spring}`);
+    expect(themeScss).toContain(`--dur-fast: calc(${DURATION_MS.fast}ms * var(--motion-scale))`);
+    expect(themeScss).toContain(`--dur: calc(${DURATION_MS.base}ms * var(--motion-scale))`);
+    expect(themeScss).toContain(`--dur-slow: calc(${DURATION_MS.slow}ms * var(--motion-scale))`);
+    expect(themeScss).toContain(`--stagger: calc(${STAGGER_STEP_MS}ms * var(--motion-scale))`);
+    expect(themeScss).toContain(`--ease: ${EASING.standard}`);
+    expect(themeScss).toContain(`--spring: ${EASING.spring}`);
   });
 });
 
