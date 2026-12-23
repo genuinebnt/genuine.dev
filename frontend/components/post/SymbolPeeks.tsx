@@ -23,7 +23,7 @@ const loaded = new Map<string, Promise<PartCode | null>>();
 function loadPart(part: { slug: string; title: string; part: number }): Promise<PartCode | null> {
   let pending = loaded.get(part.slug);
   if (!pending) {
-    pending = getDoc("posts", part.slug).then((doc) => (doc ? { ...part, definitions: definitionsIn(codeLines(doc.body_html)) } : null));
+    pending = getDoc("posts", part.slug).then((doc) => (doc ? { ...part, definitions: definitionsIn(codeLines(doc.body_html)) } : null)).catch(() => null);
     loaded.set(part.slug, pending);
   }
   return pending;

@@ -21,7 +21,7 @@ function loadNote(path: string): Promise<PostDetail | null> {
   if (!ref) return Promise.resolve(null);
   let pending = loaded.get(path);
   if (!pending) {
-    pending = getDoc(ref.kind, ref.slug);
+    pending = getDoc(ref.kind, ref.slug).catch(() => null);
     loaded.set(path, pending);
   }
   return pending;

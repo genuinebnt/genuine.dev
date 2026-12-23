@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPosts } from "../../../lib/api";
 import { withDefaultCovers } from "../../../lib/cover/defaults";
-import { fetchSeriesList } from "../../../lib/series";
+import { fetchSeriesListOrThrow } from "../../../lib/series";
 import { fetchFeedSettings } from "../../../lib/siteTheme";
 import { fetchTopics } from "../../../lib/topic";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
@@ -17,7 +17,7 @@ type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const [list, feeds] = await Promise.all([fetchSeriesList(), fetchFeedSettings()]);
+  const [list, feeds] = await Promise.all([fetchSeriesListOrThrow(), fetchFeedSettings()]);
   const series = list.find((s) => s.slug === slug);
   if (!series) return { title: "Series not found" };
   const image = {
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default timed(async function SeriesDetail({ params }: Params) {
   const { slug } = await params;
-  const [list, topics, posts] = await Promise.all([fetchSeriesList(), fetchTopics(), getPosts()]);
+  const [list, topics, posts] = await Promise.all([fetchSeriesListOrThrow(), fetchTopics(), getPosts()]);
   const current = list.find((s) => s.slug === slug);
   if (!current) notFound();
   const covers = seriesCovers(list, withDefaultCovers(posts, topics));

@@ -48,12 +48,17 @@ export type SeriesOutcome = { label: string; part: number; text: string; diagram
  *  the other listings in `lib/api.ts`. */
 export async function fetchSeriesList(): Promise<SeriesRecord[]> {
   try {
-    const res = await askApi("/api/series");
-    if (!res.ok) return [];
-    return (await res.json()) as SeriesRecord[];
+    return await fetchSeriesListOrThrow();
   } catch {
     return [];
   }
+}
+
+/** Like `fetchSeriesList`, but a failed fetch throws: a series is "found" only if the list has it. */
+export async function fetchSeriesListOrThrow(): Promise<SeriesRecord[]> {
+  const res = await askApi("/api/series");
+  if (!res.ok) throw new Error(`GET /api/series → ${res.status}`);
+  return (await res.json()) as SeriesRecord[];
 }
 
 /** One series, or `null` when there is no series at that address. */
