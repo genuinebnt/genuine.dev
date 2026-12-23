@@ -1,4 +1,5 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { formulasInText } from "./formulas";
 
 /**
  * One contiguous run of plain text extracted from the document, and the
@@ -43,9 +44,6 @@ export interface BlockSegment {
   pos: number;
   sourceFrom: number;
 }
-
-/** A formula in running text, by the rule the site renders it with: no space inside the dollars, no digit after them. */
-const FORMULA = /\$\$[^$]+\$\$|\$(?![\s$])[^$\n]*[^\s$]\$(?!\d)|\$[^\s$]\$(?!\d)/g;
 
 const CLOSING_PUNCTUATION = /^[\s.,;:!?)\]}]/;
 
@@ -99,16 +97,6 @@ export function extractProseWithMap(doc: ProseMirrorNode, readBlock?: (directive
     removedAfterSpace = false;
   };
 
-  const appendText = (value: string, pmFrom: number) => {
-    let read = 0;
-    for (const formula of value.matchAll(FORMULA)) {
-      if (formula.index > read) appendProse(value.slice(read, formula.index), pmFrom + read);
-      appendPlaceholder();
-      read = formula.index + formula[0].length;
-    }
-    if (read < value.length) appendProse(value.slice(read), pmFrom + read);
-  };
-
   const appendBlock = (passages: BlockPassage[], pos: number) => {
     for (const passage of passages) {
       if (text.length > 0) text += BLOCK_SEPARATOR;
@@ -136,7 +124,15 @@ export function extractProseWithMap(doc: ProseMirrorNode, readBlock?: (directive
     if (node.isText && node.text) {
       // Inline code (single backticks) is a mark on regular text, not a separate node.
       if (node.marks?.some((m) => m.type.name === "code")) appendPlaceholder();
-      else appendText(node.text, pos);
+      else {
+        let at = 0;
+        for (const formula of formulasInText(node)) {
+          if (formula.from > at) appendProse(node.text.slice(at, formula.from), pos + at);
+          appendPlaceholder();
+          at = formula.to;
+        }
+        if (at < node.text.length) appendProse(node.text.slice(at), pos + at);
+      }
       return true;
     }
     if (node.isInline && node.isAtom) {

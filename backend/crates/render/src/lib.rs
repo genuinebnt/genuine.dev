@@ -17,6 +17,7 @@ pub mod fallback;
 mod formula;
 mod highlight;
 mod html;
+mod linked;
 pub mod lint;
 mod memory;
 mod page;
@@ -25,11 +26,13 @@ pub mod project;
 pub mod proposal;
 pub mod prose_only;
 pub mod svg;
+mod tabs;
 mod tag;
 mod types;
 pub mod uploads;
 
 pub use codebase::file_fence_info;
+pub use formula::formulas_in;
 pub use html::{
     CodeEntry, MarkdownRenderer, RENDERER_VERSION, RunnableEntry, RunnableProject, RunnableSource,
     code_blocks, code_entries, runnable_entries, runnable_sources,

@@ -12,9 +12,12 @@ use std::time::Duration;
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use url::Url;
 
 use crate::app::ports::SourceUnavailable;
-use crate::domain::{ReferenceKind, ReferenceSearchSettings, Suggested, Verification};
+use crate::domain::{
+    ReferenceKind, ReferenceSearchSettings, Suggested, Verification, youtube_video_id,
+};
 use crate::infra::linkcheck::{LinkChecker, LinkOutcome};
 pub use crate::infra::reference_sources::Suggestions;
 use crate::infra::reference_sources::{
@@ -65,7 +68,7 @@ pub struct LookupAnswer {
     pub author: String,
     /// The address worth keeping: where a page's redirects ended, or the registry page of a package.
     pub url: Option<String>,
-    /// A package's one-line description.
+    /// What the thing says about itself in a line: a package's or a page's description.
     pub note: String,
     /// The newest stable release of a crate or npm package; `None` for anything else.
     pub version: Option<String>,
@@ -228,6 +231,12 @@ impl ReferenceLookup {
     }
 
     async fn page(&self, address: &str) -> Asked {
+        if let Some(id) = Url::parse(address)
+            .ok()
+            .and_then(|url| youtube_video_id(&url))
+        {
+            return self.video(&id).await;
+        }
         match self.checker.fetch_page(address).await {
             Ok(page) if page.status < 400 => {
                 Asked::Details(page_details(&page.body).map(|mut details| {
@@ -240,6 +249,17 @@ impl ReferenceLookup {
             Err(LinkOutcome::Refused | LinkOutcome::Skipped) => Asked::Blocked,
             Err(_) => Asked::Unavailable,
         }
+    }
+
+    /// YouTube puts a video's title too far down its page to read, and answers this address for exactly that question.
+    async fn video(&self, id: &str) -> Asked {
+        let watch = format!("https://www.youtube.com/watch?v={id}");
+        let url = format!(
+            "https://www.youtube.com/oembed?format=json&url={}",
+            encode_query(&watch)
+        );
+        self.registry_json(&url, |json| video_details(json, &watch))
+            .await
     }
 
     /// The abstract of one arXiv paper, for "Read this source"; `None` when the id is unknown or arXiv cannot be reached.
@@ -667,7 +687,17 @@ fn npm_details(json: &Value, name: &str) -> Option<Details> {
     })
 }
 
-/// A page's title and author as its own `<head>` states them; the social title wins over
+fn video_details(json: &Value, watch: &str) -> Option<Details> {
+    let text = |key: &str| tidy(json.get(key).and_then(Value::as_str).unwrap_or(""));
+    Some(Details {
+        title: Some(text("title")).filter(|title| !title.is_empty())?,
+        author: text("author_name"),
+        url: Some(watch.to_owned()),
+        ..Details::default()
+    })
+}
+
+/// A page's title, author and one-line description as its own `<head>` states them; the social title wins over
 /// `<title>` because it is the one the site wrote to be read on its own.
 fn page_details(html: &str) -> Option<Details> {
     let document = Html::parse_document(html);
@@ -693,7 +723,11 @@ fn page_details(html: &str) -> Option<Details> {
             .or_else(|| meta(r#"meta[property="article:author"]"#))
             .unwrap_or_default(),
         url: None,
-        note: String::new(),
+        note: meta(r#"meta[name="description"]"#)
+            .or_else(|| meta(r#"meta[property="og:description"]"#))
+            // Documentation tools (PostgreSQL's among them) escape this one twice.
+            .map(|text| tidy(&text.replace("&nbsp;", " ")))
+            .unwrap_or_default(),
         version: None,
     })
 }
@@ -895,6 +929,23 @@ mod tests {
             npm_details(&json, "left-pad").unwrap().version.as_deref(),
             Some("1.3.0")
         );
+    }
+
+    #[test]
+    fn a_video_answers_with_its_title_and_its_channel() {
+        let json = json!({"title": " B-tree splits ", "author_name": "A channel", "type": "video"});
+        let details = video_details(&json, "https://www.youtube.com/watch?v=dQw4w9WgXcQ").unwrap();
+        assert_eq!(
+            (details.title.as_str(), details.author.as_str()),
+            ("B-tree splits", "A channel")
+        );
+        assert_eq!(video_details(&json!({"title": ""}), "x"), None);
+    }
+
+    #[test]
+    fn a_page_says_what_it_is_about() {
+        let html = r#"<html><head><title>T</title><meta name="description" content=" How&amp;nbsp;pages  split. "></head></html>"#;
+        assert_eq!(page_details(html).unwrap().note, "How pages split.");
     }
 
     #[test]

@@ -28,7 +28,6 @@ use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html};
 
 use crate::catalogue;
-use crate::claims;
 use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::formula;
 use crate::highlight::Highlighter;
@@ -39,7 +38,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 36;
+pub const RENDERER_VERSION: i64 = 37;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -106,6 +105,7 @@ impl Renderer for MarkdownRenderer {
         let root = formula::parse(&arena, &preprocessed, &options);
         let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
         frame_tables(root, &arena);
+        caption_images(root, &arena);
         break_long_code_spans(root, &arena);
 
         let mut html = String::new();
@@ -164,18 +164,56 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
         .filter(|node| matches!(node.data().value, NodeValue::Table(_)))
         .collect();
     for table in tables {
-        let line = table.data().sourcepos.start;
-        let html_block = |html: &str| {
-            arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
-                NodeValue::HtmlBlock(NodeHtmlBlock {
-                    block_type: 6,
-                    literal: format!("{html}\n"),
-                }),
-                line,
-            ))))
-        };
-        table.insert_before(html_block(r#"<div class="tbl-x">"#));
-        table.insert_after(html_block("</div>"));
+        wrap_block(table, arena, r#"<div class="tbl-x">"#, "</div>");
+    }
+}
+
+/// Puts HTML of ours before and after a block.
+fn wrap_block<'a>(node: &'a AstNode<'a>, arena: &'a Arena<'a>, before: &str, after: &str) {
+    let line = node.data().sourcepos.start;
+    let html_block = |html: &str| {
+        arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
+            NodeValue::HtmlBlock(NodeHtmlBlock {
+                block_type: 6,
+                literal: format!("{html}\n"),
+            }),
+            line,
+        ))))
+    };
+    node.insert_before(html_block(before));
+    node.insert_after(html_block(after));
+}
+
+// ── Images ────────────────────────────────────────────────────────────────────
+
+/// An image that is a paragraph of its own and has a title (`![alt](/u/a.png "Caption")`) becomes a figure with that caption,
+/// numbered with the other figures. An image inside a sentence keeps its title as a tooltip.
+fn caption_images<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
+    let captioned: Vec<(&'a AstNode<'a>, String)> = root
+        .descendants()
+        .filter(|node| matches!(node.data().value, NodeValue::Paragraph))
+        .filter_map(|paragraph| {
+            let image = paragraph
+                .first_child()
+                .filter(|only| only.next_sibling().is_none())?;
+            match &mut image.data_mut().value {
+                NodeValue::Image(link) if !link.title.trim().is_empty() => {
+                    Some((paragraph, std::mem::take(&mut link.title)))
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    for (paragraph, caption) in captioned {
+        wrap_block(
+            paragraph,
+            arena,
+            r#"<figure class="shot" data-figure>"#,
+            &format!(
+                "<figcaption>{}</figcaption></figure>",
+                escape_html(caption.trim())
+            ),
+        );
     }
 }
 
@@ -186,6 +224,7 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
 fn markdown_html(markdown: &str, options: &Options<'_>) -> String {
     let arena = Arena::new();
     let root = formula::parse(&arena, markdown, options);
+    caption_images(root, &arena);
     let mut html = String::new();
     format_html(root, options, &mut html).expect("formatting into a String cannot fail");
     html
@@ -393,12 +432,17 @@ impl MarkdownRenderer {
         code: &[DocumentFence<'_>],
         diagnostics: &mut Vec<Diagnostic>,
     ) -> String {
-        // The body is padded with the lines above it so every line number the parser reports is
-        // the line the author wrote, not a position inside the body.
-        let padded = format!("{}{}", "\n".repeat(block.line), block.body);
-        let (nodes, body_problems) = directive::parse(&padded);
-        diagnostics.extend(body_problems);
-        let with_code = self.render_nodes(&nodes, code, diagnostics);
+        let nodes = body_nodes(block, diagnostics);
+        self.render_body_nodes(&nodes, code, diagnostics)
+    }
+
+    pub(crate) fn render_body_nodes(
+        &self,
+        nodes: &[Node],
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let with_code = self.render_nodes(nodes, code, diagnostics);
         let mut options = Options::default();
         options.extension.table = true;
         options.extension.strikethrough = true;
@@ -406,6 +450,15 @@ impl MarkdownRenderer {
         options.render.r#unsafe = true;
         markdown_html(with_code.trim(), &options)
     }
+}
+
+/// What a block holds, in order. The body is padded with the lines above it so every line number the
+/// parser reports is the line the author wrote, not a position inside the body.
+pub(crate) fn body_nodes(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Vec<Node> {
+    let padded = format!("{}{}", "\n".repeat(block.line), block.body);
+    let (nodes, problems) = directive::parse(&padded);
+    diagnostics.extend(problems);
+    nodes
 }
 
 /// A fence found anywhere in the document, with its attributes and its place among the
@@ -440,12 +493,16 @@ fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
         for node in nodes {
             match node {
                 Node::Code(fenced) => out.push((fenced, None)),
-                Node::Directive(block) => {
-                    let project = (block.name == "codebase").then_some(block);
-                    out.extend(block.code.iter().map(|fenced| (fenced, project)));
-                }
+                Node::Directive(block) => collect_block(block, out),
                 Node::Text(_) => {}
             }
+        }
+    }
+    fn collect_block<'a>(block: &'a Block, out: &mut Vec<(&'a FencedCode, Option<&'a Block>)>) {
+        let project = (block.name == "codebase").then_some(block);
+        out.extend(block.code.iter().map(|fenced| (fenced, project)));
+        for child in &block.children {
+            collect_block(child, out);
         }
     }
     let mut fences = Vec::new();
@@ -990,45 +1047,10 @@ fn render_signal_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Strin
     render_decision_item(block, diagnostics)
 }
 
-/// `:::tabs` — engineering-depth tabs with concept-card panels.
-/// Inner body: `:::tab "Label" … :::` blocks, each containing concept cards.
-pub(crate) fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let mut buttons = String::new();
-    let mut panels = String::new();
-
-    block.diagnose_unexpected_children(&["tab"], diagnostics);
-    // Switching and the arrow keys are wired client-side by `DocInteractive` (index-based), so the
-    // buttons carry no inline handler.
-    let tabs: Vec<&Block> = block.children_named("tab").collect();
-    for (i, tab) in tabs.into_iter().enumerate() {
-        let tab_args = Args::parse(&tab.arg, tab.line, diagnostics);
-        let label = tab_args.text(0);
-        let id = slug_id(label);
-        let (active, selected, focus) = if i == 0 {
-            (" active", "true", "0")
-        } else {
-            ("", "false", "-1")
-        };
-        buttons.push_str(&format!(
-            r#"<button type="button" role="tab" class="tab{active}" aria-selected="{selected}" tabindex="{focus}">{}</button>"#,
-            inline_label(label)
-        ));
-        let cards = render_children(tab, "concept", diagnostics, render_concept_card);
-        panels.push_str(&format!(
-            r#"<div class="tab-panel{active}" id="tab-{id}" role="tabpanel" aria-label="{name}"><div class="concept-grid">{cards}</div></div>"#,
-            name = escape_html(claims::plain_text(label).trim()),
-        ));
-    }
-
-    format!(
-        r#"<div class="tabs-wrap"><div class="tabs" role="tablist">{buttons}</div>{panels}</div>"#
-    )
-}
-
 /// Words before a concept's name that only pick its colour. Any other word is a tag the reader sees.
 const CONCEPT_COLOURS: [&str; 4] = ["dist", "micro", "rust", "perf"];
 
-fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     // `colour "Card name"` or `tag "Card name"`
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let word = args.word(0).unwrap_or_default();
@@ -1793,6 +1815,11 @@ pub(crate) struct LineMarks {
 }
 
 impl LineMarks {
+    /// Whether the author marked any line.
+    pub(crate) fn any(&self) -> bool {
+        !(self.highlighted.is_empty() && self.inserted.is_empty() && self.deleted.is_empty())
+    }
+
     /// One source line as the page draws it. Added and removed lines carry a `+` or `−` in the
     /// gutter and hidden text for screen readers, so colour is never the only cue.
     fn line(&self, line_no: usize, text_html: &str) -> String {
@@ -1828,7 +1855,7 @@ pub(crate) struct CodeFence {
     pub(crate) filename: Option<String>,
     pub(crate) marks: LineMarks,
     wrap: bool,
-    line_numbers: bool,
+    pub(crate) line_numbers: bool,
     pub(crate) runnable: bool,
 }
 
@@ -2182,6 +2209,38 @@ mod tests {
             html.contains(r#"<div class="cov-service">Api</div>"#),
             "{html}"
         );
+    }
+
+    #[test]
+    fn an_image_alone_with_a_title_is_a_figure_with_that_caption() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "![Lookup time](/u/a.png \"p99 of <Vec> & \\\"HashMap\\\"\")",
+                &NoLinkTargets,
+            )
+            .html;
+        assert!(
+            html.contains(r#"<figure class="shot" data-figure>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(
+                "<figcaption>p99 of &lt;Vec&gt; &amp; &quot;HashMap&quot;</figcaption></figure>"
+            ),
+            "{html}"
+        );
+        assert!(!html.contains("title="), "{html}");
+    }
+
+    #[test]
+    fn an_image_without_a_title_or_inside_a_sentence_is_no_figure() {
+        for source in [
+            "![Lookup time](/u/a.png)",
+            "Press ![the gear](/u/gear.png \"Settings\") to begin.",
+        ] {
+            let html = MarkdownRenderer::new().render(source, &NoLinkTargets).html;
+            assert!(!html.contains("<figure"), "{html}");
+        }
     }
 
     #[test]

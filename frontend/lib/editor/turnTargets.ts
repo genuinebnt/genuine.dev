@@ -4,6 +4,7 @@
  */
 import type { Node } from "@tiptap/pm/model";
 import { soleImage } from "./blocks";
+import { writtenFormula, type FindFormulas } from "./formulas";
 
 export type TurnTarget = "paragraph" | "h1" | "h2" | "h3" | "quote" | "code" | "bulletList" | "orderedList" | "taskList" | "aside" | "details";
 
@@ -24,6 +25,16 @@ export const TURN_LABELS: Record<TurnTarget, string> = {
 const HEADINGS: TurnTarget[] = ["h1", "h2", "h3"];
 const LISTS: TurnTarget[] = ["bulletList", "orderedList", "taskList"];
 
+/** A `:::math` block as a sentence holds it, `$…$`; `null` for any other block, or when no sentence can hold it. */
+export function formulaInWords(node: Node, find?: FindFormulas): string | null {
+  if (node.type.name !== "directive" || node.attrs.name !== "math") return null;
+  const lines = String(node.attrs.source).trim().split("\n").slice(1, -1);
+  // A comment ends with its line, and a sentence has one line.
+  if (lines.some((line) => /(?<!\\)%/.test(line))) return null;
+  const tex = lines.join(" ").replace(/\s+/g, " ").trim();
+  return tex ? writtenFormula(tex, false, find) : null;
+}
+
 export function turnTargets(node: Node): TurnTarget[] {
   switch (node.type.name) {
     case "paragraph":
@@ -42,6 +53,8 @@ export function turnTargets(node: Node): TurnTarget[] {
     case "orderedList":
     case "taskList":
       return LISTS.filter((id) => id !== node.type.name);
+    case "directive":
+      return formulaInWords(node) ? ["paragraph"] : [];
     default:
       return [];
   }

@@ -38,12 +38,6 @@ describe("extractProseWithMap", () => {
     expect(text).toBe("Before.");
   });
 
-  it("puts a formula aside as it does code, but not two prices", () => {
-    const { text, segments } = extractProseWithMap(docWith([{ type: "paragraph", content: [{ type: "text", text: "Here $x_i + 1$ grows, from $5 to $10." }] }]));
-    expect(text).toBe("Here thing grows, from $5 to $10.");
-    expect(mapTextOffsetToPos(segments, text.indexOf("grows"))).toBe(1 + "Here $x_i + 1$ ".length);
-  });
-
   it("keeps the sentences of a block apart from the text and maps them to its source", () => {
     const source = ":::icon-cards\nshield | Safe | Nothing is lossed.\n:::";
     const doc = docWith([

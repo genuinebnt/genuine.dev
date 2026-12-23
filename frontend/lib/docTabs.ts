@@ -3,7 +3,7 @@ import { DURATION_MS, EASING } from "./motionTokens";
 
 const glides = new WeakMap<HTMLElement, Animation>();
 
-/** Opens the panel of `tab` in a `:::tabs` block, and brings the tab itself to the middle of a row that scrolls. */
+/** Opens the panel of `tab` in a `:::tabs` block that shows one at a time, and brings the tab itself to the middle of a row that scrolls. */
 export function openTab(tab: HTMLElement) {
   const block = tab.closest<HTMLElement>(".tabs-wrap");
   const row = tab.parentElement;
@@ -16,7 +16,7 @@ export function openTab(tab: HTMLElement) {
     each.setAttribute("aria-selected", String(each === tab));
     each.tabIndex = each === tab ? 0 : -1;
   });
-  block.querySelectorAll(".tab-panel").forEach((panel, i) => panel.classList.toggle("active", i === index));
+  block.querySelectorAll(":scope > .tab-panel").forEach((panel, i) => panel.classList.toggle("active", i === index));
   glideHeight(block, before);
 
   const [at, view] = [tab.getBoundingClientRect(), row.getBoundingClientRect()];

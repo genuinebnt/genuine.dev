@@ -182,6 +182,22 @@ pub unsafe extern "C" fn render(pointer: *mut u8, len: usize, capacity: usize) {
     });
 }
 
+/// A stretch of the editor's text → where its formulas stand (`[[from, to]]`, dollars included), counted in UTF-16 units as
+/// the editor counts.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn formulas(pointer: *mut u8, len: usize, capacity: usize) {
+    let text = unsafe { take_input(pointer, len, capacity) };
+    let units = |bytes: usize| text[..bytes].encode_utf16().count();
+    let found: Vec<[usize; 2]> = render::formulas_in(&text)
+        .into_iter()
+        .map(|at| [units(at.start), units(at.end)])
+        .collect();
+    write_json(&found);
+}
+
 /// `[{slug, href, title}]`: the documents wikilinks resolve to until the next call.
 ///
 /// # Safety

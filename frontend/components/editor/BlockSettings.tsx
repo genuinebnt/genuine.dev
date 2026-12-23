@@ -12,7 +12,7 @@ import { isRunnableLanguage } from "../../lib/runCode";
 import { Segmented } from "../admin/settings/controls";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
-import { draftAlt, setImageAlt } from "./aiTasks";
+import { draftAlt, setImageWords } from "./aiTasks";
 import { ChartNumbers } from "./ChartNumbers";
 import { DraftField } from "./DraftField";
 import { selectedBlock } from "./extensions/blockFocus";
@@ -162,7 +162,7 @@ export function BlockSettings({ session, pos, node }: { session: EditorSession; 
               onClick={() => {
                 setAltBusy(true);
                 draftAlt(session, imagePos)
-                  .then((alt) => alt && setImageAlt(session, imagePos, alt))
+                  .then((alt) => alt && setImageWords(session, imagePos, { alt }))
                   .catch(session.aiFailed)
                   .finally(() => setAltBusy(false));
               }}
@@ -170,7 +170,7 @@ export function BlockSettings({ session, pos, node }: { session: EditorSession; 
               {altBusy ? "✦ writing…" : "✦ write"}
             </button>
           </label>
-          <textarea {...areaProps("text")} id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageAlt(session, imagePos, event.target.value)} />
+          <textarea {...areaProps("text")} id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageWords(session, imagePos, { alt: event.target.value })} />
           <span className={`k-help${image.attrs.alt ? "" : " err"}`}>{image.attrs.alt ? "Read aloud in place of the image" : "Screen readers skip an image with no alt text"}</span>
         </div>
       )}

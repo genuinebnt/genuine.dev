@@ -203,6 +203,8 @@ export type Renderer = {
   plainMarkdown(markdown: string): string;
   /** The words of a block that a grammar checker can read, each run with its place in `markdown`; every offset counts characters. */
   passages(markdown: string): PassageWire[];
+  /** Where the formulas stand in a stretch of the editor's text, dollars included, by the rule the page is drawn with. */
+  formulas(text: string): [number, number][];
   /** The pages `[[wikilinks]]` resolve to, until set again. */
   setLinkTargets(targets: LinkTarget[]): void;
   /** A `:::codebase` block's Markdown → its project, or `null` when the text holds none. `problems`
@@ -242,9 +244,10 @@ type Exports = {
   edit_flow(ptr: number, len: number, capacity: number): void;
   compile_choreography(ptr: number, len: number, capacity: number): void;
   block_markdown(ptr: number, len: number, capacity: number): void;
+  formulas(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "passages" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas" | "passages";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -318,6 +321,7 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
     },
     plainMarkdown: (markdown) => call("plain_markdown", markdown),
     passages: (markdown) => JSON.parse(call("passages", markdown)) as PassageWire[],
+    formulas: (text) => JSON.parse(call("formulas", text)) as [number, number][],
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),
     parseCodebase: (source) => JSON.parse(call("codebase_parse", source)) as ParsedCodebaseWire | null,
     writeCodebase: (project) => {

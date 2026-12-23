@@ -152,7 +152,8 @@ impl<'a> Draft<'a> {
         if block.arg.contains('"') {
             let mut at = arguments;
             for (index, part) in block.arg.split('"').enumerate() {
-                if index % 2 == 1 {
+                let is_address = part.contains("://");
+                if index % 2 == 1 && !is_address {
                     self.read_part(line, at, part, found);
                 }
                 at += part.len() + 1;
@@ -551,5 +552,18 @@ mod tests {
         assert_eq!(texts(":::callout\nStill here."), ["Still here."]);
         assert_eq!(texts(":::\nText.\n:::"), ["Text."]);
         assert_eq!(texts(":::callout"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_card_gives_its_title_and_line_but_not_its_address() {
+        let card =
+            ":::link-card \"https://exmaple.org/teh\" \"B-tree pages\"\nHow they split.\n:::\n";
+        assert_eq!(texts(card), ["B-tree pages", "How they split."]);
+    }
+
+    #[test]
+    fn a_tab_gives_its_text_and_not_its_code() {
+        let tabs = ":::tabs side-by-side\n:::tab \"Before\"\nIt waits.\n\n```rust\nlet teh = 1;\n```\n:::\n:::tab \"After\"\nIt runs.\n:::\n:::\n";
+        assert_eq!(texts(tabs), ["Before", "It waits.", "After", "It runs."]);
     }
 }

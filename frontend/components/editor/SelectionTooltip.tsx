@@ -16,6 +16,7 @@ import { selectionInfo, type SelectionKind } from "../../lib/editor/selectionAct
 import { TextSelection } from "@tiptap/pm/state";
 import { toolById, toolsFor } from "../../lib/editor/tools";
 import { runTool } from "./runTool";
+import { openFormula } from "./extensions/formulas";
 import { ProactiveChip } from "./ProactiveChip";
 import { TouchAsk } from "./TouchAsk";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
@@ -96,8 +97,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const selection = useEditorState({
     editor,
     selector: ({ editor: e }) => {
-      // A whole block, or table cells, belong to the block's bar.
-      if (!e || !(e.state.selection instanceof TextSelection)) return null;
+      // A whole block, or table cells, belong to the block's bar; a formula has its own box.
+      if (!e || !(e.state.selection instanceof TextSelection) || openFormula(e.state)) return null;
       const info = selectionInfo(e.state.doc, e.state.selection);
       return info && { ...info, focused: e.isFocused, place: caretKind(e.state.doc, info.from), text: info.kind === "text" ? e.state.doc.textBetween(info.from, info.to, " ") : "" };
     },

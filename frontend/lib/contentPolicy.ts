@@ -1,5 +1,6 @@
 import { BROWSER_API } from "./apiBase";
 import { SITE_URL } from "./site";
+import { VIDEO_PLAYER } from "./videoBlocks";
 
 /** Carries the page's nonce from the proxy to the root layout, which puts it on the inline scripts it writes. */
 export const NONCE_HEADER = "x-nonce";
@@ -37,6 +38,8 @@ export function contentPolicy(pathname: string, nonce: string, { dev = process.e
     "font-src 'self' data: https://fonts.gstatic.com",
     ["connect-src 'self'", api, ...sockets].filter(Boolean).join(" "),
     "worker-src 'self'",
+    // The editor frames the draft preview. A video's player, once the reader presses play (`videoBlocks.ts`).
+    `frame-src 'self' ${VIDEO_PLAYER}`,
     `frame-ancestors ${pathname === FRAMED_BY_THE_EDITOR ? "'self'" : "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
