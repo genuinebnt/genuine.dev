@@ -10,6 +10,7 @@ use super::shape::shape;
 use super::store::PgInsightStore;
 use super::{assistant, calendar, community, contradictions, graph, operations, owner_clock};
 use crate::app::ports::ContentRepository;
+use crate::cpu;
 use crate::domain::{Document, Kind};
 use crate::error::AppError;
 use crate::infra::agent::eval_cases;
@@ -91,7 +92,8 @@ pub async fn gather(
     content: &SharedContentRepo,
     metrics: &SystemMetrics,
 ) -> Result<InsightInput, AppError> {
-    let documents = content.list_all().await?.iter().map(fact_of).collect();
+    let documents = content.list_all().await?;
+    let documents = cpu::run(move || documents.iter().map(fact_of).collect()).await?;
     let orphans = PgContentHealth::new(pool.clone())
         .orphans()
         .await?
@@ -146,10 +148,12 @@ pub async fn detect_and_store(
     input: &InsightInput,
     now: OffsetDateTime,
 ) -> Result<Outcome, AppError> {
-    let found: Vec<Finding> = detectors()
-        .iter()
-        .flat_map(|detector| detector.detect(input, now))
-        .collect();
+    let found: Vec<Finding> = cpu::in_place(|| {
+        detectors()
+            .iter()
+            .flat_map(|detector| detector.detect(input, now))
+            .collect()
+    });
     let plan = reconcile(
         &store.stored().await?,
         &found,

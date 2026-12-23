@@ -13,6 +13,7 @@ use moka::future::Cache;
 use tokio::sync::Semaphore;
 
 use crate::error::AppError;
+use crate::infra::cache::CacheMemory;
 use crate::infra::storage::LocalDiskStorage;
 
 /// What the kept books may weigh together, in an API that is held to 256 MB.
@@ -39,6 +40,14 @@ impl Default for BookShelf {
 }
 
 impl BookShelf {
+    /// What the kept books weigh together, and what they may.
+    pub fn memory(&self) -> CacheMemory {
+        CacheMemory {
+            bytes: self.finished.weighted_size(),
+            limit: KEPT_BYTES,
+        }
+    }
+
     /// The book kept under `key`, or the one `describe` makes now. The key has to change whenever the book would. Readers
     /// who ask for the same book at once wait for the one that is being made.
     pub async fn get_or_make(

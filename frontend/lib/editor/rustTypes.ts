@@ -4,6 +4,8 @@
  * named in `notes` rather than guessed at. No React and no editor.
  */
 
+import { loadMermaid } from "../loadMermaid";
+
 export type RustField = { name: string; type: string };
 
 export type RustVariant = { name: string; shape: "unit" | "tuple" | "named"; fields: RustField[] };
@@ -273,7 +275,7 @@ export type MermaidLint =
 
 /** Mermaid's own parser decides, not a rule list of ours: the source that would render on the page is the source that passes here. */
 export async function lintMermaid(source: string): Promise<MermaidLint> {
-  const mermaid = await import("mermaid").then((module) => module.default).catch(() => null);
+  const mermaid = await loadMermaid().catch(() => null);
   if (!mermaid) return { ok: false, message: "the diagram checker did not load; reload the page to check it", unread: true };
   try {
     await mermaid.parse(source);

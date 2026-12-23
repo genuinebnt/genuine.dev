@@ -8,6 +8,9 @@ use agent_runtime::capacity::{Class, Decision, DecisionKind, Refusal};
 use agent_runtime::hub::Load;
 use agent_runtime::limit::Level;
 use serde::Serialize;
+use uuid::Uuid;
+
+use crate::infra::cache::CacheMemory;
 
 /// The plan's budget for our own time before a request leaves (docs/AGENT-PLAN.md §8.1).
 const START_DELAY_BUDGET_MS: f64 = 50.0;
@@ -32,6 +35,25 @@ pub struct ModelCalls {
     pub max: usize,
 }
 
+/// What one run holds of the runs' memory.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct RunMemory {
+    pub run: Uuid,
+    pub visitor: bool,
+    pub class: &'static str,
+    pub bytes: usize,
+    /// False for one that has ended and is kept a while for a page that comes back to it.
+    pub live: bool,
+}
+
+/// What one of the site's caches holds, next to the runs it shares the server's memory with.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct CacheHolds {
+    pub what: &'static str,
+    pub bytes: u64,
+    pub limit: u64,
+}
+
 /// A thing the host did on purpose, in plain words.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Said {
@@ -52,6 +74,9 @@ pub struct Capacity {
     pub start_delay_budget_ms: f64,
     pub memory_used_bytes: usize,
     pub memory_budget_bytes: usize,
+    /// The runs that hold `memory_used_bytes`, the heaviest first.
+    pub memory_by_run: Vec<RunMemory>,
+    pub memory_by_cache: Vec<CacheHolds>,
     /// The worst an async worker stalled in the last hour.
     pub event_loop_stall_ms: f64,
     pub event_loop_limit_ms: f64,
@@ -75,6 +100,7 @@ pub fn assemble(
     event_loop_stall: Duration,
     owner_typing: bool,
     decisions: &[Decision],
+    caches: &[(&'static str, CacheMemory)],
 ) -> Capacity {
     let classes = Class::ALL
         .iter()
@@ -84,6 +110,19 @@ pub fn assemble(
             limit: owner.limits[class.index()],
         })
         .collect();
+    let mut memory_by_run: Vec<RunMemory> = [(owner, false), (visitors, true)]
+        .into_iter()
+        .flat_map(|(load, visitor)| {
+            load.holdings.iter().map(move |held| RunMemory {
+                run: held.run.0,
+                visitor,
+                class: held.class.name(),
+                bytes: held.bytes,
+                live: held.live,
+            })
+        })
+        .collect();
+    memory_by_run.sort_by_key(|held| std::cmp::Reverse(held.bytes));
     Capacity {
         runs_now: owner.total_live + visitors.total_live,
         visitor_runs: visitors.total_live,
@@ -93,6 +132,15 @@ pub fn assemble(
         memory_budget_bytes: owner
             .memory_limit_bytes
             .saturating_add(visitors.memory_limit_bytes),
+        memory_by_run,
+        memory_by_cache: caches
+            .iter()
+            .map(|&(what, held)| CacheHolds {
+                what,
+                bytes: held.bytes,
+                limit: held.limit,
+            })
+            .collect(),
         event_loop_stall_ms: millis(event_loop_stall),
         event_loop_limit_ms: EVENT_LOOP_LIMIT_MS,
         classes,
@@ -148,6 +196,9 @@ fn say(decision: &Decision) -> Said {
 
 #[cfg(test)]
 mod tests {
+    use agent_core::RunId;
+    use agent_runtime::hub::Holding;
+
     use super::*;
 
     fn load(live: [usize; 4], p99: Option<Duration>) -> Load {
@@ -159,6 +210,12 @@ mod tests {
             memory_bytes: 1_000,
             memory_limit_bytes: 4_000,
             start_delay_p99: [p99, None, None, None],
+            holdings: vec![Holding {
+                run: RunId(Uuid::from_u128(live[0] as u128)),
+                class: Class::Interactive,
+                bytes: 500 * live[0],
+                live: true,
+            }],
         }
     }
 
@@ -175,11 +232,25 @@ mod tests {
             Duration::from_micros(400),
             false,
             &[],
+            &[(
+                "posts and pages",
+                CacheMemory {
+                    bytes: 10,
+                    limit: 20,
+                },
+            )],
         );
+        assert_eq!(page.memory_by_cache[0].bytes, 10);
         assert_eq!(page.runs_now, 4);
         assert_eq!(page.visitor_runs, 2);
         assert_eq!(page.memory_used_bytes, 2_000);
         assert_eq!(page.memory_budget_bytes, 8_000);
+        let held: Vec<_> = page
+            .memory_by_run
+            .iter()
+            .map(|held| (held.visitor, held.bytes))
+            .collect();
+        assert_eq!(held, [(true, 1_000), (false, 500)], "the heaviest first");
         assert_eq!(page.start_delay_p99_ms, Some(18.4));
         assert_eq!(page.event_loop_stall_ms, 0.4);
         assert_eq!(page.classes[3].class, "background");

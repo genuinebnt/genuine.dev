@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Node } from "@tiptap/pm/model";
+import { soleImage } from "../../lib/editor/blocks";
 import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
@@ -21,6 +22,7 @@ export function blockSource(session: EditorSession, node: Node): string {
 
 /** The shape a block converts from, or `null` when it has no conversions (nothing to offer). */
 export function convertibleFrom(session: EditorSession, node: Node): Shape | null {
+  if (soleImage(node)) return null;
   const source = blockSource(session, node);
   const from = shapeOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
   return from && (CONVERSION_MATRIX[from]?.length ?? 0) > 0 ? from : null;
@@ -31,17 +33,19 @@ export function convertibleFrom(session: EditorSession, node: Node): Shape | nul
  * visual"): exact conversions need no model and show what they change before they are applied; the ones
  * that must choose wording go to the composer, whose card checks the answer.
  */
-export function ConvertField({ session, pos, node }: { session: EditorSession; pos: number; node: Node }) {
+export function ConvertField({ session, pos, node, label = "Turn into" }: { session: EditorSession; pos: number; node: Node; label?: string }) {
   const { editor, renderer, composer, aiModel } = session;
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [unfitShown, setUnfitShown] = useState(false);
   const source = blockSource(session, node);
   const from = shapeOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
   if (!editor || !from) return null;
 
   const conversions = CONVERSION_MATRIX[from] ?? [];
   const exact = conversions.filter((conversion) => conversion.route === "shape");
+  const fits = exact.filter((conversion) => convertShapeOnly(source, conversion.to) !== null);
+  const unfit = exact.filter((conversion) => !fits.includes(conversion));
   const modelWritten = conversions.filter((conversion) => conversion.route === "model");
-  const possible = (conversion: Conversion) => convertShapeOnly(source, conversion.to) !== null;
 
   const propose = (conversion: Conversion) => {
     const markdown = convertShapeOnly(source, conversion.to);
@@ -89,28 +93,36 @@ export function ConvertField({ session, pos, node }: { session: EditorSession; p
     );
   }
 
-  if (conversions.length === 0) return null;
+  // What only the assistant can write is not offered while it is off.
+  if (exact.length === 0 && (!aiModel || modelWritten.length === 0)) return null;
+  const row = (conversion: Conversion, note: string, onClick?: () => void) => (
+    <button key={conversion.to} type="button" role="menuitem" className={`mi${onClick ? "" : " dis"}`} disabled={!onClick} onClick={onClick}>
+      <i>{SHAPE_ICON[conversion.to] ?? "▢"}</i>
+      <span>{SHAPE_LABEL[conversion.to]}</span>
+      <small>{note}</small>
+    </button>
+  );
+  const shape = SHAPE_LABEL[from].toLowerCase();
   return (
     <div className="k-fld">
-      <span className="k-fld-l">Turn into · {SHAPE_LABEL[from].toLowerCase()}</span>
-      <div className="ag-menu" role="menu" aria-label={`Turn this ${SHAPE_LABEL[from].toLowerCase()} into`}>
-        {exact.length > 0 && <div className="mg">Exact · no wait</div>}
-        {exact.map((conversion) => (
-          <button key={conversion.to} type="button" role="menuitem" className={`mi${possible(conversion) ? "" : " dis"}`} disabled={!possible(conversion)} onClick={() => propose(conversion)}>
-            <i>{SHAPE_ICON[conversion.to] ?? "▢"}</i>
-            <span>{SHAPE_LABEL[conversion.to]}</span>
-            <small>{possible(conversion) ? conversion.note : unsuited(conversion)}</small>
-          </button>
-        ))}
-        {modelWritten.length > 0 && <div className="mg">Asks the assistant</div>}
-        {modelWritten.map((conversion) => (
-          <button key={conversion.to} type="button" role="menuitem" className={`mi${aiModel ? "" : " dis"}`} disabled={!aiModel} onClick={() => ask(conversion)}>
-            <i>{SHAPE_ICON[conversion.to] ?? "▢"}</i>
-            <span>{SHAPE_LABEL[conversion.to]}</span>
-            <small>{conversion.note}</small>
-          </button>
-        ))}
-      </div>
+      <span className="k-fld-l">{exact.length > 0 ? label : "With the assistant"}</span>
+      {(fits.length > 0 || (aiModel && modelWritten.length > 0) || unfitShown) && (
+        <div className="ag-menu" role="menu" aria-label={`Turn this ${shape} into`}>
+          {fits.map((conversion) => row(conversion, conversion.note, () => propose(conversion)))}
+          {aiModel && modelWritten.length > 0 && (
+            <>
+              {fits.length > 0 && <div className="mg">With the assistant</div>}
+              {modelWritten.map((conversion) => row(conversion, conversion.note, () => ask(conversion)))}
+            </>
+          )}
+          {unfitShown && unfit.map((conversion) => row(conversion, unsuited(conversion)))}
+        </div>
+      )}
+      {unfit.length > 0 && !unfitShown && (
+        <button type="button" className="ed-quiet" onClick={() => setUnfitShown(true)}>
+          {unfit.length} more, if its content were different
+        </button>
+      )}
     </div>
   );
 }

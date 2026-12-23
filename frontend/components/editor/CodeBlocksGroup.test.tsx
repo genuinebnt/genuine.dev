@@ -40,7 +40,7 @@ describe("the Code blocks group in Checks", () => {
   it("stays off with the site's reason when there is no sandbox", () => {
     const html = render({ targets: [target(0, "Rust · ring buffer")], status: { available: false, reason: "Running code isn’t set up on this site." } });
     expect(html).toContain("Running code isn’t set up on this site.");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>▶ Test all blocks/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Test all blocks/);
   });
 
   it("lists each block with what testing found: a pass, a failure with Fix, a flaky one with Show both", () => {

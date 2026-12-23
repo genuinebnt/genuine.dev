@@ -1,0 +1,48 @@
+# One mistake per line, marked with [brackets]: what the checker must still find in technical prose. Spelling first.
+We [recieved] the packet twice.
+The error [occured] on the second write.
+This is a [seperate] thread.
+It [definately] blocks the worker.
+The task is [runing] on another core.
+The value is [refered] to by its index.
+Nothing [begining] with a slash is kept.
+Retry [untill] the lock is free.
+It copies [everytime] the buffer grows.
+The two threads wake [eachother] up.
+The [enviroment] variable is read once.
+This is [neccessary] for correctness.
+The two values are [independant].
+Its [existance] is checked first.
+The [arguement] is moved into the closure.
+Allocate the [adress] first.
+The [lenght] of the slice is known.
+We [acheive] this with one atomic.
+[Teh] scheduler picks a task.
+The queue is [compleatly] empty.
+The write is [succesful] when both agree.
+It is [usefull] for debugging.
+The [wierd] part comes next.
+The cache is [flused] on exit.
+We [beleive] the counter.
+This [algoritm] is linear.
+The [catagory] is stored as text.
+A [guarentee] is not a promise.
+Threads [comunicate] over a channel.
+The [foward] pass comes first.
+We need [to to] hold the lock.
+The lock [is is] taken once.
+Take [a] item from the queue.
+Take [an] lock before you write.
+This could [of] been avoided.
+We need [too] wait for it.
+This is faster [then] a mutex.
+The queue keeps [it's] size.
+This does not [effect] the result.
+It [don't] block the caller.
+The lock protects [it self].
+The data are [wrote] to disk.
+They [is] waiting for the lock.
+The writer waits. [the] reader does not.
+I should [of] checked the return value.
+[i] found it slow, so we measured it.
+It is [a] in-memory store.

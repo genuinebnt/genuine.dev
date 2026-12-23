@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/Select";
 import { ago } from "../../../lib/agent/time";
 import { adminMakeMcpToken, adminMcpTokens, adminRevokeMcpToken, daysLeft, desktopSetting, tokenState, type McpScope, type McpToken } from "../../../lib/admin/mcpTokens";
 import { showToast } from "../../../lib/toast";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * Access tokens for the MCP server (board A12): an outside client such as Claude Desktop reads the documents and leaves
@@ -32,7 +33,7 @@ export function McpPanel() {
       setLabel("");
       void load();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "The token couldn't be made.");
+      setError(failureWords(failure, "The token couldn't be made."));
     }
   }
 

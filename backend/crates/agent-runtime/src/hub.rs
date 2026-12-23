@@ -77,6 +77,8 @@ struct Feed {
     closed: bool,
     /// The calls the run asked someone else to answer, and who.
     waiting: HashMap<CallId, Asked>,
+    /// What the owner answered, by call: the same answer sent again (the first reply was lost) is not a second one.
+    answered: HashMap<CallId, Inbound>,
     /// Why the run holds still, from its last `Hold`, `Suspend` or `Release`.
     held: Option<Held>,
 }
@@ -295,6 +297,19 @@ impl Drop for Place<'_> {
     }
 }
 
+/// What one run's frames hold of the hub's memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Holding {
+    /// The run.
+    pub run: RunId,
+    /// What it was launched as.
+    pub class: Class,
+    /// What its frames weigh, in bytes.
+    pub bytes: usize,
+    /// False for a run that has ended and is kept a while for a watcher that comes back.
+    pub live: bool,
+}
+
 /// What a hub is carrying now, for the Capacity page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Load {
@@ -312,6 +327,8 @@ pub struct Load {
     pub memory_limit_bytes: usize,
     /// Launch to first model request, 99th percentile of the latest runs of each class, in [`Class::ALL`] order.
     pub start_delay_p99: [Option<Duration>; 4],
+    /// The runs that make up `memory_bytes`, the heaviest first.
+    pub holdings: Vec<Holding>,
 }
 
 impl Default for Hub {
@@ -407,9 +424,19 @@ impl Hub {
     /// What the hub carries now.
     pub fn load(&self) -> Load {
         let mut live = [0; 4];
-        for entry in lock(&self.runs).values().filter(|e| e.working()) {
-            live[entry.class.index()] += 1;
+        let mut holdings = Vec::new();
+        for (run, entry) in lock(&self.runs).iter() {
+            if entry.working() {
+                live[entry.class.index()] += 1;
+            }
+            holdings.push(Holding {
+                run: *run,
+                class: entry.class,
+                bytes: entry.shared.bytes.load(Ordering::Relaxed),
+                live: entry.inbox.is_some(),
+            });
         }
+        holdings.sort_by_key(|holding| std::cmp::Reverse(holding.bytes));
         Load {
             live,
             limits: Class::ALL.map(|class| self.capacity.limit(class)),
@@ -418,6 +445,7 @@ impl Hub {
             memory_bytes: self.memory.load(Ordering::Relaxed),
             memory_limit_bytes: self.capacity.memory_bytes,
             start_delay_p99: std::array::from_fn(|n| self.start_delays[n].p99()),
+            holdings,
         }
     }
 
@@ -493,11 +521,12 @@ impl Hub {
         self.working_runs()
     }
 
-    /// The call a live run is asking the owner about, by its id: what an answer that changes the call starts from.
+    /// The call a run asked the owner about, by its id: what an answer that changes the call starts from. It is still known
+    /// once answered, so the same answer sent again can be read the same way.
     pub fn asked(&self, run: RunId, call: &CallId) -> Option<ToolCall> {
         let shared = lock(&self.runs).get(&run)?.shared.clone();
         let feed = shared.feed();
-        if feed.waiting.get(call) != Some(&Asked::Owner) {
+        if feed.waiting.get(call) != Some(&Asked::Owner) && !feed.answered.contains_key(call) {
             return None;
         }
         feed.frames.iter().rev().find_map(|frame| match frame {
@@ -508,30 +537,43 @@ impl Hub {
         })
     }
 
-    /// Delivers an outside event to a live run. An answer is taken once, and only for a call the run asked about.
+    /// Delivers an outside event to a live run. An answer is taken once, and only for a call the run asked about. The
+    /// owner's answer sent again is accepted and does nothing, also when the run has ended since; a different answer to the
+    /// same call is refused.
     pub fn deliver(&self, run: RunId, event: Inbound) -> Result<(), DeliverError> {
-        let (sender, shared) = lock(&self.runs)
+        let (inbox, shared) = lock(&self.runs)
             .get(&run)
-            .and_then(|entry| Some((entry.inbox.clone()?, entry.shared.clone())))
+            .map(|entry| (entry.inbox.clone(), entry.shared.clone()))
             .ok_or(DeliverError::NotLive)?;
         let answered = match &event {
             Inbound::OwnerDecision { call, .. }
             | Inbound::TurnedBack { call, .. }
             | Inbound::ClientToolResult { call, .. } => {
-                let asked = shared
-                    .feed()
-                    .waiting
-                    .remove(call)
-                    .ok_or(DeliverError::NotWaiting)?;
+                let mut feed = shared.feed();
+                if let Some(earlier) = feed.answered.get(call) {
+                    return (*earlier == event)
+                        .then_some(())
+                        .ok_or(DeliverError::NotWaiting);
+                }
+                if inbox.is_none() {
+                    return Err(DeliverError::NotLive);
+                }
+                let asked = feed.waiting.remove(call).ok_or(DeliverError::NotWaiting)?;
+                if asked == Asked::Owner {
+                    feed.answered.insert(call.clone(), event.clone());
+                }
                 Some((call.clone(), asked))
             }
             _ => None,
         };
+        let sender = inbox.ok_or(DeliverError::NotLive)?;
         sender.try_send(event).map_err(|error| match error {
             mpsc::error::TrySendError::Full(_) => {
                 // Not delivered, so the call is still waiting and the client may send it again.
                 if let Some((call, asked)) = answered {
-                    shared.feed().waiting.insert(call, asked);
+                    let mut feed = shared.feed();
+                    feed.answered.remove(&call);
+                    feed.waiting.insert(call, asked);
                 }
                 DeliverError::Full
             }

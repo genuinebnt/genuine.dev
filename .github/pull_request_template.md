@@ -14,3 +14,7 @@
 - [ ] The questions in `docs/AGENT-THREATS.md` are answered
 - [ ] It returns `ToolOutput::outside` when its answer can hold words the owner did not write
 - [ ] `cargo test --test assistant_injection` passes, and a new entry in `ALONE` is there on purpose
+
+## A new or changed control in the editor or the assistant (delete this section otherwise)
+- [ ] Its action is registered in `frontend/lib/actions/`, with a tier, a schema and `enabled`
+- [ ] The control, its shortcut and ⌘K run that action, not code of their own

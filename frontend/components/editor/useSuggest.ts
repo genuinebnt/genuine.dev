@@ -10,6 +10,7 @@ import { inlineAnswer, rangeMarkdown, withoutEdgeSpaces } from "./aiTasks";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { blocksAround, markdownBetween } from "./useComposer";
+import { failureWords } from "../../lib/failureWords";
 
 type Range = { from: number; to: number };
 
@@ -92,7 +93,7 @@ export function useSuggest(deps: {
         setState({ phase: "ready", asked, versions, chosen: 0, mix: null, stale: false, tweaks });
       } catch (error) {
         if (ticket !== latest.current) return;
-        setState({ phase: "failed", asked, message: error instanceof Error ? error.message : "The request failed" });
+        setState({ phase: "failed", asked, message: failureWords(error, "The request failed") });
         aiFailed(error);
       }
     },

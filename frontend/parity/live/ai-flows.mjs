@@ -111,7 +111,7 @@ await step("AI tab: Check metadata", async () => {
   await press("Publish", "Check metadata");
   const card = owner.locator('.ag-cardx[aria-label="Metadata"]');
   await card.getByText(/suggestion|Nothing to add/).first().waitFor({ timeout: 180_000 });
-  if ((await card.locator(".ag-serp").count()) === 0) throw new Error("the search preview is missing");
+  if ((await card.locator(".ed-serp").count()) === 0) throw new Error("the search preview is missing");
   // A suggested description is accepted into the summary field, then taken back with the field's own value restored.
   const accept = card.locator(".row button.go").first();
   if (await accept.count()) {

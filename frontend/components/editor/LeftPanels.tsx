@@ -6,6 +6,7 @@ import type { EditorSession } from "./useEditorSession";
 import { PINS_STORAGE_KEY, RECENT_STORAGE_KEY, togglePin, touchRecent } from "../../lib/editor/recents";
 import type { Check } from "../../lib/editor/checks";
 import { AiSlot } from "./AiSlot";
+import { ChecksTab } from "./ChecksTab";
 import { Explorer } from "./ExplorerPanel";
 import { Find } from "./FindPanel";
 import { History, type RevisionsState } from "./HistoryPanel";
@@ -15,7 +16,6 @@ import type { PurposeCheck } from "./usePurposeCheck";
 import { useStoredList } from "./useStoredList";
 import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
-import { ChecksTab } from "./RightPanel";
 
 type ResizeHandler = (side: "left" | "right", width: number | null, final?: boolean) => void;
 

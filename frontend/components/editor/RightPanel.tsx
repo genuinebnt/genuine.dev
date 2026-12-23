@@ -1,240 +1,35 @@
 "use client";
 
-import { SmoothFill } from "../SmoothFill";
-import { Fragment, type CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEditorState } from "@tiptap/react";
-import { EditorInsights } from "./EditorInsights";
 import type { Check } from "../../lib/editor/checks";
-import { readinessOf } from "../../lib/editor/readiness";
 import { isMovable, rightViews, type RightTab } from "../../lib/editor/layout";
 import { onTabListKey } from "../../lib/tabKeys";
-import { activeVoiceSample, usual } from "../../lib/editor/voice";
-import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
-import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
-import { runCheckAction } from "./aiTasks";
-import { runStylePass } from "./passTools";
 import { AiSlot } from "./AiSlot";
-import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
+import { ChecksTab } from "./ChecksTab";
 import { DocumentTab } from "./DocumentTab";
 import { aiSuggestion } from "./extensions/aiSuggestion";
 import { Outline } from "./OutlinePanel";
 import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { ToolsTab } from "./ToolsTab";
-import { BlockUpgrades } from "./BlockUpgrades";
-import { CodeBlocksGroup } from "./CodeBlocksGroup";
-import { SplitCard } from "./SplitCard";
 import { StartPanel } from "./startPost/StartPost";
-import { PassesStrip } from "./PassesStrip";
-import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
 import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 
-const TABS: Record<RightTab, { label: string; name: string }> = {
-  block: { label: "Block", name: "Block" },
-  document: { label: "Document", name: "Document" },
-  checks: { label: "Checks", name: "Checks" },
-  ai: { label: "✦ AI", name: "AI" },
-  tools: { label: "Tools", name: "Tools" },
-  start: { label: "Start a post", name: "Start a post" },
-  outline: { label: "Outline", name: "Outline" },
+/** Each tab's name, and its icon for a panel too narrow for every name (Refresh30, M311). */
+const TABS: Record<RightTab, { name: string; icon: ReactNode }> = {
+  block: { name: "Block", icon: <path d="M3 5.5h10v5H3zM3 2.5h6M3 13.5h6" /> },
+  document: { name: "Document", icon: <path d="M4 2h5.5L12 4.5V14H4zM6.5 7.5h3M6.5 10h3" /> },
+  checks: { name: "Checks", icon: <path d="M8 2.2a5.8 5.8 0 1 1 0 11.6A5.8 5.8 0 0 1 8 2.2M5.6 8.2l1.7 1.7 3.2-3.6" /> },
+  ai: { name: "AI", icon: <path fill="currentColor" stroke="none" d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" /> },
+  tools: { name: "Tools", icon: <path d="M2.5 5h6M12 5h1.5M2.5 11H4M7.5 11h6M10.2 3.3a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4M5.7 9.3a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4" /> },
+  start: { name: "Start a post", icon: <path d="m3 13 .8-3L10.5 3.3l2.2 2.2L6 12.2zM9 4.8 11.2 7" /> },
+  outline: { name: "Outline", icon: <path d="M2.5 4h11M5 8h8.5M5 12h8.5" /> },
 };
-
-/** What the Checks tab offers per style rule: padding words fix in one go, the rest are looked at one by one. */
-const STYLE_ACTION: Record<StyleKind, { label: string; fixAll: boolean }> = {
-  hedging: { label: "Fix all", fixAll: true },
-  "vague-claim": { label: "Review", fixAll: false },
-  "long-sentence": { label: "Review", fixAll: false },
-  "passive-chain": { label: "Review", fixAll: false },
-  "repeated-opening": { label: "Review", fixAll: false },
-  consistency: { label: "Review", fixAll: false },
-};
-
-const STYLE_TONE: Record<StyleKind, string> = {
-  hedging: "var(--vio)",
-  "vague-claim": "var(--warn)",
-  "long-sentence": "var(--acc)",
-  "passive-chain": "var(--acc)",
-  "repeated-opening": "var(--acc)",
-  consistency: "var(--warn)",
-};
-
-/** The style rows' buttons act on the document only, so they need none of the layout hooks a check's button can ask for. */
-const noUi = { focusField: () => {}, showLine: () => {} };
-
-const SEVERITY_CLASS: Record<Check["severity"], string> = { error: "e", warning: "w", note: "i" };
-
-/** The Checks tab: how ready the document is, each problem with its fix, and its numbers. */
-export function ChecksTab({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
-  const { checks, stats, grammarOn, grammarIssues, styleCounts, editor, rendered, drift } = session;
-  const styleTotal = Object.values(styleCounts ?? {}).reduce((sum, n) => sum + n, 0);
-  const modelSentences = MODEL_FIXED_KINDS.reduce((sum, kind) => sum + (styleCounts?.[kind] ?? 0), 0);
-  const voiceSample = activeVoiceSample();
-  const { label, tone, blockers, advice, notes } = readinessOf(checks);
-  const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
-  const leftForYou = checks.filter((check) => check.area === "directives" && check.action?.run.kind !== "mendDirective").length;
-  // Each problem takes a share off a full bar; a clean document is the whole bar, in green.
-  const ready = Math.max(8, 100 - (blockers + advice) * 14 - notes * 4);
-  // Until the first render settles the directive and link checks haven't run; "all clear" would be a guess.
-  const summary = rendered === null ? "checking…" : label;
-
-  return (
-    <div style={{ display: "grid", gap: 8 }}>
-      <div className="k-rdbar" style={{ "--c": tone } as CSSProperties}>
-        <div className="t">
-          <span>Ready to publish</span>
-          <b>{summary}</b>
-        </div>
-        <i>
-          <SmoothFill percent={checks.length ? ready : 100} />
-        </i>
-      </div>
-      <PassesStrip session={session} onAction={onAction} />
-      {session.fields.slug && <EditorInsights slug={session.fields.slug} />}
-      {mendable > 0 && (
-        <div className="k-ai-acts">
-          <button type="button" className="go" onClick={() => mendDirectives(session)}>
-            Fix {mendable} directive{mendable === 1 ? "" : "s"}
-          </button>
-          <span className="ag-cnt">{mendable} by rule{leftForYou > 0 ? `, ${leftForYou} left for you` : ""}</span>
-        </div>
-      )}
-      {checks.map((check) => (
-        <Fragment key={check.id}>
-          <button type="button" className={`k-diag ed-diag ${SEVERITY_CLASS[check.severity]}`} disabled={!check.action} onClick={() => onAction(check)}>
-            <i />
-            <span>
-              <b>{check.title}</b>
-              {check.detail}
-            </span>
-            {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
-          </button>
-          {check.more && check.more.length > 0 && (
-            <div className="k-ai-acts">
-              {check.more.map((button) => (
-                <button key={button.label} type="button" disabled={button.ai && !session.aiModel} onClick={() => onAction({ ...check, action: button })}>
-                  {button.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </Fragment>
-      ))}
-      <BlockUpgrades session={session} />
-      <CodeBlocksGroup session={session} />
-      <VisualPassCard session={session} onAction={onAction} />
-      <SplitCard session={session} />
-      {styleCounts && (
-        <div className="ed-style" style={{ display: "grid", gap: 6, marginTop: 4 }}>
-          <div className="k-rdbar" style={{ "--c": styleTotal ? "var(--warn)" : "var(--grn)" } as CSSProperties}>
-            <div className="t">
-              <span>Writing style</span>
-              <b>{styleTotal ? `${styleTotal} to look at` : "clean"}</b>
-            </div>
-            <i>
-              <SmoothFill percent={styleTotal ? Math.max(8, 100 - styleTotal * 8) : 100} />
-            </i>
-          </div>
-          {STYLE_RULES.filter((rule) => !disabledStyleRules().has(rule.kind)).map((rule) => {
-            const count = styleCounts[rule.kind] ?? 0;
-            const action = STYLE_ACTION[rule.kind];
-            return (
-              <div key={rule.kind} className="ed-cat">
-                <i style={{ "--c": count ? STYLE_TONE[rule.kind] : "var(--grn)" } as CSSProperties} />
-                <span>
-                  <b>{rule.label}</b>
-                  <small>{rule.hint}</small>
-                </span>
-                <em>{count}</em>
-                {count ? (
-                  <button type="button" className="chip sm" onClick={() => (action.fixAll ? editor.storage.grammar.fixAllStyle(rule.kind) : editor.storage.grammar.revealStyle(rule.kind))}>
-                    {action.label}
-                  </button>
-                ) : (
-                  <span className="cap">✓ clean</span>
-                )}
-              </div>
-            );
-          })}
-          {voiceSample && (
-            <div className="ed-cat">
-              <i style={{ "--c": drift.length ? "var(--vio)" : "var(--grn)" } as CSSProperties} />
-              <span>
-                <b>Drift from your voice</b>
-                <small>{drift.length ? `¶ ${drift[0].paragraph} ${drift[0].message}` : `no paragraph strays from ${usual(voiceSample)}`}</small>
-              </span>
-              <em>{drift.length}</em>
-              {drift.length ? (
-                <button type="button" className="chip sm" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={() => runCheckAction(session, { kind: "rewriteToVoice", from: drift[0].from, to: drift[0].to, usualLength: drift[0].usualLength, usualGrade: drift[0].usualGrade }, true, noUi)}>
-                  Rewrite it
-                </button>
-              ) : (
-                <span className="cap">✓ clean</span>
-              )}
-            </div>
-          )}
-          <div className="ed-cat">
-            <i style={{ "--c": modelSentences ? "var(--vio)" : "var(--grn)" } as CSSProperties} />
-            <span>
-              <b>Whole-post style pass</b>
-              <small>{modelSentences ? `asked once: only the ${modelSentences} flagged sentence${modelSentences === 1 ? " is" : "s are"} sent` : "no sentence needs a model"}</small>
-            </span>
-            <em>{modelSentences}</em>
-            {modelSentences ? (
-              <button type="button" className="chip sm" onClick={() => void runStylePass(session).catch(session.aiFailed)}>
-                Run
-              </button>
-            ) : (
-              <span className="cap">✓ clean</span>
-            )}
-          </div>
-          {stats.grade !== null && (
-            <div className="ly-kv" style={{ fontSize: 12.5 }}>
-              <div>
-                <span>Read at</span>
-                <b>grade {Math.round(stats.grade)}</b>
-              </div>
-              {voiceSample && (
-                <div>
-                  <span>Your usual</span>
-                  <b>grade {Math.round(voiceSample.grade.mean)} ± {Math.max(1, Math.round(voiceSample.grade.spread))}</b>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      <div className="ly-kv" style={{ marginTop: 8, fontSize: 12.5 }}>
-        <div>
-          <span>Words</span>
-          <b>{stats.words.toLocaleString()}</b>
-        </div>
-        <div>
-          <span>Reading time</span>
-          <b>{stats.readingMinutes} min</b>
-        </div>
-        <div>
-          <span>Links</span>
-          <b>
-            {stats.links} · {stats.brokenLinks ? `${stats.brokenLinks} broken` : "all reachable"}
-          </b>
-        </div>
-        <div>
-          <span>Grammar</span>
-          <b style={{ color: !grammarOn ? "var(--dim)" : grammarIssues ? "var(--warn)" : "var(--grn)" }}>
-            {!grammarOn ? "off" : grammarIssues === null ? "checking…" : grammarIssues ? `${grammarIssues} to look at` : "clean"}
-          </b>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** What each right-panel tab is called, and the glyph it shrinks to in a narrow panel (Refresh30, M311). */
-const TAB_GLYPH: Record<RightTab, string> = { block: "▢", document: "▤", checks: "✓", ai: "✦", start: "✎", tools: "⚒", outline: "☰" };
 
 /** The counts the tabs carry: how many checks are open, and how many assistant proposals wait for an answer. */
 export function useTabCounts(session: EditorSession): Record<RightTab, number> {
@@ -314,11 +109,11 @@ export function RightPanel({
                   onClick={() => void runAction("editor.openPanel", { panel: id })}
                   {...viewSource(id)}
                 >
-                  <span className="gl" aria-hidden="true">
-                    {TAB_GLYPH[id]}
-                  </span>
-                  <span className="tx">{tab.label}</span>
-                  {counts[id] > 0 && <em className={id === "checks" ? "w" : ""}>{counts[id]}</em>}
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {tab.icon}
+                  </svg>
+                  <span className="tx">{tab.name}</span>
+                  {counts[id] > 0 && <em className={id === "checks" && session.checks.some((check) => check.severity !== "note") ? "w" : ""}>{counts[id]}</em>}
                 </button>
               );
             })}

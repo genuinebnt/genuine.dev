@@ -12,6 +12,7 @@ import { MAX_BYTES, MAX_FILES, type CodeProject } from "../../../lib/codeProject
 import { Checkbox } from "../../ui/Checkbox";
 import { Select } from "../../ui/Select";
 import { Dialog } from "../Dialogs";
+import { failureWords } from "../../../lib/failureWords";
 
 interface ImportDialogProps {
   project: CodeProject;
@@ -59,7 +60,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
       setAnalysis(result);
       setPicked(new Set(result.scan.found.filter((f) => f.ticked).map((f) => f.path)));
     } catch (e) {
-      if (turn === latest.current) setError(e instanceof Error ? e.message : "That could not be read.");
+      if (turn === latest.current) setError(failureWords(e, "That could not be read."));
     } finally {
       if (turn === latest.current) setBusy(false);
     }
@@ -75,7 +76,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
       const next = await sourceFromGithub(wanted);
       if (turn === latest.current + 1) await open(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The repository could not be read.");
+      setError(failureWords(e, "The repository could not be read."));
       setBusy(false);
     }
   };
@@ -93,7 +94,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
     try {
       await open(await sourceFromDrop(event.dataTransfer));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That could not be read.");
+      setError(failureWords(e, "That could not be read."));
       setBusy(false);
     }
   };
@@ -175,7 +176,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
             accept=".zip,application/zip"
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) void sourceFromZip(file).then(open, (e: unknown) => setError(e instanceof Error ? e.message : "That zip could not be read."));
+              if (file) void sourceFromZip(file).then(open, (e: unknown) => setError(failureWords(e, "That zip could not be read.")));
               event.target.value = "";
             }}
           />

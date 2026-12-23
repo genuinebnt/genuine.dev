@@ -124,6 +124,15 @@ impl LinkState {
     }
 }
 
+/// When the next request to `host` may leave, written down for the one after it. Hosts whose last turn is long enough ago
+/// to hold nobody up are forgotten, so the clock is no longer than the last second's list of hosts.
+fn next_turn(clock: &mut HashMap<String, Instant>, host: &str, now: Instant) -> Instant {
+    clock.retain(|_, last| *last + SAME_HOST_DELAY > now);
+    let turn = clock.get(host).map_or(now, |last| *last + SAME_HOST_DELAY);
+    clock.insert(host.to_owned(), turn);
+    turn
+}
+
 /// Checks links politely and safely. One shared instance, so the per-host delay, the
 /// parallelism cap and the robots.txt cache hold across the nightly run and on-demand asks.
 pub struct LinkChecker {
@@ -292,15 +301,7 @@ impl LinkChecker {
 
     /// Sleeps until this host's turn: requests to one host leave at least a second apart.
     async fn wait_turn(&self, host: &str) {
-        let turn = {
-            let mut clock = lock(&self.host_clock);
-            let now = Instant::now();
-            let turn = clock
-                .get(host)
-                .map_or(now, |last| (*last + SAME_HOST_DELAY).max(now));
-            clock.insert(host.to_owned(), turn);
-            turn
-        };
+        let turn = next_turn(&mut lock(&self.host_clock), host, Instant::now());
         tokio::time::sleep_until(turn).await;
     }
 
@@ -366,7 +367,9 @@ impl LinkChecker {
             Some(rules) => rules,
             None => {
                 let rules = self.fetch_robots(target).await;
-                lock(&self.robots).insert(key, (Instant::now(), rules.clone()));
+                let mut kept = lock(&self.robots);
+                kept.retain(|_, (fetched, _)| fetched.elapsed() < ROBOTS_TTL);
+                kept.insert(key, (Instant::now(), rules.clone()));
                 rules
             }
         };
@@ -509,6 +512,27 @@ impl RobotsRules {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn requests_to_one_host_leave_a_second_apart_and_others_do_not_wait() {
+        let mut clock = HashMap::new();
+        let now = Instant::now();
+        let turns = ["a.test", "a.test", "a.test", "b.test"]
+            .map(|host| next_turn(&mut clock, host, now) - now);
+        assert_eq!(
+            turns,
+            [
+                Duration::ZERO,
+                SAME_HOST_DELAY,
+                SAME_HOST_DELAY * 2,
+                Duration::ZERO
+            ]
+        );
+
+        let later = now + SAME_HOST_DELAY * 4;
+        assert_eq!(next_turn(&mut clock, "c.test", later), later);
+        assert_eq!(clock.len(), 1, "hosts nobody waits for are forgotten");
+    }
 
     #[tokio::test]
     async fn a_link_to_loopback_is_refused_without_connecting() {

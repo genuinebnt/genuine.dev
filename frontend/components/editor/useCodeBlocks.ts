@@ -7,6 +7,7 @@ import { codeTargets, type CodeTarget } from "../../lib/editor/codeBlocks";
 import { MAX_FIX_ROUNDS, TEST_PARALLELISM, describeOutcome, runPool, type CodeOutcome, type FixAttempt, type FixRound } from "../../lib/editor/codeResults";
 import type { Rendered } from "../../lib/editor/renderWasm";
 import { codeResultKey, refreshCodeResults } from "./extensions/codeResults";
+import { failureWords } from "../../lib/failureWords";
 
 /** What is known about one runnable block: waiting, running, or its outcome for the code it was run with. */
 export type CodeEntry = { phase: "queued" | "running" | "done"; outcome: CodeOutcome | null; code: string };
@@ -111,7 +112,7 @@ export function useCodeBlocks({ editor, rendered, markdown, aiReady }: { editor:
       try {
         setEntry(target.index, { phase: "done", outcome: await adminTestBlock(document, target.index), code: target.code });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "The sandbox did not answer.";
+        const message = failureWords(error, "The sandbox did not answer.");
         setEntry(target.index, {
           phase: "done",
           code: target.code,
@@ -154,7 +155,7 @@ export function useCodeBlocks({ editor, rendered, markdown, aiReady }: { editor:
         try {
           last = await adminFixBlock(document, target.index, attempts);
         } catch (error) {
-          return setFix({ block: target.index, original: target.code, phase: "failed", round, last, error: error instanceof Error ? error.message : "The fix could not be tried." });
+          return setFix({ block: target.index, original: target.code, phase: "failed", round, last, error: failureWords(error, "The fix could not be tried.") });
         }
         if (last.state !== "still_failing") break;
         attempts.push({ code: last.code, error: last.failure ?? "" });

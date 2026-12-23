@@ -24,6 +24,6 @@ describe("aiErrorMessage", () => {
   });
 
   it("reports an unreachable server for a network failure", () => {
-    expect(aiErrorMessage(new TypeError("Failed to fetch"))).toMatch(/reach the server/i);
+    expect(aiErrorMessage(new TypeError("Failed to fetch"))).toMatch(/could not be reached/i);
   });
 });

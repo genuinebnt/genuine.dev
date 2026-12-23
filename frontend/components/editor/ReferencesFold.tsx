@@ -90,10 +90,8 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
   const found = useFoundReferences({ markdown, rows, paragraphAt, onAdd: (drafts) => setField("references", [...rows, ...drafts]) });
 
   return (
-    <Fold id="references" title="References" keywords="sources citations papers links" hint={saved ? String(saved) : undefined} action={found.button} startsOpen={saved > 0}>
-      <div className="k-fld">
-        {found.list}
-        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} editor={editor} storageKey={fields.slug || "new"} onAdd={(draft) => setField("references", [...rows, draft])} />
+    <Fold id="references" title="References" hint={saved ? String(saved) : undefined}>
+      <div className="ed-refs">
         <ReferenceHealth rows={rows} blocks={blocks} onChange={(next) => setField("references", next)} />
         {rows.map((row, index) => {
           const problem = draftProblem(row);
@@ -141,11 +139,6 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
             </div>
           );
         })}
-        {rows.length > 0 && (
-          <button type="button" className="k-btn" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
-            ✦ Edit all with AI
-          </button>
-        )}
         {aiOpen && rows.length > 0 && (
           <BulkEditWithAi
             kind="reference"
@@ -155,11 +148,21 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
             onClose={() => setAiOpen(false)}
           />
         )}
-        {rows.length < REFERENCE_LIMITS.count && (
-          <button type="button" className="k-btn" onClick={() => setField("references", [...rows, blankReference()])}>
-            Add a reference
-          </button>
-        )}
+        <div className="ed-refs-acts">
+          {rows.length < REFERENCE_LIMITS.count && (
+            <button type="button" className="k-btn xs" onClick={() => setField("references", [...rows, blankReference()])}>
+              Add a reference
+            </button>
+          )}
+          {found.button}
+          {rows.length > 0 && (
+            <button type="button" className="k-btn xs" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+              ✦ Edit all
+            </button>
+          )}
+          <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} editor={editor} storageKey={fields.slug || "new"} onAdd={(draft) => setField("references", [...rows, draft])} />
+          {found.list}
+        </div>
         <span className="k-help">Shown after the post. Paste a YouTube link and it becomes a video.</span>
       </div>
     </Fold>

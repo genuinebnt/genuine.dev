@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNote, uniqueSlug } from "../../lib/editor/metadata";
 import { adminMetadata, postTags } from "../../lib/metadata";
-import { SITE_URL } from "../../lib/site";
 import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageWords } from "./aiTasks";
+import { SearchResultPreview } from "./ReaderPreviews";
 import { SharePreview } from "./SharePreview";
 import { KeyHint } from "../KeyHint";
 import { leftOf, ResultHead } from "./ResultHead";
@@ -126,8 +126,7 @@ export function MetadataCard({ session }: { session: EditorSession }) {
   const open = rows?.filter((row) => row.state === "open") ?? [];
   const acceptAll = () => open.forEach(accept);
   const title = titleNote(fields.title);
-  const shown = (rows?.find((row) => row.kind === "description" && row.state === "open") as Extract<Row, { kind: "description" }> | undefined)?.proposed ?? fields.metaDescription ?? fields.summary;
-  const host = new URL(SITE_URL).host;
+  const proposed = (rows?.find((row) => row.kind === "description" && row.state === "open") as Extract<Row, { kind: "description" }> | undefined)?.proposed;
 
   return (
     <div className="ag-cardx" role="group" aria-label="Metadata">
@@ -166,11 +165,7 @@ export function MetadataCard({ session }: { session: EditorSession }) {
           Title · {title.label}
         </span>
       </div>
-      <div className="ag-serp" aria-label="Search preview">
-        <span className="u">{host} › {fields.slug || "…"}</span>
-        <span className="t">{fields.title || "Untitled"}</span>
-        <span className="d">{shown || "No description yet: search engines will pick a sentence from the page."}</span>
-      </div>
+      <SearchResultPreview fields={fields} description={proposed} />
 
       <SharePreview
         session={session}

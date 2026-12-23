@@ -1,21 +1,28 @@
-//! Local grammar/spell checking via `harper-core` — runs entirely in-process,
-//! no network call and no AI spend, so it can stay always-on in the editor.
+//! Local grammar/spell checking via `harper-core` — no network call and
+//! no AI spend, so it can stay always-on in the editor. The server runs it through [`super::grammar_worker`].
+
+mod place;
+mod rules;
+mod vocabulary;
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use harper_core::linting::{LintGroup, LintKind, Suggestion};
-use harper_core::parsers::{Markdown, Parser, PlainEnglish};
+use harper_core::parsers::PlainEnglish;
 use harper_core::spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary};
 use harper_core::{Dialect, DictWordMetadata, Document, NounData};
-use render::prose_only::blank_directives;
+use render::passages::{Passage, passages};
+
+use place::Place;
+use vocabulary::Vocabulary;
 
 /// One grammar/spelling issue found in a piece of text.
 ///
 /// Offsets are **Unicode-scalar-value (`char`) counts**, matching how
 /// harper-core spans text — not byte offsets. The frontend mapper walks
 /// `getText()` with the same counting convention so the two stay aligned.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct GrammarIssue {
     pub start: usize,
     pub end: usize,
@@ -31,7 +38,7 @@ pub struct GrammarIssue {
 }
 
 /// What the owner tuned: extra known words and rules switched off.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CheckProfile {
     pub extra_words: Vec<String>,
     pub disabled_rules: HashSet<String>,
@@ -61,7 +68,8 @@ fn owner_word_metadata() -> DictWordMetadata {
 
 fn build_dictionary(extra_words: &[String]) -> Arc<MergedDictionary> {
     let mut owner_words = MutableDictionary::new();
-    for word in extra_words {
+    let known = extra_words.iter().map(String::as_str);
+    for word in known.chain(vocabulary::software_words().iter().copied()) {
         owner_words.append_word_str(word, owner_word_metadata());
     }
     let mut merged = MergedDictionary::new();
@@ -80,19 +88,32 @@ pub fn knows_word(word: &str) -> bool {
     FstDictionary::curated().contains_word_str(word)
 }
 
-/// Every rule harper ships, name to one-line description, for the "Checks" list.
+fn lint_group(dictionary: Arc<MergedDictionary>) -> LintGroup {
+    let mut group = LintGroup::new_curated(dictionary, Dialect::American);
+    let left_out: Vec<String> = group
+        .iter_keys()
+        .filter(|rule| rules::is_left_out(rule))
+        .map(str::to_owned)
+        .collect();
+    for rule in left_out {
+        group.config.set_rule_enabled(rule, false);
+    }
+    group
+}
+
+/// Every rule that is used, name to one-line description, for the "Checks" list.
 pub fn rule_descriptions() -> BTreeMap<String, String> {
-    LintGroup::new_curated(build_dictionary(&[]), Dialect::American)
+    lint_group(build_dictionary(&[]))
         .all_descriptions()
         .into_iter()
+        .filter(|(name, _)| !rules::is_left_out(name))
         .map(|(name, description)| (name.to_owned(), description.to_owned()))
         .collect()
 }
 
-/// Checks English prose for grammar and spelling issues using harper-core's
-/// curated rule set. The editor sends prose only, with code and other embeds
-/// already replaced by placeholders (see `grammarMap.ts`); the assistant sends
-/// Markdown, through [`HarperChecker::check_markdown`].
+/// Checks English prose for grammar and spelling issues using harper-core's rules, less the ones that misfire on technical
+/// text ([`rules`]) and what [`vocabulary`] knows. The editor sends passages with code and formulas already replaced by a
+/// stand-in (see `grammarMap.ts`); the assistant sends Markdown, through [`HarperChecker::check_markdown`].
 pub struct HarperChecker;
 
 impl HarperChecker {
@@ -100,17 +121,8 @@ impl HarperChecker {
         Self::check_with(text, &CheckProfile::default())
     }
 
+    /// `text` is passages with a blank line between them.
     pub fn check_with(text: &str, profile: &CheckProfile) -> Vec<GrammarIssue> {
-        Self::lint(text, &PlainEnglish, profile)
-    }
-
-    /// Checks a passage of a draft as it is written: code, tables, addresses and the data in `:::` blocks are not read,
-    /// and the offsets are those of `markdown` itself.
-    pub fn check_markdown(markdown: &str, profile: &CheckProfile) -> Vec<GrammarIssue> {
-        Self::lint(&blank_directives(markdown), &Markdown::default(), profile)
-    }
-
-    fn lint(text: &str, parser: &impl Parser, profile: &CheckProfile) -> Vec<GrammarIssue> {
         let mut cached = shared_group()
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -121,7 +133,7 @@ impl HarperChecker {
             let dictionary = build_dictionary(&profile.extra_words);
             *cached = Some(CachedGroup {
                 words: profile.extra_words.clone(),
-                group: LintGroup::new_curated(dictionary.clone(), Dialect::American),
+                group: lint_group(dictionary.clone()),
                 dictionary,
             });
         }
@@ -131,27 +143,27 @@ impl HarperChecker {
         else {
             return Vec::new();
         };
-        let document = Document::new(text, parser, dictionary.as_ref());
+        let document = Document::new(text, &PlainEnglish, dictionary.as_ref());
+        let lints = group.organized_lints(&document);
+        let unlisted = lints
+            .values()
+            .flatten()
+            .filter(|lint| matches!(lint.lint_kind, LintKind::Spelling));
+        let vocabulary = Vocabulary::new(
+            dictionary.as_ref(),
+            unlisted
+                .filter(|lint| !Place::of(document.get_source(), &lint.span).opens_sentence)
+                .map(|lint| lint.span.get_content_string(document.get_source())),
+        );
 
-        group
-            .organized_lints(&document)
+        lints
             .into_iter()
             .filter(|(rule, _)| !profile.disabled_rules.contains(rule))
             .flat_map(|(rule, lints)| lints.into_iter().map(move |lint| (rule.clone(), lint)))
             .filter_map(|(rule, lint)| {
-                // Style rules (Oxford comma, "config" → "configuration") are taste, and they
-                // misfire on technical prose; spelling and grammar are what the editor is for.
-                if matches!(lint.lint_kind, LintKind::Style) {
-                    return None;
-                }
                 let span_text = document.get_span_content(&lint.span);
-                // Harper's curated dictionary doesn't know domain-specific
-                // acronyms/identifiers (LFU, LIRS, T1, B2, …) — a token that's
-                // all-caps or contains a digit is never a genuine English-prose
-                // typo regardless of context, so a spelling flag on one is
-                // always a false positive, not just a technical-writing quirk.
-                if matches!(lint.lint_kind, LintKind::Spelling) && looks_like_identifier(span_text)
-                {
+                let place = Place::of(document.get_source(), &lint.span);
+                if is_false_alarm(&rule, lint.lint_kind, span_text, &place, &vocabulary) {
                     return None;
                 }
                 let fix = lint
@@ -169,15 +181,97 @@ impl HarperChecker {
             })
             .collect()
     }
+
+    /// Checks a passage of a draft as it is written: code, addresses, the settings and the data of `:::` blocks are not
+    /// read, and the offsets are those of `markdown` itself.
+    pub fn check_markdown(markdown: &str, profile: &CheckProfile) -> Vec<GrammarIssue> {
+        let passages = passages(markdown);
+        let mut text = String::new();
+        // Where each passage starts in `text`, in characters.
+        let mut starts = Vec::with_capacity(passages.len());
+        let mut length = 0;
+        for passage in &passages {
+            starts.push(length);
+            text.push_str(&passage.text);
+            text.push_str("\n\n");
+            length += passage.text.chars().count() + 2;
+        }
+        Self::check_with(&text, profile)
+            .into_iter()
+            .filter_map(|issue| {
+                let index = starts.partition_point(|start| *start <= issue.start) - 1;
+                let passage = &passages[index];
+                let (start, end) = (issue.start - starts[index], issue.end - starts[index]);
+                if concerns_a_stand_in(passage, start, end, &issue.kind) {
+                    return None;
+                }
+                let (start, end) = passage.in_source(start, end)?;
+                Some(GrammarIssue {
+                    start,
+                    end,
+                    ..issue
+                })
+            })
+            .collect()
+    }
 }
 
-/// All-caps (e.g. `LFU`, `LIRS`) or containing a digit (e.g. `T1`, `B2`) —
-/// the shape of an acronym or code identifier, never a real English word.
-fn looks_like_identifier(span: &[char]) -> bool {
-    let has_digit = span.iter().any(|c| c.is_ascii_digit());
-    let letters: Vec<char> = span.iter().copied().filter(|c| c.is_alphabetic()).collect();
-    let all_caps = letters.len() >= 2 && letters.iter().all(|c| c.is_uppercase());
-    has_digit || all_caps
+/// Whether an issue comes from the noun that stands for code: one on it, or, unless it is a misspelling, one on the word
+/// beside it (its article, its agreement). The editor holds its own text to the same rule (`isPlaceholderArtefact`).
+fn concerns_a_stand_in(passage: &Passage, start: usize, end: usize, kind: &str) -> bool {
+    let reach = usize::from(kind != LintKind::Spelling.to_string());
+    passage
+        .stand_ins
+        .iter()
+        .any(|(from, to)| start < to + 2 * reach && end + 2 * reach > *from)
+}
+
+/// Whether what a rule said is wrong for a reason a general checker cannot know.
+fn is_false_alarm(
+    rule: &str,
+    kind: LintKind,
+    span: &[char],
+    place: &Place,
+    vocabulary: &Vocabulary<'_, MergedDictionary>,
+) -> bool {
+    // Taste (an Oxford comma), which misfires on technical prose; spelling and grammar are what the editor is for.
+    if matches!(kind, LintKind::Style) {
+        return true;
+    }
+    let text: String = span.iter().collect();
+    if matches!(kind, LintKind::Spelling) {
+        return place.ends_a_term || vocabulary.accepts(&text);
+    }
+    if !place.in_sentences && !matches!(kind, LintKind::Repetition) {
+        return true;
+    }
+    match rule {
+        "SentenceCapitalization" => {
+            place.opens_passage
+                || !place.opens_sentence
+                || place.runs_on
+                || place.names_variables
+                || vocabulary::is_term(&text)
+        }
+        // "an SLO" or "a SLO" is a matter of how the letters are said, and "A is stuck behind B" has no article in it.
+        "AnA" | "ItsContraction" => {
+            vocabulary::is_term(&place.next_word)
+                || (text == "A" && (!place.opens_sentence || place.names_variables))
+                || (text.eq_ignore_ascii_case("a") && follows_a_name(&place.next_word))
+        }
+        // It knows "too wait" for a mistake, but takes "back to normal" for one too.
+        "ToTwoToo" => text.eq_ignore_ascii_case("to"),
+        "CapitalizePersonalPronouns" | "PronounVerbAgreement" => place.names_variables,
+        _ => false,
+    }
+}
+
+/// Words that no article stands before, so the "a" in front of one is the name of something.
+fn follows_a_name(word: &str) -> bool {
+    matches!(
+        word,
+        "is" | "and" | "or" | "in" | "on" | "at" | "as" | "are" | "if" | "even"
+    )
 }
 
 /// Normalizes a harper [`Suggestion`] into a full replacement for `span_text`.
@@ -237,7 +331,7 @@ mod tests {
     }
 
     #[test]
-    fn a_markdown_passage_is_checked_without_its_code_or_block_data() {
+    fn a_draft_is_checked_without_its_code_or_block_data() {
         let draft = "We recieved it.\n\n```rust\nlet mut rng = thread_rng();\n    fn nxt() {}\n```\n\n\
                      :::chart \"Latncy\" ms lower\nqueue | 8 threads\nMutx | 104\n:::\n\n\
                      Call `nxt_dely` twice. It definately works.\n";
@@ -251,7 +345,7 @@ mod tests {
                     .collect()
             })
             .collect();
-        assert_eq!(quotes, ["recieved", "definately"]);
+        assert_eq!(quotes, ["recieved", "Latncy", "definately"]);
     }
 
     /// The editor turns each inline code span into the word `thing`
@@ -294,96 +388,88 @@ mod tests {
         );
     }
 
-    /// Plain-text view of a post the way the editor feeds it: no fences, directive lines or
-    /// headings markers, links reduced to their text, code spans replaced by a placeholder.
-    fn prose_of(markdown: &str) -> String {
-        let mut in_fence = false;
-        let mut in_display_math = false;
-        let mut out = String::new();
-        for line in markdown.lines() {
-            if line.starts_with("```") {
-                in_fence = !in_fence;
-                continue;
-            }
-            if line.trim() == "$$" {
-                in_display_math = !in_display_math;
-                continue;
-            }
-            if in_fence || in_display_math || line.starts_with(":::") || line.starts_with('|') {
-                continue;
-            }
-            out.push_str(line.trim_start_matches('#').trim_start());
-            out.push('\n');
-        }
-        let without_wikilinks = regex_lite_replace(&out, "[[", "]]", |inner| {
-            inner.rsplit('|').next().unwrap_or(inner).to_owned()
-        });
-        let without_math = regex_lite_replace(&without_wikilinks, "$", "$", |_| "thing".to_owned());
-        let without_code = regex_lite_replace(&without_math, "`", "`", |_| "thing".to_owned());
-        let mut result = String::new();
-        let mut rest = without_code.as_str();
-        while let Some(open) = rest.find('[') {
-            result.push_str(&rest[..open]);
-            let after = &rest[open + 1..];
-            match (after.find("]("), after.find(')')) {
-                (Some(mid), Some(close)) if mid < close => {
-                    result.push_str(&after[..mid]);
-                    rest = &after[close + 1..];
-                }
-                _ => {
-                    result.push('[');
-                    rest = after;
-                }
-            }
-        }
-        result.push_str(rest);
-        result
-    }
-
-    fn regex_lite_replace(
-        text: &str,
-        open: &str,
-        close: &str,
-        replacement: impl Fn(&str) -> String,
-    ) -> String {
-        let mut out = String::new();
-        let mut rest = text;
-        while let Some(start) = rest.find(open) {
-            let after = &rest[start + open.len()..];
-            let Some(end) = after.find(close) else { break };
-            out.push_str(&rest[..start]);
-            out.push_str(&replacement(&after[..end]));
-            rest = &after[end + close.len()..];
-        }
-        out.push_str(rest);
-        out
-    }
-
-    /// The one expected hit is the author's British "uninitialised" against the American
-    /// dictionary, a real mismatch the owner can dismiss or add to the dictionary. Anything
-    /// more means a placeholder or markup leaked into the prose.
     #[test]
-    fn fixture_article_only_flags_a_british_spelling() {
-        let prose = prose_of(include_str!("../../benches/fixtures/article.md"));
-        let chars: Vec<char> = prose.chars().collect();
-        // The editor itself drops issues that sit on a placeholder (`isPlaceholderArtefact`).
-        let issues: Vec<GrammarIssue> = HarperChecker::check(&prose)
-            .into_iter()
-            .filter(|issue| chars[issue.start..issue.end].iter().collect::<String>() != "thing")
+    fn fixture_article_is_clean() {
+        let article = include_str!("../../benches/fixtures/article.md");
+        let issues = HarperChecker::check_markdown(article, &CheckProfile::default());
+        assert!(issues.is_empty(), "{issues:?}");
+    }
+
+    /// Real mistakes, one per line in brackets: what may not get lost when a rule is left out or a word form accepted.
+    #[test]
+    fn planted_mistakes_are_found() {
+        let corpus = include_str!("../../tests/grammar_corpus/mistakes.txt");
+        let missed: Vec<&str> = corpus
+            .lines()
+            .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
+            .filter(|line| {
+                let from = line.chars().position(|c| c == '[').unwrap();
+                let to = line.chars().position(|c| c == ']').unwrap() - 1;
+                let issues = HarperChecker::check(&line.replace(['[', ']'], ""));
+                !matches!(issues.as_slice(), [issue, ..] if issue.start < to && issue.end > from)
+            })
             .collect();
-        let flagged: Vec<&str> = issues.iter().map(|issue| issue.message.as_str()).collect();
-        assert!(
-            issues.len() <= 1 && flagged.iter().all(|m| m.contains("uninitialized")),
-            "unexpected warnings: {issues:?}"
-        );
+        assert!(missed.is_empty(), "not found: {missed:#?}");
+    }
+
+    /// Correct technical sentences and labels that a general checker marks: units, names, terms, British spelling.
+    #[test]
+    fn technical_prose_stays_clean() {
+        let corpus = include_str!("../../tests/grammar_corpus/technical.txt");
+        let flagged: Vec<String> = corpus
+            .lines()
+            .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
+            .filter_map(|line| {
+                let issues = HarperChecker::check(line);
+                (!issues.is_empty()).then(|| format!("{line:?} -> {issues:?}"))
+            })
+            .collect();
+        assert!(flagged.is_empty(), "{}", flagged.join("\n"));
+    }
+
+    /// The sample posts are long, correct and full of `:::` blocks. The few that remain open a
+    /// sentence with a variable.
+    #[test]
+    fn the_sample_posts_are_nearly_clean() {
+        let posts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/infra/seed_posts");
+        let mut found = Vec::new();
+        for post in [
+            "tail_latency.md",
+            "register_allocation.md",
+            "async_executor.md",
+        ] {
+            let draft = std::fs::read_to_string(posts.join(post)).unwrap();
+            found.extend(HarperChecker::check_markdown(
+                &draft,
+                &CheckProfile::default(),
+            ));
+        }
+        assert!(found.len() <= 3, "{found:#?}");
+    }
+
+    #[test]
+    fn a_mistake_inside_a_block_is_found_where_it_is_written() {
+        let draft = ":::tabs\n:::tab \"Why\"\n:::concept micro \"The idea\"\nCall `push`, it definately works.\n:::\n:::\n:::\n\
+                     :::icon-cards\nshield | Safe | Nothing is lossed.\n:::\n";
+        let quotes: Vec<String> = HarperChecker::check_markdown(draft, &CheckProfile::default())
+            .iter()
+            .map(|issue| {
+                draft
+                    .chars()
+                    .skip(issue.start)
+                    .take(issue.end - issue.start)
+                    .collect()
+            })
+            .collect();
+        assert_eq!(quotes, ["definately", "lossed"]);
     }
 
     #[test]
     fn owner_words_are_not_flagged_as_misspelled() {
-        let text = "We deploy with Zorblax every day.";
+        let text = "We run it with zorblax every day.";
         assert!(!HarperChecker::check(text).is_empty());
         let profile = CheckProfile {
-            extra_words: vec!["Zorblax".into()],
+            extra_words: vec!["zorblax".into()],
             ..CheckProfile::default()
         };
         let got = HarperChecker::check_with(text, &profile);
@@ -399,23 +485,5 @@ mod tests {
             ..CheckProfile::default()
         };
         assert!(HarperChecker::check_with(text, &profile).is_empty());
-    }
-
-    #[test]
-    fn looks_like_identifier_recognizes_acronyms_and_alphanumeric_tokens() {
-        for word in ["LFU", "LIRS", "T1", "B2", "OS"] {
-            let chars: Vec<char> = word.chars().collect();
-            assert!(
-                looks_like_identifier(&chars),
-                "{word} should look like an identifier"
-            );
-        }
-        for word in ["sentence", "Corbató", "A"] {
-            let chars: Vec<char> = word.chars().collect();
-            assert!(
-                !looks_like_identifier(&chars),
-                "{word} should not look like an identifier"
-            );
-        }
     }
 }

@@ -12,12 +12,16 @@ use axum::extract::{Request, State};
 use axum::middleware::Next;
 use axum::response::Response;
 use sqlx::PgPool;
-use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
+use tokio::sync::mpsc::{self, Receiver, Sender};
 
 use crate::infra::ratelimit::client_ip;
 
 /// Retention window; the writer prunes older rows from both capture tables.
 const RETENTION_DAYS: i64 = 90;
+
+/// How many captured requests may wait for the database. When it is that far behind, the newest are left out of the
+/// statistics rather than held in memory.
+const MOST_QUEUED: usize = 4_096;
 
 /// A captured request queued for the background writer.
 struct RequestLogEntry {
@@ -31,25 +35,25 @@ struct RequestLogEntry {
 /// Cheap, cloneable handle that forwards captured requests to the writer task.
 #[derive(Clone)]
 pub struct RequestLogWriter {
-    tx: UnboundedSender<RequestLogEntry>,
+    tx: Sender<RequestLogEntry>,
 }
 
 impl RequestLogWriter {
     /// Starts the background drain task and returns a handle to feed it.
     pub fn spawn(pool: PgPool) -> Self {
-        let (tx, rx) = mpsc::unbounded_channel();
+        let (tx, rx) = mpsc::channel(MOST_QUEUED);
         tokio::spawn(drain(pool, rx));
         Self { tx }
     }
 
     fn record(&self, entry: RequestLogEntry) {
         // Fire-and-forget: a full/closed channel must never affect the response.
-        let _ = self.tx.send(entry);
+        let _ = self.tx.try_send(entry);
     }
 }
 
 /// Inserts queued entries and prunes stale rows hourly, for the writer's lifetime.
-async fn drain(pool: PgPool, mut rx: UnboundedReceiver<RequestLogEntry>) {
+async fn drain(pool: PgPool, mut rx: Receiver<RequestLogEntry>) {
     let mut prune = tokio::time::interval(Duration::from_secs(3600));
     loop {
         tokio::select! {

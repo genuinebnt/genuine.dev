@@ -33,6 +33,7 @@ use super::{
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiFile, AiMessage, AiRequest, AiUsage, Role};
+use crate::cpu;
 use crate::domain::attached_file::FileKind;
 use crate::domain::{AiFeature, AiSettings};
 use crate::infra::ai::{self, Completed};
@@ -575,10 +576,13 @@ pub(super) async fn compose_rounds(
         let completed = ask(messages.clone()).await?;
         usage.push(completed.usage);
         // What a rule can put right (a misspelt name, a fence that never closes) costs no second model call.
-        let markdown =
-            render::lint::mend_directives(&unwrap_answer(&completed.text), None).markdown;
-        let diagnostics = problems(&markdown);
-        let refused = render::proposal::problems(replaced, &markdown);
+        let (markdown, diagnostics, refused) = cpu::in_place(|| {
+            let answer = unwrap_answer(&completed.text);
+            let markdown = render::lint::mend_directives(&answer, None).markdown;
+            let diagnostics = problems(&markdown);
+            let refused = render::proposal::problems(replaced, &markdown);
+            (markdown, diagnostics, refused)
+        });
         if (diagnostics.is_empty() && refused.is_empty()) || attempts >= max_attempts {
             return Ok(Outcome {
                 markdown,

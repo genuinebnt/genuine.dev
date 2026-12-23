@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { adminRevisions } from "../../lib/admin/client";
 import { MATURITIES, MATURITY_GLYPH, postMaturity, promotion, type PostMaturity } from "../../lib/maturity";
 import { Select } from "@/components/ui/Select";
+import { Property } from "./Property";
 import type { EditorSession } from "./useEditorSession";
 import { useSetField } from "./useSetField";
 
@@ -48,16 +49,16 @@ export function MaturityField({ session }: { session: EditorSession }) {
   const offer = counts ? promotion({ maturity, edits: counts.edits, backlinks: counts.backlinks, publishedAt, now, dismissedAt }) : null;
 
   return (
-    <div className="k-fld" data-tile="maturity">
-      <label htmlFor="ed-f-maturity">Maturity</label>
-      <Select
-        id="ed-f-maturity"
-        ariaLabel="Maturity"
-        value={fields.maturity}
-        onChange={(value) => setField("maturity", value)}
-        options={[{ value: "", label: "Not set" }, ...MATURITIES.map((value) => ({ value, label: label(value) }))]}
-      />
-      <span className="k-help">Readers see it beside the level: a seedling is a first thought, an evergreen post is one you keep current.</span>
+    <div className="ed-prop-set" data-tile="maturity">
+      <Property label="Maturity" htmlFor="ed-f-maturity" tip="Readers see it beside the level: a seedling is a first thought, an evergreen post is one you keep current.">
+        <Select
+          id="ed-f-maturity"
+          ariaLabel="Maturity"
+          value={fields.maturity}
+          onChange={(value) => setField("maturity", value)}
+          options={[{ value: "", label: "Not set" }, ...MATURITIES.map((value) => ({ value, label: label(value) }))]}
+        />
+      </Property>
       {offer && (
         <div className="ab-card a" role="status">
           <span className="ab-k a">Promotion suggested</span>

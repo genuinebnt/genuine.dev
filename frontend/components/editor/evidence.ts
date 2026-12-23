@@ -2,6 +2,7 @@ import { adminCompareClaims, adminVerifyClaim } from "../../lib/admin/client";
 import type { CompareReport } from "../../lib/editor/contradictions";
 import type { ExtractedClaim } from "../../lib/editor/renderWasm";
 import type { EditorSession } from "./useEditorSession";
+import { failureWords } from "../../lib/failureWords";
 
 /**
  * Opens the page each of `claims` cites, one at a time, and keeps what it says in the session, where Checks and the publish dialog read it.
@@ -20,7 +21,7 @@ export async function readSources(
       const verdict = await adminVerifyClaim(document, claim.id);
       session.setClaimVerdicts((known) => ({ ...known, [claim.id]: verdict }));
     } catch (error) {
-      return error instanceof Error ? error.message : "A page could not be checked. Try again in a moment.";
+      return failureWords(error, "A page could not be checked. Try again in a moment.");
     }
   }
   return null;

@@ -20,7 +20,8 @@ use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::journal;
 use super::undo::Reversal;
-use super::verify::document_findings;
+use super::verify::findings_of_change;
+use crate::cpu;
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{MAX_REFERENCES, Reference, canonical_address, references_from_metadata};
 
@@ -245,7 +246,7 @@ async fn plan(
         })
     })?;
     if writer == Writer::Assistant {
-        let added = render::proposal::problems(body, &changed);
+        let added = cpu::in_place(|| render::proposal::problems(body, &changed));
         if !added.is_empty() {
             return Err(invalid(format!(
                 "the change would add what a proposal may not: {}",
@@ -415,15 +416,20 @@ async fn plan_append(
         return Ok(None);
     }
     let (changed, added) = appended(body, markdown);
-    let unsafe_additions = render::proposal::problems(body, &changed);
+    let (unsafe_additions, broken, broken_before) = cpu::in_place(|| {
+        (
+            render::proposal::problems(body, &changed),
+            render::lint::lint_directives(&changed),
+            render::lint::lint_directives(body).len(),
+        )
+    });
     if !unsafe_additions.is_empty() {
         return Err(invalid(format!(
             "the text holds what a proposal may not: {}",
             unsafe_additions.join("; ")
         )));
     }
-    let broken = render::lint::lint_directives(&changed);
-    if broken.len() > render::lint::lint_directives(body).len() {
+    if broken.len() > broken_before {
         let titles: Vec<&str> = broken.iter().map(|issue| issue.title.as_str()).collect();
         return Err(invalid(format!(
             "that text would leave the draft with a block problem ({}); nothing was added",
@@ -756,7 +762,8 @@ impl Tool for AppendText {
             let Ok(body) = read_body(&*self.dispatch, &args.slug).await else {
                 return Vec::new();
             };
-            document_findings(&body, &appended(&body, &args.markdown).0)
+            let after = appended(&body, &args.markdown).0;
+            findings_of_change(body, after).await
         })
     }
 
@@ -824,7 +831,8 @@ impl Tool for ReplaceText {
             let Ok(body) = read_body(&*self.dispatch, &args.slug).await else {
                 return Vec::new();
             };
-            document_findings(&body, &body.replacen(&args.quote, &args.replacement, 1))
+            let after = body.replacen(&args.quote, &args.replacement, 1);
+            findings_of_change(body, after).await
         })
     }
 

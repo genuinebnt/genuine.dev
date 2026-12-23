@@ -13,6 +13,7 @@ import { addDropped } from "../../../lib/editor/startPost/codeImport";
 import type { EditorSession } from "../useEditorSession";
 import { Working } from "../../admin/assistant/Progress";
 import type { Busy } from "./useStartPost";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone): the entry card on an empty draft, the progress
@@ -213,7 +214,7 @@ function RecipeEditor({ session, recipe, onClose }: { session: EditorSession; re
       await changeRecipe(recipe.id, change);
       onClose();
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : "Could not save the recipe");
+      setFailure(failureWords(error, "Could not save the recipe"));
     } finally {
       setSaving(false);
     }
@@ -522,7 +523,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
         dispatch({ type: "addFiles", pieces: added.pieces });
         setDropped(added.note);
       })
-      .catch((failure: unknown) => setDropped(failure instanceof Error ? failure.message : "That could not be read."));
+      .catch((failure: unknown) => setDropped(failureWords(failure, "That could not be read.")));
   };
   const reply = (kind: "answer" | "skip" | "later") => {
     if (kind === "answer") dispatch({ type: "answer", text: answer.trim() });

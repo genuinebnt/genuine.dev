@@ -1,55 +1,54 @@
 "use client";
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { POST_LEVELS } from "../../lib/metadata";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import { NumberField } from "@/components/ui/NumberField";
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
-import { failureReason, uploadImage } from "../../lib/admin/client";
-import { IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem } from "../../lib/admin/media";
-import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
-import { topicColor } from "../../lib/topic";
-import { SITE_URL } from "../../lib/site";
-import { CARD_TITLE_MAX } from "../../lib/socialCard";
-import { CoverFocusPicker } from "./CoverFocusPicker";
-import { CoverSelector } from "../cover/CoverSelector";
-import { Fold, FoldFilter, foldMatches, openFold, type FoldEntry } from "./Fold";
-import { FOLD_OF_FIELD, missingBeforePublish, readinessOf, type Missing } from "../../lib/editor/readiness";
-import { Typeahead } from "../ui/Typeahead";
-import { MoreLikeThis } from "./MoreLikeThis";
-import { ReferencesFold } from "./ReferencesFold";
-import { Popover } from "./Popover";
-import { TagInput } from "./TagInput";
-import { draftSummary, fieldId } from "./aiTasks";
-import type { EditorSession } from "./useEditorSession";
-import EditWithAi from "../admin/editAi/EditWithAi";
-import type { FormValues } from "../../lib/admin/editWithAi";
 import { Select } from "@/components/ui/Select";
-import { MaturityField } from "./MaturityField";
+import { Switch } from "@/components/ui/Switch";
+import { useMemo, useState, type CSSProperties } from "react";
 import { runAction } from "../../lib/actions/registry";
+import type { FormValues } from "../../lib/admin/editWithAi";
+import { pathPrefix, slugify } from "../../lib/editor/address";
+import { documentSettings, fieldId } from "../../lib/editor/documentSettings";
+import { toList } from "../../lib/editor/formState";
+import { missingBeforePublish } from "../../lib/editor/readiness";
+import { suggestTags } from "../../lib/editor/tagSuggestions";
+import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES, POST_LEVELS } from "../../lib/metadata";
+import { CARD_TITLE_MAX } from "../../lib/socialCard";
+import { topicColor } from "../../lib/topic";
+import { draftSummary } from "./aiTasks";
+import { ChipField } from "./ChipField";
+import { CoverCard } from "./CoverCard";
+import { DocumentAsk } from "./DocumentAsk";
+import { Fold } from "./Fold";
+import { MaturityField } from "./MaturityField";
+import { MoreLikeThis } from "./MoreLikeThis";
+import { Popover } from "./Popover";
+import { Property } from "./Property";
+import { SearchResultPreview, SharedLinkPreview } from "./ReaderPreviews";
+import { ReadyLine } from "./ReadyLine";
+import { ReferencesFold } from "./ReferencesFold";
+import { showField } from "./showSetting";
+import type { EditorSession } from "./useEditorSession";
 import { useSetField } from "./useSetField";
 
-const SUMMARY_LIMIT = 160;
-/** How much of the draft a "Edit with AI" question carries as background: enough for a summary or tags, not the whole post. */
+/** What a search result shows of a description before it is cut. */
+const DESCRIPTION_LIMIT = 160;
+/** How much of the draft a change asked of the assistant carries as background: enough for a summary or tags, not the whole post. */
 const CONTEXT_CHARS = 12_000;
+const TAGS_OFFERED = 3;
+/** A post with this many tags is described; offering more would only add noise. */
+const ENOUGH_TAGS = 3;
+const MAX_READ_FIRST = 4;
 const KINDS = [
-  { id: "post", label: "Post" },
-  { id: "til", label: "TIL" },
-  { id: "wiki", label: "Wiki" },
-  { id: "page", label: "Page" },
-] as const;
+  { value: "post", label: "Post" },
+  { value: "til", label: "TIL" },
+  { value: "wiki", label: "Wiki" },
+  { value: "page", label: "Page" },
+];
 const CTF_CATEGORIES = ["pwn", "web", "crypto", "reversing", "forensics", "misc", "osint", "hardware"];
 
-/** The address a document is read at, before its slug. */
-export function pathPrefix(kind: string): string {
-  return kind === "post" ? "/writing/" : kind === "wiki" ? "/wiki/" : kind === "til" ? "/til/" : "/";
-}
-
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+const capitalised = (word: string) => word[0].toUpperCase() + word.slice(1);
 
 const Chevron = () => (
   <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -57,80 +56,19 @@ const Chevron = () => (
   </svg>
 );
 
-const Switch = ({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) => (
-  <button type="button" role="switch" aria-checked={on} className="k-switch" onClick={() => onChange(!on)}>
-    <span className="k-track" />
-    {label}
-  </button>
-);
+/** How long a text is against what readers are shown of it; quiet until it runs over. */
+const Length = ({ of, limit }: { of: string; limit: number }) => (of ? <span className={`ed-len${of.length > limit ? " over" : ""}`}>{`${of.length} / ${limit}`}</span> : null);
 
 /**
- * The Document tab: where the document lives and how it's described (slug, kind, topic,
- * series, summary and its search preview), then everything else a document carries (tags,
- * cover, wiki placement, CTF facts, SEO) and the publish options (Editor board, "Document").
+ * The Document tab: the document's cover, whether it can go out, and everything it carries as one sheet of names and values. What
+ * every document needs is always in sight; the rest waits in sections that say what they hold.
  */
 export function DocumentTab({ session }: { session: EditorSession }) {
-  const { fields, docs, topics, series, slugTaken } = session;
-  const setField = useSetField();
-  const [menu, setMenu] = useState<{ kind: "topic" | "series"; anchor: HTMLElement } | null>(null);
-  // A second press of the button closes what the first one opened.
-  const toggleMenu = (kind: "topic" | "series", anchor: HTMLElement) => setMenu((open) => (open?.kind === kind ? null : { kind, anchor }));
-  const [summaryBusy, setSummaryBusy] = useState(false);
-  const [coverBusy, setCoverBusy] = useState(false);
-  const coverInput = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  const [sections, setSections] = useState<FoldEntry[]>([]);
-  const register = useCallback((entry: FoldEntry) => {
-    setSections((current) => [...current.filter((known) => known.id !== entry.id), entry]);
-    return () => setSections((current) => current.filter((known) => known.id !== entry.id));
-  }, []);
-  const filter = useMemo(() => ({ query, register }), [query, register]);
-  const sectionNames = useMemo(() => sections.map((section) => ({ value: section.title, keywords: section.keywords.split(" ").filter(Boolean) })).sort((a, b) => a.value.localeCompare(b.value)), [sections]);
+  const { fields } = session;
+  const settings = useMemo(() => documentSettings({ kind: fields.kind, status: fields.status, hasPicture: fields.coverImage !== null }), [fields.kind, fields.status, fields.coverImage]);
+  const missing = missingBeforePublish({ kind: fields.kind, summary: fields.summary, topic: fields.topic, tagCount: toList(fields.tags).length, coverImage: fields.coverImage, coverAlt: fields.coverAlt });
 
-  const knownTags = useMemo(() => {
-    const all = new Set<string>();
-    docs.forEach((doc) => postTags(adminMetadata(doc)).forEach((tag) => all.add(tag)));
-    return [...all].sort();
-  }, [docs]);
-  const books = useMemo(
-    () =>
-      docs
-        .filter((doc) => doc.kind === "wiki" && docWiki(adminMetadata(doc))?.parent === null)
-        .map((doc) => ({ slug: doc.slug, title: doc.title }))
-        .sort((a, b) => a.title.localeCompare(b.title)),
-    [docs],
-  );
-  const chapters = useMemo(
-    () =>
-      fields.wikiBook.trim()
-        ? docs
-            .filter((doc) => doc.kind === "wiki" && doc.slug !== fields.slug && docWiki(adminMetadata(doc))?.book === fields.wikiBook.trim())
-            .map((doc) => ({ slug: doc.slug, title: doc.title }))
-        : [],
-    [docs, fields.wikiBook, fields.slug],
-  );
-
-  const topic = topics.find((t) => t.key === fields.topic);
-  const inSeries = series.find((s) => s.name.trim().toLowerCase() === fields.seriesName.trim().toLowerCase());
-  const nextPart = (inSeries?.parts.filter((part) => part.slug !== fields.slug).length ?? 0) + 1;
-  const tagList = fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean);
-  const prefix = pathPrefix(fields.kind);
-  const slugHelp = !fields.slug
-    ? { cls: "", text: `From the title: ${slugify(fields.title) || "…"}` }
-    : slugTaken
-      ? { cls: " err", text: "Taken by another document" }
-      : { cls: " ok", text: "✓ available" };
-
-  const missing = missingBeforePublish({ kind: fields.kind, summary: fields.summary, topic: fields.topic, tagCount: tagList.length, coverImage: fields.coverImage, coverAlt: fields.coverAlt });
-  const ready = readinessOf(session.checks);
-  const found = sections.filter((section) => foldMatches(section, query)).length;
-  const jumpTo = (item: Missing) => {
-    setQuery("");
-    openFold(FOLD_OF_FIELD[item.field]);
-    window.setTimeout(() => document.getElementById(fieldId(item.field))?.focus(), 0);
-  };
-
-  const documentValues: FormValues = {
+  const values: FormValues = {
     title: fields.title,
     summary: fields.summary,
     tags: fields.tags,
@@ -138,7 +76,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
     share_title: fields.ogTitle,
     ...(fields.coverImage ? { cover_alt: fields.coverAlt } : {}),
   };
-  const applyAi = (changes: FormValues) => {
+  const takeAnswer = (changes: FormValues) => {
     const taken = {
       ...(changes.title !== undefined && { title: changes.title }),
       ...(changes.summary !== undefined && { summary: changes.summary }),
@@ -151,359 +89,315 @@ export function DocumentTab({ session }: { session: EditorSession }) {
     if (count > 0) session.takeFields(taken, { text: `${count} field${count === 1 ? "" : "s"} updated` });
   };
 
+  return (
+    <div className="ed-sheet">
+      <CoverCard session={session} />
+      <ReadyLine session={session} missing={missing} onJump={(item) => showField(item.field)} onOpen={() => void runAction("editor.openPanel", { panel: "checks" })} />
+      <DocumentAsk settings={settings} values={values} onChange={takeAnswer} context={() => session.markdown().slice(0, CONTEXT_CHARS)} />
+      <Essentials session={session} missing={new Set(missing.map((item) => item.field))} />
+      {fields.kind === "post" && <ForReaders session={session} />}
+      <PlanAndPublish session={session} />
+      <SearchAndSharing session={session} />
+      {fields.kind === "post" && <ReferencesFold session={session} />}
+      {fields.kind === "post" && <CtfWriteUp session={session} />}
+      <MoreLikeThis session={session} />
+    </div>
+  );
+}
+
+/** What every document needs: where it is read, what it is, and how it is described. */
+function Essentials({ session, missing }: { session: EditorSession; missing: Set<string> }) {
+  const { fields, docs, slugTaken } = session;
+  const setField = useSetField();
+  const [writing, setWriting] = useState(false);
+  const tags = useMemo(() => toList(fields.tags), [fields.tags]);
+  const others = useMemo(
+    () =>
+      docs
+        .filter((doc) => doc.slug !== session.initial.slug)
+        .map((doc) => {
+          const metadata = adminMetadata(doc);
+          return { topic: String(metadata.topic ?? ""), tags: postTags(metadata) };
+        }),
+    [docs, session.initial.slug],
+  );
+  const knownTags = useMemo(() => [...new Set(others.flatMap((doc) => doc.tags))].sort().map((value) => ({ value })), [others]);
+  const offered = useMemo(() => (tags.length >= ENOUGH_TAGS ? [] : suggestTags({ topic: fields.topic, tags }, others, TAGS_OFFERED)), [fields.topic, tags, others]);
+
   const writeSummary = () => {
-    setSummaryBusy(true);
+    setWriting(true);
     draftSummary(session)
       .then((summary) => summary && session.takeFields({ summary }, { text: "Summary written" }))
       .catch(session.aiFailed)
-      .finally(() => setSummaryBusy(false));
-  };
-
-  const uploadCover = async (file: File) => {
-    const problem = imageFileProblem(file);
-    if (problem) return session.notify({ icon: "!", tone: "var(--bad)", text: problem });
-    setCoverBusy(true);
-    try {
-      setField("coverImage", await uploadImage(file));
-      setField("coverFocus", null);
-    } catch (failure) {
-      session.notify({ icon: "!", tone: "var(--bad)", text: failureReason(failure, "Couldn't upload the cover") });
-    } finally {
-      setCoverBusy(false);
-    }
+      .finally(() => setWriting(false));
   };
 
   return (
-    <div className="ed-ins ed-folds">
-      <div className={`ed-rdy${ready.blockers || ready.advice ? "" : " ok"}`} data-tile="editor-ready">
-        <b>{["Ready to publish", session.rendered === null ? "checking…" : ready.detail].filter(Boolean).join(" · ")}</b>
-        {missing.length > 0 && (
-          <div className="jumps">
-            {missing.map((item) => (
-              <button key={item.id} type="button" onClick={() => jumpTo(item)}>
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <EditWithAi kind="document" values={documentValues} onChange={applyAi} context={() => session.markdown().slice(0, CONTEXT_CHARS)} />
-      <div className="ed-fsw" data-tile="editor-fold-search">
-        <i aria-hidden="true">⌕</i>
-        <Typeahead className="k-inp ed-fsearch" placeholder={sections.length ? `Search the ${sections.length} sections` : "Search the sections"} aria-label="Search the sections" value={query} onChange={setQuery} items={sectionNames} listsMatches />
-      </div>
-      {query.trim() !== "" && found === 0 && (
-        <div className="ed-fnone">
-          <span>No section matches “{query.trim()}”</span>
-          <button type="button" className="k-btn xs" onClick={() => setQuery("")}>
-            Clear search
-          </button>
-        </div>
-      )}
-      <FoldFilter.Provider value={filter}>
-      <Fold id="address" title="Address" keywords="slug url path link" hint={`${prefix}${fields.slug || "…"}`}>
-      <div className="k-fld">
-        <label htmlFor={fieldId("slug")}>Slug</label>
-        <div className="k-inpw">
-          <span className="pre">{prefix}</span>
-          <input {...fieldProps("slug")}
-            id={fieldId("slug")}
-            className="k-inp mono"
-            style={{ "--pl": `${prefix.length * 7.2 + 16}px` } as CSSProperties}
-            value={fields.slug}
-            placeholder={slugify(fields.title)}
-            onChange={(event) => setField("slug", slugify(event.target.value) + (event.target.value.endsWith("-") ? "-" : ""))}
-          />
-        </div>
-        <span className={`k-help${slugHelp.cls}`}>{slugHelp.text}</span>
-      </div>
-
-      <div className="k-fld">
-        <span className="k-fld-l">Kind</span>
-        <div className="k-seg mono" style={{ width: "100%" }} role="group" aria-label="Kind">
-          {KINDS.map((kind) => (
-            <button key={kind.id} type="button" aria-pressed={fields.kind === kind.id} className={fields.kind === kind.id ? "on" : ""} onClick={() => setField("kind", kind.id)}>
-              {kind.label}
+    <div className="ed-props">
+      <Property label="Address" htmlFor={fieldId("slug")} tip={`Read at ${pathPrefix(fields.kind)}${fields.slug || slugify(fields.title) || "…"}. Left empty, it follows the title.`}>
+        <input
+          {...fieldProps("slug")}
+          id={fieldId("slug")}
+          className={`k-inp mono${slugTaken ? " err" : ""}`}
+          aria-invalid={slugTaken || undefined}
+          value={fields.slug}
+          placeholder={slugify(fields.title) || "from-the-title"}
+          onChange={(event) => setField("slug", slugify(event.target.value) + (event.target.value.endsWith("-") ? "-" : ""))}
+        />
+        {slugTaken && <span className="k-help err">Taken by another document</span>}
+      </Property>
+      <Property label="Kind" htmlFor="ed-f-kind">
+        <Select id="ed-f-kind" ariaLabel="Kind" value={fields.kind} onChange={(kind) => setField("kind", kind)} options={KINDS} />
+      </Property>
+      <TopicProperty session={session} missing={missing.has("topic")} />
+      {fields.kind === "post" && <SeriesProperty session={session} />}
+      {fields.kind === "wiki" && <WikiPlace session={session} />}
+      <Property label="Tags" htmlFor={fieldId("tags")} missing={missing.has("tags")}>
+        <ChipField id={fieldId("tags")} label="Add a tag" placeholder="Add tags" values={tags} items={knownTags} offers={offered} onChange={(next) => setField("tags", next.join(", "))} />
+      </Property>
+      <Property
+        label="Summary"
+        htmlFor={fieldId("summary")}
+        tall
+        missing={missing.has("summary")}
+        end={
+          <>
+            <Length of={fields.summary} limit={DESCRIPTION_LIMIT} />
+            <button type="button" className="ed-prop-ai" disabled={writing || !session.aiModel} data-tip={session.aiModel ? undefined : (session.aiReason ?? undefined)} onClick={writeSummary}>
+              {writing ? "✦ Writing…" : "✦ Write it"}
             </button>
-          ))}
-        </div>
-      </div>
+          </>
+        }
+      >
+        <textarea {...areaProps("text")} id={fieldId("summary")} className="k-inp" rows={2} placeholder="One or two lines, shown in lists, feeds and search results" value={fields.summary} onChange={(event) => setField("summary", event.target.value)} />
+      </Property>
+    </div>
+  );
+}
 
-      </Fold>
-
-      <Fold id="describe" title="Describe" keywords="topic series summary description" hint={topic?.label ?? (fields.topic || undefined)}>
-      <div className="k-fld">
-        <span className="k-fld-l">Topic</span>
-        <button id={fieldId("topic")} className="k-selbtn" type="button" style={{ width: "100%" }} aria-haspopup="true" aria-expanded={menu?.kind === "topic"} onClick={(event) => toggleMenu("topic", event.currentTarget)}>
-          {fields.topic ? (
-            <span className="tp" style={{ "--c": topicColor(fields.topic) } as CSSProperties}>
-              {topic?.label ?? fields.topic}
-            </span>
-          ) : (
-            <span className="cap">No topic</span>
-          )}
-          <Chevron />
-        </button>
-      </div>
-      {menu?.kind === "topic" && (
-        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list" menu="Topic">
-          <button type="button" role="menuitemradio" aria-checked={!fields.topic} className={fields.topic ? "" : "on"} onClick={() => (setField("topic", ""), setMenu(null))}>
+function TopicProperty({ session, missing }: { session: EditorSession; missing: boolean }) {
+  const { fields, topics } = session;
+  const setField = useSetField();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const topic = topics.find((candidate) => candidate.key === fields.topic);
+  const choose = (key: string) => {
+    setField("topic", key);
+    setAnchor(null);
+  };
+  return (
+    <Property label="Topic" missing={missing}>
+      <button id={fieldId("topic")} className="k-selbtn" type="button" aria-haspopup="true" aria-expanded={anchor !== null} aria-label={`Topic: ${topic?.label ?? (fields.topic || "none")}`} onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}>
+        {fields.topic ? (
+          <span className="tp" style={{ "--c": topicColor(fields.topic) } as CSSProperties}>
+            {topic?.label ?? fields.topic}
+          </span>
+        ) : (
+          <span className="none">Pick a topic</span>
+        )}
+        <Chevron />
+      </button>
+      {anchor && (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} className="ed-list" menu="Topic">
+          <button type="button" role="menuitemradio" aria-checked={!fields.topic} className={fields.topic ? "" : "on"} onClick={() => choose("")}>
             No topic
           </button>
-          {topics.map((t) => (
-            <button key={t.key} type="button" role="menuitemradio" aria-checked={t.key === fields.topic} className={t.key === fields.topic ? "on" : ""} onClick={() => (setField("topic", t.key), setMenu(null))}>
-              <span className="dot" style={{ "--c": t.color } as CSSProperties} />
-              {t.label}
+          {topics.map((option) => (
+            <button key={option.key} type="button" role="menuitemradio" aria-checked={option.key === fields.topic} className={option.key === fields.topic ? "on" : ""} onClick={() => choose(option.key)}>
+              <span className="dot" style={{ "--c": option.color } as CSSProperties} />
+              {option.label}
             </button>
           ))}
         </Popover>
       )}
+    </Property>
+  );
+}
 
-      {fields.kind === "post" && (
-        <div className="k-fld">
-          <span className="k-fld-l">Series</span>
-          <button className="k-selbtn" type="button" style={{ width: "100%" }} aria-haspopup="true" aria-expanded={menu?.kind === "series"} onClick={(event) => toggleMenu("series", event.currentTarget)}>
-            {fields.seriesName ? `${fields.seriesName} · part ${fields.seriesPart || nextPart}` : <span className="cap">Not in a series</span>}
-            <Chevron />
-          </button>
-          {fields.seriesName && (
-            <div style={{ display: "flex", gap: 6 }}>
-              <NumberField ariaLabel="Part" min={1} width={72} value={fields.seriesPart} onChange={(part) => setField("seriesPart", part)} />
-              <input {...fieldProps("text")} className="k-inp" placeholder="Part label, e.g. reclaim" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
-            </div>
-          )}
+function SeriesProperty({ session }: { session: EditorSession }) {
+  const { fields, series } = session;
+  const setField = useSetField();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const choose = (seriesName: string, seriesPart: string) => {
+    void runAction("editor.setFields", { fields: { seriesName, seriesPart, ...(seriesName ? {} : { seriesLabel: "" }) } });
+    setAnchor(null);
+  };
+  return (
+    <Property label="Series">
+      <button id="ed-f-series" className="k-selbtn" type="button" aria-haspopup="true" aria-expanded={anchor !== null} aria-label={`Series: ${fields.seriesName || "none"}`} onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}>
+        <span className={fields.seriesName ? "tx" : "none"}>{fields.seriesName || "Not in a series"}</span>
+        <Chevron />
+      </button>
+      {fields.seriesName && (
+        <div className="ed-prop-two">
+          <span>part</span>
+          <NumberField ariaLabel="Part" min={1} value={fields.seriesPart} onChange={(part) => setField("seriesPart", part)} />
+          <input {...fieldProps("text")} className="k-inp" placeholder="Short name" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
         </div>
       )}
-      {menu?.kind === "series" && (
-        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list" menu="Series">
-          <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => (runAction("editor.setFields", { fields: { seriesName: "", seriesPart: "", seriesLabel: "" } }), setMenu(null))}>
+      {anchor && (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} className="ed-list" menu="Series">
+          <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => choose("", "")}>
             Not in a series
           </button>
-          {series.map((s) => {
-            const part = (s.parts.find((p) => p.slug === fields.slug)?.part ?? s.parts.length + 1).toString();
-            return (
-              <button
-                key={s.slug}
-                type="button"
-                role="menuitemradio"
-                aria-checked={s.name === fields.seriesName}
-                className={s.name === fields.seriesName ? "on" : ""}
-                onClick={() => {
-                  runAction("editor.setFields", { fields: { seriesName: s.name, seriesPart: part } });
-                  setMenu(null);
-                }}
-              >
-                {s.name}
-                <kbd>{s.parts.length}</kbd>
-              </button>
-            );
-          })}
+          {series.map((option) => (
+            <button
+              key={option.slug}
+              type="button"
+              role="menuitemradio"
+              aria-checked={option.name === fields.seriesName}
+              className={option.name === fields.seriesName ? "on" : ""}
+              onClick={() => choose(option.name, (option.parts.find((part) => part.slug === fields.slug)?.part ?? option.parts.length + 1).toString())}
+            >
+              {option.name}
+              <kbd>{option.parts.length}</kbd>
+            </button>
+          ))}
         </Popover>
       )}
+    </Property>
+  );
+}
 
-      <div className="k-fld">
-        <label htmlFor={fieldId("summary")} className="ed-fldlab">
-          Summary
-          <button type="button" disabled={summaryBusy} onClick={writeSummary}>
-            {summaryBusy ? "✦ writing…" : "✦ write it"}
-          </button>
-        </label>
-        <textarea {...areaProps("text")} id={fieldId("summary")} className="k-inp" value={fields.summary} onChange={(event) => setField("summary", event.target.value)} />
-        <span className={`k-help${fields.summary.length > SUMMARY_LIMIT ? " err" : ""}`}>
-          {fields.summary.length} / {SUMMARY_LIMIT}
-        </span>
-      </div>
+function WikiPlace({ session }: { session: EditorSession }) {
+  const { fields, docs } = session;
+  const setField = useSetField();
+  const book = fields.wikiBook.trim();
+  const pages = useMemo(() => docs.filter((doc) => doc.kind === "wiki").map((doc) => ({ slug: doc.slug, title: doc.title, place: docWiki(adminMetadata(doc)) })), [docs]);
+  const books = pages.filter((page) => page.place?.parent === null).sort((a, b) => a.title.localeCompare(b.title));
+  const chapters = book ? pages.filter((page) => page.slug !== fields.slug && page.place?.book === book) : [];
+  const asOptions = (list: typeof pages) => list.map((page) => ({ value: page.slug, label: page.title }));
+  return (
+    <>
+      <Property label="Book" htmlFor="ed-f-book" tip="The order within a book is set on the Wiki page.">
+        <Select id="ed-f-book" ariaLabel="Book" value={fields.wikiBook} onChange={(wikiBook) => void runAction("editor.setFields", { fields: { wikiBook, wikiParent: "" } })} options={[{ value: "", label: "Starts a new book" }, ...asOptions(books)]} />
+      </Property>
+      {book && (
+        <Property label="Under" htmlFor="ed-f-parent">
+          <Select id="ed-f-parent" ariaLabel="Parent chapter" value={fields.wikiParent} onChange={(parent) => setField("wikiParent", parent)} options={[{ value: "", label: "Top level" }, ...asOptions(chapters)]} />
+        </Property>
+      )}
+    </>
+  );
+}
 
-      <div className="k-fld">
-        <span className="k-fld-l">Search preview</span>
-        <div className="ed-serp">
-          <div className="u">
-            {new URL(SITE_URL).host} › {[...prefix.split("/").filter(Boolean), fields.slug || slugify(fields.title)].join(" › ")}
-          </div>
-          <div className="t">{fields.title || "Untitled"}</div>
-          <div className="s">{fields.metaDescription || fields.summary || "No summary yet: search engines will pick a sentence from the page."}</div>
-        </div>
-      </div>
+function ForReaders({ session }: { session: EditorSession }) {
+  const { fields, docs } = session;
+  const setField = useSetField();
+  const readFirst = useMemo(() => toList(fields.readFirst), [fields.readFirst]);
+  const published = useMemo(
+    () => docs.filter((doc) => doc.status === "published" && (doc.kind === "post" || doc.kind === "wiki") && doc.slug !== session.initial.slug).map((doc) => ({ value: doc.slug, label: doc.title, keywords: [doc.slug] })),
+    [docs, session.initial.slug],
+  );
+  const hint = [fields.level && capitalised(fields.level), fields.maturity && capitalised(fields.maturity), readFirst.length > 0 && `${readFirst.length} to read first`].filter(Boolean).join(" · ");
+  return (
+    <Fold id="readers" title="For readers" hint={hint}>
+      <Property label="Level" htmlFor="ed-f-level">
+        <Select id="ed-f-level" ariaLabel="Level" value={fields.level} onChange={(level) => setField("level", level)} options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: capitalised(level) }))]} />
+      </Property>
+      <MaturityField session={session} />
+      <Property label="Read first" htmlFor="ed-f-readfirst" tip="Up to four posts or wiki pages this one builds on, shown at the top.">
+        <ChipField id="ed-f-readfirst" label="Add something to read first" placeholder="Find a post or page" values={readFirst} items={published} onlyKnown max={MAX_READ_FIRST} onChange={(next) => setField("readFirst", next.join(", "))} />
+      </Property>
+    </Fold>
+  );
+}
 
-      </Fold>
-
-      <Fold
-        id="tags"
-        title="Tags and cover"
-        keywords="tags cover image picture alt text word goal glyph"
-        hint={fields.coverImage && !fields.coverAlt.trim() ? <span className="warn">alt missing</span> : tagList.length ? `${tagList.length} tag${tagList.length === 1 ? "" : "s"}` : undefined}
-      >
-      <div className="k-fld">
-        <label htmlFor={fieldId("tags")}>Tags</label>
-        <TagInput id={fieldId("tags")} tags={tagList} known={knownTags} onChange={(next) => setField("tags", next.join(", "))} />
-      </div>
-
-      <div className="k-fld">
-        <span className="k-fld-l">Cover</span>
-        {fields.coverImage && (
-          <CoverFocusPicker src={fields.coverImage} alt={fields.coverAlt} focus={fields.coverFocus} onChange={(next) => setField("coverFocus", next)} />
+function PlanAndPublish({ session }: { session: EditorSession }) {
+  const { fields } = session;
+  const setField = useSetField();
+  const isPost = fields.kind === "post";
+  const plansDate = isPost && fields.status === "draft";
+  const hint = [plansDate && fields.due && `due ${fields.due}`, isPost && fields.emailSubscribers && "emails subscribers", fields.featured && "on Home"].filter(Boolean).join(" · ");
+  return (
+    <Fold id="publish" title="Plan and publish" hint={hint}>
+      {plansDate && (
+        <Property label="Due date" htmlFor="ed-f-due" tip="Your own deadline, shown on the Calendar. Nothing is published on it.">
+          <DateTimeField id="ed-f-due" dateOnly compact clearable ariaLabel="Due date" value={fields.due} onChange={(due) => setField("due", due)} />
+        </Property>
+      )}
+      <Property label="Word goal" htmlFor="ed-f-goal" tip="The status bar shows how far the draft is.">
+        <NumberField id="ed-f-goal" ariaLabel="Word goal" placeholder="No goal" value={fields.wordGoal} onChange={(goal) => setField("wordGoal", goal)} />
+      </Property>
+      <div className="ed-prop-sw">
+        {isPost && (
+          <Switch id="ed-f-email" on={fields.emailSubscribers} onChange={(on) => setField("emailSubscribers", on)}>
+            Email subscribers
+          </Switch>
         )}
-        <div className="chips">
-          <button id={fieldId("cover")} type="button" className="k-btn xs" disabled={coverBusy} onClick={() => coverInput.current?.click()}>
-            {coverBusy ? "Uploading…" : fields.coverImage ? "Replace" : "Upload"}
-          </button>
-          {fields.coverImage && fields.coverFocus && (
-            <button type="button" className="k-btn xs ghost" onClick={() => setField("coverFocus", null)}>
-              Centre the crop
-            </button>
-          )}
-          {fields.coverImage && (
-            <button type="button" className="k-btn xs ghost" onClick={() => { setField("coverImage", null); setField("coverFocus", null); }}>
-              Remove
-            </button>
-          )}
-        </div>
-        <input
-          ref={coverInput}
-          type="file"
-          accept={IMAGE_ACCEPT}
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void uploadCover(file);
-            event.target.value = "";
-          }}
-        />
-        <span className="k-help">{IMAGE_LIMITS_HINT}</span>
-        {fields.coverImage && <input {...fieldProps("text")} id={fieldId("coverAlt")} className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
+        <Switch id="ed-f-featured" on={fields.featured} onChange={(on) => setField("featured", on)}>
+          Feature on Home
+        </Switch>
+        {fields.featured && (
+          <a className="k-help" href="/admin/settings/featured" target="_blank" rel="noreferrer">
+            Set its place on Home
+          </a>
+        )}
       </div>
+    </Fold>
+  );
+}
 
-      <div className="k-fld">
-        <label htmlFor="ed-f-goal">Word goal</label>
-        <input {...fieldProps("number")} id="ed-f-goal" className="k-inp mono" placeholder="e.g. 1500" value={fields.wordGoal} onChange={(event) => setField("wordGoal", event.target.value.replace(/\D/g, ""))} />
-        <span className="k-help">The status bar shows how far the draft is. Leave empty for no goal.</span>
+function SearchAndSharing({ session }: { session: EditorSession }) {
+  const { fields } = session;
+  const setField = useSetField();
+  const [shown, setShown] = useState<"search" | "link">("search");
+  const own = [fields.metaDescription, fields.ogTitle, fields.ogImage, fields.canonical].filter((value) => value.trim()).length;
+  return (
+    <Fold id="seo" title="Search and sharing" hint={fields.noindex ? "hidden from search" : own ? `${own} set` : undefined}>
+      <div className="k-seg mono wide" role="tablist" aria-label="Preview">
+        <button type="button" role="tab" aria-selected={shown === "search"} className={shown === "search" ? "on" : ""} onClick={() => setShown("search")}>
+          Search result
+        </button>
+        <button type="button" role="tab" aria-selected={shown === "link"} className={shown === "link" ? "on" : ""} onClick={() => setShown("link")}>
+          Shared link
+        </button>
       </div>
+      {shown === "search" ? <SearchResultPreview fields={fields} /> : <SharedLinkPreview fields={fields} />}
+      <Property label="Description" htmlFor="ed-f-metaDescription" tall end={<Length of={fields.metaDescription} limit={DESCRIPTION_LIMIT} />}>
+        <textarea {...areaProps("text")} id="ed-f-metaDescription" className="k-inp" rows={1} placeholder="Same as the summary" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
+      </Property>
+      <Property label="Share title" htmlFor="ed-f-ogTitle">
+        <input {...fieldProps("text")} id="ed-f-ogTitle" className="k-inp" placeholder="Same as the title" maxLength={CARD_TITLE_MAX} value={fields.ogTitle} onChange={(event) => setField("ogTitle", event.target.value)} />
+      </Property>
+      <Property label="Share image" htmlFor="ed-f-ogImage">
+        <input {...fieldProps("url")} id="ed-f-ogImage" className="k-inp" placeholder="Same as the cover" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
+      </Property>
+      <Property label="Canonical" htmlFor="ed-f-canonical" tip="Where this was first published, for a cross-post.">
+        <input {...fieldProps("url")} id="ed-f-canonical" className="k-inp" placeholder="This site" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
+      </Property>
+      <div className="ed-prop-sw">
+        <Switch id="ed-f-noindex" on={fields.noindex} onChange={(on) => setField("noindex", on)}>
+          Hide from search engines
+        </Switch>
+      </div>
+    </Fold>
+  );
+}
 
-      {fields.kind === "post" && (
+function CtfWriteUp({ session }: { session: EditorSession }) {
+  const { fields } = session;
+  const setField = useSetField();
+  return (
+    <Fold id="ctf" title="CTF write-up" hint={fields.ctfEvent}>
+      <Property label="Event" htmlFor="ed-f-ctfEvent">
+        <input {...fieldProps("text")} id="ed-f-ctfEvent" className="k-inp" placeholder="picoCTF 2026" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
+      </Property>
+      {fields.ctfEvent && (
         <>
-          <div className="k-fld">
-            <label htmlFor="ed-f-readfirst">Read first</label>
-            <input {...fieldProps("code")} id="ed-f-readfirst" className="k-inp mono" placeholder="post-slug, wiki-page-slug" value={fields.readFirst} onChange={(event) => setField("readFirst", event.target.value)} />
-            <span className="k-help">Up to four posts or wiki pages this one builds on, shown as chips at the top. Only published ones appear.</span>
-          </div>
-          <div className="k-fld">
-            <label htmlFor="ed-f-level">Level</label>
-            <Select
-              id="ed-f-level"
-              ariaLabel="Level"
-              value={fields.level}
-              onChange={(level) => setField("level", level)}
-              options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))]}
-            />
-          </div>
-          <MaturityField session={session} />
-          {fields.status === "draft" && (
-            <div className="k-fld">
-              <label htmlFor="ed-f-due">Due date</label>
-              <DateTimeField dateOnly ariaLabel="Due date" value={fields.due} onChange={(due) => setField("due", due)} />
-              <span className="k-help">Your own deadline, shown on the Calendar. Nothing is published on it.</span>
-            </div>
-          )}
+          <Property label="Category" htmlFor="ed-f-ctfCategory">
+            <Select id="ed-f-ctfCategory" ariaLabel="CTF category" creatable placeholder="Not set" value={fields.ctfCategory} onChange={(category) => setField("ctfCategory", category)} options={CTF_CATEGORIES.map((category) => ({ value: category, label: category }))} />
+          </Property>
+          <Property label="Difficulty" htmlFor="ed-f-ctfDifficulty">
+            <Select id="ed-f-ctfDifficulty" ariaLabel="Difficulty" value={fields.ctfDifficulty} onChange={(difficulty) => setField("ctfDifficulty", difficulty)} options={[{ value: "", label: "Not set" }, ...CTF_DIFFICULTIES.map((difficulty) => ({ value: difficulty, label: difficulty }))]} />
+          </Property>
+          <Property label="Points" htmlFor="ed-f-ctfPoints">
+            <NumberField id="ed-f-ctfPoints" ariaLabel="Points" placeholder="Not set" value={fields.ctfPoints} onChange={(points) => setField("ctfPoints", points)} />
+          </Property>
+          <Property label="Platform" htmlFor="ed-f-ctfPlatform">
+            <input {...fieldProps("text")} id="ed-f-ctfPlatform" className="k-inp" placeholder="Not set" value={fields.ctfPlatform} onChange={(event) => setField("ctfPlatform", event.target.value)} />
+          </Property>
         </>
       )}
-
-      {fields.kind === "post" && (
-        <div className="k-fld">
-          <label htmlFor="ed-f-glyph">Code glyph</label>
-          <textarea {...areaProps("code")} id="ed-f-glyph" className="k-inp mono" style={{ minHeight: 64 }} placeholder={"compare_exchange(head, A → B)\nABA: tag += 1"} value={fields.glyph} onChange={(event) => setField("glyph", event.target.value)} />
-          <span className="k-help">A few short lines drawn on the post&apos;s cover; the first is its caption.</span>
-        </div>
-      )}
-
-      </Fold>
-
-      {fields.kind === "post" && (
-        <Fold id="coverart" title="Cover animation" keywords="art motion" hint={fields.cover ? "chosen" : "topic's"}>
-          <CoverSelector session={session} />
-        </Fold>
-      )}
-
-      {fields.kind === "wiki" && (
-        <Fold id="wiki" title="Wiki placement" keywords="book chapter parent" hint={fields.wikiBook || "new book"}>
-        <div className="k-fld">
-          <span className="k-fld-l">Book</span>
-          <Select
-            ariaLabel="Book"
-            value={fields.wikiBook}
-            onChange={(wikiBook) => void runAction("editor.setFields", { fields: { wikiBook, wikiParent: "" } })}
-            options={[{ value: "", label: "This page starts a new book" }, ...books.map((book) => ({ value: book.slug, label: book.title }))]}
-          />
-          {fields.wikiBook && (
-            <Select
-              ariaLabel="Parent chapter"
-              value={fields.wikiParent}
-              onChange={(parent) => setField("wikiParent", parent)}
-              options={[{ value: "", label: "Top level" }, ...chapters.map((chapter) => ({ value: chapter.slug, label: chapter.title }))]}
-            />
-          )}
-          <span className="k-help">Order within the book is set on the Wiki page.</span>
-        </div>
-        </Fold>
-      )}
-
-      {fields.kind === "post" && (
-        <Fold id="ctf" title="CTF write-up" keywords="event challenge capture the flag" hint={fields.ctfEvent || undefined} startsOpen={false}>
-        <div className="k-fld">
-          <span className="k-fld-l">Event</span>
-          <input {...fieldProps("text")} className="k-inp" placeholder="Event, e.g. picoCTF 2026" aria-label="CTF event" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
-          {fields.ctfEvent && (
-            <>
-              <div style={{ display: "flex", gap: 6 }}>
-                <Select
-                  ariaLabel="CTF category"
-                  creatable
-                  placeholder="Category"
-                  value={fields.ctfCategory}
-                  onChange={(category) => setField("ctfCategory", category)}
-                  options={CTF_CATEGORIES.map((category) => ({ value: category, label: category }))}
-                />
-                <NumberField ariaLabel="Points" placeholder="pts" width={80} value={fields.ctfPoints} onChange={(points) => setField("ctfPoints", points)} />
-              </div>
-              
-              <div style={{ display: "flex", gap: 6 }}>
-                <Select
-                  ariaLabel="Difficulty"
-                  placeholder="Difficulty"
-                  value={fields.ctfDifficulty}
-                  onChange={(difficulty) => setField("ctfDifficulty", difficulty)}
-                  options={[{ value: "", label: "Difficulty" }, ...CTF_DIFFICULTIES.map((difficulty) => ({ value: difficulty, label: difficulty }))]}
-                />
-                <input {...fieldProps("text")} className="k-inp" placeholder="Platform" aria-label="Platform" value={fields.ctfPlatform} onChange={(event) => setField("ctfPlatform", event.target.value)} />
-              </div>
-            </>
-          )}
-        </div>
-        </Fold>
-      )}
-
-      {fields.kind === "post" && <ReferencesFold session={session} />}
-
-      <Fold id="seo" title="Search engines" keywords="meta description share title social image canonical noindex open graph" hint={fields.noindex ? "hidden" : undefined} startsOpen={false}>
-      <div className="k-fld">
-        <span className="k-fld-l">Meta description</span>
-        <textarea {...areaProps("text")} className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
-        {fields.metaDescription && <span className={`k-help${fields.metaDescription.length > 160 ? " err" : ""}`}>{fields.metaDescription.length} / 160</span>}
-        <input {...fieldProps("text")} className="k-inp" placeholder="Share title: the post title when empty" aria-label="Share title" maxLength={CARD_TITLE_MAX} value={fields.ogTitle} onChange={(event) => setField("ogTitle", event.target.value)} />
-        <input {...fieldProps("url")} className="k-inp" placeholder="Social image: the cover when empty" aria-label="Social image" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
-        <input {...fieldProps("url")} className="k-inp" placeholder="Canonical URL, for a cross-post" aria-label="Canonical URL" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
-        <Switch on={fields.noindex} label="Hide from search engines" onChange={(on) => setField("noindex", on)} />
-      </div>
-      </Fold>
-
-      <Fold id="publish" title="Publish options" keywords="email subscribers feature home">
-      <div className="k-fld">
-        {fields.kind === "post" && <Switch on={fields.emailSubscribers} label="Email subscribers" onChange={(on) => setField("emailSubscribers", on)} />}
-        <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
-        {fields.featured && <a className="k-help" href="/admin/settings/featured" target="_blank" rel="noreferrer">Set its place on Home →</a>}
-      </div>
-      </Fold>
-      <MoreLikeThis session={session} />
-      </FoldFilter.Provider>
-    </div>
+    </Fold>
   );
 }

@@ -24,8 +24,11 @@ use uuid::Uuid;
 
 use super::ai::{check_ai_rate_limit, load};
 use super::auth::AuthUser;
+use super::state::RunPool;
 use super::{ApiError, AppState};
+use crate::cpu;
 use crate::domain::AiFeature;
+use crate::error::AppError;
 use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
@@ -345,7 +348,7 @@ fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
 /// one run however often it is sent: the repeat gets the first run's stream (plan §63 H1).
 pub async fn start(
     user: AuthUser,
-    State(pool): State<PgPool>,
+    State(RunPool(pool)): State<RunPool>,
     State(hub): State<Hub>,
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -646,7 +649,7 @@ pub async fn resume_unfinished(state: AppState) {
 }
 
 async fn resume_all(state: &AppState) -> Result<(), ApiError> {
-    let pool = &state.pool;
+    let pool = &state.run_pool.0;
     let runs = run_index::unfinished(pool).await?;
     let keep: Vec<Uuid> = runs.iter().map(|run| run.id).collect();
     let closed = threads::stop_unfinished_except(pool, &keep).await?;
@@ -1400,7 +1403,11 @@ pub async fn finished_draft(
             "at most {MAX_FINISHED_CHANGES} changes are read at once"
         )));
     }
-    Ok(Json(finished::finish(&req.document, &req.changes)))
+    // Each change of a block reads the whole post again.
+    let finished = cpu::run(move || finished::finish(&req.document, &req.changes))
+        .await
+        .map_err(AppError::from)?;
+    Ok(Json(finished))
 }
 
 /// `check_current` asks each tool whether its change can still be made and marks the ones that cannot as out of date.

@@ -84,7 +84,7 @@ function TurnMenu({ session, pos, node, close }: { session: EditorSession; pos: 
           <small />
         </button>
       ))}
-      {convertible && <ConvertField session={session} pos={pos} node={node} />}
+      {convertible && <ConvertField session={session} pos={pos} node={node} label={targets.length > 0 ? "Or another block" : "Turn into"} />}
       {written &&
         MAKE_BLOCK_OPTIONS.map((option, index) => (
           <div key={option.item.id}>

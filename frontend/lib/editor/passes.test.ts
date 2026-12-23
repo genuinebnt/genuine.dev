@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Check } from "./checks";
-import { currentItem, FRESH_PASSES, kindOf, parsePassState, passItems, passOf, passReducer, passStatuses } from "./passes";
+import { FRESH_PASSES, groupByTitle, kindOf, openItems, parsePassState, passItems, passOf, passReducer, passStatuses } from "./passes";
 
 const check = (id: string, pos: number | null = null): Check => ({ id, area: "prose", pos, severity: "note", title: id, detail: "", action: null });
 
@@ -30,7 +30,7 @@ describe("passes", () => {
     const items = passItems([check("wall-5", 5), check("alt-30", 30)]);
     expect(passStatuses(items, FRESH_PASSES).map((status) => status.state)).toEqual(["done", "done", "on", "done", "todo"]);
     const ignored = passReducer(FRESH_PASSES, { type: "ignoreKind", kind: "wall" });
-    expect(currentItem(items, ignored).pass).toBe("publish");
+    expect(passStatuses(items, ignored).find((status) => status.state === "on")?.id).toBe("publish");
   });
 
   it("skips a pass without losing its count, and picking it again brings it back", () => {
@@ -41,23 +41,27 @@ describe("passes", () => {
     expect(passStatuses(items, passReducer(skipped, { type: "pick", pass: "clarity" })).find((entry) => entry.id === "clarity")?.state).toBe("on");
   });
 
-  it("walks the items of a pass round and back to the first", () => {
-    const items = passItems([check("wall-5", 5), check("wall-9", 9)]);
-    let state = FRESH_PASSES;
-    expect(currentItem(items, state).item?.id).toBe("wall-5");
-    state = passReducer(state, { type: "next" });
-    expect(currentItem(items, state).item?.id).toBe("wall-9");
-    state = passReducer(state, { type: "next" });
-    expect(currentItem(items, state)).toMatchObject({ index: 0, total: 2 });
+  it("brings ignored kinds back when asked", () => {
+    const items = passItems([check("wall-5", 5)]);
+    const ignored = passReducer(FRESH_PASSES, { type: "ignoreKind", kind: "wall" });
+    expect(openItems(items, ignored).clarity).toEqual([]);
+    expect(openItems(items, passReducer(ignored, { type: "showIgnored" })).clarity).toHaveLength(1);
   });
 
-  it("goes back to the first item when a kind is ignored", () => {
-    const state = passReducer(passReducer(FRESH_PASSES, { type: "next" }), { type: "ignoreKind", kind: "alt" });
-    expect(state.cursor).toBe(0);
+  it("says a repeated title once, with its places in order", () => {
+    const items = passItems([
+      { ...check("wall-9", 9), title: "Wall of text" },
+      { ...check("sentence-7", 7), title: "Very long sentence" },
+      { ...check("wall-5", 5), title: "Wall of text" },
+    ]);
+    expect(groupByTitle(items).map((group) => [group.title, group.items.map((item) => item.id)])).toEqual([
+      ["Wall of text", ["wall-5", "wall-9"]],
+      ["Very long sentence", ["sentence-7"]],
+    ]);
   });
 
   it("starts over when the saved state is not what it wrote", () => {
     expect(parsePassState("{not json")).toEqual(FRESH_PASSES);
-    expect(parsePassState(JSON.stringify({ picked: "nonsense", skipped: ["style", 4], ignoredKinds: ["wall"], cursor: -2 }))).toEqual({ ...FRESH_PASSES, skipped: ["style"], ignoredKinds: ["wall"] });
+    expect(parsePassState(JSON.stringify({ picked: "nonsense", skipped: ["style", 4], ignoredKinds: ["wall"], cursor: 3 }))).toEqual({ ...FRESH_PASSES, skipped: ["style"], ignoredKinds: ["wall"] });
   });
 });

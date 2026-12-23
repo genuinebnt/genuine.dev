@@ -12,6 +12,7 @@ import { labelOf, undoChange, type JournalEntry } from "../../../lib/agent/journ
 import { useAssistantOn } from "../../../lib/agent/available";
 import AgentMark from "../../ui/AgentMark";
 import AnswerSlot from "../../ai/AnswerSlot";
+import { failureWords } from "../../../lib/failureWords";
 import { useAssistantAsk } from "../../ai/useAssistantAsk";
 
 /**
@@ -94,7 +95,7 @@ function Edited({ item }: { item: ItemRef }) {
       await undoChange(entry.id);
       refreshEdited();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "That couldn’t be undone. Try again in a moment.");
+      setProblem(failureWords(error, "That couldn’t be undone. Try again in a moment."));
     }
     setBusy(null);
   };

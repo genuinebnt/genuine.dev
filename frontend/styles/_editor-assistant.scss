@@ -179,53 +179,45 @@
   .ea-img { height: 64px; display: grid; place-items: center; border-radius: 6px; background: var(--raise); font: 500 11px var(--mono); color: var(--dim); overflow: hidden; img { width: 100%; height: 100%; object-fit: cover; } }
 }
 
-// The share preview under the Metadata card's search preview (board "Document · share preview").
-.ed-ws .ag-cardx .ag-share {
-  display: grid; gap: 8px;
-  .ph { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio); .sp { flex: 1; } .cap { letter-spacing: 0; text-transform: none; color: var(--dim); } }
-  .card { display: grid; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); overflow: hidden; .ea-img { height: 120px; border-radius: 0; } }
-  .txt { padding: 8px 12px 10px; display: grid; gap: 2px; small { font: 500 10.5px var(--mono); color: var(--dim); text-transform: uppercase; } b { color: var(--fg); overflow-wrap: anywhere; } span { font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; } }
-}
+// The shared link's preview under the Metadata card's search preview (board "Document · share preview").
+.ed-ws .ag-cardx .ag-share { display: grid; gap: 8px; }
 
-/* The search result preview and the title note under the Metadata card (board section 14). */
-.ag-serp{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
-.ag-serp .u{font:500 11.5px var(--mono);color:var(--dim);overflow-wrap:anywhere}
-.ag-serp .t{font-size:16px;font-weight:600;color:var(--acc);overflow-wrap:anywhere}
-.ag-serp .d{font-size:12.5px;line-height:1.5;color:var(--mut);overflow-wrap:anywhere}
+/* The title note under the Metadata card (board section 14). */
 .ag-meta-note{display:flex;align-items:center;gap:8px}
 
 // The Tools tab (board "Editor assistant tools", "one list of tools"): the registry as a searchable list.
 .ed-ws .ed-tools {
-  display: grid; gap: 8px;
-  .cap { margin: 0; }
+  display: grid; gap: 2px;
+  .cap { margin: 6px 0 0; }
 }
 .ed-ws .ed-tools-find {
   display: flex; align-items: center; gap: 8px; height: 34px; padding-inline: 10px; border: 1px solid var(--line2); border-radius: 9px; background: var(--bg); color: var(--dim);
   &:focus-within { border-color: var(--vio); }
   input { flex: 1; min-width: 0; border: 0; background: none; font: 400 13px var(--sans); color: var(--fg); outline: 0; }
 }
-.ed-ws .ed-tools-group { margin-block-start: 4px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.ed-ws .ed-tools-group { margin-block-start: 6px; font: 500 12.5px var(--sans); color: var(--dim); }
+// One tool: a quiet row whose own box shows when it is pointed at.
 .ed-ws .ed-tool {
-  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 10px;
-  background: var(--bg); text-align: start; cursor: pointer; color: inherit;
-  &:hover:not(:disabled) { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); }
-  &:disabled { cursor: not-allowed; }
-  &.off { opacity: 0.5; }
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: calc(100% + 16px); margin-inline: -8px; padding: 7px 8px; border-radius: 9px; background: none; text-align: start; cursor: pointer; color: inherit;
+  transition: background var(--dur-fast) var(--ease);
+  &:hover:not(:disabled), &[aria-expanded="true"] { background: var(--raise); }
+  &:disabled { cursor: not-allowed; opacity: 0.5; }
   i {
-    width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); font: 700 12px var(--mono); font-style: normal; color: var(--c, var(--mut));
+    width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in oklab, var(--c, var(--mut)) 12%, transparent); font: 700 12px var(--mono); font-style: normal; color: var(--c, var(--mut));
   }
-  b { display: block; font-size: 13px; color: var(--fg); font-weight: 600; }
-  small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--dim); }
-  em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
+  b { display: block; font-size: 13px; line-height: 1.4; color: var(--fg); font-weight: 500; }
+  small { display: block; font-size: 12px; line-height: 1.4; color: var(--dim); }
+  em { font: 400 12px var(--sans); color: var(--dim); }
 }
 
 // The AI tab by stage and its results (EditorRoom.dc.html section 2). A tool's row is the Tools tab's own.
 .ed-stages, .ed-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.ed-stages { gap: 2px; > :is(.k-seg, .cap) { margin-block-end: 6px; } }
 .ed-stages .k-seg button { padding-inline: 6px; }
 .ed-stage-t { display: grid; gap: 6px; .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 40px; } }
 .ed-ws .ed-more {
-  display: grid; place-items: center; inline-size: 100%; block-size: 32px; border: 1px dashed var(--line); border-radius: 10px; background: none; font: 500 12px var(--mono); color: var(--mut); text-align: center; cursor: pointer;
-  &:hover { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); color: var(--fg); }
+  justify-self: start; block-size: 32px; padding-inline: 38px 8px; border-radius: 8px; font: 500 12.5px var(--sans); color: var(--dim); cursor: pointer;
+  &:hover { color: var(--fg); }
 }
 // Scrolled into view when an answer starts, with room for what it grows to: the box to write in lies over the end of the tab.
 .ed-ai-top { scroll-margin-block-end: 480px; }
@@ -278,44 +270,7 @@
   cursor: pointer;
 }
 
-.ed-style .ed-cat {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto auto;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 10px;
-  border: 1px solid var(--line2);
-  border-radius: 10px;
-  background: var(--bg);
-
-  i {
-    inline-size: 8px;
-    block-size: 8px;
-    border-radius: 2px;
-    background: var(--c);
-  }
-
-  b {
-    display: block;
-    font-size: 13px;
-    color: var(--fg);
-    font-weight: 600;
-  }
-
-  small {
-    font-size: 11.5px;
-    color: var(--dim);
-  }
-
-  em {
-    font: 600 12px var(--mono);
-    font-style: normal;
-    color: var(--mut);
-  }
-}
-
 /* References · found in the draft: dashed violet rows, nothing added until Add. */
-.ed-ws .ed-refs-find { justify-self: start; }
 .ed-ws .ed-found-list { display: grid; gap: 6px; }
 .ed-ws .ed-found-hd { font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .ed-ws .ed-found {
@@ -434,6 +389,7 @@
 
 // "Turn into": a block's conversion menu (board "convert and make it visual"), inline in the Block tab. The panel is too narrow for a
 // note beside the label, so the note sits under it.
+.ed-ins .k-fld > .ag-menu { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; .mi { margin-inline: -8px; inline-size: calc(100% + 16px); padding-inline: 8px; border-radius: 8px; } small { font: 400 12px/1.4 var(--sans); } .mg { padding: 8px 0 4px; font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; } }
 .ed-ws .k-fld .ag-menu {
   .mi {
     width: 100%; height: auto; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans);
@@ -525,8 +481,8 @@
 // of a block on request, and the line the editor draws under a tested block.
 .ed-ws .ed-codes {
   display: grid; gap: 8px;
-  .ed-codes-head { display: flex; align-items: center; gap: 8px; font-size: 13px; b { color: var(--fg); } .cap { font: 600 10.5px var(--mono); letter-spacing: 0.12em; color: var(--dim); } .sp { flex: 1; } }
   .sub { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+  .ed-codes-go { justify-self: start; }
   .ed-codes-note { opacity: 0.8; }
   .ed-codes-row + .ed-codes-row { border-block-start: 1px solid var(--line2); }
   .ed-codes-row .ag-ln { border-block-start: 0; }

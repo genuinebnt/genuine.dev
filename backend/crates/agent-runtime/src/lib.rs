@@ -1046,12 +1046,18 @@ where
                     Err(_) => {
                         // The future is dropped, but whatever the tool spawned only stops if it was told to.
                         cancel.cancel();
+                        let mut message = format!(
+                            "{} took longer than {} ms",
+                            call.tool, descriptor.timeout_ms
+                        );
+                        if !repeatable {
+                            message.push_str(
+                                ", and may have done its work all the same: look before asking again",
+                            );
+                        }
                         Err(ToolError {
                             class: ToolErrorClass::Timeout,
-                            message: format!(
-                                "{} took longer than {} ms",
-                                call.tool, descriptor.timeout_ms
-                            ),
+                            message,
                         })
                     }
                 };

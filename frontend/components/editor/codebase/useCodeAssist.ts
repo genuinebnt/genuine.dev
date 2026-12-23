@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { codeFromAnswer, commentsOnlyWarning, CODE_EDITS, fixErrorInstruction } from "../../../lib/editor/codeActions";
 import type { AssistHandle } from "../extensions/bridge";
 import type { TextProposal } from "../TextProposalCard";
+import { failureWords } from "../../../lib/failureWords";
 
 /** What the code project's selection bubble can ask for: the registry's two in-place edits, and a fix for a pasted error. */
 export type CodeAssistAction = "add-comments" | "tighten-code" | { error: string };
@@ -35,7 +36,7 @@ export function useCodeAssist(getHandle: (() => AssistHandle) | undefined, langu
       } catch (error) {
         if (mine !== generation.current) return;
         handle.failed(error);
-        setProposal({ phase: "failed", label, message: error instanceof Error ? error.message : "The assistant could not answer" });
+        setProposal({ phase: "failed", label, message: failureWords(error, "The assistant could not answer") });
       }
     },
     [getHandle, language],

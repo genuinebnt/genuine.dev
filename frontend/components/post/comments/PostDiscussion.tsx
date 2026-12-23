@@ -8,6 +8,7 @@ import { countLabel, postComment, readDiscussion, SignedOut, signInHref, signOut
 import { CommentForm } from "./CommentForm";
 import { Avatar, CommentItem } from "./CommentItem";
 import { DiscussionContext, useDiscussion, type DiscussionContextValue } from "./context";
+import { failureWords } from "../../../lib/failureWords";
 
 function GithubMark() {
   return (
@@ -77,7 +78,7 @@ export function PostDiscussion({ slug }: { slug: string }) {
       } catch (problem) {
         // A sign-in GitHub no longer accepts is dropped, so the page offers to sign in again.
         if (problem instanceof SignedOut) await signOut().then(load, load);
-        return problem instanceof Error ? problem.message : "That did not work. Try again in a moment.";
+        return failureWords(problem, "That did not work. Try again in a moment.");
       }
       await load();
       return null;

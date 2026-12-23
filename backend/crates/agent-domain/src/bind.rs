@@ -9,6 +9,8 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use crate::sha256_hex;
+
 /// What a request does to the host's data. The host maps it to its own method.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -122,6 +124,9 @@ pub struct Request {
     pub query: Vec<(String, String)>,
     /// The body of a write.
     pub body: Option<Value>,
+    /// Names the call a write to an outside server belongs to, the same each time it is sent, so a server that knows such
+    /// keys does the write once. A hash: the server learns nothing about the run from it.
+    pub once: Option<String>,
 }
 
 /// What the host answered.
@@ -270,6 +275,7 @@ pub(crate) fn build_request(
         path: filled.join("/"),
         query: pairs,
         body,
+        once: None,
     })
 }
 
@@ -313,11 +319,11 @@ impl Tool for EndpointTool {
 
     fn call<'a>(
         &'a self,
-        _context: ToolContext,
+        context: ToolContext,
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let request = match &self.target {
+            let mut request = match &self.target {
                 Target::Mcp { .. } => Request {
                     audience: self.audience.clone(),
                     target: self.target.clone(),
@@ -325,6 +331,7 @@ impl Tool for EndpointTool {
                     path: self.path.clone(),
                     query: Vec::new(),
                     body: Some(args),
+                    once: None,
                 },
                 target => build_request(
                     &self.audience,
@@ -337,6 +344,9 @@ impl Tool for EndpointTool {
             };
             let outside = request.target != Target::Host;
             let proposes = request.verb == Verb::Write;
+            if outside && proposes {
+                request.once = Some(sha256_hex(context.idempotency_key.as_bytes()));
+            }
             let response = self
                 .dispatch
                 .send(request)

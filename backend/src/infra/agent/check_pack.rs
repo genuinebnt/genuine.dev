@@ -17,8 +17,9 @@ use serde_json::{Value, json};
 
 use super::admin_pack::AdminDispatch;
 use super::code_pack::descriptor;
-use super::docs_pack::{invalid, read_body, replace_once};
+use super::docs_pack::{failed, invalid, read_body, replace_once};
 use super::verify::document_findings;
+use crate::cpu;
 
 pub const CHECK: &str = "docs.check";
 pub const REVIEW: &str = "docs.review";
@@ -79,6 +80,14 @@ fn rows(body: &str) -> Vec<Value> {
     found.into_iter().map(|(_, row)| row).collect()
 }
 
+async fn off_the_workers<T: Send + 'static>(
+    job: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ToolError> {
+    cpu::run(job)
+        .await
+        .map_err(|error| failed(error.to_string()))
+}
+
 /// `rows` cut to what an answer carries, with how many there are.
 fn listed(rows: Vec<Value>) -> Value {
     json!({ "count": rows.len(), "first": rows.into_iter().take(MAX_ROWS).collect::<Vec<_>>() })
@@ -100,7 +109,7 @@ impl Tool for Check {
             let body = read_body(&*self.dispatch, &args.slug).await?;
             let content = match (args.quote, args.replacement) {
                 (None, None) => {
-                    let found = rows(&body);
+                    let found = off_the_workers(move || rows(&body)).await?;
                     let next = if found.is_empty() {
                         "The rules find nothing. They do not read for sense, open sources or run code: docs.review does."
                     } else {
@@ -111,10 +120,17 @@ impl Tool for Check {
                 (Some(quote), Some(replacement)) => {
                     let after = replace_once(&body, &quote, &replacement)
                         .map_err(|refusal| invalid(refusal.to_string()))?;
+                    let (would_add, may_not) = off_the_workers(move || {
+                        (
+                            document_findings(&body, &after),
+                            render::proposal::problems(&body, &after),
+                        )
+                    })
+                    .await?;
                     json!({
                         "slug": args.slug,
-                        "would_add": document_findings(&body, &after),
-                        "may_not": render::proposal::problems(&body, &after),
+                        "would_add": would_add,
+                        "may_not": may_not,
                         "next": "Nothing was changed. These are what the change itself would add; correct them before proposing it.",
                     })
                 }
@@ -248,9 +264,9 @@ async fn compare_posts(
 async fn run_code(
     dispatch: &dyn AdminDispatch,
     body: &str,
+    runnable: usize,
     run: &str,
 ) -> (Value, Vec<Value>, Option<String>) {
-    let runnable = render::runnable_entries(body).len();
     let mut passed = 0;
     let mut problems = Vec::new();
     let mut unrun = runnable.saturating_sub(MAX_BLOCKS);
@@ -301,7 +317,15 @@ impl Tool for Review {
             let dispatch = &*self.dispatch;
             let body = read_body(dispatch, &args.slug).await?;
             let run = context.run.0.to_string();
-            let claims = render::claims::extract(&body);
+            let read = body.clone();
+            let (claims, runnable, by_rule) = off_the_workers(move || {
+                (
+                    render::claims::extract(&read),
+                    render::runnable_entries(&read).len(),
+                    rows(&read),
+                )
+            })
+            .await?;
             let (cited, uncited): (Vec<Claim>, Vec<Claim>) = claims
                 .into_iter()
                 .partition(|claim| !claim.cited.is_empty());
@@ -309,7 +333,7 @@ impl Tool for Review {
             let (sources, (posts, posts_gap), (code, code_problems, code_gap)) = tokio::join!(
                 read_sources(dispatch, &body, &cited, &run),
                 compare_posts(dispatch, &args.slug, &body, &run),
-                run_code(dispatch, &body, &run),
+                run_code(dispatch, &body, runnable, &run),
             );
 
             let mut not_checked = sources.not_checked;
@@ -330,7 +354,7 @@ impl Tool for Review {
                 },
                 "other_posts": listed(posts),
                 "code": { "ran": code, "problems": listed(code_problems) },
-                "rules": listed(rows(&body)),
+                "rules": listed(by_rule),
                 "not_checked": not_checked,
                 "next": "Report the worst first: a claim its source contradicts, a post of yours that disagrees (show both \
                          sentences), code that fails, then the rest. Say what is in `not_checked`; never call it passed. \

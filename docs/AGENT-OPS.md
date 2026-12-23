@@ -68,6 +68,7 @@ Read at startup; all optional.
 
 | Variable | What it does |
 |---|---|
+| `AGENT_DB_MAX_CONNECTIONS` | How many database connections all assistant work may hold at once, apart from the pages' own (`DB_MAX_CONNECTIONS`, 5). 3 when unset |
 | `AGENT_DOMAINS_DIR` | A folder with one subfolder per extra pack, each with a `domain.json`. A pack that is not accepted is named in the log and left out. Settings, Packs and agents can read the folder again without a restart |
 | `AGENT_ALLOWED_ORIGINS` | The only addresses connectors may reach, separated by commas |
 | `AGENT_SECRET_<NAME>` | A secret a pack names as `<NAME>`. Only the owner's connectors get it, and it is never shown to the model |

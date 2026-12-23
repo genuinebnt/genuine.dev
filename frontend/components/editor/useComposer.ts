@@ -15,6 +15,7 @@ import { recordOutcome } from "../../lib/admin/outcomes";
 import { postBrief } from "../../lib/editor/postBrief";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
+import { failureWords } from "../../lib/failureWords";
 
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
@@ -201,7 +202,7 @@ export function useComposer(deps: {
         });
       } catch (error) {
         if (ticket !== latest.current) return;
-        setState({ phase: "failed", asked, message: error instanceof Error ? error.message : "The request failed" });
+        setState({ phase: "failed", asked, message: failureWords(error, "The request failed") });
         aiFailed(error);
       }
     },

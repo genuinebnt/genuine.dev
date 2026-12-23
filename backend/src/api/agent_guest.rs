@@ -29,7 +29,7 @@ use uuid::Uuid;
 use super::ai::{check_ai_rate_limit, check_max_len, load};
 use super::content::readable_doc;
 use super::parse_slug_or_404;
-use super::state::GuestHub;
+use super::state::{GuestHub, RunPool};
 use super::{ApiError, AppState};
 use crate::app::ports::ContentRepository;
 use crate::domain::{AiAvailability, AiFeature, Document, metadata_topic, public_path};
@@ -304,7 +304,7 @@ fn told_again(answer: &str) -> Response {
 /// Streams a visitor's answer as lines of JSON: `{"t":"text"}` pieces, then `{"t":"done"}` or `{"t":"error"}`.
 /// A visitor who leaves does not stop the run; its own time and cost limits end it.
 pub async fn ask(
-    State(pool): State<PgPool>,
+    State(RunPool(pool)): State<RunPool>,
     State(GuestHub(hub)): State<GuestHub>,
     State(domains): State<Arc<AgentDomains>>,
     State(content_repo): State<SharedContentRepo>,

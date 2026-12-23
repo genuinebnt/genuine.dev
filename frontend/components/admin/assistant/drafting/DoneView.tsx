@@ -6,6 +6,7 @@ import { listJournal, changesOf, undoMany, undoSummary } from "../../../../lib/a
 import { tellPresence } from "../../../../lib/agent/presence/bus";
 import { blocksOf, marksOf, moveJob, plural, sectionsOf, wordsOf, type Job } from "../../../../lib/drafting";
 import { useConfirm } from "../../../ui/ConfirmDialog";
+import { failureWords } from "../../../../lib/failureWords";
 
 /** What a finished job left: its drafts, what needs a look, things to ask next and one Undo for the lot. */
 export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: Job) => void; say: (text: string) => void }) {
@@ -40,7 +41,7 @@ export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: J
       setSaid({ text: undoSummary(result.done, result.skipped), warn: result.skipped.length > 0 });
       tellPresence({ t: "journal", run: job.id, from: "card" });
     } catch (error) {
-      setSaid({ text: error instanceof Error ? error.message : "That couldn't be undone.", warn: true });
+      setSaid({ text: failureWords(error, "That couldn't be undone."), warn: true });
     }
     setBusy(false);
   };
@@ -50,7 +51,7 @@ export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: J
     try {
       onJob(await moveJob(job.id, "retry"));
     } catch (error) {
-      setSaid({ text: error instanceof Error ? error.message : "That didn't work.", warn: true });
+      setSaid({ text: failureWords(error, "That didn't work."), warn: true });
     }
     setBusy(false);
   };

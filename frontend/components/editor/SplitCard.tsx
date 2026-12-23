@@ -3,6 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import type { CSSProperties } from "react";
 import { boundary, defaultSeriesName } from "../../lib/editor/split";
+import { SheetRow } from "./SheetRow";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
 
@@ -15,21 +16,15 @@ const words = (count: number) => `${count.toLocaleString("en-US")} w`;
  * recap it opens with. Accepting makes drafts and a draft series, publishes nothing and says how to undo it.
  */
 export function SplitCard({ session }: { session: EditorSession }) {
-  const { split, aiModel, fields } = session;
+  const { split, aiModel, aiReason, fields } = session;
   const { state } = split;
   if (state.phase === "idle") {
     return (
-      <div className="ag-cardx ed-split" role="group" aria-label="Split into a series" data-tile="editor-split-card">
-        <div className="ph">
-          <span>✦ Split into a series</span>
-        </div>
-        <p className="sub">For a long post: cut it at its headings into parts that read alone, each linking to the one before and after. The assistant names the parts; nothing is published.</p>
-        <div className="k-ai-acts">
-          <button type="button" className="go" disabled={!aiModel} onClick={() => void split.run()}>
-            Look for parts
-          </button>
-        </div>
-      </div>
+      <SheetRow name="Split into a series" about="For a long post: cut at its headings into parts that read alone. Nothing is published">
+        <button type="button" className="k-btn xs" disabled={!aiModel} data-tip={aiModel ? undefined : (aiReason ?? undefined)} onClick={() => void split.run()}>
+          Look
+        </button>
+      </SheetRow>
     );
   }
 

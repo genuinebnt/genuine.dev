@@ -12,6 +12,7 @@ use uuid::Uuid;
 use render::{MarkdownRenderer, NoLinkTargets, Renderer};
 
 use crate::app::ports::{ContentRepository, DocumentIndexRepository};
+use crate::cpu;
 use crate::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug};
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
@@ -272,7 +273,7 @@ async fn write_document(
         .get_by_slug(&slug)
         .await?
         .map_or_else(Uuid::now_v7, |existing| existing.id);
-    let rendered = MarkdownRenderer::new().render(body, &NoLinkTargets);
+    let rendered = cpu::in_place(|| MarkdownRenderer::new().render(body, &NoLinkTargets));
     let doc = Document {
         id,
         slug: slug.as_str().to_owned(),
@@ -312,7 +313,7 @@ async fn resolve_links(pool: &PgPool, imported: &[(Slug, Uuid)]) -> Result<(), A
                 .bind(id)
                 .fetch_one(pool)
                 .await?;
-        let rendered = renderer.render(&markdown, &targets);
+        let rendered = cpu::in_place(|| renderer.render(&markdown, &targets));
         sqlx::query(
             "update documents set body_html = $2, search_text = $3, reading_min = $4 where id = $1",
         )

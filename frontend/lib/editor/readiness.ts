@@ -22,7 +22,7 @@ export function missingBeforePublish(input: ReadinessInput): Missing[] {
 }
 
 /** The one answer to "is it ready?", said the same in the Document tab, the Checks tab and the publish dialog. */
-export type Readiness = { label: string; /** What was found, for a heading that already says "ready". */ detail: string; tone: string; blockers: number; advice: number; notes: number };
+export type Readiness = { /** Whether it can go out, in words. */ heading: string; label: string; /** What was found, for a heading that already says "ready". */ detail: string; tone: string; blockers: number; advice: number; notes: number };
 
 export function readinessOf(checks: Check[]): Readiness {
   const groups = groupChecks(checks);
@@ -30,17 +30,5 @@ export function readinessOf(checks: Check[]): Readiness {
   const found = [blockers && `${blockers} must be fixed`, advice && `${advice} to look at`].filter(Boolean);
   const detail = [...found, notes && `${notes} note${notes === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   const label = found.length ? detail : ["ready", detail].filter(Boolean).join(" · ");
-  return { label, detail, tone: blockers ? "var(--bad)" : advice ? "var(--warn)" : "var(--grn)", blockers, advice, notes };
+  return { heading: blockers ? "Not ready to publish" : "Ready to publish", label, detail, tone: blockers ? "var(--bad)" : advice ? "var(--warn)" : "var(--grn)", blockers, advice, notes };
 }
-
-/** Which section of the Document tab holds each field, so a jump link can open it first. */
-export const FOLD_OF_FIELD: Record<Missing["field"], string> = {
-  coverAlt: "tags",
-  summary: "describe",
-  topic: "describe",
-  tags: "tags",
-  title: "address",
-  slug: "address",
-  cover: "tags",
-  coverart: "coverart",
-};

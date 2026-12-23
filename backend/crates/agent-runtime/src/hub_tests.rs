@@ -1,6 +1,7 @@
 //! Live runs: delivery by id, the stream's first and last frames, runs that outlive their watcher, late watchers and the cap.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use agent_core::{
@@ -68,7 +69,15 @@ fn setup_with<const N: usize>(
         descriptor("ui_open", EffectClass::Read, Site::Client),
         |_| Ok(ToolOutput::content(json!({}))),
     ));
-    let tools = Tools::new(vec![client], &[]).expect("tools register");
+    setup_of(client, store, script)
+}
+
+fn setup_of<const N: usize>(
+    tool: Arc<dyn Tool>,
+    store: Arc<InMemoryRunStore>,
+    script: [Result<ModelResponse, agent_ports::ModelError>; N],
+) -> (Arc<TestRuntime>, Config) {
+    let tools = Tools::new(vec![tool], &[]).expect("tools register");
     let role = RoleId::new("writer").expect("role");
     let config = Config {
         role: role.clone(),
@@ -375,6 +384,58 @@ async fn a_run_id_cannot_be_live_twice_and_unknown_runs_are_refused() {
         hub.deliver(id(99), Inbound::Cancel),
         Err(DeliverError::NotLive)
     );
+}
+
+#[tokio::test]
+async fn the_owners_answer_sent_twice_is_one_answer_and_a_different_one_is_refused() {
+    let hub = Hub::new();
+    let ran = Arc::new(AtomicUsize::new(0));
+    let counted = ran.clone();
+    let mut asks = descriptor("ui_open", EffectClass::Read, Site::Server);
+    asks.requires_owner = true;
+    let tool = Arc::new(FnTool::new(asks, move |_| {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Ok(ToolOutput::content(json!({})))
+    }));
+    let say = |text: &str, calls| {
+        Ok(ModelResponse {
+            text: text.into(),
+            calls,
+            usage: usage(),
+        })
+    };
+    let script = [say("", vec![client_tool_call()]), say("done", vec![])];
+    let (runtime, config) = setup_of(tool, Arc::new(InMemoryRunStore::new()), script);
+    let mut watch = hub
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(8),
+            opening(),
+            config,
+            |_| {},
+        )
+        .expect("launches");
+    until_effect(&mut watch).await;
+    let answer = |approve| Inbound::OwnerDecision {
+        call: CallId::new("c1").expect("id"),
+        approve,
+        edited: None,
+    };
+
+    hub.deliver(id(8), answer(true)).expect("the first answer");
+    assert_eq!(hub.deliver(id(8), answer(true)), Ok(()));
+    assert_eq!(
+        hub.deliver(id(8), answer(false)),
+        Err(DeliverError::NotWaiting)
+    );
+    while next_within(&mut watch).await.is_some() {}
+    assert_eq!(
+        hub.deliver(id(8), answer(true)),
+        Ok(()),
+        "the reply that was lost may be asked for after the run ended"
+    );
+    assert_eq!(ran.load(Ordering::SeqCst), 1);
 }
 
 #[tokio::test]
@@ -813,6 +874,16 @@ async fn a_hub_whose_runs_hold_all_the_memory_it_may_refuses_a_new_run() {
     assert!(
         hub.load().memory_bytes > 0,
         "an ended run keeps its frames for a while, and they count"
+    );
+    let load = hub.load();
+    assert_eq!(
+        load.holdings,
+        [Holding {
+            run: id(1),
+            class: Class::Interactive,
+            bytes: load.memory_bytes,
+            live: false,
+        }]
     );
 
     let no_room = Capacity {

@@ -1,20 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { fetchPostPerformance, type PostPerformance } from "../../lib/admin/analytics";
 import type { RevisionDetail } from "../../lib/admin/types";
 import { listReviewLinks, type ReviewLink } from "../../lib/admin/authorTools";
 import type { Check } from "../../lib/editor/checks";
 import { outlineOf } from "../../lib/editor/outline";
-import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { AiSlot } from "./AiSlot";
-import { openFold } from "./Fold";
 import { onTabListKey } from "../../lib/tabKeys";
-import { CodeBlocksGroup } from "./CodeBlocksGroup";
+import { ChecksTab } from "./ChecksTab";
 import { DocumentTab } from "./DocumentTab";
 import { History, type RevisionsState } from "./HistoryPanel";
 import { Outline } from "./OutlinePanel";
-import { PassesStrip } from "./PassesStrip";
 import type { CuttingsState } from "./useCuttings";
 import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
@@ -24,7 +21,7 @@ import { useSiteChanges } from "../../hooks/useSiteChanges";
 export type SheetTab = "ai" | "checks" | "details";
 export type SheetSize = "half" | "full";
 /** What Details shows instead of its summary rows: the full fields, or a view that is a left panel on a wide screen. */
-export type DetailsView = "form" | "outline" | "history";
+export type DetailsView = "outline" | "history";
 export type SheetState = { tab: SheetTab; size: SheetSize; view?: DetailsView } | null;
 
 const TABS: { id: SheetTab; label: string }[] = [
@@ -35,8 +32,6 @@ const TABS: { id: SheetTab; label: string }[] = [
 
 /** A drag of this many pixels moves the sheet one step: up to full, down to half, down again to closed. */
 const DRAG_STEP_PX = 48;
-
-const SEVERITY_TONE: Record<Check["severity"], string> = { error: "var(--bad)", warning: "var(--warn)", note: "var(--fnc)" };
 
 /** The bar pinned above the keyboard toolbar: ✦ AI, Checks with its count, Details (board 21, `.mx5-eb`). */
 export function PhoneSheetBar({ session, sheet, onToggle }: { session: EditorSession; sheet: SheetState; onToggle: (tab: SheetTab) => void }) {
@@ -128,7 +123,11 @@ export function PhoneSheet({
              <AiSlot host={aiHost} />
           </div>
         )}
-        {sheet.tab === "checks" && <PhoneChecks session={session} onAction={onCheckAction} />}
+        {sheet.tab === "checks" && (
+          <div className="pad">
+            <ChecksTab session={session} onAction={onCheckAction} />
+          </div>
+        )}
         {sheet.tab === "details" &&
           (sheet.view ? (
             <>
@@ -136,7 +135,6 @@ export function PhoneSheet({
                 ‹ Details
               </button>
               <div className="pad">
-                {sheet.view === "form" && <DocumentTab session={session} />}
                 {sheet.view === "outline" && <Outline session={session} check={purposes} />}
                 {sheet.view === "history" && <History session={session} history={history} cuttings={cuttings} onCompare={onCompare} />}
               </div>
@@ -149,85 +147,12 @@ export function PhoneSheet({
   );
 }
 
-function CheckCard({ tone, title, detail, children }: { tone: string; title: string; detail: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="ed-mck" style={{ "--c": tone } as CSSProperties}>
-      <div className="t">
-        <i />
-        {title}
-      </div>
-      <p>{detail}</p>
-      {children && <div className="a">{children}</div>}
-    </div>
-  );
-}
-
-/** Each problem as a card with its fix at 44px, then the writing-style groups and the numbers (board 21, `.mx5-ck`). */
-function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
-  const { checks, styleCounts, editor, stats, grammarOn, grammarIssues } = session;
-  const disabled = disabledStyleRules();
-  const styleRows = STYLE_RULES.filter((rule) => !disabled.has(rule.kind) && (styleCounts?.[rule.kind] ?? 0) > 0);
-  const clear = checks.length === 0 && styleRows.length === 0;
-  return (
-    <>
-      <PassesStrip session={session} onAction={onAction} phone />
-      {clear && (
-        <CheckCard tone="var(--grn)" title="All clear" detail="Nothing to fix before this goes out." />
-      )}
-      {checks.map((check) => (
-        <CheckCard key={check.id} tone={SEVERITY_TONE[check.severity]} title={check.title} detail={check.detail}>
-          {check.action && (
-            <button type="button" className={check.action.ai ? "go" : undefined} onClick={() => onAction(check)}>
-              {check.action.label}
-            </button>
-          )}
-          {check.more?.map((button) => (
-            <button key={button.label} type="button" disabled={button.ai && !session.aiModel} onClick={() => onAction({ ...check, action: button })}>
-              {button.label}
-            </button>
-          ))}
-        </CheckCard>
-      ))}
-      <CodeBlocksGroup session={session} />
-      {styleRows.map((rule) => (
-        <CheckCard key={rule.kind} tone="var(--warn)" title={`${rule.label} · ${styleCounts?.[rule.kind]}`} detail={rule.hint}>
-          <button type="button" onClick={() => editor.storage.grammar.revealStyle(rule.kind)}>
-            Show in text
-          </button>
-        </CheckCard>
-      ))}
-      <div className="ed-mmeta">
-        <div>
-          Words<small>{stats.words.toLocaleString()}</small>
-        </div>
-        <div>
-          Reading time<small>{stats.readingMinutes} min</small>
-        </div>
-        <div>
-          Links<small>{stats.links} · {stats.brokenLinks ? `${stats.brokenLinks} broken` : "all reachable"}</small>
-        </div>
-        <div>
-          Grammar<small>{!grammarOn ? "off" : grammarIssues === null ? "checking…" : grammarIssues ? `${grammarIssues} to look at` : "clean"}</small>
-        </div>
-      </div>
-    </>
-  );
-}
-
 /**
- * Details: the facts about the document as 44px rows, and how readers get on with it once it is live. A row opens the
- * field it names in the full form; there is one sheet for this, not two (M11's separate Details sheet is gone).
+ * Details: the outline and the versions, one press away, then the Document tab as it is on a wide screen, and how readers get on with
+ * it once it is live. There is one sheet for this, not two (M11's separate Details sheet is gone).
  */
-/** Opens the full form at the References fold, which holds the list and its health card. */
-function showReferences(onOpen: (view: DetailsView) => void) {
-  openFold("references");
-  onOpen("form");
-  // The desktop inspector keeps a hidden copy of the same fold, so pick the one that is on screen.
-  window.setTimeout(() => [...document.querySelectorAll('[data-fold="references"]')].find((fold) => fold.getClientRects().length > 0)?.scrollIntoView({ block: "start" }), 150);
-}
-
 function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; cuttings: number; onOpen: (view: DetailsView) => void }) {
-  const { fields, topics, initial } = session;
+  const { initial } = session;
   const [performance, setPerformance] = useState<PostPerformance | null>(null);
   const [reviews, setReviews] = useState<ReviewLink[]>([]);
   const live = initial.status === "published";
@@ -260,17 +185,6 @@ function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; c
   const reviewComments = reviews.reduce((total, link) => total + link.comments, 0);
   const reviewOpen = reviews.reduce((total, link) => total + link.unresolved, 0);
 
-  const topic = topics.find((candidate) => candidate.key === fields.topic)?.label ?? (fields.topic || "None");
-  const summaryWords = fields.summary.trim() ? fields.summary.trim().split(/\s+/).length : 0;
-  const rows: [string, string][] = [
-    ["Slug", fields.slug || "—"],
-    ["Topic", topic],
-    ["Series", fields.seriesName ? `${fields.seriesName}${fields.seriesPart ? ` · part ${fields.seriesPart}` : ""}` : "None"],
-    ["Cover", fields.coverImage ? "image" : fields.cover ? "chosen" : "auto"],
-    ["Summary", summaryWords ? `${summaryWords} words` : "empty"],
-    // The References fold, with its health card, lives in the full form; without this row nothing on the phone points to it.
-    ...(fields.kind === "post" ? [["References", fields.references.length ? String(fields.references.length) : "none"] as [string, string]] : []),
-  ];
   const headings = outlineOf(session.editor.state.doc).filter((entry) => entry.heading).length;
   return (
     <>
@@ -284,13 +198,8 @@ function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; c
           <small>{cuttings > 0 ? `versions · ${cuttings} cut` : "versions and cuttings"}</small>
         </button>
       </div>
-      <div className="ed-mmeta">
-        {rows.map(([name, value]) => (
-          <button key={name} type="button" onClick={() => (name === "References" ? showReferences(onOpen) : onOpen("form"))}>
-            {name}
-            <small>{value}</small>
-          </button>
-        ))}
+      <div className="pad">
+        <DocumentTab session={session} />
       </div>
       {reviews.length > 0 && (
         <>
