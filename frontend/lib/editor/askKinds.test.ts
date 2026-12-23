@@ -62,8 +62,8 @@ describe("what is worth asking", () => {
     expect(asks("chart", CHART, "A mutex waits 410 µs.").join()).not.toContain("from the text");
   });
   it("leaves out what the block already has", () => {
-    expect(asks("chart", ':::chart "x" µs lower\na | b\nx | 3\ny | 2\nz | 1\n:::')).toEqual(["What does it show?"]);
-    expect(asks("memory", ":::memory\nstruct A\n  a: u8\ncompare repr=Rust\n:::")).toEqual(["Why are bytes wasted?"]);
-    expect(asks("matrix", ":::matrix\n| a | b |\n|---|---|\n| c | |\n:::")[0]).toBe("Fill the empty cells from the text");
+    expect(asks("chart", ':::chart "x" µs lower\na | b\nx | 3\ny | 2\nz | 1\n:::')).toEqual(["Make it clearer", "What does it show?"]);
+    expect(asks("memory", ":::memory\nstruct A\n  a: u8\ncompare repr=Rust\n:::")).toEqual(["Make it clearer", "Why are bytes wasted?"]);
+    expect(asks("matrix", ":::matrix\n| a | b |\n|---|---|\n| c | |\n:::")[1]).toBe("Fill the empty cells from the text");
   });
 });

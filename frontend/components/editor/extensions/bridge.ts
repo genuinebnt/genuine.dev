@@ -16,8 +16,10 @@ export type EditorBridge = {
 export type AssistHandle = {
   /** Why nothing can be asked now (no model, budget spent), or `null`. */
   unavailable: string | null;
-  /** One plain-text answer for `instruction` about `text`, with the text `around` it for context; rejects when the model or the budget refuses. */
-  ask: (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal) => Promise<string>;
+  /** Whether the model reads pictures. */
+  seesPictures: boolean;
+  /** One plain-text answer for `instruction` about `text`, with the text `around` it for context and up to two `pictures` as base64; rejects when the model or the budget refuses. */
+  ask: (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal, pictures?: string[]) => Promise<string>;
   /** Says an ask failed, the way the rest of the editor does. */
   failed: (error: unknown) => void;
 };
@@ -36,7 +38,7 @@ export const Bridge = Extension.create<Record<string, never>, EditorBridge>({
   // Below every other extension, so a waiting suggestion or ghost text takes Escape first.
   priority: 1,
   addStorage() {
-    return { explainCode: () => {}, codeTool: () => {}, uncoverPage: () => {}, assist: { unavailable: "The assistant is not ready", ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, escape: () => false };
+    return { explainCode: () => {}, codeTool: () => {}, uncoverPage: () => {}, assist: { unavailable: "The assistant is not ready", seesPictures: false, ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, escape: () => false };
   },
   addKeyboardShortcuts() {
     return { Escape: () => this.storage.escape() };

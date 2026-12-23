@@ -3,6 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import type { AskedPart } from "../../../lib/editor/askBlock";
+import type { Comparison } from "../../../lib/editor/clearer";
 import { QUESTION_LIMIT } from "../../../lib/editor/askFlow";
 import { quoted } from "../../../lib/editor/madeUp";
 import type { Suggestion } from "../../../lib/editor/askKinds";
@@ -115,6 +116,7 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               );
             })}
           </div>
+          {phase.proposal.compared && <Compared {...phase.proposal.compared} />}
           <p className="fa-note" role="status">
             {preview ? `Untick what you don't want. The rest of the ${noun} stays as it is.` : "What is left cannot be drawn. Tick one of them again."}
           </p>
@@ -211,6 +213,20 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
         </>
       )}
     </div>
+  );
+}
+
+const BESIDE_YOURS = { better: "Compared with yours:", same: "About as clear as yours.", worse: "Yours may be the clearer one:" };
+
+/** What a reader who saw both versions said. */
+function Compared({ verdict, why, wrong }: Comparison) {
+  return (
+    <>
+      <p className="fa-note">
+        {BESIDE_YOURS[verdict]} {why}
+      </p>
+      {wrong.length > 0 && <p className="fa-note warn">Check this before you keep it: {wrong.join(" ")}</p>}
+    </>
   );
 }
 

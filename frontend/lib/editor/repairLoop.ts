@@ -1,7 +1,12 @@
 /** Rounds of "fix these" a model gets after its first answer. */
 export const REPAIR_ROUNDS = 2;
 
+/** What the server accepts as an instruction, less the words between its parts. */
+export const INSTRUCTION_ROOM = 7_900;
+
 export type Ask = (instruction: string, text: string) => Promise<string>;
+/** An `Ask` that can show the model pictures, as base64 PNGs. Only a model that reads them is given any. */
+export type SeeingAsk = (instruction: string, text: string, pictures?: string[]) => Promise<string>;
 
 /** What a checker made of one answer: the result when there is one, and what is still wrong with it (empty when it is right). */
 export type Attempt<T> = { value: T | null; problems: string[] };

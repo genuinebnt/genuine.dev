@@ -64,41 +64,87 @@ function loaded(address: string): Promise<HTMLImageElement> {
   });
 }
 
-async function painted(svg: SVGSVGElement): Promise<string> {
-  const { width, height } = svg.getBoundingClientRect();
+/** One drawing to paint, with the words that stand under it. */
+type Drawing = { svg: SVGSVGElement; caption: string };
+
+/** Room for a caption, and between the steps of a sequence. */
+const CAPTION = 22;
+const GAP = 16;
+/** Two steps of a sequence stand side by side, each at this part of a column. */
+const STEP_WIDTH = 0.62;
+
+const inkOf = (name: string, otherwise: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || otherwise;
+
+/** Paints the drawings on one sheet: a single one as large as it is shown, the steps of a sequence two to a row, numbered and captioned. */
+async function painted(drawings: Drawing[]): Promise<string> {
+  const isSequence = drawings.length > 1;
+  const sizes = drawings.map(({ svg }) => {
+    const { width, height } = svg.getBoundingClientRect();
+    return isSequence ? { width: width * STEP_WIDTH, height: height * STEP_WIDTH } : { width, height };
+  });
+  const perRow = isSequence ? 2 : 1;
+  const cell = Math.max(...sizes.map(({ width }) => width));
+  const rows = Array.from({ length: Math.ceil(drawings.length / perRow) }, (_, row) => Math.max(...sizes.slice(row * perRow, (row + 1) * perRow).map(({ height }) => height)) + (isSequence ? CAPTION + GAP : 0));
+  const [width, height] = [perRow * cell + (perRow - 1) * GAP, rows.reduce((sum, row) => sum + row, 0)];
   const scale = Math.min(SCALE, LONGEST_SIDE / Math.max(width, height));
-  const [wide, high] = [Math.round(width * scale), Math.round(height * scale)];
-  const address = URL.createObjectURL(new Blob([standalone(svg, wide, high)], { type: "image/svg+xml" }));
-  try {
-    const image = await loaded(address);
-    const canvas = document.createElement("canvas");
-    canvas.width = wide;
-    canvas.height = high;
-    const ink = canvas.getContext("2d");
-    if (!ink) throw new Error("no canvas");
-    ink.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#ffffff";
-    ink.fillRect(0, 0, wide, high);
-    ink.drawImage(image, 0, 0, wide, high);
-    // Throws when the browser counts the picture as another site's, as Safari does for text laid out by HTML.
-    return canvas.toDataURL("image/png").replace(/^data:[^,]*,/, "");
-  } finally {
-    URL.revokeObjectURL(address);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ink = canvas.getContext("2d");
+  if (!ink) throw new Error("no canvas");
+  ink.fillStyle = inkOf("--bg", "#ffffff");
+  ink.fillRect(0, 0, canvas.width, canvas.height);
+  for (const [index, { svg, caption }] of drawings.entries()) {
+    const [wide, high] = [Math.round(sizes[index].width * scale), Math.round(sizes[index].height * scale)];
+    const x = (index % perRow) * (cell + GAP) * scale;
+    let y = rows.slice(0, Math.floor(index / perRow)).reduce((sum, row) => sum + row, 0) * scale;
+    if (isSequence) {
+      ink.fillStyle = inkOf("--fg", "#111111");
+      ink.font = `${12 * scale}px sans-serif`;
+      ink.fillText(`${index + 1}. ${caption}`, x, y + CAPTION * 0.7 * scale, cell * scale);
+      y += CAPTION * scale;
+    }
+    const address = URL.createObjectURL(new Blob([standalone(svg, wide, high)], { type: "image/svg+xml" }));
+    try {
+      ink.drawImage(await loaded(address), x, y, wide, high);
+    } finally {
+      URL.revokeObjectURL(address);
+    }
   }
+  // Throws when the browser counts the picture as another site's, as Safari does for text laid out by HTML.
+  return canvas.toDataURL("image/png").replace(/^data:[^,]*,/, "");
 }
 
-/** The drawing in `block` as a base64 PNG, or null when it holds none or this browser cannot make a picture of it. */
+/** More steps than this are too small to read on one sheet, so only the first ones are shown. */
+const MOST_STEPS = 8;
+
+/** A block as the drawings in it: each step of a sequence on its own, as a reader has only one of them on show. */
+function drawingsOf(block: string): { markdown: string; caption: string }[] {
+  const steps = [...block.matchAll(/^:::step\s+"([^"]*)"[ \t]*\n([\s\S]*?<\/svg>)/gm)];
+  if (steps.length === 0) return [{ markdown: block, caption: "" }];
+  return steps.slice(0, MOST_STEPS).map(([, caption, svg]) => ({ markdown: `:::diagram\n${svg.slice(svg.indexOf("<svg"))}\n:::`, caption }));
+}
+
+/** The drawing in `block`, or all the steps of a sequence, as one base64 PNG; null when it holds none or this browser cannot make a picture of it. */
 export async function pictureOf(block: string): Promise<string | null> {
   const bench = document.createElement("div");
   bench.className = "nv-render px";
   bench.inert = true;
   // On the screen but unseen: Mermaid measures its text, and leaves what is far from the screen for later.
   bench.style.cssText = `position: fixed; inset: 0 auto auto 0; inline-size: ${COLUMN}px; max-inline-size: none; opacity: 0; z-index: -1; pointer-events: none;`;
-  bench.innerHTML = withheldMedia(loadedRenderer().render(block).html);
+  const parts = drawingsOf(block).map(({ markdown, caption }) => {
+    const host = document.createElement("div");
+    host.innerHTML = withheldMedia(loadedRenderer().render(markdown).html);
+    bench.append(host);
+    return { host, caption };
+  });
   document.body.append(bench);
   const rest = activateRenderedDoc(bench);
   try {
-    const svg = await whenDrawn(bench);
-    return svg && (await painted(svg));
+    const drawings = await Promise.all(parts.map(async ({ host, caption }) => ({ svg: await whenDrawn(host), caption })));
+    const drawn = drawings.filter((drawing): drawing is Drawing => drawing.svg !== null);
+    return drawn.length > 0 ? await painted(drawn) : null;
   } catch {
     return null;
   } finally {

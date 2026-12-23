@@ -1,5 +1,5 @@
-import { parseJsonObject, askUntilRight, type Ask } from "./repairLoop";
-import type { Suggestion } from "./askKinds";
+import { askUntilRight, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
+import { CLEARER_SUGGESTION, type Suggestion } from "./askKinds";
 import { fixable } from "./diagramSpec";
 import type { FlowEdit, FlowEdited, FlowSpec, FlowTone, Renderer } from "./renderWasm";
 
@@ -39,7 +39,7 @@ export function flowSuggestions(spec: FlowSpec, parts: FlowPart[], picked: strin
   const found = parts.flatMap((part) => (picked !== null && part.id !== picked ? [] : part.kind === "box" ? aboutBox(spec, part, picked !== null) : aboutArrow(part, picked !== null)));
   if (picked !== null) return found.slice(0, 3);
   const tellable = spec.steps.length === 0 && spec.edges.length >= 2;
-  return [...found.slice(0, 2), ...(tellable ? [{ ask: "Play it step by step", why: "Steps that follow your text, with a Play button for readers", part: null }] : [])];
+  return [CLEARER_SUGGESTION, ...found.slice(0, 2), ...(tellable ? [{ ask: "Play it step by step", why: "Steps that follow your text, with a Play button for readers", part: null }] : [])];
 }
 
 function aboutBox(spec: FlowSpec, part: Extract<FlowPart, { kind: "box" }>, picked: boolean): Suggestion[] {
@@ -150,7 +150,7 @@ A change is one of:
 {"do":"steps","steps":[{"parts":["api","api -> queue"],"text":"The API pushes a job and answers at once."}]}
 {"do":"about","text":"One or two sentences that describe the drawing after the changes, for a reader who cannot see it"}
 Rules: at most five changes, and one "about" with them. Use the ids in the recipe; a new id is lower case with hyphens. Labels have at most 32 characters. Tones are acc, fnc, vio, grn, warn, bad and dim; "bad" is for failure. Dashed arrows are for what happens only sometimes. Use names and numbers from the text around the drawing where it has them, and never state a number it does not give. Do not change what was not asked about.
-Steps let a reader play the drawing, so only send them when asked to tell or play it: three to eight, in the order and the words of the text around the drawing. Each names the boxes and arrows it lights and says one sentence of at most 160 characters. They replace the ones there are.`;
+Steps let a reader play the drawing, so only send them when asked to tell or play it, or when its order is what has to be made clearer: three to eight, in the order and the words of the text around the drawing. Each names the boxes and arrows it lights and says one sentence of at most 160 characters. They replace the ones there are.`;
 
 /** What the author pointed at, for the model. */
 function pointedAt(part: FlowPart | null): string {
@@ -161,8 +161,6 @@ function pointedAt(part: FlowPart | null): string {
 const EDIT_LIMIT = 8;
 /** The longest question the box takes. */
 export const QUESTION_LIMIT = 400;
-/** What the server accepts as an instruction, less the words between its parts. */
-const INSTRUCTION_ROOM = 3_950;
 
 function readChanges(value: unknown): FlowEdit[] | null {
   if (value === undefined || value === null) return [];

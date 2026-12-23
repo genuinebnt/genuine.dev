@@ -55,7 +55,7 @@ const deadLetters = [
 describe("flowSuggestions", () => {
   it("asks what the drawing leaves out, naming the box when none is picked", () => {
     const spec = jobs();
-    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["What if “Job queue” fills up?", "What if “Worker” crashes?", "Play it step by step"]);
+    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Make it clearer", "What if “Job queue” fills up?", "What if “Worker” crashes?", "Play it step by step"]);
   });
   it("offers to play a drawing only while it has no steps", () => {
     const told = { ...jobs(), steps: [{ parts: ["api"], text: "It starts here." }] };
@@ -69,7 +69,7 @@ describe("flowSuggestions", () => {
     const spec = jobs();
     spec.edges.push({ from: "worker", to: "queue", label: "retry", dashed: true });
     spec.nodes[1].label = "Queue, max 100";
-    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Add a copy of “Postgres” to read from", "Play it step by step"]);
+    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Make it clearer", "Add a copy of “Postgres” to read from", "Play it step by step"]);
   });
   it("points at a box no arrow touches and at an arrow with no words", () => {
     const spec = jobs();
@@ -118,7 +118,7 @@ describe("askFlow", () => {
   it("keeps every instruction within what the server accepts", async () => {
     const ask = vi.fn().mockResolvedValue("x".repeat(9000));
     await askFlow(ask, renderer(), ":::flow", "q".repeat(QUESTION_LIMIT), partsOf(jobs())[0]);
-    expect(Math.max(...ask.mock.calls.map(([instruction]) => (instruction as string).length))).toBeLessThanOrEqual(4000);
+    expect(Math.max(...ask.mock.calls.map(([instruction]) => (instruction as string).length))).toBeLessThanOrEqual(8000);
   });
 });
 

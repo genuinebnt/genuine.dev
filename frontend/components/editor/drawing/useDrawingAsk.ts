@@ -2,15 +2,16 @@
 
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { askBlock, numbersNotSaid, type AskedPart, type BlockProposal } from "../../../lib/editor/askBlock";
+import { askBlock, numbersNotSaid, type AskedPart, type BlockProposal, type Eyes } from "../../../lib/editor/askBlock";
 import { flowParts } from "../../../lib/editor/askFlow";
 import { askNoun, isPicture } from "../../../lib/editor/askKinds";
 import { looksLikeBoxes } from "../../../lib/editor/askSvg";
 import { writeRecipe } from "../../../lib/editor/drawingRecipe";
 import { loadedRenderer, type FlowEdit } from "../../../lib/editor/renderWasm";
-import type { Ask } from "../../../lib/editor/repairLoop";
+import type { SeeingAsk } from "../../../lib/editor/repairLoop";
 import { motionIsReduced, motionScale } from "../../../lib/motion";
-import { blocksAround } from "../useComposer";
+import { sectionAround } from "../sectionAround";
+import { pictureOf } from "./pictureOf";
 
 export type DrawingSource = { name: string; source: string };
 
@@ -47,7 +48,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 
   /** Runs one request; `work` gets a model that says so when it is asked to put something right. */
   const request = useCallback(
-    async (now: string, work: (ask: Ask, abandoned: () => boolean, around: string) => Promise<AskPhase>) => {
+    async (now: string, work: (ask: SeeingAsk, abandoned: () => boolean, around: string, eyes: Eyes) => Promise<AskPhase>) => {
       const pos = getPos();
       const node = pos === undefined ? null : editor.state.doc.nodeAt(pos);
       if (pos === undefined || !node) return;
@@ -56,16 +57,27 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
       running.current = controller;
       const { signal } = controller;
       const { assist } = editor.storage.bridge;
-      const around = blocksAround(editor.state.doc, loadedRenderer(), pos, pos + node.nodeSize);
-      let calls = 0;
-      const ask: Ask = (instruction, text) => {
-        calls += 1;
-        if (calls > 1 && !signal.aborted) setPhase({ name: "work", now: `Putting right what the check of the ${noun} found` });
-        return assist.ask(instruction, text, around, signal);
+      const around = sectionAround(editor.state.doc, loadedRenderer(), pos);
+      const say = (step: string) => {
+        if (!signal.aborted) setPhase({ name: "work", now: step });
+      };
+      // An answer that was not announced goes back with what the check found.
+      let isAnnounced = true;
+      const ask: SeeingAsk = (instruction, text, pictures) => {
+        if (!isAnnounced) say(`Putting right what the check of the ${noun} found`);
+        isAnnounced = false;
+        return assist.ask(instruction, text, around, signal, pictures);
+      };
+      const eyes: Eyes = {
+        picture: (block) => (assist.seesPictures ? pictureOf(block) : Promise.resolve(null)),
+        say: (step) => {
+          isAnnounced = true;
+          say(step);
+        },
       };
       setPhase({ name: "work", now });
       try {
-        const next = await work(ask, () => signal.aborted, `${around.before}\n${around.after}`);
+        const next = await work(ask, () => signal.aborted, `${around.before}\n${around.after}`, eyes);
         if (!signal.aborted) setPhase(next);
       } catch (error) {
         if (signal.aborted) return;
@@ -78,7 +90,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 
   const askAbout = useCallback(
     (asked: DrawingSource, question: string, part: AskedPart | null) =>
-      request(`Reading the ${askNoun(asked.name)} and the text around it`, (ask, abandoned, around) => answered(ask, asked, question, part, around, abandoned)),
+      request(`Reading the ${askNoun(asked.name)} and the text around it`, (ask, abandoned, around, eyes) => answered(ask, asked, question, part, around, abandoned, eyes)),
     [request],
   );
 
@@ -88,10 +100,10 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
    */
   const toRecipe = useCallback(
     (question: string | null, part: AskedPart | null) =>
-      request("Writing down its boxes and arrows", async (ask, abandoned, around) => {
+      request("Writing down its boxes and arrows", async (ask, abandoned, around, eyes) => {
         const recipe = await writeRecipe(ask, loadedRenderer(), drawing.source, abandoned);
         if (recipe.kind === "written") return { name: "compare", block: recipe.block, missing: recipe.missing, question, part };
-        if (question) return answered(ask, drawing, question, part, around, abandoned);
+        if (question) return answered(ask, drawing, question, part, around, abandoned, eyes);
         const why = recipe.kind === "failed" ? "Its boxes and arrows could not be written down." : `This is ${recipe.what}, not boxes and arrows.`;
         return { name: "idle", note: `${why} You can still tap a part of it and ask.` };
       }),
@@ -161,8 +173,8 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 }
 
 /** Asks, and says what is to be shown for the answer. */
-async function answered(ask: Ask, asked: DrawingSource, question: string, part: AskedPart | null, around: string, abandoned: () => boolean): Promise<AskPhase> {
-  const answer = await askBlock(ask, loadedRenderer(), asked, question, part, abandoned);
+async function answered(ask: SeeingAsk, asked: DrawingSource, question: string, part: AskedPart | null, around: string, abandoned: () => boolean, eyes: Eyes): Promise<AskPhase> {
+  const answer = await askBlock(ask, loadedRenderer(), asked, question, part, abandoned, eyes);
   if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], askNoun(asked.name))} ${UNCHANGED}` };
   const proposal: Checked = { ...answer.proposal, notSaid: numbersNotSaid(asked.name, answer.proposal, around) };
   if (proposal.changes.length === 0) return { name: "idle", say: proposal.answer };

@@ -900,7 +900,7 @@ export function useEditorSession(initial: EditDoc) {
   /** Said once per document: with the privacy setting on, a summary or a title is written from the few words sent with it. */
   const toldPrivate = useRef(false);
   const ask = useCallback(
-    async (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal): Promise<string> => {
+    async (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal, pictures?: string[]): Promise<string> => {
       if (!around && aiGate.selectionOnly && !toldPrivate.current) {
         toldPrivate.current = true;
         notify({ icon: "✦", tone: "var(--warn)", text: "Written without reading the draft", detail: "“Send only the selected block” is on in Settings → AI" });
@@ -914,6 +914,7 @@ export function useEditorSession(initial: EditDoc) {
         document: around ? "" : markdown(),
         meta: postBrief(fieldsRef.current),
         text_only: true,
+        pictures,
       }, signal);
       return answer.trim();
     },

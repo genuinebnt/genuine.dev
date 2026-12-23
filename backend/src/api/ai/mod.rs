@@ -86,9 +86,8 @@ pub(in crate::api) fn check_ai_rate_limit(
 /// (cost) or to wedge the request past whatever the provider itself accepts.
 /// ~100k chars covers a genuinely long article with room to spare.
 const MAX_DOCUMENT_LEN: usize = 100_000;
-/// An instruction or context snippet is meant to be a sentence or
-/// two, not a second document — caps well above realistic use.
-const MAX_INSTRUCTION_LEN: usize = 4_000;
+/// An instruction is a task with its rules, and what was wrong with the last answer to it; not a second document.
+const MAX_INSTRUCTION_LEN: usize = 8_000;
 pub(super) const MAX_CONTEXT_LEN: usize = 20_000;
 
 pub(in crate::api) fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
