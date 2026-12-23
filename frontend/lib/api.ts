@@ -189,19 +189,12 @@ export async function getSearchIndex(): Promise<SearchIndex> {
   return res.json() as Promise<SearchIndex>;
 }
 
+/** One document, or null when there is none. An API that cannot be reached throws: "not found" would tell search engines to drop the page. */
 export async function getDoc(
   kind: "posts" | "pages" | "wiki" | "til",
   slug: string,
 ): Promise<PostDetail | null> {
-  let res: Response;
-  try {
-    res = await askApi(`/api/${kind}/${slug}`);
-  } catch {
-    // Same reasoning as `listOrEmpty`: a single doc rendering the (already
-    // well-styled) not-found page beats a raw crash — indistinguishable to
-    // the visitor from "temporarily can't reach the site," which is true.
-    return null;
-  }
+  const res = await askApi(`/api/${kind}/${slug}`);
   if (res.status === 404) return null;
   if (res.status === 403) forbidden();
   if (!res.ok) throw new Error(`GET /api/${kind}/${slug} → ${res.status}`);

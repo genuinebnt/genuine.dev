@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default timed(async function Home() {
   const [profile, intro, posts, topics, series, featuredOrder, popular, layout] = await Promise.all([
     fetchSiteProfile(),
-    getDoc("pages", "home"),
+    getDoc("pages", "home").catch(() => null),
     getPosts(),
     fetchTopics(),
     fetchSeriesList(),

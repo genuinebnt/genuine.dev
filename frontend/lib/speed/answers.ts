@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { API } from "../apiBase";
+import { UNREACHABLE } from "../apiFailure";
 import { readServerTiming, unionLength, type Span } from "./timing";
 
 /** One answer of the API a page waited for while it was made on the server. */
@@ -13,9 +14,12 @@ const answers = cache((): Answer[] => []);
  * which the page's own time could not tell from the rest.
  */
 export async function askApi(path: string, init?: RequestInit): Promise<Response> {
+  const onServer = typeof window === "undefined";
   const start = performance.now();
-  const response = await fetch(`${API}${path}`, { cache: "no-store", ...init });
-  if (typeof window === "undefined") {
+  const response = await fetch(`${API}${path}`, { cache: "no-store", ...init }).catch((error: Error) => {
+    throw onServer ? Object.assign(error, { digest: UNREACHABLE }) : error;
+  });
+  if (onServer) {
     answers().push({ start, end: performance.now(), database: readServerTiming(response.headers.get("server-timing"))?.database ?? 0 });
   }
   return response;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeFailure } from "./apiFailure";
+import { UNREACHABLE, describeFailure } from "./apiFailure";
 
 describe("describeFailure", () => {
   it("reads the request and status out of an API error", () => {
@@ -8,6 +8,11 @@ describe("describeFailure", () => {
 
   it("treats a failed fetch as an unreachable API", () => {
     expect(describeFailure(new TypeError("fetch failed"))).toEqual({ kind: "unreachable" });
+  });
+
+  it("knows an unreachable API by its mark when the server kept the words back", () => {
+    const error = Object.assign(new Error("An error occurred in the Server Components render."), { digest: UNREACHABLE });
+    expect(describeFailure(error)).toEqual({ kind: "unreachable" });
   });
 
   it("does not guess at anything else", () => {
