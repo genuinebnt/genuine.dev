@@ -292,6 +292,7 @@ async fn the_overview_counts_each_kind_of_data() {
     assert_eq!(rows("conversations"), Some(1));
     assert_eq!(rows("journal"), Some(0));
     assert_eq!(rows("files"), Some(0));
-    assert_eq!(kept.len(), 7);
+    assert_eq!(rows("tests"), Some(0));
+    assert_eq!(kept.len(), 8);
     assert!(kept.iter().all(|k| k.bytes > 0));
 }

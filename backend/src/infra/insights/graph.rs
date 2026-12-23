@@ -15,7 +15,7 @@ use time::{Duration, OffsetDateTime};
 use super::pack::{InsightInput, open_post, posts};
 use crate::domain::{Status, is_outdated};
 use crate::error::AppError;
-use crate::infra::health::{PgContentHealth, own_host, page_links, pinned_in};
+use crate::infra::health::{PgContentHealth, own_host, page_links, versions_named};
 use crate::infra::linkcheck::LinkState;
 
 /// A page that can be a node on the graph.
@@ -40,7 +40,7 @@ pub struct DeadLinks {
     pub urls: Vec<String>,
 }
 
-/// A published page whose code pins a release line behind the newest.
+/// A published page that names a crate version a release line behind the newest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StaleVersions {
     pub page: Node,
@@ -462,7 +462,7 @@ impl Detector<InsightInput> for DeadLink {
     }
 }
 
-/// A published post whose code pins an older release line than the newest.
+/// A published post that pins or names an older release line than the newest.
 pub struct OutdatedVersion;
 
 const OUTDATED_SHOWN: usize = 3;
@@ -473,7 +473,7 @@ impl Detector<InsightInput> for OutdatedVersion {
     }
 
     fn describes(&self) -> &'static str {
-        "A published post whose code pins a crate a release line behind the newest on crates.io."
+        "A published post whose code or text names a crate a release line behind the newest on crates.io."
     }
 
     fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
@@ -491,16 +491,16 @@ impl Detector<InsightInput> for OutdatedVersion {
                     severity: Severity::Note,
                     facts: vec![
                         Fact::new("title", page.page.title.clone(), "documents.title"),
-                        Fact::new("stale pins", count as u64, "document_code_blocks against crate_versions"),
-                        Fact::new("pins", page.pins.clone(), "pinned version → newest release"),
+                        Fact::new("old versions", count as u64, "manifests and sentences against crate_versions"),
+                        Fact::new("pins", page.pins.clone(), "version in the post → newest release"),
                     ],
-                    headline: format!("“{}” pins {count} out of date {}", page.page.title, if count == 1 { "crate" } else { "crates" }),
+                    headline: format!("“{}” names {count} old crate {}", page.page.title, if count == 1 { "version" } else { "versions" }),
                     body: format!("For example {}.", page.pins[0]),
                     action: Some(open_post(&page.page.slug)),
                     ask: Some(Ask {
                         label: "Propose the update".to_owned(),
                         prompt: format!(
-                            "“{}” pins older crate versions ({}). Propose the version bumps and anything in the text they change.",
+                            "“{}” names older crate versions ({}). Read it, and propose the version bumps and every sentence and code block they change, as proposals I can accept. Leave a version that is told as history.",
                             page.page.title,
                             page.pins.join(", ")
                         ),
@@ -685,7 +685,7 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     ]
 }
 
-/// Reads the graph, the overlap pairs, the dead links and the stale pins.
+/// Reads the graph, the overlap pairs, the dead links and the old crate versions.
 pub async fn gather(pool: &PgPool) -> Result<LinkFacts, AppError> {
     let nodes: Vec<(String, String)> = sqlx::query_as(
         "select slug, title from documents \
@@ -786,25 +786,22 @@ async fn stale_versions(health: &PgContentHealth) -> Result<Vec<StaleVersions>, 
         .into_iter()
         .map(|krate| (krate.name, krate.latest))
         .collect();
-    let blocks = health.published_code_blocks().await?;
+    let (pages, blocks) =
+        tokio::try_join!(health.published_pages(), health.published_code_blocks())?;
     let mut by_page: HashMap<&str, StaleVersions> = HashMap::new();
-    for (block, pinned) in pinned_in(&blocks) {
-        let Some(newest) = latest.get(&pinned.name) else {
-            continue;
-        };
-        if !is_outdated(&pinned.version, newest) {
+    for one in versions_named(&pages, &blocks, &latest) {
+        let newest = &latest[&one.named.name];
+        if !is_outdated(&one.named.version, newest) {
             continue;
         }
-        let entry = by_page
-            .entry(block.slug.as_str())
-            .or_insert_with(|| StaleVersions {
-                page: Node {
-                    slug: block.slug.clone(),
-                    title: block.title.clone(),
-                },
-                pins: Vec::new(),
-            });
-        let pin = format!("{} {} → {}", pinned.name, pinned.version, newest);
+        let entry = by_page.entry(one.slug).or_insert_with(|| StaleVersions {
+            page: Node {
+                slug: one.slug.to_owned(),
+                title: one.title.to_owned(),
+            },
+            pins: Vec::new(),
+        });
+        let pin = format!("{} {} → {}", one.named.name, one.named.version, newest);
         if !entry.pins.contains(&pin) {
             entry.pins.push(pin);
         }

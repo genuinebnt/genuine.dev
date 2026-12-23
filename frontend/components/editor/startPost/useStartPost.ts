@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { adminStartFacts, adminStartOutlines, adminStartPromise, adminStartQuestion, adminStartSection, adminStartSource, ApiRequestError, type PromiseReview } from "../../../lib/admin/client";
+import { adminStartFacts, adminStartOutlines, adminStartPromise, adminStartQuestion, adminStartSection, adminStartSource, ApiRequestError, type PromiseReview, type SourceReference } from "../../../lib/admin/client";
 import { aiErrorMessage } from "../../../lib/editor/aiErrorMessage";
 import type { EditorFields } from "../../../lib/editor/formState";
 import type { Renderer as MarkdownRenderer } from "../../../lib/editor/renderWasm";
 import { currentSection, factKey, flowReducer, flowStorageKey, INITIAL_FLOW, liveFacts, parseFlow, type FlowAction, type Proposal } from "../../../lib/editor/startPost/flow";
 import { fetchRecipeChanges, NO_CHANGES, saveRecipeChanges, withChanges, type RecipeChange, type RecipeChanges } from "../../../lib/editor/startPost/recipeChanges";
 import { isPostKind, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
-import { blankReference } from "../../../lib/references";
+import { blankReference, kindForUrl } from "../../../lib/references";
 import { applyAnswer } from "../applyAnswer";
 
 /** What the flow is waiting on from the server; one call at a time. */
@@ -139,7 +139,7 @@ export function useStartPost(deps: {
     }
   }, []);
 
-  /** Reads one source (pasted text, or an arXiv id) into research notes kept in this draft's flow. True when there are notes. */
+  /** Reads one source (pasted text, a page or an arXiv id) into research notes kept in this draft's flow. True when there are notes. */
   const readSource = useCallback(
     async (input: { text?: string; id?: string }): Promise<boolean> => {
       setUnread(null);
@@ -153,22 +153,23 @@ export function useStartPost(deps: {
             return;
           }
           kept = true;
-          dispatchFlow({ type: "sourceRead", note: { label: read.reference?.title ?? (input.text ?? "").trim().slice(0, 48), notes: read.notes, reference: read.reference, removed: read.removed.length } });
+          dispatchFlow({ type: "sourceRead", note: { label: read.reference?.title ?? (input.text ?? "").trim().slice(0, 48), notes: read.notes, reference: read.reference, removed: read.removed.length, cut: read.cut } });
         },
       );
       return kept;
     },
     [call, dispatchFlow],
   );
-  /** Adds the paper a source was read from to the post's references. */
+  /** Adds the paper or page a source was read from to the post's references. */
   const addSourceAsReference = useCallback(
-    (reference: { title: string; author: string; url: string }) => {
+    (reference: SourceReference) => {
       const references = fields().references;
       if (references.some((existing) => existing.url === reference.url)) {
         notify({ icon: "✓", tone: "var(--grn)", text: "Already in the references", detail: reference.title });
         return;
       }
-      setField("references", [...references, { ...blankReference(), kind: "paper", title: reference.title, url: reference.url, author: reference.author }]);
+      // Notes kept in this browser before pages could be read say no kind; they were all papers.
+      setField("references", [...references, { ...blankReference(), kind: kindForUrl(reference.url, reference.kind ?? "paper"), title: reference.title, url: reference.url, author: reference.author }]);
       notify({ icon: "✓", tone: "var(--grn)", text: "Added to references", detail: reference.title });
     },
     [fields, setField, notify],

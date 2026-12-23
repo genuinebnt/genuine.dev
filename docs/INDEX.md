@@ -57,6 +57,10 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [AGENT-INVARIANTS.md](AGENT-INVARIANTS.md) | Numbered promises the agent harness keeps, each citing the test that proves it; `scripts/check-agent-invariants.py` checks them in CI. |
 | [backend/deny.toml](../backend/deny.toml), `scripts/check-skills.py` | CI policy for the agent work: licences, sources and which crates may use the database, model SDK and web framework; the assistant's shipped skills (`backend/src/infra/agent/domains/skills/`) have front matter, a Verification section and links that exist. |
 | [AGENT-SPIKE.md](AGENT-SPIKE.md) | Agent P0 findings from reading dependency sources: rig-agent pause and cache points, migrator isolation, async traits, VM size. |
+| [AGENT-GUIDE.md](AGENT-GUIDE.md) | Using the assistant day to day: modes, accept and undo, commands, memory, workflows, cost, where to look when something is wrong, what it can build. |
+| [AGENT-OPS.md](AGENT-OPS.md) | Running the assistant: switches, limits, reading a run, rolling back, backups, environment, tests worth knowing. |
+| [AGENT-TOOLS.md](AGENT-TOOLS.md) | Every tool and `:::` block the assistant can use, and when it asks. Written from the code (`just agent-docs`). |
+| [SETTINGS.md](SETTINGS.md) | Every settings section and setting, with its address. Written from the code (`just agent-docs`). |
 | [AGENT-THREATS.md](AGENT-THREATS.md) | Agent threat model working copy with statuses and a review checklist. |
 | [AGENT-ROLLOUT.md](AGENT-ROLLOUT.md) | Agent rollout stages, exit checks, rollback and kill criteria. |
 | [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md) | Setup and behaviour of the public GitHub mirror (Settings → Publish). |

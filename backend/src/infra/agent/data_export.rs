@@ -23,6 +23,10 @@ pub async fn files(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppError>
         files.insert(collection.file.to_owned(), render_json(rows)?);
     }
     files.append(&mut attached(pool).await?);
+    files.insert(
+        "saved-tests.json".to_owned(),
+        render_json(saved_tests(pool).await?)?,
+    );
     files.insert("runs.jsonl".to_owned(), run_lines(pool).await?.into_bytes());
     Ok(files)
 }
@@ -48,6 +52,15 @@ async fn conversations(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppEr
         );
     }
     Ok(files)
+}
+
+/// The runs the owner saved as tests, each with its log.
+async fn saved_tests(pool: &PgPool) -> Result<serde_json::Value, AppError> {
+    Ok(sqlx::query_scalar(
+        "select coalesce(jsonb_agg(to_jsonb(test) order by created_at, id), '[]') from agent_run_tests test",
+    )
+    .fetch_one(pool)
+    .await?)
 }
 
 /// Every file attached to a message of a conversation that is not deleted.

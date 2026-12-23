@@ -102,6 +102,73 @@ fn inline_table_version(table: &str) -> Option<&str> {
     })
 }
 
+/// The crates `prose` names a version of: "tokio 1.38", "`time` 0.3", "axum version 0.7". `known` says which names are crates.
+/// Many crates are named like ordinary words, so a name counts when it is written as code, its version is written as one
+/// (`v0.3`, `0.3.1`), or `sure` knows this page is about it. A version told as history or as a minimum is not out of date.
+pub fn mentioned_crates(
+    prose: &str,
+    known: impl Fn(&str) -> bool,
+    sure: impl Fn(&str) -> bool,
+) -> Vec<PinnedCrate> {
+    let words: Vec<&str> = prose.split_whitespace().collect();
+    let mut found = Vec::new();
+    for (at, word) in words.iter().enumerate() {
+        let name = word
+            .trim_matches(|c: char| !c.is_alphanumeric())
+            .to_ascii_lowercase();
+        if !known(&name) || !word.ends_with(|c: char| c.is_alphanumeric() || c == '`') {
+            continue;
+        }
+        let spelled_out = words
+            .get(at + 1)
+            .is_some_and(|next| next.eq_ignore_ascii_case("version"));
+        let version_at = at + 1 + usize::from(spelled_out);
+        let Some(written) = words.get(version_at) else {
+            continue;
+        };
+        let written =
+            written.trim_end_matches(['.', ',', ';', ':', ')', ']', '`', '"', '”', '?', '!']);
+        let written = written.trim_start_matches('`');
+        let version = written.strip_prefix('v').unwrap_or(written);
+        let parts: Vec<&str> = version.split('.').collect();
+        let is_version = (2..=3).contains(&parts.len())
+            && parts
+                .iter()
+                .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()));
+        if !is_version {
+            continue;
+        }
+        let written_as_version = spelled_out || version != written || parts.len() == 3;
+        if !(word.starts_with('`') || written_as_version || sure(&name)) {
+            continue;
+        }
+        let word_at = |at: usize| words.get(at).copied().unwrap_or_default();
+        let history = at > 0 && is_one_of(word_at(at - 1), &["since", "before", "until", "from"]);
+        let minimum = is_one_of(word_at(version_at + 1), &["and", "or"])
+            && is_one_of(
+                word_at(version_at + 2),
+                &["newer", "later", "above", "up", "higher"],
+            );
+        let measure = is_one_of(
+            word_at(version_at + 1),
+            &["ms", "s", "ns", "µs", "times", "seconds"],
+        );
+        if history || minimum || measure {
+            continue;
+        }
+        found.push(PinnedCrate {
+            name,
+            version: version.to_owned(),
+        });
+    }
+    found
+}
+
+fn is_one_of(word: &str, words: &[&str]) -> bool {
+    let word = word.trim_end_matches(['.', ',', ';', ':', ')']);
+    words.iter().any(|one| word.eq_ignore_ascii_case(one))
+}
+
 /// Whether a pinned requirement is a release line behind `latest`. Releases on one
 /// compatible line (`1.47.0` and `1.47.3`, or `0.12.1` and `0.12.4`) count as current,
 /// since a requirement already accepts them; anything older is reported.
@@ -187,6 +254,27 @@ proptest = "1"
     fn ignores_other_languages_and_non_dependency_tables() {
         assert!(pinned_crates("rust", None, "[dependencies]\ntokio = \"1\"").is_empty());
         assert!(pinned_crates("toml", None, "[package]\nversion = \"1.2\"").is_empty());
+    }
+
+    #[test]
+    fn a_sentence_that_names_a_crate_and_its_version_is_read() {
+        let read = |prose: &str| {
+            let known = |name: &str| ["tokio", "time", "axum"].contains(&name);
+            mentioned_crates(prose, known, |name| name == "tokio")
+                .into_iter()
+                .map(|found| format!("{} {}", found.name, found.version))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(read("This runs on Tokio 1.38."), ["tokio 1.38"]);
+        assert_eq!(
+            read("We use `time` 0.3, axum version 0.7 and `axum 0.6`"),
+            ["time 0.3", "axum 0.7", "axum 0.6"]
+        );
+        assert_eq!(read("(axum v0.7)"), ["axum 0.7"]);
+        assert!(read("It took less time 1.5 of three runs.").is_empty());
+        assert!(read("In tokio 1.5 ms pass.").is_empty());
+        assert!(read("Stable since tokio 1.20, needs tokio 1.30 or newer.").is_empty());
+        assert!(read("tokio, 1.38 of them").is_empty());
     }
 
     #[test]

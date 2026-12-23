@@ -132,7 +132,7 @@ pub use graph::{
     build_graph,
 };
 pub use guestbook::{GuestbookNote, parse_reply as parse_guestbook_reply};
-pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
+pub use health::{LinkHealth, PinnedCrate, is_outdated, mentioned_crates, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use import::{
     GistFile, ImportCounts, ImportedDraft, NotebookFigure, RepoAddress, count_blocks, from_gist,
