@@ -11,6 +11,7 @@ import { FigureRefs } from "./FigureRefs";
 import { GlossaryTerms } from "./GlossaryTerms";
 import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
+import type { LinkedPage } from "../../lib/linkPreview";
 import { SymbolPeeks, type EarlierPart } from "./SymbolPeeks";
 import type { Citation } from "../../lib/citationDom";
 
@@ -27,6 +28,7 @@ export function PostBody({
   page,
   earlier = [],
   citations = NO_CITATIONS,
+  linked,
 }: {
   lede: string | null;
   html: string;
@@ -36,6 +38,8 @@ export function PostBody({
   earlier?: EarlierPart[];
   /** The references tied to a sentence of this post, each marked [n] after that sentence. */
   citations?: Citation[];
+  /** The posts it links to, for their preview cards (`linkedPosts`). */
+  linked?: LinkedPage[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -67,7 +71,7 @@ export function PostBody({
         </p>
       )}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
-      <LinkPreview rootRef={ref} />
+      <LinkPreview rootRef={ref} linked={linked} />
       <SymbolPeeks rootRef={ref} earlier={earlier} />
       <FigureRefs rootRef={ref} html={html} />
       <GlossaryTerms rootRef={ref} html={html} />

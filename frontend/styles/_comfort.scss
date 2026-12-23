@@ -1,3 +1,4 @@
+@use "tokens" as *;
 // The reader's comfort settings (Appearance popover), set as attributes on <html> by lib/comfort.ts.
 
 html[data-zoom="110"] { zoom: 1.1; }
@@ -19,6 +20,8 @@ html[data-slow-motion="x5"]:root { --motion-scale: 5; }
 }
 @mixin heavier-controls {
   :is(.k-btn, .k-chip, .k-seg, .rdl-chip) { border-width: 2px; border-color: var(--fg); }
+  // A soft edge is not enough to tell a link by here.
+  :is(.px, .ag-ans) #{$text-link} { text-decoration: underline; }
 }
 :root[data-contrast="high"][data-theme], :root[data-contrast="high"] .pvw { @include more-contrast; }
 html[data-contrast="high"] { @include heavier-controls; }

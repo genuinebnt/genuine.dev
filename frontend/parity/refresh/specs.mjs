@@ -78,15 +78,6 @@ const hoverCard = (selector, tile) => async (page) => {
   await page.waitForSelector(`[data-tile=${tile}]`);
   await page.waitForTimeout(400);
 };
-/** The card for a post the reader has finished, with the board's words: the same markup the app draws, so the comparison is about the design. */
-const linkCardWithBoardWords = async (page) => {
-  await hoverCard('.px a[href^="/writing/"]', "link-card")(page);
-  await page.evaluate(() => {
-    const card = document.querySelector("[data-tile=link-card]");
-    card.querySelector("b").textContent = "The ABA problem, step by step";
-    card.querySelector(".hc-meta").innerHTML = 'Rust · 9 min · <span class="k-status" data-tone="good">Read</span>';
-  });
-};
 
 /** Board 24's glossary card (M144): one defined term, and a wiki page of the same name, so the card offers "Open in wiki". */
 const glossaryCard = async (page) => {
@@ -700,19 +691,6 @@ export const TILES = [
     },
     // The board's stage is a 90px column in a mock layout; the app's zone is as tall as the canvas.
     text: "ignore",
-  },
-  {
-    id: "M143",
-    name: "Link preview card",
-    board: "Refresh24-Design-ideas",
-    boardStage: ".mx3-t:has(.tag:text('M143')) .mx8-card",
-    viewport: DESKTOP,
-    app: { route: READER_POST, setup: linkCardWithBoardWords, root: "[data-tile=link-card]" },
-    ignoreStyle: ["textTransform"], // the board types the meta in capitals; the app sets it in capitals
-    text: "ignore", // so "Rust · 9 min" and "RUST · 9 MIN" are the same words
-    ignoreExtra: true, // the whole card is a link to the post; the board draws a div
-    tolerancePx: 3,
-    maxPixelRatio: 0.35, // the strip is the post's topic colour; the board draws a sample gradient
   },
   {
     id: "M144",

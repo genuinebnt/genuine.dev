@@ -28,6 +28,9 @@ const FORBID_ATTR = ["style", "srcset", "action", "formaction", "xlink:href", "b
 /** The most of a link's address its tip shows; a longer one says how long it is. */
 const MAX_TIP_CHARS = 160;
 
+/** A post, a wiki page or a note of this site, with nothing but its section behind the address. */
+const SITE_PAGE = /^\/(writing|wiki|til)\/[a-z0-9/-]+(#\S*)?$/;
+
 let purifier: ReturnType<typeof DOMPurify> | null = null;
 const copiedCode = new WeakMap<Element, string>();
 
@@ -47,8 +50,10 @@ function answerPurifier(): ReturnType<typeof DOMPurify> {
     if (node.tagName !== "A" || (node.getAttribute("href") ?? "").startsWith("#")) return;
     node.setAttribute("target", "_blank");
     node.setAttribute("rel", "noopener noreferrer nofollow");
-    // The words of a link are the model's; its address is where a click goes, and what it carries there.
+    // The words of a link are the model's; its address is where a click goes, and what it carries there. A page of this
+    // site carries nothing out, and its card (`LinkPreview`) says what it is.
     const href = node.getAttribute("href") ?? "";
+    if (SITE_PAGE.test(href)) return;
     node.setAttribute("data-tip", href.length > MAX_TIP_CHARS ? `${href.slice(0, MAX_TIP_CHARS)}… (${href.length} characters)` : href);
   });
   return purifier;

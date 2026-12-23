@@ -9,6 +9,7 @@ import { SITE_URL } from "../../lib/site";
 import { DEFAULT_BRAND } from "../../lib/pageTitle";
 import { citationsOf } from "../../lib/citationDom";
 import type { SeriesRecord } from "../../lib/series";
+import { linkedPosts } from "../../lib/linkPreview";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { CtfBanner } from "../CtfBanner";
 import { PostTopicAccent } from "../PostTopicAccent";
@@ -258,6 +259,7 @@ export function PostPage({
               lede={doc.summary}
               html={doc.body_html}
               citations={citationsOf(references)}
+              linked={linkedPosts(doc.body_html, posts)}
               page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }}
               earlier={series ? series.parts.slice(0, Math.max(0, position - 1)).map((p) => ({ slug: p.slug, title: p.title, part: p.part })) : []}
             />

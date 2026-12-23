@@ -1,38 +1,63 @@
 "use client";
 
 import Link from "next/link";
-import StatusLabel from "../ui/StatusLabel";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { IndexDocument } from "../../lib/api";
 import { isNewPost } from "../../lib/home";
-import { previewTarget, publishedPages } from "../../lib/linkPreview";
-import { placeCard } from "../../lib/placement";
-import { readProgress } from "../../lib/readHistory";
-import { postStatus } from "../../lib/statusLabel";
+import { withoutBackticks } from "../../lib/inlineCode";
+import { otherSite, previewTarget, publishedPages, type LinkedPage } from "../../lib/linkPreview";
+import { placeLinkCard, type LinkCardPlace } from "../../lib/placement";
+import { minutesLeft } from "../../lib/postOutline";
+import { READ_PERCENT, readProgress } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
+import { CoverArt } from "../cover/CoverArt";
 
-/** Long enough that sweeping the pointer across a paragraph opens nothing. */
-const OPEN_DELAY_MS = 280;
+/** Long enough that a pointer which follows the words while someone reads opens nothing. */
+const OPEN_DELAY_MS = 500;
 /** How long a finger rests on a link before its card opens on a phone. */
 const LONG_PRESS_MS = 450;
+/** A link that moves further than this on the screen is being scrolled away; its own lift is less. */
+const LEFT_PX = 4;
 /** A finger that moves further than this is scrolling, not pressing. */
 const PRESS_SLOP_PX = 8;
 /** Time to cross the gap from the link into the card. */
 const CLOSE_DELAY_MS = 160;
 
-type Shown = { doc: IndexDocument; link: HTMLAnchorElement };
+type Target = { page: LinkedPage } | { site: { host: string; page: string } };
+type Shown = Target & { link: HTMLAnchorElement };
+
+const NONE: LinkedPage[] = [];
 
 /**
- * Link previews (board 24, M143): resting on a link to another page of the site — a link, a
- * wikilink — shows that page's card: a strip in its topic colour, title, and "RUST · 9 MIN" with
- * the status label (READ, IN PROGRESS, NEW). Keyboard focus opens it too; on a phone, press and
- * hold. The card is itself a link to the page.
+ * What a link leads to, or null when it has no card: a place on this page, a block that draws its own link, or another
+ * site in the assistant's words, where a tip already shows the whole address with all that it carries.
  */
-export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null> }) {
+async function targetOf(link: HTMLAnchorElement, known: ReadonlyMap<string, LinkedPage>): Promise<Target | null> {
+  const { origin, pathname } = window.location;
+  const site = otherSite(link.href, origin);
+  if (site) return link.className || link.dataset.tip ? null : { site };
+  const page = previewTarget(link.href, origin, known) ?? previewTarget(link.href, origin, await publishedPages());
+  return page && page.href !== pathname ? { page } : null;
+}
+
+/** "12 min", "6 min left" once it is started, "Read" at its end; a post of the last days says that it is new. */
+function timeWords(page: LinkedPage, percent: number): string {
+  if (percent >= READ_PERCENT) return "Read";
+  if (percent > 0) return `${minutesLeft(page.reading_min, percent)} min left`;
+  return isNewPost(page.date, new Date()) ? `New · ${page.reading_min} min` : `${page.reading_min} min`;
+}
+
+/**
+ * Link previews (Refresh board 55): resting on a link unfolds a card from it. A page of this site shows its
+ * drawing, title, summary and how much is left to read; another site shows its name and the page's address, and asks it
+ * for nothing. `linked` holds the pages known when this one was built; any other is looked up in the site's list. Keyboard focus opens the card too; on a phone, press and hold. The card is
+ * itself a link to the page.
+ */
+export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTMLElement | null>; linked?: LinkedPage[] }) {
   const [shown, setShown] = useState<Shown | null>(null);
-  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
+  const [place, setPlace] = useState<LinkCardPlace | null>(null);
   const cardRef = useRef<HTMLAnchorElement>(null);
+  const known = useMemo(() => new Map(linked.map((page) => [page.href, page])), [linked]);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
 
@@ -41,26 +66,52 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
     if (!root) return;
     const touch = !window.matchMedia("(hover: hover)").matches;
 
+    let rested: { link: HTMLAnchorElement; top: number } | null = null;
+    let opening = false;
+    // The link whose card is wanted now: the reader may leave it while the site's list is still on its way.
+    let wanted: HTMLAnchorElement | null = null;
+
     const cancel = () => {
+      opening = false;
+      wanted = null;
       window.clearTimeout(openTimer.current);
       window.clearTimeout(closeTimer.current);
     };
+    // The site's list comes while the reader still rests, so the first card is not later than the others.
+    const askAhead = (link: HTMLAnchorElement) => {
+      const { origin, pathname } = window.location;
+      if (link.origin === origin && link.pathname !== pathname && !previewTarget(link.href, origin, known)) void publishedPages();
+    };
     const show = async (link: HTMLAnchorElement) => {
-      const doc = previewTarget(link.href, window.location.origin, await publishedPages());
-      if (!doc || doc.href === window.location.pathname) return false;
+      wanted = link;
+      const target = await targetOf(link, known);
+      if (!target || !link.isConnected || wanted !== link) return false;
       // The card says it all; the browser's own tooltip would sit on top of it.
       link.removeAttribute("title");
       setPlace(null);
-      setShown({ doc, link });
+      setShown({ ...target, link });
       return true;
     };
     const open = (link: HTMLAnchorElement) => {
       cancel();
-      openTimer.current = window.setTimeout(() => void show(link), OPEN_DELAY_MS);
+      askAhead(link);
+      rested = { link, top: link.getBoundingClientRect().top };
+      opening = true;
+      openTimer.current = window.setTimeout(() => {
+        opening = false;
+        void show(link);
+      }, OPEN_DELAY_MS);
     };
     const close = () => {
       cancel();
       closeTimer.current = window.setTimeout(() => setShown(null), CLOSE_DELAY_MS);
+    };
+    // A block above that grows is made up for by the browser, which is a scroll too, though nothing moved for the reader.
+    const onScroll = () => {
+      if (!rested || Math.abs(rested.link.getBoundingClientRect().top - rested.top) <= LEFT_PX) return;
+      // Tab brings a far link into view with a scroll of its own: its card waits for the end of that.
+      if (opening && rested.link.matches(":focus-visible")) open(rested.link);
+      else close();
     };
     const linkOf = (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
@@ -85,6 +136,7 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
     const endPress = () => {
       window.clearTimeout(openTimer.current);
       press = null;
+      wanted = null;
     };
     const onPressStart = (e: PointerEvent) => {
       pressed = null;
@@ -96,6 +148,7 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
       }
       press = { link, x: e.clientX, y: e.clientY };
       window.clearTimeout(openTimer.current);
+      askAhead(link);
       openTimer.current = window.setTimeout(async () => {
         if (press?.link === link && (await show(link))) pressed = link;
       }, LONG_PRESS_MS);
@@ -124,7 +177,7 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
       root.addEventListener("pointerout", onOut);
       root.addEventListener("focusin", onOver);
       root.addEventListener("focusout", onOut);
-      window.addEventListener("scroll", close, { passive: true });
+      window.addEventListener("scroll", onScroll, { passive: true });
     }
     window.addEventListener("keydown", onKey);
     return () => {
@@ -140,48 +193,79 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
       root.removeEventListener("focusin", onOver);
       root.removeEventListener("focusout", onOut);
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close);
+      window.removeEventListener("scroll", onScroll);
     };
-  }, [rootRef]);
+  }, [rootRef, known]);
 
   // Placed once the card has its size, so a long summary can still flip above the link.
   useLayoutEffect(() => {
     const card = cardRef.current;
-    if (!shown || !card) return;
+    const lines = shown ? [...shown.link.getClientRects()].filter((line) => line.width > 1) : [];
+    if (!card || lines.length === 0) return;
     setPlace(
-      placeCard(
-        shown.link.getBoundingClientRect(),
-        { width: card.offsetWidth, height: card.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-      ),
+      placeLinkCard(lines, { width: card.offsetWidth, height: card.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }),
     );
   }, [shown]);
 
-  if (!shown) return null;
-  const { doc } = shown;
-  const percent = readProgress(doc.slug);
-  const status = postStatus(percent > 0 ? percent : null, isNewPost(doc.date, new Date()));
+  // The button stays up while its card is open.
+  useEffect(() => {
+    if (!shown) return;
+    shown.link.dataset.held = "";
+    return () => {
+      delete shown.link.dataset.held;
+    };
+  }, [shown]);
 
+  if (!shown) return null;
+  const position = {
+    top: place?.top ?? 0,
+    left: place?.left ?? 0,
+    visibility: place ? "visible" : "hidden",
+    "--from-start": `${place?.fromStart ?? 0}px`,
+    "--from-end": `${place?.fromEnd ?? 0}px`,
+  } as CSSProperties;
+  const card = {
+    ref: cardRef,
+    "data-tile": "link-card",
+    onPointerEnter: () => window.clearTimeout(closeTimer.current),
+    onPointerLeave: () => setShown(null),
+    // A link in the assistant's words opens beside the conversation, and so does its card.
+    target: shown.link.target || undefined,
+    onClick: () => setShown(null),
+  };
+  const className = `hc hc-link${place?.up ? " up" : ""}`;
+
+  if ("site" in shown) {
+    const { host, page } = shown.site;
+    return createPortal(
+      <a {...card} className={`${className} out`} href={shown.link.href} rel="noopener noreferrer" style={position}>
+        <span className="hc-b">
+          <b>{host}</b>
+          <span className="hc-sum">{page || "Another site"}</span>
+        </span>
+      </a>,
+      document.body,
+    );
+  }
+
+  const { page } = shown;
+  const percent = readProgress(page.slug);
   return createPortal(
-    <Link
-      ref={cardRef}
-      href={doc.href}
-      className="hc"
-      data-tile="link-card"
-      style={{ "--c": topicColor(doc.topic ?? undefined), top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
-      onPointerEnter={() => window.clearTimeout(closeTimer.current)}
-      onPointerLeave={() => setShown(null)}
-    >
-      <i className="hc-img" aria-hidden="true" />
-      <b>{doc.title}</b>
-      <span className="hc-meta">
-        {[doc.topic, `${doc.reading_min} min`].filter(Boolean).join(" · ")}
-        {status && (
-          <>
-            {" · "}
-            <StatusLabel kind={status.kind} percent={status.percent} />
-          </>
-        )}
+    <Link {...card} className={className} href={page.href} style={{ ...position, "--c": topicColor(page.topic ?? undefined), "--read": percent } as CSSProperties}>
+      {page.cover && <CoverArt spec={page.cover} />}
+      <span className="hc-b">
+        <b>{page.title}</b>
+        {page.summary && <span className="hc-sum">{withoutBackticks(page.summary)}</span>}
+        <span className="hc-foot">
+          {page.topic && (
+            <>
+              <i aria-hidden="true" />
+              {page.topic}
+            </>
+          )}
+          {percent > 0 && percent < READ_PERCENT && <span className="hc-bar" aria-hidden="true" />}
+          <span>{timeWords(page, percent)}</span>
+        </span>
       </span>
     </Link>,
     document.body,

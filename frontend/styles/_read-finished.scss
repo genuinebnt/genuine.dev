@@ -36,8 +36,6 @@
   ins { color: var(--grn); text-decoration: none; }
   &[data-side="del"]:not(.rfn-blk) { margin-inline-end: 0.3em; }
 }
-// A link's own line under the mark's reads as a second one.
-.rfn-doc .px a:has(.rfn-ch), .rfn-doc .px .rfn-ch a { text-decoration-line: none; }
 .rfn-ttl .rfn-ch del, .rfn-sum .rfn-ch del { margin-inline-end: 0.3em; }
 .rfn-ch.rfn-blk {
   display: flow-root; padding: 12px; margin-block: 16px; border-radius: 12px; background: none; box-shadow: 0 0 0 1px var(--vio);

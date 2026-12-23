@@ -38,7 +38,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 38;
+pub const RENDERER_VERSION: i64 = 39;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -106,6 +106,7 @@ impl Renderer for MarkdownRenderer {
         let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
         frame_tables(root, &arena);
         caption_images(root, &arena);
+        keep_short_links_whole(root, &arena);
         break_long_code_spans(root, &arena);
 
         let mut html = String::new();
@@ -222,6 +223,7 @@ fn markdown_html(markdown: &str, options: &Options<'_>) -> String {
     let arena = Arena::new();
     let root = formula::parse(&arena, markdown, options);
     caption_images(root, &arena);
+    keep_short_links_whole(root, &arena);
     let mut html = String::new();
     format_html(root, options, &mut html).expect("formatting into a String cannot fail");
     html
@@ -283,6 +285,48 @@ fn break_long_code_spans<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
     }
 }
 
+// ── Links ─────────────────────────────────────────────────────────────────────
+
+/// A link of this many characters or fewer stays on one line. It is drawn as a small button, and two words of a button on
+/// two lines look like two buttons.
+const WHOLE_LINK_CHARS: usize = 24;
+
+fn is_short_link(label: &str) -> bool {
+    label.chars().count() <= WHOLE_LINK_CHARS
+}
+
+/// Marks the words of every short link, so the page can keep them together. A link around a picture is left as it is.
+fn keep_short_links_whole<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
+    let links: Vec<&'a AstNode<'a>> = root
+        .descendants()
+        .filter(|node| matches!(node.data().value, NodeValue::Link(_)))
+        .filter(|link| {
+            let mut label = String::new();
+            for part in link.descendants() {
+                match &part.data().value {
+                    NodeValue::Text(text) => label.push_str(text),
+                    NodeValue::Code(code) => label.push_str(&code.literal),
+                    NodeValue::Image(_) => return false,
+                    _ => {}
+                }
+            }
+            !label.is_empty() && is_short_link(&label)
+        })
+        .collect();
+    for link in links {
+        let line = link.data().sourcepos.start;
+        let inline = |html: &str| {
+            arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
+                // Raw, because a directive's text is formatted with raw HTML turned off.
+                NodeValue::Raw(html.to_owned()),
+                line,
+            ))))
+        };
+        link.prepend(inline(r#"<span class="whole">"#));
+        link.append(inline("</span>"));
+    }
+}
+
 // ── Wikilinks ─────────────────────────────────────────────────────────────────
 
 /// Rewrites every `[[wikilink]]` in the tree into an anchor pointing at the
@@ -329,18 +373,25 @@ fn resolve_wikilinks<'a>(
 
         let resolved = targets.resolve(&target_slug);
         let html = match &resolved {
-            Some(target) => format!(
-                r#"<a class="wikilink" href="{}" data-wikilink="{}" title="{}">{}</a>"#,
-                escape_html(&target.href),
-                escape_html(&target_slug),
-                escape_html(&target.title),
+            Some(target) => {
                 // A link with no label of its own reads as the page's title, not its slug.
-                escape_html(if label == target_slug {
+                let words = if label == target_slug {
                     &target.title
                 } else {
                     &label
-                }),
-            ),
+                };
+                let shown = if is_short_link(words) {
+                    format!(r#"<span class="whole">{}</span>"#, escape_html(words))
+                } else {
+                    escape_html(words)
+                };
+                format!(
+                    r#"<a class="wikilink" href="{}" data-wikilink="{}" title="{}">{shown}</a>"#,
+                    escape_html(&target.href),
+                    escape_html(&target_slug),
+                    escape_html(&target.title),
+                )
+            }
             None => format!(
                 r#"<span class="wikilink is-unresolved" data-wikilink="{}" title="No page with slug “{}” yet">{}</span>"#,
                 escape_html(&target_slug),
@@ -2116,7 +2167,7 @@ mod wikilink_tests {
             "{}",
             out.html
         );
-        assert!(out.html.contains(">Ownership</a>"), "{}", out.html);
+        assert!(out.html.contains(">Ownership</span></a>"), "{}", out.html);
         assert!(out.diagnostics.is_empty());
     }
 
@@ -2124,7 +2175,7 @@ mod wikilink_tests {
     fn a_label_after_the_pipe_is_what_the_reader_sees() {
         let out = render("See [[ownership|how borrowing works]].");
         assert!(
-            out.html.contains(">how borrowing works</a>"),
+            out.html.contains(">how borrowing works</span></a>"),
             "{}",
             out.html
         );
@@ -2206,6 +2257,24 @@ mod tests {
             html.contains(r#"<div class="cov-service">Api</div>"#),
             "{html}"
         );
+    }
+
+    #[test]
+    fn a_short_link_is_kept_whole_and_a_long_one_or_a_picture_is_not() {
+        let html = |markdown: &str| {
+            MarkdownRenderer::new()
+                .render(markdown, &NoLinkTargets)
+                .html
+        };
+        let short = html("See [Envoy's `retry_budget`](https://envoyproxy.io).");
+        assert!(
+            short.contains(r#"<span class="whole">Envoy's <code>retry_budget</code></span></a>"#),
+            "{short}"
+        );
+        let long = html("See [the paper on tail latency at scale](https://example.com).");
+        assert!(!long.contains("whole"), "{long}");
+        let picture = html("[![Logo](/u/a.png)](https://example.com)");
+        assert!(!picture.contains("whole"), "{picture}");
     }
 
     #[test]
@@ -2725,7 +2794,8 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("<strong>Big</strong>"), "{}", out.html);
         assert!(
-            out.html.contains(r#"<a href="/writing/x">the post</a>"#),
+            out.html
+                .contains(r#"<a href="/writing/x"><span class="whole">the post</span></a>"#),
             "{}",
             out.html
         );

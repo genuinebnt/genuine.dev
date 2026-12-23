@@ -252,6 +252,18 @@ export const SCREENS = [
       await p.locator(".pl:has(.flow) [data-lit]").filter({ visible: true }).first().waitFor();
     },
   }),
+  // The card of a link, which only resting on the link opens (holding it, without a mouse).
+  page("post-link-card", "/writing/memory-ordering-in-practice", {
+    open: async (p) => {
+      const link = p.locator('.px a[href^="/writing/"]').first();
+      await link.focus();
+      if (await p.evaluate(() => !matchMedia("(hover: hover)").matches)) {
+        const { x, y } = await link.boundingBox();
+        await link.dispatchEvent("pointerdown", { clientX: x + 4, clientY: y + 4, bubbles: true });
+      }
+      await p.locator(".hc-link").waitFor();
+    },
+  }),
   page("post-code-project", "/writing/a-ring-buffer-file-by-file"),
   page("post-series-part", "/writing/lru-cache-arena-not-rc-refcell"),
   page("post-terminal", "/writing/real-terminal-output-not-paraphrased"),
