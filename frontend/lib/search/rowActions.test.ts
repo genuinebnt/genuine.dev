@@ -25,6 +25,10 @@ describe("rowActions", () => {
     expect(ids(heading, owner)).toEqual(["run"]);
   });
 
+  it("lets a card be opened or put away, and nothing else", () => {
+    expect(ids({ type: "card", card: { id: "next", label: "Next up", title: "Raft", sub: "", href: "/admin/edit/raft" } }, owner)).toEqual(["open", "hide"]);
+  });
+
   it("gives every action of a list its own keys", () => {
     for (const list of [rowActions(post, owner), answerActions({ insertable: true, panel: true })]) {
       const keys = list.flatMap((action) => action.keys ?? []);

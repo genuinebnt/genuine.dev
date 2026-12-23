@@ -2,24 +2,29 @@
 
 // ⌘K (docs/redesign Search board), classes prefixed `sp-`.
 .sp-veil {
-  position: fixed; inset: 0; z-index: 90; background: oklch(0 0 0 / 0.45);
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  // No blur of its own: it would stop the window from blurring the page behind it.
+  position: fixed; inset: 0; z-index: 90; background: oklch(0 0 0 / 0.36);
   animation: sp-fade 0.15s ease-out;
 }
 .sp-pal {
-  position: absolute; left: 50%; top: 110px; translate: -50% 0; width: min(var(--sp-w, 800px), 90vw); height: var(--sp-h, auto); max-height: calc(100dvh - 140px); /* physical: centred by the translate below, which is not mirrored */
-  display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
-  box-shadow: 0 30px 70px -20px var(--shadow); overflow: hidden; font-family: var(--sans); color: var(--fg);
+  position: absolute; left: 50%; top: 110px; translate: -50% 0; width: min(var(--sp-w, 820px), 90vw); height: var(--sp-h, auto); max-height: calc(100dvh - 140px); /* physical: centred by the translate below, which is not mirrored */
+  display: flex; flex-direction: column; border: 1px solid color-mix(in oklab, var(--line) 85%, transparent); border-radius: 16px;
+  background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow: 0 40px 90px -30px var(--shadow), inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent); overflow: hidden; font-family: var(--sans); color: var(--fg);
   animation: sp-rise 0.2s var(--ease);
-  kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
-  mark { background: transparent; color: var(--acc); font-weight: 700; }
 }
+.sp-pal, .sp-sheet {
+  kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: color-mix(in oklab, var(--fg) 9%, transparent); font: 500 11px var(--sans); color: var(--mut); }
+  mark { background: transparent; color: var(--acc); font-weight: 600; }
+}
+// Closing is by the grip, the page behind or Back; a screen reader gets a button for it.
+.sp-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sp-keys { display: inline-flex; gap: 3px; flex: none; }
 .sp-in {
-  display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 18px; border-bottom: 1px solid var(--line2); flex: none;
-  svg { width: 16px; height: 16px; color: var(--dim); flex: none; }
-  input { flex: 1; min-width: 0; height: 52px; border: 0; outline: 0; background: transparent; font: 500 15px var(--mono); color: var(--fg); }
+  position: relative; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 14px 0 18px; border-bottom: 1px solid var(--line2); flex: none; color: var(--dim);
+  svg { width: 16px; height: 16px; flex: none; }
+  input { flex: 1; min-width: 0; height: 58px; border: 0; outline: 0; background: transparent; font: 500 17px var(--sans); color: var(--fg); }
   input::placeholder { color: var(--dim); }
-  position: relative;
   // The footer's RGB line (same gradient and wave), drawn under the box while it has focus.
   &::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; opacity: 0; transition: opacity 0.2s;
@@ -29,110 +34,143 @@
   &:focus-within::after { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { &::after { animation: none; background-position: 30% 0; } }
 }
-// Closing is a real control: a phone has no Escape key, and the palette fills the screen so there is no veil to tap.
-.sp-x {
-  flex: none; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--dim); cursor: pointer;
-  svg { display: none; width: 18px; height: 18px; }
-  &:hover kbd { color: var(--fg); }
+.sp-back {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; flex: none; border: 0; border-radius: 8px; background: color-mix(in oklab, var(--fg) 8%, transparent); color: var(--mut); cursor: pointer;
+  &:hover { color: var(--fg); }
 }
-.sp-ct { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
-.sp-scope { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line2); flex: none; overflow-x: auto; overscroll-behavior-x: contain; }
-// The topic row under a typed query (board 42, M451): only topics with hits, scrolling sideways on a narrow palette.
-.sp-topics {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line2); background: var(--bg); flex: none;
-  overflow-x: auto; overscroll-behavior-x: contain;
-  .sp-tl { flex: none; inline-size: 48px; font: 600 9.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+// The way to the assistant, in the bar and where nothing was found. A phone has no ⇥ key, so this is it.
+.sp-ask {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 7px 0 11px; flex: none; border: 0; border-radius: 9px; background: color-mix(in oklab, var(--vio) 15%, transparent);
+  color: var(--vio); font: 600 13px var(--sans); white-space: nowrap; cursor: pointer;
+  svg { width: 14px; height: 14px; }
+  kbd { background: color-mix(in oklab, var(--vio) 20%, transparent); color: var(--vio); }
+  &:hover { background: color-mix(in oklab, var(--vio) 24%, transparent); }
 }
-.sp-reading { margin: 0; padding: 7px 18px; border-bottom: 1px solid var(--line2); font: 500 11.5px var(--mono); color: var(--dim); b { color: var(--acc); font-weight: 600; } }
-.sp-main {
-  display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 38%, 640px); min-height: 0; flex: 1;
-  > ul { list-style: none; margin: 0; padding: 6px; max-height: 380px; overflow: auto; overscroll-behavior: contain; }
-  ul ul { list-style: none; margin: 0; padding: 0; }
+// What a question is about besides its words; pressing it leaves that out.
+.sp-about {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 40%; padding: 0 8px 0 10px; flex: none; border: 0; border-radius: 8px; background: color-mix(in oklab, var(--fg) 8%, transparent);
+  color: var(--mut); font: 500 12.5px var(--sans); cursor: pointer;
+  svg { width: 13px; height: 13px; }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &:hover { color: var(--fg); }
 }
-// A palette the reader sized fills its height with results instead of stopping at the default list height.
-.sp-pal[style*="--sp-h"] .sp-main { grid-template-rows: minmax(0, 1fr); > ul { max-height: none; } }
-.sp-scope .k-chip.off { opacity: 0.6; }
-// The way to the assistant stays in reach while the other tabs scroll under it: a phone has no ⇥ key.
-.sp-scope .k-chip.sp-to-ask { position: sticky; inset-inline-end: 0; margin-inline-start: auto; background-color: var(--panel); box-shadow: 0 0 0 14px var(--panel); }
-.sp-pal[style*="--sp-h"] .sp-prev-snip { -webkit-line-clamp: 16; }
-.sp-grp { display: block; padding: 8px 12px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
-button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: start; cursor: pointer; &:hover { color: var(--fg); } }
-.sp-recent { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; }
-.sp-opt {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none;
-  font: 500 13px var(--sans); color: var(--mut); text-align: left; cursor: pointer;
-  &.sp-sel { background: var(--raise); color: var(--fg); }
-  .ic {
-    width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 7px; background: var(--raise);
-    font: 700 10px var(--mono); color: var(--c, var(--mut));
+// A command that asks for its post and time in the bar.
+.sp-in.sp-form {
+  gap: 8px;
+  b { font: 500 17px var(--sans); color: var(--fg); margin-inline-end: 8px; }
+  .sp-field {
+    height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; font: 500 14px var(--sans); text-overflow: ellipsis;
+    &:focus { border-color: var(--acc); }
+    &.when { flex: 0 1 150px; }
   }
-  &.sp-sel .ic { background: var(--panel); }
-  .tx { min-width: 0; display: grid; }
-  .tx > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tx small { margin: 0; font: 400 11.5px var(--sans); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  > small { margin-left: auto; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
-  .k-pill { flex: none; }
+}
+.sp-scope {
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px 0; flex: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  > div { display: flex; gap: 4px; flex: none; }
+  > [role="group"] { margin-inline-start: auto; }
+  button {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--mut); font: 500 12.5px var(--sans); white-space: nowrap; cursor: pointer;
+    &:hover { color: var(--fg); }
+    &.on { background: color-mix(in oklab, var(--fg) 10%, transparent); color: var(--fg); }
+    em { font-style: normal; font-size: 12px; color: var(--dim); }
+    &.t::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  }
+}
+.sp-reading { margin: 0; padding: 8px 22px 0; font: 500 12.5px var(--sans); color: var(--dim); b { color: var(--acc); font-weight: 600; } }
+// One height whatever is found, so the window does not jump while typing. One the reader sized is filled instead.
+.sp-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 392px; min-height: 0; flex: 0 1 auto; &.pv { grid-template-columns: minmax(0, 1fr) clamp(240px, 33%, 480px); } }
+.sp-main.has-cards { grid-template-rows: auto minmax(0, 1fr); }
+.sp-now { list-style: none; margin: 0; padding: 12px 14px 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; li { display: grid; } }
+.sp-fact {
+  display: grid; gap: 3px; align-content: start; min-height: 92px; padding: 12px; border: 0; border-radius: 12px; background: color-mix(in oklab, var(--c) 13%, transparent); color: var(--fg); text-align: start; cursor: pointer;
+  &.on { box-shadow: 0 0 0 2px var(--c); }
+  small { display: flex; align-items: center; gap: 6px; font: 600 12px var(--sans); color: var(--c); svg { width: 13px; height: 13px; flex: none; } }
+  b { font: 600 14px/1.3 var(--sans); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  span { font: 400 12.5px var(--sans); color: var(--mut); }
+}
+.sp-now-bar { display: block; height: 4px; margin-block-start: 4px; border-radius: 2px; background: color-mix(in oklab, var(--c) 22%, transparent); overflow: hidden; i { display: block; height: 100%; background: var(--c); } }
+.sp-hits {
+  list-style: none; margin: 0; padding: 6px 8px 10px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  ul { list-style: none; margin: 0; padding: 0; }
+}
+.sp-pal[style*="--sp-h"] :is(.sp-main, .sp-ans) { flex: 1; height: auto; }
+.sp-pal[style*="--sp-h"] .sp-prev-snip { -webkit-line-clamp: 16; }
+.sp-grp { display: block; margin: 0; padding: 10px 10px 5px; font: 600 12px var(--sans); color: var(--dim); }
+button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: start; cursor: pointer; &:hover { color: var(--fg); } }
+.sp-opt {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font: 500 14px var(--sans); color: var(--fg); text-align: start; cursor: pointer;
+  &.sp-sel { background: color-mix(in oklab, var(--fg) 9%, transparent); }
+  .ic {
+    display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; background: color-mix(in oklab, var(--c, var(--mut)) 18%, transparent); color: var(--c, var(--mut));
+    svg { width: 14px; height: 14px; }
+  }
+  .tx { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 11px; }
+  .tx > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  // The few words after a title give way first: they shrink before it does.
+  .tx small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small { margin: 0; font: 400 13px var(--sans); color: var(--dim); }
+  > small { flex: none; white-space: nowrap; }
 }
 .sp-opt .ic.tl-swatch { background: var(--sw); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.18); }
-// A pinnable row keeps room on the right for its star, which shows on the selected row, on hover, once pinned, and always on touch.
-.sp-pinnable { position: relative; .sp-opt { padding-inline-end: 40px; } }
-.sp-pin {
-  position: absolute; inset-inline-end: 8px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
-  border: 0; border-radius: 7px; background: transparent; color: var(--dim); cursor: pointer; opacity: 0; transition: opacity var(--dur-fast), color var(--dur-fast);
-  svg { width: 14px; height: 14px; }
-  &:hover { color: var(--fg); }
-  &.on { opacity: 1; color: var(--acc); }
-}
-.sp-pinnable:hover .sp-pin, .sp-pinnable:has(.sp-sel) .sp-pin, .sp-pin:focus-visible { opacity: 1; }
-@media (hover: none) { .sp-pin { opacity: 1; width: 36px; height: 36px; } }
-.sp-code { font: 500 12.5px var(--mono-code, var(--mono)); }
-.sp-none { margin: 10px; padding: 28px; }
+.sp-code { font: 500 13px var(--mono-code, var(--mono)); }
+.sp-none { margin: 40px 10px 10px; padding: 28px; border: 0; background: none; }
+.sp-none-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .sp-prev {
-  border-left: 1px solid var(--line2); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden;
-  background: color-mix(in oklab, var(--panel) 70%, var(--bg));
+  display: grid; gap: 10px; align-content: start; min-height: 0; padding: 16px; border-inline-start: 1px solid var(--line2); overflow: hidden; color: var(--mut); font-size: 13px; line-height: 1.55;
 }
-.sp-prev-k {
-  display: flex; align-items: center; gap: 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase;
-  i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-}
-.sp-prev-t { font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }
+.sp-prev .k-kv b { font: 500 13px var(--sans); }
+.sp-prev-t { font: 600 17px/1.25 var(--sans); letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }
 .sp-prev-snip {
-  font-size: 12.5px; line-height: 1.55; color: var(--mut);
   display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden;
-  mark { color: var(--fg); background: color-mix(in oklab, var(--acc) 22%, transparent); border-radius: 2px; font-weight: 500; }
+  mark { color: var(--fg); background: color-mix(in oklab, var(--acc) 22%, transparent); border-radius: 3px; font-weight: 500; }
 }
 .sp-prev-code { font: 500 12px var(--mono-code, var(--mono)); color: var(--fg); overflow-wrap: anywhere; }
-.sp-prev-keys { margin-top: auto; font: 400 11px var(--mono); color: var(--dim); }
-.sp-hint {
-  display: flex; gap: 16px; padding: 9px 14px; border-top: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--dim); flex: none;
-  white-space: nowrap;
-  .sp-ms { margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; }
+
+// The foot says what ↵ does here and that ⌘K lists the rest, so no long row of key hints is needed.
+.sp-foot {
+  display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 8px 0 14px; flex: none; border-top: 1px solid var(--line2); background: color-mix(in oklab, var(--bg) 40%, transparent); font: 500 13px var(--sans); color: var(--dim);
+  button {
+    display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; flex: none; border: 0; border-radius: 9px; background: none; color: var(--fg); font: 600 13px var(--sans); white-space: nowrap; cursor: pointer;
+    &:hover:not(:disabled), &.on { background: color-mix(in oklab, var(--fg) 9%, transparent); }
+    &:disabled { color: var(--dim); cursor: default; }
+    &.m { color: var(--mut); font-weight: 500; }
+  }
+  button + button.m { position: relative; margin-inline-start: 9px; &::before { content: ""; position: absolute; inset-block: 7px; inset-inline-start: -9px; width: 1px; background: var(--line); } }
+}
+.sp-foot-l { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; svg { width: 14px; height: 14px; flex: none; } }
+
+// ⌘K again: what can be done with the row, over the results, which are dimmed behind it.
+.sp-pal.acting :is(.sp-in, .sp-scope, .sp-main, .sp-ans) { opacity: 0.5; }
+.sp-acts {
+  position: absolute; z-index: 5; inset: auto 10px 54px auto; display: flex; flex-direction: column; width: min(332px, 100% - 20px); max-height: calc(100% - 66px); border: 1px solid var(--line); border-radius: 14px;
+  background: color-mix(in oklab, var(--raise) 94%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 30px 60px -20px var(--shadow); overflow: hidden;
+  .sp-grp { padding: 11px 16px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  input { height: 42px; padding: 0 16px; flex: none; border: 0; border-top: 1px solid var(--line2); outline: 0; background: none; font: 500 13.5px var(--sans); color: var(--fg); &::placeholder { color: var(--dim); } }
+}
+#sp-actions { list-style: none; margin: 0; padding: 6px; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sp-act-line { height: 1px; margin: 5px 0; background: var(--line2); }
+.sp-act-none { margin: 0; padding: 14px 16px; font-size: 13.5px; color: var(--dim); }
+.sp-act {
+  display: flex; align-items: center; gap: 11px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: var(--fg); font: 500 13.5px var(--sans); text-align: start; cursor: pointer;
+  svg { width: 15px; height: 15px; flex: none; color: var(--mut); }
+  > span:not(.sp-keys) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &.on, &:active { background: color-mix(in oklab, var(--fg) 9%, transparent); }
 }
 
-// ✦ Ask: the conversation sits where the results were.
+// The assistant's answer stands where the results were.
 .sp-ans {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; padding: 16px 18px; max-height: 440px; overflow: auto; overscroll-behavior: contain;
-  font-size: 14px; line-height: 1.6;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; height: 392px; min-height: 0; padding: 16px 20px; flex: 0 1 auto; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  font-size: 14.5px; line-height: 1.65;
 }
-.sp-src { display: flex; flex-wrap: wrap; gap: 6px; .k-chip { display: block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; } }
-// What the assistant can do, in the results' own rows, out to the panel's edge as they are there.
-.sp-offers { list-style: none; margin: 0 -12px; padding: 0; ul { list-style: none; margin: 0; padding: 0; } }
-.sp-ans-hint { margin: 0; font-size: 13px; color: var(--mut); }
-.sp-ans-err { margin: 0; font-size: 12.5px; color: var(--bad); }
-.sp-convs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; li { display: flex; align-items: center; } }
-.sp-conv {
-  flex: 1; min-width: 0; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left;
-  font: 500 13px var(--sans); color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
-  &:hover { background: var(--raise); color: var(--fg); }
+.sp-asked { margin: 0; font: 600 18px/1.35 var(--sans); letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; .sp-a + & { margin-block-start: 14px; padding-block-start: 18px; border-top: 1px solid var(--line2); } }
+.sp-a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: start; > * { max-inline-size: 100%; } > :not(button) { inline-size: 100%; } }
+.sp-status {
+  display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--dim);
+  svg { width: 14px; height: 14px; flex: none; color: var(--vio); }
+  &.busy svg { animation: sp-think 1.6s var(--ease) infinite alternate; }
 }
-.sp-conv-del {
-  width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--dim); cursor: pointer;
-  &:hover { color: var(--bad); background: var(--bad-bg); }
-}
-.sp-ans-new {
-  justify-self: start; padding: 4px 0; border: 0; background: none; font: 500 11.5px var(--mono); color: var(--dim); cursor: pointer;
-  &:hover { color: var(--vio); }
-}
+.sp-src { list-style: none; margin: 0 -10px; padding: 0; inline-size: calc(100% + 20px) !important; max-inline-size: none !important; .sp-opt:hover { background: color-mix(in oklab, var(--fg) 6%, transparent); } }
+.sp-ans-err { margin: 0; font-size: 13.5px; color: var(--bad); }
 
 // Resize handles: the side and bottom edges, and two bottom corners with a visible grip. The palette stays centred and its top stays put.
 .sp-rz {
@@ -161,24 +199,34 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
 @keyframes sp-fade { from { opacity: 0; } }
 @keyframes sp-rise { from { opacity: 0; translate: -50% 8px; } }
 
+@keyframes sp-think { from { opacity: 0.45; } }
+
 // On a phone the palette is the shared sheet (board 45, `_sheet.scss`) at one height, so results do not move it, and sitting on the
-// keyboard when that is up. It opens over every other layer, as the palette does.
+// keyboard when that is up. It opens over every other layer, as the palette does; the actions open over it in a sheet of their own.
 .sp-sheet {
-  --sheet-size: 0.78; --sheet-z: 90;
+  --sheet-size: 0.86; --sheet-z: 90;
   .k-sheet-pull, .k-sheet-b { padding-inline: 0; }
   .k-sheet-b { padding-block-end: 0; }
-  mark { background: transparent; color: var(--acc); font-weight: 700; }
-  .sp-x { min-width: 44px; height: 44px; margin-inline-end: -12px; svg { display: block; } }
-  .sp-main { grid-template-columns: minmax(0, 1fr); > ul { max-height: none; padding-block-end: calc(6px + env(safe-area-inset-bottom, 0px)); } }
-  .sp-ans { flex: 1; min-block-size: 0; max-height: none; }
-  .sp-prev, .sp-hint { display: none; }
-  // The tabs carry the counts; a total beside the field would cut the words being typed.
-  .sp-ct { display: none; }
-  .sp-opt { align-items: flex-start; .tx { gap: 2px; min-block-size: 26px; align-content: center; } }
+  .sp-in { height: 56px; padding: 0 12px 0 16px; input { height: 54px; font-size: 16px; } }
+  .sp-back { width: 44px; height: 44px; margin-inline-start: -10px; background: none; svg { width: 20px; height: 20px; } }
+  .sp-ask { height: 40px; padding-inline-end: 11px; }
+  .sp-about { height: 40px; }
+  .sp-in.sp-form .sp-field { height: 44px; font-size: 16px; &.when { flex-basis: 40%; } }
+  .sp-scope button { height: 40px; }
+  .sp-main { flex: 1; height: auto; }
+  .sp-hits { padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .sp-ans { flex: 1; height: auto; }
+  .sp-now > :nth-child(n + 3) { display: none; }
+  .sp-line { display: flex; align-items: center; }
+  .sp-opt { min-height: 52px; padding-block: 7px; .tx { display: grid; gap: 1px; line-height: 1.3; } }
   .sp-opt .tx > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .sp-opt .tx small { flex: none; font-size: 12.5px; }
+  .sp-foot { height: 60px; padding-block-end: env(safe-area-inset-bottom, 0px); button { height: 44px; padding-inline: 14px; } }
 }
+.sp-more { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; flex: none; border: 0; background: none; color: var(--dim); cursor: pointer; svg { width: 18px; height: 18px; } }
+.sp-sheet-acts { --sheet-z: 91; .sp-act { height: 48px; font-size: 15px; svg { width: 18px; height: 18px; } } }
 @media (prefers-reduced-motion: reduce) {
-  .sp-veil, .sp-pal { animation: none; }
+  .sp-veil, .sp-pal, .sp-status.busy svg { animation: none; }
 }
 
 // ── find in the opened post (docs/redesign/SearchInPost.dc.html) ─────────────
@@ -196,4 +244,4 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
     &:hover, &:focus-visible { background: var(--hover); color: var(--fg); }
   }
 }
-.sp-close { display: block; padding: 6px 12px; font: 500 11.5px var(--mono); color: var(--dim); }
+.sp-close { display: block; padding: 6px 10px; font: 500 12.5px var(--sans); color: var(--dim); }

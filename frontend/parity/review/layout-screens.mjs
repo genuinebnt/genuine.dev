@@ -283,6 +283,25 @@ export const SCREENS = [
       await p.getByRole("listbox", { name: "What the assistant can do" }).waitFor();
     },
   }),
+  admin("search-actions", "/", {
+    open: async (p) => {
+      await p.keyboard.press("Control+k");
+      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      await p.keyboard.type("rust");
+      await p.getByRole("option").first().waitFor();
+      await p.keyboard.press("Control+k");
+      await p.getByRole("listbox", { name: "Actions" }).waitFor();
+    },
+  }),
+  admin("search-schedule", "/", {
+    open: async (p) => {
+      await p.keyboard.press("Control+k");
+      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      await p.keyboard.type("schedule a post");
+      await p.getByRole("option", { name: /Schedule a post/ }).first().click();
+      await p.getByLabel("Post to schedule").waitFor();
+    },
+  }),
   page("shortcuts", "/", {
     widths: WIDE,
     open: async (p) => {

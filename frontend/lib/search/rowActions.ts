@@ -20,7 +20,9 @@ export type RowActionId =
   | "again"
   | "again-small"
   | "panel"
-  | "new-chat";
+  | "new-chat"
+  | "archive"
+  | "hide";
 
 export type RowAction = {
   id: RowActionId;
@@ -58,6 +60,10 @@ export function mainAction(item: PaletteItem): RowAction {
       return { id: "open", label: "Show its posts", keys: "↵", group: 0 };
     case "tool":
       return { id: "copy", label: "Copy", keys: "↵", group: 0 };
+    case "chat":
+      return { id: "open", label: "Open chat", keys: "↵", group: 0 };
+    case "card":
+      return { id: "open", label: "Open", keys: "↵", group: 0 };
     case "command":
       return item.command.section === "go" || item.command.section === "settings" ? { id: "open", label: "Open", keys: "↵", group: 0 } : { id: "run", label: "Run", keys: "↵", group: 0 };
   }
@@ -69,6 +75,8 @@ export function rowActions(item: PaletteItem, { signedIn, canAsk, insertable, pi
     if (insertable) actions.push({ id: "insert", label: "Insert into the open post", keys: "⌘↵", group: 0 });
     return actions;
   }
+  if (item.type === "chat") return [...actions, { id: "archive", label: "Archive chat", group: 1 }];
+  if (item.type === "card") return [...actions, { id: "hide", label: "Hide this card", group: 1 }];
   if (item.type !== "command") actions.push({ id: "new-tab", label: "Open in a new tab", keys: "⌘↵", group: 0 });
   if (item.type === "doc" && canAsk) actions.push({ id: "ask", label: "Ask AI about it", keys: "⌥↵", group: 0 });
   if (item.type === "doc" && signedIn && item.doc.kind !== "page") actions.push({ id: "edit", label: "Edit", keys: "⌘E", group: 1 });

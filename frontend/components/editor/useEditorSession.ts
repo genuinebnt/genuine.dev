@@ -21,7 +21,7 @@ import {
   failureReason,
   uploadImage,
 } from "../../lib/admin/client";
-import type { AiDocContext, LinkState, WorkingCopyFields } from "../../lib/admin/client";
+import type { LinkState, WorkingCopyFields } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
@@ -99,13 +99,6 @@ import { followsDraft } from "../../lib/agent/presence/bus";
 import { roomWidth } from "../../lib/room";
 import { useRoomWidth } from "../../hooks/useRoomWidth";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
-
-declare global {
-  interface Window {
-    /** The open document, for ⌘K's AI (components/search/AskPanel.tsx). */
-    __getEditorDoc?: () => AiDocContext;
-  }
-}
 
 /** A notice in the corner: what happened, and the one thing you might do about it. */
 export type Toast = {
@@ -302,22 +295,6 @@ export function useEditorSession(initial: EditDoc) {
     editor.on("filesImported", onImport);
     return () => void editor.off("filesImported", onImport);
   }, [editor]);
-  /** The document as the AI's context: sent with every message, never stored. */
-  const docContext = useCallback(() => {
-    const current = fieldsRef.current;
-    return {
-      title: current.title,
-      body: markdown(),
-      outside: holdsForeignWords(),
-      kind: current.kind,
-      status: current.status,
-      tags: current.tags,
-      series_name: current.seriesName,
-      series_part: current.seriesPart,
-      wiki_book: current.wikiBook,
-    };
-  }, [markdown, holdsForeignWords]);
-
   // ── fields ──
   const setField = useCallback(<K extends keyof EditorFields>(key: K, value: EditorFields[K]) => {
     setFields((current) => (current[key] === value ? current : { ...current, [key]: value }));
@@ -842,14 +819,6 @@ export function useEditorSession(initial: EditDoc) {
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [isUnsaved]);
-
-  // ⌘K's AI answers about the open document (components/search/AskPanel.tsx).
-  useEffect(() => {
-    window.__getEditorDoc = docContext;
-    return () => {
-      delete window.__getEditorDoc;
-    };
-  }, [docContext]);
 
   /** Asked about a new post nothing is written in, the assistant writes into a draft of its own: the editor moves to it. */
   const openDraftMadeForThis = useCallback(
