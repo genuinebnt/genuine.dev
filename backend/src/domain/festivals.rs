@@ -61,15 +61,59 @@ pub struct Season {
     pub to: MonthDay,
 }
 
-/// One field for each festival the site has drawings for. A new one arrives with its own dates, switched on.
+/// How much of Easter shows. Its days move every year, so only the length is kept: the page works
+/// out the rest from Easter Sunday.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EasterLength {
+    /// Good Friday to Easter Monday.
+    Weekend,
+    /// From Palm Sunday on.
+    Week,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EasterSeason {
+    pub on: bool,
+    pub lasts: EasterLength,
+}
+
+/// The meteor showers worth staying up for. Their nights are the page's to know.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MeteorShower {
+    Quadrantids,
+    Lyrids,
+    EtaAquariids,
+    Perseids,
+    Orionids,
+    Leonids,
+    Geminids,
+}
+
+/// The night sky shows on the best nights of each shower picked here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NightSkySeason {
+    pub on: bool,
+    pub showers: Vec<MeteorShower>,
+}
+
+/// One field for each festival the site has drawings for. A new one arrives with its own dates, switched on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Seasons {
     pub christmas: Season,
     pub new_year: Season,
+    pub winter: Season,
+    pub valentine: Season,
+    pub spring: Season,
+    pub easter: EasterSeason,
+    pub night_sky: NightSkySeason,
+    pub autumn: Season,
+    pub halloween: Season,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FestivalSettings {
     pub on: bool,
@@ -101,6 +145,24 @@ impl Default for Seasons {
         Self {
             christmas: season((12, 1), (12, 26)),
             new_year: season((12, 27), (1, 3)),
+            winter: season((1, 4), (2, 28)),
+            valentine: season((2, 13), (2, 14)),
+            spring: season((3, 20), (5, 31)),
+            easter: EasterSeason {
+                on: true,
+                lasts: EasterLength::Weekend,
+            },
+            night_sky: NightSkySeason {
+                on: true,
+                showers: vec![
+                    MeteorShower::Lyrids,
+                    MeteorShower::Perseids,
+                    MeteorShower::Leonids,
+                    MeteorShower::Geminids,
+                ],
+            },
+            autumn: season((9, 23), (11, 30)),
+            halloween: season((10, 24), (10, 31)),
         }
     }
 }
@@ -137,12 +199,14 @@ mod tests {
         let settings: FestivalSettings = serde_json::from_value(old).unwrap();
         assert!(!settings.animation);
         assert!(!settings.seasons.christmas.on);
-        assert_eq!(settings.seasons.new_year, Seasons::default().new_year);
+        assert_eq!(settings.seasons.night_sky, Seasons::default().night_sky);
     }
 
     #[test]
     fn days_are_stored_as_the_page_reads_them() {
         let value = serde_json::to_value(FestivalSettings::default()).unwrap();
         assert_eq!(value["seasons"]["new_year"]["to"], "01-03");
+        assert_eq!(value["seasons"]["easter"]["lasts"], "weekend");
+        assert_eq!(value["seasons"]["night_sky"]["showers"][0], "lyrids");
     }
 }

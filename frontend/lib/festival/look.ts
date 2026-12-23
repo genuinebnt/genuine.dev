@@ -53,3 +53,17 @@ export function glow(g: Pen, x: number, y: number, R: number, ink: Rgb, alpha: n
   g.fillStyle = G;
   g.fillRect(x - R, y - R, R * 2, R * 2);
 }
+
+/** A spot with no edge, `a` by `b`: full in the middle, fading out half as far again. `colour` is one that `tone` made, or the ground. */
+export function haze(g: Pen, x: number, y: number, a: number, b: number, turn: number, colour: string, alpha: number) {
+  const at = (share: number) => `rgba(${colour.slice(4, -1)},${alpha * share})`;
+  const G = g.createRadialGradient(0, 0, 0, 0, 0, 1.5);
+  for (let i = 0; i <= 6; i++) G.addColorStop(i / 6, at(1 - smooth((i / 6 - 0.2) / 0.8)));
+  g.save();
+  g.translate(x, y);
+  g.rotate(turn);
+  g.scale(a, b);
+  g.fillStyle = G;
+  g.fillRect(-1.5, -1.5, 3, 3);
+  g.restore();
+}

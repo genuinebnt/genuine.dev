@@ -160,6 +160,8 @@ export function itemNote(check: Check, item: HealthItem): string {
       return "Open it and save it. A page with no words has nothing to find.";
     case "missing_alt":
       return plural(item.count ?? 0, "image");
+    case "no_cover":
+      return "Its picture is gone from the server";
     case "series_gap":
       return `${(item.missing_parts ?? []).length === 1 ? "Part" : "Parts"} ${(item.missing_parts ?? []).join(", ")} not published`;
     default:

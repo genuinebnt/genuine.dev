@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { FESTIVAL_NAME, previewAddress, type Festival, type Season } from "../../../../lib/festivals";
+import { useState, type ReactNode } from "react";
+import { FESTIVAL_NAME, previewAddress, type Festival } from "../../../../lib/festivals";
 import { useLightMode } from "../../../../lib/useLightMode";
-import { Select } from "../../../ui/Select";
-import SettingField from "../SettingField";
 import { Segmented } from "../controls";
-import { monthName } from "./words";
 
 const VIEWS = ["home", "article", "footer"] as const;
 type View = (typeof VIEWS)[number];
@@ -26,38 +23,52 @@ const DOES: Record<Festival, { where: string; what: string }[]> = {
     { where: "Progress ring", what: "A clock; its marks light up as you read" },
     { where: "Footer", what: "A row of lit houses, and the odd rocket" },
   ],
+  winter: [
+    { where: "Home", what: "A frozen lake with skaters far out" },
+    { where: "Cards", what: "Frost, which melts where you point" },
+    { where: "Progress ring", what: "Ice, with ferns of frost" },
+    { where: "Footer", what: "Birches, reeds and a fox" },
+  ],
+  valentine: [
+    { where: "Home", what: "Two swans on still water, roses overhead" },
+    { where: "Cards", what: "Petals; a letter looks out when you point" },
+    { where: "Progress ring", what: "A wreath of roses" },
+    { where: "Footer", what: "A hedge in flower, with two small birds" },
+  ],
+  spring: [
+    { where: "Home", what: "A mountain, a gate in the water, cherry blossom" },
+    { where: "Cards", what: "Petals, which lift when you point at them" },
+    { where: "Progress ring", what: "A branch bent round, partly in flower" },
+    { where: "Footer", what: "A long branch in flower and falling petals" },
+  ],
+  easter: [
+    { where: "Home", what: "Eggs and candy canes in the grass, a rabbit" },
+    { where: "Cards", what: "Grass and daisies; a chick looks over the edge" },
+    { where: "Progress ring", what: "A nest with eggs" },
+    { where: "Footer", what: "A meadow, with the rabbit at the end" },
+  ],
+  night_sky: [
+    { where: "Home", what: "The Milky Way over an observatory" },
+    { where: "Cards", what: "Stars on the edge, which join up when you point" },
+    { where: "Progress ring", what: "An orbit with planets" },
+    { where: "Footer", what: "A stargazer on a hill; the timeline is a figure of stars" },
+  ],
+  autumn: [
+    { where: "Home", what: "Maples in the mist and a stone bridge" },
+    { where: "Cards", what: "Leaves, which a gust takes when you point" },
+    { where: "Progress ring", what: "A wreath of leaves" },
+    { where: "Footer", what: "Maples over heaps of leaves, and a hedgehog" },
+  ],
+  halloween: [
+    { where: "Home", what: "A great moon, bats, a cottage and pumpkins" },
+    { where: "Cards", what: "Webs, and leaves the wind takes when you point" },
+    { where: "Progress ring", what: "The moon, which fills as you read" },
+    { where: "Footer", what: "Pumpkins, leaves and a spider on a thread" },
+  ],
 };
 
-const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const two = (n: number) => String(n).padStart(2, "0");
-const MONTH_OPTIONS = DAYS_IN_MONTH.map((_, i) => ({ value: two(i + 1), label: monthName(i) }));
-
-/** A day of any year. A month too short for the day takes its last one. */
-function MonthDayField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  const [month, day] = value.split("-");
-  const days = DAYS_IN_MONTH[Number(month) - 1];
-  return (
-    <span className="fst-day">
-      <Select ariaLabel={`${label}, day`} value={day} options={Array.from({ length: days }, (_, i) => ({ value: two(i + 1), label: String(i + 1) }))} onChange={(next) => onChange(`${month}-${next}`)} />
-      <Select ariaLabel={`${label}, month`} value={month} options={MONTH_OPTIONS} onChange={(next) => onChange(`${next}-${two(Math.min(Number(day), DAYS_IN_MONTH[Number(next) - 1]))}`)} />
-    </span>
-  );
-}
-
-/** One festival up close: how it looks on three pages, what it does, and its dates. */
-export function FestivalDetail({
-  festival,
-  season,
-  changed,
-  onReset,
-  onDates,
-}: {
-  festival: Festival;
-  season: Season;
-  changed: boolean;
-  onReset: () => void;
-  onDates: (change: Partial<Season>) => void;
-}) {
+/** One festival up close: how it looks on three pages, what it does, and its dates (`children`). */
+export function FestivalDetail({ festival, children }: { festival: Festival; children: ReactNode }) {
   const [view, setView] = useState<View>("home");
   const light = useLightMode();
   const name = FESTIVAL_NAME[festival];
@@ -79,13 +90,7 @@ export function FestivalDetail({
           </div>
         ))}
       </dl>
-      <SettingField id="festival-dates" label="Dates" help="The same every year." changed={changed} onReset={onReset}>
-        <div className="fst-dates">
-          <MonthDayField label="First day" value={season.from} onChange={(from) => onDates({ from })} />
-          <span>to</span>
-          <MonthDayField label="Last day" value={season.to} onChange={(to) => onDates({ to })} />
-        </div>
-      </SettingField>
+      {children}
       <div className="fst-go">
         <a className="k-btn" href={previewAddress(festival)} target="_blank" rel="noreferrer">
           See it on the site

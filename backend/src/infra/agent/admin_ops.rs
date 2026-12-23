@@ -383,7 +383,7 @@ pub const READS: &[ReadOp] = &[
     ReadOp {
         name: "health.site",
         path: "/admin/site-health",
-        summary: "The site health board: pages with dead or unanswered links, old crate versions, images without alt text, pages missing from search, series with a missing part, posts left untouched, without a cover or with nothing linking to them, minus what the owner ignored, and whether the backups are proven.",
+        summary: "The site health board: pages with dead or unanswered links, old crate versions, images without alt text, pages missing from search, series with a missing part, posts left untouched, whose cover picture is gone or with nothing linking to them, minus what the owner ignored, and whether the backups are proven.",
         query: &[],
     },
     ReadOp {
