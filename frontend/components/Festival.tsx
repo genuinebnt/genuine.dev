@@ -8,6 +8,7 @@ import { timeOfDay, untilNextHour } from "../lib/festival/timeOfDay";
 import { festivalMoves, motionIsReduced, motionScale, readMotionPrefs } from "../lib/motion";
 import { finishedSeries, isAdminPath, isSeriesPrintPath, type NavSummary } from "../lib/navigation";
 import { readSlugs } from "../lib/readHistory";
+import { oncePageSettled } from "../lib/pageSettled";
 import { clockNow, countVisit, onSceneryPick, readSceneryPick } from "../lib/scenery";
 import { isLightTheme } from "../lib/theme";
 
@@ -54,7 +55,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       const series = site ? finishedSeries(site, read) : [];
       return { time: timeOfDay(new Date().getHours(), isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
     };
-    let shown = readerNow();
+    let shown: ReturnType<typeof readerNow> | null = null;
     let stop = () => {};
     let gone = false;
     let isDressed = false;
@@ -62,12 +63,12 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       const [{ wear }, costume] = await Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]);
       if (gone || !back.current || !front.current) return;
       stop();
-      shown = readerNow();
+      const reader = readerNow();
+      shown = reader;
       const motion = festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, motion, slowdown: motionScale(), days, atOnce: isDressed }).stop;
+      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...reader, home, admin, motion, slowdown: motionScale(), days, atOnce: isDressed }).stop;
       isDressed = true;
     };
-    void dress();
     const look = new MutationObserver(() => void dress());
     look.observe(root, { attributes: true, attributeFilter: LOOK });
     const device = matchMedia("(prefers-reduced-motion: reduce)");
@@ -80,13 +81,18 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       window.clearTimeout(hour);
       if (!home) return;
       const { time, finished } = readerNow();
-      if (time !== shown.time || finished !== shown.finished) void dress();
+      if (shown && (time !== shown.time || finished !== shown.finished)) void dress();
       hour = window.setTimeout(followReader, untilNextHour(new Date()) + 1000);
     };
-    followReader();
+    // The drawings go up after the page has come in: measuring it for them would hold up the change.
+    const callOff = oncePageSettled(() => {
+      void dress();
+      followReader();
+    });
     document.addEventListener("visibilitychange", followReader);
     return () => {
       gone = true;
+      callOff();
       window.clearTimeout(hour);
       document.removeEventListener("visibilitychange", followReader);
       look.disconnect();

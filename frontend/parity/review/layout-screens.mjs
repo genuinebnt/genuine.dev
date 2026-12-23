@@ -495,7 +495,7 @@ export const SCREENS = [
   page("series", "/series"),
   page("series-one", "/series/caching-algorithms-in-rust"),
   page("topics", "/topics"),
-  page("topic", "/topics/rust"),
+  page("topic", "/topics/systems"),
   page("wiki", "/wiki"),
   page("graph", "/graph"),
   page("discover", "/discover"),
@@ -522,7 +522,7 @@ export const SCREENS = [
     },
   }),
   page("offline", "/offline"),
-  page("gone", "/gone"),
+  page("gone", "/gone", { status: 404 }),
   page("slow-down", "/slow-down"),
   page("login", "/admin/login"),
 

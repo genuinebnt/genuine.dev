@@ -1,3 +1,4 @@
+import { oncePageSettled } from "./pageSettled";
 import { pageProgress, pageScroller, READING_TARGET_ID } from "./scrollProgress";
 
 /** Where the page is, measured once a frame for everyone who follows it. */
@@ -73,14 +74,17 @@ function stop() {
   frame = 0;
 }
 
-/** Runs `read` then `write` now and once a frame while the page scrolls, resizes or grows. Returns how to stop. */
+/** Runs `read` then `write` as soon as the page has come in and once a frame while the page scrolls, resizes or grows. Returns how to stop. */
 export function followPage<Seen>(read: (place: PagePlace) => Seen, write: (seen: Seen, place: PagePlace) => void): () => void {
   const follower: Follower = { read, write };
   if (followers.size === 0) start();
   followers.add(follower);
-  watchArticle();
-  follow([follower], placeNow(), (now) => now());
+  const callOff = oncePageSettled(() => {
+    watchArticle();
+    follow([follower], placeNow(), (now) => now());
+  });
   return () => {
+    callOff();
     followers.delete(follower);
     if (followers.size === 0) stop();
   };

@@ -37,7 +37,7 @@ const PageHead = () => (
 const Busy = () => <span className="k-sk-live" role="status">Loading…</span>;
 
 /** Writing, topic and series pages: head, rail, a column of cards, a side panel. */
-export function ListSkeleton() {
+function ListSkeleton() {
   return (
     <div className="ly-page" aria-busy="true">
       <PageHead />
@@ -54,12 +54,12 @@ export function ListSkeleton() {
 const Lines = ({ widths }: { widths: number[] }) => widths.map((width, index) => <Bar key={index} width={`${width}%`} height={13} />);
 
 /** A post: its three columns, with the clicked title already in place when a link brought the reader here. */
-export function PostSkeleton() {
+function PostSkeleton({ path }: { path: string }) {
   return (
     <div className="post-frame" aria-busy="true">
       <aside className="post-rail l" data-panel="left"><Panel rowCount={6} /></aside>
       <div className="post-main">
-        <PendingHeadline fallback={<><Bar width="140px" height={10} /><Bar width="80%" height={44} radius={10} /></>} />
+        <PendingHeadline path={path} fallback={<><Bar width="140px" height={10} /><Bar width="80%" height={44} radius={10} /></>} />
         <Bar width="40%" />
         <Lines widths={[100, 96, 100, 88, 100, 92, 70]} />
         <Bar height={160} radius={14} />
@@ -72,13 +72,13 @@ export function PostSkeleton() {
 }
 
 /** Wiki pages and TIL: a title, a run of text, one figure, a side panel. */
-export function ArticleSkeleton() {
+function ArticleSkeleton({ path }: { path: string }) {
   return (
     <div className="ly-page" aria-busy="true">
       <div className="ly-lay tworight">
         <div className="ly-cp">
           <Bar width="140px" height={10} />
-          <PendingHeadline fallback={<Bar width="80%" height={44} radius={10} />} />
+          <PendingHeadline path={path} fallback={<Bar width="80%" height={44} radius={10} />} />
           <Bar width="40%" />
           <Lines widths={[100, 96, 100, 88, 100, 92, 70]} />
           <Bar height={160} radius={14} />
@@ -103,4 +103,13 @@ export function TableSkeleton() {
       <Busy />
     </div>
   );
+}
+
+const isUnder = (path: string, place: string) => path === place || path.startsWith(`${place}/`);
+
+/** What stands in for the public page at `path` while it is on its way. Admin pages have theirs in `loading.tsx`. */
+export function PageSkeleton({ path }: { path: string }) {
+  if (path.startsWith("/writing/")) return <PostSkeleton path={path} />;
+  if (isUnder(path, "/wiki") || isUnder(path, "/til")) return <ArticleSkeleton path={path} />;
+  return <ListSkeleton />;
 }

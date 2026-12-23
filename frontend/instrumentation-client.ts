@@ -6,6 +6,6 @@ import { leavesPage, noteTransition } from "./lib/visitTrail";
 export function onRouterTransitionStart(url: string, kind: "push" | "replace" | "traverse"): void {
   noteTransition(url, kind);
   if (!leavesPage(url)) return;
-  startWaiting();
+  startWaiting(new URL(url, window.location.href).pathname);
   if (kind !== "traverse") leaveRestoringToUs();
 }

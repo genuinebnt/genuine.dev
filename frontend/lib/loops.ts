@@ -75,9 +75,15 @@ export function runLoops(): Loops {
     go();
   };
 
-  const look = () => document.getAnimations().forEach(take);
-  const onStart = ({ target }: AnimationEvent) => {
-    if (target instanceof Element) target.getAnimations({ subtree: true }).forEach(take);
+  let looking = 0;
+  const look = () => {
+    looking = 0;
+    document.getAnimations().forEach(take);
+  };
+  // A page of covers starts hundreds of loops in one frame, and asking for the loops of one element goes through those of the whole page.
+  // The events of a frame come before its callbacks, so this still catches them in the frame they start in.
+  const onStart = () => {
+    looking ||= requestAnimationFrame(look);
   };
   look();
   document.addEventListener("animationstart", onStart);
@@ -86,6 +92,7 @@ export function runLoops(): Loops {
     look,
     stop() {
       window.clearTimeout(timer);
+      cancelAnimationFrame(looking);
       watcher.disconnect();
       for (const [root, { waves }] of groups) {
         root.removeAttribute("data-loop-paused");

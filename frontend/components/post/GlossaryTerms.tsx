@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import type { IndexDocument } from "../../lib/api";
 import { loadGlossary, splitByTerms, termMatcher, type GlossaryTerm } from "../../lib/glossary";
 import { publishedPages, wikiPageFor } from "../../lib/linkPreview";
+import { oncePageSettled } from "../../lib/pageSettled";
 import { placeCard } from "../../lib/placement";
 
 const OPEN_DELAY_MS = 280;
@@ -69,7 +70,7 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
 
   useEffect(() => {
     let live = true;
-    void loadGlossary().then((loaded) => live && setTerms(loaded));
+    void loadGlossary().then((loaded) => oncePageSettled(() => live && setTerms(loaded)));
     return () => {
       live = false;
     };
