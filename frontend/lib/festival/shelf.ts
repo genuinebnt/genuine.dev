@@ -3,8 +3,8 @@ import type { Pen, Rgb } from "./look";
 
 /** A strip narrower than this has no room for anything to stand on it. */
 const NARROWEST = 340;
-/** How tall what stands on it may be. */
-const TALLEST = 92;
+/** How tall what stands on it may be, with the light round a lamp. */
+const TALLEST = 112;
 /** How high the ground rises in its middle. */
 const RISE = 7;
 

@@ -9,7 +9,7 @@ import type { pumpkins } from "./pumpkin";
 /** Narrower than this nothing fits beside the title, and under `WIDE` only a tree and a pumpkin do. */
 const NARROWEST = 60;
 const WIDE = 300;
-const TALLEST = 96;
+const TALLEST = 124;
 const PERIOD = 6;
 const DEEP = { phone: 44, wide: 66 };
 const HEADROOM = { phone: 74, empty: 126, lost: 154 };

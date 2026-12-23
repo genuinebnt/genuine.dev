@@ -10,7 +10,7 @@ import type { roses } from "./roses";
 /** Narrower than this nothing fits beside the title, and under `WIDE` only the letter box and a tree do. */
 const NARROWEST = 60;
 const WIDE = 300;
-const TALLEST = 96;
+const TALLEST = 124;
 /** Seconds a paper plane takes across, and seconds between two looks round of a bird. */
 const FLIES = 12;
 const LOOKS = 6;
