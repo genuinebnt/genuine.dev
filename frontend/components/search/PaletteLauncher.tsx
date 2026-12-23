@@ -11,13 +11,15 @@ type Launch = "waiting" | "closed" | "open";
 
 /**
  * Stands in for the palette until it has loaded. A ⌘K or "open-cmdk" before then mounts it already
- * open; once mounted, the palette listens for those itself.
+ * open; once mounted, the palette listens for those itself. The launcher listens until the palette says
+ * it does, because its script takes a moment to arrive and a ⌘K in that moment must not be lost.
  */
 export default function PaletteLauncher() {
   const [launch, setLaunch] = useState<Launch>("waiting");
+  const [listening, setListening] = useState(false);
 
   useEffect(() => {
-    if (launch !== "waiting") return;
+    if (listening) return;
     const open = () => setLaunch("open");
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -27,17 +29,22 @@ export default function PaletteLauncher() {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("open-cmdk", open);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("open-cmdk", open);
+    };
+  }, [listening]);
+
+  useEffect(() => {
     const load = () => setLaunch((now) => (now === "waiting" ? "closed" : now));
     // Safari has no requestIdleCallback.
     const hasIdle = "requestIdleCallback" in window;
     const idle = hasIdle ? window.requestIdleCallback(load) : window.setTimeout(load, 2500);
     return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("open-cmdk", open);
       if (hasIdle) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
     };
-  }, [launch]);
+  }, []);
 
-  return launch === "waiting" ? null : <SearchPalette openedByLauncher={launch === "open"} />;
+  return launch === "waiting" ? null : <SearchPalette openedByLauncher={launch === "open"} onListening={setListening} />;
 }

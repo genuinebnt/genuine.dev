@@ -4,7 +4,7 @@ import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
 import { useLayer } from "../../hooks/useLayer";
 import { closeTopLayer } from "../../lib/layerHistory";
@@ -271,7 +271,7 @@ function GroupHead({ group, onOpen }: { group: PaletteGroup; onOpen: (tab: Resul
  * browser; full text, code and meaning arrive from the server a moment later,
  * and the tiers are fused into one ranked list per group.
  */
-export default function SearchPalette({ openedByLauncher = false }: { openedByLauncher?: boolean }) {
+export default function SearchPalette({ openedByLauncher, onListening }: { openedByLauncher: boolean; onListening: (listening: boolean) => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const signedIn = useSignedIn();
@@ -324,7 +324,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   // The owner's Ask tab stays while AI can't answer: it opens on the reason.
   const tabs: Scope[] = signedIn ? [...RESULT_TABS, "ask"] : RESULT_TABS;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -334,11 +334,13 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     const onOpen = () => dispatch({ type: "open" });
     window.addEventListener("keydown", onKey);
     window.addEventListener("open-cmdk", onOpen);
+    onListening(true);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("open-cmdk", onOpen);
+      onListening(false);
     };
-  }, []);
+  }, [onListening]);
 
   const { reset: endTalk, send: sendQuestion, sending } = talk;
   // Each opening of the palette starts a new conversation; the last one is under Earlier.
@@ -368,8 +370,9 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const phone = usePhone();
   // On a phone the sheet is the layer.
   useLayer(state.open && !phone, close);
-  // Turning the phone swaps the sheet for the panel or back, which draws the field again.
-  useEffect(() => {
+  // Turning the phone swaps the sheet for the panel or back, which draws the field again. Before the paint, so a
+  // key pressed as the box appears lands in it.
+  useLayoutEffect(() => {
     if (state.open) inputRef.current?.focus();
   }, [state.open, phone]);
 
