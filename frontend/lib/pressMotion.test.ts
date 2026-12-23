@@ -105,6 +105,17 @@ describe("what a press brings in and takes away", () => {
     expect(moved).toEqual([next.lastElementChild]);
   });
 
+  it("moves a list or a file that is drawn again as one", async () => {
+    const file = (name: string) => Object.assign(document.createElement("pre"), { className: "view", innerHTML: Array.from({ length: 20 }, (_, line) => `<span>${line % 2 ? "}" : `${name} ${line}`}</span>`).join("") });
+    list().replaceChildren(file("ring"));
+    await settled();
+    press();
+    const next = file("stats");
+    list().replaceChildren(next);
+    await settled();
+    expect(moved).toEqual([next]);
+  });
+
   it("moves the whole part when all of it is new", async () => {
     const view = (inside: string) => Object.assign(document.createElement("div"), { className: "view", innerHTML: inside });
     list().replaceChildren(view("<p>Outline</p><p>History</p>"));

@@ -57,8 +57,9 @@ const placeTaken = (part: Element, now: Element[], before: Element[]) => {
   return alike.length === 1 && now.filter((other) => isSameKind(other, part)).length === 1 ? alike[0] : undefined;
 };
 
-/** How far into a part that was drawn again the search for what is new goes. */
+/** How far into a part that was drawn again the search for what is new goes, and how many pieces it may have: a list or a file is one. */
 const DEEPEST = 6;
+const MOST_PIECES = 12;
 
 /**
  * What is new in a part that took the place of `was`. A view that is drawn again as a whole, with its title and its filters as they
@@ -68,7 +69,7 @@ export function whatIsNew(part: HTMLElement, was: Element | undefined, depth = 0
   if (!was) return [part];
   if (looksLike(part, was)) return [];
   const [now, before] = [[...part.children], [...was.children]];
-  if (depth === DEEPEST || now.length === 0) return [part];
+  if (depth === DEEPEST || now.length === 0 || now.length > MOST_PIECES) return [part];
   const fresh = now.flatMap((child) => {
     if (before.some((other) => looksLike(other, child))) return [];
     return child instanceof HTMLElement ? whatIsNew(child, placeTaken(child, now, before), depth + 1) : [];
