@@ -74,14 +74,16 @@ pub async fn trim_skill_notes(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx
 }
 
 /// Deletes the row of every run that ended more than `keep_days` ago and whose step log is already gone, and returns how many
-/// went. A run that another run names as its parent stays until that child goes, so a child never points at nothing.
+/// went. A run that another run names as its parent stays until that child goes, so a child never points at nothing, and so does
+/// one a test case was drafted from.
 pub async fn trim_summaries(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
     Ok(sqlx::query(
         "delete from agent_runs runs
          where runs.state <> 'running'
            and coalesce(runs.ended_at, runs.created_at) < now() - make_interval(days => $1)
            and not exists (select 1 from agent_run_steps steps where steps.run_id = runs.id)
-           and not exists (select 1 from agent_runs child where child.parent_run_id = runs.id)",
+           and not exists (select 1 from agent_runs child where child.parent_run_id = runs.id)
+           and not exists (select 1 from agent_eval_cases test where test.source_run = runs.id)",
     )
     .bind(keep_days)
     .execute(pool)

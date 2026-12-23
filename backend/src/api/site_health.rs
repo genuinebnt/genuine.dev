@@ -21,7 +21,8 @@ use crate::domain::{Kind, is_outdated, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::health::{
-    PgContentHealth, SeriesPartRow, images_without_alt, link_index, own_host, page_links, pinned_in,
+    PgContentHealth, SeriesPartRow, images_without_alt, link_index, own_host, page_links,
+    versions_named,
 };
 use crate::infra::linkcheck::LinkState;
 use crate::infra::repo::{PgDocumentAdjacencyRepository, PgSiteSettingsRepository};
@@ -91,15 +92,19 @@ async fn build_board(
         .into_iter()
         .map(|version| (version.name, version.latest))
         .collect();
-    let mut old_versions: HashMap<&str, BTreeSet<String>> = HashMap::new();
-    for (block, pinned) in pinned_in(&blocks) {
-        if let Some(newest) = latest.get(&pinned.name)
-            && is_outdated(&pinned.version, newest)
-        {
-            old_versions.entry(&block.slug).or_default().insert(format!(
-                "{} {}, crates.io has {newest}",
-                pinned.name, pinned.version
-            ));
+    let mut old_versions: HashMap<String, BTreeSet<String>> = HashMap::new();
+    for one in versions_named(&pages, &blocks, &latest) {
+        let newest = &latest[&one.named.name];
+        if is_outdated(&one.named.version, newest) {
+            old_versions
+                .entry(one.slug.to_owned())
+                .or_default()
+                .insert(format!(
+                    "{} {}{}, crates.io has {newest}",
+                    one.named.name,
+                    one.named.version,
+                    if one.in_text { " in the text" } else { "" }
+                ));
         }
     }
     let mut lonely = link_suggestions(pool, orphans).await?;

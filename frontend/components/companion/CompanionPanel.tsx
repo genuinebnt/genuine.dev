@@ -82,7 +82,7 @@ export function CompanionPanel({
   const current = useCurrentSection(headings);
   const states = sectionStates(headings.length, current);
   const timer = useFocusTimer();
-  const { answer, ask, stop, clear } = useCompanion();
+  const { answer, ask, stop, clear, open, links } = useCompanion();
   const [asked, setAsked] = useState("");
   const answerId = useId();
   const [ai, setAi] = useState<CompanionState>("off");
@@ -252,7 +252,7 @@ export function CompanionPanel({
           </div>
         </>
       )}
-      <AnswerSlot id={answerId} about="Ask this post" question={asked} answer={answer} headings={headings} links="site" tone="acc" follow={followUp} stop={stop} clear={clear} />
+      <AnswerSlot id={answerId} about="Ask this post" question={asked} answer={answer} headings={headings} links={links} tone="acc" follow={followUp} stop={stop} clear={clear} openWith={open} />
 
       {selection && (
         <div className="cmp-pick">

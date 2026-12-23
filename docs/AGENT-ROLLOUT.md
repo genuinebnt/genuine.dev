@@ -1,6 +1,6 @@
 # Agent rollout, flags and rollback
 
-Full reasoning in [AGENT-PLAN.md §47](AGENT-PLAN.md). This is the checklist form. Nothing is built yet.
+Full reasoning in [AGENT-PLAN.md §47](AGENT-PLAN.md). This is the checklist form of how each capability was to be released; the assistant is live and its switches are in [AGENT-OPS.md](AGENT-OPS.md).
 
 **Principle.** Every phase ships dark, turns on for one surface, and can be switched off without a deploy and without losing data.
 
