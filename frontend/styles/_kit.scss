@@ -93,6 +93,8 @@
     &.none { color: var(--dim); cursor: default; }
   }
 }
+// In a dropdown a description that has no room beside its option stands under it, never over the edge.
+.k-menu:not(.k-suggest) .k-opt { flex-wrap: wrap; row-gap: 2px; small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } }
 // Suggestion list under a search field (components/ui/Typeahead.tsx): the `.k-menu` popover with matched letters marked.
 .k-menu.k-suggest {
   mark { background: none; color: var(--acc); font-weight: 600; }

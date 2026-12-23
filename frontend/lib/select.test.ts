@@ -42,17 +42,17 @@ describe("typeaheadIndex", () => {
 describe("placeMenu", () => {
   const viewport = { width: 1000, height: 600 };
   it("opens below when there is room", () => {
-    const placed = placeMenu({ trigger: { top: 100, bottom: 140, left: 50, width: 200 }, viewport, naturalHeight: 200 });
+    const placed = placeMenu({ trigger: { top: 100, bottom: 140, left: 50, width: 200 }, viewport, heightAt: () => 200 });
     expect(placed.flipped).toBe(false);
     expect(placed.top).toBe(146);
   });
   it("flips above when below is too short and above is roomier", () => {
-    const placed = placeMenu({ trigger: { top: 480, bottom: 520, left: 50, width: 200 }, viewport, naturalHeight: 250 });
+    const placed = placeMenu({ trigger: { top: 480, bottom: 520, left: 50, width: 200 }, viewport, heightAt: () => 250 });
     expect(placed.flipped).toBe(true);
     expect(placed.top + placed.maxHeight).toBe(474);
   });
   it("keeps the menu inside the right edge", () => {
-    const placed = placeMenu({ trigger: { top: 100, bottom: 140, left: 900, width: 100 }, viewport, naturalHeight: 100, minWidth: 220 });
+    const placed = placeMenu({ trigger: { top: 100, bottom: 140, left: 900, width: 100 }, viewport, heightAt: () => 100, minWidth: 220 });
     expect(placed.left + placed.width).toBeLessThanOrEqual(992);
   });
 });

@@ -625,6 +625,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
               ref={files}
               type="file"
               hidden
+              accept="*/*"
               multiple
               aria-label="Files"
               onChange={(event) => {

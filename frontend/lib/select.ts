@@ -50,21 +50,22 @@ export interface MenuPlacement {
 interface PlaceInput {
   trigger: { top: number; bottom: number; left: number; width: number };
   viewport: { width: number; height: number };
-  /** Height the menu would take with nothing cutting it off. */
-  naturalHeight: number;
+  /** Height the menu would take at a width, with nothing cutting it off. */
+  heightAt: (width: number) => number;
   gap?: number;
   margin?: number;
   minWidth?: number;
 }
 
 /** Opens below the trigger unless that would cut the menu short and there is more room above. */
-export function placeMenu({ trigger, viewport, naturalHeight, gap = 6, margin = 8, minWidth = 0 }: PlaceInput): MenuPlacement {
+export function placeMenu({ trigger, viewport, heightAt, gap = 6, margin = 8, minWidth = 0 }: PlaceInput): MenuPlacement {
+  const width = Math.max(trigger.width, minWidth);
+  const naturalHeight = heightAt(width);
   const below = viewport.height - trigger.bottom - gap - margin;
   const above = trigger.top - gap - margin;
   const flipped = naturalHeight > below && above > below;
   const room = flipped ? above : below;
   const maxHeight = Math.max(96, Math.min(naturalHeight, room, 320));
-  const width = Math.max(trigger.width, minWidth);
   const left = Math.min(Math.max(margin, trigger.left), Math.max(margin, viewport.width - width - margin));
   const top = flipped ? trigger.top - gap - maxHeight : trigger.bottom + gap;
   return { top, left, width, maxHeight, flipped };
