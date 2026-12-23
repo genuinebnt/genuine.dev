@@ -203,28 +203,40 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
 // On a phone the palette is the shared sheet (board 45, `_sheet.scss`) at one height, so results do not move it, and sitting on the
 // keyboard when that is up. It opens over every other layer, as the palette does; the actions open over it in a sheet of their own.
 .sp-sheet {
-  --sheet-size: 0.86; --sheet-z: 90;
+  // Nearly the whole screen: the keyboard takes half of it, and the results get what is left.
+  --sheet-size: 0.94; --sheet-max: 0.94; --sheet-z: 90;
   .k-sheet-pull, .k-sheet-b { padding-inline: 0; }
   .k-sheet-b { padding-block-end: 0; }
-  .sp-in { height: 56px; padding: 0 12px 0 16px; input { height: 54px; font-size: 16px; } }
+  .sp-in { height: 56px; padding: 0 12px 0 18px; svg { width: 19px; height: 19px; } input { height: 54px; font-size: 18px; } }
   .sp-back { width: 44px; height: 44px; margin-inline-start: -10px; background: none; svg { width: 20px; height: 20px; } }
   .sp-x { display: grid; place-items: center; width: 44px; height: 44px; margin-inline: -6px -8px; padding: 0; flex: none; border: 0; background: none; color: var(--mut); cursor: pointer; svg { width: 18px; height: 18px; } }
   .sp-ask { height: 44px; padding-inline-end: 11px; }
   .sp-about { height: 44px; }
   .sp-in.sp-form .sp-field { height: 44px; font-size: 16px; &.when { flex-basis: 40%; } }
-  .sp-scope button { height: 44px; }
+  .sp-scope button { height: 44px; padding-inline: 13px; border-radius: 11px; font-size: 15px; em { font-size: 13px; } }
+  .sp-grp { padding: 14px 10px 6px; font-size: 13px; }
+  .sp-fact { padding: 14px; border-radius: 14px; small { font-size: 13px; } b { font-size: 16px; } span { font-size: 14px; } }
+  .sp-reading, .sp-status, .sp-ans-err { font-size: 14px; }
+  .sp-ans { font-size: 16px; }
+  .sp-asked { font-size: 20px; }
   .sp-main { flex: 1; height: auto; }
   .sp-hits { padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .sp-ans { flex: 1; height: auto; }
   .sp-now > :nth-child(n + 3) { display: none; }
-  .sp-line { display: flex; align-items: center; }
-  .sp-opt { min-height: 52px; padding-block: 7px; .tx { display: grid; gap: 1px; line-height: 1.3; } }
-  .sp-opt .tx > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-  .sp-opt .tx small { flex: none; font-size: 12.5px; }
+  // The row in use is lit whole, with the button for what else can be done with it.
+  .sp-line { display: flex; align-items: center; border-radius: 12px; &:has(> .sp-sel) { background: color-mix(in oklab, var(--fg) 7%, transparent); } > .sp-sel { background: none; } }
+  .sp-opt {
+    min-height: 58px; gap: 13px; padding-block: 8px; font-size: 16px;
+    .ic { width: 34px; height: 34px; border-radius: 10px; svg { width: 18px; height: 18px; } }
+    .tx { display: grid; gap: 2px; line-height: 1.3; }
+    .tx > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+    .tx small { flex: none; font-size: 14px; }
+  }
+  .sp-code { font-size: 14px; line-height: 1.45; }
   .sp-foot { height: 60px; padding-block-end: env(safe-area-inset-bottom, 0px); button { height: 44px; padding-inline: 14px; } }
 }
 .sp-more { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; flex: none; border: 0; background: none; color: var(--dim); cursor: pointer; svg { width: 18px; height: 18px; } }
-.sp-sheet-acts { --sheet-z: 91; .sp-act { height: 48px; font-size: 15px; svg { width: 18px; height: 18px; } } }
+.sp-sheet-acts { --sheet-z: 91; .sp-act { height: 52px; font-size: 16px; svg { width: 18px; height: 18px; } } }
 @media (prefers-reduced-motion: reduce) {
   .sp-veil, .sp-pal, .sp-status.busy svg { animation: none; }
 }

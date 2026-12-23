@@ -18,7 +18,7 @@
       order: 1; margin-inline-start: auto; inline-size: 48px; block-size: 29px; border-radius: 15px;
       &::after { inset-block-start: 3px; inline-size: 23px; block-size: 23px; background: #fff; box-shadow: 0 1px 3px color-mix(in oklab, #000 30%, transparent); transition: transform var(--dur) var(--ease); }
     }
-    &[aria-checked="true"] .k-track::after { left: 3px; transform: translateX(19px); }
+    &[aria-checked="true"] .k-track::after { inset-inline-start: 3px; transform: translateX(19px); }
   }
 }
 .k-sheet .thp-body {
@@ -39,7 +39,7 @@
   .thc {
     gap: 9px; padding: 8px 8px 10px; border-radius: 14px; scroll-snap-align: start;
     &:hover { transform: none; }
-    .sw2 { block-size: 70px; border-radius: 9px; &::before { top: 13px; left: 10px; block-size: 7px; } &::after { top: 28px; left: 10px; block-size: 5px; box-shadow: 0 10px 0 var(--tf); } i { inline-size: 18px; block-size: 18px; right: 9px; bottom: 9px; } }
+    .sw2 { block-size: 70px; border-radius: 9px; &::before { inset: 13px auto auto 10px; block-size: 7px; } &::after { inset: 28px auto auto 10px; block-size: 5px; box-shadow: 0 10px 0 var(--tf); } i { inline-size: 18px; block-size: 18px; inset: auto 9px 9px auto; } }
     b { display: grid; gap: 2px; justify-content: start; padding-inline: 2px; font-size: 14px; }
     small { font: 400 13px/1.2 var(--sans); }
   }

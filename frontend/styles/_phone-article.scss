@@ -21,10 +21,10 @@
 
     // ── words in a block ─────────────────────────────────────────────────────
     :is(.callout, .say, .details-body, .phase-body, .decision, .tab-panel) :is(p, li),
-    :is(.concept-desc, .cov-impl, .stack-role, .svc-details, .icard-desc, .tl-desc, .lc-d, .nsc-val, .npi-label, .nr-title, .ui-name, .trace-note, .unresolved-directive) {
+    :is(.concept-desc, .cov-impl, .stack-role, .svc-details, .icard-desc, .tl-desc, .lc-d, .nsc-val, .npi-label, .nr-title, .ui-name, .trace-note) {
       font-size: var(--a-text); line-height: 1.55;
     }
-    :is(.pl-line > span, .cp-say-stack > span:not(.where), .cp-steps li, .pl-caption) { font-size: var(--a-text); line-height: 1.5; }
+    :is(.pl-line > span, .cp-say-stack > span:not(.where), .cp-steps li) { font-size: var(--a-text); line-height: 1.5; }
     .footnotes :is(p, li) { font-size: var(--a-side); }
     sup.footnote-ref a { font-size: var(--a-tag); }
     .callout .lead { font-size: var(--a-name); }

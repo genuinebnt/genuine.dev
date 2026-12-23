@@ -122,6 +122,15 @@ export function useSideDrawers(scrim: RefObject<HTMLDivElement | null>, onMove: 
 
   useLayer(side !== null, close);
   useFocusTrap(open, side !== null);
+  // What is left of the page beside a panel only brings the page back.
+  useEffect(() => {
+    const page = side === null ? null : pageOf();
+    if (!page) return;
+    page.inert = true;
+    return () => {
+      page.inert = false;
+    };
+  }, [side]);
 
   const drag = useRef({ stops: [0], from: 0, min: 0, max: 0 });
   useSideSwipe(() => scrim.current?.parentElement ?? null, true, {

@@ -15,6 +15,8 @@
   // The picture is the top of the page and the bar lies over it.
   .hdr-spacer:has(~ .hdr.reading) { display: none; }
   body:has(.hdr.reading) .ft2 { display: none; }
+  // The page moves aside for the panel that comes in: what leaves the screen is not a reason to scroll sideways.
+  .post-frame, .wiki-page { overflow-x: clip; }
   .post-frame { display: block; padding: 0 $gutter; }
   .wiki-page { padding: 0; }
   // The book's pages and what links here are the pages beside it, which a finger brings in (`useSideDrawers`).
@@ -210,7 +212,7 @@
 }
 .rdr-text { display: grid; gap: 18px; padding-block-start: 4px; }
 .rdr-size {
-  display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; block-size: 54px; border-radius: 14px; background: var(--raise);
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; block-size: 54px; border-radius: 14px; background: var(--raise);
   button { display: grid; place-items: center; block-size: 54px; padding: 0; border: 0; background: none; color: var(--fg); font: 700 20px/1 var(--sans); cursor: pointer; &:active { opacity: 0.5; } &:disabled { color: var(--dim); opacity: 0.4; cursor: default; } }
   .dots { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--dim); opacity: 0.5; transition: transform var(--dur) var(--ease), background-color var(--dur), opacity var(--dur); &.on { background: var(--acc); opacity: 1; transform: scale(1.9); } }

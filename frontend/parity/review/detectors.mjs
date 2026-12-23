@@ -375,7 +375,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
 
   // Cut off: a control or a panel that is partly clipped and has nothing to scroll it into view with.
   for (const element of drawn) {
-    if (!element.matches(`${CONTROL}, ${POPUP}`)) continue;
+    // A page put aside for a panel (`inert`) cannot be pressed until it is back.
+    if (!element.matches(`${CONTROL}, ${POPUP}`) || element.closest("[inert]")) continue;
     const rect = rectOf(element);
     let reachable = false;
     // What is fixed is placed on the window, so the boxes around it clip nothing of it or of what it holds.

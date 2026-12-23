@@ -70,6 +70,19 @@ A channel
 /** An answer with one change per line it names, for a block that is asked about line by line. */
 const linesAnswer = (...changes) => JSON.stringify({ answer: "", changes });
 
+/** Opens a panel of a phone's reading page from outside it, as ⌘K does. */
+const reading = (event, dialog) => async (p) => {
+  await p.locator(".rdr-bar").waitFor();
+  await p.evaluate((name) => window.dispatchEvent(new Event(name)), event);
+  await p.getByRole("dialog", { name: dialog }).waitFor();
+};
+/** The same, one row further in. */
+const readingThen = (event, dialog, row, next) => async (p) => {
+  await reading(event, dialog)(p);
+  await p.locator(".rdr-menu").getByRole("button", { name: row }).click();
+  await p.getByRole("dialog", { name: next }).waitFor();
+};
+
 /** Shows a tab of the editor's right panel, or of the phone's sheet, with every closed section in it open. */
 async function openInspector(p, { tab, sheet }) {
   const phone = p.locator(".ed-mbar button", { hasText: sheet });
@@ -290,6 +303,41 @@ export const SCREENS = [
   ...beside("calendar", "/admin/calendar"),
   ...beside("editor", EDITOR),
 
+  page("reader-contents", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".rdr-bar .rdr-ib").first().click();
+      await p.locator("[data-drawer='left']").waitFor();
+    },
+  }),
+  page("reader-related", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".rdr-bar .rdr-ib").last().click();
+      await p.locator("[data-drawer='right']").waitFor();
+    },
+  }),
+  page("reader-next", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".rdr-next").scrollIntoViewIfNeeded();
+    },
+  }),
+  page("reader-listen", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await readingThen("open-reading-menu", "This article", "Listen", "Listen")(p);
+      await p.getByRole("dialog", { name: "Listen" }).getByRole("button", { name: "Play" }).click();
+      await p.keyboard.press("Escape");
+      await p.locator(".rdr-player").waitFor();
+    },
+  }),
+  page("reader-text", MVCC, { widths: [PHONE], open: reading("open-reading-settings", "Text and page") }),
+  page("reader-text-more", MVCC, { widths: [PHONE], open: readingThen("open-reading-settings", "Text and page", "More reading settings", "Reading settings") }),
+  page("reader-menu", MVCC, { widths: [PHONE], open: reading("open-reading-menu", "This article") }),
+  page("reader-look", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Theme and accent", "Theme and accent") }),
+  page("reader-highlights", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "My highlights", "My highlights") }),
+  page("reader-companion", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Reading companion", "Reading companion") }),
   page("reading-settings", MVCC, {
     widths: WIDE,
     open: async (p) => {

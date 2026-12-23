@@ -169,7 +169,7 @@ html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is
     .cb pre { padding: 12px 0; }
     .cb .ln { padding: 0 14px; }
     // Tables scroll sideways: the first column stays put (M179, board 26).
-    .tbl-x:not(.stack) :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line2); }
+    .tbl-x:not(.stack) :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line2); }
     .tbl-x th:first-child { background: var(--panel); }
   }
   .post-main .h-hero { font-size: 28px; line-height: 1.08; }
