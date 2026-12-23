@@ -1,0 +1,6 @@
+## Light and dark switch starts sooner on articles, and adding to a page is cheap again
+- Four style rules made the browser restyle most of the page whenever anything was added to it, on every page: `.lab:has(+ :not(.tones))` (the editor's block bar), `[data-word]:empty:not(:focus)` inside `:has()` (typing on a card), `.cb:has(.sg) .ln` (code without line numbers) and `:not(:has(small)) i` (the block menu). On a long article each addition cost 45 to 90 ms, and a switch or a Mermaid diagram makes dozens. They now ask with a class, `:focus-within` or a value the parts inherit. The pause between the press and the circle on a long article went from about 1.2 s to 0.4 s in the sandbox, and the diagrams no longer hold the page for 2 s after it.
+- `lib/stylesheet.test.ts` also fails a `:has()` that asks about any element (`:has(+ :not(.x))`).
+- The circle gets its middle straight from `revealChange` (`Element.animate`), not from custom properties on `html`, and a festival's room beside the avatar is set on the header: a custom property on `html` restyles every element.
+- The hold on colour fades is lifted when the circle has finished, and pressing `T` twice quickly no longer drops the second circle.
+- An added or removed line in code without line numbers has the same room for its sign on a phone and in the assistant's answers as everywhere else.

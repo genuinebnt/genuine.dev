@@ -78,8 +78,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: { light
     piece.remove();
   };
 
-  if (costume.avatarMargin) root.style.setProperty("--fest-avatar", costume.avatarMargin);
-
   // ── Parts ──
   const holders = new WeakMap<Element, HTMLElement>();
   /** The layer inside a part of the page that does not scroll with it (a rail, the header). */
@@ -242,8 +240,10 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: { light
     if (changes.some(({ target }) => !(target as Element).closest?.(".fest-layer"))) queue();
   });
   if (main) content.observe(main, { childList: true, subtree: true });
-  const header = document.querySelector(".hdr");
+  const header = document.querySelector<HTMLElement>(".hdr");
   if (header) content.observe(header, { childList: true, subtree: true });
+  // On the header and not on the page: every element inherits from the page, so a value set there restyles all of them.
+  if (costume.avatarMargin) header?.style.setProperty("--fest-avatar", costume.avatarMargin);
   document.addEventListener("animationend", settled, true);
   document.addEventListener("transitionend", settled, true);
   void document.fonts?.ready.then(queue);
@@ -289,7 +289,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: { light
       air?.stop();
       [...pieces.values()].forEach(drop);
       layers.forEach((layer) => layer.remove());
-      root.style.removeProperty("--fest-avatar");
+      header?.style.removeProperty("--fest-avatar");
       delete root.dataset.festivalReady;
     },
   };

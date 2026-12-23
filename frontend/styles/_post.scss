@@ -208,12 +208,11 @@ html.nolig .px { @include unjoined-letters; }
 // Without line numbers. An added or removed line keeps its sign, and the lines around it make room for it.
 @mixin code-lines-off {
   .ln .g { display: none; }
-  .ln { padding-left: 16px; } // physical: code gutters stay left-to-right
-  &:has(.sg) {
-    .ln { position: relative; padding-left: 28px; } // physical: code gutters stay left-to-right
-    .ln:is(.add, .del) .g { display: block; position: absolute; inset-block: 0; left: 0; width: 28px; padding: 0; font-size: 0; } // physical: code gutters stay left-to-right
-    .g .sg { font-size: var(--code-size); }
-  }
+  // The room is a value the lines inherit: `:has(.sg) .ln` made the browser restyle every line of code whenever anything was added to the page.
+  &:has(.sg) { --sign-room: 28px; }
+  .ln { position: relative; padding-left: var(--sign-room, 16px); } // physical: code gutters stay left-to-right
+  .ln:is(.add, .del) .g { display: block; position: absolute; inset-block: 0; left: 0; width: 28px; padding: 0; font-size: 0; } // physical: code gutters stay left-to-right
+  .g .sg { font-size: var(--code-size); }
 }
 .cb {
   // Clipped, not hidden: a hidden box is a scroller to its own sticky header, which would then never stick to the page.

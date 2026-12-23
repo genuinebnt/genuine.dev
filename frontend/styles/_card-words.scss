@@ -10,7 +10,7 @@
   &:focus { --lit: color-mix(in oklab, var(--acc) 7%, var(--panel)); position: relative; z-index: 1; background: var(--lit); box-shadow: 0 0 0 var(--ring, 5px) var(--lit), 0 0 0 calc(var(--ring, 5px) + 2px) var(--acc); caret-color: var(--acc); }
 }
 // Words that are not there yet show what they are for, and only while the block is being worked on.
-.cw [data-made]:has(> [data-word]:empty:not(:focus)) { display: none; }
+.cw [data-made]:not(:focus-within):has(> [data-word]:empty) { display: none; }
 .ed-selb .cw {
   [data-made]:has(> [data-word]:empty) { display: block; }
   [data-word]:empty::before { content: attr(data-hint); color: var(--dim); font-weight: 400; pointer-events: none; }
