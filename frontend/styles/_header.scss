@@ -30,7 +30,7 @@
 .hdr.reading { transition: transform var(--dur) var(--ease); }
 html[data-chrome="away"] .hdr.reading:not(:has(:focus-visible, [aria-expanded="true"])) {
   transform: translateY(-100%);
-  .hd-prog { bottom: auto; top: calc(100% + 1px); }
+  .hd-prog { bottom: auto; top: calc(100% + 1px + var(--safe-top)); }
 }
 html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
@@ -63,6 +63,8 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 .hd-prog {
   position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 2; pointer-events: none;
   container-type: inline-size; transition: opacity calc(400ms * var(--motion-scale)) var(--ease);
+  // At the end the tip and its glow reach past the bar. Left there, a bar inside a clipped shell (the phone editor's) could be scrolled sideways to them.
+  overflow-x: clip;
 }
 .hd-prog-fill {
   position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--sp, 0));
@@ -72,13 +74,48 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
   will-change: transform;
 }
 .hd-prog-tip {
-  position: absolute; left: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--tipc, var(--acc)); box-shadow: 0 0 8px var(--tipc, var(--acc));
-  transform: translateX(calc(var(--sp, 0) * 100cqw)); opacity: var(--tip, 0);
-  transition: transform 0.16s var(--ease), opacity 0.2s, background 0.3s, box-shadow 0.3s;
+  position: absolute; inset-inline-start: -3px; inset-block-start: -2px; inline-size: 6px; block-size: 6px;
+  transform: translateX(calc(var(--sp, 0) * 100cqw)); opacity: 0;
+  transition: transform 0.16s var(--ease), opacity var(--dur); // motion: the fill's own 0.16s, so the tip stays on its end
   will-change: transform;
+  i { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--tipc, var(--acc)); }
+  // The glow: a comet's head round the tip.
+  b {
+    position: absolute; inset-block: -7px; inset-inline: -17px; overflow: hidden; opacity: 0.55; background: var(--tipc, var(--acc));
+    // Half as strong on a light page, where the darker colours would stain the words under them.
+    --core: light-dark(color-mix(in srgb, black 45%, transparent), black);
+    -webkit-mask: radial-gradient(closest-side, var(--core), transparent); mask: radial-gradient(closest-side, var(--core), transparent);
+  }
 }
+.hd-prog[data-filled] .hd-prog-tip { opacity: 1; }
 html.focus-mode .hd-prog { opacity: 0; }
+
+// The strip is alive: its colours flow as in the `.rgb` words, faster while the page moves, the glow swells with the speed
+// (`--rush`, 0 to 1, from useScrollProgressLine), and light runs along it once when the page's end is reached. Two rounds of the
+// wave slide by one inside the fill, and the tip and its glow are windows on the same wave, so they have the colour of its end.
+// Transform and opacity only, and nothing runs while nothing is filled.
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .hd-prog[data-filled] {
+    .hd-prog-fill { overflow: hidden; }
+    .hd-prog-fill::before, .hd-prog-tip > ::before {
+      content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 200%;
+      // Blended through the hues between them, so no stretch goes grey or brown.
+      background: linear-gradient(90deg in oklch, var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc)) 0 0 / 50% 100%;
+      animation: hd-prog-flow 9s linear infinite; // motion: a texture at the pace of `.rgb`, not a speed
+    }
+    .hd-prog-tip > ::before { inline-size: 1200px; }
+    .hd-prog-tip b { transform: scale(calc(1 + var(--rush, 0)), calc(1 + var(--rush, 0) * 0.4)); opacity: calc(0.55 + var(--rush, 0) * 0.45); }
+    &[data-full] .hd-prog-fill::after {
+      content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 30%; transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, light-dark(var(--bg), var(--fg)), transparent);
+      animation: hd-prog-sweep 0.9s var(--ease) both; // motion: one pass over the whole width of the screen
+    }
+    &[data-full] .hd-prog-tip b { animation: hd-prog-arrive 0.9s var(--ease); } // motion: as long as the sweep
+  }
+}
+@keyframes hd-prog-flow { to { transform: translateX(50%); } }
+@keyframes hd-prog-sweep { to { transform: translateX(334%); } }
+@keyframes hd-prog-arrive { 40% { transform: scale(2.2, 1.4); opacity: 1; } }
 
 // ── tier one ────────────────────────────────────────────────────────────────
 .hd-t1 { height: 58px; display: flex; align-items: center; gap: 20px; padding: 0 20px; }
@@ -371,7 +408,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   .hdr { transition: transform var(--dur) var(--ease); }
   html[data-chrome="away"] .hdr:not(:has(:focus-visible, [aria-expanded="true"])) {
     transform: translateY(-100%);
-    .hd-prog { bottom: auto; top: calc(100% + 1px); }
+    .hd-prog { bottom: auto; top: calc(100% + 1px + var(--safe-top)); }
   }
   // What sticks under the header sticks to the screen's top while the header is away.
   html[data-chrome="away"] { --stick-top: var(--safe-top); }

@@ -97,8 +97,8 @@ const pageAddress = (href: string) => new URL(href, window.location.origin).href
 
 /**
  * ⌘K (docs/redesign/Refresh54-Palette-one-window.html): one box for pages, code, tags and commands. Titles and tags match as you
- * type, in the browser; full text, code and meaning arrive from the server a moment later, and the tiers are fused into one ranked
- * list per group. A second ⌘K lists what can be done with the selected row, and the owner's ⇥ asks the assistant in the same window.
+ * type, in the browser; full text, code and meaning arrive from the server a moment later and are listed below, so no row moves
+ * once it is shown. A second ⌘K lists what can be done with the selected row, and the owner's ⇥ asks the assistant in the same window.
  */
 export default function SearchPalette({ openedByLauncher, onListening }: { openedByLauncher: boolean; onListening: (listening: boolean) => void }) {
   const router = useRouter();
@@ -119,7 +119,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
   // A question on its way: sent once the site has said the assistant can answer and any answer in progress is in.
   const [waiting, setWaiting] = useState<string | null>(null);
   // The type-ahead runs in the keystroke handler, where it can be timed.
-  const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
+  const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number; /** Typed before the titles had arrived. */ early: boolean }>({ query: "", hits: [], ms: 0, early: false });
   const inputRef = useRef<HTMLInputElement>(null);
   // How far ↑ has gone back through the past searches; null while the words are the reader's own.
   const [back, setBack] = useState<number | null>(null);
@@ -204,6 +204,11 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
     setWaiting(null);
     void sendQuestion(waiting, { about });
   }, [waiting, asking, askGate.ready, sending, sendQuestion, about]);
+
+  // The titles come with the palette's script, while the page is idle, so the first search of a visit has them from its first letter.
+  useEffect(() => {
+    if (!openedByLauncher) getSearchIndex().then(setIndex, () => undefined);
+  }, [openedByLauncher]);
 
   // Every open revalidates the index: a 304 unless something was published since.
   useEffect(() => {
@@ -344,6 +349,8 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
   const groupInput = useMemo<GroupInput>(() => {
     const tagById = new Map(tags.map((t) => [t.tag, t]));
     const { entries, now } = usage;
+    const typedNow = ahead.query === query;
+    const early = typedNow && ahead.early;
     return {
       query,
       scope,
@@ -354,9 +361,10 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
       pinned: pins,
       pinnable: commands,
       documents,
-      // The index can arrive after a keystroke; then the hits are worked out here.
-      typeahead: ahead.query === query ? ahead.hits : query ? typeahead.search(query) : [],
-      tags: query ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
+      // Words that came back without a keystroke (↑, or leaving the assistant) are looked up here.
+      typeahead: typedNow ? ahead.hits : query ? typeahead.search(query) : [],
+      lateTypeahead: early ? typeahead.search(query) : [],
+      tags: query && !early ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
       commands: [...nextRows, ...lifecycleRows, ...workflowRows, ...found.commands],
       chats,
@@ -422,7 +430,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
     const q = read.text;
     const started = performance.now();
     const hits = q ? typeahead.search(q) : [];
-    setAhead({ query: q, hits, ms: performance.now() - started });
+    setAhead({ query: q, hits, ms: performance.now() - started, early: index === null });
   }
 
   function close() {

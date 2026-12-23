@@ -88,7 +88,7 @@ export function MarkdownView({
   }, [readMarkdown]);
 
   return (
-    <div className="mdsrc-wrap">
+    <div className="mdsrc-wrap" data-page-scroll>
       <div className="mdsrc">
         {lines.map((tokens, index) => (
           <div key={index} className={`ln${index + 1 === current.line ? " cur" : ""}`} data-line={index + 1}>

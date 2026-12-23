@@ -103,8 +103,8 @@ describe("buildGroups", () => {
         typeahead: [{ id: "queue", field: "title", score: 1 }],
       }),
     );
-    const posts = groups.find((g) => g.key === "post")!.items;
-    expect(posts.map((item) => item.type === "doc" && [item.doc.slug, item.match, item.snippet])).toEqual([
+    const documents = groups.flatMap((group) => group.items).filter((item) => item.type === "doc");
+    expect(documents.map((item) => item.type === "doc" && [item.doc.slug, item.match, item.snippet])).toEqual([
       ["queue", "title", null],
       ["skip-locked", "text", "a \u0002queue\u0003"],
     ]);
@@ -127,6 +127,52 @@ describe("buildGroups", () => {
   it("drops hits the index doesn't know, such as a page published a moment ago", () => {
     const groups = buildGroups(input({ commands: [], typeahead: [{ id: "unknown", field: "title", score: 1 }] }));
     expect(groups).toEqual([]);
+  });
+});
+
+describe("when the server answers after the browser", () => {
+  const library = [...Array.from({ length: 8 }, (_, i) => doc(`post-${i}`, "post")), ...Array.from({ length: 8 }, (_, i) => doc(`wiki-${i}`, "wiki")), ...Array.from({ length: 3 }, (_, i) => doc(`page-${i}`, "page"))];
+  const slugs = library.map(({ slug }) => slug);
+  const text = (slug: string, title_match = false) => ({ slug, title_match, snippet: null, kind: "post" }) as never;
+  const ahead = (slug: string) => ({ id: slug, field: "title" as const, score: 1 });
+  const names = (over: Partial<GroupInput>) =>
+    buildGroups(input({ documents: library, ...over })).flatMap((group) => group.items.map((item) => (item.type === "doc" ? item.doc.slug : item.type === "command" ? item.command.id : item.type)));
+
+  it("leaves every row already shown where it was, whatever was found and on every tab", () => {
+    const some = fc.uniqueArray(fc.constantFrom(...slugs), { maxLength: 12 });
+    fc.assert(
+      fc.property(some, some, some, fc.constantFrom("all" as const, "post" as const, "wiki" as const, "cmd" as const), (instant, found, near, scope) => {
+        const typed = { scope, typeahead: instant.map(ahead), tags: [{ tag: "queues", count: 2 }] };
+        const before = names(typed);
+        const after = names({ ...typed, server: server({ text: found.map((slug) => text(slug, true)), meaning: near.map((slug) => ({ slug, passage: "near" })) as never }) });
+        expect(after.slice(0, before.length)).toEqual(before);
+        expect(new Set(after).size).toBe(after.length);
+      }),
+    );
+  });
+
+  it("keeps a command first when only the server finds posts", () => {
+    expect(names({ server: server({ text: [text("post-3")] }) })).toEqual(["theme", "post-3"]);
+  });
+
+  it("adds titles that arrive after the first rows below them, like the server's", () => {
+    expect(names({ lateTypeahead: [ahead("post-3")] })).toEqual(["theme", "post-3"]);
+  });
+
+  it("lists more of a kind under a heading of its own below the commands, and says how many there are", () => {
+    const groups = buildGroups(input({ documents: library, typeahead: [ahead("post-0"), ahead("post-1")], server: server({ text: ["post-1", "post-2", "post-3", "post-4", "post-5", "wiki-0"].map((slug) => text(slug)) }) }));
+    expect(groups.map(({ label, items, found }) => [label, items.length, found])).toEqual([
+      ["Posts", 2, undefined],
+      ["Site", 1, undefined],
+      ["More posts", 3, 4],
+      ["Wiki", 1, undefined],
+    ]);
+  });
+
+  it("carries on the last group instead of starting another", () => {
+    const found = { documents: library, typeahead: [ahead("post-0")], server: server({ text: [text("post-1")] }) };
+    expect(buildGroups(input({ ...found, scope: "post" })).map(({ label, items }) => [label, items.length])).toEqual([["Posts", 2]]);
+    expect(scopeCounts(input(found))).toMatchObject({ all: { count: 3 }, post: { count: 2 } });
   });
 });
 

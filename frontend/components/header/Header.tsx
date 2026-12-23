@@ -19,7 +19,6 @@ import {
   editHref,
   isAdminPath,
   isEditorPath,
-  isReadPage,
   parseNavigation,
   readableSlug,
   tabsFor,
@@ -35,7 +34,7 @@ import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { isAssistantScreen } from "../../lib/agent/dock";
 import { PHONE_QUERY } from "../../lib/phone";
-import { useScrollProgress, useScrollProgressLine } from "../../lib/useReadingPosition";
+import { useScrollProgress } from "../../lib/useReadingPosition";
 import { isLightTheme, toggleMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
 import { HeaderTimer } from "./HeaderTimer";
@@ -48,6 +47,7 @@ import { useChromeAway } from "./useChromeAway";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { usePillDrag } from "../../hooks/usePillDrag";
 import { LibraryBar } from "./LibraryBar";
+import { PageStrip } from "./PageStrip";
 import { PanelToggles } from "./PanelToggles";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
@@ -187,18 +187,6 @@ function SubTabs({ tabs, current, color }: { tabs: HeaderTab[]; current: HeaderT
           </Link>
         );
       })}
-    </div>
-  );
-}
-
-/** How far down the page the reader is, along the header's lower edge. */
-function ReadingLine({ pathname, progress }: { pathname: string; progress: number }) {
-  const line = useRef<HTMLDivElement>(null);
-  useScrollProgressLine(line, pathname);
-  return (
-    <div className="hd-prog" ref={line} role="progressbar" aria-label="Reading progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-      <span className="hd-prog-fill" />
-      <span className="hd-prog-tip" />
     </div>
   );
 }
@@ -361,7 +349,7 @@ export default function Header() {
         Skip to content
       </a>
       <header className={headerClass}>
-        {isReadPage(pathname) && <ReadingLine pathname={pathname} progress={progress} />}
+        <PageStrip />
         <div className="hd-t1">
           <div className="hd-l">
             <Link className="k-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>

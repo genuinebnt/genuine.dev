@@ -15,6 +15,8 @@ pub struct Place {
     pub ends_a_term: bool,
     /// The passage talks about variables (`i = j + 1`, "n, i and k"), where a lone letter is a name and not a word.
     pub names_variables: bool,
+    /// It is one of the two quotes of a setting: `title="Read this"`.
+    pub quotes_a_setting: bool,
     /// The word right after the issue, with what a hyphen ties to it.
     pub next_word: String,
 }
@@ -39,6 +41,11 @@ impl Place {
             runs_on: matches!(after, ['-' | '.' | ':' | '_', next, ..] if !next.is_whitespace()),
             ends_a_term: matches!(before, [.., previous, '.' | ':' | '/' | '_'] if !previous.is_whitespace()),
             names_variables: names_variables(passage),
+            quotes_a_setting: opens_a_setting(before) && after.iter().any(is_double_quote)
+                || before
+                    .iter()
+                    .rposition(is_double_quote)
+                    .is_some_and(|opening| opens_a_setting(&before[..opening])),
             next_word: after
                 .iter()
                 .skip_while(|c| c.is_whitespace())
@@ -59,6 +66,15 @@ fn names_variables(passage: &[char]) -> bool {
             _ => false,
         }
     })
+}
+
+/// Whether a quote right after `before` opens the value of a setting.
+fn opens_a_setting(before: &[char]) -> bool {
+    matches!(before, [.., name, '='] if !name.is_whitespace())
+}
+
+fn is_double_quote(c: &char) -> bool {
+    matches!(c, '"' | '“' | '”')
 }
 
 /// Where the text after the last blank line begins.
@@ -130,6 +146,24 @@ mod tests {
         assert!(place("Then i = j2 is a move.", "Then").names_variables);
         assert!(!place("Then i found a bug.", "Then").names_variables);
         assert!(!place("The value n.\n\nThen i found it.", "Then").names_variables);
+    }
+
+    #[test]
+    fn a_setting_has_two_quotes_of_its_own() {
+        let quotes = |text: &str| -> Vec<bool> {
+            let source: Vec<char> = text.chars().collect();
+            (0..source.len())
+                .filter(|at| source[*at] == '"')
+                .map(|at| Place::of(&source, &Span::new(at, at + 1)).quotes_a_setting)
+                .collect()
+        };
+        assert_eq!(quotes("Set title=\"Read this\" on it."), [true, true]);
+        assert_eq!(quotes("Set title=\"Read this on it."), [false]);
+        assert_eq!(
+            quotes("Set title=\"Hi\" and say \"hi."),
+            [true, true, false]
+        );
+        assert_eq!(quotes("They said \"hi to me."), [false]);
     }
 
     #[test]

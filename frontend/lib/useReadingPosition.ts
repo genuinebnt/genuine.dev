@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { Heading } from "./api";
 import { currentSection } from "./postOutline";
-import { pageProgress, progressTipColor, READING_TARGET_ID } from "./scrollProgress";
+import { atPageEnd, flowRate, pageProgress, pageScroller, progressTipColor, READING_TARGET_ID, stripRush } from "./scrollProgress";
 import { createSmoother, type Smoother } from "./smoothScale";
 
 /** How far below the header a heading counts as reached. */
@@ -31,14 +31,15 @@ function useFrameSampler(onFrame: () => void, key: unknown) {
       });
     };
     measure();
-    window.addEventListener("scroll", schedule, { passive: true });
+    // Capture, because a pane's scroll does not bubble up to the window.
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("load", schedule);
     const article = document.getElementById(READING_TARGET_ID);
     const growth = article ? new ResizeObserver(schedule) : null;
     if (article) growth?.observe(article);
     return () => {
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
       window.removeEventListener("load", schedule);
       growth?.disconnect();
@@ -62,23 +63,64 @@ export function useScrollProgress(key = ""): number {
   return measured.key === key ? measured.percent : 0;
 }
 
+/** Once the page has been still this long, the strip calms down. */
+const RUSH_IDLE_MS = 120;
+
+/** Runs the strip's flowing colours at `rate` times their own pace. */
+function setFlowRate(strip: HTMLElement, rate: number) {
+  for (const animation of strip.getAnimations({ subtree: true })) {
+    if (animation instanceof CSSAnimation && animation.animationName === "hd-prog-flow") animation.updatePlaybackRate(rate);
+  }
+}
+
 /**
- * Drives the header's progress line without re-rendering: the page's position is sampled once
- * a frame and eased by elapsed time, then written as `--sp` (0–1) and the tip colour.
+ * Drives the page strip without re-rendering: the page's position is sampled once a frame and eased by elapsed time, then
+ * written as `--sp` (0–1). `--tipc` is the glow's colour, `--rush` (0–1) how fast the page is moving, `data-filled` is there
+ * once the page has been scrolled and `data-full` at its end.
  */
 export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key = "") {
-  const smoother = useRef<Smoother | null>(null);
+  const position = useRef<Smoother | null>(null);
+  const rush = useRef<Smoother | null>(null);
+  const moved = useRef({ top: 0, at: 0, idle: 0 });
   useEffect(() => {
-    smoother.current = createSmoother((value) => line.current?.style.setProperty("--sp", String(value)));
-    return () => smoother.current?.stop();
+    const motion = moved.current;
+    let rate = 1;
+    position.current = createSmoother((value) => line.current?.style.setProperty("--sp", String(value)));
+    rush.current = createSmoother((value) => {
+      if (!line.current) return;
+      line.current.style.setProperty("--rush", String(value));
+      const next = flowRate(value);
+      if (next !== rate) setFlowRate(line.current, (rate = next));
+    });
+    return () => {
+      window.clearTimeout(motion.idle);
+      position.current?.stop();
+      rush.current?.stop();
+    };
   }, [line]);
+  // Another page starts at its own top: getting there is not scrolling.
+  useEffect(() => {
+    moved.current.at = 0;
+  }, [key]);
   useFrameSampler(() => {
+    const strip = line.current;
+    if (!strip) return;
     const percent = pageProgress();
-    line.current?.style.setProperty("--tipc", progressTipColor(percent));
-    // The tip is the reader's place in an article: at the start, or on a page that is not one, it is a stray dot at the screen edge.
-    const inArticle = document.getElementById(READING_TARGET_ID) !== null;
-    line.current?.style.setProperty("--tip", inArticle && percent > 0 ? "1" : "0");
-    smoother.current?.set(percent / 100);
+    strip.style.setProperty("--tipc", progressTipColor(percent));
+    // Before the first scroll the tip has no strip behind it and is a stray dot at the screen edge.
+    strip.toggleAttribute("data-filled", percent > 0);
+    strip.toggleAttribute("data-full", atPageEnd(strip.hasAttribute("data-full"), percent));
+    position.current?.set(percent / 100);
+
+    const motion = moved.current;
+    const top = pageScroller().scrollTop;
+    const now = performance.now();
+    // The first move after a rest has no speed yet: only the time since the last one is known.
+    if (motion.at && now - motion.at < RUSH_IDLE_MS) rush.current?.set(stripRush(top - motion.top, now - motion.at));
+    motion.top = top;
+    motion.at = now;
+    window.clearTimeout(motion.idle);
+    motion.idle = window.setTimeout(() => rush.current?.set(0), RUSH_IDLE_MS);
   }, key);
 }
 
