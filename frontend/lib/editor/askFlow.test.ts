@@ -55,7 +55,7 @@ const deadLetters = [
 describe("flowSuggestions", () => {
   it("asks what the drawing leaves out, naming the box when none is picked", () => {
     const spec = jobs();
-    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["What if “Job queue” fills up?", "What if “Worker” crashes?", "Play it step by step"]);
+    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Make it clearer", "What if “Job queue” fills up?", "What if “Worker” crashes?", "Play it step by step"]);
   });
   it("offers to play a drawing only while it has no steps", () => {
     const told = { ...jobs(), steps: [{ parts: ["api"], text: "It starts here." }] };
@@ -69,7 +69,7 @@ describe("flowSuggestions", () => {
     const spec = jobs();
     spec.edges.push({ from: "worker", to: "queue", label: "retry", dashed: true });
     spec.nodes[1].label = "Queue, max 100";
-    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Add a copy of “Postgres” to read from", "Play it step by step"]);
+    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Make it clearer", "Add a copy of “Postgres” to read from", "Play it step by step"]);
   });
   it("points at a box no arrow touches and at an arrow with no words", () => {
     const spec = jobs();
@@ -105,6 +105,27 @@ describe("askFlow", () => {
     expect(ask.mock.calls[1][0]).toContain("there is no box `wroker`");
     expect(got.ok && got.proposal.changes.map((change) => change.words)).toEqual(["Add a box, “Dead letters”"]);
   });
+  it("does not offer words an arrow already has, and says so when that is all there was", async () => {
+    const said = { do: "relabel", from: "api", to: "queue", label: "push" };
+    const ask = vi.fn(async (_instruction: string) => JSON.stringify({ answer: "", changes: ask.mock.calls.length === 1 ? [said] : [said, ...deadLetters] }));
+    const got = await askFlow(ask, renderer(), "", "Make it clearer", null);
+    expect(got.ok && got.proposal.changes.map(({ edit }) => edit)).toEqual(deadLetters);
+    expect(ask.mock.calls[1][0]).toContain("already so");
+  });
+  it("sends back a new box that nothing leads to", async () => {
+    const ask = vi.fn(async (_instruction: string) => answer(ask.mock.calls.length === 1 ? [deadLetters[0]] : deadLetters));
+    const got = await askFlow(ask, renderer(), ":::flow", "q", null);
+    expect(ask.mock.calls[1][0]).toContain("no arrow touches the new box `dead`");
+    expect(got.ok && got.proposal.changes).toHaveLength(2);
+  });
+  it("sends back a box that holds only a measure, and takes one with a number in its name", async () => {
+    const boxes = (label: string): FlowEdit[] => [{ do: "add", id: "dead", label, tone: "dim" }, deadLetters[1]];
+    const ask = vi.fn(async (_instruction: string) => answer(ask.mock.calls.length === 1 ? boxes("< 1 ms") : boxes("2PC")));
+    const got = await askFlow(ask, renderer(), ":::flow", "q", null);
+    expect(ask.mock.calls[1][0]).toContain("holds only a measure, “< 1 ms”");
+    expect(got.ok && got.proposal.changes).toHaveLength(2);
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
   it("does not blame an answer for what was already wrong with the drawing", async () => {
     const ask = vi.fn().mockResolvedValue(answer(deadLetters));
     const crowded = renderer(() => ["the arrow api to queue is short"]);
@@ -118,7 +139,7 @@ describe("askFlow", () => {
   it("keeps every instruction within what the server accepts", async () => {
     const ask = vi.fn().mockResolvedValue("x".repeat(9000));
     await askFlow(ask, renderer(), ":::flow", "q".repeat(QUESTION_LIMIT), partsOf(jobs())[0]);
-    expect(Math.max(...ask.mock.calls.map(([instruction]) => (instruction as string).length))).toBeLessThanOrEqual(4000);
+    expect(Math.max(...ask.mock.calls.map(([instruction]) => (instruction as string).length))).toBeLessThanOrEqual(8000);
   });
 });
 

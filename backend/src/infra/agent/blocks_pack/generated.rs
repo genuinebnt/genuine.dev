@@ -134,6 +134,56 @@ pub(super) fn drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
 }
 
 #[derive(Deserialize)]
+struct ChangeArgs {
+    quote: String,
+    edits: Vec<diagram::edit::Edit>,
+}
+
+/// The `:::flow` that holds `quote` with `edits` made in it. All of them or none: half an answer can say something the whole did not.
+pub(super) fn changed_drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
+    let args: ChangeArgs = parse(args)?;
+    let (_, _, held) = block_ops::block_with(body, &args.quote).map_err(refusal)?;
+    if !held.trim_start().starts_with(":::flow") {
+        return Err(invalid(
+            "the block at `quote` is not a `:::flow`. Change the source of any other figure with docs.replace_text",
+        ));
+    }
+    let before =
+        diagram::recipe::from_markdown(held).map_err(|problems| invalid(problems.join("; ")))?;
+    let (after, outcomes) = diagram::edit::apply(&before, &args.edits);
+    let refused: Vec<String> = outcomes
+        .into_iter()
+        .filter_map(|outcome| match outcome {
+            diagram::edit::Outcome::Refused(reason) => Some(reason),
+            diagram::edit::Outcome::Done(_) => None,
+        })
+        .collect();
+    if !refused.is_empty() {
+        return Err(invalid(refused.join("; ")));
+    }
+    let known: Vec<String> = messages(&diagram::compile(&before)).collect();
+    let compiled = diagram::compile(&after);
+    let new: Vec<String> = messages(&compiled)
+        .filter(|message| !known.contains(message))
+        .collect();
+    compiled.map_err(|error| invalid(error.to_string()))?;
+    let edit = Edit {
+        quote: held.to_owned(),
+        replacement: diagram::recipe::block(&after),
+    };
+    Ok((edit, new))
+}
+
+fn messages(
+    compiled: &Result<diagram::Compiled, diagram::SpecError>,
+) -> impl Iterator<Item = String> {
+    compiled
+        .iter()
+        .flat_map(|drawn| &drawn.problems)
+        .map(|problem| problem.message.clone())
+}
+
+#[derive(Deserialize)]
 struct AnimationArgs {
     quote: String,
     #[serde(flatten)]
@@ -259,16 +309,37 @@ pub(super) fn diagram_properties(slug: &Value, after: &Value) -> Value {
         "nodes": { "type": "array", "items": { "type": "object", "properties": {
             "id": { "type": "string", "description": "A short lowercase id, such as `api`" },
             "label": { "type": "string" },
-            "tone": { "type": "string", "enum": ["acc", "fnc", "vio", "grn", "warn", "bad", "dim"] }
+            "tone": { "type": "string", "enum": TONES }
         }, "required": ["id", "label"] } },
         "edges": { "type": "array", "items": { "type": "object", "properties": {
             "from": { "type": "string" }, "to": { "type": "string" }, "label": { "type": "string" }, "dashed": { "type": "boolean" }
         }, "required": ["from", "to"] } },
-        "steps": { "type": "array", "description": "Makes it an animation the reader plays or steps through: give these whenever the drawing shows something happening in an order. Up to 12, in order", "items": { "type": "object", "properties": {
-            "parts": { "type": "array", "items": { "type": "string" }, "description": "What lights up: boxes by id (`queue`) and arrows by their ends (`api -> queue`)" },
-            "text": { "type": "string", "description": "What happens now, one sentence of up to 160 characters" }
-        }, "required": ["parts", "text"] } }
+        "steps": steps_property("Makes it an animation the reader plays or steps through: give these whenever the drawing shows something happening in an order. Up to 12, in order")
     })
+}
+
+pub(super) fn changes_properties(slug: &Value, quote: &Value) -> Value {
+    json!({
+        "slug": slug, "quote": quote,
+        "edits": { "type": "array", "description": "The smallest changes that make it. `add` {id, label, tone}, `rename` {id, label}, `colour` {id, tone}, `remove` {id}, `connect` {from, to, label, dashed}, `disconnect` {from, to}, `relabel` {from, to, label}, `about` {text}: what it shows in words, `direction` {direction}, `steps` {steps}: replaces them all. Ids are the ones in the drawing's own lines", "items": { "type": "object", "properties": {
+            "do": { "type": "string", "enum": ["add", "rename", "colour", "remove", "connect", "disconnect", "relabel", "about", "direction", "steps"] },
+            "id": { "type": "string" }, "label": { "type": "string" },
+            "tone": { "type": "string", "enum": TONES },
+            "from": { "type": "string" }, "to": { "type": "string" }, "dashed": { "type": "boolean", "description": "For what happens only sometimes" },
+            "text": { "type": "string" }, "direction": { "type": "string", "enum": ["right", "down"] },
+            "steps": steps_property("The order it is told in, up to 12")
+        }, "required": ["do"] } }
+    })
+}
+
+/// The colours of a box, by what they say.
+const TONES: [&str; 7] = ["acc", "fnc", "vio", "grn", "warn", "bad", "dim"];
+
+fn steps_property(description: &str) -> Value {
+    json!({ "type": "array", "description": description, "items": { "type": "object", "properties": {
+        "parts": { "type": "array", "items": { "type": "string" }, "description": "What lights up: boxes by id (`queue`) and arrows by their ends (`api -> queue`)" },
+        "text": { "type": "string", "description": "What happens now, one sentence of up to 160 characters" }
+    }, "required": ["parts", "text"] } })
 }
 
 pub(super) fn animation_properties(slug: &Value, quote: &Value) -> Value {

@@ -9,6 +9,8 @@ export interface AiAvailability {
   monthly_cap_cents: number;
   spent_cents: number;
   selection_only: boolean;
+  /** Whether a figure or a code block is sent with its section all the same. */
+  section_with_block?: boolean;
   /** What the model behind the editor's tools reads besides text. */
   reads?: Reads;
   /** What the model of the assistant's chat reads besides text. */

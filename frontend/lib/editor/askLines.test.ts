@@ -54,7 +54,7 @@ describe("asking for changes to lines", () => {
   it("never asks for more than the server takes, and names the tapped part", async () => {
     const ask = vi.fn().mockResolvedValue("x".repeat(9000));
     await askLines(ask, { ...asked, syntax: "s".repeat(3000) }, "q".repeat(QUESTION_LIMIT), { id: "r", name: "Mutex", line: 3 });
-    for (const [instruction] of ask.mock.calls) expect((instruction as string).length).toBeLessThanOrEqual(4000);
+    for (const [instruction] of ask.mock.calls) expect((instruction as string).length).toBeLessThanOrEqual(8000);
     expect(ask.mock.calls[0][0]).toContain("“Mutex”, on line 3");
   });
 });

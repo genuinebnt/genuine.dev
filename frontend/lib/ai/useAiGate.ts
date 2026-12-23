@@ -33,8 +33,8 @@ function fetchAvailability(force: boolean): Promise<AiAvailability | null> {
 }
 
 /** Drops what was learned, so every control re-asks. Call it after Settings → AI saves or a call is refused. */
-export function refreshAiGate() {
-  void fetchAvailability(true);
+export function refreshAiGate(): Promise<unknown> {
+  return fetchAvailability(true);
 }
 
 export interface AiGate {
@@ -49,6 +49,8 @@ export interface AiGate {
   budget: string | null;
   /** The owner's "Send only the selected block": the server strips the draft from every ask about a selection. */
   selectionOnly: boolean;
+  /** Whether the same setting also keeps back the section a figure or a code block stands in. */
+  hidesSection: boolean;
   /** Whether the model behind the editor's tools can be shown a picture. */
   seesPictures: boolean;
   /** What the assistant's model is shown of an attached file; null until the server has said. */
@@ -91,6 +93,7 @@ export function useAiGate(feature: AiFeature, enabled = true): AiGate {
     settings: settingsFor(state),
     budget: budgetHint(availability),
     selectionOnly: availability?.selection_only ?? false,
+    hidesSection: (availability?.selection_only && !availability.section_with_block) ?? false,
     seesPictures: availability?.reads?.pictures ?? false,
     reads: availability?.assistant_reads ?? null,
     listener: availability?.listener,

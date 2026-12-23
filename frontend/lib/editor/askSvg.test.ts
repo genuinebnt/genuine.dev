@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { QUESTION_LIMIT } from "./askFlow";
 import { editDrawing, looksLikeBoxes, NUMBER, numberedDrawing, svgEdits, wordsOnPhone, type SvgEdit } from "./askSvg";
 import { pictureParts } from "./pictureParts";
+import { INSTRUCTION_ROOM } from "./repairLoop";
 
 const PLOT = `:::diagram "How memory fills"
 <svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
@@ -33,7 +34,7 @@ describe("changing a drawing by its elements", () => {
     expect(edited({ do: "text", n: 7, text: "x" })).toMatch(/no words/);
   });
   it("leaves room in the instruction for the question", () => {
-    expect(svgEdits(PLOT).instruction.length + QUESTION_LIMIT).toBeLessThan(3_950);
+    expect(svgEdits(PLOT).instruction.length + QUESTION_LIMIT).toBeLessThan(INSTRUCTION_ROOM);
     expect(svgEdits(PLOT).text).toContain('<circle cx="400" cy="50" r="9" n="7"/>');
   });
 });
@@ -67,9 +68,43 @@ describe("what a drawing is", () => {
   it("is boxes and arrows only when it has both", () => {
     expect(looksLikeBoxes(PLOT)).toBe(false);
     expect(looksLikeBoxes(PLOT.replace("<circle", '<text>Worker</text><path marker-end="url(#a)"/><circle'))).toBe(true);
+    const bars = PLOT.replace("<circle", `${'<rect x="1"/>'.repeat(4)}<text>Worker</text><path marker-end="url(#a)"/><circle`);
+    expect(looksLikeBoxes(bars)).toBe(false);
   });
   it("is small on a phone by its smallest words", () => {
     expect(wordsOnPhone(PLOT)).toBeCloseTo(6);
     expect(wordsOnPhone(PLOT.replace(' font-size="12"', ""))).toBeNull();
+  });
+});
+
+describe("the drawings of a sequence", () => {
+  const step = (caption: string, words: string, between = "") => `:::step "${caption}"\n${between}<svg viewBox="0 0 400 100"><rect width="9" height="9"/><text x="4">${words}</text></svg>\n:::`;
+  const SEQUENCE = `:::diagram-sequence\n${step("It asks", "SYN")}\n${step("It answers", "SYN-ACK")}\n:::`;
+  const edit = (block: string, ...edits: SvgEdit[]) => editDrawing(block, [{ words: "", edits }]);
+
+  it("are numbered across the steps, and written back as they were", () => {
+    const { text } = svgEdits(SEQUENCE);
+    expect(text).toContain("Step 2: “It answers”");
+    expect(text).toMatch(/<svg[^>]*n="4"/);
+    expect(edit(SEQUENCE)).toEqual({ ok: { block: SEQUENCE.replaceAll("/>", "/>"), fresh: [] } });
+  });
+  it("are changed in the step an element is in", () => {
+    expect(edit(SEQUENCE, { do: "text", n: 6, text: "ACK" })).toMatchObject({ ok: { block: SEQUENCE.replace("SYN-ACK", "ACK"), fresh: [6] } });
+  });
+  it("get a missing step as a copy of the one before, changed by that one's numbers and leaving it alone", () => {
+    const got = edit(SEQUENCE, { do: "step", after: 1, caption: 'It "waits"', edits: [{ do: "text", n: 3, text: "queued" }, { do: "after", n: 3, svg: '<circle r="2"/>' }] });
+    if ("error" in got) throw new Error(got.error);
+    expect(got.ok.block).toBe(`:::diagram-sequence\n${step("It asks", "SYN")}\n${step("It 'waits'", 'queued</text><circle r="2"/><text x="4">').replace('<text x="4"></text>', "")}\n${step("It answers", "SYN-ACK")}\n:::`);
+    expect(got.ok.fresh).toEqual([6, 7]);
+    expect(edit(SEQUENCE, { do: "step", after: 1, caption: "x", edits: [{ do: "remove", n: 6 }] })).toMatchObject({ error: expect.stringContaining("not in step 1") });
+  });
+  it("lose a step with its caption, the first one too", () => {
+    expect(edit(SEQUENCE, { do: "drop", step: 1 })).toMatchObject({ ok: { block: `:::diagram-sequence\n${step("It answers", "SYN-ACK")}\n:::` } });
+    expect(edit(SEQUENCE, { do: "drop", step: 2 })).toMatchObject({ ok: { block: `:::diagram-sequence\n${step("It asks", "SYN")}\n:::` } });
+    expect(edit(SEQUENCE, { do: "drop", step: 1 }, { do: "drop", step: 2 })).toMatchObject({ error: "a sequence keeps at least one step" });
+  });
+  it("say which step there is not, and that one drawing has none", () => {
+    expect(edit(SEQUENCE, { do: "caption", step: 3, text: "x" })).toMatchObject({ error: expect.stringContaining("no step 3") });
+    expect(edit(':::diagram\n<svg viewBox="0 0 1 1"></svg>\n:::', { do: "caption", step: 1, text: "x" })).toMatchObject({ error: "this drawing has no steps" });
   });
 });

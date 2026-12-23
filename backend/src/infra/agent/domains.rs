@@ -299,6 +299,8 @@ pub struct Roster {
     pub switches: Arc<KillSwitches>,
     /// The route the critic uses and what it falls back on, from the `verifier` agent's contract; none when no contract has one.
     pub critic_route: Option<(String, Vec<String>)>,
+    /// How the critic reads the post a figure stands in.
+    pub drafts: Arc<dyn super::admin_pack::AdminDispatch>,
     /// Set for one run when the owner asked for one model route in place of the agent's own, such as the small model.
     pub only_route: Option<&'static str>,
 }
@@ -949,6 +951,7 @@ fn build(
     } = whose;
     let off = &off;
     let shelf = SkillShelf::default();
+    let drafts = port.clone();
     let mut host = host_bindings(pool, port, shared, settings_without_card, &shelf)
         .map_err(|error| error.to_string())?;
     host.other_tools = declared_tools(contracts);
@@ -1060,6 +1063,7 @@ fn build(
             .map(|domain| domain.quota_for(name))
             .fold(Quota::default(), Quota::tighter),
         switches: shared.switches.clone(),
+        drafts,
         only_route: None,
         critic_route: domains
             .iter()
@@ -1316,7 +1320,12 @@ impl Audience {
             Audience::Admin => AudienceCaps {
                 max_tier: Tier::T3,
                 max_effect: EffectClass::External,
-                limits: Limits::default(),
+                limits: Limits {
+                    // A proposal the check turns back is a failed call, and up to `MAX_REPAIRS` of them in a row are how a
+                    // proposal gets better; with one slip before them the default would end the run there.
+                    max_consecutive_tool_errors: 5,
+                    ..Limits::default()
+                },
                 quota: Quota::default(),
             },
             Audience::Guest => AudienceCaps {
@@ -1586,6 +1595,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.add_change_note",
                 "docs.animate_diagram",
                 "docs.append_text",
+                "docs.change_diagram",
                 "docs.check",
                 "docs.delete",
                 "docs.duplicate",
@@ -1708,7 +1718,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 112);
+        assert_eq!(registered(&admin).len(), 113);
         assert_eq!(
             registered(&guest),
             [

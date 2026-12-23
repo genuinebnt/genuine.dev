@@ -42,7 +42,18 @@ Most posts under a thousand words carry one or two figures. When more lines are 
 
 A figure has to read on a phone, where the column is about 340 px wide. A Mermaid sequence diagram shows two or three participants at that width and the reader scrolls for the rest, so with four or more use `:::flow`, which the site lays out again for a phone. Never rely on colour alone: a failed or missing part also gets a word, a dash or a cross.
 
+## Making a figure better
+A change is better only when a reader learns something from the figure that they could not before. Read the section it stands in, write down what the section wants the reader to take away, and look for what stands in the way, in this order:
+1. Something in the figure that the text contradicts.
+2. The point itself, or a case the text spends words on (the failure, the retry, the second worker), that the figure does not show.
+3. An arrow or a part with no words, or with words that are not the text's own name for it.
+4. A part the text never mentions, or the same thing shown twice.
+5. An order that matters and cannot be seen: steps, for a `:::flow`.
+
+Change the first one you find, in at most three small edits: `docs.change_diagram` for a `:::flow`, `docs.replace_text` on the source of anything else (quote one short line and write it again with the new lines after it, not the whole figure). Keep its kind: an SVG with a time axis or a scale says when and how much by where things stand, and a `:::flow` cannot; work out from the marks on the axis where a new part belongs. Never add what the text does not say, and leave colours, layout and wording alone when they are clear. When none of the five holds, say the figure already makes the point and change nothing: that is a good answer.
+
 ## Red flags
+- A change to a figure you can only describe as "cleaner" or "richer".
 - A chart of numbers the sentence above it already gives.
 - A block used for decoration because it looks good. Three callouts in a row is a paragraph with a costume.
 - An argument you did not read from the entry.

@@ -1,5 +1,5 @@
-import { parseJsonObject, askUntilRight, type Ask } from "./repairLoop";
-import type { Suggestion } from "./askKinds";
+import { askUntilRight, CHANGES_NOTHING, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
+import { CLEARER_SUGGESTION, type Suggestion } from "./askKinds";
 import { fixable } from "./diagramSpec";
 import type { FlowEdit, FlowEdited, FlowSpec, FlowTone, Renderer } from "./renderWasm";
 
@@ -39,7 +39,7 @@ export function flowSuggestions(spec: FlowSpec, parts: FlowPart[], picked: strin
   const found = parts.flatMap((part) => (picked !== null && part.id !== picked ? [] : part.kind === "box" ? aboutBox(spec, part, picked !== null) : aboutArrow(part, picked !== null)));
   if (picked !== null) return found.slice(0, 3);
   const tellable = spec.steps.length === 0 && spec.edges.length >= 2;
-  return [...found.slice(0, 2), ...(tellable ? [{ ask: "Play it step by step", why: "Steps that follow your text, with a Play button for readers", part: null }] : [])];
+  return [CLEARER_SUGGESTION, ...found.slice(0, 2), ...(tellable ? [{ ask: "Play it step by step", why: "Steps that follow your text, with a Play button for readers", part: null }] : [])];
 }
 
 function aboutBox(spec: FlowSpec, part: Extract<FlowPart, { kind: "box" }>, picked: boolean): Suggestion[] {
@@ -143,14 +143,14 @@ A change is one of:
 {"do":"rename","id":"queue","label":"Queue, max 100"}
 {"do":"colour","id":"queue","tone":"warn"}
 {"do":"remove","id":"queue"}
-{"do":"connect","from":"worker","to":"dead-letters","label":"after 3 tries","dashed":true}
+{"do":"connect","from":"worker","to":"dead-letters","label":"gives up","dashed":true}
 {"do":"disconnect","from":"api","to":"queue"}
 {"do":"relabel","from":"api","to":"queue","label":"push"}
 {"do":"direction","direction":"down"}
 {"do":"steps","steps":[{"parts":["api","api -> queue"],"text":"The API pushes a job and answers at once."}]}
 {"do":"about","text":"One or two sentences that describe the drawing after the changes, for a reader who cannot see it"}
 Rules: at most five changes, and one "about" with them. Use the ids in the recipe; a new id is lower case with hyphens. Labels have at most 32 characters. Tones are acc, fnc, vio, grn, warn, bad and dim; "bad" is for failure. Dashed arrows are for what happens only sometimes. Use names and numbers from the text around the drawing where it has them, and never state a number it does not give. Do not change what was not asked about.
-Steps let a reader play the drawing, so only send them when asked to tell or play it: three to eight, in the order and the words of the text around the drawing. Each names the boxes and arrows it lights and says one sentence of at most 160 characters. They replace the ones there are.`;
+Steps let a reader play the drawing, so only send them when asked to tell or play it, or when its order is what has to be made clearer: three to eight, in the order and the words of the text around the drawing. Each names the boxes and arrows it lights and says one sentence of at most 160 characters. They replace the ones there are.`;
 
 /** What the author pointed at, for the model. */
 function pointedAt(part: FlowPart | null): string {
@@ -158,11 +158,12 @@ function pointedAt(part: FlowPart | null): string {
   return part.kind === "box" ? `They tapped the box \`${part.box}\` (“${part.name}”); “it” means that box.\n` : `They tapped the arrow from \`${part.from}\` to \`${part.to}\`; “it” means that arrow.\n`;
 }
 
+/** A number with nothing but a sign and a unit to it, unlike “2PC” or “503 page”, which name something. */
+const isMeasure = (label: string): boolean => /^[<>≤≥~≈=\s]*\d[\d.,\s]*(?:%|x|×|[nµum]?s|sec(?:onds?)?|min(?:utes?)?|h(?:ours?)?|days?|[kmgt]?i?b|bytes?|[rq]ps|[a-z]+\/s)?$/i.test(label.trim());
+
 const EDIT_LIMIT = 8;
 /** The longest question the box takes. */
 export const QUESTION_LIMIT = 400;
-/** What the server accepts as an instruction, less the words between its parts. */
-const INSTRUCTION_ROOM = 3_950;
 
 function readChanges(value: unknown): FlowEdit[] | null {
   if (value === undefined || value === null) return [];
@@ -180,6 +181,12 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
   if ("error" in now) return { ok: false, problems: now.error };
   const before = now.ok.spec;
   const known = new Set(drawingProblems(now.ok));
+  const asItIs = JSON.stringify(before);
+  /** Words an arrow already has, or a colour a box already has: a tick beside it would promise something that is not there. */
+  const leavesAsItIs = (edit: FlowEdit): boolean => {
+    const made = renderer.editFlow(block, [edit]);
+    return "ok" in made && "done" in made.ok.outcomes[0] && JSON.stringify(made.ok.spec) === asItIs;
+  };
   const first = `${INSTRUCTION}\n\n${pointedAt(part)}The author asks: ${question}`;
 
   const result = await askUntilRight<FlowProposal>(
@@ -196,19 +203,24 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
       const edits = readChanges(read?.changes);
       if (!read || !edits) return { value: null, problems: ['the answer was not a JSON object with "answer" and "changes"'] };
       const answer = typeof read.answer === "string" ? read.answer.trim() : "";
-      const wanted = edits.filter((edit) => edit.do !== "about");
+      const told = edits.filter((edit) => edit.do !== "about");
+      const wanted = told.filter((edit) => !leavesAsItIs(edit));
       const about = edits.find((edit) => edit.do === "about") ?? null;
       const propose = (changes: FlowProposal["changes"]): FlowProposal => ({ question, base: block, answer, changes, about: changes.length > 0 ? about : null });
+      if (told.length > 0 && wanted.length === 0) return { value: null, problems: [CHANGES_NOTHING] };
       if (wanted.length === 0) return answer ? { value: propose([]), problems: [] } : { value: null, problems: ["the answer had neither words nor changes"] };
       const made = renderer.editFlow(block, about ? [...wanted, about] : wanted);
       if ("error" in made) return { value: null, problems: made.error };
+      const { edges } = made.ok.spec;
+      const loose = wanted.flatMap((edit) => (edit.do === "add" && edges.length > 0 && !edges.some(({ from, to }) => from === edit.id || to === edit.id) ? [`no arrow touches the new box \`${edit.id}\`: connect it to what it belongs with, or leave it out`] : []));
+      const measures = wanted.flatMap((edit) => (edit.do === "add" && isMeasure(edit.label) ? [`the box \`${edit.id}\` holds only a measure, “${edit.label}”, which is not a part: write it in the label of the box or on the arrow it is about`] : []));
       const refused = made.ok.outcomes.flatMap((outcome) => ("refused" in outcome ? [outcome.refused] : []));
       const possible = wanted.filter((_, index) => "done" in made.ok.outcomes[index]);
       const changes = possible.map((edit) => ({ edit, words: describeEdit(edit, before, made.ok.spec) }));
       const tooMany = wanted.length > EDIT_LIMIT ? [`${wanted.length} changes is too many; at most five`] : [];
       return {
         value: changes.length > 0 || answer ? propose(changes) : null,
-        problems: [...refused, ...tooMany, ...drawingProblems(made.ok).filter((problem) => !known.has(problem))],
+        problems: [...refused, ...loose, ...measures, ...tooMany, ...drawingProblems(made.ok).filter((problem) => !known.has(problem))],
       };
     },
     abandoned,

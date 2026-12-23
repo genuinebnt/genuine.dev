@@ -585,7 +585,7 @@ Retries are safe because of the ledger (§22).
 
 - [x] P1 Hook points and registration; scrub, truncate, audit hooks (2026-12-21: all six points exist, `before_model`, `after_model`, `before_tool`, `after_tool`, `on_proposal`, `on_stop`; built-ins `Scrubber`, `CardScrubber`, `LengthLimit`, `Audit` (an `AuditSink`, `TracingAudit` writes the log target `audit`); tests `a_hook_that_refuses_a_proposal_turns_the_call_into_a_failure_the_model_hears_about` and `the_audit_hook_records_each_call_each_proposal_and_how_the_run_ended`; the assistant registers the audit hook last; an `on_proposal` block fails the call but the tool has already stored its proposal, so a host that blocks there must be able to discard it)
   - *2026-12-18 partial, not ticked:* `agent-runtime::hooks` has the `Hook` trait with two points, `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered with `Tools::with_hooks`; built-ins `Scrubber` (masks known secrets in any string of a result) and `LengthLimit` (withholds an over-long result; it withholds rather than truncates). No before-model, after-model, on-proposal or on-stop points and no audit hook yet. The assistant registers the scrubber with the provider key.
-- [x] P1 Error classes, retry policy, repair limit *Checked against master 2026-12-22: `ErrorClass` and `ToolErrorClass`, `retries_for` and the 30-call ceiling in `agent-runtime`, three failed tool calls in a row stop the run. The backoff has no jitter.*
+- [x] P1 Error classes, retry policy, repair limit *Checked against master 2026-12-22: `ErrorClass` and `ToolErrorClass`, `retries_for` and the 30-call ceiling in `agent-runtime`, three failed tool calls in a row stop the run (five in the owner's chat since 2026-12-23). The backoff has no jitter.*
 - [x] P1 Test: retries use the ledger; repair stops after two tries *Checked against master 2026-12-22: the two ledger tests in `agent-runtime` and the consecutive-errors test in `agent-core`.*
 - *Listed once, in §10: the fallback model per role, built.*
 
@@ -2984,3 +2984,17 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 - [x] A photo of a whiteboard becomes a `:::flow`
 - [x] The model looks at a picture of the result; a box or number that is not in the text is marked
 - [x] From a paragraph, three different kinds of picture to choose from, each with its reason
+
+**70.5 A suggestion has to be better, not only different** (2026-12-23)
+
+Asked by the owner: does the AI know enough to suggest a change to a drawing, and is what it suggests better?
+
+- [x] An ask about a figure reads the whole section it stands in and the outline, and looks at a picture of the figure as it is drawn now (one picture of all steps for a sequence)
+- [x] "Make it clearer" on every figure: says first what the text explains and the figure does not, then fixes that and nothing else
+- [x] Before a change is shown, the two drawings are compared without saying which one is new (`lib/editor/clearer.ts`); a change that is not better is tried once more, and then the figure is left alone and the reason shown
+- [x] The same ask box on step-by-step drawings and pasted SVGs: add, change or drop a step, or a shape inside one (`lib/editor/askSvg.ts`)
+- [x] The assistant changes part of a figure (`docs.change_diagram`) instead of rewriting it, and its figure changes are compared the same way before the card appears (`infra/agent/figure_look.rs`)
+- [x] The section goes out only where the owner lets it: the ask box says what it is not given and allows it with one press (`section_with_block`), because "Send only the selected block" is on by default
+- [x] The page counts the points of the text each version shows; an answer that recolours, renames, writes over what was there or puts a bare measure in a box goes back
+- [x] The assistant's card shows a changed figure before and after, drawn (`WhatChanges.tsx`)
+- [x] Run with a real model on six figures that leave something out and seven good ones (docs/AI-LIVE-FLOWS.md)

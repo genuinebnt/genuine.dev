@@ -68,6 +68,9 @@ pub struct ComposeReq {
     /// The text of the blocks just below it.
     #[serde(default)]
     after: String,
+    /// `before` and `after` are the section `selection` stands in, for a block that cannot be judged without it.
+    #[serde(default)]
+    with_section: bool,
     /// The whole draft as Markdown.
     #[serde(default)]
     document: String,
@@ -183,10 +186,11 @@ pub async fn compose(
     let features = ai_usage::admit(&pool, feature).await?;
 
     // "Send only the selected block" is the owner's privacy setting: a change to a selection then
-    // goes out without the draft around it and without site excerpts, as it does for `suggest`.
+    // goes out without the draft around it and without site excerpts, as it does for `suggest`. A figure keeps its section
+    // when the owner allowed that.
     let selection_only = features.selection_only && !req.selection.trim().is_empty();
     let req = if selection_only {
-        without_the_draft(req)
+        without_the_draft(req, features.section_with_block)
     } else {
         req
     };
@@ -202,12 +206,7 @@ pub async fn compose(
     }
 
     if req.text_only {
-        let about = AboutTask {
-            feature,
-            selection_only,
-            style: &style,
-        };
-        return text_task(&pool, &settings, about, req, pictures).await;
+        return text_task(&pool, &settings, feature, &style, req, pictures).await;
     }
     let settings = Arc::new(settings);
     let replaced = req.selection;
@@ -252,27 +251,16 @@ const TEXT_TASK_PROMPT: &str = "You are a writing assistant inside a technical b
 /// Room for a first draft from notes; short answers use a fraction of it.
 const TEXT_TASK_MAX_TOKENS: u32 = 8192;
 
-/// How a plain-text task runs: what it counts as, what may leave with it, and the house style.
-struct AboutTask<'a> {
-    feature: AiFeature,
-    selection_only: bool,
-    style: &'a str,
-}
-
-/// One answer to a plain-text instruction. Shares compose's admission, privacy setting and usage
-/// log; skips retrieval and the renderer check, which only blocks need.
+/// One answer to a plain-text instruction. Shares compose's admission and usage log; skips retrieval and the renderer check, which only blocks need.
 async fn text_task(
     pool: &PgPool,
     settings: &AiSettings,
-    AboutTask {
-        feature,
-        selection_only,
-        style,
-    }: AboutTask<'_>,
+    feature: AiFeature,
+    style: &str,
     req: ComposeReq,
     pictures: Vec<AiFile>,
 ) -> Result<Json<ComposeOut>, ApiError> {
-    let user = text_task_prompt(&req, selection_only);
+    let user = text_task_prompt(&req);
     let request = AiRequest {
         messages: vec![
             AiMessage {
@@ -303,10 +291,10 @@ async fn text_task(
     }))
 }
 
-/// What a plain-text task sends: what the post is, the draft for context (unless the owner keeps it private), the
+/// What a plain-text task sends: what the post is, the draft for context (when `req` still has it), the
 /// blocks just around the material when the caller sends those instead of the draft, the
 /// instruction, and the material itself.
-fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
+fn text_task_prompt(req: &ComposeReq) -> String {
     let mut user = String::new();
     let about = req.meta.lines();
     if !about.is_empty() {
@@ -314,24 +302,22 @@ fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
             "The post this is for (context only, do not repeat it back):\n{about}\n"
         ));
     }
-    if !selection_only && !req.document.trim().is_empty() {
+    if !req.document.trim().is_empty() {
         user.push_str("The document being edited (context only, do not repeat it back):\n---\n");
         user.push_str(super::fit_context(&req.document).trim());
         user.push_str("\n---\n\n");
     }
-    if !selection_only {
-        let place = if req.selection.trim().is_empty() {
-            "the cursor"
-        } else {
-            "the material"
-        };
-        for (label, text) in [("before", &req.before), ("after", &req.after)] {
-            if !text.trim().is_empty() {
-                user.push_str(&format!(
-                    "The text just {label} {place} (context only, do not repeat it):\n---\n{}\n---\n\n",
-                    text.trim()
-                ));
-            }
+    let place = if req.selection.trim().is_empty() {
+        "the cursor"
+    } else {
+        "the material"
+    };
+    for (label, text) in [("before", &req.before), ("after", &req.after)] {
+        if !text.trim().is_empty() {
+            user.push_str(&format!(
+                "The text just {label} {place} (context only, do not repeat it):\n---\n{}\n---\n\n",
+                text.trim()
+            ));
         }
     }
     user.push_str(&format!("Instruction: {}\n", req.instruction.trim()));
@@ -394,11 +380,17 @@ fn with_near_neighbours(req: ComposeReq) -> ComposeReq {
     }
 }
 
-/// The request with everything but the selection, the instruction and the document's metadata removed.
-fn without_the_draft(req: ComposeReq) -> ComposeReq {
+/// The request with everything but the selection, the instruction and the document's metadata removed; a block that needs
+/// its section to be judged keeps that when `may_send_section`.
+fn without_the_draft(req: ComposeReq, may_send_section: bool) -> ComposeReq {
+    let (before, after) = if req.with_section && may_send_section {
+        (req.before, req.after)
+    } else {
+        (String::new(), String::new())
+    };
     ComposeReq {
-        before: String::new(),
-        after: String::new(),
+        before,
+        after,
         document: String::new(),
         ..req
     }
@@ -780,6 +772,7 @@ mod tests {
                 ..PostBrief::default()
             },
             text_only: false,
+            with_section: false,
             previous: None,
             pictures: Vec::new(),
         };
@@ -809,6 +802,7 @@ mod tests {
             document: format!("# Big\n\n{}", "word ".repeat(WHOLE_DRAFT_BUDGET)),
             meta: PostBrief::default(),
             text_only: false,
+            with_section: false,
             previous: None,
             pictures: Vec::new(),
         };
@@ -827,6 +821,7 @@ mod tests {
             document: String::new(),
             meta: PostBrief::default(),
             text_only: false,
+            with_section: false,
             previous: None,
             pictures: Vec::new(),
         });
@@ -847,10 +842,11 @@ mod tests {
                 ..PostBrief::default()
             },
             text_only: false,
+            with_section: false,
             previous: None,
             pictures: Vec::new(),
         };
-        let prompt = user_prompt(&without_the_draft(req));
+        let prompt = user_prompt(&without_the_draft(req, true));
         assert!(prompt.contains("Keep this.") && prompt.contains("Title: Locks"));
         assert!(!prompt.contains("secret") && !prompt.contains("Private"));
     }
@@ -865,39 +861,39 @@ mod tests {
             document: "# Caches\n\nbody".to_owned(),
             meta: PostBrief::default(),
             text_only: true,
+            with_section: false,
             previous: None,
             pictures: Vec::new(),
         };
-        let open = text_task_prompt(&req, false);
+        let open = text_task_prompt(&req);
         assert!(open.contains("# Caches") && open.contains("Material:\nImage file: /u/cache.png"));
-        let private = text_task_prompt(&req, true);
+        let private = text_task_prompt(&without_the_draft(req, false));
         assert!(!private.contains("Caches") && private.contains("Write alt text."));
         assert!(!TEXT_TASK_PROMPT.contains(":::"));
     }
 
     #[test]
-    fn a_text_task_on_one_block_sends_its_neighbours_unless_the_draft_is_private() {
-        let req = ComposeReq {
-            instruction: "Shorten this.".to_owned(),
-            selection: "The middle block.".to_owned(),
-            before: "The block above.".to_owned(),
-            after: "The block below.".to_owned(),
-            document: String::new(),
-            meta: PostBrief {
-                title: "Caches".to_owned(),
-                promise: "You will know when to evict.".to_owned(),
-                ..PostBrief::default()
-            },
+    fn a_block_goes_out_with_its_section_only_when_the_owner_lets_it() {
+        let ask = |with_section| ComposeReq {
+            instruction: "Make it clearer.".to_owned(),
+            selection: "The figure.".to_owned(),
+            before: "The words above.".to_owned(),
+            after: "The words below.".to_owned(),
+            document: "# The whole draft".to_owned(),
+            with_section,
             text_only: true,
-            previous: None,
-            pictures: Vec::new(),
+            ..ComposeReq::default()
         };
-        let open = text_task_prompt(&req, false);
-        assert!(open.contains("just before the material") && open.contains("The block above."));
-        assert!(open.contains("just after the material") && open.contains("The block below."));
-        let private = text_task_prompt(&req, true);
-        assert!(!private.contains("above") && !private.contains("below"));
-        assert!(private.contains("Title: Caches") && private.contains("when to evict"));
+        let sent = |with_section, may_send_section| {
+            text_task_prompt(&without_the_draft(ask(with_section), may_send_section))
+        };
+
+        let allowed = sent(true, true);
+        assert!(allowed.contains("The words above.") && allowed.contains("The words below."));
+        assert!(!allowed.contains("whole draft"));
+        for private in [sent(true, false), sent(false, true)] {
+            assert!(!private.contains("The words") && private.contains("The figure."));
+        }
     }
 
     #[test]
@@ -910,6 +906,7 @@ mod tests {
             document: String::new(),
             meta: PostBrief::default(),
             text_only: false,
+            with_section: false,
             previous: None,
             pictures: Vec::new(),
         };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { attachPlayers, playerStep, showPlayerStep } from "../../../lib/diagramPlayer";
 import { openTab } from "../../../lib/docTabs";
 import { isPicture, tappableParts, type DrawnPart } from "../../../lib/editor/askKinds";
 import type { NumberedPart } from "../../../lib/editor/askChanges";
@@ -10,8 +11,8 @@ import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { drawMermaid } from "../../../lib/mermaidBlocks";
 import { motionIsReduced } from "../../../lib/motion";
 
-/** What a tap would move or open rather than ask about: the figure stands still here. */
-const CONTROLS = "a, button:not(.tab), [role='slider']";
+/** What a tap would move or open rather than ask about: the figure stands still here, but for the steps of a sequence. */
+const CONTROLS = "a, button:not(.tab, .pl *), [role='slider']";
 
 /** Makes every part a button. One drawn in several places is one stop for the keyboard. */
 function makeTappable(root: Element, parts: DrawnPart[]) {
@@ -99,6 +100,21 @@ function drawInto(host: HTMLElement, html: string, onReady: (figure: HTMLElement
 /** What an element says: a shape is its attributes, anything else what is in it. */
 const saidBy = (element: Element) => (element instanceof SVGElement ? element.outerHTML : element.innerHTML).replace(/ data-ask-n="\d+"/g, "");
 
+/** What each step of a sequence shows and says, less what a drawing gets from its place: the ids in it, and the role this figure gives its root. */
+const stepsOf = (figure: Element) => {
+  const lines = [...figure.querySelectorAll(".pl-line")];
+  return [...figure.querySelectorAll(".pl-step")].map((step, at) => `${[...step.querySelectorAll("svg > *")].map(saidBy).join("")}${lines[at]?.textContent ?? ""}`.replace(/\bs\d+-[0-9a-f]{8}-/g, ""));
+};
+
+/** Opens a sequence at the first step that is not as it was in `before`, or where it stood: a change on a step out of sight is not seen. */
+function openChangedStep(figure: Element, before: { steps: string[]; at: number }) {
+  const player = figure.querySelector<HTMLElement>(".pl");
+  if (!player) return;
+  const steps = stepsOf(figure);
+  const changed = before.steps.length === 0 ? -1 : steps.findIndex((step, at) => step !== before.steps[at]);
+  showPlayerStep(player, changed < 0 ? before.at : changed);
+}
+
 /** What is on show: the source it was drawn from, its parts, and what each has in it. */
 type Drawn = { markdown: string; parts: DrawnPart[]; inside: ReadonlyMap<string, string> };
 
@@ -131,10 +147,13 @@ export function LinesFigure({ directive, markdown, picked, fresh, onDrawn, onPic
     let stopped = false;
     let stop = () => {};
     const draw = () => {
+      const player = root.querySelector<HTMLElement>(".pl");
+      const before = { steps: stepsOf(root), at: player ? playerStep(player) : 0 };
       const open = [...root.querySelectorAll(".tab")].findIndex((tab) => tab.classList.contains("active"));
       stop = drawInto(root, loadedRenderer().render(isPicture(directive) ? numberedDrawing(markdown) : markdown).html, (figure) => {
         const tab = figure.querySelectorAll<HTMLElement>(".tab")[open];
         if (tab) openTab(tab);
+        openChangedStep(figure, before);
         const parts = tappableParts(directive, figure, markdown);
         const inside = new Map(parts.map(({ id, elements }) => [id, elements.map(saidBy).join("")]));
         makeTappable(figure, parts);
@@ -152,8 +171,10 @@ export function LinesFigure({ directive, markdown, picked, fresh, onDrawn, onPic
           if (!root.firstChild) root.innerHTML = loadedRenderer().render(markdown).html;
           calls.current.onDrawn(null);
         });
+    const detachPlayers = attachPlayers(root);
     return () => {
       stopped = true;
+      detachPlayers();
       stop();
     };
   }, [directive, markdown]);
@@ -170,6 +191,8 @@ export function LinesFigure({ directive, markdown, picked, fresh, onDrawn, onPic
       }
       if (!elements[0].matches(".tab")) elements[0].setAttribute("aria-pressed", String(id === picked));
     }
+    // A sequence has no parts to tap, so what is new in it is marked shape by shape.
+    for (const shape of root.querySelectorAll(".pl-step [data-ask-n]")) shape.classList.toggle("fresh", fresh.has(Number(shape.getAttribute("data-ask-n"))));
     const written = drawn.parts.filter(isNew);
     if (written.length > 0) {
       reveal(root, written[0].elements[0]);

@@ -28,6 +28,7 @@
   .k-rng { pointer-events: none; }
   .fa-tap { --mark: transparent; cursor: pointer; border-radius: 6px; outline: 2px solid var(--mark); outline-offset: 3px; transition: outline-color var(--dur-fast), background var(--dur-fast); @include lit { --mark: var(--line); } &:focus-visible { --mark: var(--acc); } }
   .fa-tap.on { --mark: var(--vio); }
+  .pl-step .fresh { outline: 2px dashed var(--grn); outline-offset: 4px; }
   .fa-tap.fresh { --mark: var(--grn); outline-style: dashed; }
   // These touch their neighbours, so the mark goes inside.
   :is(td, th, .tl-item, .tab, .mem-cell).fa-tap { outline-offset: -2px; }
@@ -74,6 +75,7 @@
     small { display: block; font-size: 13px; color: var(--dim); &.warn { color: var(--warn); } }
   }
   .fa-note { font-size: 14px; color: var(--dim); }
+  .fa-note.warn { color: var(--warn); }
   .fa-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--mut); }
   .fa-kept .k-btn.ghost { color: var(--acc); }
   .fa-in {

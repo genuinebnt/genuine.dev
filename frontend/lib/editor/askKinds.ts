@@ -1,6 +1,7 @@
 import registry from "./directives.generated.json";
 import type { NumberedPart } from "./askChanges";
-import { wordsOnPhone } from "./askSvg";
+import { READABLE_PX, wordsOnPhone } from "./askSvg";
+import { CLEARER } from "./clearer";
 import { quantities } from "./drawingDrift";
 import { isNameless, isRun, pictureParts } from "./pictureParts";
 
@@ -176,7 +177,7 @@ const mermaid: Kind = {
     }
     return [...parts.values()];
   },
-  whole: () => [{ ask: "What is missing from it?", why: null }, EXPLAIN],
+  whole: () => [EXPLAIN],
   about: () => [{ ask: "What if it fails?", why: null }, { ask: "Say it in fewer words", why: null }, { ask: "What does it do here?", why: "Answers in words, changes nothing" }],
 };
 
@@ -184,7 +185,7 @@ const timeline: Kind = {
   noun: "timeline",
   prompt: "Tap an entry, or ask",
   parts: (drawn, lines) => inOrder(all(drawn, ".tl-item"), lines, "entry", (item) => wordsOf(item.querySelector(".tl-title"))),
-  whole: () => [{ ask: "Add what the text has and this leaves out", why: null }, { ask: "Shorten every description", why: null }, EXPLAIN],
+  whole: () => [{ ask: "Shorten every description", why: null }, EXPLAIN],
   about: () => [{ ask: "Say it in fewer words", why: null }, { ask: "Add an entry after it", why: null }, MEANS],
 };
 
@@ -221,12 +222,9 @@ const tabs: Kind = {
     ...inOrder(all(drawn, ".tab, .abreast > .tab-panel"), lines.filter(({ text }) => /^:::tab\b(?!s)/.test(text)), "tab", (tab) => tab.getAttribute("aria-label") ?? wordsOf(tab)),
     ...inOrder(all(drawn, ".concept-card"), lines.filter(({ text }) => /^:::concept\b/.test(text)), "card", (card) => wordsOf(card.querySelector(".concept-name"))),
   ],
-  whole: () => [{ ask: "Is a side missing?", why: null }, { ask: "Say each side in fewer words", why: null }, EXPLAIN],
+  whole: () => [{ ask: "Say each side in fewer words", why: null }, EXPLAIN],
   about: () => [{ ask: "Say it in fewer words", why: null }, { ask: "Add an example", why: null }, MEANS],
 };
-
-/** Smaller than this on a phone, words cannot be read there. */
-const READABLE_PX = 10;
 
 /** A drawing kept as its SVG. Its parts are elements rather than lines. */
 const picture: Kind = {
@@ -254,13 +252,22 @@ const code: Kind = {
   about: () => [{ ask: "What does this line do?", why: "Answers in words, changes nothing" }, { ask: "Draw what this does", why: "A drawing to put under the code", tool: "draw" }, { ask: "Add a test for this line", why: "To put under the code", tool: "test" }],
 };
 
-const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, diagram: picture, svg: picture };
+/** Drawings a reader steps through. One step is on show at a time, so it is asked about as a whole. */
+const sequence: Kind = {
+  noun: "sequence",
+  prompt: "Say what should change",
+  parts: () => [],
+  whole: () => [{ ask: "Say each caption in fewer words", why: null }, EXPLAIN],
+  about: () => [],
+};
+
+const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, diagram: picture, svg: picture, "safe-svg": picture, "diagram-sequence": sequence };
 
 /** Whether a directive's parts are read from what is drawn; a `:::flow` says its own. */
 export const hasTappableParts = (directive: string): boolean => Object.hasOwn(KINDS, directive);
 
-/** Whether a directive holds its drawing as SVG. */
-export const isPicture = (directive: string): boolean => KINDS[directive] === picture;
+/** Whether a directive holds its drawing, or a drawing for each step, as SVG. */
+export const isPicture = (directive: string): boolean => KINDS[directive] === picture || KINDS[directive] === sequence;
 
 export const askPrompt = (directive: string): string => KINDS[directive].prompt;
 
@@ -285,10 +292,14 @@ function unique(parts: DrawnPart[]): DrawnPart[] {
 /** The parts of a block as `drawn` shows them, each with the line it is written on. */
 export const tappableParts = (directive: string, drawn: Element, source: string): DrawnPart[] => unique(KINDS[directive].parts(drawn, bodyLines(source)));
 
+/** The first thing to ask of any figure: the model reads the text around it and says what the figure leaves out. */
+export const CLEARER_SUGGESTION: Suggestion = { ask: CLEARER, why: "Reads the text, changes what helps most, and compares both", part: null };
+
 /** What is worth asking, read from the block and the text around it: no model call. */
 export function lineSuggestions(directive: string, source: string, around: string, picked: NumberedPart | null): Suggestion[] {
   const kind = KINDS[directive];
   const lines = bodyLines(source);
   const found = picked ? kind.about(picked, lines) : kind.whole(lines, source.split("\n")[0], around, source);
-  return found.slice(0, 3).map((suggestion) => ({ ...suggestion, part: picked?.id ?? null }));
+  const asks = found.slice(0, 3).map((suggestion) => ({ ...suggestion, part: picked?.id ?? null }));
+  return picked || directive === "code" ? asks : [CLEARER_SUGGESTION, ...asks];
 }

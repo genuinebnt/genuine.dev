@@ -40,6 +40,12 @@ describe("describeCall", () => {
     expect(described.detail).toBe("After “Writes go to the log”\nBoxes: API, Log\nAPI → Log (append)");
   });
 
+  it("says what would change in a drawing, a box that is new by its name", () => {
+    const edits = [{ do: "add", id: "dead", label: "Dead letters" }, { do: "connect", from: "worker", to: "dead", label: "after 5 tries", dashed: true }];
+    const described = describeCall({ id: "c6", tool: "docs.change_diagram", args: { slug: "wal", quote: "api -> log", edits } });
+    expect(described).toMatchObject({ title: "Change a drawing in “wal”", detail: "Add a box, “Dead letters”\nAdd a dashed arrow from worker to Dead letters, “after 5 tries”" });
+  });
+
   it("shows the code a demo would add and what it prints", () => {
     const described = describeCall({ id: "c23", tool: "docs.insert_demo", args: { slug: "wal", after: "Writes go to the log", language: "python", code: "print(1)\n", output: "1" } });
     expect(described).toMatchObject({ title: "Add a demo to “wal”", allow: "Add the demo", refuse: "Leave it", detail: "After “Writes go to the log”\npython, with Run\nprint(1)\nPrints:\n1" });

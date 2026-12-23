@@ -1263,7 +1263,7 @@ fn hanging_indent(line: ElementRef<'_>) -> usize {
 
 /// The drawings of a figure, without the icons of its buttons. A `:::flow` laid out twice, for a wide and a narrow column, gives
 /// the narrow one: a book is read on a phone more often than not.
-fn drawings_in(figure: ElementRef<'_>) -> impl Iterator<Item = ElementRef<'_>> {
+pub(crate) fn drawings_in(figure: ElementRef<'_>) -> impl Iterator<Item = ElementRef<'_>> {
     let has_narrow = by_class(figure, "flow-tall").next().is_some();
     let for_wide = move |svg: ElementRef<'_>| {
         let strip = svg.parent().and_then(ElementRef::wrap);

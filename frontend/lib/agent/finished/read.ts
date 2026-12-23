@@ -50,6 +50,7 @@ const TEXT_TOOLS = new Set([
   "docs.insert_block",
   "docs.insert_demo",
   "docs.insert_diagram",
+  "docs.change_diagram",
   "docs.animate_diagram",
   "docs.move_block",
   "docs.set_directive_args",

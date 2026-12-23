@@ -4,7 +4,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Tools
 
-112 tools in 33 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
+113 tools in 33 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
 
 ### `admin`
 
@@ -48,6 +48,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `docs.add_change_note` | Proposes a change note under a PUBLISHED post: one short, dated line telling readers what changed (for example "Added a section on checkpoints") | every time |  |
 | `docs.animate_diagram` | Makes the `:::flow` or `:::diagram` that holds `quote` something the reader plays or steps through, one frame per step (steps marked `with_previous` share the frame before) | every time |  |
 | `docs.append_text` | Writes new Markdown at the end of a draft, and the first text of an empty one | every time, except in Auto |  |
+| `docs.change_diagram` | Changes parts of the `:::flow` that holds `quote` by small edits (add, rename or remove a box, connect or relabel an arrow, set the steps), and lays it out again | every time |  |
 | `docs.check` | Checks a saved document by rule, or a change to it before you propose it: broken ::: blocks, images and figures with no text, headings that skip a level, motion with no still version, colours and labels some readers cannot see, anything wider than a phone | no |  |
 | `docs.delete` | Proposes deleting a document, whatever its status | every time |  |
 | `docs.duplicate` | Proposes copying a document into a new draft with a `-copy` address | every time, except in Auto |  |

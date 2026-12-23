@@ -109,6 +109,29 @@ every step of `ai-flows.mjs` and the tools below. All of it answers; the last co
 Not tried: files in PDF, an OpenAI or Anthropic key, an iPhone's microphone, image generation (its own quota), running code (needs the
 runner), "Animate this diagram", "Rewrite to my voice", a web search service (only the open sources: Hacker News, Wikipedia, MDN, docs.rs).
 
+## Drawings, run live 2026-12-23
+
+The same key and model. A sample post with six figures that each leave out something their text says, "Make it clearer" on each,
+before and after AGENT-PLAN 70.5.
+
+| Figure | Before | After (last of several runs) |
+|---|---|---|
+| `:::flow`, no failure path | three words on arrows | the retry arrow and the dead letters after five tries |
+| Pasted SVG, one bar of two | a title | worker B at 30 seconds; in one run of three also the time both work |
+| `:::diagram-sequence` | no ask box | worker B waiting; the order is not always right and skipping a locked row is often left out |
+| `:::chart` | "higher is better" | the third bar the text gives |
+| `:::mermaid`, wrong ending | a queue and a database from nowhere | the right ending; once the wrong arrow stayed beside it |
+| `:::flow` that is fine | another colour and two new names | one measure from the text on its box |
+
+Seven good figures of the sample posts: six were left alone. One made of loose boxes got more loose boxes: a figure of that kind
+needs drawing again, which this does not offer.
+
+In the assistant: `docs.change_diagram` for a flow (failure path, steps), a pasted SVG redrawn with both workers side by side. A
+run costs about 25,000 tokens a step, so on the free tier wait 45 seconds between two.
+
+What the small model still gets wrong: whether two things overlap in time, and where in a sequence a step belongs. The comparison
+finds about half of it. Not run live: the comparison with a model that reads no pictures.
+
 ## Mocked runs and live runs
 
 A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,

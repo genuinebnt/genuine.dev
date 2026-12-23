@@ -1,10 +1,11 @@
 import { askFlow, previewProposal, type FlowPart } from "./askFlow";
 import { askForChanges, type Edits, type NumberedPart, type Proposal } from "./askChanges";
-import { isPicture, syntaxOf } from "./askKinds";
+import { askNoun, isPicture, syntaxOf } from "./askKinds";
 import { blockBody, lineEdits } from "./askLines";
-import { svgEdits } from "./askSvg";
+import { READABLE_PX, svgEdits, wordsOnPhone } from "./askSvg";
+import { CLEARER, clearerTask, compareFigures, isAhead, noLonger, overwritten, pointsOf, secondTask, unfinished, seen, type Comparison } from "./clearer";
 import { strangeNumbers } from "./madeUp";
-import type { Ask } from "./repairLoop";
+import { CHANGES_NOTHING, parseJsonObject, type Ask, type SeeingAsk } from "./repairLoop";
 import type { Renderer } from "./renderWasm";
 
 /**
@@ -34,6 +35,18 @@ export type BlockProposal = {
   changes: { words: string }[];
   /** The block with the changes in `ticked`, or `null` when what is left cannot be drawn. */
   preview: (ticked: ReadonlySet<number>) => BlockPreview | null;
+  /** How the block with every change made does beside the author's own; left out when nobody compared them. */
+  compared?: Comparison;
+};
+
+/** What the asking needs from the page. */
+export type Eyes = {
+  /** A base64 PNG of a block as a reader sees it, or `null` when there is none or the model reads no pictures. */
+  picture: (block: string) => Promise<string | null>;
+  /** The text of the section the block stands in. */
+  section: string;
+  /** Says what is being done now. */
+  say: (now: string) => void;
 };
 
 /**
@@ -77,15 +90,17 @@ function previewOf<Edit>(renderer: AskRenderer, edits: Edits<Edit>, proposal: Pr
   return wrong(edited.ok.block) > wrong(proposal.base) ? null : { block: edited.ok.block, held: NONE_HELD, made: ticked.size, fresh: new Set(edited.ok.fresh) };
 }
 
-/** Asks `question` about a block of the kind `name`, and about `part` of it when one was tapped. */
-export async function askBlock(ask: Ask, renderer: AskRenderer, { name, source }: { name: string; source: string }, question: string, part: AskedPart | null, abandoned: () => boolean): Promise<BlockAnswer> {
+type Asked = { name: string; source: string };
+
+/** Has the model answer `task` about a block, and about `part` of it when one was tapped. */
+async function propose(ask: Ask, renderer: AskRenderer, { name, source }: Asked, task: string, part: AskedPart | null, abandoned: () => boolean): Promise<BlockAnswer> {
   if (name !== "flow") {
     // The two ways to write an edit have nothing in common but their shape, which is all that is used from here on.
     const edits = (isPicture(name) ? svgEdits(source) : lineEdits(source, syntaxOf(name))) as Edits<unknown>;
-    const answer = await askForChanges(ask, source, edits, (block) => blockProblems(renderer, name, source, block), question, part && "line" in part ? part : null, abandoned);
+    const answer = await askForChanges(ask, source, edits, (block) => blockProblems(renderer, name, source, block), task, part && "line" in part ? part : null, abandoned);
     return answer.ok ? { ok: true, proposal: { ...answer.proposal, part, preview: (ticked) => previewOf(renderer, edits, answer.proposal, ticked) } } : answer;
   }
-  const answer = await askFlow(ask, renderer, source, question, part && "kind" in part ? part : null, abandoned);
+  const answer = await askFlow(ask, renderer, source, task, part && "kind" in part ? part : null, abandoned);
   if (!answer.ok) return answer;
   const { proposal } = answer;
   const preview = (ticked: ReadonlySet<number>): BlockPreview | null => {
@@ -93,6 +108,78 @@ export async function askBlock(ask: Ask, renderer: AskRenderer, { name, source }
     return made && { block: made.edited.block, held: made.held, made: made.made, fresh: new Set(made.fresh) };
   };
   return { ok: true, proposal: { ...proposal, part, preview } };
+}
+
+/** What the site itself can say about a figure as it is. */
+async function factsOf(renderer: AskRenderer, { name, source }: Asked): Promise<string[]> {
+  // The renderer lays a flow out, so what is wrong with where its words stand is not the model's to put right.
+  if (name === "flow") return [];
+  const small = isPicture(name) ? wordsOnPhone(source) : null;
+  return [...(await blockProblems(renderer, name, source, source)), ...(small !== null && small < READABLE_PX ? [`its smallest words are ${Math.round(small)} px on a phone`] : [])];
+}
+
+const everyChange = ({ changes }: BlockProposal): ReadonlySet<number> => new Set(changes.keys());
+
+/**
+ * Asks `question` about a block of the kind `name`, and about `part` of it when one was tapped. What the model proposes is held against the
+ * block as it is; one that does not help a reader goes back to it once, with what the comparison said.
+ */
+export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Asked, question: string, part: AskedPart | null, abandoned: () => boolean, eyes: Eyes): Promise<BlockAnswer> {
+  const noun = askNoun(asked.name);
+  const wantsClearer = question === CLEARER;
+  const mine = await eyes.picture(asked.source);
+  const points = wantsClearer ? await pointsOf(ask, noun, eyes.section) : [];
+  if (wantsClearer) eyes.say(`Looking for what the ${noun} does not show yet`);
+  const task = wantsClearer ? clearerTask(noun, points, await factsOf(renderer, asked)) : question;
+  let unshown = points;
+  const looking: Ask = async (instruction, text) => {
+    const reply = await ask(instruction, text, mine ? [mine] : undefined);
+    const { shown } = (parseJsonObject(reply) ?? {}) as { shown?: unknown };
+    unshown = Array.isArray(shown) ? points.filter((_, index) => !shown.map(Number).includes(index + 1)) : [...points];
+    return reply;
+  };
+  const proposed = async (what: string): Promise<BlockAnswer> => {
+    const answer = await propose(looking, renderer, asked, mine ? seen(noun, what) : what, part, abandoned);
+    if (!answer.ok && answer.problems[0] === CHANGES_NOTHING) {
+      return { ok: true, proposal: { question, part, base: asked.source, answer: `Everything it proposed is in this ${noun} already. I would leave it as it is.`, changes: [], preview: () => null } };
+    }
+    return answer.ok ? { ok: true, proposal: { ...answer.proposal, question } } : answer;
+  };
+  /** What a reader who sees both would say, or `null` when that is not known. */
+  const compared = async (proposal: BlockProposal): Promise<Comparison | null> => {
+    const changed = proposal.preview(everyChange(proposal))?.block;
+    if (changed === undefined || abandoned()) return null;
+    eyes.say(`Comparing it with the ${noun} you have`);
+    const goal = wantsClearer ? `make the ${noun} show more of what the text around it is about` : question;
+    const found = await compareFigures(ask, goal, { points, unshown }, { block: asked.source, picture: mine }, { block: changed, picture: mine && (await eyes.picture(changed)) }, Math.random() < 0.5);
+    if (!found || !wantsClearer || isPicture(asked.name)) return found;
+    return { ...found, wrong: [...overwritten(asked.source, changed).slice(0, 3).map((label) => noLonger(`“${label}”`)), ...found.wrong] };
+  };
+
+  /** An answer that names what is not shown and changes nothing is asked for once more. */
+  const answered = async (what: string): Promise<BlockAnswer> => {
+    const answer = await proposed(what);
+    return answer.ok && answer.proposal.changes.length === 0 && unshown.length > 0 && !abandoned() ? proposed(unfinished(what, unshown)) : answer;
+  };
+
+  const first = await answered(task);
+  // Code is read, not looked at, and what makes it better is not what makes a figure better.
+  if (!first.ok || first.proposal.changes.length === 0 || asked.name === "code") return first;
+  const beside = await compared(first.proposal);
+  if (!beside) return first;
+  let best = { proposal: first.proposal, compared: beside };
+  const isEnough = ({ verdict, wrong, missing }: Comparison) => wrong.length === 0 && missing.length === 0 && (wantsClearer ? verdict === "better" : verdict !== "worse");
+  if (!isEnough(beside) && !abandoned()) {
+    eyes.say(beside.verdict === "better" ? "Better. Trying to show the rest of it too" : "It was no clearer. Trying another way");
+    const second = await answered(secondTask(task, first.proposal.changes.map(({ words }) => words), beside));
+    const again = second.ok && second.proposal.changes.length > 0 ? await compared(second.proposal) : null;
+    if (second.ok && again && isAhead(again, best.compared)) best = { proposal: second.proposal, compared: again };
+  }
+  if (wantsClearer && best.compared.verdict !== "better") {
+    const tried = `I tried a change and compared it with yours, and it was no clearer. ${best.compared.why}`.trim();
+    return { ok: true, proposal: { ...best.proposal, changes: [], answer: `${tried} I would leave this ${noun} as it is.` } };
+  }
+  return { ok: true, proposal: { ...best.proposal, compared: best.compared } };
 }
 
 const NONE_HELD: ReadonlySet<number> = new Set();

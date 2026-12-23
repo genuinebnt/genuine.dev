@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookAt } from "./secondLook";
+import { lookAt, lookBeside } from "./secondLook";
 
 const said = (answer: string) => lookAt(async () => answer, "text");
 
@@ -15,5 +15,12 @@ describe("lookAt", () => {
     expect(found?.[0]).toBe("The arrow points at the API.");
     expect(found?.every((problem) => problem.length <= 200)).toBe(true);
     expect(found).toHaveLength(5);
+  });
+});
+
+describe("lookBeside", () => {
+  it("counts only what the drawing says otherwise than the photo, not how it is laid out", async () => {
+    const problems = [{ kind: "reversed", what: "The arrow from the queue points at the API." }, { kind: "look", what: "The arrow is curved in the photo." }, { what: "No kind." }, null];
+    expect(await lookBeside(async () => JSON.stringify({ problems }))).toEqual(["The arrow from the queue points at the API."]);
   });
 });

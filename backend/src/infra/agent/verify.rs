@@ -7,11 +7,12 @@
 
 use std::sync::Arc;
 
-use agent_core::{Finding, Message, Provenance, Role, Verdict};
+use agent_core::{Finding, Message, Part, Provenance, Role, Verdict};
 use agent_ports::{BoxFuture, ModelPort, ModelRequest, NullSink, Proposed, Verifier};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::figure_look::{self, Figures};
 use crate::cpu;
 
 /// The agent whose model route the critic uses, so the owner picks its model in the same table as every other agent's.
@@ -80,8 +81,9 @@ fn finding(rule: &str, detail: impl Into<String>) -> Finding {
     }
 }
 
-/// What the rules find wrong with `prose`: certain things, each stated so the writer knows what to change.
-fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
+/// What the rules find wrong with `prose`: certain things, each stated so the writer knows what to change. `quote` is the text it
+/// replaces: one cut off inside a block is replaced by text cut off at the same place, and nothing is wrong with either.
+fn rule_findings(prose: &[Prose], quote: &str) -> Vec<Finding> {
     let mut found = Vec::new();
     for part in prose {
         let Prose {
@@ -116,11 +118,7 @@ fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
         if !markdown {
             continue;
         }
-        let fences = text
-            .lines()
-            .filter(|line| line.trim_start().starts_with("```"))
-            .count();
-        if fences % 2 == 1 {
+        if is_left_in_code(text) && !is_left_in_code(quote) {
             found.push(finding(
                 "unclosed code fence",
                 format!("`{field}` opens a code fence it never closes"),
@@ -140,7 +138,7 @@ fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
         }
         if opens_a_directive(text) {
             found.extend(
-                render::lint::lint_directives(text)
+                render::lint::added_issues(quote, text)
                     .into_iter()
                     .filter(|issue| issue.severity == render::lint::Severity::Error)
                     .map(|issue| {
@@ -185,6 +183,14 @@ pub(super) async fn findings_of_change(before: String, after: String) -> Vec<Fin
     cpu::run(move || document_findings(&before, &after))
         .await
         .unwrap_or_default()
+}
+
+/// Whether `text` ends inside a code fence.
+fn is_left_in_code(text: &str) -> bool {
+    let fences = text
+        .lines()
+        .filter(|line| line.trim_start().starts_with("```"));
+    fences.count() % 2 == 1
 }
 
 /// Whether `text` has a line that opens a `:::` block. A fragment with only a closer or a body belongs to a block outside
@@ -264,12 +270,56 @@ fn read_answer(reply: &str) -> Option<Verdict> {
 /// The rules, and when a model is given, the critic after them.
 pub struct Checker {
     critic: Option<Arc<dyn ModelPort>>,
+    figures: Option<Figures>,
 }
 
 impl Checker {
     /// A checker that asks `critic` after the rules, or only applies the rules when there is none.
     pub fn new(critic: Option<Arc<dyn ModelPort>>) -> Self {
-        Self { critic }
+        Self {
+            critic,
+            figures: None,
+        }
+    }
+
+    /// Has a change to a figure held against the figure that is there, instead of judged by its words.
+    pub fn comparing(mut self, figures: Figures) -> Self {
+        self.figures = Some(figures);
+        self
+    }
+
+    /// The critic's reply to one question, or `None` when it could not be asked: a fault of the critic holds nothing up.
+    async fn reply(critic: &dyn ModelPort, rubric: &str, question: Vec<Part>) -> Option<String> {
+        let request = ModelRequest {
+            step: 0,
+            messages: vec![
+                Message::sourced(Role::System, Provenance::System, rubric),
+                Message {
+                    role: Role::User,
+                    parts: question,
+                },
+            ],
+            tools: Vec::new(),
+        };
+        critic
+            .complete(request, &mut NullSink)
+            .await
+            .inspect_err(
+                |error| tracing::warn!(%error, "the critic could not be asked; the proposal passes"),
+            )
+            .ok()
+            .map(|response| response.text)
+    }
+
+    /// What the critic makes of a changed figure beside the one there now. `None` when the call changes no figure.
+    async fn compare_figures(&self, proposed: &Proposed<'_>) -> Option<Verdict> {
+        let (critic, figures) = (self.critic.as_ref()?, self.figures.as_ref()?);
+        let asked = tail(proposed.request.trim(), REQUEST_CHARS);
+        let question = figures.question_about(proposed.call, asked).await?;
+        let reply = Self::reply(critic.as_ref(), figure_look::RUBRIC, question.parts.clone()).await;
+        figures.shown.forget(&question.parts);
+        let verdict = reply.and_then(|reply| question.verdict(&reply));
+        Some(verdict.unwrap_or(Verdict::Pass))
     }
 
     async fn ask_critic(
@@ -278,29 +328,17 @@ impl Checker {
         tool: &str,
         prose: &[Prose],
     ) -> Verdict {
-        let messages = vec![
-            Message::sourced(Role::System, Provenance::System, RUBRIC),
-            Message::sourced(
-                Role::User,
-                Provenance::System,
-                critic_prompt(request, tool, prose),
-            ),
-        ];
-        let request = ModelRequest {
-            step: 0,
-            messages,
-            tools: Vec::new(),
+        let question = Part::Text {
+            text: critic_prompt(request, tool, prose),
+            provenance: Some(Provenance::System),
         };
-        match critic.complete(request, &mut NullSink).await {
-            Ok(response) => read_answer(&response.text).unwrap_or_else(|| {
-                tracing::warn!("the critic's answer could not be read; the proposal passes");
-                Verdict::Pass
-            }),
-            Err(error) => {
-                tracing::warn!(%error, "the critic could not be asked; the proposal passes");
-                Verdict::Pass
-            }
-        }
+        let Some(reply) = Self::reply(critic, RUBRIC, vec![question]).await else {
+            return Verdict::Pass;
+        };
+        read_answer(&reply).unwrap_or_else(|| {
+            tracing::warn!("the critic's answer could not be read; the proposal passes");
+            Verdict::Pass
+        })
     }
 }
 
@@ -308,12 +346,16 @@ impl Verifier for Checker {
     fn verify<'a>(&'a self, proposed: Proposed<'a>) -> BoxFuture<'a, Verdict> {
         Box::pin(async move {
             let prose = prose_of(&proposed.call.args);
-            if prose.is_empty() {
-                return Verdict::Pass;
-            }
-            let found = rule_findings(&prose);
+            let quote = proposed.call.args.get("quote").and_then(Value::as_str);
+            let found = rule_findings(&prose, quote.unwrap_or_default());
             if !found.is_empty() {
                 return Verdict::Fail(found);
+            }
+            if let Some(verdict) = self.compare_figures(&proposed).await {
+                return verdict;
+            }
+            if prose.is_empty() {
+                return Verdict::Pass;
             }
             match &self.critic {
                 Some(critic) => {
@@ -340,10 +382,15 @@ mod tests {
     use super::*;
 
     fn rules_on(args: Value) -> Vec<String> {
-        rule_findings(&prose_of(&args))
-            .into_iter()
-            .map(|found| found.rule)
-            .collect()
+        rule_findings(
+            &prose_of(&args),
+            args.get("quote")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        )
+        .into_iter()
+        .map(|found| found.rule)
+        .collect()
     }
 
     #[test]
@@ -351,6 +398,20 @@ mod tests {
         let rules = rules_on(json!({ "replacement": "Run it:\n```rust\nfn main() {}\n" }));
 
         assert_eq!(rules, ["unclosed code fence"]);
+    }
+
+    #[test]
+    fn a_replacement_cut_off_where_its_quote_is_cut_off_is_whole() {
+        let quote = ":::diagram-sequence\n:::step \"A\"\nOne\n:::\n:::step \"C\"";
+        let replacement =
+            ":::diagram-sequence\n:::step \"A\"\nOne\n:::\n:::step \"B\"\nTwo\n:::\n:::step \"C\"";
+
+        assert!(rules_on(json!({ "quote": quote, "replacement": replacement })).is_empty());
+        assert!(!rules_on(json!({ "quote": "One", "replacement": replacement })).is_empty());
+        assert!(
+            rules_on(json!({ "quote": "```rust\nfn a", "replacement": "```rust\nfn b" }))
+                .is_empty()
+        );
     }
 
     #[test]

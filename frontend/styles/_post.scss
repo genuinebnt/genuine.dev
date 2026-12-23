@@ -487,6 +487,11 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
       .pl-keys { display: none; }
     }
   }
+  // Narrower still (a card in the assistant's column): the two buttons that are pressed least are their icons, so all keep one line.
+  @container pl (max-width: 400px) {
+    .pl-ctl { flex-wrap: nowrap; button { padding-inline: 10px; } }
+    .pl-ctl :is(.pl-restart, [data-act="restart"], [data-act="changes"]) { > svg { display: block; inline-size: 16px; block-size: 16px; } > span { @include spoken-only; } }
+  }
 }
 @media (max-width: $phone-max) {
   .pl { display: flex; flex-direction: column; }

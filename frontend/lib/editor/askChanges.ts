@@ -1,4 +1,4 @@
-import { askUntilRight, parseJsonObject, type Ask } from "./repairLoop";
+import { askUntilRight, CHANGES_NOTHING, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
 
 /**
  * Asking about a block and getting words, or small changes with a tick each (AGENT-PLAN 70.3). How a change is written depends on the
@@ -51,11 +51,9 @@ export const answerShape = (what: string, example: string) => `Answer with JSON 
 When the author asks to explain something, write "answer" in one to three plain sentences and leave "changes" empty. When they ask for a change, list the smallest changes that make it, and leave "answer" empty unless a sentence is needed.
 A change is {"words": "${example}", "edits": [...]}: "words" says in one short line what it does for the reader, and each edit is one of
 ${what}
-Rules: at most five changes. Put edits that only make sense together in one change, and what the author may want without the other in separate ones. Use names and numbers from the text around the block where it has them, and never state a number it does not give. Leave everything you were not asked about as it is.`;
+Rules: at most five changes. Put edits that only make sense together in one change, and what the author may want without the other in separate ones. Use names and numbers from the text around the block where it has them, and never state a number it does not give. When the text does not say what was asked for, write in "answer" that it does not, and what it would have to say, instead of making something up. Leave everything you were not asked about as it is.`;
 
 const CHANGE_LIMIT = 8;
-/** What the server accepts as an instruction, less the words between its parts. */
-const INSTRUCTION_ROOM = 3_950;
 
 function readChanges<Edit>(value: unknown, read: Edits<Edit>["read"]): Change<Edit>[] | null {
   if (value === undefined || value === null) return [];
@@ -96,7 +94,7 @@ export async function askForChanges<Edit>(ask: Ask, block: string, edits: Edits<
       if (changes.length > CHANGE_LIMIT) return { value: null, problems: [`${changes.length} changes is too many; at most five`] };
       const edited = edits.apply(changes);
       if ("error" in edited) return { value: null, problems: [edited.error] };
-      if (edited.ok.block === block) return { value: null, problems: ["the changes leave the block as it was"] };
+      if (edited.ok.block === block) return { value: null, problems: [CHANGES_NOTHING] };
       const problems = (await check(edited.ok.block)).filter((problem) => !known.has(problem));
       return problems.length > 0 ? { value: null, problems } : { value: { question, base: block, answer, changes }, problems: [] };
     },

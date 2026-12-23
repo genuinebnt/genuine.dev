@@ -36,6 +36,7 @@ export const TOOL_TOPICS: Readonly<Record<string, readonly Topic[]>> = {
   "docs.add_change_note": ["documents"],
   "docs.animate_diagram": ["documents"],
   "docs.append_text": ["documents"],
+  "docs.change_diagram": ["documents"],
   "docs.delete": ["documents", "series", "tags"],
   "docs.duplicate": ["documents", "series", "tags"],
   "docs.insert_block": ["documents"],

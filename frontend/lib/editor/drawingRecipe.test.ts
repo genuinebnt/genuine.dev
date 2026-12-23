@@ -44,6 +44,10 @@ describe("writeRecipe", () => {
     expect(ask.mock.calls[1][0]).toContain("“Queue” is written in the drawing");
     expect(got).toEqual({ kind: "written", block: "a: API & gateway", missing: ["Queue"] });
   });
+  it("gives up on a picture whose boxes mostly stand apart, whatever the model makes of it", async () => {
+    const bars = { nodes: ["a", "b", "c", "d", "e"].map((id) => ({ id })), edges: [{ from: "b", to: "c" }] };
+    expect(await writeRecipe(vi.fn().mockResolvedValue(JSON.stringify(bars)), { compileDiagram: () => compiled("a: API & gateway") }, OLD)).toMatchObject({ kind: "other" });
+  });
   it("takes no for an answer when the picture is not boxes and arrows", async () => {
     const got = await writeRecipe(vi.fn().mockResolvedValue('{"not":"a plot of latency"}'), { compileDiagram: vi.fn() }, OLD);
     expect(got).toEqual({ kind: "other", what: "a plot of latency" });

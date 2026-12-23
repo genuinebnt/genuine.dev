@@ -13,11 +13,20 @@ export type EditorBridge = {
   escape: () => boolean;
 };
 
+/** The text on either side of what is asked about; `isSection` when it is the whole section, which a block cannot be judged without. */
+export type Around = { before: string; after: string; isSection?: boolean };
+
 export type AssistHandle = {
   /** Why nothing can be asked now (no model, budget spent), or `null`. */
   unavailable: string | null;
-  /** One plain-text answer for `instruction` about `text`, with the text `around` it for context; rejects when the model or the budget refuses. */
-  ask: (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal) => Promise<string>;
+  /** Whether the model reads pictures. */
+  seesPictures: boolean;
+  /** Whether the owner's privacy setting keeps the section around a block from the model. */
+  hidesSection: boolean;
+  /** Lets the section go with a block from now on; rejects when that could not be saved. */
+  showSection: () => Promise<void>;
+  /** One plain-text answer for `instruction` about `text`, with the text `around` it for context and up to two `pictures` as base64; rejects when the model or the budget refuses. */
+  ask: (instruction: string, text: string, around?: Around, signal?: AbortSignal, pictures?: string[]) => Promise<string>;
   /** Says an ask failed, the way the rest of the editor does. */
   failed: (error: unknown) => void;
 };
@@ -36,7 +45,7 @@ export const Bridge = Extension.create<Record<string, never>, EditorBridge>({
   // Below every other extension, so a waiting suggestion or ghost text takes Escape first.
   priority: 1,
   addStorage() {
-    return { explainCode: () => {}, codeTool: () => {}, uncoverPage: () => {}, assist: { unavailable: "The assistant is not ready", ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, escape: () => false };
+    return { explainCode: () => {}, codeTool: () => {}, uncoverPage: () => {}, assist: { unavailable: "The assistant is not ready", seesPictures: false, hidesSection: false, showSection: () => Promise.resolve(), ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, escape: () => false };
   },
   addKeyboardShortcuts() {
     return { Escape: () => this.storage.escape() };

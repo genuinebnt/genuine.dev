@@ -64,6 +64,13 @@ function sketch(svg: string): string {
   return drawingFacts(bare, [...bare.matchAll(/<g\b[^>]*\bid="([^"]+)"/g)].map((match) => ({ id: match[1] })));
 }
 
+/** Whether most boxes of a recipe touch no arrow: what the old drawing said by where things stand is then lost in it. */
+function isLoose({ nodes, edges }: { nodes?: unknown; edges?: unknown }): boolean {
+  if (!Array.isArray(nodes) || !Array.isArray(edges)) return false;
+  const joined = new Set(edges.flatMap((edge: { from?: unknown; to?: unknown }) => [edge.from, edge.to]));
+  return nodes.filter((node: { id?: unknown }) => !joined.has(node.id)).length * 2 > nodes.length;
+}
+
 export async function writeRecipe(ask: Ask, renderer: Pick<Renderer, "compileDiagram">, block: string, abandoned: () => boolean = () => false): Promise<Recipe> {
   const old = oldDrawing(block);
   if (!old) return { kind: "other", what: "a picture with no drawing in it" };
@@ -81,6 +88,7 @@ export async function writeRecipe(ask: Ask, renderer: Pick<Renderer, "compileDia
       if (typeof spec.not === "string" && spec.not.trim()) return { value: { kind: "other", what: spec.not.trim() }, problems: [] };
       const compiled = renderer.compileDiagram(caption ? { ...spec, title: caption } : spec);
       if ("error" in compiled) return { value: null, problems: compiled.error };
+      if (isLoose(spec)) return { value: { kind: "other", what: "a picture whose parts stand apart" }, problems: [] };
       const missing = missingWords(words, compiled.ok.block);
       return {
         value: { kind: "written", block: compiled.ok.block, missing },

@@ -8,6 +8,7 @@ import BasedOn from "./BasedOn";
 import OpenFindings from "./OpenFindings";
 import { useDiagramGate } from "./useDiagramGate";
 import { useReword } from "./useReword";
+import WhatChanges from "./WhatChanges";
 
 /** Why an answer is asked for again when the server gave no reason. */
 export const NOT_SENT = "Your answer did not arrive";
@@ -52,20 +53,7 @@ export default function ProposalCard({
     <div className="ag-pd" role="group" aria-label={said.title}>
       <div className="h">{said.title}</div>
       {reword.field}
-      {!reword.field && said.detail && call.tool !== said.detail && <p className="q">{said.detail}</p>}
-      {!reword.field && said.diff && (
-        <p className="q" aria-label="The change">
-          {said.diff.map((part, index) =>
-            part.op === "keep" ? (
-              <span key={index}>{part.text}</span>
-            ) : (
-              <span key={index} className={part.op === "del" ? "ai-del" : "ai-ins"}>
-                {part.text}
-              </span>
-            ),
-          )}
-        </p>
-      )}
+      {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
       <BasedOn askers={[asker]} />
       <OpenFindings findings={diagrams.finding ? [...(findings ?? []), diagrams.finding] : findings} />
       {unsent && <RefusedNote reason={unsent.reason ?? NOT_SENT} onRetry={unsent.answer === "accept" ? () => onAllow(reword.words) : onRefuse} />}

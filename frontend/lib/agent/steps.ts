@@ -70,6 +70,7 @@ export function stepLabel(call: ToolCall): string {
     case "docs.insert_block":
     case "docs.insert_demo":
     case "docs.insert_diagram":
+    case "docs.change_diagram":
     case "docs.animate_diagram":
     case "docs.move_block":
     case "docs.wrap_in_directive":

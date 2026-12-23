@@ -3,6 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import type { AskedPart } from "../../../lib/editor/askBlock";
+import type { Comparison } from "../../../lib/editor/clearer";
 import { QUESTION_LIMIT } from "../../../lib/editor/askFlow";
 import { quoted } from "../../../lib/editor/madeUp";
 import type { Suggestion } from "../../../lib/editor/askKinds";
@@ -115,6 +116,7 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               );
             })}
           </div>
+          {phase.proposal.compared && <Compared {...phase.proposal.compared} />}
           <p className="fa-note" role="status">
             {preview ? `Untick what you don't want. The rest of the ${noun} stays as it is.` : "What is left cannot be drawn. Tick one of them again."}
           </p>
@@ -160,6 +162,14 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
                   Undo
                 </button>
               )}
+            </div>
+          )}
+          {ask.hidesSection && (
+            <div className="fa-kept">
+              <span>It sees only this {noun}, not the text around it, so it can only guess what is missing.</span>
+              <button type="button" className="k-btn xs ghost" onClick={() => void ask.showSection()}>
+                Let it read this section
+              </button>
             </div>
           )}
           <form
@@ -211,6 +221,23 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
         </>
       )}
     </div>
+  );
+}
+
+const BESIDE_YOURS = { better: "Compared with yours:", same: "About as clear as yours.", worse: "Yours may be the clearer one:" };
+
+const MOST_LISTED = 2;
+const listed = (points: string[]) =>
+  `${points.slice(0, MOST_LISTED).map((point) => `“${point.replace(/\.$/, "")}”`).join(" and ")}${points.length > MOST_LISTED ? `, and ${points.length - MOST_LISTED} more` : ""}`;
+
+/** What a reader who saw both versions said. */
+function Compared({ verdict, why, wrong, gained, missing }: Comparison) {
+  return (
+    <>
+      <p className="fa-note">{verdict === "better" && gained.length > 0 ? `Compared with yours, it now also shows ${listed(gained)}.` : `${BESIDE_YOURS[verdict]} ${why}`}</p>
+      {missing.length > 0 && <p className="fa-note">Still only in the text: {listed(missing)}.</p>}
+      {wrong.length > 0 && <p className="fa-note warn">Check this before you keep it: {wrong.join(" ")}</p>}
+    </>
   );
 }
 
