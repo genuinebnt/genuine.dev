@@ -276,9 +276,7 @@ export const quest: MakeCostume = (look, moving) => {
         return compass(part);
       case "tools":
         return shield(part);
-      case "numeral":
-      case "mark":
-      case "lost":
+      default:
         return null;
     }
   };

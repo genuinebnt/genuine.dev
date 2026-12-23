@@ -247,6 +247,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   }
 }
 .thp-fld { display: grid; gap: 8px; justify-items: start; > .thp-seg, > .thp-g { justify-self: stretch; } }
+.thp-note { margin: 0; font: 400 12px/1.5 var(--sans); color: var(--mut); b { font-weight: 600; color: var(--fg); } }
 .thp-g { display: grid; grid-template-columns: var(--thc-cols, repeat(3, minmax(0, 1fr))); gap: 8px; }
 .thc {
   display: grid; gap: 7px; padding: 7px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); text-align: left;
@@ -261,6 +262,8 @@ html.focus-mode .hd-prog { opacity: 0; }
     &::after { content: ""; position: absolute; left: 7px; top: 18px; width: 40%; height: 4px; border-radius: 2px; background: var(--tf); opacity: 0.35; box-shadow: 0 8px 0 var(--tf); }
     i { position: absolute; right: 7px; bottom: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--ta); }
   }
+  // A thumbnail of the scenery: Home's own corner.
+  .thc-pic { inline-size: 100%; block-size: 54px; border: 1px solid var(--line2); border-radius: 7px; object-fit: cover; }
   b { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; font: 600 11.5px var(--sans); color: var(--fg); white-space: nowrap; }
   b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   small { flex: none; font: 500 10px var(--mono); color: var(--dim); }

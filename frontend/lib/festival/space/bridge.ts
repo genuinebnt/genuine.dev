@@ -4,7 +4,7 @@ import type { Craft } from "./craft";
 import { planets, type World } from "./planets";
 
 type P = readonly [number, number];
-/** The worlds along the way, one for each series: where it hangs in the window and how large it is. */
+/** The worlds along the way, the first where the ship begins and then one for each series: where it hangs in the window and how large it is. */
 const WORLDS: readonly (readonly [World, x: number, y: number, R: number])[] = [
   ["moon", 966, 112, 11],
   ["ocean", 1052, 62, 19],
@@ -13,11 +13,16 @@ const WORLDS: readonly (readonly [World, x: number, y: number, R: number])[] = [
   ["garden", 1336, 110, 16],
   ["ice", 1396, 46, 19],
 ];
-/** Stops between two worlds: one for each post. */
+/** Stops between two worlds. */
 const STOPS = 3;
 /** Where the window ends and the desk begins. */
 const DESK = 160;
-export const legsDone = (finished: number) => Math.min((WORLDS.length - 1) * (STOPS + 1), finished);
+/** How far the ship has come, in stops from the first world. Every finished series is a world reached, and the posts outside them bring the next one nearer. */
+export function wayFlown({ finished, series }: Pick<Look, "finished" | "series">): number {
+  const reached = Math.min(WORLDS.length - 1, series.finished);
+  const towardsNext = reached === WORLDS.length - 1 ? 0 : Math.min(STOPS, Math.max(0, finished - series.posts));
+  return reached * (STOPS + 1) + towardsNext;
+}
 
 /** The view from the bridge of a small ship: the worlds ahead, the way between them, and the desk the page's tiles stand on. */
 export function bridge(look: Look, ship: Craft) {
@@ -25,7 +30,7 @@ export function bridge(look: Look, ship: Craft) {
   const { aside, stamp, fadeLeft, sky, cloud } = backdrop(look);
   const { world, nebula, white, outline } = planets(look);
   const { ink, line, shell, panel, dark, wash, stroke, fill, lamp } = ship;
-  const done = legsDone(look.finished);
+  const done = wayFlown(look);
   const isReached = (i: number) => i * (STOPS + 1) <= done;
 
   /** The way from one world to the next, as points. */

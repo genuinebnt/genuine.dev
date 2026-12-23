@@ -297,9 +297,7 @@ export const space: MakeCostume = (look, moving) => {
         return collar(part);
       case "tools":
         return porthole(part);
-      case "numeral":
-      case "mark":
-      case "lost":
+      default:
         return null;
     }
   };

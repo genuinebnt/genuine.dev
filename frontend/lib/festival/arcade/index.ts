@@ -220,9 +220,7 @@ export const arcade: MakeCostume = (look, moving) => {
         return blocks(part);
       case "tools":
         return push(part);
-      case "numeral":
-      case "mark":
-      case "lost":
+      default:
         return null;
     }
   };
