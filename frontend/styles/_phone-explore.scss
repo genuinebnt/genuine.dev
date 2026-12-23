@@ -28,7 +28,8 @@
   svg { inline-size: 22px; block-size: 22px; }
 }
 .xp-card {
-  position: absolute; z-index: 4; inset: auto 10px 10px; box-sizing: border-box; padding: 0 16px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--mut);
+  position: absolute; z-index: 4; inset: auto 10px 10px; display: flex; flex-direction: column; box-sizing: border-box; max-block-size: calc(100% - 20px); padding: 0 16px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--mut);
+  > * { flex: none; }
   h2 { margin: 11px 0 6px; font: 800 21px/1.18 var(--sans); letter-spacing: -0.025em; color: var(--fg); overflow-wrap: anywhere; }
   > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; font: 400 16px/1.45 var(--sans); }
   > .xp-is { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow: visible; font: 500 13px/1.35 var(--mono); }
@@ -37,14 +38,16 @@
   display: block; inline-size: 100%; block-size: 24px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
   &::before { content: ""; display: block; inline-size: 38px; block-size: 5px; margin: 0 auto; border-radius: 3px; background: var(--line); }
 }
-.xp-fold {
-  display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--dur-slow) var(--ease), visibility 0s var(--dur-slow);
-  &[data-open] { grid-template-rows: minmax(0, 1fr); visibility: visible; transition: grid-template-rows var(--dur-slow) var(--ease); }
-  > div { min-block-size: 0; overflow: hidden; > p { margin: 0; font: 400 16px/1.45 var(--sans); } }
+// On a short screen the list gives way first, so the card never outgrows the page.
+.xp-card > .xp-fold {
+  flex: 0 1 auto; min-block-size: 0; display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--dur-slow) var(--ease), visibility 0s var(--dur-slow);
+  &[data-open] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--dur-slow) var(--ease); }
+  > div { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; > p { margin: 0; font: 400 16px/1.45 var(--sans); } }
   dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 8px; border: 1px solid var(--line2); border-radius: 10px; > div { padding: 9px 12px; } > div + div { border-inline-start: 1px solid var(--line2); } }
   dt { font: 400 14px/1.4 var(--sans); }
   dd { margin: 0; font: 700 16px/1.3 var(--mono); color: var(--fg); }
-  ul { max-block-size: min(226px, 26dvh); margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  dl { flex: none; }
+  ul { min-block-size: 0; max-block-size: 226px; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
   li + li { border-block-start: 1px solid var(--line2); }
   li button {
     display: flex; align-items: center; gap: 11px; box-sizing: border-box; inline-size: 100%; min-block-size: 48px; padding: 8px 0; border: 0; background: none; color: inherit; text-align: start; cursor: pointer;
@@ -55,6 +58,6 @@
 }
 .xp-acts { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 9px; margin-block-start: 14px; .k-btn { justify-content: center; block-size: 46px; border-radius: 9px; font-size: 16px; } }
 
-@mixin still { :is(.xp-fold, .xp-fold[data-open], .xp-zoom) { transition: none; } }
+@mixin still { :is(.xp-card > .xp-fold, .xp-card > .xp-fold[data-open], .xp-zoom) { transition: none; } }
 @media (prefers-reduced-motion: reduce) { @include still; }
 html[data-motion="reduce"] { @include still; }

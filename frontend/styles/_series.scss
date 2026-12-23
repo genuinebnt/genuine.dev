@@ -30,15 +30,17 @@
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(320px, 86vw); display: grid; gap: 10px; padding: 14px;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 22px 40px -24px var(--shadow);
   animation: ly-rise 0.2s var(--ease);
+  p { font-size: 12.5px; }
 }
 .sr-follow-body {
-  display: grid; gap: 12px; padding-block-end: 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block-end: 4px;
   // 16px keeps iOS from zooming into the field.
   .rail-in { font-size: 16px; min-height: 44px; }
-  .k-btn { min-height: 44px; }
+  .k-btn { min-height: 44px; padding-inline: 18px; font-size: 16px; }
+  p { font-size: 16px; }
 }
 .sr-follow-pop, .sr-follow-body {
-  p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+  p { margin: 0; line-height: 1.5; color: var(--mut); }
   form { display: flex; gap: 8px; }
   .rail-in { flex: 1; min-width: 0; }
   .sr-follow-msg { color: var(--warn); }
@@ -87,7 +89,6 @@ section.done {
 }
 @media (max-width: $phone-max) {
   .sr-take { grid-template-columns: minmax(0, 1fr); }
-  .sr-hero-foot .k-phase.big { letter-spacing: 0.06em; font-size: 11px; }
   .k-part { grid-template-columns: 40px minmax(0, 1fr); .no { font-size: 24px; } .st { grid-column: 2; justify-items: start; .k-cap { text-align: left; } } }
 }
 

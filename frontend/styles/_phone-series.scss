@@ -40,4 +40,12 @@
   }
 }
 .sq-no { font: 800 27px/1 var(--sans); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--mut); }
-.sq-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block-start: 38px; }
+.sq-more {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block-start: 38px;
+  .sr-take { padding: 18px; }
+  .sr-take b { font-size: 17px; }
+  .sr-take .k-cap { margin-block-start: 4px; font-size: 14px; }
+  .sr-take-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .sr-take-acts .k-btn { justify-content: center; block-size: 44px; font-size: 16px; }
+  .k-sech { margin: 22px 0 0; .t { font: 800 21px/1.2 var(--sans); letter-spacing: -0.025em; text-transform: none; color: var(--fg); } }
+}

@@ -45,6 +45,7 @@ export type GraphCanvasHandle = {
 const REACH_PX = { mouse: 6, touch: 16 };
 
 const CLOSEST_ON_PHONE = 2;
+const LABEL_ROOM = 26;
 
 /** Below this many pixels of movement a press is a click, not a drag. */
 const CLICK_SLOP = 4;
@@ -451,7 +452,9 @@ export const GraphCanvas = forwardRef<
       for (const body of order) {
         const always = body.slug === p.selected || body === hoveredRef.current;
         const dim = p.path ? !p.path.nodes.has(body.slug) : !isLit(body.slug);
-        if (!always && (dim || (!p.labelsAll && body.degree < 2 && v.k < 1.4))) continue;
+        // On a phone the neighbours of the page on the card are what it shows, so each of them says its name.
+        const near = coveredRef.current !== undefined && p.lit !== null;
+        if (!always && (dim || (!near && !p.labelsAll && body.degree < 2 && v.k < 1.4))) continue;
         const selected = body.slug === p.selected;
         const big = body.rank >= bigCutoff;
         ctx.font = `${selected ? 700 : big ? 600 : 500} ${fontSize}px Inter, system-ui, sans-serif`;
@@ -462,7 +465,7 @@ export const GraphCanvas = forwardRef<
         if (!always && placed.some((o) => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t)) continue;
         // A label that would sit on another page's shape hides the shape; the page is labelled once there is room (zoomed in).
         if (!always && bodies.some((o) => {
-          if (o === body) return false;
+          if (o === body || (near && !isLit(o.slug))) return false;
           const reach = ((o.s / 2) * scale + 2) * px;
           return o.x + reach > box.l && o.x - reach < box.r && o.y + reach > box.t && o.y - reach < box.b;
         })) continue;
@@ -529,8 +532,8 @@ export const GraphCanvas = forwardRef<
     if (bodies.length === 0) return null;
     const { w, h } = size();
     const pad = coveredRef.current ? 72 : w < 600 ? 28 : 80;
-    // A label hangs about 70px either side of its node, so the edge nodes need that room on a phone.
-    const padX = w < 600 ? 76 : pad;
+    // A label hangs about 70px either side of its node (90 in the larger type over a phone's card), so the edge nodes need that room.
+    const padX = coveredRef.current ? 96 : w < 600 ? 76 : pad;
     const xs = bodies.map((b) => b.x);
     const ys = bodies.map((b) => b.y);
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -541,7 +544,9 @@ export const GraphCanvas = forwardRef<
     const closest = coveredRef.current ? CLOSEST_ON_PHONE : MAX_ZOOM;
     const k = Math.min(closest, Math.max(MIN_ZOOM, Math.min((free - padX * 2) / Math.max(maxX - minX, 1), (h - top - bottom - pad) / Math.max(maxY - minY, 1))));
     // Centre the content in the uncovered area, not the whole canvas.
-    return { k, x: -((minX + maxX) / 2) * k, y: (top - bottom) / 2 - ((minY + maxY) / 2) * k };
+    // Above a phone's card the lowest page keeps its label, which hangs below it, clear of the card.
+    const labels = coveredRef.current ? LABEL_ROOM : 0;
+    return { k, x: -((minX + maxX) / 2) * k, y: (top - bottom - labels) / 2 - ((minY + maxY) / 2) * k };
   }, []);
 
   // One loop for everything that moves: the simulation while it settles, plus the path's

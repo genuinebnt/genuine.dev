@@ -436,6 +436,7 @@ textarea.k-inp {
   h4 { margin: 0; font: 600 13px var(--sans); color: var(--fg); }
   p { margin: 0; max-width: 240px; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
   .k-btn { margin-top: 4px; }
+  @media (max-width: $phone-max) { h4 { font-size: 17px; } p { max-width: 300px; font-size: 15px; line-height: 1.5; } }
 }
 
 // ── key / value rows ────────────────────────────────────────────────────────

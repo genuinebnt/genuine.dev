@@ -173,7 +173,10 @@ function Months({ months, onJump }: { months: YearOfPosts["months"]; onJump: (ke
         <button key={key} type="button" disabled={count === 0} aria-label={`${name}, ${countOf(count)}`} style={{ "--h": count / most } as CSSProperties} onClick={() => onJump(key)}>
           <i aria-hidden="true" />
           <b aria-hidden="true">{count || ""}</b>
-          <span aria-hidden="true">{name.slice(0, 3)}</span>
+          <span aria-hidden="true">
+            {name[0]}
+            <em>{name.slice(1, 3)}</em>
+          </span>
         </button>
       ))}
     </div>
@@ -199,6 +202,9 @@ function MonthBar({ list, groups, onOpen, open }: { list: RefObject<HTMLDivEleme
     let frame = 0;
     const look = () => {
       frame = 0;
+      const top = list.current?.getBoundingClientRect().top ?? 0;
+      // Until the list has gone up under the header, the bar still lies at its beginning, over the first month's own heading.
+      if (top >= (bar.current?.parentElement?.getBoundingClientRect().top ?? 0)) return setPassed(null);
       const edge = bar.current?.getBoundingClientRect().bottom ?? 0;
       const heads = [...(list.current?.querySelectorAll<HTMLElement>(".pa-month") ?? [])];
       // A month is on screen from the moment its name reaches the bar, so its own heading is never seen under another month's.

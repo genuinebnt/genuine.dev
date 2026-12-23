@@ -109,13 +109,13 @@ export function HeaderTimer() {
           <Reset />
         </button>
       </span>
-      {open && <TimerCard />}
+      {open && <TimerCard popover />}
     </span>
   );
 }
 
-/** The timer's mode, lengths and chime (anneal's `FocusTimer` card), in a popover under the header timer or in a phone's "You" sheet. */
-export function TimerCard() {
+/** The timer's mode, lengths and chime (anneal's `FocusTimer` card), in a popover under the header timer or in a phone's "You" sheet, which is a dialog already. */
+export function TimerCard({ popover }: { popover?: boolean }) {
   const { config, state, spent } = useFocusTimer();
   const change = (patch: Partial<TimerConfig>) => setTimerConfig({ ...config, ...patch });
   const stopwatch = config.mode === "sw";
@@ -127,7 +127,7 @@ export function TimerCard() {
   const worked = Math.floor(spent / 60);
 
   return (
-    <div ref={leaveMotion} className={`hd-ft${tone}`} role="dialog" aria-label="Focus timer">
+    <div className={`hd-ft${tone}`} {...(popover ? { ref: leaveMotion, role: "dialog", "aria-label": "Focus timer" } : {})}>
       <h6 className="ft-h">
         <span>FOCUS</span>
         <span className="ft-modes" role="group" aria-label="Timer mode">

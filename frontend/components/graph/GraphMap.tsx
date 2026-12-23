@@ -31,7 +31,7 @@ export function GraphMap({ graph, pick, onPick, labelOf }: { graph: CorpusGraph;
   const read = useReadSlugs();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  /** How tall the card is with its neighbours put away, which is what the graph and the zoom buttons keep clear of. */
+  /** How tall the card is without its list of neighbours, which is what the graph and the zoom buttons keep clear of. */
   const [cardHeight, setCardHeight] = useState(230);
 
   const bySlug = useMemo(() => new Map(graph.nodes.map((node) => [node.slug, node])), [graph.nodes]);
@@ -62,8 +62,13 @@ export function GraphMap({ graph, pick, onPick, labelOf }: { graph: CorpusGraph;
 
   const node = bySlug.get(pick.slug);
   useEffect(() => {
-    if (!open && card.current) setCardHeight(card.current.offsetHeight);
-  }, [open, node]);
+    const box = card.current;
+    if (!box) return;
+    // The list may be on its way in or out, so its height at this moment is taken off.
+    const observer = new ResizeObserver(() => setCardHeight(box.offsetHeight - (box.querySelector<HTMLElement>(".xp-fold")?.offsetHeight ?? 0)));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
 
   const show = (slug: string) => {
     setOpen(false);

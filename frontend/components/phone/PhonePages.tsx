@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useSideSwipe } from "../../hooks/useSideSwipe";
@@ -43,6 +44,17 @@ export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at
   const place = useRef(0);
   const sliding = useRef<{ to: number; slide: Animation } | null>(null);
 
+  // Turned on its side, a phone may be wide enough for the desktop's page. That one is of the address the server was asked for, so
+  // after a move to another page the server is asked again.
+  const router = useRouter();
+  const moved = useRef(false);
+  const href = pages[at].href;
+  useEffect(() => {
+    if (phone || !moved.current) return;
+    moved.current = false;
+    router.replace(href);
+  }, [phone, href, router]);
+
   const pageAt = (index: number) => track.current?.querySelector<HTMLElement>(`:scope > [data-page="${index}"]`) ?? null;
   const width = () => root.current?.offsetWidth || window.innerWidth;
 
@@ -76,6 +88,7 @@ export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at
         setCalled(null);
       });
       window.scrollTo({ top: left.current.get(pages[index].href) ?? 0, behavior: "instant" });
+      moved.current = true;
       window.history.replaceState(null, "", pages[index].href);
       // The blog's own name closes every title; it is kept from the one the server wrote.
       document.title = pageTitle(pages[index].title ?? pages[index].label, document.title.split(" · ").at(-1));
