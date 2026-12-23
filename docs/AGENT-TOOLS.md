@@ -4,7 +4,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Tools
 
-113 tools in 33 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
+114 tools in 33 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
 
 ### `admin`
 
@@ -208,6 +208,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 |---|---|---|---|
 | `run.notes.get` | Reads this run's notes: all of them, or one by its key | no |  |
 | `run.notes.set` | Keeps a note for this run, outside the conversation: a finding, a list of what is done and what is left, a decision to hold to | no |  |
+| `run.open_tools` | More tools you have but are not shown in full | no |  |
 
 ### `sample`
 

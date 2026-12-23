@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 
 use agent_connect::{Connectors, Options, Secrets};
-use agent_core::{EffectClass, Limits, RolePolicy};
+use agent_core::{EffectClass, Limits, RolePolicy, ToolName};
 use agent_domain::{
     AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool,
     InMemoryFiles, Loaded, PathGrant, Quota, Request, Response, Target, WasmHost,
@@ -20,6 +20,7 @@ use agent_pack::{CompiledSpec, PackSet};
 use agent_ports::{ArtifactStore, BoxFuture, Tool};
 use agent_runtime::hub::Hub;
 use agent_runtime::offload::{ReadArtifact, offloading};
+use agent_runtime::open_tools::{AtHand, OPEN_TOOL, OpenTools, ToolIndex};
 use agent_runtime::shelf::{LoadSkill, SkillShelf};
 use agent_runtime::switches::{ToolSwitches, switchable};
 use agent_spec::Tier;
@@ -32,6 +33,7 @@ use super::admin_pack;
 use super::artifacts::PgArtifacts;
 use super::asm_pack::{self, AsmView};
 use super::assistant::Audience;
+use super::at_hand::at_hand;
 use super::check_pack;
 use super::code_pack;
 use super::dir_files::DirFiles;
@@ -287,6 +289,8 @@ pub enum SwitchError {
 pub struct Roster {
     /// The tools to register: exactly those the audience may use.
     pub tools: Vec<Arc<dyn Tool>>,
+    /// The tools every step shows in full; the others are opened when they are needed. None: all are shown.
+    pub at_hand: AtHand,
     /// The packs the tools came from, to check against the registry.
     pub packs: PackSet,
     /// The agent for the audience, compiled against its limits and its tools.
@@ -952,7 +956,8 @@ fn build(
     let off = &off;
     let shelf = SkillShelf::default();
     let drafts = port.clone();
-    let mut host = host_bindings(pool, port, shared, settings_without_card, &shelf)
+    let index = ToolIndex::default();
+    let mut host = host_bindings(pool, port, shared, settings_without_card, &shelf, &index)
         .map_err(|error| error.to_string())?;
     host.other_tools = declared_tools(contracts);
     let domains: Vec<Domain> = contracts
@@ -977,6 +982,12 @@ fn build(
         .filter(|(index, _)| live(*index))
         .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
         .collect();
+    index.list(
+        given
+            .iter()
+            .map(|tool| tool.descriptor().name.to_string())
+            .collect(),
+    );
     // The other two never see a draft: a visitor's tools show published posts, a web helper's the web.
     let given = match audience {
         Audience::Admin => imported_drafts::marking(given, pool),
@@ -1033,6 +1044,8 @@ fn build(
     }
     segments.extend(shelf.listing());
     segments.extend(directive_index(&tools, &compiled.spec.role_policy));
+    let at_hand = at_hand(&shared.switches);
+    segments.extend(open_tools_note(&at_hand.tools, &compiled.spec.role_policy));
     if !off.is_empty() {
         segments.push(format!(
             "The owner has switched these packs off, so their tools are not available: {}.",
@@ -1055,6 +1068,7 @@ fn build(
     }
     Ok(Roster {
         tools,
+        at_hand,
         packs,
         agent: compiled.spec,
         system_prompt: segments.join("\n\n"),
@@ -1098,6 +1112,21 @@ fn directive_index(tools: &[Arc<dyn Tool>], policy: &RolePolicy) -> Option<Strin
     })
 }
 
+/// What an agent is told when some of the tools this prompt names are not shown to it in full.
+fn open_tools_note(at_hand: &BTreeSet<ToolName>, policy: &RolePolicy) -> Option<String> {
+    let may_open = policy
+        .allowed_tools
+        .iter()
+        .any(|tool| tool.as_str() == OPEN_TOOL);
+    (may_open && !at_hand.is_empty()).then(|| {
+        format!(
+            "Some of the tools named above are not among the ones you are shown: {OPEN_TOOL} lists them. To use one that you are not \
+             shown, open it with {OPEN_TOOL} first, with every other one the task will need, and call it in your next step. You do \
+             have them all, so never say one is missing."
+        )
+    })
+}
+
 /// Where a run keeps a result that was too long to show, shared by the tools that store one and the tool that reads it back.
 fn artifact_store(pool: &PgPool) -> Arc<dyn ArtifactStore> {
     Arc::new(PgArtifacts::new(pool.clone()))
@@ -1110,6 +1139,7 @@ fn host_bindings(
     shared: &Shared,
     settings_without_card: bool,
     shelf: &SkillShelf,
+    index: &ToolIndex,
 ) -> Result<HostBindings, AppError> {
     let dispatch = Arc::new(HostDispatch {
         router: port.clone(),
@@ -1247,7 +1277,10 @@ fn host_bindings(
     let asm = asm_pack::tools(shared.asm.clone()).map_err(|error| config_error("tools", error))?;
     let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
         .map_err(|error| config_error("tools", error))?;
-    let run_notes = run_notes::tools(pool).map_err(|error| config_error("tools", error))?;
+    let mut run = run_notes::tools(pool).map_err(|error| config_error("tools", error))?;
+    run.push(Arc::new(
+        OpenTools::new(index.clone()).map_err(|error| config_error("tools", error))?,
+    ));
     let interview = interview_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let drafting =
         drafting_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -1278,7 +1311,7 @@ fn host_bindings(
         coded(code, Tier::T0, &["admin"]),
         coded(asm, Tier::T0, &["admin"]),
         coded(panel, Tier::T0, &["admin"]),
-        coded(run_notes, Tier::T0, &["admin"]),
+        coded(run, Tier::T0, &["admin"]),
         coded(interview, Tier::T0, &["admin"]),
         coded(drafting, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
@@ -1660,6 +1693,7 @@ stop = ["budget", "owner_cancel"]
                 "reviews.revoke_link",
                 "run.notes.get",
                 "run.notes.set",
+                "run.open_tools",
                 "sample.set_shown",
                 "series.create",
                 "series.delete",
@@ -1718,7 +1752,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 113);
+        assert_eq!(registered(&admin).len(), 114);
         assert_eq!(
             registered(&guest),
             [
@@ -1979,6 +2013,18 @@ stop = ["budget", "owner_cancel"]
     }
 
     #[tokio::test]
+    async fn every_tool_kept_at_hand_is_one_the_assistant_has_and_it_can_open_the_others() {
+        let roster = roster(Audience::Admin);
+        let allowed = &roster.agent.role_policy.allowed_tools;
+
+        let missing: Vec<_> = roster.at_hand.tools.difference(allowed).collect();
+
+        assert!(missing.is_empty(), "{missing:?}");
+        assert!(allowed.iter().any(|tool| tool.as_str() == OPEN_TOOL));
+        assert!(roster.system_prompt.contains(OPEN_TOOL));
+    }
+
+    #[tokio::test]
     async fn the_owner_is_told_which_skills_exist_and_a_visitor_is_told_of_none() {
         let admin = roster(Audience::Admin).system_prompt;
         let guest = roster(Audience::Guest).system_prompt;
@@ -2056,6 +2102,7 @@ stop = ["budget", "owner_cancel"]
             &shared,
             false,
             &SkillShelf::default(),
+            &ToolIndex::default(),
         )
         .expect("host")
     }

@@ -93,6 +93,17 @@ impl OwnerClock {
         }
     }
 
+    /// The day it is for the owner, for a model that has to work out "next Friday": `Today is Wednesday, 2026-12-23
+    /// (Europe/Berlin).`
+    pub fn today(&self, now: OffsetDateTime) -> String {
+        let date = self.wall(now).date;
+        format!(
+            "Today is {}, {date} ({}).",
+            date.weekday(),
+            self.zone_name()
+        )
+    }
+
     fn time(&self, hour: u8, minute: u8) -> String {
         match self.clock {
             Clock::TwentyFour => format!("{hour:02}:{minute:02}"),
@@ -246,6 +257,15 @@ mod tests {
             time_zone: zone.to_owned(),
             ..TimeSettings::default()
         }
+    }
+
+    #[test]
+    fn today_is_the_day_on_the_owners_wall_not_utcs() {
+        let late = datetime!(2026-12-23 23:30 UTC);
+        assert_eq!(
+            OwnerClock::new(&saved("Europe/Berlin"), None).today(late),
+            "Today is Thursday, 2026-12-24 (Europe/Berlin)."
+        );
     }
 
     #[test]
