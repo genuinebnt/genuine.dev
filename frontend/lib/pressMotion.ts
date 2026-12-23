@@ -48,7 +48,34 @@ export function foldsIn(parent: { display: string; flexDirection: string; gridTe
 const isPart = (node: Node): node is HTMLElement => node instanceof HTMLElement || (node instanceof SVGSVGElement && !(node.parentNode instanceof SVGElement));
 /** Large enough to be worth it, and where it can be seen. */
 const isWorthMoving = ({ width, height, top, bottom }: DOMRect) => width * height >= SMALLEST_AREA && bottom > 0 && top < window.innerHeight;
-const looksLike = (a: HTMLElement, b: HTMLElement) => a.tagName === b.tagName && a.className === b.className && a.textContent === b.textContent;
+const isSameKind = (a: Element, b: Element) => a.tagName === b.tagName && String(a.className) === String(b.className);
+const looksLike = (a: Element, b: Element) => isSameKind(a, b) && a.textContent === b.textContent;
+
+/** The one part of this kind that stood where `part` stands now. Among several (rows of a list) none is the one it replaced. */
+const placeTaken = (part: Element, now: Element[], before: Element[]) => {
+  const alike = before.filter((other) => isSameKind(other, part));
+  return alike.length === 1 && now.filter((other) => isSameKind(other, part)).length === 1 ? alike[0] : undefined;
+};
+
+/** How far into a part that was drawn again the search for what is new goes. */
+const DEEPEST = 6;
+
+/**
+ * What is new in a part that took the place of `was`. A view that is drawn again as a whole, with its title and its filters as they
+ * were, would blink all over; only what differs in it moves.
+ */
+export function whatIsNew(part: HTMLElement, was: Element | undefined, depth = 0): HTMLElement[] {
+  if (!was) return [part];
+  if (looksLike(part, was)) return [];
+  const [now, before] = [[...part.children], [...was.children]];
+  if (depth === DEEPEST || now.length === 0) return [part];
+  const fresh = now.flatMap((child) => {
+    if (before.some((other) => looksLike(other, child))) return [];
+    return child instanceof HTMLElement ? whatIsNew(child, placeTaken(child, now, before), depth + 1) : [];
+  });
+  // Nothing in it stayed, or only its own words changed: it is the whole part that is new.
+  return fresh.length === 0 || now.every((child) => fresh.includes(child as HTMLElement)) ? [part] : fresh;
+}
 const timing = () => ({ duration: DURATION_MS.base * motionScale(), easing: EASING.standard });
 
 type Gone = { part: HTMLElement; parent: HTMLElement; next: Node | null };
@@ -111,6 +138,7 @@ const canBeCopied = (part: HTMLElement) => !part.querySelector(NOT_COPIED) && pa
 
 /** A layer fades out where it was. Anything else folds up, and what stood below it follows. */
 function leave({ part, parent, next }: Gone) {
+  if (!parent.checkVisibility()) return;
   const copy = stillCopy(part);
   parent.insertBefore(copy, next?.isConnected ? next : null);
   const style = getComputedStyle(copy);
@@ -156,7 +184,14 @@ export function watchPresses(): () => void {
     if (!acting || motionIsReduced() || changesAsOne()) return;
     const { came, gone } = sortOut(records);
     const large = came.filter((part) => !part.closest(OWN_MOTION) && isWorthMoving(part.getBoundingClientRect()));
-    const arriving = large.filter((part) => !gone.some((was) => looksLike(was.part, part)) && !movesAlready(part));
+    const arriving = large
+      .filter((part) => !movesAlready(part))
+      .filter((part) => !gone.some((was) => looksLike(was.part, part)))
+      .flatMap((part) => {
+        const before = gone.filter((was) => was.parent === part.parentElement).map((was) => was.part);
+        return whatIsNew(part, placeTaken(part, came.filter((other) => other.parentElement === part.parentElement), before));
+      })
+      .filter((part) => isWorthMoving(part.getBoundingClientRect()) && !movesAlready(part));
     const filled = new Set(large.map((part) => part.parentElement));
     // Closed and opened again at once: the new one takes the place of the one still folding up.
     for (const parent of filled) parent?.querySelectorAll(":scope > .k-folding").forEach((copy) => copy.remove());

@@ -50,6 +50,7 @@ describe("what a press brings in and takes away", () => {
     // jsdom has no layout and no animations: every part is large, and what moves is written down.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 300, height: 100, top: 0, bottom: 100 } as DOMRect);
     HTMLElement.prototype.getAnimations = () => [];
+    HTMLElement.prototype.checkVisibility = () => true;
     HTMLElement.prototype.animate = function (this: HTMLElement) {
       moved.push(this);
       return {} as Animation;
@@ -91,6 +92,28 @@ describe("what a press brings in and takes away", () => {
     list().replaceChildren(part("First"));
     await settled();
     expect(moved).toEqual([]);
+  });
+
+  it("moves only what is new in a view that was drawn again", async () => {
+    const view = (rows: string) => Object.assign(document.createElement("div"), { className: "view", innerHTML: `<h1>All articles</h1><nav>Filter</nav>${rows}` });
+    list().replaceChildren(view("<ul><li>A post</li></ul>"));
+    await settled();
+    press();
+    const next = view("<ol><li>December</li></ol>");
+    list().replaceChildren(next);
+    await settled();
+    expect(moved).toEqual([next.lastElementChild]);
+  });
+
+  it("moves the whole part when all of it is new", async () => {
+    const view = (inside: string) => Object.assign(document.createElement("div"), { className: "view", innerHTML: inside });
+    list().replaceChildren(view("<p>Outline</p><p>History</p>"));
+    await settled();
+    press();
+    const next = view("<p>Topic</p><p>Tags</p>");
+    list().replaceChildren(next);
+    await settled();
+    expect(moved).toEqual([next]);
   });
 
   it("folds up a part that goes, as a copy nobody can reach", async () => {

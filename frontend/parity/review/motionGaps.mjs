@@ -25,6 +25,7 @@ function watchMotion({ smallest, tallestFold, mostFolds, still }) {
     }
     return path.join(" > ");
   };
+  const wordsOf = (element) => element.textContent.trim().replace(/\s+/g, " ");
   /** Everything on screen, with what is needed to name an element after React has taken it out. */
   const snapshot = () => {
     const parts = new Map();
@@ -33,7 +34,7 @@ function watchMotion({ smallest, tallestFold, mostFolds, still }) {
       if (arriving.has(element.parentElement)) arriving.add(element);
       if (element.closest(`svg *, .k-leaving, .k-tip, .fx-rip, ${still}`) || !shown(element, arriving.has(element))) continue;
       const box = boxOf(element);
-      parts.set(element, { box, parent: element.parentElement, place: seen(box) ? place(element) : "", text: seen(box) ? element.textContent.trim().replace(/\s+/g, " ").slice(0, 60) : "" });
+      parts.set(element, { box, parent: element.parentElement, place: seen(box) ? place(element) : "", text: seen(box) ? wordsOf(element).slice(0, 60) : "", holds: seen(box) ? [...element.children].map(wordsOf).filter(Boolean) : [] });
     }
     return parts;
   };
@@ -106,8 +107,8 @@ function watchMotion({ smallest, tallestFold, mostFolds, still }) {
       const report = (kind, part, element) => ({ kind, place: part.place, text: `${isDrawn(element) ? "" : "(by its styles) "}${part.text}`, box: { ...part.box, x: part.box.left + scrollX, y: part.box.top + scrollY } });
       const appears = came
         .filter(([element, part]) => part.place && outermost(part, newParts) && !heldBy(element) && !playsInside(element))
-        // The same part drawn again by React, here or further along: it was there before.
-        .filter(([, part]) => !went.some(([, was]) => was.place === part.place && was.text === part.text))
+        // The same part drawn again by React, here or further along, or with something small in it changed: it was there before.
+        .filter(([, part]) => !went.some(([, was]) => was.place === part.place && (was.text === part.text || was.holds.some((words) => part.holds.includes(words)))))
         .map(([element, part]) => report("appears", part, element));
       const goes = went
         .filter(([element, part]) => part.place && part.box.height <= tallestFold && outermost(part, goneParts) && !heldBy(element) && !heldBy(part.parent) && !leaving.includes(element.className))
