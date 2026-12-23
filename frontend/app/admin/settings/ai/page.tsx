@@ -229,7 +229,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
         ...(apiKey !== undefined ? { api_key: apiKey } : {}),
       });
       await load();
-      refreshAiGate();
+      void refreshAiGate();
     } catch {
       setError("check the model");
       throw new Error("save failed");
@@ -305,7 +305,7 @@ function ConnectionTest({ onCall }: { onCall: () => void }) {
       return (await adminTestAi()).latency_ms;
     } finally {
       onCall();
-      refreshAiGate();
+      void refreshAiGate();
     }
   }, [onCall]);
   const [state, start] = useTestAction(run, testFailureReason);
@@ -721,6 +721,11 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
       <SettingField id="ai-selection-only" label="Drafts" help="Send only the selected block, not the whole draft.">
         <Switch on={features.selection_only} label="Send only the selected block, not the whole draft" onChange={(on) => void save({ ...features, selection_only: on })} />
       </SettingField>
+      {features.selection_only && (
+        <SettingField id="ai-section-with-block" label="Figures and code" help="Send the section around a figure or a code block when you ask about it. What a figure should show is in that text.">
+          <Switch on={features.section_with_block} label="Send the section around a figure or a code block" onChange={(on) => void save({ ...features, section_with_block: on })} />
+        </SettingField>
+      )}
     </section>
   );
 }

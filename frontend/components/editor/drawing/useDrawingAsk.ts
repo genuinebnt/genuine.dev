@@ -9,6 +9,7 @@ import { looksLikeBoxes } from "../../../lib/editor/askSvg";
 import { writeRecipe } from "../../../lib/editor/drawingRecipe";
 import { loadedRenderer, type FlowEdit } from "../../../lib/editor/renderWasm";
 import type { SeeingAsk } from "../../../lib/editor/repairLoop";
+import { failureWords } from "../../../lib/failureWords";
 import { motionIsReduced, motionScale } from "../../../lib/motion";
 import { sectionAround } from "../sectionAround";
 import { pictureOf } from "./pictureOf";
@@ -37,6 +38,9 @@ const UNCHANGED = "Nothing was changed.";
 export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Editor; getPos: () => number | undefined; drawing: DrawingSource; write: (next: DrawingSource) => void }) {
   const [phase, setPhase] = useState<AskPhase>({ name: "idle" });
   const noun = askNoun(drawing.name);
+  // The bridge is not React state, so what was just allowed is remembered here for the box to say so at once.
+  const [isAllowed, setIsAllowed] = useState(false);
+  const hidesSection = !isAllowed && editor.storage.bridge.assist.hidesSection;
   const running = useRef<AbortController | null>(null);
   useEffect(() => () => running.current?.abort(), []);
 
@@ -70,6 +74,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
       };
       const eyes: Eyes = {
         picture: (block) => (assist.seesPictures ? pictureOf(block) : Promise.resolve(null)),
+        section: around.section,
         say: (step) => {
           isAnnounced = true;
           say(step);
@@ -90,8 +95,8 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 
   const askAbout = useCallback(
     (asked: DrawingSource, question: string, part: AskedPart | null) =>
-      request(`Reading the ${askNoun(asked.name)} and the text around it`, (ask, abandoned, around, eyes) => answered(ask, asked, question, part, around, abandoned, eyes)),
-    [request],
+      request(`Reading the ${askNoun(asked.name)}${hidesSection ? "" : " and the text around it"}`, (ask, abandoned, around, eyes) => answered(ask, asked, question, part, around, abandoned, eyes)),
+    [request, hidesSection],
   );
 
   /**
@@ -134,6 +139,17 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
   return {
     phase,
     preview,
+    /** Whether the model gets this block and none of the text around it. */
+    hidesSection,
+    showSection: async () => {
+      try {
+        await editor.storage.bridge.assist.showSection();
+        setIsAllowed(true);
+        setPhase({ name: "idle", note: "It reads the section too from now on. Settings → AI turns that off again." });
+      } catch (error) {
+        setPhase({ name: "idle", note: failureWords(error, "That could not be saved. Try again.") });
+      }
+    },
     run,
     toRecipe,
     stop: () => {

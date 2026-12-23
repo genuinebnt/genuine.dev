@@ -251,8 +251,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   // Code projects and drawings ask the assistant through the editor's storage, as they have no session of their own.
   useEffect(() => {
     if (!editor) return;
-    editor.storage.bridge.assist = { unavailable: session.aiModel ? null : (session.aiReason ?? "No model is set up"), seesPictures: session.aiSeesPictures, ask: session.ask, failed: session.aiFailed };
-  }, [editor, session.aiModel, session.aiReason, session.ask, session.aiFailed]);
+    editor.storage.bridge.assist = { unavailable: session.aiModel ? null : (session.aiReason ?? "No model is set up"), seesPictures: session.aiSeesPictures, hidesSection: session.aiHidesSection, showSection: session.showSection, ask: session.ask, failed: session.aiFailed };
+  }, [editor, session.aiModel, session.aiReason, session.aiSeesPictures, session.aiHidesSection, session.showSection, session.ask, session.aiFailed]);
   const focusField = useCallback(
     (field: EditableField) => {
       // The title is typed on the page itself.

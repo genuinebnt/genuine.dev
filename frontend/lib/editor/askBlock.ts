@@ -3,9 +3,9 @@ import { askForChanges, type Edits, type NumberedPart, type Proposal } from "./a
 import { askNoun, isPicture, syntaxOf } from "./askKinds";
 import { blockBody, lineEdits } from "./askLines";
 import { READABLE_PX, svgEdits, wordsOnPhone } from "./askSvg";
-import { CLEARER, clearerTask, compareFigures, isAhead, secondTask, seen, type Comparison } from "./clearer";
+import { CLEARER, clearerTask, compareFigures, isAhead, pointsOf, secondTask, unfinished, seen, type Comparison } from "./clearer";
 import { strangeNumbers } from "./madeUp";
-import type { Ask, SeeingAsk } from "./repairLoop";
+import { CHANGES_NOTHING, parseJsonObject, type Ask, type SeeingAsk } from "./repairLoop";
 import type { Renderer } from "./renderWasm";
 
 /**
@@ -43,6 +43,8 @@ export type BlockProposal = {
 export type Eyes = {
   /** A base64 PNG of a block as a reader sees it, or `null` when there is none or the model reads no pictures. */
   picture: (block: string) => Promise<string | null>;
+  /** The text of the section the block stands in. */
+  section: string;
   /** Says what is being done now. */
   say: (now: string) => void;
 };
@@ -110,10 +112,8 @@ async function propose(ask: Ask, renderer: AskRenderer, { name, source }: Asked,
 
 /** What the site itself can say about a figure as it is. */
 async function factsOf(renderer: AskRenderer, { name, source }: Asked): Promise<string[]> {
-  if (name === "flow") {
-    const read = renderer.editFlow(source);
-    return "ok" in read ? [...new Set([read.ok.drawn.wide, read.ok.drawn.narrow].flatMap((drawn) => drawn?.problems.map(({ message }) => message) ?? []))] : [];
-  }
+  // The renderer lays a flow out, so what is wrong with where its words stand is not the model's to put right.
+  if (name === "flow") return [];
   const small = isPicture(name) ? wordsOnPhone(source) : null;
   return [...(await blockProblems(renderer, name, source, source)), ...(small !== null && small < READABLE_PX ? [`its smallest words are ${Math.round(small)} px on a phone`] : [])];
 }
@@ -128,10 +128,21 @@ export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Ask
   const noun = askNoun(asked.name);
   const wantsClearer = question === CLEARER;
   const mine = await eyes.picture(asked.source);
-  const task = wantsClearer ? clearerTask(noun, await factsOf(renderer, asked)) : question;
-  const looking: Ask = mine ? (instruction, text) => ask(instruction, text, [mine]) : ask;
+  const points = wantsClearer ? await pointsOf(ask, noun, eyes.section) : [];
+  if (wantsClearer) eyes.say(`Looking for what the ${noun} does not show yet`);
+  const task = wantsClearer ? clearerTask(noun, points, await factsOf(renderer, asked)) : question;
+  let unshown = points;
+  const looking: Ask = async (instruction, text) => {
+    const reply = await ask(instruction, text, mine ? [mine] : undefined);
+    const { shown } = (parseJsonObject(reply) ?? {}) as { shown?: unknown };
+    unshown = Array.isArray(shown) ? points.filter((_, index) => !shown.map(Number).includes(index + 1)) : [...points];
+    return reply;
+  };
   const proposed = async (what: string): Promise<BlockAnswer> => {
     const answer = await propose(looking, renderer, asked, mine ? seen(noun, what) : what, part, abandoned);
+    if (!answer.ok && answer.problems[0] === CHANGES_NOTHING) {
+      return { ok: true, proposal: { question, part, base: asked.source, answer: `Everything it proposed is in this ${noun} already. I would leave it as it is.`, changes: [], preview: () => null } };
+    }
     return answer.ok ? { ok: true, proposal: { ...answer.proposal, question } } : answer;
   };
   /** What a reader who sees both would say, or `null` when that is not known. */
@@ -140,20 +151,21 @@ export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Ask
     if (changed === undefined || abandoned()) return null;
     eyes.say(`Comparing it with the ${noun} you have`);
     const goal = wantsClearer ? `make the ${noun} show more of what the text around it is about` : question;
-    return compareFigures(ask, goal, { block: asked.source, picture: mine }, { block: changed, picture: mine && (await eyes.picture(changed)) }, Math.random() < 0.5);
+    return compareFigures(ask, goal, { points, unshown }, { block: asked.source, picture: mine }, { block: changed, picture: mine && (await eyes.picture(changed)) }, Math.random() < 0.5);
   };
 
-  const first = await proposed(task);
+  let first = await proposed(task);
+  if (first.ok && first.proposal.changes.length === 0 && unshown.length > 0 && !abandoned()) first = await proposed(unfinished(task, unshown));
   // Code is read, not looked at, and what makes it better is not what makes a figure better.
   if (!first.ok || first.proposal.changes.length === 0 || asked.name === "code") return first;
   const beside = await compared(first.proposal);
   if (!beside) return first;
   let best = { proposal: first.proposal, compared: beside };
-  const helps = ({ verdict, wrong }: Comparison) => wrong.length === 0 && (wantsClearer ? verdict === "better" : verdict !== "worse");
-  if (!helps(beside) && !abandoned()) {
-    eyes.say("It was no clearer. Trying another way");
+  const isEnough = ({ verdict, wrong, missing }: Comparison) => wrong.length === 0 && missing.length === 0 && (wantsClearer ? verdict === "better" : verdict !== "worse");
+  if (!isEnough(beside) && !abandoned()) {
+    eyes.say(beside.verdict === "better" ? "Better. Trying to show the rest of it too" : "It was no clearer. Trying another way");
     const second = await proposed(secondTask(task, first.proposal.changes.map(({ words }) => words), beside));
-    if (second.ok && second.proposal.changes.length === 0 && wantsClearer) return second;
+    if (second.ok && second.proposal.changes.length === 0 && wantsClearer && beside.verdict !== "better") return second;
     const again = second.ok && second.proposal.changes.length > 0 ? await compared(second.proposal) : null;
     if (second.ok && again && isAhead(again, best.compared)) best = { proposal: second.proposal, compared: again };
   }

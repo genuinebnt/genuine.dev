@@ -383,6 +383,8 @@ export interface AiFeaturesView {
   features: { feature: AiFeature; on: boolean }[];
   monthly_cap_cents: number;
   selection_only: boolean;
+  /** With `selection_only`, a figure or a code block that is asked about still goes with the section it stands in. */
+  section_with_block: boolean;
   /** Questions one visitor may ask the guests' helper per hour. */
   guest_per_ip_per_hour: number;
   /** How much of the monthly cap readers may spend through the helper, in percent. */
@@ -456,6 +458,8 @@ export interface AiComposeReq {
   meta: PostBrief;
   /** A task on plain text (summary, alt text, tags, a draft from notes): one answer, no block checks. `selection` is the material. */
   text_only?: boolean;
+  /** `before` and `after` are the section `selection` stands in, for a block that cannot be judged without it. */
+  with_section?: boolean;
   /** Pictures the instruction is about, at most two, base64. Only a model that reads them takes any (`AiGate.seesPictures`), and nothing keeps them. */
   pictures?: string[];
   /** An earlier answer the editor's own checks turned back, to be corrected. */

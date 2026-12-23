@@ -63,6 +63,8 @@ pub struct AiFeaturesView {
     features: Vec<FeatureSwitch>,
     monthly_cap_cents: u32,
     selection_only: bool,
+    #[serde(default)]
+    section_with_block: bool,
     /// Older clients that do not send it keep the default.
     #[serde(default = "default_guest_per_hour")]
     guest_per_ip_per_hour: u32,
@@ -92,6 +94,7 @@ impl From<&AiFeatures> for AiFeaturesView {
                 .collect(),
             monthly_cap_cents: settings.monthly_cap_cents,
             selection_only: settings.selection_only,
+            section_with_block: settings.section_with_block,
             guest_per_ip_per_hour: settings.guest_per_ip_per_hour,
             guest_monthly_percent: settings.guest_monthly_percent,
             journal_keep_days: settings.journal_keep_days,
@@ -120,6 +123,7 @@ impl From<AiFeaturesView> for AiFeatures {
                 .collect(),
             monthly_cap_cents: view.monthly_cap_cents,
             selection_only: view.selection_only,
+            section_with_block: view.section_with_block,
             guest_per_ip_per_hour: view.guest_per_ip_per_hour,
             guest_monthly_percent: view.guest_monthly_percent,
             journal_keep_days: view.journal_keep_days,
@@ -254,6 +258,8 @@ pub struct AiAvailabilityView {
     spent_cents: u32,
     /// The owner's privacy setting, so a control can say it writes without the draft.
     selection_only: bool,
+    /// Whether a block is sent with its section all the same.
+    section_with_block: bool,
     features: Vec<FeatureAvailability>,
     /// What the model reads besides text.
     reads: ReadsView,
@@ -283,6 +289,7 @@ pub async fn availability(
         monthly_cap_cents: features.monthly_cap_cents,
         spent_cents: (spent.total_usd * 100.0).round() as u32,
         selection_only: features.selection_only,
+        section_with_block: features.section_with_block,
         features: AiFeature::ALL
             .into_iter()
             .map(|feature| FeatureAvailability {

@@ -15,6 +15,8 @@ import {
   adminOpenDoc,
   adminListSeries,
   adminGet,
+  adminGetAiFeatures,
+  adminPutAiFeatures,
   adminSave,
   ApiRequestError,
   editedElsewhere,
@@ -26,7 +28,8 @@ import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import { catchUpWithCursor } from "../../lib/editor/cursor";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
-import { useAiGate } from "../../lib/ai/useAiGate";
+import type { Around } from "./extensions/bridge";
+import { refreshAiGate, useAiGate } from "../../lib/ai/useAiGate";
 import { pageAt } from "../../lib/editor/clipboard";
 import { SITE_URL } from "../../lib/site";
 import { postBrief } from "../../lib/editor/postBrief";
@@ -900,7 +903,7 @@ export function useEditorSession(initial: EditDoc) {
   /** Said once per document: with the privacy setting on, a summary or a title is written from the few words sent with it. */
   const toldPrivate = useRef(false);
   const ask = useCallback(
-    async (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal, pictures?: string[]): Promise<string> => {
+    async (instruction: string, text: string, around?: Around, signal?: AbortSignal, pictures?: string[]): Promise<string> => {
       if (!around && aiGate.selectionOnly && !toldPrivate.current) {
         toldPrivate.current = true;
         notify({ icon: "✦", tone: "var(--warn)", text: "Written without reading the draft", detail: "“Send only the selected block” is on in Settings → AI" });
@@ -913,6 +916,7 @@ export function useEditorSession(initial: EditDoc) {
         // A block-level ask sees the block and its neighbours; the draft is sent only when no neighbours are given.
         document: around ? "" : markdown(),
         meta: postBrief(fieldsRef.current),
+        with_section: around?.isSection ?? false,
         text_only: true,
         pictures,
       }, signal);
@@ -920,6 +924,10 @@ export function useEditorSession(initial: EditDoc) {
     },
     [markdown, aiGate.selectionOnly, notify],
   );
+  const showSection = useCallback(async () => {
+    await adminPutAiFeatures({ ...(await adminGetAiFeatures()), section_with_block: true });
+    await refreshAiGate();
+  }, []);
   /** Asks about up to two pictures. Neither the draft nor what stands around the block is sent: the pictures and `text` are all there is to go by. */
   const askWithPictures = useCallback(async (instruction: string, text: string, pictures: string[]): Promise<string> => {
     const { markdown: answer } = await adminAiCompose({ instruction, selection: text, before: "", after: "", document: "", meta: postBrief(fieldsRef.current), text_only: true, pictures });
@@ -1135,6 +1143,8 @@ export function useEditorSession(initial: EditDoc) {
     aiSettings: aiGate.settings,
     /** The owner lets only the selected block be sent. */
     aiSelectionOnly: aiGate.selectionOnly,
+    aiHidesSection: aiGate.hidesSection,
+    showSection,
     /** Whether the model can be shown a picture: a photo to redraw, or its own drawing. */
     aiSeesPictures: aiGate.seesPictures,
     historyVersion,

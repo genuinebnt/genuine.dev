@@ -1,4 +1,4 @@
-import { askUntilRight, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
+import { askUntilRight, CHANGES_NOTHING, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
 import { CLEARER_SUGGESTION, type Suggestion } from "./askKinds";
 import { fixable } from "./diagramSpec";
 import type { FlowEdit, FlowEdited, FlowSpec, FlowTone, Renderer } from "./renderWasm";
@@ -143,7 +143,7 @@ A change is one of:
 {"do":"rename","id":"queue","label":"Queue, max 100"}
 {"do":"colour","id":"queue","tone":"warn"}
 {"do":"remove","id":"queue"}
-{"do":"connect","from":"worker","to":"dead-letters","label":"after 3 tries","dashed":true}
+{"do":"connect","from":"worker","to":"dead-letters","label":"gives up","dashed":true}
 {"do":"disconnect","from":"api","to":"queue"}
 {"do":"relabel","from":"api","to":"queue","label":"push"}
 {"do":"direction","direction":"down"}
@@ -178,6 +178,12 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
   if ("error" in now) return { ok: false, problems: now.error };
   const before = now.ok.spec;
   const known = new Set(drawingProblems(now.ok));
+  const asItIs = JSON.stringify(before);
+  /** Words an arrow already has, or a colour a box already has: a tick beside it would promise something that is not there. */
+  const leavesAsItIs = (edit: FlowEdit): boolean => {
+    const made = renderer.editFlow(block, [edit]);
+    return "ok" in made && "done" in made.ok.outcomes[0] && JSON.stringify(made.ok.spec) === asItIs;
+  };
   const first = `${INSTRUCTION}\n\n${pointedAt(part)}The author asks: ${question}`;
 
   const result = await askUntilRight<FlowProposal>(
@@ -194,19 +200,23 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
       const edits = readChanges(read?.changes);
       if (!read || !edits) return { value: null, problems: ['the answer was not a JSON object with "answer" and "changes"'] };
       const answer = typeof read.answer === "string" ? read.answer.trim() : "";
-      const wanted = edits.filter((edit) => edit.do !== "about");
+      const told = edits.filter((edit) => edit.do !== "about");
+      const wanted = told.filter((edit) => !leavesAsItIs(edit));
       const about = edits.find((edit) => edit.do === "about") ?? null;
       const propose = (changes: FlowProposal["changes"]): FlowProposal => ({ question, base: block, answer, changes, about: changes.length > 0 ? about : null });
+      if (told.length > 0 && wanted.length === 0) return { value: null, problems: [CHANGES_NOTHING] };
       if (wanted.length === 0) return answer ? { value: propose([]), problems: [] } : { value: null, problems: ["the answer had neither words nor changes"] };
       const made = renderer.editFlow(block, about ? [...wanted, about] : wanted);
       if ("error" in made) return { value: null, problems: made.error };
+      const { edges } = made.ok.spec;
+      const loose = wanted.flatMap((edit) => (edit.do === "add" && edges.length > 0 && !edges.some(({ from, to }) => from === edit.id || to === edit.id) ? [`no arrow touches the new box \`${edit.id}\`: connect it to what it belongs with, or leave it out`] : []));
       const refused = made.ok.outcomes.flatMap((outcome) => ("refused" in outcome ? [outcome.refused] : []));
       const possible = wanted.filter((_, index) => "done" in made.ok.outcomes[index]);
       const changes = possible.map((edit) => ({ edit, words: describeEdit(edit, before, made.ok.spec) }));
       const tooMany = wanted.length > EDIT_LIMIT ? [`${wanted.length} changes is too many; at most five`] : [];
       return {
         value: changes.length > 0 || answer ? propose(changes) : null,
-        problems: [...refused, ...tooMany, ...drawingProblems(made.ok).filter((problem) => !known.has(problem))],
+        problems: [...refused, ...loose, ...tooMany, ...drawingProblems(made.ok).filter((problem) => !known.has(problem))],
       };
     },
     abandoned,

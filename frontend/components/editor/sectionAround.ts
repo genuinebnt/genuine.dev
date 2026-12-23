@@ -1,5 +1,6 @@
 import type { Node } from "@tiptap/pm/model";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import type { Around } from "./extensions/bridge";
 import { markdownBetween } from "./useComposer";
 
 /** A section with less text than this says too little about a figure on its own, so the one before it goes along. */
@@ -11,9 +12,9 @@ const isHeading = (node: Node) => node.type.name === "heading";
 
 /**
  * What a model reads around the figure at `pos`: the headings of the post and where among them the figure stands, what the other figures
- * show, and the whole section it is in. Two paragraphs on either side do not say what a figure is for.
+ * show, and the whole section it is in. `section` is that section alone, without what was put before a short one. Two paragraphs on either side do not say what a figure is for.
  */
-export function sectionAround(doc: Node, renderer: MarkdownRenderer, pos: number): { before: string; after: string } {
+export function sectionAround(doc: Node, renderer: MarkdownRenderer, pos: number): Around & { section: string } {
   const index = doc.resolve(pos).index(0);
   const blocks: { node: Node; from: number }[] = [];
   doc.forEach((node, from) => blocks.push({ node, from }));
@@ -33,5 +34,7 @@ export function sectionAround(doc: Node, renderer: MarkdownRenderer, pos: number
     others.length > 0 ? `The other blocks of the post, which this figure need not repeat: ${others.join(" · ")}.` : "",
   ].filter(Boolean);
   const before = markdownBetween(doc, renderer, blocks[start].from, figure.from);
-  return { before: [...overview, "", before].join("\n").trim(), after: markdownBetween(doc, renderer, figure.from + figure.node.nodeSize, end) };
+  const after = markdownBetween(doc, renderer, figure.from + figure.node.nodeSize, end);
+  const own = markdownBetween(doc, renderer, under?.from ?? 0, figure.from);
+  return { before: [...overview, "", before].join("\n").trim(), after, isSection: true, section: `${own}\n\n[The figure stands here: ${openingOf(figure.node)}]\n\n${after}`.trim() };
 }

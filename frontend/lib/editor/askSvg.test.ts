@@ -68,6 +68,8 @@ describe("what a drawing is", () => {
   it("is boxes and arrows only when it has both", () => {
     expect(looksLikeBoxes(PLOT)).toBe(false);
     expect(looksLikeBoxes(PLOT.replace("<circle", '<text>Worker</text><path marker-end="url(#a)"/><circle'))).toBe(true);
+    const bars = PLOT.replace("<circle", `${'<rect x="1"/>'.repeat(4)}<text>Worker</text><path marker-end="url(#a)"/><circle`);
+    expect(looksLikeBoxes(bars)).toBe(false);
   });
   it("is small on a phone by its smallest words", () => {
     expect(wordsOnPhone(PLOT)).toBeCloseTo(6);

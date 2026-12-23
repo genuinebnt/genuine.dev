@@ -709,6 +709,15 @@ export const SCREENS = [
       await p.locator(".fa-ticks").waitFor();
     },
   }),
+  // The ask box while the owner's setting keeps the text around a block from the model.
+  admin("editor-ask-private", "/admin/edit/what-skip-locked-actually-does", {
+    mock: { "/api/admin/ai/availability": { ...MODEL_READY, selection_only: true, section_with_block: false } },
+    open: async (p) => {
+      await p.locator(".fa-lines .pl-h").first().click({ timeout: 30_000 });
+      await p.locator(".ed-bar button.ask").click();
+      await p.getByRole("button", { name: "Let it read this section" }).waitFor();
+    },
+  }),
   // Two sides, a link card and a video, with the choices a pasted address gets under them.
   admin("editor-pasted-link", "/admin/new", {
     open: async (p) => {

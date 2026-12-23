@@ -14,7 +14,7 @@ const renderer = {
     return { diagnostics: wrong.map((message) => ({ line: 1, message })) } as unknown as Rendered;
   },
 };
-const blind = { picture: () => Promise.resolve(null), say: () => {} };
+const blind = { picture: () => Promise.resolve(null), section: "", say: () => {} };
 const answer = (...changes: object[]) => JSON.stringify({ answer: "", changes });
 
 describe("asking about a block written as lines", () => {
@@ -42,13 +42,15 @@ describe("asking about a block written as lines", () => {
 });
 
 describe("holding a change against the block the author has", () => {
-  /** A model that proposes `tries` in turn, and says of each what `verdicts` says; the new version is V1 when `Math.random` says so. */
-  const model = (tries: object[][], verdicts: ("new" | "old" | "same")[]) => {
+  const POINTS = ["A mutex takes 410 ns.", "A sharded lock takes 19 ns."];
+  /** A model that reads `POINTS` in the text and the first of them in the chart, proposes `tries` in turn, and says which points each new version shows; the new version is V1 when `Math.random` says so. */
+  const model = (tries: object[][], found: { shows: number[]; better: "V1" | "V2" | "same" }[]) => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     return vi.fn((instruction: string) => {
-      if (!instruction.includes("Two versions of one figure")) return Promise.resolve(JSON.stringify({ answer: "It hid the sharded lock.", changes: tries.shift() ?? [] }));
-      const verdict = verdicts.shift();
-      return Promise.resolve(JSON.stringify({ better: verdict === "same" ? "same" : verdict === "new" ? "V1" : "V2", why: "V1 shows the sharded lock and V2 does not.", wrong: [] }));
+      if (instruction.includes("Write down what this section wants")) return Promise.resolve(JSON.stringify({ points: POINTS }));
+      if (!instruction.includes("Two versions of one figure")) return Promise.resolve(JSON.stringify({ shown: [1], answer: "It hid the sharded lock.", changes: tries.shift() ?? [] }));
+      const { shows, better } = found.shift() ?? { shows: [], better: "same" };
+      return Promise.resolve(JSON.stringify({ "V1 shows": shows, "V2 shows": [1], better, why: "V1 shows the sharded lock and V2 does not.", wrong: [] }));
     });
   };
   const add = (row: string) => [{ words: `Add ${row}`, edits: [{ do: "after", line: 4, text: row }] }];
@@ -59,24 +61,30 @@ describe("holding a change against the block the author has", () => {
   };
 
   it("shows both as a reader sees them, and says which part of the text only the new one has", async () => {
-    const ask = model([add("Sharded | 19")], ["new"]);
+    const ask = model([add("Sharded | 19")], [{ shows: [1, 2], better: "V1" }]);
     const proposal = await clearer(ask);
-    expect(ask.mock.calls.map((call) => (call as unknown[])[2])).toEqual([["png of 5 lines"], ["png of 6 lines", "png of 5 lines"]]);
-    expect(proposal).toMatchObject({ question: CLEARER, compared: { verdict: "better", why: "The new one shows the sharded lock and yours does not." } });
+    expect(ask.mock.calls.map((call) => (call as unknown[])[2])).toEqual([undefined, ["png of 5 lines"], ["png of 6 lines", "png of 5 lines"]]);
+    expect(proposal).toMatchObject({ question: CLEARER, compared: { verdict: "better", why: "The new one shows the sharded lock and yours does not.", gained: [POINTS[1]], missing: [] } });
   });
-  it("tries another way once when the first was no clearer, told what was wrong with it", async () => {
-    const ask = model([add("RwLock | 7"), add("Sharded | 19")], ["old", "new"]);
+  it("tries another way once when the first was no clearer, told what it still leaves out", async () => {
+    const ask = model([add("RwLock | 7"), add("Sharded | 19")], [{ shows: [1], better: "V2" }, { shows: [1, 2], better: "V1" }]);
     const proposal = await clearer(ask);
-    expect(ask.mock.calls[2][0]).toContain("Add RwLock | 7");
+    expect(ask.mock.calls[3][0]).toContain("Add RwLock | 7");
+    expect(ask.mock.calls[3][0]).toContain(`It still does not show: ${POINTS[1]}`);
     expect(proposal.changes[0].words).toBe("Add Sharded | 19");
   });
-  it("leaves the block alone when nothing it tried was clearer", async () => {
-    const proposal = await clearer(model([add("RwLock | 7"), add("Spin | 8")], ["same", "same"]));
+  it("leaves the block alone when nothing it tried was clearer, whatever the model prefers", async () => {
+    const proposal = await clearer(model([add("RwLock | 7"), add("Spin | 8")], [{ shows: [1], better: "V1" }, { shows: [1], better: "V1" }]));
     expect(proposal.changes).toEqual([]);
     expect(proposal.answer).toContain("I would leave this chart as it is");
   });
+  it("does not take “not shown” and no change for an answer", async () => {
+    const ask = model([[], add("Sharded | 19")], [{ shows: [1, 2], better: "V1" }]);
+    expect((await clearer(ask)).changes).toHaveLength(1);
+    expect(ask.mock.calls[2][0]).toContain(`changed nothing: ${POINTS[1]}`);
+  });
   it("still offers what the author asked for in words when it is only as clear", async () => {
-    const ask = model([add("RwLock | 7")], ["same"]);
+    const ask = model([add("RwLock | 7")], [{ shows: [], better: "same" }]);
     expect(await clearer(ask, "Add RwLock")).toMatchObject({ changes: [{ words: "Add RwLock | 7" }], compared: { verdict: "same" } });
     expect(ask).toHaveBeenCalledTimes(2);
   });

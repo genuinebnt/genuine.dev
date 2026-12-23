@@ -1,4 +1,4 @@
-import { askUntilRight, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
+import { askUntilRight, CHANGES_NOTHING, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
 
 /**
  * Asking about a block and getting words, or small changes with a tick each (AGENT-PLAN 70.3). How a change is written depends on the
@@ -94,7 +94,7 @@ export async function askForChanges<Edit>(ask: Ask, block: string, edits: Edits<
       if (changes.length > CHANGE_LIMIT) return { value: null, problems: [`${changes.length} changes is too many; at most five`] };
       const edited = edits.apply(changes);
       if ("error" in edited) return { value: null, problems: [edited.error] };
-      if (edited.ok.block === block) return { value: null, problems: ["the changes leave the block as it was"] };
+      if (edited.ok.block === block) return { value: null, problems: [CHANGES_NOTHING] };
       const problems = (await check(edited.ok.block)).filter((problem) => !known.has(problem));
       return problems.length > 0 ? { value: null, problems } : { value: { question, base: block, answer, changes }, problems: [] };
     },

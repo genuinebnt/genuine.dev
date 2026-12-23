@@ -164,6 +164,14 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               )}
             </div>
           )}
+          {ask.hidesSection && (
+            <div className="fa-kept">
+              <span>It sees only this {noun}, not the text around it, so it can only guess what is missing.</span>
+              <button type="button" className="k-btn xs ghost" onClick={() => void ask.showSection()}>
+                Let it read this section
+              </button>
+            </div>
+          )}
           <form
             className="fa-in"
             onSubmit={(event) => {
@@ -218,13 +226,16 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
 
 const BESIDE_YOURS = { better: "Compared with yours:", same: "About as clear as yours.", worse: "Yours may be the clearer one:" };
 
+const MOST_LISTED = 2;
+const listed = (points: string[]) =>
+  `${points.slice(0, MOST_LISTED).map((point) => `“${point.replace(/\.$/, "")}”`).join(" and ")}${points.length > MOST_LISTED ? `, and ${points.length - MOST_LISTED} more` : ""}`;
+
 /** What a reader who saw both versions said. */
-function Compared({ verdict, why, wrong }: Comparison) {
+function Compared({ verdict, why, wrong, gained, missing }: Comparison) {
   return (
     <>
-      <p className="fa-note">
-        {BESIDE_YOURS[verdict]} {why}
-      </p>
+      <p className="fa-note">{verdict === "better" && gained.length > 0 ? `Compared with yours, it now also shows ${listed(gained)}.` : `${BESIDE_YOURS[verdict]} ${why}`}</p>
+      {missing.length > 0 && <p className="fa-note">Still only in the text: {listed(missing)}.</p>}
       {wrong.length > 0 && <p className="fa-note warn">Check this before you keep it: {wrong.join(" ")}</p>}
     </>
   );

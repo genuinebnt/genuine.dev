@@ -105,6 +105,19 @@ describe("askFlow", () => {
     expect(ask.mock.calls[1][0]).toContain("there is no box `wroker`");
     expect(got.ok && got.proposal.changes.map((change) => change.words)).toEqual(["Add a box, “Dead letters”"]);
   });
+  it("does not offer words an arrow already has, and says so when that is all there was", async () => {
+    const said = { do: "relabel", from: "api", to: "queue", label: "push" };
+    const ask = vi.fn(async (_instruction: string) => JSON.stringify({ answer: "", changes: ask.mock.calls.length === 1 ? [said] : [said, ...deadLetters] }));
+    const got = await askFlow(ask, renderer(), "", "Make it clearer", null);
+    expect(got.ok && got.proposal.changes.map(({ edit }) => edit)).toEqual(deadLetters);
+    expect(ask.mock.calls[1][0]).toContain("already so");
+  });
+  it("sends back a new box that nothing leads to", async () => {
+    const ask = vi.fn(async (_instruction: string) => answer(ask.mock.calls.length === 1 ? [deadLetters[0]] : deadLetters));
+    const got = await askFlow(ask, renderer(), ":::flow", "q", null);
+    expect(ask.mock.calls[1][0]).toContain("no arrow touches the new box `dead`");
+    expect(got.ok && got.proposal.changes).toHaveLength(2);
+  });
   it("does not blame an answer for what was already wrong with the drawing", async () => {
     const ask = vi.fn().mockResolvedValue(answer(deadLetters));
     const crowded = renderer(() => ["the arrow api to queue is short"]);

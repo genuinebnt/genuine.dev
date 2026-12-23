@@ -177,7 +177,7 @@ const mermaid: Kind = {
     }
     return [...parts.values()];
   },
-  whole: () => [{ ask: "What is missing from it?", why: null }, EXPLAIN],
+  whole: () => [EXPLAIN],
   about: () => [{ ask: "What if it fails?", why: null }, { ask: "Say it in fewer words", why: null }, { ask: "What does it do here?", why: "Answers in words, changes nothing" }],
 };
 
@@ -185,7 +185,7 @@ const timeline: Kind = {
   noun: "timeline",
   prompt: "Tap an entry, or ask",
   parts: (drawn, lines) => inOrder(all(drawn, ".tl-item"), lines, "entry", (item) => wordsOf(item.querySelector(".tl-title"))),
-  whole: () => [{ ask: "Add what the text has and this leaves out", why: null }, { ask: "Shorten every description", why: null }, EXPLAIN],
+  whole: () => [{ ask: "Shorten every description", why: null }, EXPLAIN],
   about: () => [{ ask: "Say it in fewer words", why: null }, { ask: "Add an entry after it", why: null }, MEANS],
 };
 
@@ -222,7 +222,7 @@ const tabs: Kind = {
     ...inOrder(all(drawn, ".tab, .abreast > .tab-panel"), lines.filter(({ text }) => /^:::tab\b(?!s)/.test(text)), "tab", (tab) => tab.getAttribute("aria-label") ?? wordsOf(tab)),
     ...inOrder(all(drawn, ".concept-card"), lines.filter(({ text }) => /^:::concept\b/.test(text)), "card", (card) => wordsOf(card.querySelector(".concept-name"))),
   ],
-  whole: () => [{ ask: "Is a side missing?", why: null }, { ask: "Say each side in fewer words", why: null }, EXPLAIN],
+  whole: () => [{ ask: "Say each side in fewer words", why: null }, EXPLAIN],
   about: () => [{ ask: "Say it in fewer words", why: null }, { ask: "Add an example", why: null }, MEANS],
 };
 
@@ -257,7 +257,7 @@ const sequence: Kind = {
   noun: "sequence",
   prompt: "Say what should change",
   parts: () => [],
-  whole: () => [{ ask: "Is a step missing?", why: "Compares its steps with the text" }, { ask: "Say each caption in fewer words", why: null }, EXPLAIN],
+  whole: () => [{ ask: "Say each caption in fewer words", why: null }, EXPLAIN],
   about: () => [],
 };
 

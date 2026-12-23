@@ -1320,7 +1320,12 @@ impl Audience {
             Audience::Admin => AudienceCaps {
                 max_tier: Tier::T3,
                 max_effect: EffectClass::External,
-                limits: Limits::default(),
+                limits: Limits {
+                    // A proposal the check turns back is a failed call, and up to `MAX_REPAIRS` of them in a row are how a
+                    // proposal gets better; with one slip before them the default would end the run there.
+                    max_consecutive_tool_errors: 5,
+                    ..Limits::default()
+                },
                 quota: Quota::default(),
             },
             Audience::Guest => AudienceCaps {

@@ -188,7 +188,7 @@ const STEP_EDITS = `
 {"do":"step","after":3,"caption":"What the missing step shows","edits":[{"do":"text","n":21,"text":"full"},{"do":"after","n":21,"svg":"<text x=\\"40\\" y=\\"60\\">waits</text>"}]}
 {"do":"drop","step":4}`;
 
-const RULES = `Every edit uses the numbers of the drawing as it is given. Never write \`n\` in new elements. Colours are the site's variables: var(--fg) and var(--mut) for words, var(--line) for frames, var(--acc), var(--fnc), var(--vio), var(--grn), var(--warn), var(--bad), each with a -bg for fills. A letter is about 0.6 of its font size wide; keep words inside their shapes and the viewBox. On a phone the drawing is 340 wide: to fit it there, make the viewBox at most 460 wide with words of 14 or more, and stack what stood side by side. "name" gives a part an id and words for a screen reader; do not change how it looks.`;
+const RULES = `When places in the drawing mean something, such as times along an axis or values up one, start the JSON with "scale", which says where its marks are ("0 s is x 110, 30 s is x 410"), and put what you add where that says it belongs. Every edit uses the numbers of the drawing as it is given. Never write \`n\` in new elements. Colours are the site's variables: var(--fg) and var(--mut) for words, var(--line) for frames, var(--acc), var(--fnc), var(--vio), var(--grn), var(--warn), var(--bad), each with a -bg for fills. A letter is about 0.6 of its font size wide; keep words inside their shapes and the viewBox. On a phone the drawing is 340 wide: to fit it there, make the viewBox at most 460 wide with words of 14 or more, and stack what stood side by side. "name" gives a part an id and words for a screen reader; do not change how it looks.`;
 
 const STEP_RULES = `
 A reader sees one step at a time, with its caption. Each step draws the whole picture again, so a part that changes is changed in every step that has it. "step" adds a step that starts as a copy of step "after"; its "edits" are any of the edits above, with the numbers of the step it copies, and change only the copy.`;
@@ -241,7 +241,10 @@ function elementsSaid(numbers: number[]): string {
 export function looksLikeBoxes(block: string): boolean {
   if (isSequence(block)) return false;
   const svg = extractSvg(block)?.svg ?? "";
-  return (svg.match(/<rect\b/g)?.length ?? 0) >= 2 && /marker-end\s*[=:]/.test(svg) && drawnWords(svg).length >= 2;
+  const boxes = svg.match(/<rect\b/g)?.length ?? 0;
+  const arrows = svg.match(/marker-end\s*[=:]/g)?.length ?? 0;
+  // Bars along an axis have one arrowhead between them all; as a recipe they would lose the places that say when.
+  return boxes >= 2 && arrows * 3 >= boxes && drawnWords(svg).length >= 2;
 }
 
 /** Smaller than this on a phone, words cannot be read there. */

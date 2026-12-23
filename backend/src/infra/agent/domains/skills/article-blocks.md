@@ -50,7 +50,7 @@ A change is better only when a reader learns something from the figure that they
 4. A part the text never mentions, or the same thing shown twice.
 5. An order that matters and cannot be seen: steps, for a `:::flow`.
 
-Change the first one you find, in at most three small edits: `docs.change_diagram` for a `:::flow`, `docs.replace_text` on the source of anything else. Never add what the text does not say, and leave colours, layout and wording alone when they are clear. When none of the five holds, say the figure already makes the point and change nothing: that is a good answer.
+Change the first one you find, in at most three small edits: `docs.change_diagram` for a `:::flow`, `docs.replace_text` on the source of anything else (quote one short line and write it again with the new lines after it, not the whole figure). Keep its kind: an SVG with a time axis or a scale says when and how much by where things stand, and a `:::flow` cannot; work out from the marks on the axis where a new part belongs. Never add what the text does not say, and leave colours, layout and wording alone when they are clear. When none of the five holds, say the figure already makes the point and change nothing: that is a good answer.
 
 ## Red flags
 - A change to a figure you can only describe as "cleaner" or "richer".

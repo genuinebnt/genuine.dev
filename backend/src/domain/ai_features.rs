@@ -162,6 +162,10 @@ pub struct AiFeatures {
     /// Selection edits send only the selected block, not the surrounding draft.
     #[serde(default = "default_true")]
     pub selection_only: bool,
+    /// An ask about a figure or a code block may still send the section it stands in: what a figure should show is
+    /// in the text around it. The owner allows it in the ask box or in Settings → AI.
+    #[serde(default)]
+    pub section_with_block: bool,
     /// How many questions one visitor may ask the guests' helper per hour (Settings → AI → Audiences).
     #[serde(default = "default_guest_per_hour")]
     pub guest_per_ip_per_hour: u32,
@@ -194,6 +198,7 @@ impl Default for AiFeatures {
             enabled_opt_in: BTreeSet::new(),
             monthly_cap_cents: default_cap_cents(),
             selection_only: true,
+            section_with_block: false,
             guest_per_ip_per_hour: DEFAULT_GUEST_PER_HOUR,
             guest_monthly_percent: DEFAULT_GUEST_MONTHLY_PERCENT,
             journal_keep_days: DEFAULT_JOURNAL_KEEP_DAYS,

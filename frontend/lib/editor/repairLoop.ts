@@ -4,6 +4,9 @@ export const REPAIR_ROUNDS = 2;
 /** What the server accepts as an instruction, less the words between its parts. */
 export const INSTRUCTION_ROOM = 7_900;
 
+/** What goes back to a model whose changes make no difference to what is there. */
+export const CHANGES_NOTHING = 'what you propose is already so, and changes nothing. Propose what is not there yet, or leave "changes" empty and say in "answer" that nothing has to change';
+
 export type Ask = (instruction: string, text: string) => Promise<string>;
 /** An `Ask` that can show the model pictures, as base64 PNGs. Only a model that reads them is given any. */
 export type SeeingAsk = (instruction: string, text: string, pictures?: string[]) => Promise<string>;

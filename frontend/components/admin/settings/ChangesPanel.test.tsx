@@ -8,6 +8,7 @@ const features = (over: Partial<AiFeaturesView> = {}): AiFeaturesView => ({
   features: [],
   monthly_cap_cents: 500,
   selection_only: false,
+  section_with_block: false,
   guest_per_ip_per_hour: 20,
   guest_monthly_percent: 25,
   journal_keep_days: 30,

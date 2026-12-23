@@ -81,8 +81,9 @@ fn finding(rule: &str, detail: impl Into<String>) -> Finding {
     }
 }
 
-/// What the rules find wrong with `prose`: certain things, each stated so the writer knows what to change.
-fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
+/// What the rules find wrong with `prose`: certain things, each stated so the writer knows what to change. `quote` is the text it
+/// replaces: one cut off inside a block is replaced by text cut off at the same place, and nothing is wrong with either.
+fn rule_findings(prose: &[Prose], quote: &str) -> Vec<Finding> {
     let mut found = Vec::new();
     for part in prose {
         let Prose {
@@ -117,11 +118,7 @@ fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
         if !markdown {
             continue;
         }
-        let fences = text
-            .lines()
-            .filter(|line| line.trim_start().starts_with("```"))
-            .count();
-        if fences % 2 == 1 {
+        if is_left_in_code(text) && !is_left_in_code(quote) {
             found.push(finding(
                 "unclosed code fence",
                 format!("`{field}` opens a code fence it never closes"),
@@ -141,7 +138,7 @@ fn rule_findings(prose: &[Prose]) -> Vec<Finding> {
         }
         if opens_a_directive(text) {
             found.extend(
-                render::lint::lint_directives(text)
+                render::lint::added_issues(quote, text)
                     .into_iter()
                     .filter(|issue| issue.severity == render::lint::Severity::Error)
                     .map(|issue| {
@@ -186,6 +183,14 @@ pub(super) async fn findings_of_change(before: String, after: String) -> Vec<Fin
     cpu::run(move || document_findings(&before, &after))
         .await
         .unwrap_or_default()
+}
+
+/// Whether `text` ends inside a code fence.
+fn is_left_in_code(text: &str) -> bool {
+    let fences = text
+        .lines()
+        .filter(|line| line.trim_start().starts_with("```"));
+    fences.count() % 2 == 1
 }
 
 /// Whether `text` has a line that opens a `:::` block. A fragment with only a closer or a body belongs to a block outside
@@ -341,7 +346,8 @@ impl Verifier for Checker {
     fn verify<'a>(&'a self, proposed: Proposed<'a>) -> BoxFuture<'a, Verdict> {
         Box::pin(async move {
             let prose = prose_of(&proposed.call.args);
-            let found = rule_findings(&prose);
+            let quote = proposed.call.args.get("quote").and_then(Value::as_str);
+            let found = rule_findings(&prose, quote.unwrap_or_default());
             if !found.is_empty() {
                 return Verdict::Fail(found);
             }
@@ -376,10 +382,15 @@ mod tests {
     use super::*;
 
     fn rules_on(args: Value) -> Vec<String> {
-        rule_findings(&prose_of(&args))
-            .into_iter()
-            .map(|found| found.rule)
-            .collect()
+        rule_findings(
+            &prose_of(&args),
+            args.get("quote")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        )
+        .into_iter()
+        .map(|found| found.rule)
+        .collect()
     }
 
     #[test]
@@ -387,6 +398,20 @@ mod tests {
         let rules = rules_on(json!({ "replacement": "Run it:\n```rust\nfn main() {}\n" }));
 
         assert_eq!(rules, ["unclosed code fence"]);
+    }
+
+    #[test]
+    fn a_replacement_cut_off_where_its_quote_is_cut_off_is_whole() {
+        let quote = ":::diagram-sequence\n:::step \"A\"\nOne\n:::\n:::step \"C\"";
+        let replacement =
+            ":::diagram-sequence\n:::step \"A\"\nOne\n:::\n:::step \"B\"\nTwo\n:::\n:::step \"C\"";
+
+        assert!(rules_on(json!({ "quote": quote, "replacement": replacement })).is_empty());
+        assert!(!rules_on(json!({ "quote": "One", "replacement": replacement })).is_empty());
+        assert!(
+            rules_on(json!({ "quote": "```rust\nfn a", "replacement": "```rust\nfn b" }))
+                .is_empty()
+        );
     }
 
     #[test]
