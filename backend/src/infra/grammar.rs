@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use harper_core::linting::{LintGroup, LintKind, Suggestion};
 use harper_core::parsers::PlainEnglish;
-use harper_core::spell::{FstDictionary, MergedDictionary, MutableDictionary};
+use harper_core::spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary};
 use harper_core::{Dialect, DictWordMetadata, Document, NounData};
 use render::passages::{Passage, passages};
 
@@ -81,6 +81,11 @@ fn build_dictionary(extra_words: &[String]) -> Arc<MergedDictionary> {
 fn shared_group() -> &'static Mutex<Option<CachedGroup>> {
     static GROUP: OnceLock<Mutex<Option<CachedGroup>>> = OnceLock::new();
     GROUP.get_or_init(|| Mutex::new(None))
+}
+
+/// Whether the English dictionary has `word`.
+pub fn knows_word(word: &str) -> bool {
+    FstDictionary::curated().contains_word_str(word)
 }
 
 fn lint_group(dictionary: Arc<MergedDictionary>) -> LintGroup {

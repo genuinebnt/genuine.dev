@@ -29,6 +29,7 @@ pub mod eval_cases;
 pub mod failure_causes;
 pub mod files;
 pub mod findings;
+pub mod finished;
 pub mod first_run;
 pub mod frame_log;
 pub mod given;
