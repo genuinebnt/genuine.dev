@@ -36,7 +36,7 @@ backend work, with a phased build order.
 | Ask a drawing | `AskDrawing.html` (a page to try, not a `.dc.html`): tap a part of a drawing and ask, tick single changes, words linked to boxes, the same box on charts, structs, sliders and Mermaid, photo in. Approved 2026-12-22; AGENT-PLAN §70 |
 | Read a post with its suggestions in it | `ReadFinished.html` (a page to try, not a `.dc.html`): Finished, Changes and Original, a mark at every change, Keep or Leave out, Apply that turns into Undo all. Desktop and phone. "Read it finished" approved 2026-12-22 |
 | Assistant screens | `AssistantScreens.html` (a page to try, not a `.dc.html`): AI settings in six tabs with Data, what a suggestion was based on, files and code for Start a post, a note for one post or series, a message that waits its turn. Approved 2026-12-23 ("Build all of them") |
-| Drawing and media | `DrawingAndMedia.html` (a page to try): a drawing that follows the text, `:::steps`, a box round boxes in `:::flow`, missing cases run in the sandbox, a cover from a chat, a small working toy in a sealed frame. Shown to the owner 2026-12-23, not approved yet |
+| Drawing and media | `DrawingAndMedia.html` (a page to try): a drawing that follows the text, `:::steps`, a box round boxes in `:::flow`, missing cases run in the sandbox, a cover from a chat, a small working toy in a sealed frame. Approved 2026-12-23 ("Build all six") |
 | System | `Kit` · `States` · `Empty` (first run) · `Errors` (401 403 404 410 429 500 503, offline) · `Shortcuts` · `Header` · `Footer` |
 
 `folio.css` is the one stylesheet every board uses: anneal's tokens, header, page frame, cards,
