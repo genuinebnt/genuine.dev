@@ -12,6 +12,7 @@ import type { NavSummary } from "../../../lib/navigation";
 import { signInWithPasskey, supportsPasskeys, type PasskeyResult } from "../../../lib/passkeys";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { formatDay, formatTime } from "../../../lib/dates";
+import { LogoMark } from "../../../components/ui/LogoMark";
 
 const MAX_ATTEMPTS = 5;
 const TYPE_MS = 90;
@@ -126,12 +127,7 @@ export default function Login() {
         <span className="lg-orb" style={{ width: 380, height: 380, left: -80, top: 120, background: "var(--acc-bg)" }} />
         <span className="lg-orb" style={{ width: 320, height: 320, right: -60, bottom: 80, background: "var(--vio-bg)" }} />
         <Link className="k-logo" href="/" aria-label={`${brand} home`}>
-          <span className="k-mk" aria-hidden="true">
-            <span style={{ background: "var(--acc)" }} />
-            <span style={{ background: "var(--vio)" }} />
-            <span style={{ background: "var(--grn)" }} />
-            <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
-          </span>
+          <LogoMark />
         </Link>
         <div className="lg-story">
           <div className="lg-eyebrow lg-rv" style={{ "--c": "var(--grn)" } as CSSProperties}>

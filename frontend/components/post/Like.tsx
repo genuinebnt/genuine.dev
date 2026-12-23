@@ -94,7 +94,7 @@ export function LikeProvider({ slug, children }: { slug: string; children: React
 
 export function LikeCount() {
   const { count } = useContext(LikeContext);
-  return <span>♥ {count}</span>;
+  return <span className="px-likes">♥ {count}</span>;
 }
 
 export function LikeButton() {

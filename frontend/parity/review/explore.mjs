@@ -14,11 +14,12 @@ import { chromium } from "playwright";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { answerFor } from "./answers.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { causeSelector } from "./findings.mjs";
 import { SCREENS } from "./layout-screens.mjs";
-import { api, layoutFindings, login, openPage, option, quiet, refusals, revisit, visit } from "./site.mjs";
+import { api, base, layoutFindings, login, openPage, option, quiet, refusals, revisit, visit } from "./site.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const only = option("only", "").split(",").filter(Boolean);
@@ -91,6 +92,7 @@ async function explore(cell) {
     if (answer) return route.fulfill({ json: answer });
     return route.fulfill({ status: 503, json: { error: "The layout check does not change anything." } });
   });
+  const browserTab = await context.newCDPSession(page);
   page.on("dialog", (dialog) => dialog.accept().catch(() => {}));
   page.on("popup", (popup) => popup.close().catch(() => {}));
 
@@ -161,6 +163,9 @@ async function explore(cell) {
   const start = async () => {
     trail = [];
     latest = null;
+    // What the presses so far left in the browser (an assistant opened over the page) is not where the way to a control began.
+    // The browser forgets it, not the page: a press may be leaving the page at this moment, and a script in it would be lost.
+    await browserTab.send("Storage.clearDataForOrigin", { origin: new URL(base).origin, storageTypes: "local_storage" });
     await revisit(page, screen.route);
     await openPanel();
   };
@@ -234,11 +239,20 @@ async function explore(cell) {
       if (!more) break;
     }
   } catch (error) {
-    broken.push(`${label}, after ${trail.slice(-3).map((control) => control.name).join(" › ")}: ${String(error.message).split("\n")[0]}`);
+    await page.screenshot({ path: join(outDir, `stuck-${screen.name}-${width}.png`) }).catch(() => {});
+    broken.push(`${label}, after ${trail.slice(-3).map((control) => control.name).join(" › ") || "loading it again"}: ${stuckOn(error)}`);
   } finally {
     if (blocked.size) broken.push(`${label}: ${refusals(blocked)}`);
     await context.close();
   }
+}
+
+/** What an error says went wrong, with the thing it waited for and what lay over it, which Playwright puts further down. */
+function stuckOn(error) {
+  const [first, ...log] = stripVTControlCharacters(String(error.message)).split("\n").map((line) => line.replace(/^[\s-]+/, ""));
+  const wanted = log.find((line) => line.startsWith("waiting for "));
+  const over = log.findLast((line) => line.includes("intercepts pointer events"));
+  return [first, wanted, over].filter(Boolean).join(" | ");
 }
 
 /** Starts the next page, or helps with the one that has most left, so one long page does not hold up the run. */

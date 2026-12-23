@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
-import type { WikiBook } from "../../lib/api";
+import type { Heading, WikiBook } from "../../lib/api";
 import type { PipState } from "../../lib/readPips";
 import { useReadSlugs } from "../../lib/readHistory";
 import { wikiSuggestions } from "../../lib/search/suggestSources";
+import { PostContents } from "../post/PostContents";
+import { WhereRead } from "../reader/WhereRead";
 import ReadPips from "../ui/ReadPips";
 import { Typeahead } from "../ui/Typeahead";
 import { deriveTopic, topicColor } from "../../lib/topic";
@@ -16,10 +18,13 @@ export default function WikiRail({
   books,
   currentBook,
   currentPage,
+  reading,
 }: {
   books: WikiBook[];
   currentBook: string;
   currentPage: string;
+  /** The page being read, whose contents stand above the books on a phone. */
+  reading: { headings: Heading[]; minutes: number };
 }) {
   const read = useReadSlugs();
   const [query, setQuery] = useState("");
@@ -31,6 +36,9 @@ export default function WikiRail({
 
   return (
     <aside className="ly-lp rail" data-panel="left" aria-label="Books">
+      <WhereRead on="phone">
+        <PostContents headings={reading.headings} readingMin={reading.minutes} />
+      </WhereRead>
       <div className="rail-head">
         <div className="rail-h">Wiki</div>
         <Typeahead

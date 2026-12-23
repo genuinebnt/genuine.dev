@@ -20,6 +20,7 @@ import {
   isAdminPath,
   isEditorPath,
   parseNavigation,
+  phoneTabsFor,
   readableSlug,
   tabsFor,
   type AdminArea,
@@ -33,7 +34,7 @@ import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { isAssistantScreen } from "../../lib/agent/dock";
-import { PHONE_QUERY } from "../../lib/phone";
+import { PHONE_QUERY, useReadingBar } from "../../lib/phone";
 import { useScrollProgress } from "../../lib/useReadingPosition";
 import { useLightMode } from "../../lib/useLightMode";
 import { toggleMode } from "../../lib/theme";
@@ -43,6 +44,8 @@ import Notifications from "./Notifications";
 import AssistantButtons from "../admin/assistant/AssistantButtons";
 import { AreaIcon } from "./AreaIcon";
 import { AreaCount, Dock, type DockArea } from "./Dock";
+import { PhoneTabs } from "./PhoneTabs";
+import { YouSheet } from "./YouSheet";
 import { ReaderBar } from "./ReaderBar";
 import { useChromeAway } from "./useChromeAway";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
@@ -56,6 +59,7 @@ import IconButton from "../ui/IconButton";
 import { bringIntoView } from "../ui/ScrollStrip";
 import { KeyHint } from "../KeyHint";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
+import { LogoMark } from "../ui/LogoMark";
 
 /** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
@@ -308,15 +312,19 @@ export default function Header() {
   const reading = readable !== null;
   // While a document is open its own row takes tier two's place (EditorRoom board).
   const inEditor = isEditorPath(pathname) && !shutOut;
-  useChromeAway(!inEditor);
+  // A phone's article shows and hides its bars together (`PhoneReader`).
+  const readingBar = useReadingBar();
+  useChromeAway(!inEditor && !(reading && readingBar));
   const showDock = !reading && !inEditor;
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
-  // On a phone these go without them: Home's tabs jump within the page, Settings has its own picker of every section, and the
+  // On a phone an area's tabs are pages one swipe apart, and they stay when the rest of the header leaves (`PhoneTabs`).
+  const paged = !reading && !inEditor && area in PUBLIC_AREAS ? phoneTabsFor(area as PublicArea, pathname, summary) : null;
+  // These go without a second row there: Home's tabs jump within the page, Settings has its own picker of every section, and the
   // Assistant's screens are none of the Library's tabs.
-  const phoneTabs = !reading && !inEditor && area !== "home" && area !== "settings" && !isAssistantScreen(pathname) && tabs.length > 1;
+  const phoneTabs = !reading && !inEditor && area !== "home" && area !== "settings" && !isAssistantScreen(pathname) && (paged !== null || tabs.length > 1);
   // Neither has a second row of its own: the editor draws one with the document, and a shut-out visitor has nothing to move between.
   const oneTier = inEditor || shutOut;
-  const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs", oneTier && "one-tier"].filter(Boolean).join(" ");
+  const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs", paged && "paged", oneTier && "one-tier"].filter(Boolean).join(" ");
 
   const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
   const edit = signedIn ? editHref(pathname) : null;
@@ -342,12 +350,7 @@ export default function Header() {
         <div className="hd-t1">
           <div className="hd-l">
             <Link className="k-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
-              <span className="k-mk" aria-hidden="true">
-                <span style={{ background: "var(--acc)" }} />
-                <span style={{ background: "var(--vio)" }} />
-                <span style={{ background: "var(--grn)" }} />
-                <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
-              </span>
+              <LogoMark />
               {admin && (
                 <>
                   <b className="hd-word">genuine</b>
@@ -355,7 +358,7 @@ export default function Header() {
                 </>
               )}
             </Link>
-            {area !== "home" && <b className="hd-title">{place?.here ?? areaLabel(area, navigation)}</b>}
+            {area !== "home" && <b className="hd-title">{(admin && place?.here) || areaLabel(area, navigation)}</b>}
             <AreaTabs pills={pills} current={area} />
           </div>
 
@@ -395,7 +398,7 @@ export default function Header() {
                   </svg>
                   <span>Site</span>
                 </IconButton>
-                <IconButton label={modeTitle} hint="theme" onClick={toggleMode}>
+                <IconButton label={modeTitle} hint="theme" className="hd-mode" onClick={toggleMode}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </IconButton>
                 {signedIn && <Notifications />}
@@ -422,7 +425,7 @@ export default function Header() {
                     <span className="hd-aa">Aa</span>
                   </IconButton>
                 )}
-                <IconButton label={modeTitle} hint="theme" onClick={toggleMode}>
+                <IconButton label={modeTitle} hint="theme" className="hd-mode" onClick={toggleMode}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </IconButton>
                 {widgets.theme && <ThemePicker />}
@@ -451,12 +454,19 @@ export default function Header() {
                   data-tip={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
                   aria-label={signedIn ? "Open admin" : "Admin sign in"}
                 />
+                <YouSheet initials={ADMIN_INITIALS} signedIn={signedIn} edit={edit} widgets={widgets} />
               </>
             )}
           </div>
         </div>
 
-        {reading && <ReaderBar progress={progress} minutes={place?.minutes} headings={place?.headings ?? []} title={place?.here} backHref={backHref} />}
+        {reading && (
+          <ReaderBar
+            crumbs={[...(area in PUBLIC_AREAS ? [{ label: areaLabel(area, navigation), href: backHref }] : []), ...(place?.trail ?? []).slice(0, 1)]}
+            backHref={backHref}
+            saves={area === "writing" ? readable : null}
+          />
+        )}
 
         {!oneTier && (
           <div className={`hd-t2${area === "library" ? " lib" : ""}`}>
@@ -477,6 +487,7 @@ export default function Header() {
                   ))}
                 </nav>
                 <SubTabs key={area} tabs={tabs} current={current} color={areaColor(area)} />
+                {paged && <PhoneTabs key={`${area}-phone`} tabs={paged.tabs} current={paged.current} color={areaColor(area)} />}
                 <span className="hd-sp" />
                 <div className="hd-chips">
                   {chips.map((chip) => (
@@ -492,7 +503,7 @@ export default function Header() {
           </div>
         )}
       </header>
-      {showDock && <Dock areas={pills} current={area} admin={admin} />}
+      {showDock && <Dock areas={admin ? pills : [{ id: "home", label: "Home", href: "/", color: "var(--acc)" }, ...pills]} current={area} admin={admin} />}
     </>
   );
 }

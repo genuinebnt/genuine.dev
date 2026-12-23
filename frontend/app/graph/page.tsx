@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import GraphUnavailable from "../../components/graph/GraphUnavailable";
-import GraphWorkspace from "../../components/graph/GraphWorkspace";
+import GraphScreen from "../../components/graph/GraphScreen";
 import { getGraph } from "../../lib/api";
+import { fetchTopics } from "../../lib/topic";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +13,12 @@ export const metadata: Metadata = {
 };
 
 export default async function GraphPage() {
-  const graph = await getGraph();
+  const [graph, topics] = await Promise.all([getGraph(), fetchTopics()]);
   if (!graph) return <GraphUnavailable />;
   return (
-    // The workspace reads `?from=&to=` (a shared route), which needs a suspense boundary.
+    // Both screens read the address (`?at=`, `?from=&to=`), which needs a suspense boundary.
     <Suspense>
-      <GraphWorkspace graph={graph} />
+      <GraphScreen graph={graph} topics={topics} />
     </Suspense>
   );
 }

@@ -18,6 +18,16 @@ export type ArticleInsight = {
   topic: string | null;
 };
 
+/** The word above each kind of insight. */
+export const INSIGHT_KINDS: Record<InsightKind, string> = {
+  resume: "Unfinished",
+  series: "Series",
+  fresh: "New",
+  topic: "Topic",
+  short: "A quick one",
+  start: "Where to start",
+};
+
 /** What shows at most; a fourth card would push the list under the fold. */
 const SHOWN = 3;
 /** A post this short is worth suggesting for "a minute to spare". */

@@ -10,7 +10,8 @@ import type { Suggestion } from "../../lib/search/suggest";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { API, type PostItem } from "../../lib/api";
+import type { PostItem } from "../../lib/api";
+import { BROWSER_API } from "../../lib/apiBase";
 import { useChangedSinceRead } from "../../lib/changesSeen";
 import { DENSITIES, writeComfortPrefs, type Density } from "../../lib/comfort";
 import { useComfortPrefs } from "../../lib/useComfortPrefs";
@@ -21,6 +22,7 @@ import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
 import type { SeriesRecord } from "../../lib/series";
 import { isTyping } from "../../lib/shortcuts";
 import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
+import type { RankedTopic } from "../../lib/topicPage";
 import {
   activityGrid,
   activityTotal,
@@ -57,8 +59,8 @@ import TileBars from "../ui/TileBars";
 import TopicPill from "../ui/TopicPill";
 import { pipState, type PipState } from "../../lib/readPips";
 import StatusLabel from "../ui/StatusLabel";
-import { ArticlesPhone } from "./WritingPhone";
-import { articleInsights, type ArticleInsight } from "../../lib/articleInsights";
+import { ArticlePages } from "./ArticlePages";
+import { articleInsights, INSIGHT_KINDS, type ArticleInsight } from "../../lib/articleInsights";
 import { AgentCaption, AgentInsightCards } from "./AgentInsights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
@@ -116,20 +118,9 @@ function topicLookup(topics: Topic[]): TopicLookup {
   };
 }
 
-/** Topics with posts, most first: the phone's chips and the rail's rows. */
-function topicCounts(posts: PostItem[]): { key: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const post of posts) {
-    const key = deriveTopic(post.metadata);
-    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return [...counts.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
-}
-
 /**
  * The text in the page's find field. Typing filters the posts; the address follows once the reader pauses.
- * One state for the desktop rail's field and the phone's, so they never disagree.
- */
+ *  */
 function useFilterText(query: WritingQuery): [string, (value: string) => void] {
   const router = useRouter();
   const [text, setText] = useState(query.q);
@@ -152,6 +143,7 @@ export default function WritingPage({
   topics,
   series,
   popular,
+  ranked,
   featured,
   tagNotes,
 }: {
@@ -159,6 +151,8 @@ export default function WritingPage({
   topics: Topic[];
   series: SeriesRecord[];
   popular: PopularPost[];
+  /** The topics in the order of the numbered stack, for the phone's page of them. */
+  ranked: RankedTopic[];
   /** Home's featured slugs, in order: the first few also lead this page. */
   featured: string[];
   /** The owner's description of each tag that has one, by tag. */
@@ -178,13 +172,11 @@ export default function WritingPage({
   const leading = query.page <= 1 ? pinned : [];
   const current = query.topic ? lookup(query.topic) : null;
   const go = (patch: Partial<WritingQuery>) => router.replace(writingHref(query, patch), { scroll: false });
-  const [sheet, setSheet] = useState(false);
-  // "New" and the reading weeks are the visitor's clock, so they wait for the page to mount.
+  // "New" is the visitor's own clock, so it waits for the page to mount.
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => setNow(new Date()), []);
   const [text, setText] = useFilterText(query);
   const suggestions = useMemo(() => postSuggestions(posts), [posts]);
-  const topicChips = topicCounts(posts);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -197,25 +189,10 @@ export default function WritingPage({
   }, [router, query]);
 
   return (
+    <>
+    <HeaderPlace tab="All articles" />
+    <ArticlePages posts={posts} topics={topics} ranked={ranked} series={series} popular={popular} tagNotes={tagNotes} />
     <div className="ly-page wri-page">
-      <HeaderPlace tab="All articles" />
-      <ArticlesPhone
-        posts={posts}
-        selected={selected}
-        pinned={pinned}
-        rest={rest}
-        query={query}
-        reader={reader}
-        look={lookup}
-        topicChips={topicChips}
-        text={text}
-        onText={setText}
-        suggestions={suggestions}
-        now={now}
-        sheetOpen={sheet}
-        onSheet={setSheet}
-        onFilter={go}
-      />
       <WritingHead posts={posts} reader={reader} />
       <InsightsPanel posts={posts} series={series} history={history} lookup={lookup} />
 
@@ -277,6 +254,7 @@ export default function WritingPage({
 
       <ActivityHeatmap posts={posts} query={query} lookup={lookup} shown={selected.length} go={go} />
     </div>
+    </>
   );
 }
 
@@ -798,14 +776,6 @@ function InsightsPanel({ posts, series, history, lookup }: { posts: PostItem[]; 
   );
 }
 
-const INSIGHT_KINDS: Record<ArticleInsight["kind"], string> = {
-  resume: "Unfinished",
-  series: "Series",
-  fresh: "New",
-  topic: "Topic",
-  short: "A quick one",
-  start: "Where to start",
-};
 
 /** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
 function ActivityHeatmap({
@@ -916,7 +886,7 @@ function MostRead({ popular }: { popular: PopularPost[] }) {
 }
 
 function Follow({ current }: { current: ReturnType<TopicLookup> | null }) {
-  const feed = current ? `${API}/topics/${encodeURIComponent(current.key)}.xml` : `${API}/feed.xml`;
+  const feed = current ? `${BROWSER_API}/topics/${encodeURIComponent(current.key)}.xml` : `${BROWSER_API}/feed.xml`;
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">

@@ -10,6 +10,7 @@
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
 const LAPTOP = 1024;
+const TABLET = 820;
 const PHONE = 390;
 export const WIDTHS = [DESKTOP, LAPTOP, PHONE];
 const WIDE = [DESKTOP, LAPTOP];
@@ -69,6 +70,28 @@ A channel
 
 /** An answer with one change per line it names, for a block that is asked about line by line. */
 const linesAnswer = (...changes) => JSON.stringify({ answer: "", changes });
+
+/** Opens a panel of a phone's reading page from outside it, as ⌘K does. */
+const reading = (event, dialog) => async (p) => {
+  await p.locator(".rdr-bar").waitFor();
+  await p.evaluate((name) => window.dispatchEvent(new Event(name)), event);
+  await p.getByRole("dialog", { name: dialog }).waitFor();
+};
+/** Opens the sheet behind the header's button on a phone, and a row of it. */
+const openYou = (row, next) => async (p) => {
+  await p.getByRole("button", { name: "You and settings" }).click();
+  const sheet = p.getByRole("dialog", { name: "You" });
+  await sheet.waitFor();
+  if (!row) return;
+  await sheet.getByRole("button", { name: row }).click();
+  await p.getByRole("dialog", { name: next }).waitFor();
+};
+/** The same as `reading`, one row further in. */
+const readingThen = (event, dialog, row, next) => async (p) => {
+  await reading(event, dialog)(p);
+  await p.locator(".k-sheet-menu").getByRole("button", { name: row }).click();
+  await p.getByRole("dialog", { name: next }).waitFor();
+};
 
 /** Shows a tab of the editor's right panel, or of the phone's sheet, with every closed section in it open. */
 async function openInspector(p, { tab, sheet }) {
@@ -338,6 +361,41 @@ export const SCREENS = [
   ...beside("calendar", "/admin/calendar"),
   ...beside("editor", EDITOR),
 
+  page("reader-contents", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".rdr-bar .rdr-ib").first().click();
+      await p.locator("[data-drawer='left']").waitFor();
+    },
+  }),
+  page("reader-related", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".rdr-bar .rdr-ib").last().click();
+      await p.locator("[data-drawer='right']").waitFor();
+    },
+  }),
+  page("reader-next", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".rdr-next").scrollIntoViewIfNeeded();
+    },
+  }),
+  page("reader-listen", MVCC, {
+    widths: [PHONE],
+    open: async (p) => {
+      await readingThen("open-reading-menu", "This article", "Listen", "Listen")(p);
+      await p.getByRole("dialog", { name: "Listen" }).getByRole("button", { name: "Play" }).click();
+      await p.keyboard.press("Escape");
+      await p.locator(".rdr-player").waitFor();
+    },
+  }),
+  page("reader-text", MVCC, { widths: [PHONE], open: reading("open-reading-settings", "Text and page") }),
+  page("reader-text-more", MVCC, { widths: [PHONE], open: readingThen("open-reading-settings", "Text and page", "More reading settings", "Reading settings") }),
+  page("reader-menu", MVCC, { widths: [PHONE], open: reading("open-reading-menu", "This article") }),
+  page("reader-look", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Theme and accent", "Theme and accent") }),
+  page("reader-highlights", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "My highlights", "My highlights") }),
+  page("reader-companion", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Reading companion", "Reading companion") }),
   page("reading-settings", MVCC, {
     widths: WIDE,
     open: async (p) => {
@@ -353,17 +411,53 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: "Appearance" }).waitFor();
     },
   }),
-  page("appearance-sheet", "/", {
+  // A phone's button in the header: what a desktop keeps in its header and footer.
+  page("you-sheet", "/", { widths: [PHONE], open: openYou() }),
+  page("you-look", "/", { widths: [PHONE], open: openYou("Theme, motion and comfort", "Theme and accent") }),
+  page("you-timer", "/", { widths: [PHONE], open: openYou("Focus timer", "Focus timer") }),
+  // The areas' tabs are pages one swipe apart on a phone; the first of each area is a row above.
+  page("articles-most", "/writing?at=most", { widths: [PHONE] }),
+  page("wiki-recent", "/wiki?view=recent", { widths: [PHONE] }),
+  page("wiki-index", "/wiki?view=a-z", { widths: [PHONE] }),
+  page("explore-start", "/graph?at=start", { widths: [PHONE] }),
+  page("explore-more", "/graph?at=more", { widths: [PHONE] }),
+  page("articles-filter", "/writing", {
     widths: [PHONE],
     open: async (p) => {
-      await p.getByRole("button", { name: "Appearance" }).click();
-      await p.getByRole("dialog", { name: "Appearance" }).waitFor();
+      await p.getByRole("button", { name: "All posts" }).click();
+      await p.getByRole("dialog").waitFor();
+    },
+  }),
+  page("articles-months", "/writing", {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".pa-month").last().scrollIntoViewIfNeeded();
+      await p.getByRole("button", { name: /Jump to a month$/ }).click();
+      await p.getByRole("dialog", { name: "Jump to a month" }).waitFor();
+    },
+  }),
+  ...["Cards", "Timeline"].map((view) =>
+    page(`articles-${view.toLowerCase()}`, "/writing", { widths: [PHONE], open: (p) => p.getByRole("group", { name: "Layout" }).getByRole("button", { name: view }).click() }),
+  ),
+  // The left column as a drawer, on a screen between a phone and a laptop.
+  page("graph-modes", "/graph", {
+    widths: [TABLET],
+    open: async (p) => {
+      await p.locator(".gr-modes-open").click();
+      await p.locator(".gr-lay.open").waitFor();
+    },
+  }),
+  page("graph-neighbours", "/graph", {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.getByRole("button", { name: "Neighbours" }).click();
+      await p.locator(".xp-fold[data-open] li").first().waitFor();
     },
   }),
   page("series-follow", "/series/caching-algorithms-in-rust", {
     widths: [PHONE],
     open: async (p) => {
-      await p.locator(".sr-acts .sr-follow button").click();
+      await p.locator(".sq-acts .sr-follow button").click();
       await p.getByRole("dialog", { name: "Follow series" }).waitFor();
     },
   }),
@@ -432,13 +526,6 @@ export const SCREENS = [
     open: async (p) => {
       await p.keyboard.press("?");
       await p.getByRole("dialog").first().waitFor();
-    },
-  }),
-  page("graph-modes", "/graph", {
-    widths: [PHONE],
-    open: async (p) => {
-      await p.locator(".gr-modes-open").click();
-      await p.locator(".gr-lay.open").waitFor();
     },
   }),
   admin("editor-change-settings", EDITOR, {
