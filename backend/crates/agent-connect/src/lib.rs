@@ -241,7 +241,7 @@ impl Connectors {
         }
     }
 
-    /// The owner approves the schema an MCP server now offers for a pinned tool. See [`mcp::Mcp::approve`].
+    /// The owner approves the schema an MCP server now offers for a pinned tool.
     pub async fn approve(
         &self,
         domain: &str,

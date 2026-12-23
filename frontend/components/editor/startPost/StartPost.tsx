@@ -290,7 +290,7 @@ function KindStep({ session }: { session: EditorSession }) {
           );
         })}
       </div>
-      <div className="sp-btns">
+      <div className="sp-btns stack">
         <button type="button" className="sp-btn pri" disabled={!chosen} onClick={() => dispatch({ type: "next" })}>
           {chosenRecipe ? `Use ${chosenRecipe.name}` : "Pick a kind"}
         </button>
@@ -299,8 +299,6 @@ function KindStep({ session }: { session: EditorSession }) {
             Edit this recipe
           </button>
         )}
-      </div>
-      <div className="sp-btns">
         <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "skip" })}>
           No kind, just a blank outline
         </button>

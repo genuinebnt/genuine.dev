@@ -29,6 +29,8 @@ function badgeColour(node: Node): string {
       return "var(--fnc)";
     case "heading":
       return "var(--acc)";
+    case "directive":
+      return "var(--pink)";
     default:
       return soleImage(node) ? "var(--grn)" : "var(--mut)";
   }
