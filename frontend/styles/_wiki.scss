@@ -54,6 +54,12 @@
   .px { margin-top: 22px; max-width: 720px; }
   .k-pnav { margin-top: 32px; max-width: 720px; }
 }
+// Zen: the book's pages and the side panel go, and the article has the middle of the page.
+html.focus-mode .ly-lay:has(> .wiki-article) {
+  display: block;
+  > [data-panel] { display: none; }
+  > .wiki-article { margin-inline: auto; }
+}
 .wiki-meta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font: 500 12px var(--mono); color: var(--dim); }
 
 // On a phone the page is the article (Refresh board 5): the book's pages are a tap away on the crumb and the prev/next cards, not a rail stacked above the title.

@@ -39,13 +39,11 @@
   .post-rail:hover, .post-rail:focus-within { opacity: 1; }
 }
 
-// Zen hides the rails and centres the column with room for side notes beside it
-// (Zen board: the text and the notes column are centred as a pair).
+// Zen hides the rails; the column keeps its measure and its place in the middle of the page. The board centres the text and
+// its notes as a pair, which leaves the words left of the middle; the owner asked for the words centred (2026-12-23).
 html.focus-mode .post-frame { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
 // A rail without a width still has its cards, and unseen ones make the page as wide as seen ones do.
 html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidden; overflow: clip; }
-html.focus-mode .post-main { justify-self: center; max-width: none; margin-inline-start: 0; width: min(100%, calc(var(--read-w) + 288px)); }
-html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(--read-w) + 428px)); }
 
 // ── article head ─────────────────────────────────────────────────────────────
 .post-meta {
@@ -395,15 +393,12 @@ html[data-notes="hover"] .px {
     font-size: 13.5px; color: var(--mut); animation: nt-in 0.18s var(--ease) both;
   }
 }
-// Side notes need a margin: the column must be wide enough to hold the text and a note beside it.
-.post-main { container: post-col / inline-size; }
-@container post-col (min-width: 980px) {
-  html:not([data-notes="hover"], [data-notes="end"]) .px .has-notes {
-    section.footnotes { display: none; }
-    .sidenote {
-      display: block; float: right; clear: right; width: 220px; margin: 4px -260px 16px 0;
-      padding-left: 14px; border-left: 1px solid var(--line2);
-    }
+// Side notes hang in the margin of a page in zen, which says when it has room for them (`ZenMode`, `marginHoldsNotes`).
+html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-notes {
+  section.footnotes { display: none; }
+  .sidenote {
+    display: block; float: inline-end; clear: inline-end; inline-size: 220px; margin-block: 4px 16px; margin-inline-end: -260px;
+    padding-inline-start: 14px; border-inline-start: 1px solid var(--line2);
   }
 }
 
@@ -1367,8 +1362,8 @@ html.focus-mode[data-zen] {
   .hdr:hover, .hdr:focus-within, .ft2:hover, .ft2:focus-within { opacity: 1; }
 }
 .zen-bar {
-  position: fixed; top: 16px; left: 50%; translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 10px;
-  max-width: calc(100vw - 32px); padding: 6px 8px 6px 14px; border: 1px solid var(--line2); border-radius: 999px;
+  position: fixed; inset-block-start: 16px; inset-inline: 0 var(--side-taken, 0px); margin-inline: auto; z-index: 30; display: flex; align-items: center; gap: 10px;
+  inline-size: fit-content; max-inline-size: calc(var(--room-w) - 32px); padding-block: 6px; padding-inline: 14px 8px; border: 1px solid var(--line2); border-radius: 999px;
   background: color-mix(in oklab, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap;
   b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); font-weight: 600; }
