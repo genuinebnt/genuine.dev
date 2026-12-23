@@ -52,6 +52,8 @@
 // A palette the reader sized fills its height with results instead of stopping at the default list height.
 .sp-pal[style*="--sp-h"] .sp-main { grid-template-rows: minmax(0, 1fr); > ul { max-height: none; } }
 .sp-scope .k-chip.off { opacity: 0.6; }
+// The way to the assistant stays in reach while the other tabs scroll under it: a phone has no ⇥ key.
+.sp-scope .k-chip.sp-to-ask { position: sticky; inset-inline-end: 0; margin-inline-start: auto; background-color: var(--panel); box-shadow: 0 0 0 14px var(--panel); }
 .sp-pal[style*="--sp-h"] .sp-prev-snip { -webkit-line-clamp: 16; }
 .sp-grp { display: block; padding: 8px 12px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
 button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: start; cursor: pointer; &:hover { color: var(--fg); } }
@@ -103,21 +105,18 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
 .sp-prev-keys { margin-top: auto; font: 400 11px var(--mono); color: var(--dim); }
 .sp-hint {
   display: flex; gap: 16px; padding: 9px 14px; border-top: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--dim); flex: none;
-  .sp-ms { margin-left: auto; }
+  white-space: nowrap;
+  .sp-ms { margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; }
 }
 
 // ✦ Ask: the conversation sits where the results were.
 .sp-ans {
-  display: grid; gap: 10px; align-content: start; padding: 16px 18px; max-height: 440px; overflow: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; padding: 16px 18px; max-height: 440px; overflow: auto; overscroll-behavior: contain;
   font-size: 14px; line-height: 1.6;
 }
-.sp-inline {
-  display: grid; gap: 8px; margin: 2px 10px 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--inset);
-  font-size: 13.5px; line-height: 1.55; color: var(--fg);
-  p { margin: 0; }
-}
-.sp-src { display: flex; flex-wrap: wrap; gap: 6px; }
-.sp-src-go { margin-inline-start: auto; color: var(--vio); }
+.sp-src { display: flex; flex-wrap: wrap; gap: 6px; .k-chip { display: block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; } }
+// What the assistant can do, in the results' own rows, out to the panel's edge as they are there.
+.sp-offers { list-style: none; margin: 0 -12px; padding: 0; ul { list-style: none; margin: 0; padding: 0; } }
 .sp-ans-hint { margin: 0; font-size: 13px; color: var(--mut); }
 .sp-ans-err { margin: 0; font-size: 12.5px; color: var(--bad); }
 .sp-convs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; li { display: flex; align-items: center; } }

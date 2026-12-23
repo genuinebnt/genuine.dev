@@ -1,27 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { hasSession } from "./session";
 
 export type SessionState = "checking" | "signed-in" | "signed-out";
 
+function subscribe(onChange: () => void) {
+  window.addEventListener("auth-change", onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener("auth-change", onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
 /**
- * Whether this browser holds an admin session; follows login/logout in any tab. The server cannot know, so the
- * first render is `checking`: use this where "not yet known" and "signed out" must look different.
+ * Whether this browser holds an admin session; follows login/logout in any tab. The server cannot know, so a page
+ * it drew starts as `checking`: use this where "not yet known" and "signed out" must look different. A part drawn
+ * later in the browser knows from its first render.
  */
 export function useSessionState(): SessionState {
-  const [session, setSession] = useState<SessionState>("checking");
-  useEffect(() => {
-    const sync = () => setSession(hasSession() ? "signed-in" : "signed-out");
-    sync();
-    window.addEventListener("auth-change", sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener("auth-change", sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-  return session;
+  return useSyncExternalStore(
+    subscribe,
+    () => (hasSession() ? "signed-in" : "signed-out"),
+    () => "checking",
+  );
 }
 
 export function useSignedIn(): boolean {
