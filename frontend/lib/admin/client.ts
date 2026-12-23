@@ -1,6 +1,7 @@
 import { API } from "../api";
 import { AUTH_REFUSED_EVENT, ownerFetch, rememberSession } from "../auth/session";
 import type { ChangeEntry } from "../changes";
+import type { CoverSpec } from "../cover/spec";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { PostBrief } from "../editor/postBrief";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
@@ -775,6 +776,9 @@ export const adminRestoreLifecycle = (before: Pick<AdminItem, "slug" | "status" 
 /** Sets a draft's due date (`YYYY-MM-DD`), or clears it with `null`. */
 export const adminSetDueDate = (slug: string, due: string | null) =>
   authed(`/api/admin/docs/${slug}/due`, { method: "PUT", body: JSON.stringify({ due }) });
+
+/** Sets the drawing of a post's cover, or leaves the choice to the site with `null`. The rest of the post is not touched. */
+export const adminSetCover = (slug: string, cover: CoverSpec | null) => authed(`/api/admin/docs/${slug}/cover`, { method: "PUT", body: JSON.stringify({ cover }) });
 
 /** The private calendar feed's address (made on first use). Anyone holding it can read the feed. */
 export const adminCalendarFeed = async (): Promise<{ url: string }> => (await authed("/api/admin/calendar/feed")).json();

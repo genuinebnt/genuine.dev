@@ -52,11 +52,11 @@ use super::router_port::{LateRouter, RouterPort};
 use super::skill_log::PgSkillLog;
 use super::spec_agents::SpecAgents;
 use super::{
-    blocks_pack, calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack,
-    ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
-    notifications_pack, operations_pack, redirects_pack, removals_pack, replace_pack, reply_pack,
-    resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack,
-    views_pack, web_pack,
+    blocks_pack, calendar_pack, cover_pack, docs_pack, drafts_pack, editor_pack, glossary_pack,
+    grammar_pack, ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack,
+    notes_pack, notifications_pack, operations_pack, redirects_pack, removals_pack, replace_pack,
+    reply_pack, resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack,
+    tags_pack, views_pack, web_pack,
 };
 use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
 use crate::domain::is_public_address;
@@ -1210,6 +1210,7 @@ fn host_bindings(
     docs.extend(notes_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
+    docs.extend(cover_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(replace_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let checks = check_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let drafts = drafts_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -1636,6 +1637,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.insert_demo",
                 "docs.insert_diagram",
                 "docs.move_block",
+                "docs.offer_covers",
                 "docs.outline",
                 "docs.passages",
                 "docs.propose_replace_everywhere",
@@ -1752,7 +1754,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 114);
+        assert_eq!(registered(&admin).len(), 115);
         assert_eq!(
             registered(&guest),
             [

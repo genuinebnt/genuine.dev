@@ -17,7 +17,7 @@ use crate::app::ports::{
 use crate::cpu;
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{
-    Document, DocumentVersion, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle,
+    Document, DocumentVersion, DrawnCover, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle,
     NotebookFigure, RevisionAuthor, RevisionSource, SeriesPlacement, Slug, SocialCard, Status,
     count_blocks, normalize_references, public_path,
 };
@@ -699,6 +699,32 @@ async fn store<C: ContentRepository>(
     }
 }
 
+/// Sets one key of a stored document's metadata, or takes it away, and leaves the rest as it is. `None` when no document has
+/// this slug.
+async fn store_metadata_field<C: ContentRepository>(
+    repo: &C,
+    slug: &Slug,
+    (key, value): (&str, Option<serde_json::Value>),
+    note: Option<&ChangeNote>,
+    now: time::OffsetDateTime,
+) -> Result<Option<()>, AppError> {
+    let Some(mut doc) = repo.get_by_slug(slug).await? else {
+        return Ok(None);
+    };
+    if !doc.metadata.is_object() {
+        doc.metadata = serde_json::json!({});
+    }
+    if let Some(fields) = doc.metadata.as_object_mut() {
+        match value {
+            Some(value) => fields.insert(key.to_owned(), value),
+            None => fields.remove(key),
+        };
+    }
+    doc.updated_at = now;
+    store(repo, &doc, note).await?;
+    Ok(Some(()))
+}
+
 /// Moves a document through its lifecycle without touching its content: the
 /// Library's and Calendar's publish, schedule, reschedule and unpublish.
 pub struct ChangeLifecycle<'a, C> {
@@ -793,20 +819,12 @@ impl<'a, C: ContentRepository> SetSocialCard<'a, C> {
         now: time::OffsetDateTime,
     ) -> Result<Option<SocialCard>, AppError> {
         let card = card.normalized()?;
-        let Some(mut doc) = self.content_repo.get_by_slug(slug).await? else {
-            return Ok(None);
-        };
         let value = serde_json::to_value(&card)
             .map_err(|err| AppError::Validation(format!("social card: {err}")))?;
-        match doc.metadata.as_object_mut() {
-            Some(fields) => {
-                fields.insert(SocialCard::METADATA_KEY.to_owned(), value);
-            }
-            None => doc.metadata = serde_json::json!({ SocialCard::METADATA_KEY: value }),
-        }
-        doc.updated_at = now;
-        store(self.content_repo, &doc, self.note.as_ref()).await?;
-        Ok(Some(card))
+        let field = (SocialCard::METADATA_KEY, Some(value));
+        let stored =
+            store_metadata_field(self.content_repo, slug, field, self.note.as_ref(), now).await?;
+        Ok(stored.map(|()| card))
     }
 }
 
@@ -839,24 +857,26 @@ impl<'a, C: ContentRepository> SetDueDate<'a, C> {
         now: time::OffsetDateTime,
     ) -> Result<Option<()>, AppError> {
         let due = due.map(DueDate::parse).transpose()?;
-        let Some(mut doc) = self.content_repo.get_by_slug(slug).await? else {
-            return Ok(None);
-        };
-        if doc.metadata.as_object().is_none() {
-            doc.metadata = serde_json::json!({});
-        }
-        if let Some(fields) = doc.metadata.as_object_mut() {
-            match due {
-                Some(due) => {
-                    fields.insert(DueDate::METADATA_KEY.to_owned(), due.to_metadata_value())
-                }
-                None => fields.remove(DueDate::METADATA_KEY),
-            };
-        }
-        doc.updated_at = now;
-        store(self.content_repo, &doc, self.note.as_ref()).await?;
-        Ok(Some(()))
+        let field = (DueDate::METADATA_KEY, due.map(DueDate::to_metadata_value));
+        store_metadata_field(self.content_repo, slug, field, self.note.as_ref(), now).await
     }
+}
+
+/// Sets the drawing of a post's cover (`metadata.cover`), or takes the author's choice away so the site picks one again. The
+/// result is `None` when no document has this slug.
+pub async fn set_drawn_cover<C: ContentRepository>(
+    repo: &C,
+    slug: &Slug,
+    cover: Option<DrawnCover>,
+    now: time::OffsetDateTime,
+) -> Result<Option<()>, AppError> {
+    let value = cover
+        .map(DrawnCover::checked)
+        .transpose()?
+        .map(serde_json::to_value)
+        .transpose()
+        .map_err(|err| AppError::Validation(format!("cover: {err}")))?;
+    store_metadata_field(repo, slug, (DrawnCover::METADATA_KEY, value), None, now).await
 }
 
 #[cfg(test)]
@@ -1669,6 +1689,34 @@ mod tests {
             .unwrap();
         let stored = repo.get_by_slug(&slug).await.unwrap().unwrap();
         assert_eq!(stored.metadata, serde_json::json!({ "notify": false }));
+    }
+
+    #[tokio::test]
+    async fn a_cover_is_set_and_taken_back_without_touching_the_rest_of_a_live_post() {
+        let mut live = sample_doc("queue", Status::Published);
+        live.metadata = serde_json::json!({ "topic": "systems" });
+        let repo = FakeContentRepo::new(vec![live]);
+        let slug = Slug::parse("queue").unwrap();
+        let cover = serde_json::json!({ "motif": "ds-queue", "seed": 7 });
+        let stored = || async { repo.get_by_slug(&slug).await.unwrap().unwrap() };
+
+        let chosen: DrawnCover = serde_json::from_value(cover.clone()).unwrap();
+        set_drawn_cover(&repo, &slug, Some(chosen), time::OffsetDateTime::now_utc())
+            .await
+            .unwrap();
+        assert_eq!(
+            stored().await.metadata,
+            serde_json::json!({ "topic": "systems", "cover": cover })
+        );
+        assert_eq!(stored().await.status(), Status::Published);
+
+        set_drawn_cover(&repo, &slug, None, time::OffsetDateTime::now_utc())
+            .await
+            .unwrap();
+        assert_eq!(
+            stored().await.metadata,
+            serde_json::json!({ "topic": "systems" })
+        );
     }
 
     #[tokio::test]

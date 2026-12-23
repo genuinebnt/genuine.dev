@@ -228,6 +228,17 @@
       }
     },
     {
+      "name": "docs.offer_covers",
+      "tier": "T1",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.set_social",
       "tier": "T1",
       "effect": "propose",

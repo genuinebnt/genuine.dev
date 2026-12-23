@@ -15,9 +15,9 @@ use crate::api::auth::AuthUser;
 use crate::api::discussions::SharedComments;
 use crate::api::journal_note::{JournalNote, Noted};
 use crate::api::{ApiError, parse_slug_or_404};
-use crate::app::document_use_cases::{ChangeLifecycle, SetDueDate, SetSocialCard};
+use crate::app::document_use_cases::{ChangeLifecycle, SetDueDate, SetSocialCard, set_drawn_cover};
 use crate::app::ports::{AnalyticsRepository, ContentRepository, ContentStat, ViewFilter};
-use crate::domain::{RepoName, SocialCard, Status, best_slots, public_path};
+use crate::domain::{DrawnCover, RepoName, SocialCard, Status, best_slots, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::github_app::load_app;
@@ -238,6 +238,33 @@ pub async fn set_due_date(
         .await?
         .map(|()| StatusCode::NO_CONTENT)
         .ok_or(ApiError::NotFound)
+}
+
+/// What the assistant's cover card sends when the owner picks a drawing, or takes the pick back.
+#[derive(Deserialize)]
+pub struct DrawnCoverBody {
+    /// `null` leaves the choice to the site.
+    cover: Option<DrawnCover>,
+}
+
+/// The drawing of a post's cover, kept in the document's metadata. The rest of the post is not touched, so it is safe on one
+/// that is live.
+pub async fn set_cover(
+    _user: AuthUser,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Json(DrawnCoverBody { cover }): Json<DrawnCoverBody>,
+) -> Result<StatusCode, ApiError> {
+    let slug = parse_slug_or_404(&slug)?;
+    set_drawn_cover(
+        content_repo.as_ref(),
+        &slug,
+        cover,
+        OffsetDateTime::now_utc(),
+    )
+    .await?
+    .map(|()| StatusCode::NO_CONTENT)
+    .ok_or(ApiError::NotFound)
 }
 
 /// The Discussions panel's data: `configured` is false until comments are set up in Settings → Site.

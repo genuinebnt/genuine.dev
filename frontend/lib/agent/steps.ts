@@ -25,6 +25,8 @@ export function stepLabel(call: ToolCall): string {
       return "Listed your documents";
     case "docs.related":
       return `Looked for posts related to${quoted(argument(call, "slug")) || " this one"}`;
+    case "docs.offer_covers":
+      return `Looked for covers for${quoted(argument(call, "slug")) || " a post"}`;
     case "docs.review_links":
       return `Checked the links in${quoted(argument(call, "slug")) || " your drafts"}`;
     case "docs.changes":

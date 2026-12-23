@@ -721,6 +721,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
+        "PUT",
+        "/admin/docs/{slug}/cover",
+        "the owner's own pick on the cover card, which docs.offer_covers puts in front of them",
+    ),
+    (
         "POST",
         "/admin/newsletter/audience",
         "the count behind the owner's own Publish question; the assistant's publish has its Allow card",

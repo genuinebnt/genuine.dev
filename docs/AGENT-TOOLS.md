@@ -4,7 +4,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Tools
 
-114 tools in 33 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
+115 tools in 33 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
 
 ### `admin`
 
@@ -56,6 +56,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `docs.insert_demo` | Adds a runnable demo (a code block readers can press Run on) after the block that holds `after` | every time |  |
 | `docs.insert_diagram` | Draws a diagram from nodes and edges and adds it, as a `:::flow`, after the block that holds `after` | every time |  |
 | `docs.move_block` | Moves the block that holds `quote` to just after (or before) the block that holds `anchor` | every time |  |
+| `docs.offer_covers` | Gives a post a drawn cover: shows the owner a card with three drawings picked by what the post is about, where they see each one on the post, ask for three others and press the one to use | no |  |
 | `docs.outline` | Lists a document's headings in order with their level, line and the words under each, so a long draft can be read by its shape before any of it is read in full | no |  |
 | `docs.passages` | Finds the passages that answer a question in everything the owner has written, drafts and scheduled posts included, by its words and its meaning | no |  |
 | `docs.propose_replace_everywhere` | Looks for the same words in the text of every post, wiki page and note, and leaves one suggestion per line that says them in the owner's inbox | no |  |

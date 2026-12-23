@@ -20,6 +20,7 @@ mod digest;
 mod discussion;
 mod document;
 pub mod drafting;
+mod drawn_cover;
 mod due_date;
 mod embedding_settings;
 mod error;
@@ -124,6 +125,7 @@ pub use document::{
     metadata_tags, metadata_topic, plain_summary, post_path, public_path, public_path_in_book,
     topic_path,
 };
+pub use drawn_cover::DrawnCover;
 pub use due_date::DueDate;
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;

@@ -10,6 +10,7 @@ import InLine, { isInLine, messageState } from "./InLine";
 import PlanCard from "./PlanCard";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
+import CoverOffers from "./covers/CoverOffers";
 import { SentWith } from "./FileCard";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
@@ -99,6 +100,7 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
       {/* Right where the cards were, so Undo is there as soon as the change is made. */}
       {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} onAdded={onChanged} />}
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
+      <CoverOffers view={view} />
       {drafting}
       {ENDINGS[view.status] && <p className="note">{ENDINGS[view.status]}</p>}
       <TurnProblem turn={turn} over={over} steps={steps} />
