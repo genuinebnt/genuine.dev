@@ -254,7 +254,7 @@ export function Canvas({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-scroll">
+    <div className="ed-scroll" data-page-scroll>
       <div className="ed-doc" ref={setPage}>
         <MetaChips session={session} />
         {fields.coverImage && (
