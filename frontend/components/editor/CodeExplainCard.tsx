@@ -14,6 +14,7 @@ import {
   runExamples,
   settleExamples,
 } from "../../lib/editor/codeExplain";
+import FillBar from "../ui/FillBar";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
@@ -149,9 +150,7 @@ export function CodeExplainCard({ session, mode, code, onClose }: { session: Edi
       </ResultHead>
       {outcome === "loading" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <Working label={WAITING[mode]} />
         </>
       )}

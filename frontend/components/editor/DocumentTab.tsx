@@ -15,6 +15,7 @@ import { missingBeforePublish } from "../../lib/editor/readiness";
 import { suggestTags } from "../../lib/editor/tagSuggestions";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES, POST_LEVELS } from "../../lib/metadata";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
+import FillBar from "../ui/FillBar";
 import { draftSummary } from "./aiTasks";
 import { ChipField } from "./ChipField";
 import { CoverCard } from "./CoverCard";
@@ -61,8 +62,8 @@ const Chevron = () => (
 
 /** How long a text is against what readers are shown of it: a line that fills, and turns once it runs over. */
 const Length = ({ of, limit }: { of: string; limit: number }) => (
-  <span className={`ed-len${of.length > limit ? " over" : ""}`} style={{ "--p": Math.min(1, of.length / limit) } as CSSProperties}>
-    <i aria-hidden="true" />
+  <span className={`ed-len${of.length > limit ? " over" : ""}`}>
+    <FillBar fraction={of.length / limit} color={of.length > limit ? "var(--warn)" : "var(--grn)"} />
     {`${of.length} / ${limit}`}
   </span>
 );

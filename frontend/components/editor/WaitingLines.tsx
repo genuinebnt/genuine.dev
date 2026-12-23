@@ -4,6 +4,7 @@ import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useEditorState } from "@tiptap/react";
 import { KeyHint } from "../KeyHint";
+import FillBar from "../ui/FillBar";
 import { lastSigns } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -34,9 +35,7 @@ export function WaitingLines({ session }: { session: EditorSession }) {
               </div>
             </div>
             <Working label="Waiting for the new text" />
-            <div className="bar" aria-hidden="true">
-              <u />
-            </div>
+            <FillBar fraction={null} />
           </div>,
           slots[request],
           request,

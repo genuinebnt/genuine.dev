@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { describeFile, isPicture, kindMark, readFile, type SentFile } from "../../../lib/agent/files";
 import { openImageLightbox } from "../../../lib/imageLightbox";
+import FillBar from "../../ui/FillBar";
 import { Icon } from "./icons";
 
 type Shown = { name: string; media_type: string; bytes: number };
@@ -10,7 +11,7 @@ type Shown = { name: string; media_type: string; bytes: number };
 /** One attached file: a picture shows itself, anything else its name, kind and size. `sent` is how much of it has gone up, 0 to 1. */
 export function FileCard({ file, picture, sent, onRemove }: { file: Shown; /** Where the picture can be shown from, once it is known. */ picture?: string; sent?: number; onRemove?: () => void }) {
   const going = sent !== undefined && sent < 1;
-  const upload = going ? <span className="up" role="progressbar" aria-label={`Uploading ${file.name}`} aria-valuenow={Math.round(sent * 100)} style={{ ["--p" as string]: sent }} /> : null;
+  const upload = going ? <FillBar kind="edge" fraction={sent} label={`Uploading ${file.name}`} color="var(--vio)" /> : null;
   const remove = onRemove && (
     <button type="button" className="rm" aria-label={`Remove ${file.name}`} onClick={onRemove}>
       <Icon name="close" size={11} />

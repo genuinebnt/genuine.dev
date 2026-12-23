@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNote, uniqueSlug } from "../../lib/editor/metadata";
 import { adminMetadata, postTags } from "../../lib/metadata";
+import FillBar from "../ui/FillBar";
 import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageWords } from "./aiTasks";
 import { SearchResultPreview } from "./ReaderPreviews";
 import { SharePreview } from "./SharePreview";
@@ -139,9 +140,7 @@ export function MetadataCard({ session }: { session: EditorSession }) {
           <p className="sub" role="status">
             Reading the draft for an address, a description, a share title, tags and alt text
           </p>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
 

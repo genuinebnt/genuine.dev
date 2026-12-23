@@ -3,6 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { altIsMissing } from "../../lib/editor/blockActions";
+import FillBar from "../ui/FillBar";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
 
@@ -58,9 +59,7 @@ export function ImageAssistCard({ session, column }: { session: EditorSession; c
       {state.phase === "working" && (
         <>
           <Working label={state.kind === "alt" ? "Writing alt text" : "Writing a description"} />
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <div className="k-ai-acts">
             <button type="button" onClick={imageAssist.close}>
               Stop <kbd>esc</kbd>

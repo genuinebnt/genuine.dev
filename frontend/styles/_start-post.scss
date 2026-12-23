@@ -5,8 +5,6 @@
 .sp-box{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset);color:var(--fg);font-size:14px;line-height:1.45}
 .sp-box.ph{color:var(--dim)}.sp-box.foc{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
 .sp-ta{display:block;min-height:96px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset);font:500 12px/1.6 var(--mono-code);color:var(--mut);white-space:pre-wrap}
-.sp-bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.sp-bar i{display:block;height:100%;border-radius:3px;background:var(--grn)}
-.sp-bar.a i{background:var(--acc)}.sp-bar.v i{background:var(--vio)}
 .sp-add{background:var(--grn-bg);color:var(--grn);border-radius:3px;padding:0 2px}
 .sp-flow{display:flex;align-items:stretch;gap:0}
 .sp-flow>div{flex:1;min-width:0;display:grid;gap:6px;align-content:start;padding:12px 14px;border:1px solid var(--line2);border-right:0;background:var(--panel)}

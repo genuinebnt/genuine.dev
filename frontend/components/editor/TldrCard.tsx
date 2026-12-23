@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { measure } from "../../lib/editor/metadata";
 import { parseTldr, TLDR_INSTRUCTION, tldrCallout, type Tldr } from "../../lib/editor/titleLab";
 import { tldrPromiseNote } from "../../lib/editor/startPost/promise";
+import FillBar from "../ui/FillBar";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -68,9 +69,7 @@ export function TldrCard({ session, onClose }: { session: EditorSession; onClose
       </ResultHead>
       {phase.name === "loading" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <Working label="Reading the draft for its main points" />
         </>
       )}

@@ -91,9 +91,9 @@
   list-style: none; margin: 0 -8px; padding: 0;
   a { display: grid; grid-template-columns: minmax(0, 152px) minmax(0, 1fr) 22px; align-items: center; gap: 10px; block-size: 32px; padding: 0 8px; border-radius: 8px; font: 500 12.5px var(--mono); color: var(--mut); transition: background var(--dur), color var(--dur); }
   span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  i { block-size: 4px; border-radius: 4px; background: var(--line2); position: relative; &::after { content: ""; position: absolute; inset: 0 auto 0 0; inline-size: calc(var(--p) * 100%); border-radius: inherit; background: var(--c); opacity: 0.55; transition: opacity var(--dur); } }
+  .k-fill { --fill-c: color-mix(in oklab, var(--c) 55%, var(--line2)); }
   b { font-weight: 600; color: var(--dim); text-align: end; }
-  a:is(:hover, :focus-visible, [data-lit]) { background: color-mix(in oklab, var(--c) 10%, transparent); color: var(--fg); i::after { opacity: 1; } b { color: var(--fg); } }
+  a:is(:hover, :focus-visible, [data-lit]) { background: color-mix(in oklab, var(--c) 10%, transparent); color: var(--fg); .k-fill { --fill-c: var(--c); } b { color: var(--fg); } }
 }
 .tg-chips {
   display: flex; flex-wrap: wrap; gap: 6px;

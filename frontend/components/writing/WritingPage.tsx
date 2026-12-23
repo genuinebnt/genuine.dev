@@ -60,6 +60,7 @@ import TileBars from "../ui/TileBars";
 import TopicPill from "../ui/TopicPill";
 import { pipState, type PipState } from "../../lib/readPips";
 import StatusLabel from "../ui/StatusLabel";
+import FillBar from "../ui/FillBar";
 import { ArticlePages } from "./ArticlePages";
 import { articleInsights, INSIGHT_KINDS, type ArticleInsight } from "../../lib/articleInsights";
 import { AgentCaption, AgentInsightCards } from "./AgentInsights";
@@ -675,7 +676,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
               <span className="wri-series">{seriesLabel(post)}</span>
               {status && <StatusLabel kind={status.kind} percent={status.percent} />}
             </div>
-            <span className="prog" style={{ "--w": `${readPercent(history, post.slug)}%` } as CSSProperties} />
+            <FillBar kind="edge" fraction={readPercent(history, post.slug) / 100} />
           </article>
           </Reflow>
         );

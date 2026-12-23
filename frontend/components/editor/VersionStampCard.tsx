@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { adminLookupReferences } from "../../lib/admin/client";
 import type { LookupAnswer } from "../../lib/referenceLookup";
 import { importedPackages, lookupFor, stampRows, stampSentence } from "../../lib/editor/versionStamp";
+import FillBar from "../ui/FillBar";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
@@ -54,9 +55,7 @@ export function VersionStampCard({ session, code, onClose }: { session: EditorSe
       {failed && <div className="issue">The package index did not answer. Nothing was changed.</div>}
       {packages.length > 0 && !failed && asking && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <p className="sub" role="status">
             Looking up {packages.length} package{packages.length === 1 ? "" : "s"}
           </p>

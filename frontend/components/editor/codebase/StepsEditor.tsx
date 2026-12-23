@@ -11,6 +11,7 @@ import { canRunFile, runBlocker } from "../../../lib/codeProject/runnable";
 import { repoPathProblem, repoProblem } from "../../../lib/codeProject/github";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
 import { indexAfterMove, stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
+import FillBar from "../../ui/FillBar";
 
 const size = (bytes: number): string => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`);
 
@@ -138,9 +139,7 @@ export function StepsEditor({ project, dispatch }: { project: CodeProject; dispa
         <span className="k-fld-l">
           Files · {size(bytes)} of {MAX_BYTES / 1024} KB
         </span>
-        <div className="cpe-meter" role="meter" aria-label="Space used" aria-valuemin={0} aria-valuemax={MAX_BYTES} aria-valuenow={bytes}>
-          <u className={bytes > MAX_BYTES ? "over" : undefined} style={{ inlineSize: `${Math.min(100, (bytes / MAX_BYTES) * 100)}%` }} />
-        </div>
+        <FillBar fraction={bytes / MAX_BYTES} label="Space used" color={bytes > MAX_BYTES ? "var(--bad)" : "var(--vio)"} />
         <span className="k-help">{project.files.length} of {MAX_FILES} files</span>
       </div>
 

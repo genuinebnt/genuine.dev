@@ -10,6 +10,7 @@ import { refreshJobs } from "../../../lib/agent/jobsStore";
 import { describeCall } from "../../../lib/agent/memory";
 import { ago } from "../../../lib/agent/time";
 import { closeAllLayers } from "../../../lib/layerHistory";
+import FillBar from "../../ui/FillBar";
 import HandoffCard from "./HandoffCard";
 
 const ENDINGS: Record<RecentJob["ending"], { word: string; color: string }> = {
@@ -29,7 +30,7 @@ function Running({ job }: { job: RunningJob }) {
         {job.title}
         <small>{progressText(job)}</small>
       </div>
-      <div className={done === null ? "p ind" : "p"} style={done === null ? undefined : ({ "--w": done } as CSSProperties)} role="progressbar" aria-label={job.title} aria-valuenow={done === null ? undefined : Math.round(done * 100)} aria-valuemin={0} aria-valuemax={100} />
+      <FillBar fraction={done} label={job.title} color="var(--c)" />
       {job.out_of_budget ? <div className="s">This month&apos;s AI spend reached the cap in Settings → AI.</div> : job.note && <div className="s">{job.note}</div>}
       <div className="a k-ai-acts">
         {!job.out_of_budget && (

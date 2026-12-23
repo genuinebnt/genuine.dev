@@ -198,8 +198,7 @@
 .lb-tr { grid-template-columns: 24px 116px minmax(0, 1fr) 132px 92px 80px 110px 28px; }
 .rd5 {
   display: flex; align-items: center; gap: 8px; font: 500 11px var(--mono); color: var(--mut);
-  i { display: block; width: 54px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; flex: none; }
-  u { display: block; height: 100%; background: var(--grn); }
+  .k-fill { flex: none; inline-size: 54px; }
 }
 // Narrower than the board's 840 px centre, Topic goes first, then Updated (the
 // Updated sort still orders by it), then Read to end, so the title keeps room.
@@ -435,7 +434,6 @@
   display: inline-flex; align-items: center; gap: 8px; font: 600 11px var(--mono); letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--c);
 }
-.lb-rdt { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
 .lb-steps { display: grid; gap: 8px; }
 .lb-step {
   display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px;

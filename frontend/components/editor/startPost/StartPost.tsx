@@ -17,6 +17,7 @@ import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { addDropped, addPostCode, nextNumber, unusedPostCode, type Dropped } from "../../../lib/editor/startPost/codeImport";
 import type { EditorSession } from "../useEditorSession";
 import { Working } from "../../admin/assistant/Progress";
+import FillBar from "../../ui/FillBar";
 import type { Busy } from "./useStartPost";
 import { failureWords } from "../../../lib/failureWords";
 
@@ -187,9 +188,7 @@ function DoneMeter({ results, name }: { results: NeedResult[]; name: string }) {
           {present} of {results.length}
         </span>
       </div>
-      <div className="sp-bar a" role="progressbar" aria-valuemin={0} aria-valuemax={results.length} aria-valuenow={present}>
-        <i style={{ width: `${results.length ? (present / results.length) * 100 : 0}%` }} />
-      </div>
+      <FillBar fraction={results.length ? present / results.length : 0} label={`Done meter: ${present} of ${results.length}`} />
       <div className="sp-checks">
         {results.map((result) => (
           <div key={result.need.id} className="ab-ck">
@@ -914,9 +913,7 @@ export function StartPanel({ session }: { session: EditorSession }) {
         <span className="ab-m">
           {STEPS.indexOf(step) + 1} of 5 · {STEP_NAME[step]}
         </span>
-        <div className="sp-bar a">
-          <i style={{ width: `${(STEPS.indexOf(step) + 1) * 20}%` }} />
-        </div>
+        <FillBar fraction={(STEPS.indexOf(step) + 1) / STEPS.length} />
       </div>
       {recipe && step !== "kind" && step !== "promise" && <DoneMeter results={meter} name={recipe.name} />}
       <div className="ab-k a">{TITLE[step]}</div>

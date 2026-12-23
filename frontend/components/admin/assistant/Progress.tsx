@@ -6,6 +6,7 @@ import { useNow } from "../../../hooks/useNow";
 import { usualRange } from "../../../lib/agent/estimate";
 import { clockText, headWord, progressBar, progressNote, stalledFor, type ProgressStatus, type ProgressStep } from "../../../lib/agent/progress";
 import { cents, took } from "../../../lib/agent/steps";
+import FillBar from "../../ui/FillBar";
 import Chevron from "./Chevron";
 
 /** Finished steps beyond this many fold into one line, so a long run does not push the answer off the screen. */
@@ -76,12 +77,7 @@ export default function Progress({
         {!live && status.costMicros !== undefined && <span className="cost">{cents(status.costMicros)}</span>}
         {status.steps.length > 0 && <Chevron />}
       </button>
-      {bar === "sliding" && <span className="bar" aria-hidden="true" />}
-      {bar && bar !== "sliding" && (
-        <span className="bar of" role="progressbar" aria-label="Done so far" aria-valuemin={0} aria-valuemax={bar.total} aria-valuenow={bar.done}>
-          <u style={{ inlineSize: `${(bar.done / bar.total) * 100}%` }} />
-        </span>
-      )}
+      {bar && <FillBar kind="edge" fraction={bar === "sliding" ? (stalled !== null ? 0 : null) : bar.done / bar.total} label={bar === "sliding" ? undefined : "Done so far"} color="var(--vio)" />}
       {note && <p className="hint">{note}</p>}
       {/* Said once per change of step: the counting clock and word count stay out of it. */}
       {live && (

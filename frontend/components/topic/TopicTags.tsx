@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { TagCount } from "../../lib/topicPage";
+import FillBar from "../ui/FillBar";
 
 /** The most tags drawn as bars; the rest are chips. */
 const BARS = 7;
@@ -29,7 +30,7 @@ export default function TopicTags({ tags, hrefOf, lit, onPoint }: { tags: TagCou
             <li key={tag}>
               <Link {...linkProps(tag)}>
                 <span>#{tag}</span>
-                <i style={{ "--p": count / most } as CSSProperties} />
+                <FillBar fraction={count / most} />
                 <b>{count}</b>
               </Link>
             </li>

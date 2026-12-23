@@ -3,6 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { lengthChange, mixText, sentencesOf } from "../../lib/editor/suggest";
+import FillBar from "../ui/FillBar";
 import { InlineMarkdown } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -72,9 +73,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
       {state.phase === "working" && (
         <>
           <Working label={`Writing versions of “${preview.length > 80 ? `${preview.slice(0, 79)}…` : preview}”`} />
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <div className="k-ai-acts">
             <button type="button" onClick={suggest.close}>
               Stop <kbd>esc</kbd>

@@ -1,12 +1,12 @@
 "use client";
 
-import { SmoothFill } from "../../SmoothFill";
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { adminGetAiSettings } from "../../../lib/admin/client";
 import { fetchSiteProfile, type SiteProfile } from "../../../lib/siteProfile";
 import { fetchSiteTheme } from "../../../lib/siteTheme";
 import { THEME_FAMILIES, type SiteTheme } from "../../../lib/theme";
+import Meter from "../../ui/Meter";
 
 /** The board's "genuine.dev · copper": the site's family (light then dark when they differ), then how many readers can switch between. */
 function lookOf(theme: SiteTheme): string {
@@ -70,17 +70,7 @@ export default function LibraryFirstRun() {
         <h1 className="ly-h1">
           Let&apos;s get the site <em className="rgb">ready.</em>
         </h1>
-        <div className="k-rdbar" style={{ "--c": "var(--grn)" } as CSSProperties}>
-          <div className="lb-rdt">
-            <span>Setup</span>
-            <b>
-              {done} of {steps.length}
-            </b>
-          </div>
-          <i>
-            <SmoothFill percent={Math.round((done / steps.length) * 100)} />
-          </i>
-        </div>
+        <Meter label="Setup" value={`${done} of ${steps.length}`} fraction={done / steps.length} color="var(--grn)" />
         <div className="lb-steps">
           {steps.map((step, i) => (
             <Link key={step.title} className={`lb-step${step.done ? " done" : ""}`} href={step.href}>

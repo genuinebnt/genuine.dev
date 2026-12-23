@@ -10,6 +10,7 @@ import { glyphCaption, postGlyph } from "../../lib/metadata";
 import { postStatus } from "../../lib/statusLabel";
 import { PostCover } from "../cover/PostCover";
 import TopicPill from "../ui/TopicPill";
+import FillBar from "../ui/FillBar";
 
 /** A post as a phone's lists draw it: what it is about, and what this reader has done with it. */
 export type PhonePost = { post: PostItem; topic: { label: string; color: string } | null; percent: number; isNew: boolean; saved: boolean };
@@ -35,7 +36,6 @@ function Facts({ item }: { item: PhonePost }) {
   );
 }
 
-const Reached = ({ percent }: { percent: number }) => <span className="pa-bar" style={{ "--p": percent / 100 } as CSSProperties} />;
 const isStarted = (item: PhonePost) => postStatus(item.percent, false)?.kind === "progress";
 const isRead = (item: PhonePost) => postStatus(item.percent, false)?.kind === "read";
 
@@ -52,7 +52,7 @@ export function PostRow({ item, topicSaid }: { item: PhonePost; /** The page's t
       </span>
       <span className="pa-cv" aria-hidden="true">
         <PostCover metadata={post.metadata} />
-        {isStarted(item) && <Reached percent={item.percent} />}
+        {isStarted(item) && <FillBar fraction={item.percent / 100} />}
       </span>
     </Link>
   );
@@ -66,7 +66,7 @@ export function LeadPost({ item }: { item: PhonePost }) {
       <span className="pa-cv">
         <TopicPill label="Newest" color={topic?.color ?? "var(--acc)"} />
         <PostCover metadata={post.metadata} caption={glyphCaption(postGlyph(post.metadata))} />
-        {isStarted(item) && <Reached percent={item.percent} />}
+        {isStarted(item) && <FillBar fraction={item.percent / 100} />}
       </span>
       {topic && <span className="pa-topic">{topic.label}</span>}
       <b data-vt-title>{displayTitle(post.title)}</b>
@@ -87,7 +87,7 @@ export function PostCard({ item }: { item: PhonePost }) {
       </span>
       <b data-vt-title>{displayTitle(post.title)}</b>
       {post.summary && <span className="pa-sum">{post.summary}</span>}
-      {isStarted(item) && <Reached percent={item.percent} />}
+      {isStarted(item) && <FillBar fraction={item.percent / 100} />}
       <Facts item={item} />
     </Link>
   );
