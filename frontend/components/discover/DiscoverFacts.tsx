@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FestivalLayer } from "../FestivalLayer";
 import type { Discovery } from "../../lib/api";
 import { type DiscoverState, type DistanceBin, discoverHref, distanceBins, scoreBins, timingShares } from "../../lib/discover";
 import Meter from "../ui/Meter";
@@ -150,6 +151,7 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
           </ul>
         </section>
       )}
+      <FestivalLayer />
     </aside>
   );
 }

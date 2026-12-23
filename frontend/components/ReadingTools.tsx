@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { FestivalLayer } from "./FestivalLayer";
 import { getNavigation, type Heading, type PostNavItem } from "../lib/api";
 import { useSignedIn } from "../lib/auth/useSignedIn";
 import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_MENU_EVENT, OPEN_READING_SETTINGS_EVENT, parseNavigation } from "../lib/navigation";
@@ -610,6 +611,7 @@ export function ReadingTools({
             <path d="M3 5h10M3 8h10M3 11h6" />
           </svg>
         </button>
+        <FestivalLayer />
       </div>
     </>
   );

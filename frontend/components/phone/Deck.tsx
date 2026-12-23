@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, useRef, type ReactNode } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 
 /** Cards beside each other, one to a swipe, with the next one's edge in sight. `onShow` says which card has come to the front. */
 export function Deck({ label, onShow, children }: { label: string; onShow?: (index: number) => void; children: ReactNode }) {
@@ -21,6 +22,7 @@ export function Deck({ label, onShow, children }: { label: string; onShow?: (ind
       }}
     >
       {children}
+      <FestivalLayer />
     </div>
   );
 }

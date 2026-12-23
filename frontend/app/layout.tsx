@@ -134,6 +134,7 @@ export default async function RootLayout({
           fonts={fonts}
           layout={layout}
           reading={reading}
+          festivals={festivals}
           nonce={nonce}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

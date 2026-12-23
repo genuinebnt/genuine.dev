@@ -28,8 +28,9 @@
     .hdr-r > .hd-ib { inline-size: 44px; block-size: 44px; border: 0; background: none; }
     .hd-you {
       display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      margin: var(--fest-avatar, 0); // The whole button makes the room for a festival's hat or wings, so they stay on the screen.
       &:active { background: var(--raise); }
-      .k-av { inline-size: 32px; block-size: 32px; font-size: 12px; pointer-events: none; }
+      .k-av { inline-size: 32px; block-size: 32px; margin: 0; font-size: 12px; pointer-events: none; }
     }
   }
   .hdr.paged {

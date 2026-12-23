@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 import type { Heading } from "../../lib/api";
 import { jumpToHeading, leaveSheetFor } from "../../lib/jumpTo";
 import { closeTopLayer } from "../../lib/layerHistory";
@@ -165,6 +166,7 @@ function Reader({ headings, readingMin }: { headings: Heading[]; readingMin?: nu
         <button type="button" className="rdr-ib" aria-label="Series and related" aria-haspopup="dialog" onClick={() => drawers.open("right")}>
           <PanelIcon side="right" />
         </button>
+        <FestivalLayer />
       </div>
       <button
         type="button"

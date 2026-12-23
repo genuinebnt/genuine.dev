@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { FestivalLayer } from "../FestivalLayer";
 import { useSideSwipe } from "../../hooks/useSideSwipe";
 import { motionIsReduced } from "../../lib/motion";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
@@ -164,6 +165,7 @@ export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at
           return (
             <section key={page.href} className="php-page" data-page={index} data-here={here || undefined} data-fills={page.fills} data-side={here ? undefined : index < at ? "before" : "after"} inert={!here} aria-label={page.label}>
               {page.body}
+              <FestivalLayer />
             </section>
           );
         })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { FestivalLayer } from "../FestivalLayer";
 import RollIn from "../ui/RollIn";
 import Reflow from "../motion/Reflow";
 import { KeyHint } from "../KeyHint";
@@ -249,6 +250,7 @@ export default function WritingPage({
           <RecentlyRevised posts={posts} />
           {popular.length > 0 && <MostRead popular={popular} />}
           <Follow current={current} />
+          <FestivalLayer />
         </aside>
       </div>
 

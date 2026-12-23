@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 
 /**
  * The post page's three columns: contents on the left, the article, the side panel on the right.
@@ -13,6 +14,7 @@ export function PostFrame({ left, right, children }: { left: ReactNode; right: R
       {children}
       <aside className="post-rail r k-stag" data-panel="right" aria-label="Series and related">
         {right}
+        <FestivalLayer />
       </aside>
     </div>
   );

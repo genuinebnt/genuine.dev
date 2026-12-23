@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 import { adminGuestbook, adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSessionState } from "../../lib/auth/useSignedIn";
@@ -502,6 +503,7 @@ export default function Header() {
             <PanelToggles />
           </div>
         )}
+        <FestivalLayer />
       </header>
       {showDock && <Dock areas={admin ? pills : [{ id: "home", label: "Home", href: "/", color: "var(--acc)" }, ...pills]} current={area} admin={admin} />}
     </>

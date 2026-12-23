@@ -152,6 +152,15 @@ export function yearAhead(settings: FestivalSettings, day: Day): { first: Day; d
   return { first, days, parts };
 }
 
+/**
+ * Names the festival on `html` before the first paint, so the page is laid out for it from the start. The server does not know the
+ * reader's date, so it sends three days and the browser picks its own. Mirrors `previewedFestival`.
+ */
+export function festivalBootScript(settings: FestivalSettings, serverDay: Day): string {
+  const days = Object.fromEntries([serverDay - 1, serverDay, serverDay + 1].map((day) => [day, festivalOn(settings, day)]));
+  return `(function(){try{var n=new Date(),p=new URLSearchParams(location.search).get('festival')||sessionStorage.getItem('${PREVIEW_KEY}'),f=${JSON.stringify([...FESTIVALS, "none"])}.indexOf(p)<0?${JSON.stringify(days)}[Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/${DAY_MS}]:p;if(f&&f!=='none')document.documentElement.dataset.festival=f;}catch(e){}})();`;
+}
+
 const PREVIEW_KEY = "festivalPreview";
 /** The address that shows a festival on the site in one tab, whatever the day. */
 export const previewAddress = (festival: Festival) => `/?festival=${festival}`;

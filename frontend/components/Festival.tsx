@@ -23,7 +23,10 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
   useEffect(() => {
     const root = document.documentElement;
     const festival = previewedFestival() ?? festivalOn(settings, today());
-    if (!festival || festival === "none" || isAdminPath(path) || isSeriesPrintPath(path)) return;
+    if (!festival || festival === "none" || isAdminPath(path) || isSeriesPrintPath(path)) {
+      delete root.dataset.festival;
+      return;
+    }
     root.dataset.festival = festival;
 
     let stop = () => {};

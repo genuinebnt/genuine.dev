@@ -1,10 +1,12 @@
+@use "tokens" as *;
+
 // The festival drawings (components/Festival.tsx, lib/festival): canvases laid over the page, placed by script.
 
 // Home's scene is drawn behind the page, so the page's colour moves one step back to make room for it.
 html[data-festival] { background: var(--bg); transition: background var(--dur); }
 html[data-festival] body { background: transparent; }
-// Placed from the left on purpose, in any reading direction: the script measures the page from there.
 
+// Placed from the left on purpose, in any reading direction: the script measures the page from there.
 .fest-back, .fest-front { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity var(--dur-slow) var(--ease); }
 html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
 .fest-back { z-index: -1; }
@@ -13,5 +15,17 @@ html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
 .fest-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; z-index: 3; pointer-events: none; }
 .fest-piece { position: absolute; inset: 0 auto auto 0; canvas { position: absolute; } }
 .fest-air { position: fixed; }
+
+// ── on a phone ──────────────────────────────────────────────────────────────
+// Home opens a strip for the scene above its headline. The boot script names the festival before the first paint, so nothing moves.
+.hp-scene { display: none; }
+html[data-festival] .hp-scene { display: block; block-size: calc(100vw * 208 / 600); margin: -14px -16px 8px; }
+@media (max-width: $phone-max) {
+  // What lies on a card in an article moves with it when a finger opens the panel beside it.
+  html[data-festival] [data-panel-main] { position: relative; }
+  // The bar at the bottom leaves with a scroll down, and what lies on it must not stay behind on the edge of the screen.
+  :is(.dock, .rdr-bar) > .fest-layer { transition: opacity var(--dur) var(--ease); }
+  html[data-chrome="away"] :is(.dock, .rdr-bar) > .fest-layer { opacity: 0; }
+}
 
 @media print { .fest-back, .fest-front, .fest-layer { display: none; } }

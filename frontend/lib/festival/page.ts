@@ -6,11 +6,13 @@ import type { Box } from "./look";
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
   ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .cr-card, .svc-card, .cb, .aside)"],
+  ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
-  ["numeral", "main .ft-num"],
-  ["rule", "main .k-sech .rule"],
-  ["ring", "main .ly-bigring"],
+  ["numeral", "main :is(.ft-num, .hp-no)"],
+  ["rule", "main :is(.k-sech .rule, .pa-part > i)"],
+  ["ring", "main :is(.ly-bigring, .pa-ring)"],
   ["tools", ".rdl-fab"],
+  ["bar", ".dock, .rdr-bar"],
 ];
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hd-ag, .hd-srch, .hd-cta, .hd-chip"],
@@ -49,26 +51,38 @@ function holdsNothing(element: Element, area: Area): boolean {
   return !Array.from(element.querySelectorAll("a, button, input")).some((control) => reaches(control.getBoundingClientRect()));
 }
 
+/** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
+const shareOf = (ring: HTMLElement) => (Number(ring.style.getPropertyValue("--p")) || 0) / (ring.matches(".ly-bigring") ? 100 : 1);
+
+/** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them. */
+const LAIN_ON = new Set<PartKind>(["card", "tile", "bar"]);
+const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
+
 function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
   return kinds.flatMap(([kind, selector]) =>
     Array.from(root.querySelectorAll<HTMLElement>(selector), (element, index) => {
       const place = placeOf(element);
       const { width: w, height: h } = place;
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
-      const share = kind === "ring" ? (Number(element.style.getPropertyValue("--p")) || 0) / 100 : 0;
+      const share = kind === "ring" ? shareOf(element) : 0;
       return { kind, element, index, share, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => box.w > 20 && box.h > 6 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
+    }).filter(({ element, box }) => box.w > 20 && (box.h > 6 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
 export const pageParts = () => find(document, PARTS);
 export const headerParts = (header: Element) => find(header, HEADER_PARTS);
 
-/** The nearest ancestor that does not scroll with the page, or `null` when the part does. A part in a list that scrolls by itself is left alone. */
-export function holderOf(element: HTMLElement): HTMLElement | "leave" | null {
+/**
+ * The layer a part's drawing lies in: that of the nearest box that moves by itself (`components/FestivalLayer.tsx`), or `null` when the
+ * part only scrolls with the page. A part in a box that moves and has no layer would leave its drawing behind, so it is left alone.
+ */
+export function layerOf(element: HTMLElement): HTMLElement | "leave" | null {
   for (let up: HTMLElement | null = element; up && up !== document.body; up = up.parentElement) {
+    const layer = up.querySelector<HTMLElement>(":scope > .fest-layer");
+    if (layer) return layer;
     const style = getComputedStyle(up);
-    if (style.position === "sticky" || style.position === "fixed") return up;
+    if (style.position === "sticky" || style.position === "fixed") return "leave";
     if (up !== element && /auto|scroll/.test(style.overflowX + style.overflowY)) return "leave";
   }
   return null;
@@ -106,10 +120,17 @@ export function measureFooter(footer: Element): Footer {
   return { w: from.width, field: box(footer.querySelector(".ft2-nl"), from), bars, ground: Math.max(0, ...bars.map((bar) => bar.y + bar.h)) };
 }
 
+/** The strip Home keeps free for the scene on a phone, or `null` where the scene stands beside the headline. */
+export function sceneStrip(main: Element): PagePlace | null {
+  const strip = main.querySelector(".hp-scene");
+  const at = strip && placeOf(strip);
+  return at?.width ? at : null;
+}
+
 /** Finds the page's empty places: its margins, the gaps beside an article, and the ground behind Home's cards. */
 export function measureAir(main: Element, home: boolean): Air {
   const { w, h } = windowSize();
-  const page = main.querySelector(".ly-page") ?? main;
+  const page = [...main.querySelectorAll(".ly-page, .php-page:not([data-side]), .hp")].find((each) => each.checkVisibility()) ?? main;
   const at = placeOf(page);
   const style = getComputedStyle(page);
   const left = at.left + parseFloat(style.paddingLeft);
@@ -121,6 +142,8 @@ export function measureAir(main: Element, home: boolean): Air {
   const headline = words && placeOf(words);
   const scroll = pageScroll();
   const sceneTop = placeOf(main).top + scroll;
+  const strip = home ? sceneStrip(main) : null;
+  const stripTop = strip && strip.top + scroll;
   return {
     w,
     h,
@@ -129,6 +152,10 @@ export function measureAir(main: Element, home: boolean): Air {
     clear: (x, y) => {
       if (x < left - 10 || x > w - right + 10) return "margin";
       if (gaps.some(([from, to]) => x > from && x < to)) return "margin";
+      if (strip && stripTop !== null) {
+        const down = y + pageScroll() - stripTop;
+        return down > 0 && down < strip.height ? "scene" : false;
+      }
       if (!headline) return false;
       const down = y + pageScroll() - sceneTop;
       if (down < 0 || down > SCENE.height * 2.7) return false;

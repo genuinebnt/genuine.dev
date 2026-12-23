@@ -75,3 +75,13 @@ export type MakeCostume = (look: Look, moving: boolean) => Costume;
 export const edge = (box: Box, above: number, below: number): Area => ({ x: 0, y: -above, w: box.w, h: above + below });
 /** The whole part, and `by` around it. */
 export const around = (box: Box, by: number): Area => ({ x: -by, y: -by, w: box.w + by * 2, h: box.h + by * 2 });
+/** The same drawing at another size, still measured from the same corner. */
+export function scaled({ area, still, move }: Drawing, scale: number): Drawing {
+  const at = <T extends unknown[]>(draw: (g: Pen, ...rest: T) => void) => (g: Pen, ...rest: T) => {
+    g.save();
+    g.scale(scale, scale);
+    draw(g, ...rest);
+    g.restore();
+  };
+  return { area: { x: area.x * scale, y: area.y * scale, w: area.w * scale, h: area.h * scale }, still: still && at(still), move: move && at(move) };
+}

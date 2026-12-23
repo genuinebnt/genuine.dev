@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useOptimistic, useRef, type CSSProperties } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 import { usePillDrag } from "../../hooks/usePillDrag";
 import type { HeaderArea } from "../../lib/navigation";
 import { LogoMark } from "../ui/LogoMark";
@@ -52,6 +53,7 @@ export function Dock({ areas, current, admin }: { areas: Omit<DockArea, "small" 
           <b>{area.label}</b>
         </Link>
       ))}
+      <FestivalLayer />
     </nav>
   );
 }
