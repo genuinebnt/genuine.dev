@@ -1,4 +1,4 @@
-import { TAU, haze, seeded, type Look, type Pen, type Rand } from "../look";
+import { TAU, haze, seeded, smooth, type Look, type Pen, type Rand } from "../look";
 import { fill, line } from "../pen";
 import { POWDERS, holiInks, type Powder } from "./inks";
 
@@ -206,26 +206,93 @@ export function powder(look: Look) {
       dust(g, q, x + Math.sin(u * TAU) * (R + off), y - Math.cos(u * TAU) * (R + off), hue(u));
     }
   };
-  /** Colour thrown at something already on `g`: it only lies where something is. */
+  /** The outline of a cloud: rounded lobes set about x, y, `R` across, each nudged by the seed. */
+  const lobes = (q: Rand, x: number, y: number, R: number, count: number, size: number) => {
+    const path = new Path2D();
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * TAU + q() * 0.7;
+      const d = R * (0.36 + q() * 0.34);
+      const r = R * size * (0.7 + q() * 0.6);
+      const [X, Y] = [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.84];
+      path.moveTo(X + r, Y);
+      path.arc(X, Y, r, 0, TAU);
+    }
+    path.moveTo(x + R * 0.5, y);
+    path.arc(x, y, R * 0.5, 0, TAU);
+    return path;
+  };
+  const clear = (colour: string, alpha: number) => `rgba(${colour.slice(4, -1)},${alpha})`;
+  /** Colour thrown at something already on `g`: it only lies where something is, thick where it hit and breaking up into grains round that. */
   const thrown = (g: Pen, x: number, y: number, R: number, ink: Powder, seed: number, strength = 1) => {
     const q = seeded(seed * 41 + 9);
+    const lying = (path: Path2D, reach: number, middle: number, rim: number) => {
+      const G = g.createRadialGradient(x, y, 0, x, y, reach);
+      G.addColorStop(0, clear(full[ink], middle * strength));
+      G.addColorStop(1, clear(full[ink], rim * strength));
+      g.fillStyle = G;
+      g.fill(path);
+    };
     g.save();
     g.globalCompositeOperation = "source-atop";
-    // Many small clouds and not one round one: a handful breaks up as it flies, and runs down a wall after it lands.
-    for (let i = 0; i < 17; i++) {
+    lying(lobes(q, x, y, R * 1.06, 19, 0.2), R * 1.05, 0.44, 0.1);
+    lying(lobes(q, x, y + R * 0.05, R * 0.66, 15, 0.22), R * 0.72, 0.5, 0.16);
+    for (let i = 0; i < R * 11; i++) {
       const a = q() * TAU;
-      const d = Math.sqrt(q()) * R * 0.86;
-      const small = R * (0.13 + q() * 0.24);
-      haze(g, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.86 + q() * R * 0.2, small * (1 + q() * 0.7), small, (q() - 0.5) * 1.4, full[ink], (0.2 + q() * 0.26) * strength);
-    }
-    haze(g, x, y, R * 0.8, R * 0.66, q() * 3, full[ink], 0.2 * strength);
-    for (let i = 0; i < R * 9; i++) {
-      const a = q() * TAU;
-      const d = q() ** 0.62 * R * 1.3;
+      const d = q() ** 0.5 * R * 1.28;
       g.globalAlpha = (0.35 + q() * 0.6) * strength;
       dust(g, q, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.94, ink);
     }
     g.restore();
   };
-  return { full, bright, deep, hues, drift, puff, heap, plate, bowl, pot, syringe, hand, foot, ring, thrown, brass, brassLit, brassDeep };
+  /**
+   * A handful in the air: a cloud of rounded lobes `R` across at x, y, with a tail that thins to nothing where it left the
+   * hand at `from`. `grown` runs from 0, just thrown, to 1, gone.
+   */
+  const plume = (g: Pen, from: readonly [number, number], x: number, y: number, R: number, ink: Powder, grown: number, seed: number) => {
+    if (grown <= 0 || grown >= 1) return;
+    const q = seeded(seed * 23 + 11);
+    const out = 1 - (1 - grown) ** 3;
+    const there = Math.min(1, grown * 9) * (1 - smooth((grown - 0.42) / 0.58));
+    const [dx, dy] = [x - from[0], y - from[1]];
+    const at = (u: number) => [from[0] + dx * u, from[1] + dy * u + Math.sin(u * Math.PI) * dy * 0.16] as const;
+    const loose = new Path2D();
+    const body = new Path2D();
+    const lit = new Path2D();
+    const under = new Path2D();
+    const count = 8;
+    for (let i = 1; i <= count; i++) {
+      const u = (i / count) * out;
+      const [X, Y] = at(u);
+      const r = R * (0.12 + 0.5 * (i / count) ** 1.5) * (0.5 + out * 0.6);
+      loose.addPath(lobes(q, X, Y, r * 1.22, 15, 0.2));
+      body.addPath(lobes(q, X, Y, r, 11, 0.3));
+      if (i < 3) continue;
+      lit.addPath(lobes(q, X - r * 0.12, Y - r * 0.26, r * 0.62, 9, 0.28));
+      under.addPath(lobes(q, X + r * 0.2, Y + r * 0.34, r * 0.44, 7, 0.3));
+    }
+    const wash = (colour: string, alpha: number) => {
+      const [X, Y] = at(out);
+      const G = g.createLinearGradient(from[0], from[1], X, Y);
+      G.addColorStop(0, clear(colour, 0));
+      G.addColorStop(0.5, clear(colour, alpha * 0.6));
+      G.addColorStop(1, clear(colour, alpha));
+      return G;
+    };
+    g.save();
+    g.globalAlpha *= there;
+    for (const [path, colour, alpha] of [[loose, full[ink], 0.26], [body, full[ink], light ? 0.56 : 0.42], [under, deep[ink], 0.26], [lit, bright[ink], light ? 0.6 : 0.26]] as const) {
+      g.fillStyle = wash(colour, alpha);
+      g.fill(path);
+    }
+    for (let i = 0; i < R * 22; i++) {
+      const u = q() ** 0.6;
+      const [X, Y] = at(u * out);
+      const r = R * (0.14 + 0.72 * u ** 1.4) * (0.5 + out * 0.6);
+      const a = q() * TAU;
+      const d = (0.5 + (q() + q()) * 0.44) * r;
+      dust(g, q, X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.9 + grown * 6, ink);
+    }
+    g.restore();
+  };
+  return { full, bright, deep, hues, drift, puff, heap, plate, bowl, pot, syringe, hand, foot, ring, thrown, plume, brass, brassLit, brassDeep };
 }

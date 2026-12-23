@@ -129,5 +129,5 @@ export const holi: MakeCostume = (look, moving) => {
   ];
   /** Soft colour comes down the margins as snow would. */
   const air: Costume["air"] = (g, t, where) => driftDown(g, t, where, 7, HALF, (pen, x, y, q, i) => puff(pen, x, y, 9 + q() * 6, POWDERS[i % 5], 0.62, i + 2));
-  return { period: PERIOD, avatarMargin: "0 4px 0 8px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 4px 0 8px", scene, fromHeader, fillsStrip: true, dress, footer, air };
 };

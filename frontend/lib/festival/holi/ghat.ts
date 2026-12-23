@@ -2,9 +2,10 @@ import { SCENE, backdrop } from "../backdrop";
 import { branches, type Pt } from "../branches";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
 import { phase } from "../moon";
-import { fill, line } from "../pen";
+import { at, fill, line } from "../pen";
 import { holiInks, type Powder } from "./inks";
 import { palash } from "./palash";
+import { people as players } from "./people";
 import { powder } from "./powder";
 
 /** Where the houses stand, where the steps meet the water, and the ledge in front. */
@@ -34,16 +35,17 @@ const THROWN: [x: number, y: number, R: number, ink: Powder][] = [
   [1262, 112, 26, "violet"], [1160, 60, 24, "rose"], [1030, 138, 30, "green"], [1346, 116, 26, "orange"], [1220, 140, 34, "yellow"],
   [1112, 60, 22, "teal"], [1280, 58, 24, "green"], [1400, 56, 26, "blue"], [1196, 118, 24, "rose"],
 ];
-export const FIRE = { x: 1000, y: 150 };
+export const FIRE = { x: 1046, y: LEDGE + 3 };
 
-/** An old white town above the river steps on the morning of Holi, which takes on colour wall by wall; the night before, a bonfire burns on the steps. */
+/** The morning of Holi on a river bank: people throw colour, dance and drum, and the old white town across the steps takes on colour wall by wall. The night before, they stand round a bonfire. */
 export function ghat(look: Look) {
   const { light, tone, ground, finished } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars, mist } = backdrop(look);
   const inks = holiInks(look);
   const { wall, stone, shade, water, lamp, brass } = inks;
   const { limb } = branches(look);
-  const { plate, pot, syringe, puff, drift, thrown, full } = powder(look);
+  const { plate, pot, puff, plume, drift, thrown, full } = powder(look);
+  const { drummer, dancer, thrower, squirter, friends, watching, RELEASE, NOZZLE } = players(look);
   const { twig, spray, petal, wood } = palash(look);
   const face = (k: number) => tone((light ? 0.7 : 0.34) * k, wall);
   const edge = tone(light ? 0.44 : 0.5, light ? shade : wall);
@@ -160,6 +162,31 @@ export function ghat(look: Look) {
     for (const [i, [x, y, R, ink]] of THROWN.slice(0, finished).entries()) thrown(g, x, y, R, ink, i + 1, light ? 1 : 0.9);
   };
 
+  /** The bank on this side, where everybody is, with the colours laid out on it. */
+  const ledge = (g: Pen) => {
+    stamp(
+      g,
+      aside((p) => {
+        p.fillStyle = tone(light ? 0.36 : 0.24, stone);
+        p.fillRect(880, LEDGE, 580, 6);
+        const G = p.createLinearGradient(0, LEDGE + 6, 0, LEDGE + 60);
+        G.addColorStop(0, tone(light ? 0.54 : 0.17, stone));
+        G.addColorStop(1, ground);
+        p.fillStyle = G;
+        p.fillRect(880, LEDGE + 6, 580, 60);
+        let joints = "";
+        for (let x = 916; x < 1450; x += 38) joints += `M${x} ${LEDGE + 6} v40 `;
+        line(p, tone(light ? 0.62 : 0.3, stone), 0.5, `${joints}M880 ${LEDGE + 6} H1450`);
+        fadeLeft(p, 890, 1010);
+      }),
+    );
+    plate(g, 1160, LEDGE + 4, 58, ["rose", "yellow", "teal", "orange", "violet"]);
+    at(g, 1328, LEDGE + 4, 0, 0.8, () => pot(g, "rose", 2));
+    at(g, 1350, LEDGE + 5, 0, 0.6, () => pot(g, "teal", 5));
+    plate(g, 1430, LEDGE + 4, 40, ["yellow", "rose", "green"]);
+    for (const [x0, x1, h, seed, n] of light ? [[960, 1096, 2.4, 8, 4], [1100, 1290, 2.6, 4, 6], [1296, 1440, 2.4, 9, 5]] : [[1140, 1200, 1.6, 4, 3], [1290, 1440, 1.8, 9, 4]]) drift(g, x0, x1, LEDGE + 3, h, seed, n);
+  };
+
   const far = (g: Pen) => {
     if (light) {
       stamp(g, sky([188, 210, 230], 0.5));
@@ -232,6 +259,7 @@ export function ghat(look: Look) {
     );
     if (!light) haze(g, 1240, 104, 190, 44, 0, `rgb(${lamp})`, 0.1);
     stamp(g, colours);
+    ledge(g);
   };
 
   const CLOTHS = light ? ["#fffdf8", "#f6f2ea"] : [tone(0.82, [232, 230, 240]), tone(0.72, [232, 230, 240])];
@@ -273,7 +301,7 @@ export function ghat(look: Look) {
   ];
   /** The evening before, they stand round the fire. */
   const AROUND: [x: number, y: number, look: "sari" | "kurta", faces: number][] = [
-    [1034, 148, "sari", -1], [1050, 146, "kurta", -1], [1064, 147, "sari", -1], [1096, 143, "kurta", -1], [1136, 139.6, "sari", -1], [1210, 144, "kurta", -1],
+    [1112, 143, "kurta", -1], [1128, 139.6, "sari", -1], [1232, 144, "kurta", -1], [1246, 144, "sari", -1], [1342, 140.4, "kurta", -1],
   ];
   const people = (g: Pen, t: number, moving: boolean) => {
     const put = (x: number, y: number, faces: number, draw: () => void) => {
@@ -298,7 +326,7 @@ export function ghat(look: Look) {
 
   /** Logs stood together and burning, and what they light. */
   const bonfire = (g: Pen, t: number, moving: boolean) => {
-    const { x, y } = FIRE;
+    const [x, y] = [0, 0];
     const q = (t / 1.5) * TAU;
     glow(g, x, y - 14, 92, [255, 150, 70], 0.3 + Math.sin(q) * 0.02);
     haze(g, x, y + 1, 40, 5, 0, "rgb(255,170,90)", 0.4);
@@ -326,47 +354,14 @@ export function ghat(look: Look) {
       g.globalAlpha = Math.sin(p * Math.PI) * 0.9;
       g.fillStyle = i % 3 ? "rgb(255,176,92)" : "rgb(255,224,160)";
       g.beginPath();
-      g.arc(X, y - 22 - p * 74, 0.5 + e() * 0.55, 0, TAU);
+      g.arc(X, y - 22 - p * 50, 0.3 + e() * 0.36, 0, TAU);
       g.fill();
     }
     g.globalAlpha = 1;
   };
 
-  /** What stands nearest: a stone ledge with the colours laid out on it, and a palash bough in flower across the corner. */
+  /** A palash bough in flower across the corner, nearest of all. */
   const front = (g: Pen) => {
-    stamp(
-      g,
-      aside((p) => {
-        p.fillStyle = tone(light ? 0.36 : 0.24, stone);
-        p.fillRect(1000, LEDGE, 460, 5);
-        const G = p.createLinearGradient(0, LEDGE + 5, 0, LEDGE + 60);
-        G.addColorStop(0, tone(light ? 0.54 : 0.17, stone));
-        G.addColorStop(1, ground);
-        p.fillStyle = G;
-        p.fillRect(1000, LEDGE + 5, 460, 60);
-        let joints = "";
-        for (let x = 1030; x < 1450; x += 38) joints += `M${x} ${LEDGE + 5} v40 `;
-        line(p, tone(light ? 0.62 : 0.3, stone), 0.5, `${joints}M1000 ${LEDGE + 5} H1450`);
-        fadeLeft(p, 1000, 1090);
-      }),
-    );
-    plate(g, 1150, LEDGE + 3, 82, ["rose", "yellow", "teal", "orange", "violet"]);
-    g.save();
-    g.translate(1226, LEDGE + 3);
-    g.scale(0.92, 0.92);
-    pot(g, "rose", 2);
-    g.translate(29, 1);
-    g.scale(0.74, 0.74);
-    pot(g, "teal", 5);
-    g.restore();
-    g.save();
-    g.translate(1306, LEDGE + 0.6);
-    syringe(g);
-    g.restore();
-    plate(g, 1376, LEDGE + 3, 54, ["yellow", "rose", "green"]);
-    drift(g, 1084, 1118, LEDGE + 1, 2.4, 4, 2);
-    drift(g, 1196, 1290, LEDGE + 2, 2.2, 6, 3);
-    drift(g, 1320, 1440, LEDGE + 2, 2.4, 9, 4);
     const r = seeded(4);
     const main: Pt[] = [[1478, 66], [1430, 44], [1398, 46], [1360, 22], [1312, 26], [1276, 8], [1236, 12]];
     limb(g, main, 11, 1.2, wood, r);
@@ -383,6 +378,57 @@ export function ghat(look: Look) {
       [1248, 26, 2.7, 17, 13, 7], [1236, 12, 3.1, 19, 15, 7.4], [1346, 2, 2.4, 18, 17, 7.4], [1334, 25, 1.5, 15, 19, 7], [1262, 14, 4, 13, 21, 6.4], [1436, 48, 1.5, 17, 23, 7.6], [1316, 20, 4.4, 14, 25, 6.6],
     ]) spray(g, x, y, a, l, seed, size);
     twig(g, 1470, 92, 3.3, 54, 6, { size: 6.8, w: 2.2 });
+  };
+
+  /** Handfuls in the air by day: from where, to where, how big, which colour, and when in the round each is thrown. The first is the thrower's own. */
+  const SIZE = 1.22;
+  const THROWER = { x: 1006, y: LEDGE + 4 };
+  const CHILD = { x: 1068, y: LEDGE + 4, size: 1.1 };
+  const HANDFULS: [from: Pt, to: Pt, R: number, ink: Powder, when: number][] = [
+    [[THROWER.x + RELEASE[0] * SIZE, THROWER.y + RELEASE[1] * SIZE], [926, 62], 42, "rose", 0],
+    [[1176, 158], [1150, 62], 34, "yellow", 0.36],
+    [[1306, 150], [1270, 54], 34, "teal", 0.68],
+    [[1398, 146], [1352, 86], 28, "violet", 0.2],
+    [[1030, 150], [1010, 84], 32, "orange", 0.54],
+  ];
+  const ROUND = 24;
+  /** Those who play in front, on this side of the river. */
+  const nearest = (g: Pen, t: number, moving: boolean) => {
+    const floor = LEDGE + 4;
+    const beat = moving ? Math.sin((t / 1.5) * TAU) : 0.7;
+    const turn = Math.sin((t / 6) * TAU);
+    if (!light) {
+      at(g, FIRE.x, FIRE.y, 0, 1.7, () => bonfire(g, t, moving));
+      for (const [x, who] of [[1118, () => watching(g, "violet", "teal")], [1222, () => dancer(g, turn)], [1282, () => drummer(g, beat, turn)], [1388, () => watching(g, "green", "orange")]] as const) at(g, x, floor, 0, SIZE, who);
+      return;
+    }
+    const since = (when: number) => (t / ROUND + 1 - when) % 1;
+    if (moving) for (const [i, [from, [x, y], R, ink, when]] of HANDFULS.entries()) plume(g, from, x, y, R, ink, (since(when) - 0.02) / 0.62, i + 1);
+    if (moving) spurt(g, t);
+    at(g, CHILD.x, CHILD.y, 0, CHILD.size, () => squirter(g));
+    // The arm swings up as the handful leaves it, and comes down slowly.
+    const u = since(0);
+    at(g, THROWER.x, THROWER.y, 0, SIZE, () => thrower(g, !moving ? 1 : u > 0.94 ? smooth((u - 0.94) / 0.08) : 1 - smooth((u - 0.2) / 0.2)));
+    for (const [x, who] of [[1222, () => dancer(g, turn)], [1284, () => drummer(g, beat, turn)], [1388, () => friends(g)]] as const) at(g, x, floor, 0, SIZE, who);
+  };
+  /** Coloured water from the child's syringe: it leaves in one bow and falls apart into drops. */
+  const spurt = (g: Pen, t: number) => {
+    const u = ((t / 12 + 0.4) % 1) * 12;
+    if (u > 3.4) return;
+    const [x0, y0] = [CHILD.x + NOZZLE[0] * CHILD.size, CHILD.y + NOZZLE[1] * CHILD.size];
+    const q = seeded(21);
+    g.fillStyle = full.teal;
+    for (let i = 0; i < 90; i++) {
+      const age = u - (i / 90) * 2;
+      if (age < 0 || age > 1.3) continue;
+      const v = 0.94 + q() * 0.12;
+      const [x, y] = [x0 + age * 44 * v, y0 - age * 42 * v + age * age * 46];
+      g.globalAlpha = 0.9 * (1 - smooth((age - 0.8) / 0.5));
+      g.beginPath();
+      g.arc(x + (q() - 0.5) * age * 5, y + (q() - 0.5) * age * 5, 0.9 - age * 0.3 + q() * 0.4, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
   };
 
   /** A green parakeet with a red beak, 22 long, flying left. `beat` is where its wings are, in turns. */
@@ -407,7 +453,6 @@ export function ghat(look: Look) {
   };
   const near = (g: Pen, t: number, moving: boolean) => {
     const q = (t / 6) * TAU;
-    if (!light) bonfire(g, t, moving);
     people(g, t, moving);
     const e = seeded(4);
     for (let i = 0; i < 34; i++) {
@@ -423,6 +468,7 @@ export function ghat(look: Look) {
       g.stroke();
     }
     g.globalAlpha = 1;
+    nearest(g, t, moving);
     if (light && moving)
       for (const [i, y] of [34, 48, 41].entries()) {
         const u = (t / 24 + 0.1 - i * 0.03) % 1;

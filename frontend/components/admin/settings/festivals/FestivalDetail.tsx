@@ -82,7 +82,7 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
     { where: "Footer", what: "A long branch in flower and falling petals" },
   ],
   holi: [
-    { where: "Home", what: "A white river town; colour lands for each post read" },
+    { where: "Home", what: "People throw colour, drum and dance; a bonfire at night" },
     { where: "Cards", what: "Powder on the edge, which puffs up when you point" },
     { where: "Progress ring", what: "Coloured powder, as far round as you have read" },
     { where: "Articles", what: "A white pavilion, already well coloured" },
