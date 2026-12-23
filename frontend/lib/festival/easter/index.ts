@@ -31,7 +31,7 @@ const comingSunday = () => {
 export const easter: MakeCostume = (look, moving) => {
   const strip = onStrip(easterStrip(look));
   const { light, tone } = look;
-  const { paints, grass, caneRed, caneGreen } = easterInks(look);
+  const { paints, grass, canes: caneInks } = easterInks(look);
   const shells = eggs(look);
   const { egg, cane } = shells;
   const grown = meadow(look);
@@ -68,8 +68,8 @@ export const easter: MakeCostume = (look, moving) => {
     for (let k = 0; k < Math.ceil(length / 42); k++) daisy(g, along(6 + q() * length * 0.8), y, h * (0.6 + q() * 0.55), 2.5 + q() * 0.7, q);
     if (canes) {
       const w = 3.1;
-      cane(g, along(21), y - canes - w * 1.45 + 1.4, canes, w, -0.12, 1, caneRed);
-      cane(g, along(30), y - canes - w * 1.45 + 1.4, canes, w, 0.16, -1, caneGreen);
+      cane(g, along(21), y - canes - w * 1.45 + 1.4, canes, w, -0.12, 1, caneInks[0]);
+      cane(g, along(30), y - canes - w * 1.45 + 1.4, canes, w, 0.16, -1, caneInks[1]);
     }
     for (let k = 0; k < count; k++) {
       const size = eggHeight * (k ? 0.82 : 1);
@@ -345,9 +345,9 @@ export const easter: MakeCostume = (look, moving) => {
             blades(g, x, 1, Math.floor(h * 0.5), h * 0.34, q);
           }
           for (const [x, length, lean, side, ink] of [
-            [fromRight(1368), 30, -0.14, 1, caneRed],
-            [fromRight(1377), 27, 0.2, -1, caneGreen],
-            [28, 24, 0.12, 1, caneRed],
+            [fromRight(1368), 30, -0.14, 1, caneInks[0]],
+            [fromRight(1377), 27, 0.2, -1, caneInks[1]],
+            [28, 24, 0.12, 1, caneInks[2]],
           ] as const) {
             const thick = length * 0.15;
             cane(g, x, 1 - length - thick * 1.45, length, thick, lean, side, ink);

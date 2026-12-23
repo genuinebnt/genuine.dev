@@ -81,8 +81,8 @@ export const valentine: MakeCostume = (look, moving) => {
     const area = edge(box, 32, 10);
     const still = (g: Pen) => {
       scatter(g, box, count, index + 7, lying);
-      if (index % 4 === 2) cutRose(g, box.w - 22, 1, 1);
-      if (index % 4 === 3) cutRose(g, 24, 0.9, -1);
+      if (index % 4 === 2) cutRose(g, 24, 0.9, -1);
+      if (index % 4 === 3) cutRose(g, box.w - 22, 1, 1);
     };
     return {
       area,
@@ -256,7 +256,7 @@ export const valentine: MakeCostume = (look, moving) => {
           still: (g) => {
             if (!light) rimLight(g, box, 1190 - part.sheetX, 110, 0.35, lamp);
             scatter(g, box, 5, index + 27, lying);
-            if (index === 1) cutRose(g, box.w - 20, 0.9, 1);
+            if (index === 0) cutRose(g, box.w - 20, 0.9, 1);
           },
         };
       case "button":

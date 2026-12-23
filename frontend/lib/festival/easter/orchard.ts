@@ -25,7 +25,7 @@ const RABBIT = 0.595;
 /** A garden on the morning of the egg hunt: beside the Articles page's title, and where a page is not. */
 export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, grown: { blades, daisy }, living: { rabbit, chick, fly, firefly } }: Drawn) {
   const { light, tone } = look;
-  const { paints, grass, caneRed, caneGreen } = easterInks(look);
+  const { paints, grass, canes: caneInks } = easterInks(look);
   const pick = dayOrNight(look);
   const lawn: Rgb = light ? [198, 216, 180] : [54, 76, 56];
   const [cream, creamEdge] = [pick("#fffaf1", "#d8d2c8"), pick(tone(0.42, [130, 116, 104]), "#8d877e")];
@@ -166,8 +166,8 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
     line(g, creamEdge, 0.5, "M-7.8 -7.4 L-5.4 -5 L-3 -8 L-.4 -4.8 L2.4 -7.8 L5 -5 L7.8 -7.4 C9 -2.6 5 0 0 0 C-5 0 -9 -2.6 -7.8 -7.4 z");
   };
   const canes = (g: Pen) => {
-    cane(g, -4, -26, 21, 3.4, -0.1, 1, caneRed);
-    cane(g, 6, -23, 18.4, 3.2, 0.16, -1, caneGreen);
+    cane(g, -4, -26, 21, 3.4, -0.1, 1, caneInks[0]);
+    cane(g, 6, -23, 18.4, 3.2, 0.16, -1, caneInks[1]);
     blades(g, 1, 0.6, 9, 6, seeded(3));
   };
   /** Low hills far off with hedges on them. */

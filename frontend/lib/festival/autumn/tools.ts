@@ -227,7 +227,7 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
       put(0.435, () => harvest(g));
       put(0.535, () => raked(g));
       put(0.487, () => lantern(g), 1.1);
-      hedgehog(g, place(0.615).x, place(0.615).y, 0.98, 0);
+      hedgehog(g, place(0.615).x, place(0.615).y, 0.66, 0);
       tree(g, 703, place(0.69).x, place(0.69).y + 1, 72, 2, light ? 0.84 : 0.68);
     });
   const besideCalendar = (part: Part) =>
@@ -236,7 +236,7 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
       put(0.465, () => mushrooms(g), 0.86);
       wall(g, place(0.53).x, place(0.65).x, place(0.59).y, 5);
       put(0.625, () => at(g, 0, -16, 0, 1, () => lantern(g)));
-      put(0.58, () => at(g, 0, -16, 0, 1, () => squirrel(g)));
+      put(0.58, () => at(g, 0, -16, 0, 0.72, () => squirrel(g)));
       put(0.69, () => appleTree(g, 701), 0.92);
     });
 

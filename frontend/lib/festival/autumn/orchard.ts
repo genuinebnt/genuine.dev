@@ -213,7 +213,7 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     const wide = w >= WIDE;
     const y = floor - 1;
     const put = (share: number) => x + w * share;
-    const sits = wide ? { x: put(0.645), y: y - 17, size: 0.94 } : { x: put(0.28), y: y - 1, size: 0.86 };
+    const sits = wide ? { x: put(0.645), y: y - 17, size: 0.7 } : { x: put(0.28), y: y - 1, size: 0.86 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
       movesIn: { x: wide ? put(0.48) : sits.x - 22, y: floor - 58, w: wide ? w * 0.36 : 44, h: 60 },
@@ -239,7 +239,7 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
       },
       move: (g, t) => {
         at(g, sits.x, sits.y, 0, sits.size, () => squirrel(g, Math.sin((t / 3) * TAU) * Math.max(0, Math.sin((t / 6) * TAU))));
-        if (wide) hedgehog(g, put(0.555), y - 1, 0.92, (t / 6) * TAU);
+        if (wide) hedgehog(g, put(0.555), y - 1, 0.64, (t / 6) * TAU);
       },
     };
   };

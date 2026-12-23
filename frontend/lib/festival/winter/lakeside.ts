@@ -127,7 +127,7 @@ export function lakeBeside(look: Look) {
       g.lineTo(sx + 8 + q() * 34, sy + (q() - 0.5) * 0.6);
       g.stroke();
     }
-    if (w > WIDE) for (const [from, to, dy] of [[0.24, 0.5, 9], [0.46, 0.4, 7], [0.7, 0.93, 10], [0.58, 0.66, -6]]) {
+    if (w > WIDE) for (const [from, to, dy] of [[0.24, 0.5, 9], [0.46, 0.4, 7], [0.58, 0.66, -6]]) {
       g.strokeStyle = across(light ? [104, 152, 204] : [206, 226, 248], light ? 0.6 : 0.5);
       g.lineWidth = 0.6;
       g.beginPath();

@@ -26,7 +26,7 @@ export function easterInks({ light }: Look) {
   return {
     paints,
     grass: light ? [104, 150, 84] : [116, 158, 96],
-    caneRed: [218, 62, 70],
-    caneGreen: light ? [92, 160, 112] : [120, 186, 136],
+    /** Sugar canes in spring colours: in red and green they are Christmas's. */
+    canes: [paints.p, paints.l, paints.b] as const,
   };
 }

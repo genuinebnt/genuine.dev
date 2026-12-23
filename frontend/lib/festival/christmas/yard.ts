@@ -1,7 +1,7 @@
 import type { Drawing, Part } from "../costume";
 import { firs } from "../firs";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { fill, line } from "../pen";
+import { at, fill, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import { snowInks } from "../snow";
 import { DAY_LAMP, warmInk } from "./inks";
@@ -205,8 +205,8 @@ export function yard(look: Look) {
     };
   };
   const besideLibrary = (part: Part) =>
-    snowyGround(part, LIBRARY_FIRS, (g, at, top) => {
-      const [load, puller, box] = [at(0.38), at(0.38) + 66, at(0.655)];
+    snowyGround(part, LIBRARY_FIRS, (g, along, top) => {
+      const [load, puller, box] = [along(0.38), along(0.38) + 66, along(0.655)];
       const [x0, y0, x1, y1] = [load + ROPE.from[0], top(load) + 3 + ROPE.from[1], puller + ROPE.to[0], top(puller) + 2 + ROPE.to[1]];
       line(g, light ? tone(0.5, snowEdge) : tone(0.3, [120, 150, 190]), 0.8, `M${load - 74} ${top(load - 74) + 2.6} Q${load - 40} ${top(load - 40) + 2.2} ${load - 16} ${top(load) + 3}`);
       if (!light) haze(g, load + 24, top(load) + 3, 46, 4, 0, `rgb(${warm})`, 0.4);
@@ -214,7 +214,7 @@ export function yard(look: Look) {
       sledge(g, load, top(load) + 3);
       line(g, tone(light ? 0.8 : 0.6, wood), 0.7, `M${x0} ${y0} Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + 2.4} ${x1} ${y1}`);
       dog(g, puller, top(puller) + 2);
-      letterBox(g, box, top(box) + 2);
+      at(g, box, top(box) + 2, 0, 0.76, () => letterBox(g, 0, 0));
     });
   const besideCalendar = (part: Part) =>
     snowyGround(part, CALENDAR_FIRS, (g, at, top) => {

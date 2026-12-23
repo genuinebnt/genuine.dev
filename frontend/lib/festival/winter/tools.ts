@@ -16,7 +16,7 @@ const GROWS = 3;
 type Drawn = { frost: ReturnType<typeof crystals>; shore: ReturnType<typeof shore>; hut: ReturnType<typeof iceHut>; lakeside: ReturnType<typeof lakeBeside> };
 
 /** Winter on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake } }: Drawn) {
+export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake, lantern } }: Drawn) {
   const { light, tone, ground: paper } = look;
   const { ice, snow, scarf } = winterInks(look);
   const crystal = growingCrystal(look);
@@ -199,6 +199,7 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
       reeds(g, 24, put(0.535).x, put(0.59).x, () => put(0).y + 1, 10, 15);
       bank(g, put(0.65).x, put(0).y + 1.6, part.room!.w * 0.19, 8);
       skater(g, put(0.36).x, put(0).y - 4, 1.6, 1, scarf, 0.8);
+      at(g, put(0.522).x, put(0).y + 0.6, 0, 1.05, () => lantern(g));
       skater(g, put(0.46).x, put(0).y - 9, 1.05, -1, light ? [208, 152, 58] : [236, 190, 110], -0.6);
     });
   const besideCalendar = (part: Part) =>

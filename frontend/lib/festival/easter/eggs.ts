@@ -191,7 +191,7 @@ export function eggs(look: Look) {
   };
 
   /** A striped cane, `len` long under its crook, whose top left is at x, y. */
-  const cane = (g: Pen, x: number, y: number, len: number, w: number, rot = 0, m = 1, col: Rgb = [218, 62, 70]) => {
+  const cane = (g: Pen, x: number, y: number, len: number, w: number, rot: number, m: number, col: Rgb) => {
     const R = w * 1.45,
       P: [x: number, y: number, turn: number][] = [],
       n = Math.ceil((len + R * Math.PI + R * 0.9) * 1.5);
@@ -217,7 +217,7 @@ export function eggs(look: Look) {
       g.lineWidth = k;
       g.stroke();
     };
-    g.strokeStyle = light ? "rgba(120,60,64,.55)" : "rgba(4,6,10,.8)";
+    g.strokeStyle = light ? "rgba(116,84,110,.5)" : "rgba(4,6,10,.8)";
     line(w + 0.7);
     g.strokeStyle = light ? "#fffdfb" : tone(0.88, [244, 240, 238]);
     line(w);

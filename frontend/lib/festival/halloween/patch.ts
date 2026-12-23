@@ -233,7 +233,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     const smiles = wide ? { x: home - 78, size: 1 } : { x: put(0.34), size: 0.86 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
-      movesIn: wide ? { x: home - 160, y: floor - TALLEST, w: 250, h: TALLEST + 2 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
+      movesIn: wide ? { x: home - 176, y: floor - TALLEST, w: 266, h: TALLEST + 2 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
       still: (g) => {
         if (wide) fullMoon(g, home + 26, floor - 62, 25);
         farWood(g, x, w, y - 1, wide ? 40 : 26, 7);
@@ -255,7 +255,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
       },
       move: (g, t) => {
         if (wide) {
-          at(g, home + 18, floor - 70, 0, 1, () => flock(g, 78, 5, 4, t));
+          at(g, home - 112, floor - 88, 0, 1, () => flock(g, 78, 5, 4, t));
           at(g, home - 130, y - 17, 0, 0.92, () => owl(g, blinks(t)));
         }
         at(g, smiles.x, y - 1, 0, smiles.size, () => (wide ? heap(g, flame(t)) : carved(g, flame(t))));
@@ -268,7 +268,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
   const oldHouse = (g: Pen) => {
     const [wall, wallDark, roof, roofDark] = [pick("#8f8a9c", "#46435a"), pick("#736e82", "#343246"), pick("#5a5368", "#262436"), pick("#474155", "#1c1b2a")];
     // A chimney, the main house, and a tower beside it.
-    fill(g, wallDark, "M20 -66 L21 -92 L28 -91.4 L28 -60 z M19.6 -91.4 h9.8 v-3 h-9.8 z");
+    fill(g, wallDark, "M19.4 -50 L20.6 -86 L27.6 -85.4 L28.6 -44 z M19.2 -85.4 h9.8 v-3 h-9.8 z");
     fill(g, wall, "M-14 0 L-15.4 -44 L31 -46 L30 0 z");
     fill(g, wallDark, "M22 0 L22.6 -45.6 L31 -46 L30 0 z");
     fill(g, roof, "M-19 -42.6 C-12 -50 -4 -62 5 -76 C14 -66 26 -54 36 -44.4 L33.4 -42 L-16 -40.4 z");
