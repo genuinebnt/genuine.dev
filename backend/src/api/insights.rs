@@ -26,12 +26,14 @@ use crate::infra::system_metrics::SystemMetrics;
 const SHOWN: usize = 3;
 
 /// How many cards a surface may show. Three everywhere, except where the surface is a list by nature: the graph
-/// rings every node concerned, the calendar draws a few ghost slots, and ⌘K answers "what should I do next?".
+/// rings every node concerned, the calendar draws a few ghost slots, ⌘K answers "what should I do next?", and the home
+/// row shows what fits and counts the rest, so a fifth fault is never silently left out.
 fn shown_on(surface: &str) -> usize {
     match surface {
         "graph" => 12,
         "calendar" => 4,
         "palette" => 8,
+        "home" => 8,
         _ => SHOWN,
     }
 }

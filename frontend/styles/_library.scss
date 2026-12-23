@@ -667,32 +667,68 @@ button.c-link { border: 0; background: none; cursor: pointer; padding: 0; }
   .c-qa { gap: 16px; }
 }
 
-// Refresh38 F: the admin home strip, the engine's `home` surface. One row as on the board: label, then each item as dot, headline and its controls.
-.lb-strip {
-  margin-block-end: 16px;
-  display: flex; align-items: center; gap: 14px; padding: 8px 12px 8px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
-  > ul { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin: 0; padding: 0; list-style: none; }
-  li { display: flex; align-items: center; gap: 10px; min-width: 0; font: 600 13px/18px var(--sans); color: var(--fg); }
-  li i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--acc)); }
-  li b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-  li .ins-acts { margin-block-start: 0; flex: none; }
-  li .ins-acts .sp { display: none; }
-  li .ins-go, li .ins-ib { height: 30px; } li .ins-ib { width: 30px; }
-  .ins-done { min-height: 36px; padding-block: 4px; }
+// What needs a look (board `NeedsALook.html`): each finding is a card, and the cards share one row, however few. A card is as tall
+// as its neighbours; one with room for it says more and gets a real button.
+.nal { display: grid; gap: 12px; margin-block-end: 16px; }
+.nal-row {
+  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none;
+  &.more { grid-template-columns: repeat(var(--n), minmax(0, 1fr)) 112px; }
+  > li { min-inline-size: 0; container: needs-card / inline-size; }
+  // An answered card keeps its place and its height until the answer is sent.
+  .ins-done { block-size: 100%; border-radius: 14px; }
 }
-.lb-strip-lab { flex: none; font: 600 10.5px/14px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-// A phone's: one line that opens in place.
-.lb-strip.fold {
-  display: block; margin: 0; padding: 0;
+.nal-card {
+  --k: var(--fnc);
+  display: grid; grid-template: "area tools" auto "say say" 1fr "go go" auto / minmax(0, 1fr) auto; gap: 2px 12px; block-size: 100%; min-block-size: 112px;
+  padding: 9px 10px 11px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
+  &.warn { --k: var(--warn); border-color: color-mix(in oklab, var(--warn) 38%, var(--line2)); }
+  &.act { --k: var(--bad); border-color: color-mix(in oklab, var(--bad) 42%, var(--line2)); }
+  .area { grid-area: area; display: flex; align-items: center; gap: 8px; font: 600 12px/18px var(--mono); color: var(--k); svg { flex: none; inline-size: 15px; block-size: 15px; } }
+  .say { grid-area: say; min-inline-size: 0; }
+  h3 { margin: 0; font: 600 14px/19px var(--sans); letter-spacing: 0; color: var(--fg); overflow-wrap: anywhere; }
+  p { display: none; margin: 3px 0 0; font: 400 13px/18px var(--sans); color: var(--mut); }
+  .ins-acts { display: contents; }
+  .ins-ibs { grid-area: tools; gap: 2px; }
+  .ins-ib { inline-size: 28px; block-size: 28px; border-color: transparent; border-radius: 8px; background: none; color: var(--dim); svg { inline-size: 15px; block-size: 15px; } &:hover, &.on { background: var(--raise); color: var(--fg); } }
+  .ins-go {
+    grid-area: go; justify-self: start; block-size: auto; min-block-size: 0; gap: 7px; padding: 0; border: 0; background: none; font: 600 13px/18px var(--sans); color: var(--acc);
+    &:hover { background: none; text-decoration: underline; }
+  }
+  @container needs-card (min-width: 560px) {
+    grid-template: "area tools" auto "say go" 1fr / minmax(0, 1fr) auto;
+    p { display: block; }
+    .ins-go {
+      align-self: end; min-block-size: 32px; margin-inline-end: 4px; padding-inline: 13px; border: 1px solid color-mix(in oklab, var(--acc) 45%, var(--line)); background: color-mix(in oklab, var(--acc) 11%, var(--panel)); color: var(--fg);
+      &:hover { background: color-mix(in oklab, var(--acc) 20%, var(--panel)); text-decoration: none; }
+    }
+  }
+}
+.nal-more {
+  display: grid; place-content: center; justify-items: center; gap: 2px; inline-size: 100%; block-size: 100%; min-block-size: 112px; border: 1px dashed var(--line); border-radius: 14px; background: none; cursor: pointer;
+  font: 500 13px/18px var(--sans); color: var(--mut); transition: background var(--dur-fast), color var(--dur-fast);
+  b { font: 700 22px/26px var(--sans); color: var(--fg); }
+  &:hover { background: var(--panel); color: var(--fg); }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
+}
+// A phone's: one line that opens in place to the same cards, one under the other.
+.nal-fold {
   > summary {
     @include disclosure-mark(after);
-    display: flex; align-items: center; gap: 10px; min-block-size: 44px; padding-inline: 14px 16px; cursor: pointer; font: 600 13px/18px var(--sans); color: var(--fg);
-    i { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--c); }
+    display: flex; align-items: center; gap: 10px; min-block-size: 48px; padding-inline: 14px 16px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); cursor: pointer;
+    font: 600 14px/20px var(--sans); color: var(--fg);
+    i { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--k); }
     b { flex: none; font-weight: 600; }
     span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--dim); }
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   }
   &[open] > summary span { visibility: hidden; }
-  > ul { display: grid; gap: 0; }
-  li { flex-wrap: wrap; padding: 10px 14px; border-block-start: 1px solid var(--line2); }
-  li .ins-acts { flex-basis: 100%; }
+  .nal-row { gap: 10px; margin-block-start: 10px; }
+  .nal-card {
+    gap: 0; padding: 4px 4px 4px 14px;
+    .area { font-size: 13px; }
+    h3 { padding-inline-end: 10px; font: 600 16px/22px var(--sans); }
+    p { display: block; padding-inline-end: 10px; font: 400 14px/20px var(--sans); }
+    .ins-ib { inline-size: 44px; block-size: 44px; svg { inline-size: 18px; block-size: 18px; } }
+    .ins-go { min-block-size: 44px; font-size: 14px; }
+  }
 }

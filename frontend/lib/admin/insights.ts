@@ -126,6 +126,40 @@ export const DETECTOR_LABELS: Record<string, string> = {
   contradicting_claims: "Different figures",
 };
 
+/** What part of the site a health card is about: the word and the icon it carries on the admin home. */
+export type HealthArea = "Backup" | "Server" | "Deploy" | "AI" | "Assistant" | "Speed" | "Content";
+
+const HEALTH_AREAS: Record<string, HealthArea> = {
+  backup_age: "Backup",
+  restore_drill: "Backup",
+  disk_space: "Server",
+  error_spike: "Server",
+  failed_deploy: "Deploy",
+  pending_migration: "Deploy",
+  ai_spend: "AI",
+  ai_cost_focus: "AI",
+  ai_day_runs_out: "AI",
+  ai_same_text: "AI",
+  ai_idle_job: "AI",
+  memories_waiting: "Assistant",
+  run_failures: "Assistant",
+  failure_clusters: "Assistant",
+};
+
+export function healthArea(detector: string): HealthArea {
+  return HEALTH_AREAS[detector] ?? (detector.startsWith("speed_") ? "Speed" : "Content");
+}
+
+const CARD_MIN_WIDTH = 300;
+const MOST_IN_A_ROW = 4;
+
+/** How `count` health cards share a row `width` wide: how many stand in it, and how many wait behind the square at its end. */
+export function healthRow(count: number, width: number): { shown: number; waiting: number } {
+  const places = Math.min(MOST_IN_A_ROW, Math.max(1, Math.floor(width / CARD_MIN_WIDTH)));
+  const shown = count <= places ? count : Math.max(1, places - 1);
+  return { shown, waiting: count - shown };
+}
+
 /** What the checks watch, in the order Settings → Insights lists them. */
 const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
   {

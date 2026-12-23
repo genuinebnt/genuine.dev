@@ -113,41 +113,42 @@ export function InsightActions({
           {insight.action.label}
         </Link>
       )}
-      <span className="sp" />
-      {insight.ask && (
-        <Tip label={`${insight.ask.label} with the assistant`}>
-          <button
-            type="button"
-            className="ins-ib"
-            aria-label={`${insight.ask.label} with the assistant`}
-            onClick={() => {
-              // Drafted, not sent: the owner reads the question and sends it.
-              // A card can quote what visitors searched for or wrote.
-              askAbout({ id: `insight:${insight.key}`, label: `Insight · ${insight.headline}`, tip: "The card you asked about", text: `The owner asks about this insight card: ${insight.headline} ${insight.body}`, outside: true }, insight.ask?.prompt ?? "");
-              onAct();
-            }}
-          >
-            <Icon name="ask" />
+      <span className="ins-ibs">
+        {insight.ask && (
+          <Tip label={`${insight.ask.label} with the assistant`}>
+            <button
+              type="button"
+              className="ins-ib"
+              aria-label={`${insight.ask.label} with the assistant`}
+              onClick={() => {
+                // Drafted, not sent: the owner reads the question and sends it.
+                // A card can quote what visitors searched for or wrote.
+                askAbout({ id: `insight:${insight.key}`, label: `Insight · ${insight.headline}`, tip: "The card you asked about", text: `The owner asks about this insight card: ${insight.headline} ${insight.body}`, outside: true }, insight.ask?.prompt ?? "");
+                onAct();
+              }}
+            >
+              <Icon name="ask" />
+            </button>
+          </Tip>
+        )}
+        {onWhy && (
+          <Tip label={why ? "Back" : "Why this card"}>
+            <button type="button" className={why ? "ins-ib on" : "ins-ib"} aria-pressed={why} onClick={onWhy}>
+              <Icon name="why" />
+            </button>
+          </Tip>
+        )}
+        <Tip label="Snooze…">
+          <button ref={triggerRef} type="button" className={open ? "ins-ib on" : "ins-ib"} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+            <Icon name="snooze" />
           </button>
         </Tip>
-      )}
-      {onWhy && (
-        <Tip label={why ? "Back" : "Why this card"}>
-          <button type="button" className={why ? "ins-ib on" : "ins-ib"} aria-pressed={why} onClick={onWhy}>
-            <Icon name="why" />
+        <Tip label="Dismiss">
+          <button type="button" className="ins-ib bad" onClick={onDismiss}>
+            <Icon name="dismiss" />
           </button>
         </Tip>
-      )}
-      <Tip label="Snooze…">
-        <button ref={triggerRef} type="button" className={open ? "ins-ib on" : "ins-ib"} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
-          <Icon name="snooze" />
-        </button>
-      </Tip>
-      <Tip label="Dismiss">
-        <button type="button" className="ins-ib bad" onClick={onDismiss}>
-          <Icon name="dismiss" />
-        </button>
-      </Tip>
+      </span>
       {open &&
         createPortal(
           <div
