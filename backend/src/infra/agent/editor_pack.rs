@@ -879,6 +879,8 @@ mod tests {
             .call(context(), json!({ "name": "slideshow" }))
             .await
             .expect_err("refused");
-        assert!(unknown.message.contains("callout") && unknown.message.contains("no `:::slideshow`"));
+        assert!(
+            unknown.message.contains("callout") && unknown.message.contains("no `:::slideshow`")
+        );
     }
 }
