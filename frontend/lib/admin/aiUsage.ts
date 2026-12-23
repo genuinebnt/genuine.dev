@@ -1,11 +1,10 @@
 import { stepLabel } from "../agent/steps";
-import { dayKey, formatDay, formatTime } from "../dates";
+import { dayKey, formatTime } from "../dates";
 import { authed } from "./client";
+import { RANGES, browserZone, countText, oneOf, type Range, type Step } from "./figures";
 
 // ── Payloads (GET /api/admin/ai/report and /log) ─────────────────────────────
 
-export const USAGE_RANGES = ["24h", "7d", "30d", "90d"] as const;
-export type UsageRange = (typeof USAGE_RANGES)[number];
 export type StartedBy = "owner" | "reader" | "itself";
 export type Split = "feature" | "model" | "who";
 export type Measure = "tokens" | "requests";
@@ -60,7 +59,7 @@ export interface UsageKey {
 }
 
 export interface UsageReport {
-  range: UsageRange;
+  range: Range;
   connected: boolean;
   first_at: string | null;
   step: "hour" | "day";
@@ -129,7 +128,7 @@ export type Went = "all" | "badly" | "slowly";
 
 /** What the log is narrowed to. */
 export interface LogFilter {
-  range: UsageRange;
+  range: Range;
   who: StartedBy | null;
   went: Went;
   features: string[];
@@ -141,9 +140,7 @@ export interface LogFilter {
   words: string;
 }
 
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-export async function fetchUsage(range: UsageRange, who: StartedBy | null, signal?: AbortSignal): Promise<UsageReport> {
+export async function fetchUsage(range: Range, who: StartedBy | null, signal?: AbortSignal): Promise<UsageReport> {
   const params = new URLSearchParams({ range, tz: browserZone() });
   if (who) params.set("who", who);
   return (await authed(`/api/admin/ai/report?${params}`, { signal })).json();
@@ -207,15 +204,13 @@ export interface UsageView extends LogFilter {
 const WHO: readonly StartedBy[] = ["owner", "reader", "itself"];
 const WENT: readonly Went[] = ["all", "badly", "slowly"];
 
-const oneOf = <T extends string>(known: readonly T[], asked: string | null): T | null => known.find((value) => value === asked) ?? null;
-
 /** What the address asks for. Links in insights and a reload land on the same view, so anything it does not know is left out. */
 export function readView(params: URLSearchParams): UsageView {
   const day = params.get("day");
   const hour = params.get("hour");
   return {
     view: params.get("view") === "log" ? "log" : "overview",
-    range: oneOf(USAGE_RANGES, params.get("range")) ?? "30d",
+    range: oneOf(RANGES, params.get("range")) ?? "30d",
     who: oneOf(WHO, params.get("who")),
     went: oneOf(WENT, params.get("went")) ?? "all",
     features: (params.get("features") ?? "").split(",").filter(Boolean),
@@ -248,29 +243,6 @@ export function viewHref(view: UsageView): string {
 export const WHOLE_LOG = { went: "all", features: [], model: null, day: null, hour: null, words: "" } satisfies Partial<LogFilter>;
 
 // ── Words and figures ────────────────────────────────────────────────────────
-
-/** `1,234`, `24K` or `1.2M`: exact while it is short, rounded once nobody reads the digits. */
-export function countText(value: number): string {
-  if (value >= 9_995_000) return `${Math.round(value / 1e6)}M`;
-  if (value >= 999_500) return `${(value / 1e6).toFixed(1)}M`;
-  if (value >= 10_000) return `${Math.round(value / 1000)}K`;
-  return Math.round(value).toLocaleString("en-US");
-}
-
-/** `380 ms`, `2.4 s` or `3 min`. */
-export function waitText(ms: number | null): string {
-  if (ms === null) return "–";
-  if (ms < 995) return `${Math.round(ms)} ms`;
-  if (ms < 119_950) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.round(ms / 60_000)} min`;
-}
-
-/** `▲ 18%` beside a figure; `null` when there is nothing to compare with. */
-export function deltaText(value: number, previous: number | null): string | null {
-  if (!previous) return null;
-  const change = Math.round((value / previous - 1) * 100);
-  return `${change >= 0 ? "▲" : "▼"} ${Math.abs(change).toLocaleString("en-US")}%`;
-}
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 export const requestsText = (count: number) => plural(count, "request");
@@ -332,17 +304,8 @@ export function stacks(parts: UsagePart[], steps: number): { color: string; valu
   );
 }
 
-/** The top of the axis: a round number the highest bar still fits under, whose half is round too. */
-export function axisTop(highest: number): number {
-  const unit = 10 ** Math.floor(Math.log10(Math.max(highest, 1)));
-  return [1, 2, 4, 5, 6, 8, 10].map((step) => step * unit).find((top) => top >= highest) ?? highest;
-}
-
-/** `14:00` for an hour, `23 Dec` for a day. */
-export const stepText = (at: string, step: UsageReport["step"]) => (step === "hour" ? formatTime(at, { local: true }) : formatDay(at, { local: true }));
-
 /** The part of the log a bar stands for. */
-export const stepFilter = (at: string, step: UsageReport["step"]): Partial<LogFilter> => (step === "hour" ? { hour: at } : { day: dayKey(at, true) });
+export const stepFilter = (at: string, step: Step): Partial<LogFilter> => (step === "hour" ? { hour: at } : { day: dayKey(at, true) });
 
 const PROVIDER: Record<string, string> = { gemini: "Google", openai: "OpenAI", anthropic: "Anthropic" };
 export const providerName = (provider: string) => PROVIDER[provider] ?? "The model’s server";
@@ -476,12 +439,4 @@ export function stepWords(step: LogStep): string {
   const [first, second] = tools;
   if (!second) return first;
   return tools.length > 2 ? `${first}, and ${tools.length - 1} more` : `${first}, then ${second[0].toLowerCase()}${second.slice(1)}`;
-}
-
-/** The heading over a day's lines. */
-export function dayHeading(at: string, now: Date): string {
-  const day = dayKey(at, true);
-  if (day === dayKey(now, true)) return "Today";
-  if (day === dayKey(new Date(now.getTime() - 24 * HOUR_MS), true)) return "Yesterday";
-  return formatDay(at, { local: true, weekday: "short", year: "auto", now });
 }

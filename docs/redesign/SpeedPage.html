@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Speed page boards</title>
+<meta name="claude:search" content="Interactive design boards for a Speed page in a blog's analytics: how long each opened page took, split into network, server, database and drawing, as percentiles over time, by page, country and device, with a log that opens one visit step by step, and a header pill that tells the server from the network. Desktop and phone, dark and light. Example numbers.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:oklch(0.135 0.012 262);--panel:oklch(0.158 0.013 262);--raise:oklch(0.185 0.015 262);--line:oklch(0.285 0.016 262);--line2:oklch(0.215 0.014 262);--grid:oklch(0.17 0.012 262);--fg:oklch(0.95 0.005 255);--mut:oklch(0.79 0.012 262);--dim:oklch(0.66 0.014 262);--acc:oklch(0.76 0.11 55);--acc-bg:oklch(0.76 0.11 55 / 0.14);--vio:oklch(0.70 0.13 290);--vio-bg:oklch(0.70 0.13 290 / 0.13);--grn:oklch(0.73 0.12 160);--grn-bg:oklch(0.73 0.12 160 / 0.13);--bad:oklch(0.68 0.14 26);--bad-bg:oklch(0.68 0.14 26 / 0.13);--warn:oklch(0.80 0.11 80);--warn-bg:oklch(0.80 0.11 80 / 0.12);--fnc:oklch(0.74 0.10 235);--fnc-bg:oklch(0.74 0.10 235 / 0.13);--on-acc:oklch(0.17 0.02 255);--kw:oklch(0.75 0.12 290);--ty:oklch(0.82 0.10 70);--fn:oklch(0.79 0.10 235);--str:oklch(0.79 0.11 160);--num:oklch(0.79 0.11 45);--mac:oklch(0.79 0.09 200);--lt:oklch(0.77 0.12 340);--com:oklch(0.63 0.012 255);--inlay:oklch(0.67 0.012 255);--inlay-bg:oklch(0.19 0.013 262);--sel:oklch(0.76 0.11 55 / 0.07);--shadow:oklch(0 0 0 / 0.5);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}}
+:root[data-theme=light]{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
+:root{--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Inter',system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--inset:color-mix(in oklab,var(--bg) 50%,var(--panel))}
+
+
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h5,p,ul,dl,dd{margin:0}ul{padding:0;list-style:none}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1480px;margin:0 auto;padding:0 20px 90px}
+.wrap>header{padding:36px 0 0}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+.lead{margin-top:10px;color:var(--mut);max-width:70ch}
+h2{font-size:clamp(23px,2.8vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.025em;margin-top:60px;text-wrap:balance}
+.pick{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-top:20px;font-size:14px;color:var(--mut)}
+.frame{margin-top:22px;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 24px 60px -30px var(--shadow);overflow:hidden;position:relative}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,390px));gap:26px;justify-content:center;margin-top:22px}
+.phones .cap{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:10px}
+.ph{margin:0;height:800px;border-radius:30px}
+.scr{container-type:inline-size}
+.ph .scr{height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.ph .scr::-webkit-scrollbar{display:none}
+
+.top{display:flex;align-items:center;gap:20px;height:58px;padding:0 20px;border-bottom:1px solid var(--line2);font:600 14px var(--mono)}
+.top .lg{display:grid;grid-template-columns:repeat(2,6px);gap:2px}.top .lg i{height:6px;border-radius:1.5px;background:var(--acc)}.top .lg i:nth-child(2){background:var(--vio)}.top .lg i:nth-child(3){background:var(--grn)}.top .lg i:nth-child(4){background:var(--fnc)}
+.top nav{display:flex;gap:2px;padding:4px;border:1px solid var(--line2);border-radius:12px;font-size:13px;color:var(--mut)}
+.top nav span{padding:5px 14px;border-radius:9px}.top nav .on{background:var(--fnc-bg);color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fnc) 45%,transparent)}
+.sub{display:flex;align-items:center;gap:6px;height:45px;padding:0 20px;border-bottom:1px solid var(--line2);font:500 13px var(--mono);color:var(--dim)}
+.sub span{padding:5px 11px;border-radius:9px}.sub .on{background:var(--fnc-bg);color:var(--fg);font-weight:600;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fnc) 45%,transparent)}
+.pg{padding:18px 20px 40px}
+.hd{display:flex;align-items:center;gap:18px 26px;flex-wrap:wrap;margin-bottom:16px}
+.crumb{font:600 13px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--fnc);display:block}.crumb i{font-style:normal;color:var(--dim)}
+.hd h3{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.03em}
+.hd h3 em{font-style:normal;background:linear-gradient(90deg,var(--vio),var(--fnc));background-clip:text;-webkit-background-clip:text;color:transparent}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.seg.w{width:100%}
+.seg button{height:30px;padding:0 12px;border-radius:9px;color:var(--dim);font:600 12px var(--sans);white-space:nowrap;text-align:center}
+.seg button:hover{color:var(--fg)}.seg button[aria-pressed=true]{background:color-mix(in oklab,var(--fnc) 14%,var(--bg));color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fnc) 32%,transparent)}
+.seg.w button{padding:0 2px}
+.lay{display:grid;grid-template-columns:246px minmax(0,1fr) 300px;gap:20px;align-items:start}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}.side{gap:12px}
+.pn{border:1px solid var(--line2);border-radius:14px;background:var(--panel);padding:15px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.pnh{display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;font:600 12px/1.5 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+.pnh small{font:500 12px var(--mono);letter-spacing:0;text-transform:none}
+.nt{font-size:13px;line-height:1.5;color:var(--dim)}
+.lk{font-weight:600;color:var(--acc);font-size:13px}.lk:hover{text-decoration:underline}
+.fl button{display:flex;width:100%;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;font-size:14px}.fl button:hover{background:var(--raise)}.fl button[aria-pressed=true]{background:var(--raise);font-weight:600}
+.fl small{margin-inline-start:auto;font:500 12px var(--mono);color:var(--dim)}
+.dot{flex:none;display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--c,var(--dim))}
+.cmp{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.sw{flex:none;width:36px;height:22px;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
+.sw i{position:absolute;inset:3px auto 3px 3px;width:16px;border-radius:50%;background:var(--fg);transition:translate .15s var(--ease)}
+.sw[aria-checked=true]{background:var(--grn)}.sw[aria-checked=true] i{translate:14px;background:var(--on-acc)}
+.ins{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ins>p{display:flex;gap:10px;font-size:14px;line-height:1.5;color:var(--mut)}.ins>p i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);margin-top:7px}.ins b{color:var(--fg);font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.go{height:34px;padding:0 14px;border-radius:9px;border:1px solid color-mix(in oklab,var(--acc) 55%,var(--line));background:color-mix(in oklab,var(--acc) 16%,var(--bg));font:700 13px var(--sans);white-space:nowrap}
+.go:hover{background:color-mix(in oklab,var(--acc) 26%,var(--bg))}
+.ib{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:9px;background:var(--panel);color:var(--mut)}.ib:hover,.ib[aria-expanded=true]{background:var(--raise);color:var(--fg)}
+.ib svg{width:16px;height:16px}.sp{flex:1}
+.why{display:grid;gap:3px;font:500 12px/1.5 var(--mono);color:var(--mut)}
+.fold{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;border:1px dashed var(--line);border-radius:12px;font-size:14px;color:var(--mut)}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kp .pn{padding:12px 14px;gap:3px}.kp strong{font:700 22px/1.3 var(--mono);display:flex;align-items:baseline;justify-content:space-between;gap:8px}.kp strong span{font:500 12.5px var(--mono);color:var(--mut)}.kp small{font-size:12.5px;line-height:1.4;color:var(--mut)}
+.kp em{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:var(--dim)}
+.kp svg{width:100%;height:26px;display:block;margin-block:3px}.kp path{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+.ch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;font:500 12px var(--mono);color:var(--dim)}
+.ch .y{display:flex;flex-direction:column;justify-content:space-between;text-align:end;margin-block:-9px}
+.pl{position:relative;height:190px;display:flex;align-items:flex-end;background:linear-gradient(var(--line2) 0 0) 0 0/100% 1px no-repeat,linear-gradient(var(--line2) 0 0) 0 50%/100% 1px no-repeat;border-bottom:1px solid var(--line)}
+.pl button{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;border-radius:4px 4px 0 0}.pl button:hover,.pl button[aria-pressed=true]{background:color-mix(in oklab,var(--fg) 6%,transparent)}
+.st{width:calc(100% - 3px);max-width:22px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden}.st i{flex:none;background:var(--c)}.st i.g{border-top:1.5px solid var(--panel)}
+.tip{display:none;position:absolute;z-index:3;bottom:calc(100% - 40px);inset-inline-start:50%;translate:-50%;width:max-content;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:0 12px 28px var(--shadow);font:500 12px/1.6 var(--mono);color:var(--mut);pointer-events:none}
+.tip b{color:var(--fg)}.tip span{display:flex;gap:8px;align-items:center}.tip span u{margin-inline-start:auto;padding-inline-start:16px;text-decoration:none;color:var(--fg)}
+.pl button:hover .tip,.pl button:focus-visible .tip{display:block}.pl button.l .tip{inset-inline-start:0;translate:0}.pl button.r .tip{inset-inline:auto 0;translate:0}
+.x{grid-column:2;display:flex;justify-content:space-between}
+.rd{display:none}
+.tb{display:grid}.tr{display:grid;grid-template-columns:minmax(0,1.5fr) 74px minmax(0,1.3fr) 58px 66px 54px;gap:18px;align-items:center;padding:10px 0;border-top:1px solid var(--line2);width:100%;font:500 13px var(--mono);color:var(--mut)}
+.tr>span:nth-child(n+2){text-align:end}.tr.j>span:nth-child(4){text-align:start}.tr.h{border:0;padding-top:0;font:600 12px var(--mono);letter-spacing:.06em;color:var(--dim)}
+.tr b{font:600 14px var(--sans);color:var(--fg);display:flex;align-items:center;gap:9px}button.tr:hover b{color:var(--acc)}
+.tr.j{grid-template-columns:minmax(0,1.5fr) 74px 62px minmax(0,1.3fr) 40px}.tr.j small{display:block;font:400 13px/1.4 var(--sans);color:var(--dim)}.tr.j b{display:block}
+.br{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center}.br s{height:5px;border-radius:3px;background:var(--line2);overflow:hidden}.br s i{display:block;height:100%;border-radius:3px;background:var(--c)}
+.br u{text-decoration:none;text-align:end}
+.mt{display:grid;gap:5px;font-size:13.5px}.mt div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:var(--mut)}.mt div b{font:600 13px var(--mono);color:var(--fg)}.mt s{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}.mt s i{display:block;height:100%;border-radius:4px;background:var(--c)}
+.kv>*{display:flex;align-items:baseline;width:100%;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line2);font-size:13.5px;color:var(--mut)}.kv>:first-child{border:0;padding-top:0}.kv b{font:600 13px var(--mono);color:var(--fg);white-space:nowrap}.kv button:hover span{color:var(--fg);text-decoration:underline}
+.ban{display:flex;gap:12px;padding:13px 16px;border:1px solid color-mix(in oklab,var(--bad) 50%,var(--line));border-radius:14px;background:var(--bad-bg);font-size:14.5px;line-height:1.5}.ban svg{flex:none;width:20px;height:20px;color:var(--bad);margin-top:1px}
+.emp{padding:60px 20px;text-align:center;display:grid;gap:8px;justify-items:center}.emp p{color:var(--dim);font-size:14.5px;max-width:46ch}.emp .go{display:inline-flex;align-items:center;margin-top:8px}
+.srch{height:38px;width:100%;border:1px solid var(--line2);border-radius:10px;background:var(--bg);padding:0 13px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:8px;background:var(--fnc-bg);font-size:13px;font-weight:600}
+.dy{font:600 12px var(--mono);letter-spacing:.06em;color:var(--dim);padding:14px 0 6px}.dy:first-child{padding-top:0}
+.lr{display:grid;grid-template-columns:46px minmax(0,1fr) 118px 62px 112px;gap:12px;align-items:center;width:100%;padding:10px;margin-inline:-10px;width:calc(100% + 20px);border-top:1px solid var(--line2);font:500 13px var(--mono);color:var(--mut)}
+.lr:hover{background:var(--raise)}.lr[aria-pressed=true]{background:var(--fnc-bg);border-radius:8px}
+.lr b{display:block;font:600 14px/1.4 var(--sans);color:var(--fg)}.lr small{display:flex;gap:7px;align-items:center;font:400 13px/1.45 var(--sans);color:var(--dim)}
+.ok,.no,.wa{justify-self:start;padding:2px 8px;border-radius:6px;font:600 12px/1.5 var(--sans);white-space:nowrap}.ok{color:var(--grn);background:var(--grn-bg)}.no{color:var(--bad);background:var(--bad-bg)}.wa{color:var(--warn);background:var(--warn-bg)}
+.dt h4{margin:0;font-size:17px;line-height:1.35}
+.prt{display:flex;gap:2px;height:12px;border-radius:5px;overflow:hidden}.prt i{background:var(--c)}
+.leg>div{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--mut);padding:3px 0}.leg b{margin-inline-start:auto;font:600 13px var(--mono);color:var(--fg)}
+.stp>div{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid var(--line2);font-size:13.5px;color:var(--mut)}.stp>div>*{line-height:1.45}.stp b{font:600 12.5px/1.6 var(--mono);color:var(--fg)}
+.veil{position:absolute;inset:0;background:oklch(0 0 0/.55);z-index:5;display:flex;align-items:flex-end}
+.sheet{width:100%;max-height:88%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--panel);border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:10px 18px 26px;display:grid;gap:14px}
+.sheet::-webkit-scrollbar{display:none}.sheet .cl{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-10px;background:var(--panel);padding-block:8px;font-size:15px;font-weight:700}.sheet .ib{width:44px;height:44px}
+.dock{position:absolute;inset:auto 0 0;display:none;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;background:var(--bg);border-top:1px solid var(--line2);font-size:13px;font-weight:600;text-align:center;color:var(--mut);z-index:4}.dock span{padding:15px 0;border-radius:12px}.dock .on{background:var(--fnc-bg);color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fnc) 45%,transparent)}
+.ph .dock{display:grid}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:22px;align-items:start}
+.two .pn{padding:20px 22px;font-size:15px}.two li{padding:9px 0;border-top:1px solid var(--line2);color:var(--mut)}.two li:first-child{border:0}.two li b{color:var(--fg)}
+@container(max-width:1100px){.lay{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@container(max-width:640px){
+.top{height:53px;padding:0 16px;font:700 16px var(--sans)}.top nav,.sub .cr{display:none}.sub{padding:0 16px}.sub span{padding:7px 13px}
+.pg{padding:14px 16px 90px}.hd{margin-bottom:14px}.hd>.seg{width:100%}.hd>.seg.v{display:none}.seg button{height:44px;font-size:14px}
+.lay,.side{display:flex;flex-direction:column;gap:12px;align-items:stretch}.lay{gap:0}.lay .col{display:contents}.lay .col>*{margin-bottom:12px}
+.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}
+.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.ins .go{height:44px}.ins .ib{width:44px;height:44px}.ins>p{font-size:15px}
+.fl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.fl::-webkit-scrollbar{display:none}.fl button{width:auto;flex:none;height:44px;border:1px solid var(--line2);padding:0 14px}
+.tip{display:none!important}.rd{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font:500 13px/1.5 var(--mono);color:var(--mut)}.rd b{color:var(--fg);display:block}.rd .lk{padding:12px 0}
+.pl{height:150px}.ctl .seg{width:100%}
+.tr.h{display:none}.tr{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:13px 0}.tr .br{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(0,1fr) auto}.tr>span:nth-child(2)::after{content:' requests'}.tr>span:nth-child(n+4){grid-row:3}.tr>span:nth-child(4){grid-column:1;text-align:start}.tr>span:nth-child(4)::after{content:' tokens each'}.tr>span:nth-child(5){grid-column:2;text-align:end}.tr>span:nth-child(5)::before{content:'wait '}.tr>span:nth-child(6){display:none}
+.tr.j{grid-template-columns:minmax(0,1fr) auto}.tr.j>span:nth-child(n){grid-row:auto;grid-column:auto;display:block;text-align:start}.tr.j>span:nth-child(n)::before,.tr.j>span:nth-child(n)::after{content:none}.tr.j>span:nth-child(2),.tr.j>span:nth-child(3){display:none}.tr.j>.sw{grid-column:2;grid-row:1}.tr.j>span:nth-child(4){grid-column:1/-1}
+.sw{width:44px;height:28px}.sw i{width:22px}.sw[aria-checked=true] i{translate:16px}
+.srch{height:46px;font-size:16px}.lr{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:13px 10px}.lr>span:first-child{justify-self:end;grid-column:2;grid-row:1;align-self:start;padding-top:2px}.lr>div{grid-column:1;grid-row:1}.lr>span:nth-child(3){grid-column:1;grid-row:2}.lr>span:nth-child(4){display:none}.lr>span:nth-child(5){grid-column:2;grid-row:2;justify-self:end}.lr b{font-size:15px}
+.kv>*{padding:12px 0}.chip{height:44px}.lk{padding-block:10px}}
+@media(max-width:1240px){.phones{grid-template-columns:minmax(0,390px)}}
+@media(min-width:840px) and (max-width:1240px){.phones{grid-template-columns:repeat(2,minmax(0,390px))}}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.wrap{padding-inline:12px}.desk{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.dock{grid-template-columns:repeat(3,1fr)}
+.wf{display:grid;gap:14px}.wf .row{display:grid;grid-template-columns:104px minmax(0,1fr) 74px;gap:14px;align-items:center;font:500 13px var(--mono);color:var(--mut)}
+.wf .row>b{font:600 14px var(--sans);color:var(--fg)}.wf .row>b small{display:block;font:400 12.5px/1.35 var(--sans);color:var(--dim)}.wf .row>u{text-decoration:none;text-align:end;font-weight:600;color:var(--fg)}
+.sg{display:flex;gap:2px;height:26px;position:relative}.sg i{flex:none;background:var(--c);border-radius:2px;font-style:normal;font:600 12px/26px var(--mono);color:var(--on-acc);text-align:center;overflow:hidden;white-space:nowrap}.sg i:first-child{border-radius:6px 2px 2px 6px}.sg i:last-of-type{border-radius:2px 6px 6px 2px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut)}.keys span{display:inline-flex;gap:8px;align-items:center}
+.say{font-size:15px;line-height:1.5;color:var(--mut)}.say b{color:var(--fg)}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.big div{border:1px solid var(--line2);border-radius:11px;background:var(--bg);padding:10px 12px}.big b{display:block;font:700 22px/1.25 var(--mono)}.big span{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--mut)}
+.tr.p{grid-template-columns:minmax(0,1.5fr) 62px minmax(0,1.5fr) 66px 66px}.tr.p .sg{height:8px}.tr.p .sg i{border-radius:1px}
+.pl svg{position:absolute;inset:0;width:100%;height:100%}.pl path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.lr.v{grid-template-columns:46px minmax(0,1fr) minmax(90px,.7fr) 62px 74px}.lr.v .sg{height:8px}.lr.v .sg i{border-radius:1px}
+.tl{display:grid;gap:0}.tl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line2);font-size:13.5px;color:var(--mut)}.tl>div:first-child{border:0}.tl b{font:600 12.5px/1.6 var(--mono);color:var(--fg)}.tl s{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line2);position:relative}.tl s i{position:absolute;inset-block:0;border-radius:3px;background:var(--c);min-width:3px}
+.hdr{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line2);font:600 13px var(--mono)}.hdr .chip2{display:inline-flex;gap:8px;align-items:center;height:34px;padding:0 13px;border:1px solid var(--line);border-radius:10px;color:var(--mut)}.hdr .chip2 b{color:var(--fg)}.hdr .chip2:hover,.hdr .chip2[aria-expanded=true]{background:var(--raise)}
+.pop{width:min(340px,100%);margin:10px 20px 22px auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 18px 40px -16px var(--shadow);padding:16px;display:grid;gap:12px}
+.chips2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;margin-top:22px;align-items:start}
+@container(max-width:640px){.wf .row{grid-template-columns:minmax(0,1fr) auto}.wf .row .sg{grid-column:1/-1;grid-row:2}.wf .row>b small{display:inline;margin-inline-start:7px}.sg{height:28px}.sg i{line-height:28px}
+.tr.p{grid-template-columns:minmax(0,1fr) auto;gap:7px 12px}.tr.p>span:nth-child(n){grid-row:auto;grid-column:auto}.tr.p>span:nth-child(n)::before,.tr.p>span:nth-child(n)::after{content:none}.tr.p>span:nth-child(2){display:none}.tr.p>.sg{grid-column:1/-1!important;grid-row:2!important}.tr.p>span:nth-child(4){grid-column:2!important;grid-row:1!important;color:var(--fg);font-weight:600}.tr.p>span:nth-child(5){display:block;grid-column:1/-1!important;grid-row:3!important;text-align:start}.tr.p>span:nth-child(5)::before{content:'1 in 20 takes '!important}
+.lr.v{grid-template-columns:minmax(0,1fr) auto}.lr.v>span:nth-child(3){grid-column:1/-1;grid-row:3;margin-top:6px}.lr.v>span:nth-child(4){display:block;grid-column:2;grid-row:2;text-align:end;color:var(--fg);font-weight:600}.lr.v>span:nth-child(5){grid-column:1;grid-row:2}}
+@media(max-width:900px){.chips2{grid-template-columns:minmax(0,1fr)}}
+.fe{font-size:20px;line-height:1.35}.fe2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:4px;align-items:start}.fe2 .h{font:600 13.5px var(--sans);color:var(--fg)!important}.fe2 .mt{gap:9px}.mt button{display:grid;gap:5px;width:100%}.mt button:hover div{color:var(--fg)}
+.wf .row>b small{white-space:nowrap}
+@container(max-width:640px){.fe2{grid-template-columns:minmax(0,1fr);gap:18px}.mt button{padding:5px 0}.wf .row>b small{white-space:normal}}
+</style></head><body><div class="wrap">
+<header><h1>What visitors felt, and what held them up</h1>
+<p class="lead">A Speed page in Analytics, beside Readers, Server and AI. It starts with what a person felt, from the tap to a page they can use, and names the part to blame: the network, the server, the database, the page’s own code or drawing it. Everything here can be pressed. The numbers are examples.</p>
+<div class="pick"><span id="stl">Show the screens as</span><div class="seg" role="group" aria-labelledby="stl" id="state"></div></div></header>
+
+<div class="desk"><h2>In the header, where you see it first</h2>
+<p class="lead">Today’s “API … ms” is the whole trip and cannot say which half is slow. It becomes two numbers, and a press shows the rest.</p>
+<div class="frame"><div id="hdr"></div></div>
+
+<h2>Overview, on a computer</h2>
+<p class="lead">What people felt comes first, then where the time went. p50 is a usual visit, p99 the worst one in a hundred. Press a cause or a page to see those visits in the log.</p>
+<div class="frame"><div class="scr" data-v="Overview"></div></div>
+
+<h2>Log, on a computer</h2>
+<p class="lead">One line for each opened page. Press a line to see every step of it in order, and which requests had to wait for another.</p>
+<div class="frame"><div class="scr" data-v="Log" data-open="3"></div></div></div>
+
+<h2>On a phone</h2>
+<p class="lead">The same parts in one column. A line of the log opens from the bottom.</p>
+<div class="phones">
+<div><div class="cap">Overview</div><div class="frame ph"><div class="scr" data-v="Overview"></div></div></div>
+<div><div class="cap">Log</div><div class="frame ph"><div class="scr" data-v="Log"></div></div></div>
+<div><div class="cap">One visit, opened</div><div class="frame ph"><div class="scr" data-v="Log" data-open="3"></div></div></div></div>
+
+<h2>How it is measured</h2>
+<div class="two"><section class="pn"><h3>Where each number comes from</h3><ul>
+<li><b>Server and database</b>: the API writes its own time on every answer. The browser reads it there.</li>
+<li><b>Network</b>: what the browser waited, less what the server says it took. No guessing about distance.</li>
+<li><b>Page code and drawing</b>: from the last byte until the largest part of the page is on the screen and a press is answered, as the browser reports it.</li>
+<li><b>Fast</b>: usable within 1.5 s when arriving, and within 0.4 s from page to page. Slow is over twice that.</li>
+<li><b>The goal line</b>: everything except the network under 100 ms when you move between pages.</li></ul></section>
+<section class="pn"><h3>What is kept</h3><ul>
+<li><b>Nothing about who.</b> Page, timings, country, phone or computer, browser. No address, no name, no visitor number.</li>
+<li><b>One small message for each page</b>, sent after it is drawn, so measuring slows nothing down.</li>
+<li><b>Each visit for 30 days</b>, then only the percentiles for each day.</li>
+<li><b>It starts when this is built.</b> The time the API took is already there for the last 90 days.</li></ul></section></div>
+</div>
+<script>{
+const $=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
+const rnd=(a,b)=>{const x=Math.sin(a*12.9898+b*78.233)*43758.5453;return x-Math.floor(x)};
+const PARTS=[['con','Connecting','dim'],['net','Network','fnc'],['srv','Server','acc'],['db','Database','vio'],['js','Page code','warn'],['dr','Drawing','grn']];
+const PG=[['Home','/',9,14,3,230,.22],['An article','/writing/…',14,9,4,340,.4],['Articles','/writing',6,12,5,210,.1],['Series','/series/…',4,11,4,190,.07],['Wiki','/wiki/…',3,8,3,170,.05],['Library','/admin/library',11,7,16,260,.07],['Editor','/admin/edit/…',12,18,9,480,.06],['Site health','/admin/insights',2,190,95,240,.03]];
+const CO=[['India',138,.46],['Germany',19,.17],['United States',104,.2],['Brazil',196,.07],['Japan',228,.1]];
+const own=p=>p>4;const pick=(a,i,r)=>{let c=0;for(const x of a){c+=x[i];if(r<c)return a.indexOf(x)}return a.length-1};
+const STATES=['A usual week','Network trouble','A slow server','First day'];let state=STATES[0];
+let V=[];const make=()=>{V=[];for(let d=0;d<90;d++){const n=d?26+Math.round(16*rnd(d,1)):19;for(let k=0;k<n;k++){const i=d*97+k,p=pick(PG,6,rnd(i,2)),w=own(p)?'You':'Readers',c=own(p)?0:pick(CO,2,rnd(i,3)),ph=rnd(i,4)<(own(p)?.3:.55),first=rnd(i,5)<(own(p)?.2:.6);
+ const tail=rnd(i,6)>.94?1+3*rnd(i,7):1,j=.75+.6*rnd(i,8),bad=d<1&&state==='Network trouble'?3.2:1,sl=d<1&&state==='A slow server'?9:1,trips=first?(own(p)?4:3):(p===7?3:own(p)?2:1);
+ const rtt=CO[c][1]*j*(ph?1.25:1)*tail*bad;const v={d,k,p,w,c,ph,first,trips,con:first?rtt*1.6:0,net:rtt*(first?1.7:trips*.95),srv:PG[p][3]*j*sl*(first?1.4:1),db:PG[p][4]*(.7+rnd(i,9))*sl,js:PG[p][5]*(ph?2.2:1)*(first?.42:.1)*(.6+.8*rnd(i,12))*(rnd(i,13)>.95?4:1),dr:PG[p][5]*(ph?1.8:1)*(first?.5:.13)*(.7+.7*rnd(i,10)),h:22-Math.floor(k*21/n),m:Math.floor(60*rnd(i,11))};
+ if(!d)v.h=Math.max(0,11-Math.floor(k*11/n));v.t=v.con+v.net+v.srv+v.db+v.js+v.dr;v.lim=first?1500:400;v.felt=v.t<=v.lim?0:v.t<=v.lim*2?1:2;V.push(v)}}};
+make();
+/** Which part of a visit took the most more than it usually does on such a visit. */
+const usual={};const blame=v=>{const k=+v.first;usual[k]??=Object.fromEntries(PARTS.map(([p])=>[p,q(V.filter(x=>x.first===v.first).map(x=>x[p]),.5)]));return PARTS.reduce((a,[p])=>v[p]-usual[k][p]>v[a]-usual[k][a]?p:a,'net')};
+const NAME=Object.fromEntries(PARTS.map(([k,n,c])=>[k,[n,c]]));
+const ms=x=>x>=9950?(x/1000).toFixed(0)+' s':x>=1000?(x/1000).toFixed(1)+' s':x>=10||!x?Math.round(x)+' ms':x.toFixed(1)+' ms';
+const date=d=>{const x=new Date(2026,11,23-d);return x.getDate()+' '+x.toLocaleDateString('en-GB',{month:'short'})};
+const DAY={'24h':1,'7d':7,'30d':30,'90d':90},PC={p50:.5,p90:.9,p95:.95,p99:.99};
+const q=(a,p)=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.floor(b.length*p))]:0};
+/** The parts of the visits around a percentile, scaled so they add up to that percentile. */
+const at=(a,p)=>{const b=a.slice().sort((x,y)=>x.t-y.t),i=Math.min(b.length-1,Math.floor(b.length*p)),w=Math.max(1,Math.round(b.length*.02)),s=b.slice(Math.max(0,i-w),i+w+1);if(!b.length)return null;const o={},t=b[i].t,sum=s.reduce((x,v)=>x+v.t,0);PARTS.forEach(([k])=>o[k]=s.reduce((x,v)=>x+v[k],0)/sum*t);o.t=t;return o};
+const I={x:'<path d="m4 4 8 8M12 4l-8 8"/>',why:'<path d="M8 7.2v3.6M8 5.1v.1M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8Z"/>',zz:'<path d="M8 3a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 3Zm0 2.6v3l2 1.2M3 2.6l2 1.4M13 2.6l-2 1.4"/>'};
+const svg=n=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const seg=(a,o,v,l,c='')=>`<div class="seg ${c}" role="group" aria-label="${l}">${o.map(x=>`<button aria-pressed="${x===v}" data-a="${a}" data-x="${x}">${x}</button>`).join('')}</div>`;
+const pn=(h,r,b,c='')=>`<section class="pn ${c}"><h5 class="pnh"><span>${h}</span>${r}</h5>${b}</section>`;
+const bar=(o,top,label)=>`<span class="sg" role="img" aria-label="${PARTS.filter(([k])=>o[k]>.5).map(([k,n])=>`${n} ${ms(o[k])}`).join(', ')}">${PARTS.map(([k,n,c])=>{const w=o[k]/top*100;return o[k]>.4?`<i style="--c:var(--${c});width:max(2px,calc(${w}% - 2px))" title="${n} ${ms(o[k])}">${label&&w>(phone||label>1?18:11)?ms(o[k]):''}</i>`:''}).join('')}</span>`;
+const keys=`<div class="keys">${PARTS.map(([,n,c])=>`<span><i class="dot" style="--c:var(--${c})"></i>${n}</span>`).join('')}</div>`;
+const now=()=>state==='Network trouble'?{net:476,srv:2,db:1}:state==='A slow server'?{net:149,srv:212,db:388}:{net:148,srv:2,db:1};
+const blank=v=>({v,r:'7d',who:'Everyone',dev:'All',cmp:true,pc:'p50',by:'Page',f:null,co:null,out:'All',ch:'By part',cause:null,open:null,ins:{},why:null});
+const S=new Map(all('.scr').map(e=>[e,Object.assign(blank(e.dataset.v),{open:e.dataset.open?+e.dataset.open:null})]));let phone=false;
+const fits=(v,s)=>(s.who==='Everyone'||v.w===s.who)&&(s.dev==='All'||(s.dev==='Phone')===v.ph)&&(s.f===null||v.p===s.f)&&(s.co===null||v.c===s.co);
+const span=(s,b=0)=>{const n=state==='First day'?1:DAY[s.r];return V.filter(v=>v.d>=n*b&&v.d<n*(b+1)&&fits(v,s))};
+function left(s){
+ const who=`<div class="fl">${['Everyone','You','Readers'].map(w=>`<button aria-pressed="${s.who===w}" data-a="who" data-x="${w}">${w}<small>${span({...s,who:w}).length}</small></button>`).join('')}</div>`,dev=seg('dev',['All','Phone','Computer'],s.dev,'Device','w');
+ if(phone)return`<div class="col side"><section class="pn o1" aria-label="Range and who">${seg('r',Object.keys(DAY),s.r,'Range','w')}${who}</section></div>`;
+ return`<div class="col side">${pn('Range','',seg('r',Object.keys(DAY),s.r,'Range','w')+(s.v==='Overview'?`<div class="cmp"><button class="sw" role="switch" aria-checked="${s.cmp}" aria-label="Compare with previous" data-a="cmp"><i></i></button>Compare with previous</div>`:''))}${pn('Who opened it','',who)}${pn('On','',dev)}<p class="nt">Kept without anything that says who a reader is.</p></div>`}
+const med=(f,g)=>q(V.filter(v=>v.d<7&&f(v)).map(g),.5);
+const INS=()=>({'A usual week':[
+ {c:'fnc',b:'Distance is most of what you wait for.',t:`When you go from page to page, ${ms(med(v=>v.w==='You'&&!v.first,v=>v.net))} is the way to the server and back and ${ms(med(v=>v.w==='You'&&!v.first,v=>v.srv+v.db))} is the server.`,go:'See your visits',f:{who:'You'},why:['Your visits in the last 7 days','At p50, from the browser’s and the server’s own clocks']},
+ {c:'warn',b:'Site health asks for three things in a row.',t:'Each waits for the one before, so it pays the distance three times. Asked together it would take a third.',go:'See Site health',f:{p:7},why:['3 trips one after another in every visit','Only the last needs an earlier answer']}],
+ 'Network trouble':[{c:'bad',b:'The network is slow since this morning. The server is not.',t:'The way to the server takes three times as long as yesterday. The server answers as fast as ever. There is nothing to fix here.',go:'See today’s visits',f:{},why:['Network p50 today is 3 times yesterday’s','Server p50 unchanged','All countries at once, so it is not only your line']}],
+ 'A slow server':[{c:'bad',b:'The database is slow since 08:10. The network is not.',t:'Queries take nine times as long as yesterday, on every page. The last deploy was at 08:06.',go:'See today’s visits',f:{},why:['Database p50 today is 9 times yesterday’s','Network p50 unchanged','A deploy went live four minutes before it began']}],'First day':[]})[state];
+function insights(s){const L=INS();if(!L.length)return pn('Worth doing','','<p class="nt">Nothing to point out yet. It needs a few days of visits to know what is usual.</p>','o3');
+ return pn('Worth doing',`<small>${L.filter((_,i)=>!s.ins[i]).length} now</small>`,L.map((x,i)=>s.ins[i]?`<div class="fold" role="status"><span>${s.ins[i]}</span><button class="lk" data-a="undo" data-x="${i}">Undo</button></div>`:`<div class="ins" style="--c:var(--${x.c})"><p><i></i><span><b>${x.b}</b> ${x.t}</span></p>${s.why===i?`<ul class="why">${x.why.map(y=>`<li>${y}</li>`).join('')}</ul>`:''}<div class="acts"><button class="go" data-a="act" data-x="${i}">${x.go}</button><span class="sp"></span><button class="ib" aria-label="Why" title="Why" aria-expanded="${s.why===i}" data-a="why" data-x="${i}">${svg('why')}</button><button class="ib" aria-label="Snooze for 2 weeks" title="Snooze" data-a="zz" data-x="${i}">${svg('zz')}</button><button class="ib" aria-label="Dismiss" title="Dismiss" data-a="no" data-x="${i}">${svg('x')}</button></div></div>`).join(''),'o3')}
+function felt(s){const a=span(s);if(!a.length)return'';const n=[0,1,2].map(i=>a.filter(v=>v.felt===i).length),pc=n.map(x=>Math.round(x/a.length*100)),bad=a.filter(v=>v.felt),c={};bad.forEach(v=>{const b=blame(v);c[b]=(c[b]||0)+1});const L=Object.entries(c).sort((x,y)=>y[1]-x[1]),W=['Fast','Fine','Slow'],C=['grn','warn','bad'];
+ const lead=L[0]?`${NAME[L[0][0]][0]==='Network'?'the network':NAME[L[0][0]][0]==='Connecting'?'connecting':NAME[L[0][0]][0]==='Drawing'?'drawing the page':'the '+NAME[L[0][0]][0].toLowerCase()}`:'';
+ return pn('What people felt','<small>tap to usable page</small>',`<p class="say fe"><b>${pc[0]}% of pages felt fast.</b> ${L[0]?`When one did not, it was mostly ${lead}.`:''}</p><div class="sg" role="img" aria-label="${W.map((w,i)=>`${w} ${pc[i]}%`).join(', ')}">${n.map((x,i)=>x?`<i style="--c:var(--${C[i]});width:calc(${x/a.length*100}% - 2px)">${pc[i]>8?pc[i]+'%':''}</i>`:'').join('')}</div><div class="keys">${W.map((w,i)=>`<span><i class="dot" style="--c:var(--${C[i]})"></i>${w}, ${n[i]}</span>`).join('')}</div><div class="fe2"><div class="mt"><b class="h">What held up the other ${bad.length}</b>${L.map(([k,x])=>`<button data-a="cause" data-x="${k}"><div>${NAME[k][0]}<b>${Math.round(x/bad.length*100)}%</b></div><s><i style="--c:var(--${NAME[k][1]});width:${x/L[0][1]*100}%"></i></s></button>`).join('')}</div><div class="kv"><div class="h">Once it was open</div><div><span>A press answers in</span><b>${ms(phone?88:64)}</b></div><div><span>Scrolling keeps up</span><b>97%</b></div><div><span>Things jumping about</span><b>0.01</b></div></div></div>`,'o2')}
+function where(s){const a=span(s),p=PC[s.pc],F=at(a.filter(v=>v.first),p),N=at(a.filter(v=>!v.first),p);if(!F||!N)return pn('Where the time goes','','<p class="nt">No visits match. Take a filter away.</p>','o2');
+ const top=Math.max(F.t,N.t),rest=N.t-N.net-N.con,ok=rest<=100;
+ return pn('Where the time goes',seg('pc',Object.keys(PC),s.pc,'Percentile'),`<div class="wf"><div class="row"><b>First page<small>arriving at the site</small></b>${bar(F,top,1)}<u>${ms(F.t)}</u></div><div class="row"><b>Next page<small>once it is open</small></b>${bar(N,top,1)}<u>${ms(N.t)}</u></div></div>${keys}<p class="say">Moving to the next page, everything but the network takes <b>${ms(rest)}</b>. ${ok?'That is inside the goal of 100 ms.':'The goal is 100 ms.'}</p>`,'o2')}
+function kpis(s){const a=span(s),b=s.r==='90d'||state==='First day'?[]:span(s,1);const days=[...Array(Math.max(2,Math.min(30,DAY[s.r]*(s.r==='24h'?7:1))))].map((_,i,x)=>V.filter(v=>v.d===x.length-1-i&&fits(v,s)));
+ const spark=(g,c)=>{if(state==='First day')return'';const y=days.map(d=>q(d.map(g),.5)),m=Math.max(...y,1);return`<svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path stroke="var(--${c})" d="M${y.map((v,i)=>`${(i/(y.length-1)*100).toFixed(1)} ${(24-v/m*20).toFixed(1)}`).join('L')}"/></svg>`};
+ const card=(l,g,c)=>{const n=q(a.map(g),.5),p=b.length?q(b.map(g),.5):0,d=p?Math.round((n/p-1)*100):0;return`<div class="pn"><em>${l}</em><strong>${ms(n)}<span>${s.cmp&&p?(Math.abs(d)<3?'same':`${d>0?'▲':'▼'} ${Math.abs(d)}%`):''}</span></strong>${spark(g,c)}<small>1 in 20: ${ms(q(a.map(g),.95))} or more</small></div>`};
+ return`<div class="kp o4">${card('Network',v=>v.net+v.con,'fnc')}${card('Server',v=>v.srv,'acc')}${card('Database',v=>v.db,'vio')}${card('Drawing',v=>v.dr,'grn')}</div>`}
+function chart(s){const n=state==='First day'?1:DAY[s.r],h=n===1,B=h?[...Array(12)].map((_,i)=>V.filter(v=>v.d===0&&v.h===i&&fits(v,s))):[...Array(n)].map((_,i)=>V.filter(v=>v.d===n-1-i&&fits(v,s)));
+ const P=B.map(b=>at(b,PC[s.pc])||{t:0,con:0,net:0,srv:0,db:0,js:0,dr:0}),L=B.map(b=>[.5,.95,.99].map(p=>q(b.map(v=>v.t),p))),line=s.ch==='Percentiles';
+ const top0=line?Math.max(...L.flat(),1):Math.max(...P.map(p=>p.t),1),st=10**Math.floor(Math.log10(top0)),top=[1,2,4,6,8,10].map(x=>x*st).find(x=>x>=top0);const lb=i=>h?`${String(i).padStart(2,'0')}:00`:date(n-1-i);
+ const tip=(i,rows)=>`<span class="tip"><b>${lb(i)}</b>${rows.map(([n,c,v])=>`<span><i class="dot" style="--c:var(--${c})"></i>${n}<u>${ms(v)}</u></span>`).join('')}<span>${B[i].length} pages</span></span>`;
+ const cols=P.map((p,i)=>`<button data-a="none" class="${i<P.length*.2?'l':i>P.length*.8?'r':''}" aria-label="${lb(i)}, ${ms(p.t)}">${line?'':`<span class="st" style="height:${p.t/top*100}%">${PARTS.map(([k,,c],j)=>p[k]>1?`<i class="${j?'g':''}" style="--c:var(--${c});height:${p[k]/p.t*100}%"></i>`:'').join('')}</span>`}${tip(i,line?[['p50','grn',L[i][0]],['p95','warn',L[i][1]],['p99','bad',L[i][2]]]:PARTS.map(([k,n,c])=>[n,c,p[k]]).reverse())}</button>`).join('');
+ const path=(j,c)=>`<path stroke="var(--${c})" d="M${L.map((x,i)=>`${((i+.5)/L.length*100).toFixed(2)} ${(100-x[j]/top*100).toFixed(2)}`).join('L')}"/>`;
+ return pn('Over time',`<small>${line?'':s.pc+', '}each ${h?'hour':'day'}</small>`,`<div class="ctl">${seg('ch',['By part','Percentiles'],s.ch,'Chart')}</div><div class="ch"><div class="y"><span>${ms(top)}</span><span>${ms(top/2)}</span><span>0</span></div><div class="pl">${line?`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path(2,'bad')}${path(1,'warn')}${path(0,'grn')}</svg>`:''}${cols}</div><div class="x"><span>${lb(0)}</span>${B.length>4?`<span>${lb(B.length>>1)}</span>`:''}<span>${h?lb(11):'today'}</span></div></div>${line?`<div class="keys"><span><i class="dot" style="--c:var(--grn)"></i>p50, a usual visit</span><span><i class="dot" style="--c:var(--warn)"></i>p95, 1 in 20</span><span><i class="dot" style="--c:var(--bad)"></i>p99, 1 in 100</span></div>`:keys}`,'o5')}
+function table(s){const a=span(s),G={Page:[PG.map(p=>p[0]),v=>v.p,'f'],Country:[CO.map(c=>c[0]),v=>v.c,'co'],Device:[['Computer','Phone'],v=>+v.ph,'dev']},[n,g,to]=G[s.by];const R=n.map((name,i)=>{const b=a.filter(v=>g(v)===i);return b.length&&{name,i,n:b.length,m:at(b,PC[s.pc]),x:q(b.map(v=>v.t),.95)}}).filter(Boolean).sort((x,y)=>y.m.t-x.m.t),top=Math.max(...R.map(r=>r.m.t),1);
+ return pn('Slowest first','',`<div class="ctl">${seg('by',Object.keys(G),s.by,'Group by')}</div><div class="tb"><div class="tr p h"><span>${s.by}</span><span>Opened</span><span></span><span>${s.pc}</span><span>1 in 20</span></div>${R.map(r=>`<button class="tr p" data-a="to" data-x="${to},${to==='dev'?r.name:r.i}"><span><b>${r.name}</b></span><span>${r.n}</span>${bar(r.m,top)}<span>${ms(r.m.t)}</span><span>${ms(r.x)}</span></button>`).join('')}</div>`,'o6')}
+function live(){const n=now(),t=n.net+n.srv+n.db,top=t,bad=n.srv+n.db>150?'server':n.net>300?'network':'';
+ return pn('Right now','<small>this browser</small>',`<div class="big"><div><b>${n.net} ms</b><span><i class="dot" style="--c:var(--fnc)"></i>Network</span></div><div><b>${n.srv+n.db} ms</b><span><i class="dot" style="--c:var(--acc)"></i>Server</span></div></div>${bar({con:0,js:0,dr:0,...n},top)}<p class="nt">${bad==='server'?'<b style="color:var(--fg)">It is the server.</b> '+n.db+' ms of it are the database.':bad?'<b style="color:var(--fg)">It is the network.</b> The server answered in '+(n.srv+n.db)+' ms.':'Both as usual. '+Math.round(n.net/t*100)+'% of the wait is the distance to the server.'}</p>`,'o3')}
+function right(s){const a=span(s),near=CO.map((c,i)=>[c[0],a.filter(v=>v.c===i)]).filter(x=>x[1].length).map(([n,b])=>[n,q(b.map(v=>v.net/(v.first?1.7:v.trips*.95)),.5)]).sort((x,y)=>y[1]-x[1]),top=Math.max(...near.map(x=>x[1]),1);
+ return`<div class="col side">${live()}${pn('One trip to the server','<small>p50</small>',`<div class="mt">${near.map(([n,v])=>`<div>${n}<b>${ms(v)}</b></div><s><i style="--c:var(--fnc);width:${v/top*100}%"></i></s>`).join('')}</div>`,'o7')}</div>`}
+const hits=s=>{const a=span(s).sort((x,y)=>x.d-y.d||y.h-x.h||y.m-x.m);return a.filter(v=>!s.cause||(v.felt&&blame(v)===s.cause)).filter(v=>s.out==='All'||(s.out==='Not fast'&&v.felt>0)||(s.out==='Slow'&&v.felt===2))};
+function log(s){const h=hits(s),L=h.slice(0,14),top=Math.max(...L.map(v=>v.t),1);let d=-1;const chips=[s.f!==null&&['f',PG[s.f][0]],s.co!==null&&['co',CO[s.co][0]],s.cause&&['cause','Held up by '+NAME[s.cause][0].toLowerCase()]].filter(Boolean);
+ return pn('Opened pages','<small>newest first</small>',`<div class="ctl">${seg('out',['All','Not fast','Slow'],s.out,'Show')}</div>${chips.length?`<div class="chips">${chips.map(([a,t])=>`<button class="chip" data-a="un" data-x="${a}" aria-label="Remove ${t}">${t} ✕</button>`).join('')}</div>`:''}${keys}<div>${L.map((v,i)=>`${v.d!==d?(d=v.d,`<div class="dy">${['Today','Yesterday'][d]||date(d)}</div>`):''}<button class="lr v" data-a="open" data-x="${i}" aria-pressed="${s.open===i}"><span>${String(v.h).padStart(2,'0')}:${String(v.m).padStart(2,'0')}</span><div><b>${PG[v.p][0]}</b><small>${CO[v.c][0]}, ${v.ph?'phone':'computer'}, ${v.first?'first page':'next page'}</small></div><span>${bar(v,top)}</span><span>${ms(v.t)}</span><span class="${['ok','wa','no'][v.felt]}">${v.felt?NAME[blame(v)][0]:'Fast'}</span></button>`).join('')||'<div class="emp"><b>Nothing matches</b><p>Take a filter away, or pick a longer range.</p><button class="go" data-a="clear">Show everything</button></div>'}</div>${h.length>14?'<button class="lk" data-a="none" style="justify-self:center">Show older</button>':''}`,'o3')}
+function detail(v){let t=0;const T=v.t,rows=[];const add=(n,c,x,s='')=>{rows.push([n,c,t,x,s]);t+=x};if(v.first)add('Connected, with encryption','dim',v.con);const w=v.net*(v.first?.55:.86)/v.trips;const names=v.first?['The page','Its styles and scripts','What it asks the API']:['What it asks the API','Needed the answer before it','And that one too'];
+ for(let i=0;i<v.trips;i++){const m=names[i]||'And one more';const file=v.first&&i===1,k=v.trips-(v.first?1:0);add(`${m}: on the way`,'fnc',w);if(!file){add('Server worked','acc',v.srv/k);add('Database answered','vio',v.db/k)}}add('Downloading','fnc',v.net-w*v.trips);add('Page code ran','warn',v.js);add('Drawn and usable','grn',v.dr);
+ return`<div class="dt" style="display:grid;gap:12px"><h4>${PG[v.p][0]}</h4><p class="nt">${PG[v.p][1]}, ${CO[v.c][0]}, ${v.ph?'phone':'computer'}. ${ms(T)} in all, ${v.trips} ${v.trips>1?'trips one after another':'trip'}.</p>${bar(v,T,2)}<p class="say" style="font-size:14px">${v.felt?`<b>${v.felt===2?'Felt slow.':'Not quite fast.'}</b> ${NAME[blame(v)][0]} took ${ms(v[blame(v)])}, usually ${ms(usual[+v.first][blame(v)])}.`:'<b>Felt fast.</b> Nothing took longer than usual.'}</p><div class="tl">${rows.map(([n,c,s,x])=>`<div><span>${n}</span><b>${ms(x)}</b><s><i style="--c:var(--${c});left:${Math.min(98.5,s/T*100)}%;width:${x/T*100}%"></i></s></div>`).join('')}</div><p class="nt">Without the network it took <b style="color:var(--fg)">${ms(T-v.net-v.con)}</b>.</p></div>`}
+let open=true;
+function hdr(){const n=now(),t=n.net+n.srv+n.db,bad=n.srv+n.db>150;$('#hdr').innerHTML=`<div class="hdr"><span>genuine</span><span style="flex:1"></span><button class="chip2" id="pill" aria-expanded="${open}"><i class="dot" style="--c:var(--${bad?'bad':'grn'});border-radius:50%"></i>Server <b>${n.srv+n.db} ms</b><i class="dot" style="--c:var(--${n.net>300?'bad':'fnc'});border-radius:50%;margin-inline-start:6px"></i>Network <b>${n.net} ms</b></button></div>${open?`<div class="pop"><p class="say" style="font-size:14px"><b>${bad?'It is the server.':n.net>300?'It is the network.':'Both as usual.'}</b> ${bad?'The database takes '+n.db+' ms, usually 1.':n.net>300?'One trip to the server takes '+n.net+' ms, usually 148.':'Most of the wait is the distance to the server.'}</p>${bar({con:0,js:0,dr:0,...n},t)}<div class="leg">${[['Network','fnc',n.net],['Server','acc',n.srv],['Database','vio',n.db]].map(([a,c,x])=>`<div><i class="dot" style="--c:var(--${c})"></i>${a}<b>${x} ms</b></div>`).join('')}</div><button class="lk" style="justify-self:start" data-go>See the last 7 days</button></div>`:''}`}
+function draw(e){const s=S.get(e);phone=!!e.closest('.ph');const y=e.scrollTop,ov=s.v==='Overview',x=s.open!==null?hits(s)[s.open]:null;
+ e.innerHTML=`<div class="top"><span class="lg"><i></i><i></i><i></i><i></i></span>${phone?'Analytics':'genuine'}<nav><span>Library</span><span class="on">Analytics</span><span>Settings</span></nav></div><div class="sub"><span class="cr">Analytics / Speed</span><span>Readers</span><span>Server</span><span>AI</span><span class="on">Speed</span></div>
+<div class="pg"><div class="hd"><div><span class="crumb">Analytics <i>/</i> Speed</span><h3>Speed, <em>felt.</em></h3></div>${seg('v',['Overview','Log'],s.v,'View')}</div><div class="lay">${left(s)}<div class="col">${ov?felt(s)+where(s)+insights(s)+kpis(s)+chart(s)+table(s):log(s)}</div>${ov?right(s):phone?'':`<div class="col side">${x?`<section class="pn">${detail(x)}</section>`:'<section class="pn"><p class="nt">Pick a line to see each step of it.</p></section>'}</div>`}</div></div>`;
+ const fr=e.parentElement;all('.veil,.dock',fr).forEach(n=>n.remove());
+ if(phone){fr.insertAdjacentHTML('beforeend','<div class="dock"><span>Library</span><span class="on">Analytics</span><span>Settings</span></div>');if(x&&!ov)fr.insertAdjacentHTML('beforeend',`<div class="veil"><div class="sheet" role="dialog" aria-label="${PG[x.p][0]}"><div class="cl"><span>${String(x.h).padStart(2,'0')}:${String(x.m).padStart(2,'0')}, ${['today','yesterday'][x.d]||date(x.d)}</span><button class="ib" aria-label="Close" data-a="close">${svg('x')}</button></div>${detail(x)}</div></div>`)}
+ e.scrollTop=y}
+const drawAll=()=>{$('#state').innerHTML=STATES.map(x=>`<button aria-pressed="${x===state}" data-st="${x}">${x}</button>`).join('');hdr();S.forEach((_,e)=>draw(e))};
+addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target.classList.contains('veil')){const e=$('.scr',ev.target.parentElement);S.get(e).open=null;draw(e);return}
+ if(!b)return;if(b.id==='pill'){open=!open;hdr();$('#pill').focus();return}if('go'in b.dataset){$('.desk .scr').scrollIntoView({block:'start'});return}
+ if(b.dataset.st){state=b.dataset.st;make();[0,1].forEach(k=>delete usual[k]);S.forEach(s=>{s.ins={};s.why=null});drawAll();$(`[data-st="${state}"]`).focus();return}
+ const fr=b.closest('.frame');if(!fr)return;const e=$('.scr',fr),s=S.get(e),{a,x}=b.dataset,ph=!!b.closest('.ph');if(a==='none'||!a)return;
+ const goLog=o=>{Object.assign(s,{v:'Log',open:null,out:'All',cause:null},o);draw(e);if(ph)e.scrollTop=0;$('[data-a=v][data-x=Log]',e).focus({preventScroll:true})};
+ if(a==='cause')return goLog({cause:x});if(a==='to'){const[k,v]=x.split(',');return goLog({[k]:k==='dev'?v:+v})}if(a==='act'){const f=INS()[x].f;return goLog({who:f.who||s.who,f:f.p??null,r:f.p===undefined&&!f.who?'24h':s.r})}
+ if(a==='no')s.ins[x]='Dismissed. It shows less often now.';else if(a==='zz')s.ins[x]='Back in 2 weeks.';else if(a==='undo')delete s.ins[x];else if(a==='why')s.why=s.why===+x?null:+x;else if(a==='cmp')s.cmp=!s.cmp;else if(a==='open')s.open=+x;else if(a==='close')s.open=null;else if(a==='un')s[x]=null;else if(a==='clear')Object.assign(s,{out:'All',f:null,co:null,cause:null,who:'Everyone',dev:'All'});else{s[a]=x;if(a!=='pc'&&a!=='ch'&&a!=='by')s.open=null}
+ draw(e);(ph&&a==='open'?$('.sheet button',fr):all('button',fr).find(n=>n.dataset.a===a&&n.dataset.x===x))?.focus({preventScroll:true})});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){const v=ev.target.closest?.('.veil');if(v){const e=$('.scr',v.parentElement);S.get(e).open=null;draw(e)}}});
+drawAll();
+}
+</script></body></html>

@@ -1,4 +1,4 @@
-import { API } from "./apiBase";
+import { askApi } from "./speed/answers";
 
 /** One change note with the page it belongs to, as `/api/changes` carries it. */
 export type ChangelogItem = { id: string; date: string; note: string; title: string; path: string; topic: string };
@@ -12,7 +12,7 @@ export async function fetchChangelog(topic?: string, cursor?: string): Promise<C
   if (topic) query.set("topic", topic);
   if (cursor) query.set("cursor", cursor);
   try {
-    const res = await fetch(`${API}/api/changes?${query}`, { cache: "no-store" });
+    const res = await askApi(`/api/changes?${query}`);
     return res.ok ? ((await res.json()) as ChangelogPage) : EMPTY_PAGE;
   } catch {
     return EMPTY_PAGE;

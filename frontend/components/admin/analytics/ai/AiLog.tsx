@@ -1,29 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   WHOLE_LOG,
-  countText,
-  dayHeading,
   fetchLog,
   groupColor,
   lineNote,
   lineTitle,
   resultOf,
-  stepText,
-  waitText,
   type LogLine,
-  type UsageLog,
   type UsageRow,
   type UsageView,
   type Went,
 } from "../../../../lib/admin/aiUsage";
+import { countText, dayHeading, stepText, waitText } from "../../../../lib/admin/figures";
 import { formatDay, formatTime } from "../../../../lib/dates";
-import { failureWords } from "../../../../lib/failureWords";
-import { usePhone } from "../../../../lib/phone";
 import EmptyState from "../../../ui/EmptyState";
-import Sheet from "../../../ui/Sheet";
 import { Typeahead } from "../../../ui/Typeahead";
+import PickedLine from "../PickedLine";
+import Segments from "../Segments";
+import { useLogLines } from "../figuresHooks";
 import AiLogDetail from "./AiLogDetail";
 
 const fnc = { "--c": "var(--fnc)" } as CSSProperties;
@@ -31,62 +27,23 @@ const WENT: Record<Went, string> = { all: "All", badly: "Didn’t work", slowly:
 /** Long enough not to ask at every key, short enough to feel live. */
 const TYPING_MS = 250;
 
-const NOTHING: UsageLog = { lines: [], more: false };
-
-/** The lines the filters leave, and older ones as they are asked for. The old lines stay on screen while new ones load. */
+/** The lines the filters leave; the words and the model are the log's own, the range and who the page's. */
 function useLog(view: UsageView, reloads: number) {
-  const [log, setLog] = useState<UsageLog | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const asked = useRef(0);
   const { range, who, went, model, day, hour, words } = view;
+  // A new list at every render, with the same features in it.
   const features = view.features.join(",");
-  const filter = { range, who, went, model, day, hour, words, features: features.split(",").filter(Boolean) };
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const turn = ++asked.current;
-    fetchLog(filter, undefined, controller.signal).then(
-      (next) => {
-        if (turn !== asked.current) return;
-        setLog(next);
-        setError(null);
-      },
-      (problem: unknown) => {
-        if (controller.signal.aborted) return;
-        setLog((shown) => shown ?? NOTHING);
-        setError(failureWords(problem, "The log could not be loaded."));
-      },
-    );
-    return () => controller.abort();
-    // `filter` is made of exactly these.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range, who, went, model, day, hour, words, features, reloads]);
-
-  async function older() {
-    const last = log?.lines.at(-1);
-    if (!log || !last) return;
-    const turn = asked.current;
-    setLoadingOlder(true);
-    try {
-      const next = await fetchLog(filter, last.at);
-      if (turn === asked.current) setLog({ lines: [...log.lines, ...next.lines], more: next.more });
-    } catch (problem) {
-      setError(failureWords(problem, "The older lines could not be loaded."));
-    } finally {
-      setLoadingOlder(false);
-    }
-  }
-  return { log, error, older, loadingOlder };
+  const ask = useCallback(
+    (after: LogLine | undefined, signal?: AbortSignal) => fetchLog({ range, who, went, model, day, hour, words, features: features.split(",").filter(Boolean) }, after?.at, signal),
+    [range, who, went, model, day, hour, words, features],
+  );
+  return useLogLines(ask, reloads);
 }
 
 /** The log: a line for each thing that happened, narrowed from the page's address, and what one line was made of beside it. */
 export default function AiLog({ view, show, reloads, features }: { view: UsageView; show: (change: Partial<UsageView>) => void; reloads: number; /** Those the range has requests of, for their names. */ features: UsageRow[] }) {
   const { log, error, older, loadingOlder } = useLog(view, reloads);
   const [picked, setPicked] = useState<number | null>(null);
-  const phone = usePhone();
   const line = log?.lines.find((each) => each.id === picked) ?? null;
-  const detail = line ? <AiLogDetail line={line} /> : null;
 
   return (
     <>
@@ -96,7 +53,7 @@ export default function AiLog({ view, show, reloads, features }: { view: UsageVi
             <span>Requests</span>
             <span className="ax-note">newest first</span>
           </h5>
-          <LogFilters view={view} show={show} features={features} lines={log?.lines ?? NOTHING.lines} />
+          <LogFilters view={view} show={show} features={features} lines={log?.lines ?? []} />
           {error && (
             <p className="k-help err" role="alert">
               {error}
@@ -121,17 +78,13 @@ export default function AiLog({ view, show, reloads, features }: { view: UsageVi
           )}
         </section>
       </div>
-      {phone ? (
-        <Sheet open={line !== null} onClose={() => setPicked(null)} title={line ? `${formatTime(line.at, { local: true })}, ${dayHeading(line.at, new Date())}` : ""}>
-          {detail}
-        </Sheet>
-      ) : (
-        <aside className="k-ly-rp" data-panel="right">
-          <section className="k-pn aiu-detail" aria-label="The picked line">
-            {detail ?? <p>Pick a line to see where its tokens went.</p>}
-          </section>
-        </aside>
-      )}
+      <PickedLine
+        title={line ? `${formatTime(line.at, { local: true })}, ${dayHeading(line.at, new Date())}` : ""}
+        empty="Pick a line to see where its tokens went."
+        onClose={() => setPicked(null)}
+      >
+        {line && <AiLogDetail line={line} />}
+      </PickedLine>
     </>
   );
 }
@@ -162,13 +115,7 @@ function LogFilters({ view, show, features, lines }: { view: UsageView; show: (c
     <>
       <Typeahead className="k-inp" placeholder="Find a post or a feature" aria-label="Find in the log" items={suggestions} listsMatches value={words} onChange={setWords} />
       <div className="aiu-ctl">
-        <div className="k-seg" role="group" aria-label="How it went">
-          {(Object.keys(WENT) as Went[]).map((went) => (
-            <button key={went} type="button" className={went === view.went ? "on" : ""} aria-pressed={went === view.went} style={fnc} onClick={() => show({ went })}>
-              {WENT[went]}
-            </button>
-          ))}
-        </div>
+        <Segments label="How it went" names={WENT} value={view.went} onChange={(went) => show({ went })} />
         {chips.map((chip) => (
           <button key={chip.label} type="button" className="k-chip on" style={fnc} aria-label={`Take away ${chip.label}`} onClick={() => show(chip.take)}>
             {chip.label}

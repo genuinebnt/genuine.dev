@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { formatCost } from "../../../../lib/admin/aiSettings";
 import {
   FAILURE_WORDS,
   WHOLE_LOG,
-  countText,
-  deltaText,
   keyTitle,
   providerName,
   requestsText,
   shareText,
-  waitText,
   type JobKey,
   type UsageJob,
   type UsageKey,
@@ -20,22 +17,20 @@ import {
   type UsageReport,
   type UsageView,
 } from "../../../../lib/admin/aiUsage";
+import { carried, countText, deltaText, waitText } from "../../../../lib/admin/figures";
 import { adminGetAiFeatures, adminPutAiFeatures, type AiFeature } from "../../../../lib/admin/client";
 import { keptRows, adminOutcomes, type KeptRow } from "../../../../lib/admin/outcomes";
-import { useAgentInsights } from "../../../../lib/admin/useAgentInsights";
 import { formatTime } from "../../../../lib/dates";
 import { failureWords } from "../../../../lib/failureWords";
-import { usePhone } from "../../../../lib/phone";
 import { showToast } from "../../../../lib/toast";
 import RollingNumber from "../../../ui/RollingNumber";
 import { Switch } from "../../../ui/Switch";
-import { InsightLines } from "../../InsightLines";
+import Panel from "../Panel";
+import WorthDoing from "../WorthDoing";
 import { Kpi } from "../charts";
 import AiUsageChart from "./AiUsageChart";
 
 const WEEK_MS = 7 * 86_400_000;
-/** The page points at three things at most; a phone starts with one. */
-const MOST_INSIGHTS = 3;
 
 /** The overview: what is worth doing, the figures, what used them, what runs by itself, and how close the key is to its limits. */
 export default function AiOverview({ data, compare, show, reload }: { data: UsageReport; compare: boolean; show: (change: Partial<UsageView>) => void; reload: () => Promise<void> }) {
@@ -43,7 +38,16 @@ export default function AiOverview({ data, compare, show, reload }: { data: Usag
   return (
     <>
       <div className="k-ly-cp" data-panel-main>
-        {data.key?.used_up ? <UsedUp dayEnds={data.key.day_ends} /> : <WorthDoing data={data} reload={reload} />}
+        {data.key?.used_up ? (
+          <UsedUp dayEnds={data.key.day_ends} />
+        ) : (
+          <WorthDoing
+            surface="ai"
+            className="aiu-do"
+            empty={isNew(data) ? "Nothing to point out yet. It needs about a week of requests to see a pattern." : "Nothing to point out right now."}
+            reload={reload}
+          />
+        )}
         <Figures data={data} compare={compare} />
         <AiUsageChart data={data} openLog={openLog} />
         <Jobs data={data} reload={reload} />
@@ -61,18 +65,6 @@ export default function AiOverview({ data, compare, show, reload }: { data: Usag
 /** Under a week of requests: too little to see a pattern in, or to judge anything by. */
 const isNew = (data: UsageReport) => data.first_at === null || Date.now() - Date.parse(data.first_at) < WEEK_MS;
 
-function Panel({ title, note, className, id, children }: { title: string; note?: ReactNode; className?: string; id?: string; children: ReactNode }) {
-  return (
-    <section className={className ? `k-pn ${className}` : "k-pn"} id={id}>
-      <h5 className="k-pnh">
-        <span>{title}</span>
-        {note !== undefined && <span className="ax-note">{note}</span>}
-      </h5>
-      {children}
-    </section>
-  );
-}
-
 function UsedUp({ dayEnds }: { dayEnds: string }) {
   return (
     <div className="aiu-out" role="status">
@@ -83,40 +75,6 @@ function UsedUp({ dayEnds }: { dayEnds: string }) {
         <b>Today’s requests are used up.</b> Answers and suggestions start again at {formatTime(dayEnds, { local: true })}. Writing, publishing and reading work as always.
       </span>
     </div>
-  );
-}
-
-function WorthDoing({ data, reload }: { data: UsageReport; reload: () => Promise<void> }) {
-  const insights = useAgentInsights("ai");
-  const phone = usePhone();
-  const [all, setAll] = useState(false);
-  const { state, pending } = insights;
-  // What a card's button did, or its Undo took back, shows in the panels below at once.
-  const did = Object.values(pending).filter((folded) => folded.what === "did").length;
-  const [seen, setSeen] = useState(did);
-  useEffect(() => {
-    if (did === seen) return;
-    setSeen(did);
-    void reload();
-  }, [did, seen, reload]);
-
-  if (state.mode !== "agent") return null;
-  const count = Math.min(state.data.insights.length, MOST_INSIGHTS);
-  const waiting = state.data.insights.slice(0, MOST_INSIGHTS).filter((insight) => !pending[insight.key]).length;
-  const shown = phone && !all ? 1 : MOST_INSIGHTS;
-  return (
-    <Panel title="Worth doing" note={count > 0 ? `${waiting} now` : undefined} className="aiu-do">
-      {count === 0 ? (
-        <p>{isNew(data) ? "Nothing to point out yet. It needs about a week of requests to see a pattern." : "Nothing to point out right now."}</p>
-      ) : (
-        <InsightLines insights={insights} most={shown} />
-      )}
-      {count > shown && (
-        <button type="button" className="aiu-lk" onClick={() => setAll(true)}>
-          Show {count - shown} more
-        </button>
-      )}
-    </Panel>
   );
 }
 
@@ -157,7 +115,6 @@ function Figures({ data, compare }: { data: UsageReport; compare: boolean }) {
       <Kpi
         label="Usual wait"
         value={waitText(wait.usual_ms)}
-        // A step nobody waited in keeps the height of the one before it: the line is about waiting, not about quiet.
         spark={carried(wait.spark)}
         color="var(--fnc)"
         note={wait.slow_ms === null ? "nothing was timed" : `1 in 10 takes ${waitText(wait.slow_ms)} or more`}
@@ -183,11 +140,6 @@ function daysCounted(data: UsageReport): number {
   const days = data.steps.length;
   if (!data.first_at) return days;
   return Math.min(days, Math.max(1, Math.ceil((Date.now() - Date.parse(data.first_at)) / 86_400_000)));
-}
-
-function carried(values: (number | null)[]): number[] {
-  let last = values.find((value) => value !== null) ?? 0;
-  return values.map((value) => (last = value ?? last));
 }
 
 const JOBS: Record<JobKey, { name: string; feature: AiFeature; when: string; useful: string }> = {

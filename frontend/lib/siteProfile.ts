@@ -1,6 +1,6 @@
-import { API } from "./api";
 import { authed } from "./admin/client";
 import { DEFAULT_BRAND } from "./pageTitle";
+import { askApi } from "./speed/answers";
 
 /** Field names match the JSON wire format directly (`domain::SiteProfile` on
  *  the backend), same convention as `SiteTheme`/`FontSettings` — no
@@ -42,7 +42,7 @@ export const DEFAULT_SITE_PROFILE: SiteProfile = {
  *  known before first paint, but a fallback beats a broken page. */
 export async function fetchSiteProfile(): Promise<SiteProfile> {
   try {
-    const res = await fetch(`${API}/api/profile`, { cache: "no-store" });
+    const res = await askApi("/api/profile");
     if (!res.ok) return DEFAULT_SITE_PROFILE;
     return (await res.json()) as SiteProfile;
   } catch {

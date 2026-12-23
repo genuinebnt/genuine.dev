@@ -1,4 +1,5 @@
 import { renderWikiPage, wikiPageMetadata } from "../../../../components/wiki/wikiRoute";
+import { timed } from "../../../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,6 @@ export async function generateMetadata({ params }: Params) {
   return wikiPageMetadata((await params).slug);
 }
 
-export default async function WikiPageRoute({ params }: Params) {
+export default timed(async function WikiPageRoute({ params }: Params) {
   return renderWikiPage((await params).slug);
-}
+});

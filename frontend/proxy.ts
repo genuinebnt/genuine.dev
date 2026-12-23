@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { NONCE_HEADER, POLICY_HEADER, contentPolicy, makeNonce } from "./lib/contentPolicy";
 import { findRedirect, findTagRedirect } from "./lib/redirects";
 import { RETIRED_PATH_HEADER, findRetired } from "./lib/retired";
+import { ARRIVED_HEADER } from "./lib/speed/arrived";
 
 /**
  * The gateway for addresses that no longer show their own page. A page component can't set
@@ -14,6 +15,7 @@ import { RETIRED_PATH_HEADER, findRetired } from "./lib/retired";
  * policy header and puts it on the scripts it writes, the root layout on the site's own.
  */
 export async function proxy(request: NextRequest) {
+  const arrived = Date.now();
   const { pathname, search, searchParams } = request.nextUrl;
   const moved = await findRedirect(pathname);
   if (moved) return NextResponse.redirect(new URL(`${moved}${search}`, request.url), 301);
@@ -26,6 +28,7 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set(NONCE_HEADER, nonce);
   headers.set(POLICY_HEADER, policy);
+  headers.set(ARRIVED_HEADER, String(arrived));
 
   let response: NextResponse;
   if (await findRetired(pathname)) {

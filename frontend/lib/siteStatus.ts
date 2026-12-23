@@ -1,4 +1,4 @@
-import { API } from "./apiBase";
+import { askApi } from "./speed/answers";
 
 /** One day of the 90-day strip; `uptime` is null for a day with no checks. */
 export type UptimeDay = { day: string; uptime: number | null };
@@ -21,7 +21,7 @@ export type StatusSnapshot = { history: StatusHistory; readAt: number };
 /** Null when the API is unreachable; the page then says so instead of showing stale figures. */
 export async function fetchStatusHistory(): Promise<StatusSnapshot | null> {
   try {
-    const res = await fetch(`${API}/api/status/history`, { cache: "no-store" });
+    const res = await askApi("/api/status/history");
     return res.ok ? { history: (await res.json()) as StatusHistory, readAt: Date.now() } : null;
   } catch {
     return null;

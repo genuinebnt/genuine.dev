@@ -27,7 +27,7 @@ pub struct ReportQuery {
     tz: Option<String>,
 }
 
-fn range_of(key: Option<&str>) -> Result<Range, ApiError> {
+pub(in crate::api) fn range_of(key: Option<&str>) -> Result<Range, ApiError> {
     key.map_or(Ok(Range::default()), |key| {
         Range::parse(key)
             .ok_or_else(|| ApiError::BadRequest("range is 24h, 7d, 30d or 90d".to_owned()))
@@ -45,7 +45,10 @@ fn who_of(key: Option<&str>) -> Result<Option<StartedBy>, ApiError> {
 }
 
 /// The zone the owner's days are counted in: the saved one, else the one the browser names.
-async fn zone_of(pool: &PgPool, browser: Option<&str>) -> Result<String, ApiError> {
+pub(in crate::api) async fn zone_of(
+    pool: &PgPool,
+    browser: Option<&str>,
+) -> Result<String, ApiError> {
     let mut kept = KeptClock::read(pool).await?;
     if let Some(zone) = browser {
         kept.hear_browser(pool, zone).await?;

@@ -1,4 +1,3 @@
-import { API } from "./api";
 import { authed } from "./admin/client";
 import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
@@ -11,6 +10,7 @@ import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "./analyticsRules";
 import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "./feedSettings";
 import { DEFAULT_TIME_SETTINGS, type TimeSettings } from "./dates";
 import { DEFAULT_SITE_FEATURES, DEFAULT_SITE_WORDS, type SiteFeatures, type SiteWords } from "./siteFeatures";
+import { askApi } from "./speed/answers";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -19,7 +19,7 @@ import { DEFAULT_SITE_FEATURES, DEFAULT_SITE_WORDS, type SiteFeatures, type Site
  */
 async function publicGet<T>(path: string, fallback: T): Promise<T> {
   try {
-    const res = await fetch(`${API}${path}`, { cache: "no-store" });
+    const res = await askApi(path);
     if (!res.ok) return fallback;
     return (await res.json()) as T;
   } catch {

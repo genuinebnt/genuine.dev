@@ -1,11 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { FestivalLayer } from "../FestivalLayer";
 import { adminGuestbook, adminList } from "../../lib/admin/client";
-import { API, getNavSummary, getNavigation } from "../../lib/api";
+import { getNavSummary, getNavigation } from "../../lib/api";
 import { useSessionState } from "../../lib/auth/useSignedIn";
 import {
   ADMIN_AREAS,
@@ -64,35 +65,11 @@ import { KeyHint } from "../KeyHint";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
 import { LogoMark } from "../ui/LogoMark";
 
-/** How often the owner's header re-measures the API's round trip. */
-const LATENCY_POLL_MS = 30_000;
+/** The owner's alone, so a reader does not download it. */
+const SpeedPill = dynamic(() => import("./SpeedPill"), { ssr: false });
+
 /** The rightmost pill always means "the owner's admin", whoever is looking. */
 const ADMIN_INITIALS = "Ad";
-
-/** Round-trip time to the API, as the owner's browser sees it. */
-function useApiLatency(enabled: boolean): number | null {
-  const [ms, setMs] = useState<number | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    const probe = async () => {
-      const started = performance.now();
-      try {
-        await fetch(`${API}/healthz`, { cache: "no-store" });
-        if (!cancelled) setMs(Math.round(performance.now() - started));
-      } catch {
-        if (!cancelled) setMs(null);
-      }
-    };
-    void probe();
-    const id = window.setInterval(probe, LATENCY_POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
-  }, [enabled]);
-  return ms;
-}
 
 type Chip = { label: string; value: string; color: string };
 
@@ -204,7 +181,6 @@ export default function Header() {
   const admin = isAdminPath(pathname) && !shutOut;
   const area = shutOut ? "home" : areaForPath(pathname);
   const light = useLightMode();
-  const latency = useApiLatency(admin && signedIn);
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [summary, setSummary] = useState<NavSummary | null>(null);
@@ -400,12 +376,7 @@ export default function Header() {
 
             {admin ? (
               <>
-                {latency !== null && (
-                  <span className="hd-chip hd-widget">
-                    <span className="hd-dot ping" />
-                    API <b>{latency} ms</b>
-                  </span>
-                )}
+                {signedIn && <SpeedPill />}
                 <span className="hd-vsep" />
                 <IconButton label="View the site" className="hd-site" href="/">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">

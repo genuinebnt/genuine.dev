@@ -9,6 +9,7 @@
  */
 import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
+import { SPEED_USE } from "./speedUse.mjs";
 
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
@@ -490,6 +491,15 @@ export const SCREENS = [
   ].map(([name, route]) => admin(name, route)),
   admin("analytics-ai", "/admin/analytics/ai", { mock: AI_USE, open: (p) => p.locator(".aiu-pl").waitFor() }),
   admin("analytics-ai-log", "/admin/analytics/ai?view=log&features=assistant,search,editor", { mock: AI_USE, open: (p) => p.locator(".aiu-lr").first().waitFor() }),
+  admin("analytics-speed", "/admin/analytics/speed", { mock: SPEED_USE, open: (p) => p.locator(".spd-chart").waitFor() }),
+  admin("analytics-speed-log", "/admin/analytics/speed?view=log&shown=slow", { mock: SPEED_USE, open: (p) => p.locator(".aiu-lr").first().waitFor() }),
+  admin("analytics-speed-log-line", "/admin/analytics/speed?view=log", {
+    mock: SPEED_USE,
+    open: async (p) => {
+      await p.locator(".aiu-lr").first().click();
+      await p.locator(".spd-steps").waitFor();
+    },
+  }),
   admin("analytics-ai-log-line", "/admin/analytics/ai?view=log", {
     mock: AI_USE,
     open: async (p) => {
@@ -540,6 +550,8 @@ export const SCREENS = [
   ...beside("analytics", "/admin/analytics"),
   ...beside("analytics-ai", "/admin/analytics/ai", AI_USE),
   ...beside("analytics-ai-log", "/admin/analytics/ai?view=log", AI_USE),
+  ...beside("analytics-speed", "/admin/analytics/speed", SPEED_USE),
+  ...beside("analytics-speed-log", "/admin/analytics/speed?view=log", SPEED_USE),
   ...beside("calendar", "/admin/calendar"),
   ...beside("editor", EDITOR),
 

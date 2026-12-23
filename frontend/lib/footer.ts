@@ -1,9 +1,10 @@
 /** Footer data (`GET /api/footer`) and the wording built from it. */
 
-import { API, type PostItem } from "./api";
+import type { PostItem } from "./api";
 import { postPath } from "./cmsPages";
 import { formatDay, monthName } from "./dates";
 import { deriveTopic, type Topic } from "./topic";
+import { askApi } from "./speed/answers";
 
 export type FooterSummary = {
   posts_last_90_days: number;
@@ -32,7 +33,7 @@ export function splitTagline(tagline: string): { lead: string; last: string } {
 /** `GET /api/footer`, or null when the API doesn't answer: callers are decoration and must never take a page down. */
 export async function loadFooterSummary(): Promise<FooterSummary | null> {
   try {
-    const res = await fetch(`${API}/api/footer`, { cache: "no-store" });
+    const res = await askApi("/api/footer");
     return res.ok ? ((await res.json()) as FooterSummary) : null;
   } catch {
     return null;

@@ -1,4 +1,5 @@
 import { API } from "./api";
+import { askApi } from "./speed/answers";
 
 /** One approved note on the guestbook page (`GET /api/guestbook`). The email is never served. */
 /** The longest note or reply, as the server holds it. */
@@ -15,7 +16,7 @@ export type OwnerGuestbookNote = GuestbookNote & { email: string | null; approve
 /** Approved notes, newest first; empty when the API is unreachable, like the other listings. */
 export async function fetchGuestbook(): Promise<GuestbookNote[]> {
   try {
-    const res = await fetch(`${API}/api/guestbook`, { cache: "no-store" });
+    const res = await askApi("/api/guestbook");
     if (!res.ok) return [];
     return (await res.json()) as GuestbookNote[];
   } catch {

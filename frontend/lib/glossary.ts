@@ -1,5 +1,5 @@
-import { API } from "./api";
 import { featureIsOn } from "./siteFeatures";
+import { askApi } from "./speed/answers";
 
 /** One glossary term (`GET /api/glossary`), with how many published posts use it. */
 export type GlossaryTerm = { id: string; term: string; definition: string; used_in: number };
@@ -7,7 +7,7 @@ export type GlossaryTerm = { id: string; term: string; definition: string; used_
 /** The glossary A to Z; empty when the API is unreachable, like the other listings. */
 export async function fetchGlossary(): Promise<GlossaryTerm[]> {
   try {
-    const res = await fetch(`${API}/api/glossary`, { cache: "no-store" });
+    const res = await askApi("/api/glossary");
     if (!res.ok) return [];
     return (await res.json()) as GlossaryTerm[];
   } catch {
@@ -22,7 +22,7 @@ export type Appearances = Record<string, Appearance[]>;
 
 export async function fetchAppearances(): Promise<Appearances> {
   try {
-    const res = await fetch(`${API}/api/glossary/appearances`, { cache: "no-store" });
+    const res = await askApi("/api/glossary/appearances");
     return res.ok ? ((await res.json()) as Appearances) : {};
   } catch {
     return {};

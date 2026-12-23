@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
-export type AnalyticsView = "readers" | "server" | "ai";
+export type AnalyticsView = "readers" | "server" | "ai" | "speed";
 
 const VIEWS: Record<AnalyticsView, { label: string; href: string; title: ReactNode }> = {
   readers: {
@@ -31,10 +31,19 @@ const VIEWS: Record<AnalyticsView, { label: string; href: string; title: ReactNo
       </>
     ),
   },
+  speed: {
+    label: "Speed",
+    href: "/admin/analytics/speed",
+    title: (
+      <>
+        Speed, <em className="rgb">felt.</em>
+      </>
+    ),
+  },
 };
 
 /**
- * The board's head: crumb, title, the switch between the views and the view's tiles. The AI view has a switch of its own (`aside`)
+ * The board's head: crumb, title, the switch between the views and the view's tiles. AI and Speed have a switch of their own (`aside`)
  * in that place; the header's row still leads to the others. A phone has the switch in the header's tabs, and the tiles' figures
  * in the view.
  */

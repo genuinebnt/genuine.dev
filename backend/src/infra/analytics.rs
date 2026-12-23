@@ -9,12 +9,15 @@
 use std::time::{Duration, Instant};
 
 use axum::extract::{Request, State};
+use axum::http::{HeaderMap, HeaderName};
 use axum::middleware::Next;
 use axum::response::Response;
 use sqlx::PgPool;
 use tokio::sync::mpsc::{self, Receiver, Sender};
 
+use crate::infra::page_speed;
 use crate::infra::ratelimit::client_ip;
+use crate::infra::timing::{server_timing, with_database_time};
 
 /// Retention window; the writer prunes older rows from both capture tables.
 const RETENTION_DAYS: i64 = 90;
@@ -84,6 +87,9 @@ async fn insert_request_log(pool: &PgPool, entry: &RequestLogEntry) -> Result<()
 }
 
 async fn prune_old(pool: &PgPool) {
+    if let Err(err) = page_speed::forget_old(pool).await {
+        tracing::warn!("pruning page_speed failed: {err}");
+    }
     for table in ["request_logs", "page_views"] {
         let sql = match table {
             "request_logs" => {
@@ -104,7 +110,7 @@ async fn prune_old(pool: &PgPool) {
     }
 }
 
-/// Middleware: times each request and records its metrics for the dashboard.
+/// Middleware: times each request, says so on the answer and records its metrics for the dashboard.
 pub async fn capture(
     State(writer): State<RequestLogWriter>,
     request: Request,
@@ -116,14 +122,20 @@ pub async fn capture(
     let skip = should_skip(&method, &path);
 
     let start = Instant::now();
-    let response = next.run(request).await;
+    let (mut response, database) = with_database_time(next.run(request)).await;
+    let total = start.elapsed();
+    if let Some(timing) = server_timing(total, database) {
+        response
+            .headers_mut()
+            .insert(HeaderName::from_static("server-timing"), timing);
+    }
 
     if !skip {
         writer.record(RequestLogEntry {
             method: method.to_owned(),
             path: path.to_owned(),
             status: response.status().as_u16() as i16,
-            latency_ms: start.elapsed().as_millis().min(i32::MAX as u128) as i32,
+            latency_ms: total.as_millis().min(i32::MAX as u128) as i32,
             ip_masked: Some(ip_masked),
         });
     }
@@ -190,6 +202,20 @@ fn referrer_host(referrer: &str) -> Option<String> {
     let host = host.split(':').next()?; // drop port
     let host = host.trim().trim_start_matches("www.").to_lowercase();
     (!host.is_empty()).then_some(host)
+}
+
+/// The visitor's country as Cloudflare resolved it at the edge, a two-letter code. "XX" means it couldn't.
+pub fn visitor_country(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get("cf-ipcountry")
+        .and_then(|value| value.to_str().ok())
+        .filter(|code| {
+            code.len() == 2
+                && code
+                    .bytes()
+                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+                && *code != "XX"
+        })
 }
 
 /// Coarse device class from a User-Agent string.

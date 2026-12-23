@@ -41,7 +41,7 @@ impl Range {
     }
 
     /// The step of the chart, as a `date_trunc` unit.
-    fn step(self) -> &'static str {
+    pub(crate) fn step(self) -> &'static str {
         match self {
             Range::Day => "hour",
             Range::Week | Range::Month | Range::Quarter => "day",
@@ -70,7 +70,7 @@ pub struct Asked {
 }
 
 /// The starts of the range's steps, oldest first. The first is where the range begins.
-pub(super) async fn steps(
+pub(crate) async fn steps(
     pool: &PgPool,
     range: Range,
     zone: &str,

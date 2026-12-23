@@ -10,6 +10,7 @@ import { withoutBackticks } from "../../../lib/inlineCode";
 import { SITE_URL } from "../../../lib/site";
 import { postPath } from "../../../lib/cmsPages";
 import { CARD_HEIGHT, CARD_WIDTH, socialImagePath, socialSettings } from "../../../lib/socialCard";
+import { timed } from "../../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function Post({
+export default timed(async function Post({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -73,4 +74,4 @@ export default async function Post({
   // The whole list only matters to the completion card's "Next:" under a series' last part.
   const [series, seriesList] = doc.series ? await Promise.all([fetchSeries(doc.series.slug), fetchSeriesList()]) : [null, []];
   return <PostPage doc={doc} posts={withDefaultCovers(posts, topics)} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled && Boolean(profile.discussions_repo)} brand={profile.brand} />;
-}
+});

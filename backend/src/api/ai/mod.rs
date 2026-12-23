@@ -52,6 +52,7 @@ pub use usage::{
     get_limits, log as usage_log, month as usage_month, put_background, put_limits,
     report as usage_report,
 };
+pub(in crate::api) use usage::{range_of, zone_of};
 pub use visual::{layouts as visual_layouts, pass as visual_pass};
 
 use std::time::Duration;
