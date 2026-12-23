@@ -4,13 +4,16 @@ import { cherry } from "../cherry";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, type Place } from "../scatter";
+import { onStrip } from "../strip";
 import { bay } from "./bay";
 import { springInks } from "./inks";
+import { springStrip } from "./strip";
 
 const PERIOD = 12;
 
 /** Cherry blossom: petals settle on every edge, and lift again when a reader points at one. */
 export const spring: MakeCostume = (look, moving) => {
+  const strip = onStrip(springStrip(look));
   const { light, tone } = look;
   const { vermilion, lamp } = springInks(look);
   const { blossom, bud, petal, twig, pinks, bark } = cherry(look);
@@ -314,17 +317,11 @@ export const spring: MakeCostume = (look, moving) => {
         return flowerLine(part);
       case "ring":
         return branchRing(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return lanternButton(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };

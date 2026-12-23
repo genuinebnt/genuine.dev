@@ -2,16 +2,19 @@ import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { rimLight } from "../rim";
+import { onStrip } from "../strip";
 import { animals } from "./animals";
 import { eggs } from "./eggs";
 import { hills } from "./hills";
 import { easterInks } from "./inks";
 import { meadow } from "./meadow";
+import { easterStrip } from "./strip";
 
 const PERIOD = 12;
 
 /** Grass along every edge, with daisies and painted eggs in it. Point at a card and a chick looks over. */
 export const easter: MakeCostume = (look, moving) => {
+  const strip = onStrip(easterStrip(look));
   const { light, tone } = look;
   const { paints, grass, caneRed, caneGreen } = easterInks(look);
   const { egg, cane } = eggs(look);
@@ -305,17 +308,11 @@ export const easter: MakeCostume = (look, moving) => {
         return grassLine(part);
       case "ring":
         return nest(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return eggButton(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };

@@ -72,6 +72,7 @@ export class Piece {
   private arrival: Frame | null = null;
   private arrived = false;
   private touch: { canvas: HTMLCanvasElement; frame: Frame } | null = null;
+  private following: MutationObserver | null = null;
   private near = false;
   private pointed = false;
 
@@ -117,6 +118,7 @@ export class Piece {
       this.stillCanvas = canvas;
     }
     if (this.drawing.arrives) this.arrive(add(area).pen, this.drawing.arrives);
+    if (this.drawing.follows) this.follow(add(area).pen, this.drawing.follows);
     if (!move) return;
     const { pen } = add(movesIn);
     if (!this.moving) return move(pen, 0);
@@ -125,6 +127,21 @@ export class Piece {
       move(pen, t);
     };
     this.time.add(this.frame);
+  }
+
+  private follow(pen: Pen, { element, read, draw }: NonNullable<Drawing["follows"]>) {
+    const { x, y, w, h } = this.drawing.area;
+    let shown = NaN;
+    const show = () => {
+      const value = read(element);
+      if (value === shown) return;
+      shown = value;
+      pen.clearRect(x, y, w, h);
+      draw(pen, value);
+    };
+    show();
+    this.following = new MutationObserver(show);
+    this.following.observe(element, { attributes: true });
   }
 
   private arrive(pen: Pen, { lasts, plays, draw }: NonNullable<Drawing["arrives"]>) {
@@ -152,6 +169,8 @@ export class Piece {
     this.endArrival();
     if (this.frame) this.time.remove(this.frame);
     this.frame = null;
+    this.following?.disconnect();
+    this.following = null;
     this.endTouch();
     this.canvases.forEach(discard);
     this.canvases = [];

@@ -5,15 +5,18 @@ import { TAU, glow, seeded, type Pen } from "../look";
 import { phase } from "../moon";
 import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, type Place } from "../scatter";
+import { onStrip } from "../strip";
 import { bats } from "./bats";
 import { halloweenInks } from "./inks";
 import { moonrise } from "./moonrise";
 import { pumpkins } from "./pumpkin";
+import { halloweenStrip } from "./strip";
 
 const PERIOD = 6;
 
 /** Fallen leaves on the edges, webs in the corners, and bats. Point at a card and the wind takes its leaves. */
 export const halloween: MakeCostume = (look, moving) => {
+  const strip = onStrip(halloweenStrip(look));
   const { light, tone } = look;
   const { fallen, moonlight, vine } = halloweenInks(look);
   const { leaf } = branches(look);
@@ -296,17 +299,11 @@ export const halloween: MakeCostume = (look, moving) => {
         return vineLine(part);
       case "ring":
         return readingMoon(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return pumpkinButton(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };

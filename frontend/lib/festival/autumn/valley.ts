@@ -86,7 +86,8 @@ export function valley(look: Look) {
           for (let i = 0; i < tn; i++) {
             const x = 860 + q() * 590,
               H2 = th * (0.6 + q() * 0.6);
-            tree(g, seed * 50 + i, x, y(x) + 2, H2, Math.floor(q() * 5), a * (1.5 + q() * 0.5));
+            // The woods on the hills turn after the near trees.
+            tree(g, seed * 50 + i, x, y(x) + 2, H2, Math.floor(q() * 5), a * (1.5 + q() * 0.5), look.finished < 7 + ((i * 7) % 20));
           }
           g.fillStyle = G;
           g.beginPath();
@@ -116,18 +117,19 @@ export function valley(look: Look) {
         }
         const near = (x: number) =>
           hz - 2 - 6 * Math.sin((x - 880) * 0.011) + (Math.abs(x - 1154) < 60 ? 7 * (1 - Math.abs(x - 1154) / 60) : 0);
-        for (const [x, h, k, s] of [
-          [912, 44, 1, 1],
-          [948, 58, 0, 2],
-          [986, 40, 3, 3],
-          [1018, 52, 2, 4],
-          [1060, 44, 1, 5],
-          [1232, 56, 0, 6],
-          [1262, 46, 3, 7],
-          [1300, 62, 2, 8],
-          [1340, 50, 1, 9],
+        /** The last number is how many posts it takes until a tree has turned; the first six turn one each. */
+        for (const [x, h, k, s, turnsAt] of [
+          [912, 44, 1, 1, 0],
+          [948, 58, 0, 2, 3],
+          [986, 40, 3, 3, 1],
+          [1018, 52, 2, 4, 5],
+          [1060, 44, 1, 5, 0],
+          [1232, 56, 0, 6, 2],
+          [1262, 46, 3, 7, 4],
+          [1300, 62, 2, 8, 0],
+          [1340, 50, 1, 9, 6],
         ])
-          tree(g, s + 300, x, near(x) + 3, h, k, light ? 0.68 : 0.5);
+          tree(g, s + 300, x, near(x) + 3, h, k, light ? 0.68 : 0.5, look.finished < turnsAt);
         const G = g.createLinearGradient(0, hz - 10, 0, 262);
         G.addColorStop(0, tone(light ? 0.34 : 0.2, moss));
         G.addColorStop(0.35, tone(light ? 0.17 : 0.12, moss));

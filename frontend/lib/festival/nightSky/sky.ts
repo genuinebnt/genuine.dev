@@ -107,10 +107,17 @@ export function nightScene(look: Look) {
       aside((g) => {
         if (light) chart(g);
         else milkyWay(g);
-        figure(g, FIGURES.plough, 908, 26, 0.98, light ? 0.9 : 0.8);
-        figure(g, FIGURES.cassiopeia, 1352, 16, 0.92, light ? 0.9 : 0.8);
-        figure(g, FIGURES.swan, 1160, 52, 0.78, light ? 0.9 : 0.8);
-        figure(g, FIGURES.lyre, 1088, 46, 0.9, light ? 0.9 : 0.8);
+        // Each finished post finds one star, figure after figure.
+        let left = look.finished;
+        for (const [one, x, y, s] of [
+          [FIGURES.plough, 908, 26, 0.98],
+          [FIGURES.swan, 1160, 52, 0.78],
+          [FIGURES.cassiopeia, 1352, 16, 0.92],
+          [FIGURES.lyre, 1088, 46, 0.9],
+        ] as const) {
+          figure(g, one, x, y, s, light ? 0.9 : 0.8, Math.max(0, left));
+          left -= one.stars.length;
+        }
         fadeLeft(g, 800, 980);
       }),
     );

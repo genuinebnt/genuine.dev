@@ -1,9 +1,20 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches, type Tip } from "../branches";
 import { cherry } from "../cherry";
-import { TAU, seeded, type Look, type Pen } from "../look";
+import { TAU, seeded, type Look, type Pen, type Rand } from "../look";
 import { springInks } from "./inks";
 import { passing } from "./passing";
+
+/** How many posts it takes until every blossom of the near bough is open. */
+const ALL_OPEN = 24;
+/** For each of the bough's clusters, the number of finished posts from which it is open. Under three quarters of them wait, two for each post; the others always are. */
+function openingOrder(clusters: number): number[] {
+  const mix = seeded(77);
+  const shuffled = Array.from({ length: clusters }, (_, at) => ({ at, key: mix() })).sort((a, b) => a.key - b.key);
+  const opensAt = new Array<number>(clusters).fill(0);
+  for (const [i, { at }] of shuffled.slice(0, Math.min(ALL_OPEN * 2, Math.floor(clusters * 0.72))).entries()) opensAt[at] = (i % ALL_OPEN) + 1;
+  return opensAt;
+}
 
 /** A snowy mountain over a still bay, a gate standing in the water, and a cherry bough in flower with paper lanterns. */
 export function bay(look: Look) {
@@ -442,7 +453,9 @@ export function bay(look: Look) {
       r,
     );
     const tips = twigs(g, S, r, bk, 13, 58, 2.6, 0.1, 3);
-    const cl = (x: number, y: number, n: number, R: number, sp: number, k: number) => {
+    const opensAt = openingOrder(tips.length + Math.ceil((S.length - 12) / 5));
+    let placed = 0;
+    const cl = (x: number, y: number, n: number, R: number, sp: number, k: number, q: Rand) => {
       for (let i = 0; i < n; i++) {
         const a = q() * TAU,
           d = Math.sqrt(q()) * sp;
@@ -450,14 +463,24 @@ export function bay(look: Look) {
         blossom(g, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, R * (0.75 + q() * 0.5), q() * TAU, s, k * (0.86 + q() * 0.14), q() * 3);
       }
     };
-    for (const [x, y] of farTips) cl(x, y, 4, 3.2, 7, light ? 0.6 : 0.46);
-    for (let i = 6; i < far.length; i += 6) cl(far[i][0], far[i][1], 3, 3.2, 7, light ? 0.6 : 0.46);
+    /** A cluster on the near bough: in bud until its post is finished. It has numbers of its own, so that one opening leaves the others as they were. */
+    const nearCluster = (x: number, y: number, n: number, R: number, sp: number) => {
+      const own = seeded(700 + placed);
+      if (look.finished >= opensAt[placed++]) return cl(x, y, n, R, sp, 1, own);
+      for (let i = 0; i < n; i++) {
+        const a = own() * TAU,
+          d = Math.sqrt(own()) * sp * 0.7;
+        bud(g, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, 2.1 + own() * 0.7, own() * TAU);
+      }
+    };
+    for (const [x, y] of farTips) cl(x, y, 4, 3.2, 7, light ? 0.6 : 0.46, q);
+    for (let i = 6; i < far.length; i += 6) cl(far[i][0], far[i][1], 3, 3.2, 7, light ? 0.6 : 0.46, q);
     for (const [x, y, a] of tips) {
       if (q() < 0.24) for (let k = 0; k < 2; k++) bud(g, x + q() * 3, y + q() * 3, 2.2, a + (q() - 0.5) * 1.4);
-      else cl(x, y, Math.floor(2 + q() * 3), 4.4, 6, 1);
+      else nearCluster(x, y, Math.floor(2 + q() * 3), 4.4, 6);
     }
     for (let i = 8; i < S.length - 4; i += 5)
-      if (q() < 0.72) cl(S[i][0] + (q() - 0.5) * 8, S[i][1] + (q() - 0.3) * 10, Math.floor(3 + q() * 4), 4.8, 9, 1);
+      if (q() < 0.72) nearCluster(S[i][0] + (q() - 0.5) * 8, S[i][1] + (q() - 0.3) * 10, Math.floor(3 + q() * 4), 4.8, 9);
 
     // petals lying on the water
     for (let i = 0; i < 64; i++) {

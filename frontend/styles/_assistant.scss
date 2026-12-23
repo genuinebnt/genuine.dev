@@ -676,7 +676,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-cb .sug button:active { transform: scale(0.98); }
 
 // The one running answer: a turning spark with a ring, a line that says what it is doing and a bar that says it is alive.
-.ag-cb .bot .av { position: relative; }
+.ag-cb .bot .av { position: relative; &[data-worn] .ai-spark { visibility: hidden; } }
 .ag-cb .bot.working .av::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid var(--vio); pointer-events: none; animation: ag-ring calc(1400ms * var(--motion-scale)) var(--ease) infinite; } /* motion: shows the run is alive */
 .ag-cb .bot.working .av .ai-spark svg { animation: ag-spin calc(2400ms * var(--motion-scale)) linear infinite; } /* motion: shows the run is alive */
 .ag-run { position: relative; }
@@ -865,7 +865,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 
 // The empty pane (option A, chosen 2026-12-22): greeting, starters for the page beside it, recent conversations.
 .ag-restoring { display: grid; gap: 10px; padding-block: 6px; animation: ag-msg-in var(--dur-slow) var(--ease) both; animation-delay: var(--stagger); > .k-sk:first-child { justify-self: end; margin-block-end: 8px; } }
-.ag-wl { margin-block: auto; display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
+.ag-wl { position: relative; margin-block: auto; display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
 .ag-wl > * { animation: ag-msg-in var(--dur-slow) var(--ease) both; }
 .ag-wl > h4 { animation-delay: var(--stagger); margin: 0; font: 800 21px/1.25 var(--sans); letter-spacing: -0.02em; color: var(--fg); overflow-wrap: anywhere; }
 .ag-wl > p { animation-delay: calc(2 * var(--stagger)); margin: 0; max-width: 32ch; font: 400 13px/1.55 var(--sans); color: var(--mut); }

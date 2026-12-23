@@ -360,6 +360,7 @@ export default function Header() {
         Skip to content
       </a>
       <header className={headerClass}>
+        <FestivalLayer behind />
         <PageStrip />
         <div className="hd-t1">
           <div className="hd-l">

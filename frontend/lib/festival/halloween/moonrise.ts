@@ -417,7 +417,51 @@ export function moonrise(look: Look) {
       g.restore();
     }
   };
+  /** How high the cottage's hill is at x: the two curves it is drawn with, searched for the point above x. */
+  const cottageHill = (x: number) => {
+    const curve = x < 958 ? [[800, 240], [880, 210], [910, 172], [958, 170]] : [[958, 170], [1010, 172], [1060, 200], [1120, 240]];
+    const at = (u: number, axis: 0 | 1) => {
+      const v = 1 - u;
+      const [a, b, c, d] = curve.map((point) => point[axis]);
+      return v ** 3 * a + 3 * v * v * u * b + 3 * v * u * u * c + u ** 3 * d;
+    };
+    let [from, to] = [0, 1];
+    for (let i = 0; i < 12; i++) {
+      const middle = (from + to) / 2;
+      if (at(middle, 0) < x) from = middle;
+      else to = middle;
+    }
+    return at(from, 1);
+  };
+  /** The small pumpkins that stand nearer to the reader. */
+  const FORWARD = new Set([1380, 1003, 1400, 1030, 914, 1420, 1218]);
+  /** Small pumpkins in the grass and along the cottage's hill, in the order they are carved: one for each finished post. */
+  const small = [1368, 996, 1390, 922, 1226, 1410, 1014, 1428, 906, 1380, 1208, 1003, 1400, 1030, 914, 1420, 892, 1218].map((x) => ({ x, forward: FORWARD.has(x) })).map(({ x, forward }, place) => ({
+    x,
+    place,
+    ...(x < 1100 ? { base: cottageHill(x) + (forward ? 6 : 3), size: forward ? 0.36 : 0.3 } : { base: earth(x) + (forward ? 13 : 6), size: forward ? 0.52 : 0.42 }),
+  }));
+  const smallPumpkins = (g: Pen) => {
+    for (const { x, base, size, place } of [...small].sort((a, b) => a.base - b.base)) {
+      const carved = place < look.finished;
+      const height = 13.4 + (place % 3) * 1.6;
+      if (carved && !light) {
+        g.save();
+        g.translate(x, base);
+        g.scale(1, 0.3);
+        const pool = g.createRadialGradient(0, 0, 0, 0, 0, 34 * size);
+        pool.addColorStop(0, `rgba(${warm},.4)`);
+        pool.addColorStop(1, `rgba(${warm},0)`);
+        g.fillStyle = pool;
+        g.fillRect(-40, -40, 80, 80);
+        g.restore();
+      }
+      pumpkin(g, x, base, size, { H: height, n: 3, seed: 20 + place, lean: ((place % 5) - 2) * 0.03 });
+      if (carved) face(g, x, base - height * size, size, 1);
+    }
+  };
   const patch = (g: Pen) => {
+    smallPumpkins(g);
     pumpkin(g, px + 41, earth(px + 41) + 5, 0.92, { H: 16.6, seed: 5, lean: 0.05 });
     pumpkin(g, px - 37, earth(px - 37) + 8, 0.7, { H: 12.6, n: 3, seed: 9, lean: -0.05 });
     pumpkin(g, px, earth(px) + 11, 1.62, { H: 14.6, seed: 3, leaf: 0.82 });

@@ -2,15 +2,21 @@ import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { firs, pineInk } from "../firs";
 import { TAU, seeded, smooth, type Box, type Pen, type Rand } from "../look";
+import { onFacts } from "../onTools";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { snowInks, snowfall } from "../snow";
+import { onStrip } from "../strip";
 import { baubles } from "./baubles";
+import { bookshopBeside } from "./bookshop";
 import { santaCap } from "./cap";
 import { clearing } from "./clearing";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
 import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
+import { christmasStrip } from "./strip";
+import { tools } from "./tools";
 import { train } from "./train";
 import { valley } from "./valley";
 import { yard } from "./yard";
@@ -29,9 +35,12 @@ export const christmas: MakeCostume = (look, moving) => {
   const { snowOn, snowOnCircle, snowOnText, white } = snowfall(look);
   const { ball, bells } = baubles(look);
   const cap = santaCap(look);
-  const lostInTheSnow = clearing(look, moving);
+  const { lostInTheSnow, foxAsleep } = clearing(look, moving);
   const { berry, strand, finishWreath } = holly(look);
-  const { besideLibrary, besideCalendar, christmasDay } = yard(look);
+  const { besideLibrary, besideCalendar, christmasDay, letterBox, sledge } = yard(look);
+  const { besideTitle: bookshop, snowman } = bookshopBeside(look);
+  const { timerWreath, welcome, thinking, christmasDate, gust } = tools(look);
+  const strip = onStrip(christmasStrip(look));
   const land = valley(look);
   const runTrain = train(look, land.track);
   const rideSleigh = sleighRide(look);
@@ -118,9 +127,45 @@ export const christmas: MakeCostume = (look, moving) => {
         g.stroke();
       }
   };
+  const iceOn = ({ w }: Box) => (w > 500 ? 5 : w > 240 ? 3 : 1);
+  /** What opens over a page has snow on it too, which stays where it is. */
+  const snowyPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 9, 22), still: (g) => snowOn(g, box, 6, index + 5, { ice: iceOn(box) }) });
+  /** On ⌘K's top edge, in the snow: a few firs, and a fox asleep under them. */
+  const snowySearch = (part: Part): Drawing => {
+    const { box } = part;
+    const right = box.w - 26;
+    return {
+      area: { x: -8, y: -64, w: box.w + 16, h: 86 },
+      still: (g) => {
+        const q = seeded(19);
+        for (const [x, h] of [[-104, 30], [-84, 46], [-62, 34], [-6, 38], [10, 26]]) fir(g, q, right + x, 1, h, light ? 0.62 : 0.4);
+        snowOn(g, box, 7, 9, { ice: iceOn(box) });
+        if (box.w > 420) foxAsleep(g, right - 34, -5, 0.86, 0);
+      },
+    };
+  };
+  /** Snow along the foot of the facts over ⌘K's rows, with small firs behind it. */
+  const snowyGround = (g: Pen, x: number, w: number, floor: number) => {
+    const top = (X: number) => floor - 7 - Math.sin((X - x) * 0.021) * 1.8 - Math.sin((X - x) * 0.007 + 1) * 1.6;
+    const q = seeded(7);
+    for (let X = x + 14 + q() * 20; X < x + w; X += 12 + q() ** 2 * 74) fir(g, q, X, top(X) + 2, 13 + q() * 15, light ? 0.5 : 0.32);
+    g.fillStyle = light ? "#ffffff" : tone(0.86, snow);
+    g.beginPath();
+    g.moveTo(x, floor);
+    for (let X = x; X <= x + w + 3; X += 3) g.lineTo(X, top(X));
+    g.lineTo(x + w, floor);
+    g.fill();
+  };
+  /** The snowman of the Articles page reads in ⌘K too. */
+  const snowyLead = (part: Part) =>
+    onFacts(part, {
+      ground: snowyGround,
+      stands: [(g) => at(g, 0, 0, 0, 0.92, () => snowman(g)), (g) => letterBox(g, 0, 0), (g) => sledge(g, 0, 0)],
+    });
+  const snowyKey = ({ box }: Part): Drawing => ({ area: around(box, 4), still: (g) => snowCap(g, 1.4, 0.4, box.w - 2.8) });
   const snowyCard = ({ box, index }: Part): Drawing => {
     const depth = box.h > 150 ? 6 : box.h > 70 ? 4.8 : 3.8;
-    const ice = box.w > 500 ? 5 : box.w > 240 ? 3 : 1;
+    const ice = iceOn(box);
     return {
       area: edge(box, 9, 22),
       still: (g) => snowOn(g, box, depth, index + 2, { ice }),
@@ -289,7 +334,28 @@ export const christmas: MakeCostume = (look, moving) => {
       case "tools":
         return glassBall(part);
       case "lost":
+      case "empty":
         return lostInTheSnow(part);
+      case "shelf":
+        return bookshop(part);
+      case "search":
+        return snowySearch(part);
+      case "lead":
+        return snowyLead(part);
+      case "key":
+        return snowyKey(part);
+      case "panel":
+        return snowyPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerWreath(part);
+      case "date":
+        return christmasDate(part);
+      case "strip":
+        return strip(part);
     }
   };
 
@@ -366,5 +432,5 @@ export const christmas: MakeCostume = (look, moving) => {
 
   const air = snowInTheAir(flakeInk, look.dpr);
 
-  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
+  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air, gust };
 };

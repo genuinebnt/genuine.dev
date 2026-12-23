@@ -1,13 +1,20 @@
 import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
+import { onFacts } from "../onTools";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, scatter, type Place } from "../scatter";
+import { onStrip } from "../strip";
 import { fireworks } from "./fireworks";
 import { harbour } from "./harbour";
 import { houses } from "./houses";
 import { partyInks } from "./inks";
 import { partyPaper } from "./paper";
+import { people } from "./people";
+import { quay } from "./quay";
+import { newYearStrip } from "./strip";
+import { tools } from "./tools";
 
 const PERIOD = 12;
 /** How long the confetti on a card stays up when someone points at it. */
@@ -17,6 +24,7 @@ const isCurl = (i: number) => i % 6 === 5;
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
 export const newYear: MakeCostume = (look, moving) => {
+  const strip = onStrip(newYearStrip(look));
   const { light, tone, ground } = look;
   const { gold, rose, blue, cream, paper, lamp } = partyInks(look);
   const { bit, curl, ribbon, balloon } = partyPaper(look);
@@ -80,6 +88,10 @@ export const newYear: MakeCostume = (look, moving) => {
   };
   const onlyBits: Place = (g, x, y, q) => bit(g, x, y - 1.2, q, 0, 0.75);
 
+  const out = people(look);
+  const { besideTitle, morningAfter, farSide, stones } = quay(look, moving, out);
+  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, lying);
+
   /** A few cards have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
   const hasRibbons = ({ box, index, isEmpty }: Part) => index % 7 === 2 && isEmpty({ x: box.w - RIBBONS.w, y: 0, ...RIBBONS });
@@ -114,6 +126,23 @@ export const newYear: MakeCostume = (look, moving) => {
       },
     };
   };
+
+  /** The harbour lies along the foot of the facts over ⌘K's rows. */
+  const harbourLead = (part: Part) =>
+    onFacts(part, {
+      ground: (g, x, w, floor) => {
+        farSide(g, x, w, floor - 1, 17);
+        stones(g, x, w, floor);
+      },
+      stands: [
+        (g) => {
+          at(g, 10, 0, 0, 0.94, () => out.lampPost(g));
+          at(g, -10, 1, 0, 1.05, () => out.child(g, 0));
+        },
+        (g) => at(g, 0, 1, 0, 1.2, () => out.rockets(g)),
+        (g) => at(g, 0, 0, 0, 1.1, () => out.pair(g)),
+      ],
+    });
 
   /** The progress ring is a clock face: a mark lights for every minute of the way. */
   const clock = ({ box, share }: Part): Drawing => ({
@@ -286,17 +315,42 @@ export const newYear: MakeCostume = (look, moving) => {
         return flags(part);
       case "ring":
         return clock(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return pocketWatch(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      case "shelf":
+        return besideTitle(part);
+      case "lost":
+      case "empty":
+        return morningAfter(part);
+      case "search":
+        return partySearch(part);
+      case "lead":
+        return harbourLead(part);
+      case "key":
+        return { area: edge(box, 5, 3), still: (g) => scatter(g, box, 2, index + 71, onlyBits) };
+      case "panel":
+        return paperPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerFuse(part);
+      case "date":
+        return newYearDate(part);
+      case "parts":
+        return partsRibbon(part);
+      case "medal":
+        return medalRosette(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
+      case "day":
+        return newYearsDay(part);
+      default:
         return null;
     }
   };
@@ -349,5 +403,5 @@ export const newYear: MakeCostume = (look, moving) => {
 
   const air: Costume["air"] = (g, t, place) => driftDown(g, t, place, 12, PERIOD, (pen, x, y, q, i, p) => bit(pen, x, y, q, p * 9 + i, Math.cos(p * 22 + i)));
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 6px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "01-01", gust, avatarMargin: "0 14px 0 6px", scene, fromHeader, dress, footer, air };
 };
