@@ -107,7 +107,7 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
     <div className="k-fld">
       <span className="k-fld-l">{exact.length > 0 ? label : "With the assistant"}</span>
       {(fits.length > 0 || (aiModel && modelWritten.length > 0) || unfitShown) && (
-        <div className="ag-menu" role="menu" aria-label={`Turn this ${shape} into`}>
+        <div className="ed-rows" role="menu" aria-label={`Turn this ${shape} into`}>
           {fits.map((conversion) => row(conversion, conversion.note, () => propose(conversion)))}
           {aiModel && modelWritten.length > 0 && (
             <>

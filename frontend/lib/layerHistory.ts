@@ -207,10 +207,11 @@ const browserHost: LayerHost = {
     go: (delta) => window.history.go(delta),
     onPop: (listener) => window.addEventListener("popstate", (event) => listener(event.state)),
     holdScroll: (held) => {
+        const { history } = window;
         window.clearTimeout(scrollRelease);
-        if (held) window.history.scrollRestoration = "manual";
+        if (held) history.scrollRestoration = "manual";
         // The browser restores just after `popstate`, so handing the scroll back has to wait for that to pass.
-        else scrollRelease = window.setTimeout(() => (window.history.scrollRestoration = "auto"));
+        else scrollRelease = window.setTimeout(() => (history.scrollRestoration = "auto"));
     },
 };
 

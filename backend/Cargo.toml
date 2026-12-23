@@ -94,6 +94,8 @@ time = { version = "0.3", features = [
     "serde-well-known",
 ] }
 argon2 = "0.6.0"
+# Only for `heap`: how many heaps glibc keeps, and giving freed memory back.
+libc = "0.2"
 # HMAC-only (tokens are signed with JWT_SECRET). aws-lc-rs is already in the build through rustls; the
 # rust_crypto backend would add rsa/p256/p384 for algorithms we never use (and rsa has an unpatched advisory).
 jsonwebtoken = { version = "11", default-features = false, features = ["aws_lc_rs", "use_pem"] }

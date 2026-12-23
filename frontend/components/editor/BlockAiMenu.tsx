@@ -55,7 +55,7 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
   return (
     <div className="k-fld" data-tile="block-ai-menu">
       <span className="k-fld-l">Ask the assistant</span>
-      <div className="ag-menu" role="menu" aria-label={`Assistant actions for the ${name} block`} onKeyDown={moveInMenu}>
+      <div className="ed-rows" role="menu" aria-label={`Assistant actions for the ${name} block`} onKeyDown={moveInMenu}>
         {actions.map((action) => (
           <button
             key={action.label}

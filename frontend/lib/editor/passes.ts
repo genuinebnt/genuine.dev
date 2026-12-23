@@ -54,9 +54,7 @@ export type PassAction =
   | { type: "pick"; pass: PassId }
   | { type: "skip"; pass: PassId }
   | { type: "ignoreKind"; kind: string }
-  | { type: "showIgnored" }
-  /** Takes up what was saved for this draft. */
-  | { type: "load"; state: PassState };
+  | { type: "showIgnored" };
 
 export function passReducer(state: PassState, action: PassAction): PassState {
   switch (action.type) {
@@ -68,8 +66,6 @@ export function passReducer(state: PassState, action: PassAction): PassState {
       return state.ignoredKinds.includes(action.kind) ? state : { ...state, ignoredKinds: [...state.ignoredKinds, action.kind] };
     case "showIgnored":
       return { ...state, ignoredKinds: [] };
-    case "load":
-      return action.state;
   }
 }
 

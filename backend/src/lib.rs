@@ -4,6 +4,7 @@ pub mod config;
 pub mod cpu;
 pub mod domain;
 pub mod error;
+pub mod heap;
 pub mod infra;
 pub mod server;
 pub mod telemetry;

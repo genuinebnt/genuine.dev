@@ -204,26 +204,35 @@ fn without_blank_edges(text: &str, start: usize, end: usize) -> (usize, usize) {
     (from, from + words.len())
 }
 
-/// Whether the change only corrects typing slips: every word it swaps is one the dictionary does not know, for one it does
-/// that is a slip away. Being close is not enough by itself, because "safe" and "unsafe" are close too.
-pub fn only_spelling(was: &str, now: &str, knows: impl Fn(&str) -> bool) -> bool {
+/// The words a change swaps for one a slip away, old and new, when that is all it does; nothing for any other change. Being
+/// close is not enough to call it a correction, because "safe" and "unsafe" are close too: see [`corrects`].
+pub fn close_swaps<'a>(was: &'a str, now: &'a str) -> Vec<(&'a str, &'a str)> {
     let (old, new): (Vec<&str>, Vec<&str>) = (
         was.split_whitespace().collect(),
         now.split_whitespace().collect(),
     );
-    old.len() == new.len()
-        && old.iter().zip(&new).any(|(a, b)| a != b)
-        && old.iter().zip(&new).all(|(a, b)| {
-            a == b || {
-                let ((a, around_a), (b, around_b)) = (word_of(a), word_of(b));
-                around_a == around_b
-                    && a.chars().count() >= SHORTEST_SLIP
-                    && b.chars().all(char::is_alphabetic)
-                    && !knows(a)
-                    && knows(b)
-                    && slips_between(a, b) <= MOST_SLIPS
-            }
+    if old.len() != new.len() {
+        return Vec::new();
+    }
+    old.into_iter()
+        .zip(new)
+        .filter(|(a, b)| a != b)
+        .map(|(a, b)| {
+            let ((a, around_a), (b, around_b)) = (word_of(a), word_of(b));
+            let close = around_a == around_b
+                && a.chars().count() >= SHORTEST_SLIP
+                && b.chars().all(char::is_alphabetic)
+                && slips_between(a, b) <= MOST_SLIPS;
+            close.then_some((a, b))
         })
+        .collect::<Option<_>>()
+        .unwrap_or_default()
+}
+
+/// Whether the swaps correct typing slips and nothing else: every old word is one the dictionary does not know, and every
+/// new one is a word it does.
+pub fn corrects(swaps: &[(&str, &str)], knows: impl Fn(&str) -> bool) -> bool {
+    !swaps.is_empty() && swaps.iter().all(|(old, new)| !knows(old) && knows(new))
 }
 
 /// Shorter words have too many neighbours to say which one was meant.
@@ -364,20 +373,18 @@ mod tests {
 
     #[test]
     fn a_slip_is_a_word_nobody_knows_for_a_close_one_everybody_knows() {
-        let knows = |word: &str| {
-            ["promise", "first", "safe", "unsafe", "write", "wrote", "to"].contains(&word)
+        let only_spelling = |was, now| {
+            corrects(&close_swaps(was, now), |word| {
+                ["promise", "first", "safe", "unsafe", "write", "wrote", "to"].contains(&word)
+            })
         };
 
-        assert!(only_spelling("promiss", "promise", knows));
-        assert!(only_spelling(
-            "(promiss to wriet.)",
-            "(promise to write.)",
-            knows
-        ));
-        assert!(!only_spelling("safe", "unsafe", knows));
-        assert!(!only_spelling("write", "wrote", knows));
-        assert!(!only_spelling("Kafka", "write", knows));
-        assert!(!only_spelling("promiss", "promise to", knows));
-        assert!(!only_spelling("promise", "promise", knows));
+        assert!(only_spelling("promiss", "promise"));
+        assert!(only_spelling("(promiss to wriet.)", "(promise to write.)"));
+        assert!(!only_spelling("safe", "unsafe"));
+        assert!(!only_spelling("write", "wrote"));
+        assert!(!only_spelling("Kafka", "write"));
+        assert!(!only_spelling("promiss", "promise to"));
+        assert!(!only_spelling("promise", "promise"));
     }
 }
