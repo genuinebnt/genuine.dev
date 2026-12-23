@@ -42,6 +42,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything that can answer with a page, which includes a missing file: only the API and what is served as it lies on disk is left out.
-  matcher: ["/((?!api/|_next/|uploads/|icons/|fonts/|sw\\.js$|favicon\\.ico$).*)"],
+  // Everything that can answer with a page, which includes a missing file: only the API, what is served as it lies on disk and the page
+  // a toy runs in (`app/sealed`, with a policy of its own) are left out.
+  matcher: ["/((?!api/|_next/|uploads/|sealed$|icons/|fonts/|sw\\.js$|favicon\\.ico$).*)"],
 };

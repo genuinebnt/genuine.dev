@@ -12,7 +12,7 @@ use std::collections::HashMap;
 
 use crate::address::{as_an_address, decode};
 use crate::catalogue::{self, Scope};
-use crate::directive::{self, Node};
+use crate::directive::{self, Block, Node};
 use crate::svg::{geometry, references};
 use crate::tag;
 use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
@@ -96,11 +96,27 @@ fn offences(renderer: &MarkdownRenderer, markdown: &str) -> Vec<String> {
             )),
             Some(_) => {}
         }
+        toy_offences(&block, &mut found);
     }
     let html = renderer.render(markdown, &NoLinkTargets).html;
     tag_offences(&html, &mut found);
     drawing_offences(&html, &mut found);
     found
+}
+
+/// A toy that asks for what its frame does not give, at any depth.
+fn toy_offences(block: &Block, found: &mut Vec<String>) {
+    if block.name == "toy" {
+        let problems = crate::toy::problems(block);
+        found.extend(
+            problems
+                .into_iter()
+                .map(|problem| format!("a toy that {problem}")),
+        );
+    }
+    for child in &block.children {
+        toy_offences(child, found);
+    }
 }
 
 /// A drawing a reader could not read: judged on the same rendered page, so it covers every block that holds an SVG. The

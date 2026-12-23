@@ -33,6 +33,7 @@ mod steps;
 pub mod svg;
 mod tabs;
 mod tag;
+mod toy;
 mod types;
 pub mod uploads;
 

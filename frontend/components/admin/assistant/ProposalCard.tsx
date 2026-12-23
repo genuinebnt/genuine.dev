@@ -6,7 +6,7 @@ import type { Finding, ToolCall } from "../../../lib/agent/wire";
 import RefusedNote from "../../ui/RefusedNote";
 import BasedOn from "./BasedOn";
 import OpenFindings from "./OpenFindings";
-import { useDiagramGate } from "./useDiagramGate";
+import { useBrowserChecks } from "./useBrowserChecks";
 import { useReword } from "./useReword";
 import WhatChanges from "./WhatChanges";
 
@@ -28,6 +28,7 @@ export default function ProposalCard({
   onAllow,
   onRefuse,
   onTryAgain,
+  onAskChange,
 }: {
   call: ToolCall;
   /** Whose suggestion it is, to say what it was based on. */
@@ -45,21 +46,23 @@ export default function ProposalCard({
   onRefuse: () => void;
   /** Offered for a rewrite: refuses this one and asks for another. */
   onTryAgain?: () => void;
+  /** Refuses this one and starts the next message with `words`, for the owner to say what should be different. */
+  onAskChange?: (words: string) => void;
 }) {
   const said = describeCall(call);
   const reword = useReword(call, editable);
-  const diagrams = useDiagramGate([reword.call])(reword.call);
+  const checks = useBrowserChecks([reword.call])(reword.call);
   return (
     <div className="ag-pd" role="group" aria-label={said.title}>
       <div className="h">{said.title}</div>
       {reword.field}
       {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
       <BasedOn askers={[asker]} />
-      <OpenFindings findings={diagrams.finding ? [...(findings ?? []), diagrams.finding] : findings} />
+      <OpenFindings findings={checks.finding ? [...(findings ?? []), checks.finding] : findings} />
       {unsent && <RefusedNote reason={unsent.reason ?? NOT_SENT} onRetry={unsent.answer === "accept" ? () => onAllow(reword.words) : onRefuse} />}
       <div className="k-ai-acts">
-        <button className="go" type="button" disabled={diagrams.blocked || reword.empty} data-tip={stages ? "Leave it in the editor for you to save" : said.allow} onClick={() => onAllow(reword.words)}>
-          {stages ? "Stage in editor" : "Accept"}
+        <button className="go" type="button" disabled={checks.blocked || reword.empty} data-tip={stages ? "Leave it in the editor for you to save" : said.allow} onClick={() => onAllow(reword.words)}>
+          {stages ? "Stage in editor" : (said.accept ?? "Accept")}
         </button>
         {reword.button && (
           <button type="button" onClick={reword.button.press}>
@@ -69,6 +72,11 @@ export default function ProposalCard({
         <button type="button" data-tip={said.refuse} onClick={onRefuse}>
           Reject
         </button>
+        {onAskChange && said.change && !unsent && (
+          <button type="button" onClick={() => onAskChange(said.change!)}>
+            Ask for a change
+          </button>
+        )}
         {onTryAgain && said.diff && !unsent && (
           <button type="button" onClick={onTryAgain}>
             Try again

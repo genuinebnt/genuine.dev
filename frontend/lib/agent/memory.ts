@@ -107,6 +107,10 @@ export type CallDescription = {
   diff?: DiffOp[];
   allow: string;
   refuse: string;
+  /** The panel's button, when "Accept" says too little. */
+  accept?: string;
+  /** Offers "Ask for a change": how the owner's next message starts. */
+  change?: string;
   /** Goes live, leaves the site, deletes something or lets someone in: always answered by its own button, never by "Accept all". */
   alone?: true;
 };
@@ -135,6 +139,12 @@ function describeAddition(call: ToolCall): CallDescription {
   const after = text(args.after) && `After “${text(args.after)}”`;
   const refuse = "Leave it";
   if (call.tool === "docs.insert_block") {
+    if (args.directive === "toy") {
+      const name = text((args.args as Record<string, unknown> | undefined)?.title) || "A small working toy";
+      const about = text(args.body).split(/^\s*(?:`{3,}|~{3,})/m)[0].trim();
+      const allow = "Add to the post";
+      return { title: name, detail: [about, after].filter(Boolean).join("\n"), allow, accept: allow, change: `Change the toy “${name}”: `, refuse };
+    }
     const given = Object.entries((args.args ?? {}) as Record<string, unknown>).map(([name, value]) => `${name}: ${String(value)}`);
     const lines = [after, `:::${text(args.directive)}${given.length ? ` (${given.join(", ")})` : ""}`, text(args.body)];
     return { title: `Add a block to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the block", refuse };

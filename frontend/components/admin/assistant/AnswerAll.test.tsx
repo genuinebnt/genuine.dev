@@ -49,7 +49,7 @@ it("leaves out a change whose diagram cannot be read, which can still be rejecte
   const drawing = (id: string, body: string): ToolCall => ({ id, tool: "docs.insert_block", args: { slug: "wal", directive: "mermaid", body } });
   const sent: string[] = [];
   await act(async () => root.render(<AnswerAll calls={[edit("a"), drawing("b", "graph broken"), drawing("c", "graph TD")]} onAnswer={async (call) => sent.push(call.id) > 0} />));
-  expect(host.textContent).toContain("1 left out: its diagram cannot be read.");
+  expect(host.textContent).toContain("1 left out: it does not work as it is.");
   await press("Accept all 2");
   expect(sent).toEqual(["a", "c"]);
   await press("Reject all 3");

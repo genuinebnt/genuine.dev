@@ -7,6 +7,7 @@ function checks(over: Partial<ProposalChecks> = {}): ProposalChecks {
     render: (markdown) => markdown,
     lint: async (source) => (source.includes("broken") ? { ok: false, message: "Parse error on line 1" } : { ok: true }),
     run: async () => ({ ran: 1, problem: null }),
+    tryToy: async (source) => ({ looks: [], problem: source.includes("broken") ? "Fits a 320 px phone: no. It is 40 px too wide." : null }),
     ...over,
   };
 }
@@ -34,6 +35,23 @@ describe("checkProposed", () => {
 
   it("says what was checked when a diagram and a demo pass", async () => {
     await expect(checkProposed(`${diagram("graph TD")}${demo}`, "", checks())).resolves.toEqual({ ok: true, passed: ["Mermaid checked", "ran in the sandbox, passed"] });
+  });
+});
+
+describe("a toy", () => {
+  const toy = (source: string) => `<figure class="toy" data-toy="${source}"></figure>`;
+
+  it("is tried as it was written, and one the replaced text had is the author's", async () => {
+    const tryToy = vi.fn(async () => ({ looks: [], problem: null }));
+
+    const result = await checkProposed(`${toy("old")}${toy("&lt;b&gt;&#10;1 &amp;amp; 2&lt;/b&gt;")}`, toy("old"), checks({ tryToy }));
+
+    expect(tryToy.mock.calls).toEqual([["<b>\n1 &amp; 2</b>"]]);
+    expect(result).toEqual({ ok: true, passed: ["tried on a small phone, with the keyboard and with animation off"] });
+  });
+
+  it("that does not pass goes back with what was wrong", async () => {
+    await expect(checkProposed(toy("broken"), "", checks())).resolves.toEqual({ ok: false, what: "toy", why: "Fits a 320 px phone: no. It is 40 px too wide.", retryable: true });
   });
 });
 

@@ -108,6 +108,8 @@ const nextConfig = {
           { key: "Cache-Control", value: "no-store" },
         ],
       },
+      // A toy's page is framed by the post it is in; its own policy says that too.
+      { source: "/sealed", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];
   },
 };

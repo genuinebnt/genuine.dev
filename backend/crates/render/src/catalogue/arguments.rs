@@ -122,6 +122,14 @@ pub const RULES: &[ArgumentRule] = &[
         fill: prepend,
     },
     ArgumentRule {
+        directive: "toy",
+        argument: "title",
+        problem: "has no title",
+        default: None,
+        missing: |block| parsed(block).quoted(0).is_none_or(str::is_empty),
+        fill: prepend,
+    },
+    ArgumentRule {
         directive: "steps",
         argument: "titles",
         problem: "has a step with no title",

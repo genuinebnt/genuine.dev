@@ -14,6 +14,7 @@ import { factsKept } from "../../lib/editor/clarity";
 import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
 import { continueInstruction, joined } from "../../lib/editor/continuation";
 import { ProposalRefused, answerThatPasses } from "../../lib/editor/proposalChecks";
+import { tryToy } from "../../lib/toy/trial";
 import { adminCheckProposal } from "../../lib/admin/client";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { aiSuggestion, asking, createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
@@ -387,7 +388,7 @@ async function codeThatPasses(session: EditorSession, doc: ProseNode, target: Re
     const { answer } = await answerThatPasses(
       { markdown: proposed, code: first },
       replaced,
-      { render: (text) => session.renderer.render(text).html, lint: async () => ({ ok: true }), run: adminCheckProposal },
+      { render: (text) => session.renderer.render(text).html, lint: async () => ({ ok: true }), run: adminCheckProposal, tryToy },
       async ({ problem }) => {
         const code = codeFromAnswer(await again(problem)) ?? "";
         // An answer with no code in it is not a version to run; the check refuses the unchanged text again.

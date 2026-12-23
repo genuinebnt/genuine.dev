@@ -76,6 +76,7 @@ function Bot({
   onRetry,
   onAskAgain,
   onAim,
+  onWrite,
   onDecide,
   drafting,
 }: {
@@ -89,6 +90,8 @@ function Bot({
   onRetry: () => void;
   onAskAgain: (place: Place) => void;
   onAim: (at: Aim, text?: string) => void;
+  /** Puts words in the message box for the owner to finish. */
+  onWrite: (text: string) => void;
   onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>;
   /** The cards of the drafting jobs this answer offered. */
   drafting?: ReactNode;
@@ -127,7 +130,10 @@ function Bot({
           calls={asked.map((item) => item.call)}
           askedOf={(call) => askedOf(view, call)}
           card={(call) => (
-            <PageProposal call={call} asker={askedOf(view, call)} checks={view.checks?.[call.id]} unsent={asked.find((item) => item.call === call)?.unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} />
+            <PageProposal call={call} asker={askedOf(view, call)} checks={view.checks?.[call.id]} unsent={asked.find((item) => item.call === call)?.unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onAskChange={(words) => {
+              void onDecide(call.id, false);
+              onWrite(words);
+            }} />
           )}
           onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
         />
@@ -301,6 +307,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                         onRetry={() => composer.current?.submit(turn.prompt)}
                         onAskAgain={(place) => composer.current?.submit(turn.prompt, place)}
                         onAim={(at, text) => composer.current?.goOnFrom(at, text)}
+                        onWrite={(text) => composer.current?.setDraft(text)}
                         onDecide={(call, approve, words) => decide(turn.id, call, approve, words)}
                         drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={(text) => composer.current?.submit(text)} />)}
                       />

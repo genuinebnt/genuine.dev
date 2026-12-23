@@ -150,6 +150,15 @@ const explore: Kind = {
   about: (part) => (part.id.startsWith("slider") ? [{ ask: "Start it at the text's number", why: null }, { ask: "Give it a wider range", why: null }, MEANS] : [{ ask: "Say it more plainly", why: null }, MEANS]),
 };
 
+/** What it is made of runs in a frame the page cannot look into, so it is asked about as a whole. */
+const toy: Kind = {
+  noun: "toy",
+  prompt: "Say what should be different",
+  parts: () => [],
+  whole: () => [{ ask: "Make it simpler to use", why: null }, { ask: "Say what the reader should notice", why: "So they know what to look for" }, EXPLAIN],
+  about: () => [],
+};
+
 /** What Mermaid draws words in: boxes, participants, messages, the words on arrows, and entries of its other charts. */
 const MERMAID_WORDS = ".node, .cluster-label, .edgeLabel, .messageText, [data-et='participant'], .taskText, .taskTextOutsideRight, .pieTitleText, .legend, .mindmap-node, .timeline-node, .statediagram-state";
 
@@ -269,7 +278,7 @@ const sequence: Kind = {
   about: () => [],
 };
 
-const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, steps, diagram: picture, svg: picture, "safe-svg": picture, "diagram-sequence": sequence };
+const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, steps, toy, diagram: picture, svg: picture, "safe-svg": picture, "diagram-sequence": sequence };
 
 /** Whether a directive's parts are read from what is drawn; a `:::flow` says its own. */
 export const hasTappableParts = (directive: string): boolean => Object.hasOwn(KINDS, directive);

@@ -38,6 +38,7 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 | Code to be read a few lines at a time | `:::codebase` with one `:::step <file> <lines>` per part |
 | Bytes, fields, padding | `:::memory` |
 | A result that depends on numbers the reader could vary | `:::explore` |
+| Something the reader has to do to understand it, which no block above can show (two workers taking jobs, a cache that evicts) | `:::toy`, one small idea with real buttons; read its form with `editor.describe_directive` first |
 | Real options against the same criteria | `:::matrix` |
 | None of these | No figure, and say so in one line |
 

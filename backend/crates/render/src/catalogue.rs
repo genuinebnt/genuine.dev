@@ -62,6 +62,7 @@ impl DirectiveSpec {
             | Fallback::List
             | Fallback::Headings
             | Fallback::Procedure
+            | Fallback::Words
             | Fallback::Link
             | Fallback::Body
             | Fallback::Drop => false,
@@ -95,6 +96,7 @@ impl DirectiveSpec {
             | Fallback::Table
             | Fallback::Headings
             | Fallback::Procedure
+            | Fallback::Words
             | Fallback::Link
             | Fallback::Body
             | Fallback::Drop => BodyWords::Sentences,
@@ -252,6 +254,8 @@ pub enum Fallback {
     Headings,
     /// A numbered list, each step's title in bold with what it holds under it.
     Procedure,
+    /// The title in bold and the block's own words, without the code that works beside them.
+    Words,
     /// What the drawing shows in words, then one bullet per arrow.
     Arrows,
     /// The body, without the block around it.
@@ -745,6 +749,39 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             picker: None,
         }),
         render: |_, block, _, problems| crate::explore::render(block, problems),
+    },
+    DirectiveSpec {
+        name: "toy",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A small working page the reader plays with: HTML, CSS and JavaScript in a sealed frame.",
+        when_to_use: "An idea that only shows itself when the reader acts on it and no other block can do: two workers taking jobs, a cache that evicts, a protocol with a lost message. Sliders with formulas are `explore`, steps the reader only watches are `diagram-sequence`, and code to run is a code block with `run=\"true\"`.",
+        syntax: "`:::toy \"Title\"`; one or two sentences on what it lets the reader feel; then one ```html fence with the whole toy: a `<style>` if needed, the elements, one `<script>`. The page already styles words, `<button>` (`aria-pressed` for a choice, class `go` for the main one), a row of choices (`<div class=\"seg\" role=\"group\" aria-label=\"…\">`), `<input type=\"range\">` and text fields. Colours are `var(--fg)`, `--mut`, `--dim`, `--bg`, `--panel`, `--raise`, `--line`, `--acc`, `--fnc`, `--vio`, `--grn`, `--warn`, `--bad`, and `--acc-bg` (also `-bg` for the others), never hex; letters are `var(--sans)` and `var(--mono)`. It must fit 320 px, be used with the keyboard (real buttons and inputs), move only after a press or not at all when `prefers-reduced-motion` is `reduce`, and weigh under 60 KB. It reaches no network, no storage and no file. What changes is said in an element with `aria-live=\"polite\"`. Heights in `vh` do not work.",
+        children: &[],
+        since: 43,
+        fallback: Fallback::Words,
+        args: &[ArgSpec {
+            name: "title",
+            kind: ArgKind::Quoted,
+            required: true,
+        }],
+        a11y: "The title names the frame, everything in it is a real button or field, and the words before it stand in when it cannot run.",
+        animates: false,
+        example: ":::toy \"A cache with room for three\"\nRead pages and watch which one has to go.\n\n```html\n<style>\n  ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }\n  li { padding: 12px 4px; border: 1.5px solid var(--line); border-radius: 10px; text-align: center; font: 600 15px var(--mono); }\n  .new { border-color: var(--acc); background: var(--acc-bg); }\n</style>\n<p id=\"said\" aria-live=\"polite\">The cache is empty.</p>\n<ol id=\"cache\"></ol>\n<div class=\"seg\" id=\"pages\" role=\"group\" aria-label=\"Page to read\"></div>\n<script>\n  const cache = [];\n  const by = (id) => document.getElementById(id);\n  function read(page) {\n    const at = cache.indexOf(page);\n    const gone = at < 0 && cache.length === 3 ? cache.pop() : null;\n    if (at >= 0) cache.splice(at, 1);\n    cache.unshift(page);\n    by(\"said\").textContent = at >= 0 ? `Page ${page} was there.` : gone ? `Page ${page} came from disk and page ${gone} had to go.` : `Page ${page} came from disk.`;\n    draw();\n  }\n  function draw() {\n    by(\"cache\").innerHTML = [0, 1, 2].map((n) => `<li class=\"${n === 0 && cache[0] ? \"new\" : \"\"}\">${cache[n] ?? \"free\"}</li>`).join(\"\");\n  }\n  for (const page of \"ABCDE\") {\n    const button = document.createElement(\"button\");\n    button.textContent = page;\n    button.onclick = () => read(page);\n    by(\"pages\").append(button);\n  }\n  draw();\n</script>\n```\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Small toy",
+            code: "TY",
+            label: "Small working toy",
+            hint: "HTML and a script in a sealed frame",
+            keywords: "toy interactive widget html javascript simulation play demo applet",
+            icon: "◉",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: MarkdownRenderer::render_toy,
     },
     DirectiveSpec {
         name: "math",

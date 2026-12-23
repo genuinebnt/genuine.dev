@@ -169,6 +169,14 @@ fn convert(block: &Block) -> String {
             })
             .collect::<Vec<_>>()
             .join("\n"),
+        Fallback::Words => {
+            let title = args_of(block).quoted(0).unwrap_or_default().to_owned();
+            let (mut words, _) = directive::parse(&block.body);
+            words.retain(|node| !matches!(node, Node::Code(_)));
+            let mut text = String::new();
+            write_nodes(&words, &mut text);
+            format!("**{title}**\n\n{}", text.trim())
+        }
         Fallback::Procedure => block
             .children_named("step")
             .enumerate()

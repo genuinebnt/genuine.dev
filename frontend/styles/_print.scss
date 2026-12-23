@@ -35,6 +35,9 @@
     .steps-top { display: none; }
     .steps-wrap > ol[role] > li { break-inside: auto; &:not(:last-child)::before { background: var(--line2); } > .step-n { border-color: #000; background: none; font-size: 15px; color: #000; &::after { content: none; } } > .step-b { color: inherit; > figure pre { opacity: 1; } } }
 
+    // A toy is what it shows, in words.
+    .toy { iframe { display: none; } .toy-off, &.on .toy-off { display: block; color: #000; } }
+
     // A video is its title and where to see it.
     .vid-play { all: unset; display: block; font: 500 var(--fs-cap)/1.5 var(--mono); svg { display: none; } &::after { content: attr(href); } }
 

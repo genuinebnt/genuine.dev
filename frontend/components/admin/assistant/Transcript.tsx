@@ -93,7 +93,10 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
         askedOf={(call) => askedOf(view, call)}
         card={(call) => {
           const unsent = asked.find((item) => item.call === call)?.unsent;
-          return <ProposalCard call={call} asker={askedOf(view, call)} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />;
+          return <ProposalCard call={call} asker={askedOf(view, call)} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} onAskChange={composer && ((words) => {
+            void onDecide(call.id, false);
+            composer.current?.setDraft(words);
+          })} />;
         }}
         onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
       />

@@ -18,7 +18,7 @@ import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import type { Given } from "../../../lib/agent/given";
 import { answeredHere, answerWaiting, onAnswered } from "../../../lib/agent/jobsStore";
-import { unreadableDiagram } from "./useDiagramGate";
+import { neverAcceptable } from "./useBrowserChecks";
 import { keepQueued, queuedFor, type Outgoing, type Place } from "../../../lib/agent/queued";
 import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
@@ -140,10 +140,10 @@ export function useAssistant() {
           const call = frame.effect.call;
           // A run followed again repeats its frames, the questions already answered here among them.
           if (answeredHere(run, call.id)) apply(turn, { t: "answered", call: call.id });
-          // The server has no Mermaid parser. A change this browser finds unreadable goes back to the assistant with the
+          // Only a browser can read a Mermaid diagram or try a toy. A change that fails here goes back to the assistant with the
           // reason, instead of leaving the owner a card they cannot accept.
           else
-            void unreadableDiagram(call).then(async (finding) => {
+            void neverAcceptable(call).then(async (finding) => {
               if (!finding) return;
               apply(turn, { t: "answered", call: call.id });
               await turnBack(run, call.id, [finding]).catch((error: unknown) => {

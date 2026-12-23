@@ -42,7 +42,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 42;
+pub const RENDERER_VERSION: i64 = 43;
 
 /// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {
@@ -617,7 +617,15 @@ fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
     }
     fn collect_block<'a>(block: &'a Block, out: &mut Vec<(&'a FencedCode, Option<&'a Block>)>) {
         let project = (block.name == "codebase").then_some(block);
-        out.extend(block.code.iter().map(|fenced| (fenced, project)));
+        // A toy is part of the page, not a sample of code to search or test.
+        let shown = |fenced: &&FencedCode| block.name != "toy" || !crate::toy::is_html(fenced);
+        out.extend(
+            block
+                .code
+                .iter()
+                .filter(shown)
+                .map(|fenced| (fenced, project)),
+        );
         for child in &block.children {
             collect_block(child, out);
         }
