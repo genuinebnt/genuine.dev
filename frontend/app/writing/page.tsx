@@ -6,6 +6,7 @@ import { fetchFeatured } from "../../lib/featured";
 import { fetchPopular } from "../../lib/popular";
 import { fetchSeriesList } from "../../lib/series";
 import { fetchTagDescriptions, fetchTopics } from "../../lib/topic";
+import { buildTopicRail, rankTopics, topicCards } from "../../lib/topicPage";
 import WritingPage from "../../components/writing/WritingPage";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +25,11 @@ export default async function Writing() {
     fetchFeatured(),
     fetchTagDescriptions(),
   ]);
+  const ranked = rankTopics(topicCards(posts, series, buildTopicRail(posts, topics), "posts"), posts, new Date());
   return (
     // The filters live in the address, which a client component reads during render.
     <Suspense>
-      <WritingPage posts={withDefaultCovers(posts, topics)} topics={topics} series={series} popular={popular} featured={featured} tagNotes={tagNotes} />
+      <WritingPage posts={withDefaultCovers(posts, topics)} topics={topics} series={series} popular={popular} ranked={ranked} featured={featured} tagNotes={tagNotes} />
     </Suspense>
   );
 }

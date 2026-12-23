@@ -114,8 +114,8 @@ export function HeaderTimer() {
   );
 }
 
-/** The timer's mode, lengths and chime (anneal's `FocusTimer` card), in a popover under the header timer. */
-function TimerCard() {
+/** The timer's mode, lengths and chime (anneal's `FocusTimer` card), in a popover under the header timer or in a phone's "You" sheet. */
+export function TimerCard() {
   const { config, state, spent } = useFocusTimer();
   const change = (patch: Partial<TimerConfig>) => setTimerConfig({ ...config, ...patch });
   const stopwatch = config.mode === "sw";

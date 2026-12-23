@@ -95,7 +95,7 @@ export function TextSheet({ prefs, onMore }: { prefs: ReadingPrefs; onMore: () =
           ))}
         </div>
       </Group>
-      <div className="rdr-menu">
+      <div className="k-sheet-menu">
         <button type="button" onClick={onMore}>
           <span>More reading settings</span>
           <svg className="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

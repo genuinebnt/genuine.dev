@@ -199,17 +199,6 @@
 @keyframes rdr-behind { to { transform: translateY(105px) scale(1.12); } }
 
 // ── what its sheets hold ────────────────────────────────────────────────────
-.rdr-menu {
-  display: grid;
-  :is(a, button) {
-    display: flex; align-items: center; gap: 14px; min-block-size: 52px; padding: 0; border: 0; border-block-end: 1px solid var(--line2); background: none; color: var(--fg); font: 400 17px/1.3 var(--sans); text-align: start; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-    &:last-child { border: 0; }
-    &:active { opacity: 0.6; }
-    svg { flex: none; inline-size: 21px; block-size: 21px; color: var(--mut); }
-    small { margin-inline-start: auto; font: 400 15px/1 var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; }
-    .go { margin-inline-start: auto; inline-size: 18px; block-size: 18px; }
-  }
-}
 .rdr-text { display: grid; gap: 18px; padding-block-start: 4px; }
 .rdr-size {
   display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; block-size: 54px; border-radius: 14px; background: var(--raise);

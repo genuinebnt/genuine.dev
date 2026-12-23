@@ -25,7 +25,7 @@ import { ListenPanel } from "./post/ListenPanel";
 import { FONTS, LINES } from "./post/readingOptions";
 import { ListenBar } from "./reader/ListenBar";
 import { PhoneReader } from "./reader/PhoneReader";
-import { ReaderMenu, type ReaderAction } from "./reader/ReaderMenu";
+import { SheetMenu, type SheetAction } from "./ui/SheetMenu";
 import { TextSheet } from "./reader/TextSheet";
 import { useReadAloud } from "./post/useReadAloud";
 import { useArticleSelection } from "./companion/useArticleSelection";
@@ -404,7 +404,7 @@ export function ReadingTools({
   const canAsk = useCompanionReady();
   const epubFile = `/api/posts/${encodeURIComponent(slug)}/epub`;
   const share = () => void navigator.share({ title, url: window.location.href.split("#")[0] }).catch(() => undefined); // A dismissed share sheet rejects.
-  const actions: ReaderAction[] = [
+  const actions: SheetAction[] = [
     ...(listen.supported ? [{ id: "listen", name: PANEL_TITLES.listen, note: readingMin ? `${readingMin} min` : undefined, icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openFrom("menu", "listen") }] : []),
     { id: "highlights", name: PANEL_TITLES.highlights, note: String(highlights.length), icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openFrom("menu", "highlights") },
     { id: "companion", name: canAsk ? "Ask about this article" : PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFrom("menu", "companion") },
@@ -426,7 +426,7 @@ export function ReadingTools({
     const position = shell === "rdl-panel" ? placement.position : undefined;
     switch (name) {
       case "menu":
-        return <ReaderMenu actions={actions} />;
+        return <SheetMenu actions={actions} />;
       case "text":
         return <TextSheet prefs={prefs} onMore={() => openFrom("text", "settings")} />;
       case "settings":

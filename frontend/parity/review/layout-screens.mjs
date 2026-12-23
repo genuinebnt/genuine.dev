@@ -79,7 +79,7 @@ const reading = (event, dialog) => async (p) => {
 /** The same, one row further in. */
 const readingThen = (event, dialog, row, next) => async (p) => {
   await reading(event, dialog)(p);
-  await p.locator(".rdr-menu").getByRole("button", { name: row }).click();
+  await p.locator(".k-sheet-menu").getByRole("button", { name: row }).click();
   await p.getByRole("dialog", { name: next }).waitFor();
 };
 

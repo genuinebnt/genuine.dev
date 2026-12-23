@@ -38,15 +38,10 @@ function readLook(): Look {
   };
 }
 
-/**
- * A reader's own look (Themes board): mode, theme family, accent, motion and comfort, all kept in this browser. The owner's
- * defaults live in Settings → Appearance. It is drawn only once someone has opened it, so it can read the browser straight away.
- */
-export function AppearancePanel() {
+/** The look as it is now, whoever changes it: this panel, the mode button, `T` or the palette. */
+function useLook(): Look {
   const [look, setLook] = useState<Look>(readLook);
-
   useEffect(() => {
-    // Another control (the mode button, `T`, the palette) can change these while it's open.
     const observer = new MutationObserver(() => setLook(readLook()));
     observer.observe(document.documentElement, {
       attributes: true,
@@ -54,27 +49,55 @@ export function AppearancePanel() {
     });
     return () => observer.disconnect();
   }, []);
+  return look;
+}
 
+function ModeField({ mode: current, label }: { mode: ThemeMode; label: string }) {
+  return (
+    <div className="thp-fld">
+      <span className="k-lab">{label}</span>
+      <div className="thp-seg" role="group" aria-label={label}>
+        {MODES.map(({ mode, label }) => (
+          <button key={mode} type="button" className={current === mode ? "on" : ""} aria-pressed={current === mode} onClick={() => setReaderMode(mode)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AccentField({ accent }: { accent: string }) {
+  return (
+    <div className="thp-fld">
+      <span className="k-lab">Accent</span>
+      <AccentSwatches label="Accent" accent={accent} onChange={setReaderAccent} />
+    </div>
+  );
+}
+
+/** The two choices people change most, for a phone's "You" sheet; `AppearancePanel` is one row further. */
+export function QuickLook() {
+  const look = useLook();
+  return (
+    <div className="thp-body">
+      <ModeField mode={look.mode} label="Page" />
+      <AccentField accent={look.accent} />
+    </div>
+  );
+}
+
+/**
+ * A reader's own look (Themes board): mode, theme family, accent, motion and comfort, all kept in this browser. The owner's
+ * defaults live in Settings → Appearance. It is drawn only once someone has opened it, so it can read the browser straight away.
+ */
+export function AppearancePanel() {
+  const look = useLook();
   const accentWords = look.motion.accentWords ?? siteAccentWords();
 
   return (
     <div className="thp-body">
-      <div className="thp-fld">
-        <span className="k-lab">Mode</span>
-        <div className="thp-seg" role="group" aria-label="Mode">
-          {MODES.map(({ mode, label }) => (
-            <button
-              key={mode}
-              type="button"
-              className={look.mode === mode ? "on" : ""}
-              aria-pressed={look.mode === mode}
-              onClick={() => setReaderMode(mode)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <ModeField mode={look.mode} label="Mode" />
       <div className="thp-fld">
         <span className="k-lab">Theme</span>
         <div className="thp-g" role="group" aria-label="Theme">
@@ -104,10 +127,7 @@ export function AppearancePanel() {
           })}
         </div>
       </div>
-      <div className="thp-fld">
-        <span className="k-lab">Accent</span>
-        <AccentSwatches label="Accent" accent={look.accent} onChange={setReaderAccent} />
-      </div>
+      <AccentField accent={look.accent} />
       <div className="thp-fld">
         <span className="k-lab">Motion</span>
         <button
