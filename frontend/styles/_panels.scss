@@ -63,13 +63,7 @@ html.focus-mode .hd-panels { display: none; }
     html:not(.focus-mode)[data-panel-right="on"] .post-frame { --rail-r: var(--panel-r); > .post-rail.r { display: grid; } }
   }
 
-  // Analytics, a topic and the calendar.
-  html[data-panel-left="off"] .k-ly-lay { grid-template-columns: minmax(0, 1fr) clamp(270px, calc(var(--room-w) * 0.2), 340px); }
-  html[data-panel-right="off"] .k-ly-lay { grid-template-columns: clamp(244px, calc(var(--room-w) * 0.17), 290px) minmax(0, 1fr); }
-  html[data-panel-left="off"][data-panel-right="off"] .k-ly-lay.k-ly-lay { grid-template-columns: minmax(0, 1fr); }
-  @container room (max-width: 1100px) {
-    html[data-panel-left] .k-ly-lay.k-ly-lay, html[data-panel-right] .k-ly-lay.k-ly-lay { grid-template-columns: minmax(0, 1fr); }
-  }
+  // A topic and the calendar.
   html[data-panel-right="off"] .topic-lay.topic-lay,
   html[data-panel-right="off"] .c-layout.c-layout { grid-template-columns: minmax(0, 1fr); }
 }

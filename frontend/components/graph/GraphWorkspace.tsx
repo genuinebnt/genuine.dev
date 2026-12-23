@@ -437,7 +437,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             )}
             {mix.length > 0 && (
               <>
-                <span className="ly-lab">Topics around it · {neighbours.length}</span>
+                <span className="k-lab">Topics around it · {neighbours.length}</span>
                 <div className="gr-mix">
                   {mix.map((m) => (
                     <i key={m.topic} data-tip={`${m.topic}: ${m.count}`} style={{ flex: m.count, background: colourOfTopic(m.topic) }} />
@@ -445,7 +445,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                 </div>
               </>
             )}
-            {neighbours.length > 0 && <span className="ly-lab">Neighbours</span>}
+            {neighbours.length > 0 && <span className="k-lab">Neighbours</span>}
             <ul className="gr-nb">
               {neighbours.slice(0, NEIGHBOURS_SHOWN).map(([slug, kind]) => {
                 const other = bySlug.get(slug) as GraphNode | undefined;
@@ -587,11 +587,11 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <section className="gr-sec">
               <div className="gr-stops">
                 <div className="gr-stop">
-                  <span className="ly-lab">From</span>
+                  <span className="k-lab">From</span>
                   <Select ariaLabel="From page" value={pathFrom} options={titleOptions} placeholder="Choose a page…" onChange={(v) => dispatch({ type: "set-route", from: v, to: pathTo })} />
                 </div>
                 <div className="gr-stop to">
-                  <span className="ly-lab">To</span>
+                  <span className="k-lab">To</span>
                   <Select ariaLabel="To page" value={pathTo} options={titleOptions} placeholder="Choose a page…" onChange={(v) => dispatch({ type: "set-route", from: pathFrom, to: v })} />
                 </div>
                 <button type="button" className="gr-swap" aria-label="Swap the two pages" disabled={!pathFrom && !pathTo} onClick={() => dispatch({ type: "set-route", from: pathTo, to: pathFrom })}>
@@ -633,7 +633,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         <section className="gr-sec gr-view">
           <h5 className="ly-pnh"><span>View</span></h5>
           <div className="gr-opt-row">
-            <span className="ly-lab">Reach</span>
+            <span className="k-lab">Reach</span>
             <div className="k-seg" role="radiogroup" aria-label="How far a selection reaches">
               {[1, 2, 3].map((hops) => (
                 <button key={hops} type="button" role="radio" aria-checked={depth === hops} className={depth === hops ? "on" : ""} onClick={() => setDepth(hops)}>

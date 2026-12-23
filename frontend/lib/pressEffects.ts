@@ -1,7 +1,7 @@
 import { motionIsReduced } from "./motion";
 
 /** Elements that spread a ripple from the pointer when pressed (anneal's `installPressEffects`). */
-export const RIPPLE_HOSTS = ".k-btn, .k-cta, .k-shine, [data-ripple]";
+export const RIPPLE_HOSTS = ".k-btn, .k-cta, [data-ripple]";
 
 const RIPPLE_LIFETIME_MS = 650;
 

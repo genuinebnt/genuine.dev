@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "../../lib/copyCheck";
 import { useEffect, useState } from "react";
 import {
   CHANNELS,
@@ -20,15 +21,6 @@ import { Working } from "../admin/assistant/Progress";
 
 type Result = { pieces: Piece[]; notes: string[]; whole: string };
 type State = { name: "idle" } | { name: "loading" } | { name: "failed" } | { name: "ready"; result: Result };
-
-const copy = async (text: string): Promise<boolean> => {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 /** Saves the text as a Markdown file through the browser, so nothing leaves the page. */
 function download(name: string, text: string) {
@@ -92,7 +84,7 @@ export function RepurposeCard({ session }: { session: EditorSession }) {
   }, [channel, round]);
 
   const copied = async (text: string, what: string) => {
-    const ok = await copy(text);
+    const ok = await copyText(text);
     session.notify(ok ? { icon: "✓", tone: "var(--grn)", text: `${what} copied` } : { icon: "!", tone: "var(--warn)", text: "Copy was blocked", detail: "select the text and copy it by hand" });
   };
 

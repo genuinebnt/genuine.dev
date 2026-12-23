@@ -11,6 +11,7 @@ import {
 } from "./calendar";
 import type { ToolEnv, ToolResult } from "./types";
 import { clock, instantAt, resolveZone, wallTimeIn, zoneLabel } from "./zones";
+import { plural } from "../plural";
 
 const MONTH_BY_NAME = new Map<string, number>();
 MONTHS.forEach((name, index) => {
@@ -157,10 +158,6 @@ function stepFromNow(amount: number, unit: StepUnit, env: ToolEnv): ToolResult |
     copy: `${isoDate(date)} ${clock(wall)}`,
     facts: [["When", relativeTo(date, today)], ["ISO", isoDate(date)]],
   };
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 function countResult(id: string, days: number, sub: string, from: CivilDate, to: CivilDate): ToolResult {

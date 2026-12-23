@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostItem } from "../../lib/api";
-import { plural, postsInYear, weeklyDensity } from "../../lib/home";
+import { postsInYear, weeklyDensity } from "../../lib/home";
+import { plural } from "../../lib/plural";
 
 const MONTH_TICKS = ["Jan", "Mar", "May", "Jul", "Sep", "Nov"];
 
@@ -11,7 +12,7 @@ export function YearGlance({ posts, year }: { posts: PostItem[]; year: number })
     <section style={{ paddingTop: 20 }}>
       <Link className="k-tbar hm-year k-lift" href="/writing?view=timeline">
         <div>
-          <div className="ly-lab">{year} at a glance</div>
+          <div className="k-lab">{year} at a glance</div>
           <b>{plural(postsInYear(posts, year).length, "post")}</b>
         </div>
         <div>
@@ -20,7 +21,7 @@ export function YearGlance({ posts, year }: { posts: PostItem[]; year: number })
               <i key={week} style={{ "--o": o } as CSSProperties} />
             ))}
           </div>
-          <div className="an-ax">
+          <div className="k-axis">
             {MONTH_TICKS.map((m) => (
               <span key={m}>{m}</span>
             ))}

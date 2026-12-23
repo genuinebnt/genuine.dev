@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWithToast } from "../../lib/copyCheck";
 import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
@@ -467,12 +468,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
     openAssistant({ thread: panelThread });
   }
 
-  function copy(text: string) {
-    navigator.clipboard.writeText(text).then(
-      () => showToast({ text: "Copied", detail: text.length > 60 ? `${text.slice(0, 60)}…` : text }),
-      () => showToast({ tone: "error", text: "Could not copy", detail: "The browser blocked clipboard access." }),
-    );
-  }
+  const copy = (text: string) => void copyWithToast(text, "Copied", text.length > 60 ? `${text.slice(0, 60)}…` : text);
 
   /** Where a row leads; null for one that does something instead. */
   function addressOf(item: PaletteItem): string | null {

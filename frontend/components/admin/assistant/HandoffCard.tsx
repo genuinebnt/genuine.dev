@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWithToast } from "../../../lib/copyCheck";
 import { useEffect, useState } from "react";
 import { handoffLink } from "../../../lib/agent/handoff";
 import { progressText, type RunningJob } from "../../../lib/agent/jobs";
@@ -19,21 +20,13 @@ export default function HandoffCard({ job }: { job: RunningJob }) {
     setPhone(window.matchMedia("(max-width: 760px)").matches);
   }, [job.thread]);
   if (!job.thread || !link) return null;
-  const copy = async (said: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      showToast({ text: said });
-    } catch {
-      showToast({ text: "The link couldn’t be copied. Select it and copy it by hand.", tone: "error" });
-    }
-  };
   // The ring has room for two digits a side; a job counting hundreds of parts shows its count in words instead.
   const ringed = job.total !== null && job.total > 0 && job.total <= 99;
   const other = phone ? "desktop" : "phone";
   const send = () => {
     // The system share sheet reaches the other device directly; without one the link is copied for the owner to carry over.
     if (typeof navigator.share === "function") void navigator.share({ url: link, title: job.title }).catch(() => undefined);
-    else void copy(`Link copied. Open it on your ${other}.`);
+    else void copyWithToast(link, `Link copied. Open it on your ${other}.`);
   };
   return (
     <div className="ag-ho" data-tile="handoff" role="group" aria-label={`Open "${job.title}" on your ${other}`}>
@@ -49,7 +42,7 @@ export default function HandoffCard({ job }: { job: RunningJob }) {
         <button type="button" className="k-btn xs" onClick={send}>
           Open on {other}
         </button>
-        <button type="button" className="k-btn xs ghost" onClick={() => void copy("Link copied")}>
+        <button type="button" className="k-btn xs ghost" onClick={() => void copyWithToast(link, "Link copied")}>
           Copy link
         </button>
       </div>

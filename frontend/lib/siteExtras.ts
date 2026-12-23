@@ -2,6 +2,7 @@
 
 import type { CoverFocus } from "./cover/focus";
 import type { CoverSpec } from "./cover/spec";
+import { storedRecord } from "./storedRecord";
 
 export const READING_PREFS_KEY = "readingPrefs";
 export const EDITOR_AUTOSAVE_PREFIX = "editor-autosave:";
@@ -94,13 +95,7 @@ function oneOf<T extends string>(options: readonly T[], value: unknown, fallback
 
 /** Stored prefs from an older build, or edited by hand, fall back field by field to the defaults. */
 export function parseReadingPrefs(raw: string | null): ReadingPrefs {
-  let stored: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    if (parsed && typeof parsed === "object") stored = parsed as Record<string, unknown>;
-  } catch {
-    // An unreadable value is the same as none.
-  }
+  const stored = storedRecord(raw);
   const d = { ...DEFAULT_READING_PREFS, ...siteReadingDefaults() };
   return {
     proseWidth: oneOf(PROSE_WIDTHS, stored.proseWidth, d.proseWidth),

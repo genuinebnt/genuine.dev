@@ -593,14 +593,14 @@ function PostTable({
       <Reflow key={post.slug}>
       <div className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
         <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
-        <span className="num">{day(post.date)}</span>
-        <Link className="pt" href={postPath(post.slug)} data-vt-series={post.series?.name}>
+        <span className="k-num">{day(post.date)}</span>
+        <Link className="k-pt" href={postPath(post.slug)} data-vt-series={post.series?.name}>
           <span data-vt-title>{displayTitle(post.title)}</span>
           {post.summary && <small>{post.summary}</small>}
         </Link>
         <span>{topic && <TopicPill label={topic.label} color={topic.color} />}</span>
         <span className="tags wri-series">{seriesLabel(post)}</span>
-        <span className="best">{post.reading_min} min</span>
+        <span className="k-best">{post.reading_min} min</span>
         <SaveToggle slug={post.slug} saved={reader.saved.has(post.slug)} />
       </div>
       </Reflow>
@@ -619,7 +619,7 @@ function PostTable({
       </div>
       {pinned.length > 0 && (
         <Fragment>
-          <div className="k-tr yr wri-mo">
+          <div className="k-tr grp wri-mo">
             <span>Pinned</span>
             <span>{pinned.length}</span>
           </div>
@@ -628,7 +628,7 @@ function PostTable({
       )}
       {groupByMonth(posts).map(({ month, posts: monthPosts }) => (
         <Fragment key={month}>
-          <div className="k-tr yr wri-mo">
+          <div className="k-tr grp wri-mo">
             <span>{month === "undated" ? "Undated" : day(`${month}-01`, monthLong)}</span>
             <span>
               {monthPosts.length} {current ? `in ${current.label}` : monthPosts.length === 1 ? "post" : "posts"}
@@ -708,8 +708,8 @@ function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup })
             {yearPosts.map((post) => (
               <Link key={post.slug} href={postPath(post.slug)} className="k-frow">
                 <span>
-                  <span className="num">{day(post.date)}</span>
-                  <i className="dot" style={{ "--c": lookup(deriveTopic(post.metadata)).color } as CSSProperties} />
+                  <span className="k-num">{day(post.date)}</span>
+                  <i className="k-dot" style={{ "--c": lookup(deriveTopic(post.metadata)).color } as CSSProperties} />
                   <span className="wri-tl-t">{displayTitle(post.title)}</span>
                 </span>
                 <span>{post.reading_min} min</span>

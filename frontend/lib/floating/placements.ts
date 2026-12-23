@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { parseFloatBox, type FloatBox } from "./box";
+import { createListeners } from "../listeners";
 
 /** A pane's box, and the box it had before Expand so Shrink can give it back. */
 export type Placed = { box: FloatBox; compact?: FloatBox };
@@ -38,15 +39,14 @@ export function parseSaved(raw: string | null): Saved {
  */
 export function createPlacements(storageKey: string) {
   let saved: Saved = { last: null, scopes: {} };
-  const listeners = new Set<() => void>();
-  const emit = () => listeners.forEach((listener) => listener());
+  const listeners = createListeners();
 
   return {
     /** Reads what an earlier visit left. Called once the page has mounted, so the server and the first client render agree. */
     restore() {
       try {
         saved = parseSaved(localStorage.getItem(storageKey));
-        emit();
+        listeners.tell();
       } catch {
         // Storage blocked: the pane starts in its default place.
       }
@@ -58,17 +58,12 @@ export function createPlacements(storageKey: string) {
       } catch {
         // Private mode: the place holds for this visit only.
       }
-      emit();
+      listeners.tell();
     },
     get(scope: string): Placed | null {
       return saved.scopes[scope] ?? saved.last;
     },
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
   };
 }
 

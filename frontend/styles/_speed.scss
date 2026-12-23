@@ -99,7 +99,7 @@ p.spd-say { margin: 0; font-size: 15px; line-height: 1.5; color: var(--mut); b {
   .spd-two { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .spd-held button { min-block-size: 44px; align-content: center; }
   .spd-where {
-    .k-pnh { flex-wrap: wrap; }
+    .ly-pnh { flex-wrap: wrap; }
     .k-seg { inline-size: 100%; }
   }
   .spd-bar { block-size: 28px; i { line-height: 28px; } }

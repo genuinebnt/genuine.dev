@@ -6,6 +6,7 @@
  */
 import { failureWords } from "../failureWords";
 import { MAX_FIX_ROUNDS, TEST_PARALLELISM, runPool, type FixAttempt, type FixRound } from "./codeResults";
+import { createListeners } from "../listeners";
 
 /** What the server needs to try a case; `null` stands for a case the sandbox cannot try, and `cannot` says why. */
 export type Case = { name: string; input: string; trial?: unknown; cannot?: string };
@@ -45,7 +46,7 @@ const triedRows = (rows: Row[]) => rows.filter(isTried).filter((row) => row.trie
 
 export class CaseTrial {
   private state: TrialState;
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = createListeners();
   /** Which run is current: an answer to an earlier one is dropped. */
   private run = 0;
 
@@ -57,14 +58,11 @@ export class CaseTrial {
   }
 
   readonly now = (): TrialState => this.state;
-  readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
-  };
+  readonly subscribe = this.listeners.subscribe;
 
   private set(change: Partial<TrialState>) {
     this.state = { ...this.state, ...change };
-    this.listeners.forEach((listener) => listener());
+    this.listeners.tell();
   }
 
   /** The card is closed: whatever is still under way changes nothing any more. */

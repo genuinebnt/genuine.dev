@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { ToolCall } from "./wire";
+import { createListeners } from "../listeners";
 
 /** The argument that holds the words a tool would write, for the tools whose card offers Edit. The server's copy is `reworded.rs`. */
 const WORDS: Record<string, string> = { "docs.replace_text": "replacement", "docs.append_text": "markdown" };
@@ -18,7 +19,7 @@ export const withWords = (call: ToolCall, words: string): ToolCall => ({ ...call
  * the card: an answer that did not arrive brings the card back, and the typed words with it.
  */
 const typed = new Map<string, string>();
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 let version = 0;
 // A call's id is only unique within its run.
 const nameOf = (call: ToolCall) => JSON.stringify([call.id, call.args]);
@@ -28,12 +29,7 @@ export function typeWords(call: ToolCall, words: string | null) {
   if (words === null) typed.delete(nameOf(call));
   else typed.set(nameOf(call), words);
   version += 1;
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
+  listeners.tell();
 }
 
 export type Reworded = {
@@ -56,6 +52,6 @@ export function reworded(call: ToolCall): Reworded {
 
 /** `reworded`, for a component that shows it: it draws again when the owner types. */
 export function useReworded(): (call: ToolCall) => Reworded {
-  useSyncExternalStore(subscribe, () => version, () => 0);
+  useSyncExternalStore(listeners.subscribe, () => version, () => 0);
   return reworded;
 }

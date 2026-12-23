@@ -128,6 +128,39 @@ export function pageWideClasses(files, { kits = [], layers = [], adjusted = [] }
   );
 }
 
+/** Declarations from this many on are a component drawn a second time, not two parts that happen to agree. */
+export const COPIED_DECLARATIONS = 7;
+
+/**
+ * Rules whose own declarations another rule has too, all of them and no others, and animations of the same name or the same
+ * steps: a change to one copy leaves the others behind (the site had 13 ways to hide text for a screen reader, and two
+ * animations named `ag-ring`, of which the later one won). One entry per copy, with the place of the first.
+ */
+export function copiedBlocks(files) {
+  const seen = new Map();
+  const found = [];
+  const visit = (key, place) => {
+    const first = seen.get(key);
+    if (first) found.push({ ...place, first: `${first.file}:${first.line}` });
+    else seen.set(key, place);
+  };
+  const plain = (text) => text.replace(/\s+/g, " ").trim();
+  for (const { name: file, text } of files) {
+    scss.parse(text, { from: file }).walk((node) => {
+      const place = { file, line: node.source?.start.line };
+      if (node.type === "atrule" && node.name === "keyframes") {
+        visit(`name ${node.params}`, { ...place, what: `@keyframes ${node.params}` });
+        visit(`steps ${plain(node.nodes.filter((step) => step.type === "rule").join(" "))}`, { ...place, what: `@keyframes ${node.params}` });
+        return;
+      }
+      if (node.type !== "rule" || !resolvedSelectors(node)) return;
+      const own = node.nodes.filter((child) => child.type === "decl").map((child) => `${child.prop}: ${plain(child.value)}`);
+      if (own.length >= COPIED_DECLARATIONS) visit(own.sort().join("; "), { ...place, what: plain(node.selector) });
+    });
+  }
+  return found;
+}
+
 export function readStyles(directory) {
   return readdirSync(directory)
     .filter((name) => name.endsWith(".scss"))

@@ -1,7 +1,7 @@
 @use "tokens" as *;
 
 // The tablet tier (board 33, M343): from just over a phone to just under a laptop. Two cards a row comes from the grids' own
-// rules (`.k-g3`, `.k-g4`, `.feat-grid`), the rails that open over the page from `_panels.scss`; what the tier sets on its own is here.
+// rules (`.k-g3`, `.feat-grid`), the rails that open over the page from `_panels.scss`; what the tier sets on its own is here.
 @media #{$tablet} {
   // The reading body is the phone's 18px, not the desktop's 19px: a tablet is held closer than a monitor, and at this width the line holds about 70 characters.
   .px { --px-base: 18px; }

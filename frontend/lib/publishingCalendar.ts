@@ -5,7 +5,7 @@
  */
 import type { AdminItem, PublishingSlot } from "./admin/types";
 import type { Idea } from "./contentTools";
-import { weekColumn } from "./dates";
+import { weekColumn, twoDigits } from "./dates";
 
 /** What a day can hold, in the order the day's cell and card list it: posts, then due drafts, then ideas. */
 export type DayKind = "published" | "scheduled" | "due" | "idea" | "slot";
@@ -36,11 +36,10 @@ export type CalendarDay = {
 
 export type CalendarWeek = { number: number; days: CalendarDay[]; planned: number };
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /** `YYYY-MM-DD` for a local date; the calendar's day key. */
 export function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 }
 
 export function parseDayKey(key: string): Date {

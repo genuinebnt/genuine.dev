@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DAY_MS } from "../../festivals";
 import { animalOfTheYear, moonOfTheYear } from "./calendar";
+import { DAY_MS } from "../../dates";
 
 const on = (iso: string) => Date.parse(iso) / DAY_MS;
 

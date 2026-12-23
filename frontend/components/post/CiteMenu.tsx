@@ -4,12 +4,12 @@ import { useLeaveRef } from "@/lib/leaveMotion";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { CITE_ACTIONS, CITE_CHOICE_KEY, CITE_LABELS, citationText, parseCiteChoice, type CitationSource, type CiteAction } from "../../lib/citation";
-import { COPIED_MS } from "../../lib/copyCheck";
+import { copyText } from "../../lib/copyCheck";
 import { copyPostMarkdown } from "../../lib/postMarkdown";
 import CheckMark from "../ui/CheckMark";
+import { useCopied } from "../ui/useCopied";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 
-type Outcome = "copied" | "failed" | null;
 
 function rememberedChoice(): CiteAction | null {
   try {
@@ -26,7 +26,7 @@ function rememberedChoice(): CiteAction | null {
 export function CiteMenu({ source, slug }: { source: CitationSource; slug: string }) {
   const [open, setOpen] = useState(false);
   const [last, setLast] = useState<CiteAction | null>(null);
-  const [outcome, setOutcome] = useState<Outcome>(null);
+  const { outcome, tell } = useCopied();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuLeave = useLeaveRef(menuRef);
@@ -48,9 +48,8 @@ export function CiteMenu({ source, slug }: { source: CitationSource; slug: strin
     const copied =
       action === "postMarkdown"
         ? await copyPostMarkdown(slug)
-        : await navigator.clipboard.writeText(citationText(action, source, new Date())).then(() => true, () => false);
-    setOutcome(copied ? "copied" : "failed");
-    window.setTimeout(() => setOutcome(null), COPIED_MS * 2);
+        : await copyText(citationText(action, source, new Date()));
+    tell(copied);
     if (!copied) return;
     setLast(action);
     try {

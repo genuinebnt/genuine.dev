@@ -1,3 +1,5 @@
+import { showToast } from "./toast";
+
 /** How long a copy button shows its drawn check before it changes back (M71). */
 export const COPIED_MS = 1200;
 
@@ -12,4 +14,21 @@ export function flashCopied(button: HTMLElement, copiedHtml: string): void {
   window.setTimeout(() => {
     button.innerHTML = original;
   }, COPIED_MS);
+}
+
+/** Puts `text` on the clipboard. False when the browser refuses or has none (a page without https), so the caller can say so. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Copies `text` and says how it went in a toast; `done` is what it says when it worked. */
+export async function copyWithToast(text: string, done = "Copied", detail?: string): Promise<boolean> {
+  const copied = await copyText(text);
+  showToast(copied ? { text: done, detail } : { tone: "error", text: "Couldn't copy", detail: "The browser refused. Select the text and copy it by hand." });
+  return copied;
 }

@@ -187,8 +187,8 @@ export default function LiveReading({ live }: { live: LiveReaders }) {
   const views = live.perMinute.reduce((sum, n) => sum + n, 0);
   const label = stateLabel(live.state, isBusy(live.lastEventAt, now));
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>
           Reading now · <RollingNumber value={total} />
         </span>

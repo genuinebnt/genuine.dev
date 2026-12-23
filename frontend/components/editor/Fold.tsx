@@ -3,9 +3,10 @@
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 import { sectionHeadingId } from "../../lib/editor/documentSettings";
 import { SheetIcon, type SheetIconName } from "./SheetIcon";
+import { createListeners } from "../../lib/listeners";
 
 const STORAGE_KEY = "editor-folds";
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 function readClosed(): string {
   try {
@@ -15,14 +16,9 @@ function readClosed(): string {
   }
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-
 /** Which folds the author closed, remembered across documents and visits. */
 export function useFold(id: string, startsOpen: boolean): [boolean, () => void] {
-  const stored = useSyncExternalStore(subscribe, readClosed, () => "[]");
+  const stored = useSyncExternalStore(listeners.subscribe, readClosed, () => "[]");
   const closed: string[] = JSON.parse(stored);
   const open = closed.includes(`+${id}`) ? true : closed.includes(id) ? false : startsOpen;
   const toggle = useCallback(() => {
@@ -34,7 +30,7 @@ export function useFold(id: string, startsOpen: boolean): [boolean, () => void] 
     } catch {
       // Storage blocked: the fold stays as it was.
     }
-    listeners.forEach((listener) => listener());
+    listeners.tell();
   }, [id, open]);
   return [open, toggle];
 }
@@ -47,7 +43,7 @@ export function openFold(id: string) {
   } catch {
     // Storage blocked: the fold stays as it was.
   }
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 /** A collapsible group of settings in the inspector, one row of its card while closed. `hint` says what is inside; `held` keeps it open while something in it is running or waits for an answer. */

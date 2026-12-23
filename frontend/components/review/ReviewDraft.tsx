@@ -162,13 +162,13 @@ function CommentForm({
   return (
     <form
       id="rv-form"
-      className="k-pn rv-form"
+      className="ly-pn rv-form"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <p className="k-pnh">Leave a comment</p>
+      <p className="ly-pnh">Leave a comment</p>
       {anchor ? (
         <blockquote className="rv-quote">
           {anchor}

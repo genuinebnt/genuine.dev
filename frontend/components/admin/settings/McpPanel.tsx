@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWithToast } from "../../../lib/copyCheck";
 import { useCallback, useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
 import { Select } from "@/components/ui/Select";
@@ -46,12 +47,6 @@ export function McpPanel() {
     }
   }
 
-  const copy = (text: string, done: string) =>
-    void navigator.clipboard?.writeText(text).then(
-      () => showToast({ text: done }),
-      () => setError("The browser did not allow copying; select the text instead."),
-    );
-
   return (
     <section className="ly-pn set-pn" aria-label="Connect an outside client">
       <h5 className="ly-pnh">
@@ -67,10 +62,10 @@ export function McpPanel() {
             {made}
           </code>
           <div className="ab-btns">
-            <button type="button" className="ab-btn sm pri" onClick={() => copy(made, "Token copied")}>
+            <button type="button" className="ab-btn sm pri" onClick={() => void copyWithToast(made, "Token copied")}>
               Copy token
             </button>
-            <button type="button" className="ab-btn sm ghost" onClick={() => copy(desktopSetting(window.location.origin, made), "Setting copied")}>
+            <button type="button" className="ab-btn sm ghost" onClick={() => void copyWithToast(desktopSetting(window.location.origin, made), "Setting copied")}>
               Copy the Claude Desktop setting
             </button>
             <button type="button" className="ab-btn sm ghost" onClick={() => setMade(null)}>

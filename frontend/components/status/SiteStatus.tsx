@@ -92,7 +92,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
             />
           ))}
         </div>
-        <div className="ax-ax"><span>90 days ago</span><span>today</span></div>
+        <div className="k-axis"><span>90 days ago</span><span>today</span></div>
       </section>
 
       <div className="ax-grid">

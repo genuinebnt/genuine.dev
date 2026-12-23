@@ -82,7 +82,7 @@
   margin-block-start: 20px;
   .k-switch { justify-self: start; }
   form { display: grid; gap: 14px; }
-  .k-pn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .ly-pn { gap: 14px; }
   .ad-hits { display: grid; gap: 6px; }
   @media (max-width: $phone-max) { .k-btn { width: 100%; height: 44px; } .ad-sum { display: grid; } }
 }

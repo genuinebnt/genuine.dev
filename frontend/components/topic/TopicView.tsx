@@ -27,6 +27,7 @@ import TopicChip from "../ui/TopicChip";
 import SeriesTracks from "./SeriesTracks";
 import TopicNeighbourhood from "./TopicNeighbourhood";
 import TopicTags from "./TopicTags";
+import { twoDigits } from "../../lib/dates";
 
 function readState(history: ReadHistory, slug: string): SeenState {
   const percent = history[slug]?.percent ?? 0;
@@ -179,7 +180,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                 <ol className="topic-posts">
                   {popular.map((post, index) => (
                     <ListedPost key={post.slug} post={post} title={listedTitle(post.title, post.slug, series)} state={readState(history, post.slug)} lead={index === 0} hover={hoverPost(post)}>
-                      <span className="topic-posts-rank">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="topic-posts-rank">{twoDigits(index + 1)}</span>
                     </ListedPost>
                   ))}
                 </ol>

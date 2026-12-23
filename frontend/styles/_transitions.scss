@@ -8,10 +8,8 @@
 ::view-transition { pointer-events: none; }
 
 // ── Route change (M126, M68) ─────────────────────────────────────────────────
-::view-transition-old(.page-out) { animation: vt-fade-out var(--dur-fast) ease-in both; }
-::view-transition-new(.page-in) { animation: vt-fade-in var(--dur-slow) var(--ease) calc(var(--dur-fast) / 2) both; }
-@keyframes vt-fade-out { to { opacity: 0; } }
-@keyframes vt-fade-in { from { opacity: 0; transform: translateY(6px); } }
+::view-transition-old(.page-out) { animation: k-fade-out var(--dur-fast) ease-in both; }
+::view-transition-new(.page-in) { animation: k-settle var(--dur-slow) var(--ease) calc(var(--dur-fast) / 2) both; }
 
 // The header never moves: it is the fixed point the pages change under.
 ::view-transition-group(site-header) { animation: none; z-index: 100; }
@@ -26,8 +24,8 @@
 
 // ── Filtered and sorted lists (M73, `Reflow`) ────────────────────────────────
 ::view-transition-group(.item-move) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); }
-::view-transition-old(.item-out) { animation: vt-fade-out var(--dur-fast) ease-in both; }
-::view-transition-new(.item-in) { animation: vt-fade-in var(--dur-slow) var(--ease) var(--dur-fast) both; }
+::view-transition-old(.item-out) { animation: k-fade-out var(--dur-fast) ease-in both; }
+::view-transition-new(.item-in) { animation: k-settle var(--dur-slow) var(--ease) var(--dur-fast) both; }
 
 // ── A page that is slow to arrive (M163) ─────────────────────────────────────
 .nav-line {
@@ -76,7 +74,6 @@ html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
 // ── Menus, dialogs and toasts (M137, M119) ──────────────────────────────────
 .ed-scrim { animation: k-fade-in var(--dur) var(--ease) both; }
 .ed-scrim > [role] { animation: k-dialog-in var(--dur) var(--ease) both; }
-@keyframes k-fade-in { from { opacity: 0; } }
 @keyframes k-dialog-in { from { opacity: 0; translate: 0 8px; scale: 0.97; } }
 // The still copy `leaveMotion` leaves behind: quicker out than in, and whatever was mid-entrance shows as finished.
 .k-leaving { pointer-events: none !important; animation: k-leave var(--dur-fast) ease-in forwards !important; }
@@ -88,7 +85,6 @@ html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
 // One that stood in the page folds up instead (`lib/pressMotion.ts` plays it), and what was below follows.
 .k-leaving.k-folding { animation: none !important; box-sizing: border-box !important; min-block-size: 0 !important; overflow: clip !important; }
 @keyframes k-leave { to { opacity: 0; translate: 0 -4px; scale: 0.98; } }
-@keyframes k-fade-out { to { opacity: 0; } }
 @keyframes k-leave-side { to { opacity: 0; translate: 24px 0; } }
 
 // Blocks held back until scrolled to (`ScrollReveal`) still print.
@@ -102,5 +98,4 @@ html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
 @keyframes k-reel-in { from { translate: 0 0; } }
 
 // ── The publishing year fills in, week by week (M116) ────────────────────────
-.wri-heat-wk i { animation: k-cell-in var(--dur) var(--ease) backwards; animation-delay: calc(var(--wk, 0) * var(--stagger) / 4); }
-@keyframes k-cell-in { from { opacity: 0; transform: scale(0.4); } }
+.wri-heat-wk i { animation: k-pip-in var(--dur) var(--ease) backwards; animation-delay: calc(var(--wk, 0) * var(--stagger) / 4); }

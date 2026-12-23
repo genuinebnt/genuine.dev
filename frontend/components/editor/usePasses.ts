@@ -4,18 +4,14 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { groupByTitle, openItems, parsePassState, passItems, passReducer, passStatuses, type CheckGroup, type PassAction, type PassItem, type PassStatus } from "../../lib/editor/passes";
 import { doneMeter } from "../../lib/editor/startPost/recipes";
 import type { EditorSession } from "./useEditorSession";
+import { createListeners } from "../../lib/listeners";
 
 /** A post this short has no passes to take yet: there is nothing to order. */
 const MIN_WORDS = 300;
 
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 /** What was chosen this visit; the browser's storage only carries it to the next one, and may be blocked. */
 const chosen = new Map<string, string>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
 
 function read(key: string): string | null {
   try {
@@ -32,7 +28,7 @@ function keep(key: string, value: string) {
   } catch {
     // Storage blocked: the passes start over next visit.
   }
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 export type Passes = {
@@ -56,7 +52,7 @@ export function usePasses(session: EditorSession): Passes {
   const { checks, tab, stats, fields } = session;
   const key = `passes:${tab}`;
   const raw = useSyncExternalStore(
-    subscribe,
+    listeners.subscribe,
     () => read(key),
     () => null,
   );

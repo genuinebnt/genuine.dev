@@ -1,33 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-.chip.clickable {
-  cursor: pointer;
-  appearance: none;
-  font: inherit;
-  transition: border-color .12s var(--ease), background .12s var(--ease),
-              color .12s var(--ease), transform .18s var(--spring);
-}
-.chip.clickable:hover { border-color: var(--line); color: var(--fg); }
-// Selected inverts rather than tints: this is the page's primary filter, and a
-// tint puts it in the same register as the tag row underneath it.
-.chip.clickable.active {
-  background: var(--fg);
-  border-color: var(--fg);
-  color: var(--bg);
-  font-weight: 600;
-}
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line2);
-}
-// Admin content rows navigate to the editor on click (interactive cells stopPropagation).
 
 // ── editor shell ───────────────────────────────────────────────────────────
 // The editor fills the viewport below the sticky nav (no footer); a flex column so its

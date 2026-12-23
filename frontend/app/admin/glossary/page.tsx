@@ -176,7 +176,7 @@ export default function AdminGlossaryPage() {
           {terms.map((entry) => (
             <div key={entry.id} className="gl-row" {...changed(entry.id, entry.term)}>
               <Checkbox checked={picked.includes(entry.id)} onChange={(on) => setPicked((all) => (on ? [...all, entry.id] : all.filter((id) => id !== entry.id)))}>
-                <span className="set-vh">Select {entry.term}</span>
+                <span className="k-spoken">Select {entry.term}</span>
               </Checkbox>
               <div>
                 <b>{entry.term}</b>

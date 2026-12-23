@@ -1,3 +1,5 @@
+import { twoDigits } from "../dates";
+
 /**
  * Wall-clock times in named time zones, using the browser's own zone database
  * (`Intl`), so daylight-saving rules are never copied into this code.
@@ -85,5 +87,5 @@ export function zoneLabel(instant: number, zone: string): string {
 }
 
 export function clock({ hour, minute }: Pick<WallTime, "hour" | "minute">): string {
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  return `${twoDigits(hour)}:${twoDigits(minute)}`;
 }

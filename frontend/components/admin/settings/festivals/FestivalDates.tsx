@@ -6,10 +6,10 @@ import { Select } from "../../../ui/Select";
 import SettingField from "../SettingField";
 import { Segmented } from "../controls";
 import { dayWords, monthName, spanWords, writtenDay, writtenDayWords } from "./words";
+import { twoDigits } from "../../../../lib/dates";
 
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const two = (n: number) => String(n).padStart(2, "0");
-const MONTH_OPTIONS = DAYS_IN_MONTH.map((_, i) => ({ value: two(i + 1), label: monthName(i) }));
+const MONTH_OPTIONS = DAYS_IN_MONTH.map((_, i) => ({ value: twoDigits(i + 1), label: monthName(i) }));
 const EASTER_LENGTHS: { value: EasterSeason["lasts"]; label: string }[] = [
   { value: "weekend", label: "Weekend" },
   { value: "week", label: "Whole week" },
@@ -21,8 +21,8 @@ function MonthDayField({ label, value, onChange }: { label: string; value: strin
   const days = DAYS_IN_MONTH[Number(month) - 1];
   return (
     <span className="fst-day">
-      <Select ariaLabel={`${label}, day`} value={day} options={Array.from({ length: days }, (_, i) => ({ value: two(i + 1), label: String(i + 1) }))} onChange={(next) => onChange(`${month}-${next}`)} />
-      <Select ariaLabel={`${label}, month`} value={month} options={MONTH_OPTIONS} onChange={(next) => onChange(`${next}-${two(Math.min(Number(day), DAYS_IN_MONTH[Number(next) - 1]))}`)} />
+      <Select ariaLabel={`${label}, day`} value={day} options={Array.from({ length: days }, (_, i) => ({ value: twoDigits(i + 1), label: String(i + 1) }))} onChange={(next) => onChange(`${month}-${next}`)} />
+      <Select ariaLabel={`${label}, month`} value={month} options={MONTH_OPTIONS} onChange={(next) => onChange(`${next}-${twoDigits(Math.min(Number(day), DAYS_IN_MONTH[Number(next) - 1]))}`)} />
     </span>
   );
 }

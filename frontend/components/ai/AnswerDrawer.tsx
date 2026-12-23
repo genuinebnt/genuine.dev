@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "../ui/useCopied";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { closeAnswer, useAnswerPanel, type PanelSession } from "../../lib/ai/answerPanel";
 import { metaLine } from "../../lib/ai/answerPreview";
@@ -18,7 +19,7 @@ function answerText(session: PanelSession): string {
 /** The question, the answer and the follow-up field: the body both the docked drawer and the phone's sheet hold. */
 function Body({ session, onClose }: { session: PanelSession; onClose: () => void }) {
   const [text, setText] = useState("");
-  const [copied, setCopied] = useState(false);
+  const { copy, said } = useCopied();
   const { answer } = session;
   const body = answerText(session);
   const busy = answer.phase === "waiting" || answer.phase === "streaming";
@@ -29,12 +30,6 @@ function Body({ session, onClose }: { session: PanelSession; onClose: () => void
     if (!asked || busy) return;
     session.follow(asked);
     setText("");
-  };
-  const copy = () => {
-    void navigator.clipboard?.writeText(body).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1400);
-    });
   };
 
   return (
@@ -64,8 +59,8 @@ function Body({ session, onClose }: { session: PanelSession; onClose: () => void
                 </button>
               ) : (
                 body && (
-                  <button type="button" className="ans-link" onClick={copy}>
-                    {copied ? "Copied" : "Copy"}
+                  <button type="button" className="ans-link" onClick={() => void copy(body)}>
+                    {said("Copy")}
                   </button>
                 )
               )}

@@ -7,7 +7,7 @@ import type { DocStatus } from "./lifecycle";
 import { docWiki } from "./metadata";
 import { deriveTopic } from "./topic";
 import { word } from "./words";
-import { formatDay, formatTime, formatWeekday, getTimeSettings, weekColumn } from "./dates";
+import { formatDay, formatTime, formatWeekday, getTimeSettings, weekColumn, DAY_MS, twoDigits } from "./dates";
 
 export type Collection = "everything" | "posts" | "series" | "wiki" | "pages" | "til";
 
@@ -146,7 +146,6 @@ export function sortRows(rows: LibraryRow[], key: SortKey): LibraryRow[] {
 
 /** A draft nobody has touched for this long is stale. */
 export const STALE_DRAFT_DAYS = 14;
-const DAY_MS = 86_400_000;
 
 export function isStaleDraft(row: AdminItem, now: Date): boolean {
   return row.status === "draft" && now.getTime() - Date.parse(row.updated_at) >= STALE_DRAFT_DAYS * DAY_MS;
@@ -199,7 +198,6 @@ export function compactCount(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /** "Tue 09:00" within the coming week, else "12 Nov · 09:00". */
 export function slotLabel(iso: string, now: Date): string {
@@ -354,7 +352,7 @@ export function phoneRowFacts(row: LibraryRow, bookTitles: Map<string, string>, 
   }
   if (row.status === "scheduled" && row.scheduled_at) {
     const at = new Date(row.scheduled_at);
-    const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+    const time = `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`;
     return { label: "scheduled", color: "var(--vio)", figure: formatWeekday(at, { local: true }), detail: topic ? `${time} · ${topic}` : time };
   }
   return {

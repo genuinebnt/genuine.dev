@@ -3,6 +3,7 @@ import { postPath } from "./cmsPages";
 import { READ_PERCENT, type ReadHistory } from "./readHistory";
 import type { SeriesRecord } from "./series";
 import { deriveTopic } from "./topic";
+import { plural } from "./plural";
 
 export type InsightKind = "resume" | "series" | "fresh" | "topic" | "short" | "start";
 
@@ -35,7 +36,6 @@ const SHORT_MIN = 4;
 
 const percentOf = (history: ReadHistory, slug: string) => history[slug]?.percent ?? 0;
 const isRead = (history: ReadHistory, slug: string) => percentOf(history, slug) >= READ_PERCENT;
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * Insights over this reader's own history: unfinished posts, the next part of a series they started, posts newer

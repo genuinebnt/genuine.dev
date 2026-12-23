@@ -6,9 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Switch } from "../../../../components/admin/settings/controls";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { countChanges, countPartChanges, isChanged, rebaseParts } from "../../../../lib/admin/settingsDraft";
 import { failureReason } from "../../../../lib/admin/client";
 import {
   DEFAULT_SITE_FEATURES,
@@ -49,39 +49,15 @@ const DEFAULTS: Draft = { features: DEFAULT_SITE_FEATURES, words: DEFAULT_SITE_W
 
 /** Settings → Features and words (docs/redesign board 29, M297 and M298). */
 export default function FeaturesSettingsPage() {
-  const [saved, setSaved] = useState<Draft>(DEFAULTS);
-  const [draft, setDraft] = useState<Draft>(DEFAULTS);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const reload = useCallback(() => {
-    void Promise.all([fetchSiteFeatures(), fetchSiteWords()]).then(([features, words]) => {
-      setSaved({ features, words });
-      setDraft({ features, words });
-    });
-  }, []);
-  useEffect(reload, [reload]);
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
+  const { saved, draft, setDraft, reload } = useSettingsForm({
+    initial: DEFAULTS,
+    load: () => Promise.all([fetchSiteFeatures(), fetchSiteWords()]).then(([features, words]) => ({ features, words })),
+    save: async (draft) => {
       if (countChanges(saved.features, draft.features) > 0) await saveSiteFeatures(draft.features);
       if (countChanges(saved.words, draft.words) > 0) await saveSiteWords(draft.words);
-      setSaved(draft);
-    } catch (err) {
-      setError(failureReason(err, "not saved"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved.features, draft.features) + countChanges(saved.words, draft.words),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setDraft(saved),
+    },
+    count: countPartChanges,
+    rebase: rebaseParts,
   });
 
   const setFeature = (key: keyof SiteFeatures, on: boolean) => setDraft((c) => ({ ...c, features: { ...c.features, [key]: on } }));

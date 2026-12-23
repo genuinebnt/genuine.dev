@@ -4,6 +4,7 @@
  * except what a provider returns, and its words are read only when a message is sent.
  */
 import { useSyncExternalStore } from "react";
+import { createListeners } from "../listeners";
 
 /**
  * What goes with a message besides the owner's words. `outside` says it may hold words the owner did not write (a file, an
@@ -34,7 +35,7 @@ export type ContextProvider = () => ContextItem[];
 
 const providers = new Set<ContextProvider>();
 const removed = new Set<string>();
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 const NONE: ContextChip[] = [];
 let chips: ContextChip[] = NONE;
 
@@ -47,7 +48,7 @@ export function refreshContext(): void {
   const next = items().map(({ id, label, tip }) => ({ id, label, tip, off: removed.has(id) }));
   if (same(chips, next)) return;
   chips = next;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 /** Offers a page's things to the assistant until the returned function is called. */
@@ -95,12 +96,7 @@ export function contextOpen(): OpenPage | undefined {
 
 export function useContextChips(): ContextChip[] {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    listeners.subscribe,
     () => chips,
     () => NONE,
   );

@@ -22,7 +22,7 @@ export default function PullToRefresh({ onRefresh, children }: { onRefresh: () =
       <div className="k-ptr-mark" aria-hidden={!shown} style={{ opacity: shown ? Math.min(1, distance / (PULL_READY / 2)) : 0, transform: `translate(-50%, ${distance - 36}px) rotate(${distance * 3}deg)` }}>
         <AgentMark state={MARK[phase]} />
       </div>
-      <span className="k-ptr-live" role="status">
+      <span className="k-spoken" role="status">
         {WORDS[phase] ?? ""}
       </span>
       <div className="k-ptr-body" style={{ transform: distance ? `translateY(${distance}px)` : undefined }}>

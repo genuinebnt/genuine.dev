@@ -12,7 +12,7 @@
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 82%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 28px 70px -22px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 4%, transparent);
-  transform-origin: top right; animation: nt-in 0.28s var(--ease) both;
+  transform-origin: top right; animation: k-pop-in var(--dur) var(--ease) both;
   font-family: var(--sans); color: var(--fg); text-align: start; transition: width var(--dur) var(--ease);
   &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
   // A whole body is for reading: more room, and the way back stays in reach.
@@ -82,8 +82,8 @@ body:has(.nt-pop) {
 }
 .nt-ok {
   flex: none; width: 28px; height: 28px; color: var(--grn);
-  circle { stroke-dasharray: 63; stroke-dashoffset: 63; animation: nt-draw 0.6s var(--ease) 0.12s forwards; }
-  path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: nt-draw 0.4s var(--ease) 0.5s forwards; }
+  circle { stroke-dasharray: 63; stroke-dashoffset: 63; animation: k-draw 0.6s var(--ease) 0.12s forwards; } // motion: drawn after the part before it
+  path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: k-draw 0.4s var(--ease) 0.5s forwards; } // motion: drawn after the part before it
 }
 .nt-item {
   --t: var(--acc); display: grid; grid-template-rows: 1fr;
@@ -162,8 +162,8 @@ body:has(.nt-pop) {
   position: relative; flex: none; font-style: normal; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
   font-size: 11px; font-weight: 700; background: var(--raise); color: var(--mut); box-shadow: 0 0 0 3px var(--panel);
 }
-.nt-body > * { animation: nt-rise var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 1.5) * var(--stagger)); }
-.nt-item { animation: nt-rise var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 2) * var(--stagger)); }
+.nt-body > * { animation: k-up var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 1.5) * var(--stagger)); }
+.nt-item { animation: k-up var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 2) * var(--stagger)); }
 // One notification shown whole, in place of the list.
 .nt-read {
   display: flex; flex-direction: column; gap: 10px; min-width: 0; font-size: 13.5px; line-height: 1.6; color: var(--mut);
@@ -182,9 +182,6 @@ body:has(.nt-pop) {
   .cap { font: 500 12px var(--mono); color: var(--dim); }
   .nt-gear { width: 36px; height: 36px; }
 }
-@keyframes nt-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
-@keyframes nt-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes nt-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .nt-pop, .nt-body > *, .nt-item, .nt-ok circle, .nt-ok path { animation: none !important; }
   .nt-ok circle, .nt-ok path { stroke-dashoffset: 0; }

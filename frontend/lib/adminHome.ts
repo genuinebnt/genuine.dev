@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { storedRecord } from "./storedRecord";
 
 /**
  * Which cards the admin home (the Library) shows, kept per device class in this browser (board 29, M295): a phone wants
@@ -24,13 +25,7 @@ export type AdminHomePrefs = Record<HomeDevice, HomeCard[]>;
 export const cardsFor = (device: HomeDevice) => HOME_CARDS.filter((card) => (card.devices as readonly HomeDevice[]).includes(device));
 
 export function parseAdminHome(raw: string | null): AdminHomePrefs {
-  let stored: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    if (parsed && typeof parsed === "object") stored = parsed as Record<string, unknown>;
-  } catch {
-    // An unreadable value is the same as none.
-  }
+  const stored = storedRecord(raw);
   const hidden = (device: HomeDevice): HomeCard[] => {
     const list = stored[device];
     return Array.isArray(list) ? cardsFor(device).map((card) => card.key).filter((key) => list.includes(key)) : [];

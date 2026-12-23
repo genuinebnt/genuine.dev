@@ -14,6 +14,7 @@ import { addPasskey, deviceName, listPasskeys, removePasskey, supportsPasskeys, 
 import { deviceLine, endDevice, listDevices, type SignedInDevice } from "../../../../lib/sessions";
 import { changePassword } from "../../../../lib/siteProfile";
 import { formatDay } from "../../../../lib/dates";
+import CloseIcon from "../../../../components/ui/CloseIcon";
 
 /** Settings → Your account (docs/redesign board 27, M207). */
 export default function AccountSettingsPage() {
@@ -178,9 +179,7 @@ function PasskeysPanel() {
             <>
               <span className="k-cap">{key.last_used_at ? `used ${shortDate(key.last_used_at)}` : "never used"}</span>
               <IconButton size="sm" label={`Remove ${key.name}`} onClick={() => void remove(key)}>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                  <path d="m4 4 8 8M12 4l-8 8" />
-                </svg>
+                <CloseIcon />
               </IconButton>
             </>
           }

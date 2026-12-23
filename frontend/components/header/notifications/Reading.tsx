@@ -1,3 +1,4 @@
+import { copyWithToast } from "../../../lib/copyCheck";
 import type { MouseEvent } from "react";
 import { makeSeriesPrompt, planSections } from "../../../lib/admin/notificationPlan";
 import { isMarkdownBody, noticeThread } from "../../../lib/admin/notifications";
@@ -37,7 +38,7 @@ export default function Reading({
     onLink(href);
   }
 
-  const copy = () => void navigator.clipboard?.writeText(item.body).then(() => showToast({ text: "Copied" }));
+  const copy = () => void copyWithToast(item.body);
 
   return (
     <article className="nt-read">

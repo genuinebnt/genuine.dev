@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { wasAnswered } from "./client";
 import { sendAnswer, type Waiting } from "./inbox";
 import { getJobs, noJobs, pollDelayMs, type Jobs } from "./jobs";
+import { createListeners } from "../listeners";
 
 /**
  * The jobs tray's list, shared by the header's two buttons, the tray and the panel (the header sits above the admin layout, so
@@ -17,8 +18,21 @@ let snapshot: Snapshot = empty;
 let trayOpen = false;
 let timer: number | null = null;
 let controller: AbortController | null = null;
-const listeners = new Set<() => void>();
-const trayListeners = new Set<() => void>();
+const listeners = createListeners({
+  start() {
+    void load();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener(REFRESH_JOBS, onRefresh);
+  },
+  stop() {
+    if (timer !== null) window.clearTimeout(timer);
+    timer = null;
+    controller?.abort();
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener(REFRESH_JOBS, onRefresh);
+  },
+});
+const trayListeners = createListeners();
 
 type Asked = Pick<Waiting, "run" | "call" | "proposal">;
 const nameOf = ({ run, call }: Pick<Asked, "run" | "call">) => `${run} ${call}`;
@@ -27,7 +41,7 @@ const answered = new Set<string>();
 
 function show(next: Snapshot) {
   snapshot = { ...next, jobs: { ...next.jobs, needs_you: next.jobs.needs_you.filter((job) => !answered.has(nameOf(job))) } };
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 function schedule() {
@@ -47,30 +61,11 @@ async function load() {
     // The last list stays, marked as stale, so a tray can say so instead of looking empty.
     show({ ...snapshot, failed: true });
   }
-  if (listeners.size > 0) schedule();
+  if (listeners.watched) schedule();
 }
 
 function onVisible() {
   if (document.visibilityState === "visible") void load();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (listeners.size === 1) {
-    void load();
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener(REFRESH_JOBS, onRefresh);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) {
-      if (timer !== null) window.clearTimeout(timer);
-      timer = null;
-      controller?.abort();
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener(REFRESH_JOBS, onRefresh);
-    }
-  };
 }
 
 function onRefresh() {
@@ -79,7 +74,7 @@ function onRefresh() {
 
 /** The latest list. `failed` is true when the last ask could not be answered. */
 export function useJobs(): Snapshot {
-  return useSyncExternalStore(subscribe, () => snapshot, () => empty);
+  return useSyncExternalStore(listeners.subscribe, () => snapshot, () => empty);
 }
 
 /** Whether the assistant has a run going, as of the latest list. Not a hook: a keystroke handler may ask it. */
@@ -91,17 +86,14 @@ export function anythingRunning(): boolean {
 export function setTrayOpen(value: boolean) {
   if (trayOpen === value) return;
   trayOpen = value;
-  trayListeners.forEach((listener) => listener());
+  trayListeners.tell();
   if (value) void load();
 }
 
 /** Whether the jobs tray is open. The header button and the panel's Jobs chip share it. */
 export function useTrayOpen(): boolean {
   return useSyncExternalStore(
-    (listener) => {
-      trayListeners.add(listener);
-      return () => void trayListeners.delete(listener);
-    },
+    trayListeners.subscribe,
     () => trayOpen,
     () => false,
   );
@@ -113,13 +105,10 @@ export function refreshJobs() {
 }
 
 type Answered = Asked & { approve: boolean };
-const answerListeners = new Set<(answer: Answered) => void>();
+const answerListeners = createListeners<[Answered]>();
 
 /** Told of every answer that reached the server, whichever place on the page gave it. Returns what stops it. */
-export function onAnswered(listener: (answer: Answered) => void): () => void {
-  answerListeners.add(listener);
-  return () => void answerListeners.delete(listener);
-}
+export const onAnswered = answerListeners.subscribe;
 
 /** Whether the owner answered this call in this browser. */
 export const answeredHere = (run: string, call: string) => answered.has(nameOf({ run, call }));
@@ -133,7 +122,7 @@ export async function answerWaiting(item: Asked, approve: boolean, words?: strin
   show(snapshot);
   try {
     await sendAnswer(item, approve, words);
-    answerListeners.forEach((listener) => listener({ run: item.run, call: item.call, proposal: item.proposal, approve }));
+    answerListeners.tell({ run: item.run, call: item.call, proposal: item.proposal, approve });
   } catch (error) {
     if (!wasAnswered(error)) answered.delete(nameOf(item));
     throw error;

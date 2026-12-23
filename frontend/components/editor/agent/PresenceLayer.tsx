@@ -32,7 +32,7 @@ export function PresenceLayer({ session, phone }: { session: EditorSession; phon
   return (
     <>
       <div className="pr-slot">{shown && <PresenceBanner ref={banner} banner={shown} onPress={press} />}</div>
-      <span className="pr-said" role="status">
+      <span className="k-spoken" role="status">
         {said}
       </span>
       <PresenceCursor ref={cursor} />

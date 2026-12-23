@@ -95,7 +95,7 @@ export function LatestPosts({
         </Link>
       </div>
       <div className="k-kbar">
-        <label className="srch">
+        <label className="k-srch">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
             <circle cx="7" cy="7" r="4.5" />
             <path d="M10.5 10.5 14 14" />
@@ -220,13 +220,13 @@ export function LatestPosts({
             return (
               <Link key={post.slug} className="k-tr hm-tr" href={postPath(post.slug)} data-vt-series={post.series?.name}>
                 <SeenGlyph state={state} />
-                <span className="num">{shortDate(post.date)}</span>
-                <span className="pt">
+                <span className="k-num">{shortDate(post.date)}</span>
+                <span className="k-pt">
                   {displayTitle(post.title)}
                   <small>{post.summary}</small>
                 </span>
                 <TopicPill label={look.label} color={look.color} />
-                <span className="best">{post.reading_min} min</span>
+                <span className="k-best">{post.reading_min} min</span>
                 <span className={saved.has(post.slug) ? "hm-save on" : "hm-save"} aria-label={saved.has(post.slug) ? "Saved" : undefined}>
                   <SaveIcon />
                 </span>

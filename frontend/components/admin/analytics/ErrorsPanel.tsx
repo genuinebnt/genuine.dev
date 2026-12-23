@@ -29,8 +29,8 @@ export default function ErrorsPanel() {
 
   if (!groups && loadError) {
     return (
-      <section id="errors" className="k-pn">
-        <h5 className="k-pnh">
+      <section id="errors" className="ly-pn">
+        <h5 className="ly-pnh">
           <span>Errors</span>
         </h5>
         <LoadError title="The error log could not be loaded" reason={loadError} onRetry={load} />
@@ -40,8 +40,8 @@ export default function ErrorsPanel() {
   if (!groups) return null;
   const now = new Date();
   return (
-    <section id="errors" className="k-pn">
-      <h5 className="k-pnh">
+    <section id="errors" className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Errors</span>
         {groups.length > 0 && <span className="ax-leg">most recent first</span>}
       </h5>

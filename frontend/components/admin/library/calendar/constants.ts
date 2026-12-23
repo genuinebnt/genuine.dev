@@ -21,7 +21,6 @@ const dayText = (weekday: "short" | "long", month: "short" | "long") => ({
 });
 export const LONG_DATE = dayText("long", "long");
 export const SHORT_DATE = dayText("short", "short");
-export const pad = (n: number) => String(n).padStart(2, "0");
 
 /** What the Calendar drags: a scheduled post to move, a draft to schedule, or an idea to date. */
 export type Dragged = { slug: string; scheduledAt: string | null };

@@ -58,7 +58,7 @@ export default function AiUsage() {
         return reload();
       }}
     >
-      <div className="k-ly-page aiu">
+      <div className="ly-page aiu">
         <AnalyticsHead
           view="ai"
           aside={
@@ -67,7 +67,7 @@ export default function AiUsage() {
         />
         {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
         {data && !data.connected && (
-          <section className="k-pn aiu-none">
+          <section className="ly-pn aiu-none">
             <EmptyState
               title="No model is connected"
               text="Add a key in Settings and every request is counted here from the first one."
@@ -80,10 +80,10 @@ export default function AiUsage() {
           </section>
         )}
         {data?.connected && (
-          <div className="k-ly-lay aiu-lay" data-view={view.view}>
-            <aside className="k-ly-lp" data-panel="left">
+          <div className="ly-lay aiu-lay" data-view={view.view}>
+            <aside className="ly-lp" data-panel="left">
               {phone ? (
-                <section className="k-pn aiu-narrow" aria-label="Range and who started it">
+                <section className="ly-pn aiu-narrow" aria-label="Range and who started it">
                   {ranges}
                   <ScrollStrip label="Who started it" selected={view.who}>
                     {WHO.map((who) => (
@@ -95,8 +95,8 @@ export default function AiUsage() {
                 </section>
               ) : (
                 <>
-                  <section className="k-pn">
-                    <h5 className="k-pnh">
+                  <section className="ly-pn">
+                    <h5 className="ly-pnh">
                       <span>Range</span>
                     </h5>
                     {ranges}
@@ -106,8 +106,8 @@ export default function AiUsage() {
                       </Switch>
                     )}
                   </section>
-                  <section className="k-pn">
-                    <h5 className="k-pnh">
+                  <section className="ly-pn">
+                    <h5 className="ly-pnh">
                       <span>Who started it</span>
                     </h5>
                     <div className="aiu-who" role="group" aria-label="Who started it">

@@ -1,3 +1,5 @@
+import { createListeners } from "./listeners";
+
 /**
  * What the page-change motion needs to know about a navigation: which routes have a headline a card's
  * title can glide into (M68), and the title of the one just clicked, so the loading skeleton can show
@@ -46,18 +48,15 @@ export const untilSlow = () => slowAt;
 export type PendingHeadline = { path: string; title: string; series: string | null };
 
 let pending: PendingHeadline | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 export function setPendingHeadline(next: PendingHeadline | null) {
   pending = next;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 export function getPendingHeadline(): PendingHeadline | null {
   return pending;
 }
 
-export function subscribePendingHeadline(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribePendingHeadline = listeners.subscribe;

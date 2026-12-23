@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "./useCopied";
 import Link from "next/link";
 import { useState } from "react";
 import { FinishedMedal } from "./FinishedMedal";
@@ -23,7 +24,7 @@ export function FinishedCard({
   /** What Share hands on. A post leaves it out: the bar under the card already copies its link. */
   sharePath?: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const { copy, said } = useCopied();
   // The board sets the whole name in the gradient, with the house full stop.
   const titled = /[.!?]$/.test(name) ? name : `${name}.`;
 
@@ -33,9 +34,7 @@ export function FinishedCard({
       await navigator.share({ title: name, url }).catch(() => undefined);
       return;
     }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    await copy(url);
   };
 
   return (
@@ -56,7 +55,7 @@ export function FinishedCard({
           )}
           {sharePath && (
             <button className="k-btn" type="button" onClick={() => share(sharePath)}>
-              {copied ? "✓ Copied" : "Share"}
+              {said("Share", { done: "✓ Copied" })}
             </button>
           )}
         </div>

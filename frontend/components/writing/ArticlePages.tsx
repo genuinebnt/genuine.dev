@@ -25,6 +25,7 @@ import Meter from "../ui/Meter";
 import NumberReels from "../ui/NumberReels";
 import RankNumber from "../ui/RankNumber";
 import { AllArticles } from "./AllArticles";
+import { plural } from "../../lib/plural";
 
 /** What every page of Articles is drawn from; both `/writing` and `/topics` fetch it. */
 export type ArticlesData = {
@@ -37,7 +38,6 @@ export type ArticlesData = {
   tagNotes: Record<string, string>;
 };
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Articles on a phone (Refresh board 55): the topics, every article and the most read ones as three pages beside each other. */
 export function ArticlePages({ posts, topics, ranked, series, popular, tagNotes }: ArticlesData) {

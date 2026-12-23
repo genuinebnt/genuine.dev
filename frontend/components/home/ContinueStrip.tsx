@@ -30,7 +30,7 @@ export function ContinueStrip({ posts, series }: { posts: ContinuePost[]; series
     <section id="continue" className="hm-cont" aria-label="Pick up where you left off">
       <div className="k-tbar">
         <div className="hd">
-          <span className="ly-lab">Pick up where you left off</span>
+          <span className="k-lab">Pick up where you left off</span>
           <button className="k-btn ghost xs" type="button" onClick={clearReadHistory}>
             Clear history
           </button>

@@ -2,6 +2,8 @@
 // running while you move between pages. Only the chosen lengths are remembered, in this browser; nothing goes to the server.
 
 import { useSyncExternalStore } from "react";
+import { createListeners } from "./listeners";
+import { twoDigits } from "./dates";
 
 export type TimerMode = "pom" | "timer" | "sw";
 export type TimerPhase = "focus" | "break" | "long";
@@ -62,7 +64,7 @@ export function advanceTimer(s: TimerState, dt: number, c: TimerConfig, mode: Ti
   return { ...s, phase: "focus", cycle, done: s.phase === "long" ? 0 : s.done, secs: total, total, note: "Break over. Back to it." };
 }
 
-export const mmss = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
+export const mmss = (n: number) => `${twoDigits(Math.floor(n / 60))}:${twoDigits(Math.floor(n % 60))}`;
 
 /** Parses the stored config, ignoring anything that is not a known field of the right type. */
 export function parseConfig(raw: unknown): TimerConfig {
@@ -91,7 +93,7 @@ export interface TimerSnapshot {
 const SERVER_SNAPSHOT: TimerSnapshot = { config: DEFAULT_CONFIG, state: freshTimer(DEFAULT_CONFIG), spent: 0 };
 
 let snapshot: TimerSnapshot | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 let audio: AudioContext | null = null;
 let ticker: ReturnType<typeof setInterval> | null = null;
 let lastTick = 0;
@@ -112,7 +114,7 @@ function current(): TimerSnapshot {
 
 function update(next: TimerSnapshot) {
   snapshot = next;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 /** Two soft notes. The context is made on a click (browsers refuse sound before one), so a chime is only possible once the timer was used. */
@@ -201,11 +203,6 @@ export function skipPhase() {
   setTimerState((x) => ({ ...advanceTimer({ ...x, running: true }, x.secs + 1, config, config.mode), running: x.running }));
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
 export function useFocusTimer(): TimerSnapshot {
-  return useSyncExternalStore(subscribe, current, () => SERVER_SNAPSHOT);
+  return useSyncExternalStore(listeners.subscribe, current, () => SERVER_SNAPSHOT);
 }

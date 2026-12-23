@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListeners } from "../../listeners";
 
 /** How the owner watches the assistant, kept in this browser. */
 export type PresenceSettings = {
@@ -24,7 +25,7 @@ export function parseSettings(stored: string | null): PresenceSettings {
 }
 
 let current: PresenceSettings | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 export function presenceSettings(): PresenceSettings {
   if (typeof window === "undefined") return DEFAULTS;
@@ -47,15 +48,12 @@ export function setPresenceSettings(change: Partial<PresenceSettings>) {
   } catch {
     // Storage blocked: it holds for this visit only.
   }
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 export function usePresenceSettings(): PresenceSettings {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    listeners.subscribe,
     presenceSettings,
     () => DEFAULTS,
   );

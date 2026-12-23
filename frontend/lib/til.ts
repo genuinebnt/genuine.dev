@@ -1,6 +1,7 @@
 import type { PostItem, PostNavItem } from "./api";
 import { deriveTopic } from "./topic";
 import { askApi } from "./speed/answers";
+import { DAY_MS } from "./dates";
 
 /** A note with its rendered text, and the post that links to it with `[[slug]]` when it grew into one. */
 export type TilNote = PostItem & { grew_into: PostNavItem | null; body_html: string };
@@ -19,7 +20,6 @@ export async function fetchTils(): Promise<TilNote[]> {
 /** Seven days, `from` to `to` inclusive (`YYYY-MM-DD`), and how many notes are dated in them. */
 export type NoteWeek = { from: string; to: string; count: number };
 
-const DAY_MS = 86_400_000;
 const dayNumber = (date: string) => Date.parse(`${date.slice(0, 10)}T00:00:00Z`) / DAY_MS;
 const dayText = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 

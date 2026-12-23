@@ -14,6 +14,7 @@ import IconButton from "../../../../components/ui/IconButton";
 import { failureReason } from "../../../../lib/admin/client";
 import { adminDeleteRedirect, adminRedirects, adminSaveRedirect, type RedirectRow } from "../../../../lib/contentTools";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import CloseIcon from "../../../../components/ui/CloseIcon";
 
 const RULE_SORTS: ListSort<RedirectRow>[] = [
   { id: "from", label: "By address", compare: (a, b) => a.from.localeCompare(b.from) },
@@ -120,15 +121,13 @@ export default function RedirectSettingsPage() {
                 <>
                   <span className={`k-pill c ${rule.kind === "rename" ? "k-st-draft" : "k-st-pub"}`}>{rule.kind}</span>
                   <IconButton size="sm" label={`Remove the redirect from ${rule.from}`} onClick={() => void remove(rule)}>
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                      <path d="m4 4 8 8M12 4l-8 8" />
-                    </svg>
+                    <CloseIcon />
                   </IconButton>
                 </>
               }
             >
               <Checkbox checked={picked.includes(rule.from)} onChange={(on) => setPicked((all) => (on ? [...all, rule.from] : all.filter((from) => from !== rule.from)))}>
-                <span className="set-vh">Select the redirect from {rule.from}</span>
+                <span className="k-spoken">Select the redirect from {rule.from}</span>
               </Checkbox>
               <span className="set-name mono">{rule.from}</span>
               <span aria-hidden="true">→</span>

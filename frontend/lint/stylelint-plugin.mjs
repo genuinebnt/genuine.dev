@@ -4,7 +4,7 @@
  */
 import stylelint from "stylelint";
 import { dirname } from "node:path";
-import { clashes, pageWideClasses, readStyles } from "./selectorIndex.mjs";
+import { clashes, copiedBlocks, pageWideClasses, readStyles } from "./selectorIndex.mjs";
 
 const { createPlugin, utils } = stylelint;
 
@@ -18,6 +18,12 @@ const pageWideByDirectory = new Map();
 function pageWideIn(directory, options) {
   if (!pageWideByDirectory.has(directory)) pageWideByDirectory.set(directory, pageWideClasses(readStyles(directory), options));
   return pageWideByDirectory.get(directory);
+}
+
+const copiesByDirectory = new Map();
+function copiesIn(directory) {
+  if (!copiesByDirectory.has(directory)) copiesByDirectory.set(directory, copiedBlocks(readStyles(directory)));
+  return copiesByDirectory.get(directory);
 }
 
 function rule(name, message, check) {
@@ -118,6 +124,24 @@ const containerQueryVariables = rule(
   },
 );
 
-const plugins = [oneFilePerSelector, pageWideClass, gridTrackCanShrink, containerQueryVariables];
+const noCopiedBlock = rule(
+  "no-copied-block",
+  (what, first) => `"${what}" is a copy of ${first}: use that class, or make a mixin in _tokens.scss (an animation goes in _motion.scss)`,
+  (root, report) => {
+    const path = root.source?.input.file;
+    if (!path) return;
+    const file = path.slice(dirname(path).length + 1);
+    const own = new Map(copiesIn(dirname(path)).filter((copy) => copy.file === file).map((copy) => [copy.line, copy]));
+    if (own.size === 0) return;
+    root.walk((node) => {
+      const copy = own.get(node.source?.start.line);
+      if (!copy || (node.type !== "rule" && node.name !== "keyframes")) return;
+      own.delete(copy.line);
+      report(node, copy.what, copy.first);
+    });
+  },
+);
+
+const plugins = [oneFilePerSelector, pageWideClass, gridTrackCanShrink, containerQueryVariables, noCopiedBlock];
 
 export default plugins;
