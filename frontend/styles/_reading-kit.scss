@@ -1060,7 +1060,18 @@ a.cp-x { text-decoration: none; }
       .pl-say { position: relative; padding-inline-end: 36px; }
       [data-cp-say] { display: block; }
     }
-    &[data-pane="code"]:not(.say-open) .cp-narr [data-cp-say] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    // Closed, the words have the line to themselves: the code above already shows which lines the step is about.
+    &[data-pane="code"]:not(.say-open) .cp-narr {
+      [data-cp-say] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .where:not([data-away]) { display: none; }
+    }
+    // Open, they are as wide as the box, under the step's number and its lines.
+    &[data-pane="code"].say-open .cp-narr .pl-say {
+      flex-wrap: wrap; row-gap: 8px;
+      > .cp-say-stack:not(:has(> .where)) {
+        order: 1; flex: 1 0 100%; margin-inline-end: -24px; max-block-size: 40dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; }
+      }
+    }
     .cp-grp { padding: 0; border: 0; background: none; gap: 0; }
     .cp-grip { display: none; }
     .cp-body { grid-row: 3; grid-template-columns: minmax(0, 1fr); }
