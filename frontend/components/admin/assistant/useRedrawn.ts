@@ -13,8 +13,8 @@ const NONE: Redrawn[] = [];
  * puts the change in the post, so what is shown is what Accept makes. Empty for a change with no drawing in it, and when the post
  * or the renderer could not be had: the card then says the change in words, as it does until this has loaded.
  */
-export function useRedrawn(call: Pick<ToolCall, "tool" | "args"> | null): Redrawn[] {
-  const slug = call && postOf(call);
+export function useRedrawn(call: Pick<ToolCall, "tool" | "args">): Redrawn[] {
+  const slug = postOf(call);
   const key = slug ? JSON.stringify([slug, call.tool, call.args]) : "";
   const [read, setRead] = useState<{ key: string; drawings: Redrawn[] }>({ key: "", drawings: NONE });
 

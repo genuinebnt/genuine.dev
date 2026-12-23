@@ -2996,5 +2996,5 @@ Asked by the owner: does the AI know enough to suggest a change to a drawing, an
 - [x] The assistant changes part of a figure (`docs.change_diagram`) instead of rewriting it, and its figure changes are compared the same way before the card appears (`infra/agent/figure_look.rs`)
 - [x] The section goes out only where the owner lets it: the ask box says what it is not given and allows it with one press (`section_with_block`), because "Send only the selected block" is on by default
 - [x] The page counts the points of the text each version shows; an answer that recolours, renames, writes over what was there or puts a bare measure in a box goes back
-- [x] The assistant's card shows a changed figure before and after, drawn (`RedrawnPair.tsx`)
+- [x] The assistant's card shows a changed figure before and after, drawn (`WhatChanges.tsx`)
 - [x] Run with a real model on six figures that leave something out and seven good ones (docs/AI-LIVE-FLOWS.md)

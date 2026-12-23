@@ -3,14 +3,12 @@
 import { describeCall } from "../../../lib/agent/memory";
 import type { Asker } from "../../../lib/agent/basedOn";
 import type { Finding, ToolCall } from "../../../lib/agent/wire";
-import Disclosure from "../../ui/Disclosure";
 import RefusedNote from "../../ui/RefusedNote";
 import BasedOn from "./BasedOn";
 import OpenFindings from "./OpenFindings";
-import RedrawnPair from "./RedrawnPair";
 import { useDiagramGate } from "./useDiagramGate";
-import { useRedrawn } from "./useRedrawn";
 import { useReword } from "./useReword";
+import WhatChanges from "./WhatChanges";
 
 /** Why an answer is asked for again when the server gave no reason. */
 export const NOT_SENT = "Your answer did not arrive";
@@ -51,29 +49,11 @@ export default function ProposalCard({
   const said = describeCall(call);
   const reword = useReword(call, editable);
   const diagrams = useDiagramGate([reword.call])(reword.call);
-  const drawings = useRedrawn(reword.field ? null : reword.call);
-  const change = said.diff && (
-    <p className="q" aria-label="The change">
-      {said.diff.map((part, index) =>
-        part.op === "keep" ? (
-          <span key={index}>{part.text}</span>
-        ) : (
-          <span key={index} className={part.op === "del" ? "ai-del" : "ai-ins"}>
-            {part.text}
-          </span>
-        ),
-      )}
-    </p>
-  );
   return (
     <div className="ag-pd" role="group" aria-label={said.title}>
       <div className="h">{said.title}</div>
       {reword.field}
-      {!reword.field && said.detail && call.tool !== said.detail && <p className="q">{said.detail}</p>}
-      {drawings.map((drawing, index) => (
-        <RedrawnPair key={index} {...drawing} />
-      ))}
-      {!reword.field && change && (drawings.length > 0 ? <Disclosure title="What it is written as">{change}</Disclosure> : change)}
+      {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
       <BasedOn askers={[asker]} />
       <OpenFindings findings={diagrams.finding ? [...(findings ?? []), diagrams.finding] : findings} />
       {unsent && <RefusedNote reason={unsent.reason ?? NOT_SENT} onRetry={unsent.answer === "accept" ? () => onAllow(reword.words) : onRefuse} />}

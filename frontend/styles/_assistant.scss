@@ -241,15 +241,15 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-pd .q { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-pd .ai-del { color: var(--bad); text-decoration: line-through; }
 .ag-pd .ai-ins { color: var(--grn); }
-.ag-pd .k-disc { border-block-end: 0; }
+:is(.ag-pd, .ag-prop) .k-disc { border-block-end: 0; }
 // A changed drawing, before and after: beside each other where both keep a readable width, else one under the other.
-.ag-pd { container: agcard / inline-size; }
+.ag-pd, .ag-prop { container: agcard / inline-size; }
 .ag-drawn {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
   figure { min-width: 0; margin: 0; }
-  > figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  > figure { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; }
   .nv-render { > :first-child { margin-block-start: 0; } > :last-child { margin-block-end: 0; } }
-  @container agcard (min-width: 640px) { &:has(> figure + figure) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container agcard (min-width: 900px) { &:has(> figure + figure) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 }
 // What a suggestion was based on that the owner did not write (docs/redesign/AssistantScreens.html).
 .ag-src {
