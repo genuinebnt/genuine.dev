@@ -297,13 +297,46 @@ const attachFiles = async (p) => {
   await p.locator(".cz-file").first().waitFor();
 };
 
+/** The pages where a festival has drawings of its own besides Home, and the admin's. */
+const dressed = (festival) => {
+  const name = festival.replace("_", "-");
+  return [
+    page(`writing-${name}`, `/writing?festival=${festival}`),
+    page(`search-${name}`, `/?festival=${festival}`, {
+      open: async (p) => {
+        await p.keyboard.press("Control+k");
+        await p.getByRole("dialog", { name: "Search" }).waitFor();
+        await p.keyboard.type("qzxvw gribble");
+        await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
+      },
+    }),
+    page(`series-${name}`, `/series/crafting-a-parser-in-rust?festival=${festival}`, { storage: readBefore("crafting-a-parser-lexer") }),
+    page(`post-finished-${name}`, `/writing/crafting-a-parser-lexer?festival=${festival}`, {
+      storage: readBefore("crafting-a-parser-lexer"),
+      // The card comes when the end of the post is on the screen.
+      open: async (p) => {
+        await p.locator("main .fm").evaluate((end) => end.scrollIntoView({ block: "center" }));
+        await p.locator("main .done .fmed").waitFor();
+      },
+    }),
+    page(`not-found-${name}`, `/nothing-here?festival=${festival}`, { status: 404 }),
+  ];
+};
+const dressedAdmin = (festival) => {
+  const name = festival.replace("_", "-");
+  return [
+    admin(`library-${name}`, `/admin?festival=${festival}`),
+    admin(`calendar-${name}`, `/admin/calendar?festival=${festival}`),
+  ];
+};
+
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
   ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
-  page("writing-christmas", "/writing?festival=christmas"),
+  ...["christmas", "new_year"].flatMap(dressed),
   page("writing-winter", "/writing?festival=winter"),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
@@ -311,14 +344,6 @@ export const SCREENS = [
       for (let step = 1; step <= 8; step++) await p.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), step * 300);
       await p.locator("html[data-chrome='away']").waitFor();
       await p.locator(".fest-behind canvas").first().waitFor();
-    },
-  }),
-  page("search-christmas", "/?festival=christmas", {
-    open: async (p) => {
-      await p.keyboard.press("Control+k");
-      await p.getByRole("dialog", { name: "Search" }).waitFor();
-      await p.keyboard.type("qzxvw gribble");
-      await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
     },
   }),
   page("timer-christmas", "/?festival=christmas", {
@@ -331,16 +356,6 @@ export const SCREENS = [
     },
   }),
   page("post-christmas", `${MVCC}?festival=christmas`),
-  page("series-christmas", "/series/crafting-a-parser-in-rust?festival=christmas", { storage: readBefore("crafting-a-parser-lexer") }),
-  page("post-finished-christmas", "/writing/crafting-a-parser-lexer?festival=christmas", {
-    storage: readBefore("crafting-a-parser-lexer"),
-    // The card comes when the end of the post is on the screen.
-    open: async (p) => {
-      await p.locator("main .fm").evaluate((end) => end.scrollIntoView({ block: "center" }));
-      await p.locator("main .done .fmed").waitFor();
-    },
-  }),
-  page("not-found-christmas", "/nothing-here?festival=christmas", { status: 404 }),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
   // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
@@ -440,8 +455,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  admin("library-christmas", "/admin?festival=christmas"),
-  admin("calendar-christmas", "/admin/calendar?festival=christmas"),
+  ...["christmas", "new_year"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // The festivals whose dates are not two days of the year.
   ...["Easter", "Night sky"].map((festival) =>
