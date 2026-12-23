@@ -325,8 +325,8 @@ async fn took_in(pool: &PgPool, run: Uuid) -> TookIn {
         Err(error) => {
             tracing::warn!(%error, %run, "what a turn took in could not be read from its log");
             TookIn {
-                findings: Vec::new(),
                 outside_text: true,
+                ..TookIn::default()
             }
         }
     }

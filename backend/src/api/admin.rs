@@ -67,6 +67,7 @@ pub struct EditDoc {
     #[serde(with = "time::serde::rfc3339::option")]
     scheduled_at: Option<OffsetDateTime>,
     body_markdown: String,
+    reading_min: i32,
     cover_image: Option<String>,
     series: Option<SeriesPlacementOut>,
     metadata: serde_json::Value,
@@ -199,6 +200,7 @@ pub async fn get(
             status: d.lifecycle.status().as_str().to_owned(),
             scheduled_at: d.lifecycle.scheduled_at(),
             body_markdown: d.body_markdown,
+            reading_min: d.reading_min,
             cover_image: d.cover_image,
             series: d.series.map(SeriesPlacementOut::from),
             metadata: d.metadata,

@@ -106,6 +106,8 @@ pub struct TurnRow {
     pub flag_note: String,
     /// Whether its run held text people outside wrote, which the answer may repeat. Known once the turn has ended.
     pub outside_text: bool,
+    /// The posts it offered covers for, by slug.
+    pub covers: Vec<String>,
     /// Whether its run changed something, so that only those are asked for their list of changes.
     pub changed: bool,
     /// The turns asked at this same point, oldest first, this one among them: more than one when the owner went another way.
@@ -361,13 +363,14 @@ pub async fn end_turn(
     took_in: &TookIn,
 ) -> Result<(), AppError> {
     sqlx::query(
-        "update agent_thread_turns set answer = $2, status = $3, findings = $4, outside_text = $5 where run_id = $1",
+        "update agent_thread_turns set answer = $2, status = $3, findings = $4, outside_text = $5, covers = $6 where run_id = $1",
     )
     .bind(run)
     .bind(answer)
     .bind(ending.as_str())
     .bind(serde_json::to_value(&took_in.findings).unwrap_or_default())
     .bind(took_in.outside_text)
+    .bind(&took_in.covers)
     .execute(pool)
     .await?;
     sqlx::query("update agent_threads set updated_at = now() where id = (select thread_id from agent_thread_turns where run_id = $1)")
@@ -532,7 +535,7 @@ pub async fn get(
     .await?;
     let Some(head) = head else { return Ok(None) };
     let mut turns: Vec<TurnRow> = sqlx::query_as(
-        "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.given,
+        "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.covers, t.given,
                 exists(select 1 from action_journal j where j.run_id = t.run_id) as changed,
                 array(select v.run_id from agent_thread_turns v
                       where v.thread_id = t.thread_id and v.after_run is not distinct from t.after_run

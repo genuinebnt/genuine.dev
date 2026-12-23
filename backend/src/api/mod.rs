@@ -636,6 +636,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/import/github-zip", post(import::repo_zip))
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/admin/docs/{slug}/due", put(library::set_due_date))
+        .route("/admin/docs/{slug}/cover", put(library::set_cover))
         .route(
             "/admin/docs/{slug}/staged",
             get(staged::list).post(staged::add),

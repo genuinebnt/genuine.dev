@@ -72,6 +72,8 @@ export type EditDoc = {
   status: DocStatus;
   scheduled_at: string | null;
   body_markdown: string;
+  /** Absent on a new document. */
+  reading_min?: number;
   cover_image: string | null;
   series: SeriesPlacement | null;
   metadata: DocMetadata;

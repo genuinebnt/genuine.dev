@@ -660,6 +660,7 @@ const ALONE: &[&str] = &[
     "code.rust_bench",
     "code.rust_check",
     "docs.check",
+    "docs.offer_covers",
     "docs.outline",
     "docs.passages",
     "docs.propose_replace_everywhere",

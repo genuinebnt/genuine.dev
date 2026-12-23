@@ -271,6 +271,16 @@ const CUT_OFF = {
   "/api/admin/agent/threads/cut-off": CUT_OFF_THREAD,
 };
 
+/** An answer that offers three covers for a post, picked by the post's own words. */
+const COVERS_OFFERED = {
+  "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/covers": {
+    ...CUT_OFF_THREAD, id: "covers", title: "A cover for the B-tree post", turns: 1,
+    turns_list: [{ run_id: "covers-0", prompt: "Find a cover for the B-tree post", answer: "These three fit what the post is about.", status: "finished", created_at: "2026-12-23T09:50:00Z", covers: ["how-a-b-tree-survives-a-crash"] }],
+  },
+};
+
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
 const PACELC = "pacelc-in-practice";
 const TOGETHER = waitingFor([
@@ -681,6 +691,11 @@ export const SCREENS = [
       await p.getByText("This answer was not finished").waitFor();
       await p.getByText("That answer was not finished").waitFor();
     },
+  }),
+  admin("assistant-covers", "/admin/assistant", {
+    mock: COVERS_OFFERED,
+    storage: { "genuine:assistant.thread": "covers" },
+    open: (p) => p.getByRole("group", { name: "Covers for How a B-tree survives a crash" }).locator(".th [data-motif]").nth(2).waitFor(),
   }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
