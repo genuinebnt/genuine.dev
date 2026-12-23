@@ -19,8 +19,6 @@
 .aiu .ax-kpi small { white-space: normal; line-height: 1.4; }
 .aiu .ins-lines { margin: 0; }
 .aiu .ins-line .what { align-items: flex-start; font-size: 14px; line-height: 1.5; i { align-self: flex-start; margin-block-start: 0.5em; } }
-// The button does it here, so it has no arrow to somewhere else.
-.ins-acts .ins-go.here { cursor: pointer; &::after { content: none; } &:disabled { opacity: 0.6; cursor: default; } }
 
 // ── the key's day is used up ────────────────────────────────────────────────
 .aiu-out {
