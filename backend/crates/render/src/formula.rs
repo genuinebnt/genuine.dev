@@ -155,7 +155,7 @@ pub(crate) fn length_at_start(
     let inner = &text[dollars..];
     let end = match dollars {
         1 if !before.is_some_and(char::is_alphanumeric) => inline_end(inner, after)?,
-        2 => inner.find("$$").filter(|&at| at > 0)?,
+        2 => display_end(inner)?,
         _ => return None,
     };
     (!is_no_tex(&inner[..end])).then_some(end + 2 * dollars)
@@ -180,6 +180,15 @@ pub fn formulas_in(text: &str) -> Vec<Range<usize>> {
     formulas
 }
 
+fn display_end(inner: &str) -> Option<usize> {
+    let mut escaped = false;
+    inner.char_indices().find_map(|(at, ch)| {
+        let closes = !escaped && inner[at..].starts_with("$$");
+        escaped = ch == '\\' && !escaped;
+        closes.then_some(at)
+    })
+}
+
 fn inline_end(inner: &str, after: Option<char>) -> Option<usize> {
     let mut escaped = false;
     let mut previous = None;
@@ -193,8 +202,8 @@ fn inline_end(inner: &str, after: Option<char>) -> Option<usize> {
         if previous.is_none() && ch.is_ascii_whitespace() {
             return None;
         }
-        // As the parser has it: a dollar right after a backslash is part of the formula, whatever stands before that.
-        escaped = ch == '\\';
+        // As the parser has it: a backslash that is itself escaped does not escape the dollar after it.
+        escaped = ch == '\\' && !escaped;
         previous = Some(ch);
     }
     None
@@ -216,5 +225,7 @@ mod tests {
         assert_eq!(found("It costs $5 and $10, or US$5$."), [""; 0]);
         assert_eq!(found("$HOME:$PATH then $x$"), ["$x$"]);
         assert_eq!(found(r"$5\$$ and $a`b$"), [r"$5\$$"]);
+        assert_eq!(found(r"$a\\$ b$"), [r"$a\\$"]);
+        assert_eq!(found(r"$$a\$$ b$$"), [r"$$a\$$ b$$"]);
     }
 }

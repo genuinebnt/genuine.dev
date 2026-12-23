@@ -28,7 +28,6 @@ const LEFT_OUT: &[&str] = &[
     "MissingPreposition",
     "MissingTo",
     "InflectedVerbAfterTo",
-    "OneOfTheSingular",
     "PronounContraction",
     "QuantifierNumeralConflict",
     "ThatThan",

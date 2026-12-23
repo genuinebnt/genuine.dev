@@ -38,7 +38,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 37;
+pub const RENDERER_VERSION: i64 = 38;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -173,10 +173,7 @@ fn wrap_block<'a>(node: &'a AstNode<'a>, arena: &'a Arena<'a>, before: &str, aft
     let line = node.data().sourcepos.start;
     let html_block = |html: &str| {
         arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
-            NodeValue::HtmlBlock(NodeHtmlBlock {
-                block_type: 6,
-                literal: format!("{html}\n"),
-            }),
+            NodeValue::HtmlBlock(NodeHtmlBlock::new(format!("{html}\n"))),
             line,
         ))))
     };

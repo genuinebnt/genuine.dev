@@ -197,9 +197,10 @@ function PartCard({
           Reject <kbd>esc</kbd>
         </button>
         {tweakable && (
-          <>
-            <input {...fieldProps("chat")}
-                            value={tweak}
+          <div className="ag-tweak">
+            <input
+              {...fieldProps("chat")}
+              value={tweak}
               disabled={busy}
               onChange={(event) => setTweak(event.target.value)}
               onKeyDown={(event) => {
@@ -214,7 +215,7 @@ function PartCard({
             <button type="button" disabled={busy || !tweak.trim()} onClick={doTweak}>
               {busy ? "Asking…" : "Tweak"}
             </button>
-          </>
+          </div>
         )}
         {rewrite.warning && (
           <span className="tp" style={{ "--c": "var(--warn)" } as CSSProperties}>

@@ -12,7 +12,7 @@ agent-spec = { path = "../agent-spec" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-toml = "0.9"
+toml = "1"
 sha2 = "0.11"
 
 [dev-dependencies]

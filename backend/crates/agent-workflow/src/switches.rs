@@ -123,7 +123,7 @@ fn time_of_day(text: &str) -> Option<Time> {
 fn quiet_remaining(quiet: &QuietHours, now: Timestamp) -> Option<u64> {
     let (from, to) = (time_of_day(&quiet.from)?, time_of_day(&quiet.to)?);
     let tz = zone(&quiet.zone).ok()?;
-    let local = now.to_zoned(tz.clone());
+    let local = now.to_zoned_datetime(tz.clone());
     let clock = local.time();
     let inside = if from < to {
         from <= clock && clock < to
@@ -137,7 +137,10 @@ fn quiet_remaining(quiet: &QuietHours, now: Timestamp) -> Option<u64> {
     if to <= clock {
         date = date.tomorrow().ok()?;
     }
-    let end = date.at(to.hour(), to.minute(), 0, 0).to_zoned(tz).ok()?;
+    let end = date
+        .at(to.hour(), to.minute(), 0, 0)
+        .to_zoned_datetime(tz)
+        .ok()?;
     let left = end.timestamp().as_second() - now.as_second();
     u64::try_from(left)
         .ok()
