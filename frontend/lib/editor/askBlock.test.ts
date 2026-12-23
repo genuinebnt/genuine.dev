@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { askBlock, numbersNotSaid } from "./askBlock";
-import { CLEARER } from "./clearer";
+import { CLEARER, overwritten } from "./clearer";
 import type { Rendered } from "./renderWasm";
 
 const SOURCE = ':::chart "x"\nlock | time\nMutex | 410\nAtomic | 9\n:::';
@@ -41,16 +41,27 @@ describe("asking about a block written as lines", () => {
   });
 });
 
+describe("what an answer writes over", () => {
+  const calls = "sequenceDiagram\n  B->>A: create report\n  A-->>B: 202, job 7\n  W->>B: here is the file";
+  it("names the lines whose words are all gone, and not the ones said in other words", () => {
+    expect(overwritten(calls, "sequenceDiagram\n  B->>A: get state\n  A-->>B: running\n  A-->>B: link to the file")).toEqual(["create report", "202, job 7"]);
+  });
+  it("has nothing to say when the new lines stand beside the old ones or a number is put right", () => {
+    expect(overwritten(calls, `${calls}\n  B->>A: get state`)).toEqual([]);
+    expect(overwritten("Mutex | 410", "Mutex | 400")).toEqual([]);
+  });
+});
+
 describe("holding a change against the block the author has", () => {
   const POINTS = ["A mutex takes 410 ns.", "A sharded lock takes 19 ns."];
   /** A model that reads `POINTS` in the text and the first of them in the chart, proposes `tries` in turn, and says which points each new version shows; the new version is V1 when `Math.random` says so. */
-  const model = (tries: object[][], found: { shows: number[]; better: "V1" | "V2" | "same" }[]) => {
+  const model = (tries: object[][], found: { shows: number[]; better: "V1" | "V2" | "same"; dropped?: string }[]) => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     return vi.fn((instruction: string) => {
       if (instruction.includes("Write down what this section wants")) return Promise.resolve(JSON.stringify({ points: POINTS }));
       if (!instruction.includes("Two versions of one figure")) return Promise.resolve(JSON.stringify({ shown: [1], answer: "It hid the sharded lock.", changes: tries.shift() ?? [] }));
-      const { shows, better } = found.shift() ?? { shows: [], better: "same" };
-      return Promise.resolve(JSON.stringify({ "V1 shows": shows, "V2 shows": [1], better, why: "V1 shows the sharded lock and V2 does not.", wrong: [] }));
+      const { shows, better, dropped } = found.shift() ?? { shows: [], better: "same", dropped: undefined };
+      return Promise.resolve(JSON.stringify({ "V1 shows": shows.map((point) => ({ point, by: "a row" })), "V2 shows": [{ point: 1, by: "a row" }], better, why: "V1 shows the sharded lock and V2 does not.", wrong: [], dropped: dropped ? [{ in: "V1", what: dropped }] : [] }));
     });
   };
   const add = (row: string) => [{ words: `Add ${row}`, edits: [{ do: "after", line: 4, text: row }] }];
@@ -72,6 +83,12 @@ describe("holding a change against the block the author has", () => {
     expect(ask.mock.calls[3][0]).toContain("Add RwLock | 7");
     expect(ask.mock.calls[3][0]).toContain(`It still does not show: ${POINTS[1]}`);
     expect(proposal.changes[0].words).toBe("Add Sharded | 19");
+  });
+  it("asks again for a clearer one that took something away, and prefers the one that did not", async () => {
+    const ask = model([[{ words: "Write Sharded over Mutex", edits: [{ do: "set", line: 3, text: "Sharded | 19" }] }], add("Sharded | 19")], [{ shows: [1, 2], better: "V1", dropped: "the bar of the mutex" }, { shows: [1, 2], better: "V1" }]);
+    const proposal = await clearer(ask);
+    expect(ask.mock.calls[3][0]).toContain("It no longer shows the bar of the mutex.");
+    expect(proposal).toMatchObject({ changes: [{ words: "Add Sharded | 19" }], compared: { wrong: [] } });
   });
   it("leaves the block alone when nothing it tried was clearer, whatever the model prefers", async () => {
     const proposal = await clearer(model([add("RwLock | 7"), add("Spin | 8")], [{ shows: [1], better: "V1" }, { shows: [1], better: "V1" }]));

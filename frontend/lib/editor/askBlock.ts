@@ -3,7 +3,7 @@ import { askForChanges, type Edits, type NumberedPart, type Proposal } from "./a
 import { askNoun, isPicture, syntaxOf } from "./askKinds";
 import { blockBody, lineEdits } from "./askLines";
 import { READABLE_PX, svgEdits, wordsOnPhone } from "./askSvg";
-import { CLEARER, clearerTask, compareFigures, isAhead, pointsOf, secondTask, unfinished, seen, type Comparison } from "./clearer";
+import { CLEARER, clearerTask, compareFigures, isAhead, noLonger, overwritten, pointsOf, secondTask, unfinished, seen, type Comparison } from "./clearer";
 import { strangeNumbers } from "./madeUp";
 import { CHANGES_NOTHING, parseJsonObject, type Ask, type SeeingAsk } from "./repairLoop";
 import type { Renderer } from "./renderWasm";
@@ -151,11 +151,18 @@ export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Ask
     if (changed === undefined || abandoned()) return null;
     eyes.say(`Comparing it with the ${noun} you have`);
     const goal = wantsClearer ? `make the ${noun} show more of what the text around it is about` : question;
-    return compareFigures(ask, goal, { points, unshown }, { block: asked.source, picture: mine }, { block: changed, picture: mine && (await eyes.picture(changed)) }, Math.random() < 0.5);
+    const found = await compareFigures(ask, goal, { points, unshown }, { block: asked.source, picture: mine }, { block: changed, picture: mine && (await eyes.picture(changed)) }, Math.random() < 0.5);
+    if (!found || !wantsClearer || isPicture(asked.name)) return found;
+    return { ...found, wrong: [...overwritten(asked.source, changed).slice(0, 3).map((label) => noLonger(`“${label}”`)), ...found.wrong] };
   };
 
-  let first = await proposed(task);
-  if (first.ok && first.proposal.changes.length === 0 && unshown.length > 0 && !abandoned()) first = await proposed(unfinished(task, unshown));
+  /** An answer that names what is not shown and changes nothing is asked for once more. */
+  const answered = async (what: string): Promise<BlockAnswer> => {
+    const answer = await proposed(what);
+    return answer.ok && answer.proposal.changes.length === 0 && unshown.length > 0 && !abandoned() ? proposed(unfinished(what, unshown)) : answer;
+  };
+
+  const first = await answered(task);
   // Code is read, not looked at, and what makes it better is not what makes a figure better.
   if (!first.ok || first.proposal.changes.length === 0 || asked.name === "code") return first;
   const beside = await compared(first.proposal);
@@ -164,8 +171,7 @@ export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Ask
   const isEnough = ({ verdict, wrong, missing }: Comparison) => wrong.length === 0 && missing.length === 0 && (wantsClearer ? verdict === "better" : verdict !== "worse");
   if (!isEnough(beside) && !abandoned()) {
     eyes.say(beside.verdict === "better" ? "Better. Trying to show the rest of it too" : "It was no clearer. Trying another way");
-    const second = await proposed(secondTask(task, first.proposal.changes.map(({ words }) => words), beside));
-    if (second.ok && second.proposal.changes.length === 0 && wantsClearer && beside.verdict !== "better") return second;
+    const second = await answered(secondTask(task, first.proposal.changes.map(({ words }) => words), beside));
     const again = second.ok && second.proposal.changes.length > 0 ? await compared(second.proposal) : null;
     if (second.ok && again && isAhead(again, best.compared)) best = { proposal: second.proposal, compared: again };
   }

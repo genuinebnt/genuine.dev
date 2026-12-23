@@ -36,7 +36,7 @@ ${points.length > 0 ? `This is what the text around it tells a reader:\n${number
 1. something in it that the text contradicts: put it right;
 2. a point that is not shown: every one of them gets a change that shows it, in the text's own words;
 3. a part the text never mentions, or the same thing shown twice.
-At most three changes; what belongs to one point is one change. Before you write one, look at where it goes: a new part stands in its own place, in the row, at the time and beside the parts the text puts it with. Never add what the text does not speak of, and do not recolour, restyle or reword what is already clear.
+At most three changes; what belongs to one point is one change. Before you write one, look at where it goes: a new part stands in its own place, in the row, at the time and beside the parts the text puts it with. What the ${noun} shows already stays in it unless the text contradicts it: add beside it, never in its place. Never add what the text does not speak of, and do not recolour, restyle or reword what is already clear.
 Write in "answer" one plain sentence that says what a reader could not get from it before, without the numbers of the points. If every point is shown already, change nothing: leave "changes" empty and say in "answer" what it already shows.${facts.length > 0 ? `\nThe site's checks say this about it now: ${facts.join("; ")}.` : ""}`;
 
 /** Put before a task when the picture of the figure goes with it. */
@@ -54,10 +54,10 @@ export type Comparison = {
 };
 
 const compareTask = (question: string, points: readonly string[], arePictures: boolean) => `Two versions of one figure from an article are given, V1 and V2, each as it is written${arePictures ? ". The two pictures show them as a reader sees them: the first is V1, the second is V2" : ""}. The text around the figure is given for context: it is what the figure has to make clear.
-${points.length > 0 ? `What the text tells its reader:\n${numbered(points)}\nFor each version, find the points a reader could get from that version alone. A point is shown only when all of it is there and drawn right.` : `The author asked for this: ${question}\nSay which version gives a reader of that text more of what the author asked for.`}
+${points.length > 0 ? `What the text tells its reader:\n${numbered(points)}\nFor each version, find the points a reader could get from that version alone. A point is shown only when all of it is there and drawn right: what the text says happens together stands at the same time in the drawing, and what is done to one thing is drawn on that thing. Say for each point which part shows it; a point you can name no part for is not shown.` : `The author asked for this: ${question}\nSay which version gives a reader of that text more of what the author asked for.`}
 Look for what one says that the text contradicts or never mentions; for a part in the wrong place, such as one thing drawn in the row of another, or two things one after the other that the text says happen together; and for words that are cut off, too small or on top of others, crowding, and arrows that point the wrong way. More parts, more colour and more words are not better by themselves.
-Answer with JSON only: {${points.length > 0 ? '"V1 shows": [1, 3], "V2 shows": [1]' : '"V1 shows": "what a reader learns from V1", "V2 shows": "what a reader learns from V2"'}, "better": "V1", "why": "one plain sentence under 160 characters that says what the better one tells a reader that the other does not", "wrong": [{"in": "V2", "what": "one sentence naming the part"}]}
-"better" is "V1", "V2" or "same". "wrong" lists only what would mislead or stop a reader, in either version, and is usually empty. In "why" and "what" call the two V1 and V2.`;
+Answer with JSON only: {${points.length > 0 ? '"V1 shows": [{"point": 1, "by": "the part that shows it"}], "V2 shows": [{"point": 1, "by": "the part that shows it"}]' : '"V1 shows": "what a reader learns from V1", "V2 shows": "what a reader learns from V2"'}, "better": "V1", "why": "one plain sentence under 160 characters that says what the better one tells a reader that the other does not", "wrong": [{"in": "V2", "what": "one sentence naming the part"}], "dropped": [{"in": "V2", "what": "the part of V1 that V2 has no longer, in a few words"}]}
+"better" is "V1", "V2" or "same". "wrong" lists only what would mislead or stop a reader, in either version, and is usually empty. "dropped" lists what a reader learns from one version and no longer from the other; leave out what the text contradicts and what the other says in other words. In "why" and "what" call the two V1 and V2.`;
 
 const MOST_WRONG = 3;
 const SENTENCE = 240;
@@ -82,11 +82,15 @@ export async function compareFigures(ask: SeeingAsk, question: string, { points,
   const answer = parseJsonObject(await ask(compareTask(question, points, pictures.length > 0), `V1:\n${first.block}\n\nV2:\n${second.block}`, pictures)) as Record<string, unknown> | null;
   if (!answer || (answer.better !== "V1" && answer.better !== "V2" && answer.better !== "same")) return null;
   const [itsName, myName] = isNewFirst ? ["V1", "V2"] : ["V2", "V1"];
-  const found = (Array.isArray(answer.wrong) ? answer.wrong : []).filter((wrong: unknown): wrong is { in: string; what: string } => {
-    const { in: where, what } = (wrong ?? {}) as { in?: unknown; what?: unknown };
-    return (where === itsName || where === myName) && typeof what === "string" && what.trim() !== "";
-  });
-  const shows = (version: string) => new Set(Array.isArray(answer[`${version} shows`]) ? (answer[`${version} shows`] as unknown[]).map(Number) : []);
+  const partsNamed = (list: unknown) =>
+    (Array.isArray(list) ? list : []).filter((one: unknown): one is { in: string; what: string } => {
+      const { in: where, what } = (one ?? {}) as { in?: unknown; what?: unknown };
+      return (where === itsName || where === myName) && typeof what === "string" && what.trim() !== "";
+    });
+  const found = partsNamed(answer.wrong);
+  // What the author asked for by name may well take something away.
+  const dropped = points.length === 0 ? [] : partsNamed(answer.dropped).filter((one) => one.in === itsName);
+  const shows = (version: string) => new Set(Array.isArray(answer[`${version} shows`]) ? (answer[`${version} shows`] as { point?: unknown }[]).map((shown) => Number(shown?.point)) : []);
   const [inNew, inMine] = [shows(itsName), shows(myName)];
   const only = (these: ReadonlySet<number>, those: ReadonlySet<number>) => points.filter((_, index) => these.has(index + 1) && !those.has(index + 1));
   const [gained, lost] = [only(inNew, inMine).filter((point) => unshown.includes(point)), only(inMine, inNew)];
@@ -97,14 +101,34 @@ export async function compareFigures(ask: SeeingAsk, question: string, { points,
   return {
     verdict: isTaste ? "same" : said,
     why: isTaste ? "Both tell a reader the same." : typeof answer.why === "string" ? named(answer.why, isNewFirst) : "",
-    wrong: found.filter((wrong) => wrong.in === itsName).slice(0, MOST_WRONG).map(({ what }) => named(what, isNewFirst)),
+    wrong: [...found.filter((wrong) => wrong.in === itsName).map(({ what }) => named(what, isNewFirst)), ...dropped.map(({ what }) => noLonger(named(what, isNewFirst)))].slice(0, MOST_WRONG),
     gained,
     missing: points.filter((_, index) => !inNew.has(index + 1)),
   };
 }
 
+/** Said of a part the author's figure has and the changed one does not. */
+export const noLonger = (part: string): string => `It no longer shows ${part.replace(/\.$/, "")}.`;
+
+const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/**
+ * What a block written as lines says after a `:` or a `|` and `changed` has no word of any more, as when an answer writes the new lines over
+ * the old ones. A model that compares the two likes what is new and does not miss what went.
+ */
+export function overwritten(block: string, changed: string): string[] {
+  const kept = new Set(changed.split("\n").map((line) => line.trim()));
+  const words = new Set(wordsIn(changed));
+  return block
+    .split("\n")
+    .filter((line) => !kept.has(line.trim()))
+    .map((line) => (/[:|]([^:|]+)$/.exec(line.trim())?.[1] ?? "").trim())
+    .filter((label) => /\p{L}{3}/u.test(label) && !wordsIn(label).some((word) => words.has(word)));
+}
+
 const RANK = { better: 2, same: 1, worse: 0 };
-const worth = ({ verdict, gained, wrong }: Comparison) => RANK[verdict] * 10 + gained.length - wrong.length;
+/** Something wrong costs more than a point brings: a reader forgives what is left out before what misleads. */
+const worth = ({ verdict, gained, wrong }: Comparison) => RANK[verdict] * 10 + gained.length - 3 * wrong.length;
 /** Whether `one` did better beside the author's figure than `other`. */
 export const isAhead = (one: Comparison, other: Comparison): boolean => worth(one) > worth(other);
 

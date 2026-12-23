@@ -118,6 +118,14 @@ describe("askFlow", () => {
     expect(ask.mock.calls[1][0]).toContain("no arrow touches the new box `dead`");
     expect(got.ok && got.proposal.changes).toHaveLength(2);
   });
+  it("sends back a box that holds only a measure, and takes one with a number in its name", async () => {
+    const boxes = (label: string): FlowEdit[] => [{ do: "add", id: "dead", label, tone: "dim" }, deadLetters[1]];
+    const ask = vi.fn(async (_instruction: string) => answer(ask.mock.calls.length === 1 ? boxes("< 1 ms") : boxes("2PC")));
+    const got = await askFlow(ask, renderer(), ":::flow", "q", null);
+    expect(ask.mock.calls[1][0]).toContain("holds only a measure, “< 1 ms”");
+    expect(got.ok && got.proposal.changes).toHaveLength(2);
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
   it("does not blame an answer for what was already wrong with the drawing", async () => {
     const ask = vi.fn().mockResolvedValue(answer(deadLetters));
     const crowded = renderer(() => ["the arrow api to queue is short"]);

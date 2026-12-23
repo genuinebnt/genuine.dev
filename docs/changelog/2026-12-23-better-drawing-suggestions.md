@@ -5,3 +5,8 @@
 - Step-by-step drawings and pasted SVGs get the same ask box; an answer can add a step, change its words or shapes, or drop it, and the preview opens at the step that changed.
 - The assistant has `docs.change_diagram` to change part of a figure instead of rewriting the block, and its figure changes go through the same comparison before the card appears.
 - "Check it" under a drawing only reports problems it can name in the text or in the drawing, not matters of taste.
+- The setting "Send only the selected block" is on by default and hid the text around a figure from the AI. The ask box now says so and lets the owner allow the figure's own section with one press; Settings > AI has the same switch.
+- "Make it clearer" lists what the text tells first, without seeing the figure, and the page counts which points each version shows. An answer that only recolours, renames, puts a number in a box of its own or drops what was there goes back to the model.
+- The assistant's card shows a changed figure before and after as drawings, because a diff of SVG source says nothing to look at; the source is one press away.
+- A chat run stops after five failed tool calls in a row instead of three, and a replacement that ends where its quote ends is no longer called unclosed: both ended good drawings with a real model.
+- The four "is something missing?" questions under a figure are gone: "Make it clearer" does what they did.

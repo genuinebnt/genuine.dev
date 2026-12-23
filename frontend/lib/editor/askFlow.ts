@@ -158,6 +158,9 @@ function pointedAt(part: FlowPart | null): string {
   return part.kind === "box" ? `They tapped the box \`${part.box}\` (“${part.name}”); “it” means that box.\n` : `They tapped the arrow from \`${part.from}\` to \`${part.to}\`; “it” means that arrow.\n`;
 }
 
+/** A number with nothing but a sign and a unit to it, unlike “2PC” or “503 page”, which name something. */
+const isMeasure = (label: string): boolean => /^[<>≤≥~≈=\s]*\d[\d.,\s]*(?:%|x|×|[nµum]?s|sec(?:onds?)?|min(?:utes?)?|h(?:ours?)?|days?|[kmgt]?i?b|bytes?|[rq]ps|[a-z]+\/s)?$/i.test(label.trim());
+
 const EDIT_LIMIT = 8;
 /** The longest question the box takes. */
 export const QUESTION_LIMIT = 400;
@@ -210,13 +213,14 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
       if ("error" in made) return { value: null, problems: made.error };
       const { edges } = made.ok.spec;
       const loose = wanted.flatMap((edit) => (edit.do === "add" && edges.length > 0 && !edges.some(({ from, to }) => from === edit.id || to === edit.id) ? [`no arrow touches the new box \`${edit.id}\`: connect it to what it belongs with, or leave it out`] : []));
+      const measures = wanted.flatMap((edit) => (edit.do === "add" && isMeasure(edit.label) ? [`the box \`${edit.id}\` holds only a measure, “${edit.label}”, which is not a part: write it in the label of the box or on the arrow it is about`] : []));
       const refused = made.ok.outcomes.flatMap((outcome) => ("refused" in outcome ? [outcome.refused] : []));
       const possible = wanted.filter((_, index) => "done" in made.ok.outcomes[index]);
       const changes = possible.map((edit) => ({ edit, words: describeEdit(edit, before, made.ok.spec) }));
       const tooMany = wanted.length > EDIT_LIMIT ? [`${wanted.length} changes is too many; at most five`] : [];
       return {
         value: changes.length > 0 || answer ? propose(changes) : null,
-        problems: [...refused, ...loose, ...tooMany, ...drawingProblems(made.ok).filter((problem) => !known.has(problem))],
+        problems: [...refused, ...loose, ...measures, ...tooMany, ...drawingProblems(made.ok).filter((problem) => !known.has(problem))],
       };
     },
     abandoned,

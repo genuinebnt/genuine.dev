@@ -213,6 +213,22 @@ const waitingFor = (changes) => ({
   ),
 });
 const WAITING = waitingFor(EDITS.map(([slug, quote, replacement]) => ({ args: { slug, quote, replacement } })));
+/** A change to each kind of drawing: the boxes of a `:::flow`, and words in the pasted SVG of a step-by-step one. */
+const REDRAWN = waitingFor([
+  {
+    tool: "docs.change_diagram",
+    args: {
+      slug: "what-skip-locked-actually-does",
+      quote: "claimed -> done: success",
+      edits: [{ do: "add", id: "dead", label: "Dead letters", tone: "bad" }, { do: "connect", from: "failed", to: "dead", label: "kept for a look" }],
+    },
+  },
+  { args: { slug: "ssrf-to-internal-dashboards", quote: 'font-size="10.5">internet</text>', replacement: 'font-size="10.5">any account</text>' } },
+]);
+const openRedrawn = async (p) => {
+  await p.locator("button.ag-ask").first().click();
+  await p.getByRole("figure", { name: "The drawing now" }).nth(1).waitFor();
+};
 const openWaiting = async (p) => {
   await p.locator("button.ag-ask").first().click();
   await p.getByRole("button", { name: "Accept all 3" }).waitFor();
@@ -496,6 +512,7 @@ export const SCREENS = [
   }),
   admin("notifications", "/admin", { mock: BELL, open: openBell }),
   admin("assistant-waiting", "/admin", { mock: WAITING, open: openWaiting }),
+  admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
   admin("read-finished", "/admin", readFinished()),
   admin("read-finished-changes", "/admin", readFinished((p) => p.getByRole("button", { name: "Changes", exact: true }).click())),
