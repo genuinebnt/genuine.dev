@@ -17,7 +17,7 @@ const GROWS = 3;
 type Drawn = { frost: ReturnType<typeof crystals>; shore: ReturnType<typeof shore>; hut: ReturnType<typeof iceHut>; lakeside: ReturnType<typeof lakeBeside> };
 
 /** Winter on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { frost: { fern, frost }, shore: { birch, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake } }: Drawn) {
+export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake } }: Drawn) {
   const { light, tone, ground: paper } = look;
   const { ice, snow, scarf } = winterInks(look);
   const crystal = growingCrystal(look);
@@ -88,11 +88,8 @@ export function tools(look: Look, { frost: { fern, frost }, shore: { birch, reed
 
   // ── ⌘K and the assistant's panel ──
   const frostedPanel = ({ box, index }: Part): Drawing => ({
-    area: edge(box, 8, 6),
-    still: (g) => {
-      frost(g, box, index + 5, 0);
-      if (box.w > 420) frost(g, box, index + 9, 0, 0.8);
-    },
+    area: { x: -8, y: -8, w: box.w + 16, h: box.h + 28 },
+    still: (g) => glaze(g, box, index + 5, { longest: 15, thick: 2.6 }),
   });
   const gust: Costume["gust"] = { words: ["snow", "winter", "ice"], lasts: 2.6, draw: flurry(look) };
 

@@ -1,6 +1,6 @@
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
-import { TAU, seeded, type Pen } from "../look";
+import { TAU, seeded, type Box, type Pen } from "../look";
 import { rimLight } from "../rim";
 import { driftDown } from "../scatter";
 import { onStrip } from "../strip";
@@ -15,6 +15,12 @@ import { winterStrip } from "./strip";
 import { tools } from "./tools";
 
 const PERIOD = 12;
+/** Where ice hangs from the header over Home's scene. */
+const HEADER_ICE = { x: 586, y: 0, w: 92, h: 58 };
+/** The ice on a button or a bar. */
+const SMALL = { longest: 5.4, thick: 1.7 };
+/** What a box with ice on it takes up. */
+const iced = ({ w, h }: Box): Area => ({ x: -4, y: -6, w: w + 8, h: h + 22 });
 
 /** A frozen lake, and frost on everything that has an edge. It melts where a reader points. */
 export const winter: MakeCostume = (look, moving) => {
@@ -22,7 +28,7 @@ export const winter: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
   const frosty = crystals(look);
-  const { fern, frost, flake } = frosty;
+  const { fern, glaze, hang, drips, cornerFrost, flake } = frosty;
   const onShore = shore(look);
   const { birch, fox, reeds } = onShore;
   const { far, near } = lake(look);
@@ -34,38 +40,12 @@ export const winter: MakeCostume = (look, moving) => {
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
-  /** Icicles under the header: where each hangs, how long and how wide it is. */
-  const ICICLES = [
-    [604, 7, 2],
-    [610, 13, 2.6],
-    [617, 9, 2.2],
-    [623, 20, 3.1],
-    [631, 12, 2.5],
-    [638, 16, 2.8],
-    [645, 7, 2],
-    [651, 10, 2.2],
-    [657, 5, 1.7],
-  ];
-  const icicle = (g: Pen, x: number, l: number, w: number) => {
-    const G = g.createLinearGradient(0, 0, 0, l);
-    G.addColorStop(0, light ? tone(0.5, ice) : tone(0.72, snow));
-    G.addColorStop(1, light ? tone(0.22, ice) : tone(0.4, ice));
-    g.fillStyle = G;
-    g.beginPath();
-    g.moveTo(x - w, 0);
-    g.quadraticCurveTo(x - w * 0.5, l * 0.4, x, l);
-    g.quadraticCurveTo(x + w * 0.4, l * 0.4, x + w, 0);
-    g.fill();
-    g.strokeStyle = "rgba(255,255,255,.8)";
-    g.lineWidth = 0.5;
-    g.beginPath();
-    g.moveTo(x - w * 0.35, 1);
-    g.lineTo(x - w * 0.1, l * 0.62);
-    g.stroke();
-  };
+  /** Icicles under the header. */
+  const gutter = hang(5, [HEADER_ICE.x + 4, HEADER_ICE.x + HEADER_ICE.w - 6], 21, (share) => Math.sin(Math.min(1, Math.max(0, share)) * Math.PI) ** 0.6);
+  const longest = gutter.icicles.reduce((a, b) => (b.long > a.long ? b : a));
   const fromHeader: Drawing = {
-    area: { x: 598, y: 0, w: 64, h: 56 },
-    still: (g) => ICICLES.forEach(([x, l, w]) => icicle(g, x, l, w)),
+    area: HEADER_ICE,
+    still: (g) => drips(g, gutter, () => -0.5),
     // The longest one lets a drop go now and then.
     move: moving
       ? (g, t) => {
@@ -74,7 +54,7 @@ export const winter: MakeCostume = (look, moving) => {
           g.globalAlpha = 1 - u * u;
           g.fillStyle = light ? tone(0.6, ice) : tone(0.8, snow);
           g.beginPath();
-          g.ellipse(623, 20 + u * u * 30, 1, 1.5, 0, 0, TAU);
+          g.ellipse(longest.at, longest.long + u * u * 30, 1, 1.5, 0, 0, TAU);
           g.fill();
           g.globalAlpha = 1;
         }
@@ -83,10 +63,10 @@ export const winter: MakeCostume = (look, moving) => {
 
   // ── The parts of the page ──
   const card = (part: Part): Drawing => ({
-    area: { x: -4, y: -8, w: part.box.w + 8, h: part.box.h + 12 },
+    area: iced(part.box),
     still: (g) => {
       pane(g, part);
-      frost(g, part.box, part.index + 2, 0);
+      glaze(g, part.box, part.index + 2);
     },
   });
 
@@ -246,20 +226,21 @@ export const winter: MakeCostume = (look, moving) => {
         return card(part);
       case "tile":
         return {
-          area: { x: -4, y: -8, w: box.w + 8, h: box.h + 8 },
+          area: iced(box),
           still: (g) => {
             if (!light) {
               // The northern lights catch the edge of the count tiles under them.
               rimLight(g, box, 980 - part.sheetX, 120, 0.4, aurora);
               rimLight(g, box, 1300 - part.sheetX, 130, 0.35, [126, 190, 226]);
             }
-            frost(g, box, index + 2);
+            glaze(g, box, index + 2);
+            cornerFrost(g, box, index + 2);
           },
         };
       case "button":
-        return { area: edge(box, 8, 4), still: (g) => frost(g, box, index + 60, 0) };
+        return { area: iced(box), still: (g) => glaze(g, box, index + 60, SMALL) };
       case "bar":
-        return { area: edge(box, 8, 4), still: (g) => frost(g, box, index + 80, 0) };
+        return { area: iced(box), still: (g) => glaze(g, box, index + 80, SMALL) };
       case "avatar":
         return earmuffs(part);
       case "rule":
@@ -332,7 +313,7 @@ export const winter: MakeCostume = (look, moving) => {
           g.beginPath();
           for (let x = -4; x <= w + 4; x += 3) g.lineTo(x, crest(x));
           g.stroke();
-          if (field) frost(g, field, 91, 0);
+          if (field) glaze(g, field, 91, SMALL);
           // A cap of frost and a few needles on every bar of the timeline.
           for (const bar of bars) {
             g.fillStyle = light ? "#fff" : tone(0.9, snow);

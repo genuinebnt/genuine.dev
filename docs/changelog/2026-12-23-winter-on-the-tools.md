@@ -3,3 +3,4 @@
 - The focus timer's ring freezes as the time goes by, and has six crystals when it ends. The assistant's sign stands between birches on the ice, and is a snowflake that grows while it works.
 - A series has a frosted thread down its parts with a crystal at each one read; a finished post's medal is set in ice, and ferns of frost shoot out of it.
 - Admin: people skating beside the Library's title, the hut beside the Calendar's. Nothing there moves except the assistant's sign.
+- The frost on cards, buttons and bars read as bristles, so it is ice now: a thin clear rim along the top edge and a few frozen drips under the lower one, gathered at the right corner (`glaze` in `lib/festival/winter/frost.ts`).
