@@ -117,7 +117,7 @@ async fn listings_and_the_index_skip_unpublished_documents() {
         .list_recent_published_posts(20)
         .await
         .unwrap();
-    let (index, _) = search::index(&pool).await.unwrap();
+    let index = search::index_entries(&pool).await.unwrap();
     let by_slug = search::by_slugs(&pool, &["private-draft", "coming-soon"])
         .await
         .unwrap();

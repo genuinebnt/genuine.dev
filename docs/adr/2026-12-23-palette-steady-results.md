@@ -2,7 +2,7 @@
 
 - Date: 2026-12-23
 - Status: ✅ accepted
-- Supersedes: the merging of browser and server matches into one ranking (ADR-074)
+- Supersedes: the merging of browser and server matches into one ranking (ADR-045)
 
 ## Context
 ⌘K lists what the browser finds within a frame and asks the server for full text, code and meaning, which answers about half a second later. Both were merged into one ranking, so the list was put in a new order under the reader's eyes: "guestbook" listed "Go to Guestbook" first and then eleventh, and Enter at that moment opened something else. The owner reported it.
