@@ -4,7 +4,7 @@ import { branches } from "../branches";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { phase } from "../moon";
 import { rimLight } from "../rim";
-import { driftDown, gusty, scatter, type Place } from "../scatter";
+import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { onStrip } from "../strip";
 import { bats } from "./bats";
 import { halloweenInks } from "./inks";
@@ -297,7 +297,7 @@ export const halloween: MakeCostume = (look, moving) => {
       case "strip":
         return strip(part);
       case "shelf":
-        return site.besideTitle(part);
+        return withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 5, 0.7));
       case "lost":
       case "empty":
         return site.nobodyHome(part);
@@ -387,8 +387,8 @@ export const halloween: MakeCostume = (look, moving) => {
     ];
   };
 
-  const air: Costume["air"] = (g, t, place) =>
-    driftDown(g, t, place, 7, PERIOD, (pen, x, y, _, i, p) => leaf(pen, x, y, p * 9 + i, 6, tone(0.8, fallen[i % 4])));
+  const falling: Falling = { count: 7, seconds: PERIOD, place: (g, x, y, _, i, p) => leaf(g, x, y, p * 9 + i, 6, tone(0.8, fallen[i % 4])) };
+  const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, dress, footer, air };
 };

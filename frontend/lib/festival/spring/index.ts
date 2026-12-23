@@ -3,7 +3,7 @@ import { SCENE } from "../backdrop";
 import { cherry } from "../cherry";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { rimLight } from "../rim";
-import { driftDown, gusty, scatter, type Place } from "../scatter";
+import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { onStrip } from "../strip";
 import { bay } from "./bay";
 import { garden } from "./garden";
@@ -254,7 +254,7 @@ export const spring: MakeCostume = (look, moving) => {
       case "strip":
         return strip(part);
       case "shelf":
-        return grounds.besideTitle(part);
+        return withFallingBeside(part, grounds.besideTitle(part), moving, smaller(petals, 9, 0.8));
       case "lost":
       case "empty":
         return grounds.adrift(part);
@@ -333,8 +333,8 @@ export const spring: MakeCostume = (look, moving) => {
     ];
   };
 
-  const air: Costume["air"] = (g, t, place) =>
-    driftDown(g, t, place, 12, PERIOD, (pen, x, y, q, i, p) => petal(pen, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)));
+  const petals: Falling = { count: 12, seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
+  const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
 
   return { period: PERIOD, avatarMargin: "0 4px 0 10px", scene, dress, footer, air };
 };

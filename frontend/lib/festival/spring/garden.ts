@@ -219,11 +219,11 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     g.fillStyle = thinningOut(g, x, w, moss, light ? 0.95 : 0.9, 0.08);
     g.fillRect(x, y - 2.4, w, 2.8);
     // Tea under the tree, by the bridge.
-    const over = put(0.615);
-    fence(g, put(0.7), put(0.8), y - 1.6);
+    const over = put(0.632);
+    fence(g, put(0.717), put(0.817), y - 1.6);
     brook(g, over, y - 1, 38);
-    at(g, put(0.3), y - 1.6, 0, 1.24, () => cherryTree(g, 4));
-    at(g, put(0.395), y - 1.6, 0, 1.04, () => teaBench(g));
+    at(g, put(0.282), y - 1.6, 0, 1.24, () => cherryTree(g, 4));
+    at(g, put(0.377), y - 1.6, 0, 1.04, () => teaBench(g));
     at(g, over, y - 5, 0, 1, () => bridge(g));
     if (!light) haze(g, put(LANTERN), y - 1, 30, 4, 0, `rgb(${lamp})`, 0.3);
     at(g, put(LANTERN), y - 1.6, 0, 1.06, () => stoneLantern(g));

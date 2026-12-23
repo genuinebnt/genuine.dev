@@ -93,8 +93,8 @@ function emptiness(element: Element, also: string, from?: PagePlace): (area: Are
 
 /** How far up the page's tree the words over a part are looked for: they stand in what comes just before it, or before what holds it. */
 const LEVELS = 4;
-/** Cards that have something on them already: Articles' scene stands on one, and a finished post has its medal. */
-const TAKEN = ".ly-head + .wri-ins, section.done";
+/** Cards that have something on them already: the scenes of Articles and the calendar stand on some, and a finished post has its medal. */
+const TAKEN = ".ly-head + .wri-ins, .c-title + .c-sum > .c-tile, section.done";
 /** Whether neither words nor a section's line stand in a stretch over a part, for what is tall enough to reach them. */
 function isClearOver(element: Element, area: Area): boolean {
   if (element.matches(TAKEN)) return false;
@@ -137,7 +137,8 @@ function roomIn(row: HTMLElement, { left, top, width, height }: PagePlace) {
   const w = Math.min(ends - x, TOGETHER);
   const under = row.nextElementSibling;
   const card = under?.querySelector(".pa-lead .pa-cv") ?? under;
-  return { x: Math.round(ends - w), w: Math.round(w), floor: card ? Math.round(placeOf(card).top - top) : height };
+  const floor = card ? placeOf(card).top - top : height;
+  return { x: Math.round(ends - w), w: Math.round(w), floor: Math.round(floor), tall: Math.round(floor - placeOf(row).top + top) };
 }
 
 /** The row that a fact over ⌘K's rows stands in, from its own left edge, and how many facts come after it. */
@@ -268,7 +269,12 @@ export function measureAir(main: Element, home: boolean): PageAir {
   /** How far down the page the scene goes, with the ground under it. */
   const sceneEnds = strip && stripTop !== null ? stripTop + strip.height : headline ? sceneTop + SCENE.height * 2.7 : 0;
   let scrolled = scroll;
+  const inMargin = (margin: number) => (margin < 12 ? null : { x: Math.min(margin / 2, 20), sway: Math.min(13, margin * 0.3) });
+  const [atLeft, atRight] = [inMargin(left), inMargin(right)];
   const air: PageAir = {
+    home,
+    reading: gaps.length > 0,
+    sides: gaps.length ? gaps.map(([from, to]) => ({ x: (from + to) / 2, sway: (to - from) * 0.3 })) : [atLeft, atRight && { ...atRight, x: w - atRight.x }],
     overScene: scroll < sceneEnds,
     columns: [[0, left - 10], ...gaps, [w - right + 10, w]].flatMap(([from, to]) => {
       const x = Math.max(0, Math.floor(from - OVERHANG));

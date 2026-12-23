@@ -231,17 +231,14 @@ export function clearing(look: Look, moving: boolean) {
 
   /** A snowy clearing along the foot of its card. Tracks come in from the left, reach a signpost that says nothing, and end where a fox has gone to sleep. */
   const lostInTheSnow = (part: Part): Drawing => {
-    const { w, h, phone, area, ground: top, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
+    const { w, h, phone, area, sky, ground: top, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
     const s = phone ? 0.82 : 1.12;
     const deep = h - top;
-    const code = part.element.querySelector<HTMLElement>(".st-code");
     const post = { x: phone ? w - 128 : Math.min(w - 330, besideNumber - 90), y: 0 };
     const foxAt = phone ? w - 46 : post.x + 122;
     const ground = (x: number) => h - deep * 0.42 + Math.sin(x * 0.0062 + 1.4) * (phone ? 4 : 9) + Math.sin(x * 0.017) * 2.6 - smooth((x - w * 0.5) / (w * 0.5)) * (phone ? 8 : 14);
     const back = (x: number) => ground(x) - (phone ? 13 : 24) - Math.sin(x * 0.009 + 0.4) * 8;
     post.y = ground(post.x) + 5;
-    /** Snow falls from under the large number, never over it or its caption. */
-    const sky = phone ? area.y : Math.max(area.y, (code ? code.offsetTop + code.offsetHeight : 0) + 14);
     const hill = (g: Pen, line: (x: number) => number, top: string, foot: string) => {
       const G = g.createLinearGradient(0, h - deep * 0.7, 0, h);
       G.addColorStop(0, top);

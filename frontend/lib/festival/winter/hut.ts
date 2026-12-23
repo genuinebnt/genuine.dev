@@ -2,6 +2,8 @@ import type { Drawing, Part } from "../costume";
 import { TAU, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { footOf } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
+import { withFalling } from "../scatter";
+import { lightSnow } from "../snow";
 import type { lakeIce } from "./ice";
 import { winterInks } from "./inks";
 import type { shore } from "./shore";
@@ -65,7 +67,7 @@ export function iceHut(look: Look, moving: boolean, { sheet, hairline, bubbles }
   };
 
   const nobodyIn = (part: Part): Drawing => {
-    const { w, h, phone, area, headroom, ground: shoreAt, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
+    const { w, h, phone, area, sky, headroom, ground: shoreAt, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
     const s = phone ? 0.92 : 1.5;
     const deep = h - shoreAt;
     const hutAt = { x: phone ? w - 74 : Math.min(w - 190, besideNumber + 30), y: shoreAt + deep * 0.42 };
@@ -77,7 +79,7 @@ export function iceHut(look: Look, moving: boolean, { sheet, hairline, bubbles }
         haze(g, pipe.x + (Math.sin(p * 3 + i) * 3 + p * 16) * s * 0.7, pipe.y - p * 30 * s * 0.8, R, R * 0.8, 0, light ? tone(0.3, [110, 126, 152]) : tone(0.4, snow), 0.7 * Math.sin(p * Math.PI));
       }
     };
-    return {
+    const scene: Drawing = {
       area,
       movesIn: { x: pipe.x - 14 * s, y: area.y, w: Math.min(w - pipe.x, 50 * s) + 14 * s, h: Math.max(1, pipe.y - area.y + 4) },
       still: (g) => {
@@ -163,6 +165,8 @@ export function iceHut(look: Look, moving: boolean, { sheet, hairline, bubbles }
           }
         : undefined,
     };
+    const from = phone ? 0 : w * 0.44;
+    return withFalling(scene, moving, lightSnow(look, 50), { x: from, y: sky, w: w - from, h: hutAt.y + 14 - sky });
   };
 
   return { nobodyIn, hut, skates, rod };

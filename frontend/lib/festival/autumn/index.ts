@@ -3,7 +3,7 @@ import { SCENE } from "../backdrop";
 import { branches, type Pt } from "../branches";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { rimLight } from "../rim";
-import { driftDown, gusty, scatter, type Place } from "../scatter";
+import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { onStrip } from "../strip";
 import { autumnInks } from "./inks";
 import { litter } from "./litter";
@@ -255,7 +255,7 @@ export const autumn: MakeCostume = (look, moving) => {
       case "strip":
         return strip(part);
       case "shelf":
-        return site.besideTitle(part);
+        return withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 7, 0.6));
       case "lost":
       case "empty":
         return site.waysPart(part);
@@ -374,10 +374,8 @@ export const autumn: MakeCostume = (look, moving) => {
     ];
   };
 
-  const air: Costume["air"] = (g, t, place) =>
-    driftDown(g, t, place, 10, PERIOD, (pen, x, y, q, i, p) =>
-      maple(pen, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)),
-    );
+  const falling: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
+  const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, avatarMargin: "0 14px 0 8px", scene, dress, footer, air };
 };
