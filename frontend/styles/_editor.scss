@@ -473,12 +473,13 @@
 .ed-ws .ProseMirror {
   outline: 0; position: relative;
   > * { position: relative; border-radius: 6px; transition: box-shadow 0.15s, background 0.15s; }
-  > .ed-selb { box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px var(--acc-bg); }
   > .ed-selr { box-shadow: 0 0 0 4px var(--acc-bg); background: var(--acc-bg); }
   &.ProseMirror-focused .is-empty::before, > .is-empty:first-child:last-child::before {
     content: attr(data-placeholder); position: absolute; color: var(--dim); pointer-events: none;
   }
   .ProseMirror-selectednode { outline: 0; }
+  // The block in use: one thin line, a little away from the block so that it does not run along the edges of the block's own cards.
+  > .ed-selb { outline: 1px solid color-mix(in oklab, var(--acc) 70%, transparent); outline-offset: 4px; }
   .ed-wikilink { color: var(--fg); text-decoration: none; border-bottom: 1px dashed color-mix(in oklab, var(--grn) 60%, transparent);
     &::before { content: "⟦"; color: var(--grn); margin-right: 1px; font-size: 0.85em; }
     &::after { content: "⟧"; color: var(--grn); margin-left: 1px; font-size: 0.85em; }
@@ -1068,8 +1069,8 @@
 // docs/redesign/CodebaseBlock.dc.html "Authoring · the block in the editor". The frame, tree, tabs and
 // code font are the reader's (.cp-*, .tree in _reading-kit.scss); only what editing adds is drawn here.
 .ed-ws .nv-codebase .cpe {
-  margin: 8px 0; max-inline-size: none; overflow: visible; border: 2px solid var(--acc);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--acc) 12%, transparent), 0 24px 50px -30px var(--shadow);
+  margin: 8px 0; max-inline-size: none; overflow: visible; border: 1px solid var(--acc);
+  box-shadow: 0 24px 50px -30px var(--shadow);
   > .cp-h { border-start-start-radius: 14px; border-start-end-radius: 14px; }
   > .cp-body { overflow: hidden; }
   > .cpe-status { border-end-start-radius: 14px; border-end-end-radius: 14px; }
@@ -1087,15 +1088,15 @@
     &::-webkit-scrollbar { display: none; }
   }
 }
-// The editor's selection ring (.ed-selb) is drawn on a 6px box; this block's frame is rounder, so it draws the ring itself.
-.ed-ws .ProseMirror > .ed-selb:has(> .nv-codebase) { box-shadow: none; border-radius: 16px; }
+// This block's own frame is its selection line.
+.ed-ws .ProseMirror > .ed-selb:has(> .nv-codebase) { outline: 0; border-radius: 16px; }
 .ed-ws .nv-codebase .cpe-pill {
   flex: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
   &.run { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line)); max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; }
 }
 .ed-ws :is(.nv-codebase, .ed-cw) .cpe-code {
   position: relative; flex: 1; min-block-size: 0; display: flex; font: 400 var(--code-size) / var(--code-lh) var(--mono-code);
-  &:has(.cpe-ta:focus-visible)::after { content: ""; position: absolute; inset: 0; border: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); pointer-events: none; }
+  &:has(.cpe-ta:focus-visible)::after { content: ""; position: absolute; inset: 0; border: 1px solid color-mix(in oklab, var(--acc) 60%, transparent); pointer-events: none; }
   // The touch rule keeps every text area at 16px so iOS does not zoom; the highlighted layer and the gutter behind it must match or the lines double.
   @media (pointer: coarse) { --code-size: 16px; }
 }

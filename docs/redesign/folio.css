@@ -259,8 +259,8 @@ a.ly-ps:hover{background:color-mix(in oklab,var(--acc) 5%,transparent)}
 .fld>label,.fld>.lb{font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .inp{height:40px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:400 13.5px var(--sans);color:var(--fg);outline:0;transition:border-color .15s,box-shadow .2s}
 .inp:hover{border-color:var(--dim)}
-.inp:focus,.inp.focus{border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-bg)}
-.inp.err{border-color:var(--bad);box-shadow:0 0 0 4px var(--bad-bg)}
+.inp:focus,.inp.focus{border-color:var(--acc)}
+.inp.err{border-color:var(--bad)}
 .inp.ok{border-color:var(--grn)}
 .inp.mono{font:500 12.5px var(--mono)}
 textarea.inp{height:auto;min-height:92px;padding:10px 12px;line-height:1.55;resize:vertical}
@@ -501,7 +501,7 @@ textarea.inp{height:auto;min-height:92px;padding:10px 12px;line-height:1.55;resi
 .ed-ph{color:var(--dim)}
 .ed-blk{position:relative;border-radius:6px;transition:box-shadow .15s,background .15s}
 .ed-blk.hov{background:color-mix(in oklab,var(--fg) 2.5%,transparent)}
-.ed-blk.selb{box-shadow:0 0 0 2px var(--acc),0 0 0 6px var(--acc-bg)}
+.ed-blk.selb{outline:1px solid color-mix(in oklab,var(--acc) 70%,transparent);outline-offset:4px}
 .ed-gut{position:absolute;left:-64px;top:4px;display:flex;gap:2px;opacity:0;transition:opacity .15s}
 .ed-blk.hov>.ed-gut,.ed-blk.selb>.ed-gut{opacity:1}
 .ed-gut button{width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--dim)}
@@ -1115,7 +1115,7 @@ textarea.inp{height:auto;min-height:92px;padding:10px 12px;line-height:1.55;resi
 /* inputs that live inside their own frame hand the focus ring to the frame */
 .hd-pal .pin:focus-visible,.qbox .inp:focus-visible,.nl-f .inp:focus-visible,.ask .inp:focus-visible,.cm-find input:focus-visible,.kbar .srch input:focus-visible{outline:none}
 .hd-pal .in:focus-within{box-shadow:inset 0 -2px 0 var(--acc)}
-.qbox:focus-within,.nl-f:focus-within,.ask:focus-within{border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-bg)}
+.qbox:focus-within,.nl-f:focus-within,.ask:focus-within{border-color:var(--acc)}
 
 /* site-wide light mode: the header's theme button sets html[data-theme], and every board's dark tokens follow */
 html[data-theme="light"] .t-dark{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
@@ -1233,7 +1233,7 @@ html[data-theme="light"] body{background:oklch(0.975 0.003 255)!important}
 .ft2-brand{display:grid;gap:16px}
 .ft2-brand h3{font-size:30px;line-height:1.08;font-weight:800;letter-spacing:-.03em;max-width:520px}
 .ft2-nl{display:flex;gap:8px;max-width:460px;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
-.ft2-nl:focus-within{border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-bg)}
+.ft2-nl:focus-within{border-color:var(--acc)}
 .ft2-nl input{flex:1;min-width:0;border:0;background:none;outline:none;padding:0 10px;font:400 14px var(--sans);color:var(--fg)}
 .ft2-feeds{display:flex;flex-wrap:wrap;gap:6px 14px;font:500 11.5px var(--mono);color:var(--dim)}
 .ft2-feeds a:hover{color:var(--fg)}

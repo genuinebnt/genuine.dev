@@ -55,10 +55,10 @@
 .k-select {
   height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
   display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
-  font: 400 13.5px var(--sans); color: var(--fg); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+  font: 400 13.5px var(--sans); color: var(--fg); cursor: pointer; transition: border-color 0.15s;
   &.mono { font-family: var(--mono); }
   &:hover:not(:disabled) { border-color: var(--dim); }
-  &[aria-expanded="true"] { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
+  &[aria-expanded="true"] { border-color: var(--acc); }
   &:disabled { opacity: 0.45; cursor: not-allowed; }
   .k-select-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; &.ph { color: var(--dim); } }
   svg { width: 12px; height: 12px; flex: none; color: var(--dim); transition: transform 0.2s var(--ease); }
@@ -198,17 +198,17 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   &:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 
-// Text inputs. `.k-inpw` holds a fixed prefix (`.pre`, e.g. "$" or "https://") and
+// Text inputs. The field in use has its border coloured and nothing around it. `.k-inpw` holds a fixed prefix (`.pre`, e.g. "$" or "https://") and
 // trailing actions (`.suf`) inside the field; `--pl` makes room for a longer prefix.
 .k-inp {
   height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
-  font: 400 13.5px var(--sans); color: var(--fg); outline: 0; transition: border-color 0.15s, box-shadow 0.15s;
+  font: 400 13.5px var(--sans); color: var(--fg); outline: 0; transition: border-color 0.15s;
   &:hover { border-color: var(--dim); }
-  &:focus { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
-  &.err { border-color: var(--bad); box-shadow: 0 0 0 4px var(--bad-bg); }
+  &:focus { border-color: var(--acc); }
+  &.err { border-color: var(--bad); }
   &.ok { border-color: var(--grn); }
   &.mono { font: 500 12.5px var(--mono); }
-  &[readonly] { color: var(--mut); cursor: default; &:focus { border-color: var(--line); box-shadow: none; } }
+  &[readonly] { color: var(--mut); cursor: default; &:focus { border-color: var(--line); } }
 }
 // A text area is as tall as its `rows`.
 textarea.k-inp {

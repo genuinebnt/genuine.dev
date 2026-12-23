@@ -3,7 +3,7 @@
 
 .sp-mk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--vio-bg);color:var(--vio);font-size:12px;flex:none}
 .sp-box{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset);color:var(--fg);font-size:14px;line-height:1.45}
-.sp-box.ph{color:var(--dim)}.sp-box.foc{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+.sp-box.ph{color:var(--dim)}.sp-box.foc{border-color:var(--acc)}
 .sp-ta{display:block;min-height:96px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset);font:500 12px/1.6 var(--mono-code);color:var(--mut);white-space:pre-wrap}
 .sp-add{background:var(--grn-bg);color:var(--grn);border-radius:3px;padding:0 2px}
 .sp-flow{display:flex;align-items:stretch;gap:0}
@@ -21,7 +21,7 @@
 textarea.sp-box, textarea.sp-ta { display: block; width: 100%; box-sizing: border-box; resize: none; overscroll-behavior: contain; font-family: inherit; outline: none; }
 textarea.sp-ta { font: 500 12px/1.6 var(--mono-code); }
 input.sp-box { flex: 1; min-width: 0; box-sizing: border-box; font-family: inherit; outline: none; }
-input.sp-box:focus, textarea.sp-box:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); }
+input.sp-box:focus, textarea.sp-box:focus { border-color: var(--acc); }
 textarea.sp-box::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
 
 // What was given (docs/redesign/AssistantScreens.html, "Start a post from files and code").

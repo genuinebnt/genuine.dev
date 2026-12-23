@@ -18,7 +18,7 @@
 .ea-ins {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid color-mix(in oklab, var(--vio) 45%, var(--line2)); border-radius: 10px;
   background: var(--bg);
-  &:focus-within { border-color: var(--vio); box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 14%, transparent); }
+  &:focus-within { border-color: var(--vio); }
   kbd { font: 500 10.5px var(--mono); color: var(--dim); }
 }
 .ea-in {

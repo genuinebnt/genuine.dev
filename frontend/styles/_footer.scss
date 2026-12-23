@@ -24,7 +24,7 @@
 .ft2-nl {
   display: flex; align-items: center; gap: 8px; max-width: 460px; padding: 5px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s;
-  &:focus-within { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
+  &:focus-within { border-color: var(--acc); }
   input:not(.hp-field) { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 10px; font: 400 14px var(--sans); color: var(--fg); }
 }
 // A post on a phone ends with its own subscribe card, a thumb's length above this one.
