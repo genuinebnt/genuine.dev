@@ -2,20 +2,20 @@ import type { Costume, Drawing, Footer, MakeCostume } from "../costume";
 import { SCENE } from "../backdrop";
 import { TAU, type Pen } from "../look";
 import { driftDown, scatter } from "../scatter";
+import { court } from "./court";
 import { courtyard } from "./courtyard";
 import { lanterns } from "./lantern";
 import { pieces } from "./pieces";
 import { plum } from "./plum";
 import { tools } from "./tools";
-import { town } from "./town";
 
-/** The boat on the canal takes four rounds of everything else. */
-const PERIOD = 48;
+/** The clouds round the dragon take the longest. */
+const PERIOD = 24;
 const HALF = 12;
 
-/** Chinese New Year: lanterns over a canal town, plum blossom, red cord, a little gilt, and the year's animal cut from paper. */
+/** Chinese New Year: a dragon over a palace with gold roofs, lanterns, plum blossom, red cord, a little gilt, and the year's animal cut from paper. */
 export const lunarNewYear: MakeCostume = (look, moving) => {
-  const { far, tree, near } = town(look);
+  const { far, flight, front, tree, near } = court(look);
   const { petal, twig } = plum(look);
   const { hang } = lanterns(look);
   const part = pieces(look);
@@ -23,9 +23,11 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
   const tool = tools(look);
 
   const scene: Costume["scene"] = [
+    { still: far },
+    { move: flight },
     {
       still: (g) => {
-        far(g);
+        front(g);
         tree(g);
       },
     },
@@ -117,5 +119,5 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
   };
 
   const air: Costume["air"] = (g: Pen, t, at) => driftDown(g, t, at, 7, HALF, (pen, x, y, q, i, p) => petal(pen, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)));
-  return { period: PERIOD, avatarMargin: "0 4px 0 12px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 4px 0 12px", scene, fromHeader, fillsStrip: true, dress, footer, air };
 };

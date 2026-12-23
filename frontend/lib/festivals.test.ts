@@ -30,15 +30,14 @@ describe("the days a festival has", () => {
   });
 
   it("are written down for the festivals that go by the moon, with the days that belong to each", () => {
-    const next = (festival: "lunar_new_year" | "holi" | "onam", from: string) => {
+    const next = (festival: "lunar_new_year" | "holi", from: string) => {
       const { first, last } = nextSpan(seasons, festival, on(from))!;
       return [iso(first), iso(last)];
     };
     expect(next("lunar_new_year", "2026-12-23")).toEqual(["2027-02-05", "2027-02-20"]);
     expect(next("holi", "2026-12-23")).toEqual(["2027-03-21", "2027-03-22"]);
-    expect(next("onam", "2026-12-23")).toEqual(["2027-09-03", "2027-09-12"]);
     expect(next("holi", "2027-03-23")).toEqual(["2028-03-10", "2028-03-11"]);
-    expect(nextSpan(seasons, "onam", on("2036-09-04"))).toBeNull();
+    expect(nextSpan(seasons, "holi", on("2036-03-13"))).toBeNull();
   });
 
   it("follow the owner's correction in its year only", () => {

@@ -355,10 +355,10 @@ const dressedAdmin = (festival) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "onam", "autumn", "halloween", "quest", "space", "arcade"].map((festival) =>
+  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade"].map((festival) =>
     page(`home-${festival.replaceAll("_", "-")}`, `/?festival=${festival}`),
   ),
-  ...["christmas", "new_year", "lunar_new_year", "holi", "onam"].flatMap(dressed),
+  ...["christmas", "new_year", "lunar_new_year", "holi"].flatMap(dressed),
   page("writing-winter", "/writing?festival=winter"),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
@@ -477,7 +477,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year", "lunar_new_year", "holi", "onam"].flatMap(dressedAdmin),
+  ...["christmas", "new_year", "lunar_new_year", "holi"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {

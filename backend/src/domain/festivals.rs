@@ -55,6 +55,29 @@ impl From<MonthDay> for String {
     }
 }
 
+/// A year of the calendar. It is the key of a JSON object, so it is written as text, and it is read as text
+/// too: a request body goes through serde's own buffer, which does not turn a key into a number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct Year(u16);
+
+impl TryFrom<String> for Year {
+    type Error = DomainError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        match value.parse() {
+            Ok(year) if value.len() == 4 => Ok(Self(year)),
+            _ => Err(DomainError::Validation(format!("{value:?} is not a year"))),
+        }
+    }
+}
+
+impl From<Year> for String {
+    fn from(Year(year): Year) -> Self {
+        format!("{year:04}")
+    }
+}
+
 /// When one festival shows. Both days are part of it, and it may run over New Year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Season {
@@ -69,7 +92,7 @@ pub struct Season {
 pub struct MovingSeason {
     pub on: bool,
     #[serde(default)]
-    pub days: BTreeMap<u16, MonthDay>,
+    pub days: BTreeMap<Year, MonthDay>,
 }
 
 /// How much of Easter shows. Its days move every year, so only the length is kept: the page works
@@ -122,7 +145,6 @@ pub struct Seasons {
     pub holi: MovingSeason,
     pub easter: EasterSeason,
     pub night_sky: NightSkySeason,
-    pub onam: MovingSeason,
     pub autumn: Season,
     pub halloween: Season,
 }
@@ -199,7 +221,6 @@ impl Default for Seasons {
                     MeteorShower::Geminids,
                 ],
             },
-            onam: moving(),
             autumn: season((9, 23), (11, 30)),
             halloween: season((10, 24), (10, 31)),
         }
@@ -245,15 +266,21 @@ mod tests {
 
     #[test]
     fn a_corrected_day_is_kept_by_its_year() {
-        let sent = serde_json::json!({ "seasons": { "holi": { "on": true, "days": { "2027": "03-23" } } } });
-        let settings: FestivalSettings = serde_json::from_value(sent).unwrap();
+        // As the save sends it: beside a note, which makes serde buffer the settings first.
+        #[derive(Deserialize)]
+        struct Body {
+            #[serde(flatten)]
+            settings: FestivalSettings,
+        }
+        let sent = r#"{ "seasons": { "holi": { "on": true, "days": { "2027": "03-23" } } } }"#;
+        let Body { settings } = serde_json::from_str(sent).unwrap();
         assert_eq!(
-            settings.seasons.holi.days[&2027],
+            settings.seasons.holi.days[&Year(2027)],
             MonthDay { month: 3, day: 23 }
         );
         let stored = serde_json::to_value(&settings).unwrap();
         assert_eq!(stored["seasons"]["holi"]["days"]["2027"], "03-23");
-        assert!(settings.seasons.onam.days.is_empty());
+        assert!(settings.seasons.lunar_new_year.days.is_empty());
     }
 
     #[test]

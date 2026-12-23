@@ -3,13 +3,15 @@ import { TAU, glow, haze, smooth, type Look, type Pen } from "../look";
 import { at, fill, line } from "../pen";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
 import { courtyard } from "./courtyard";
+import { dragons } from "./dragon";
 import { lunarInks } from "./inks";
 import { lanterns } from "./lantern";
-import { papercut } from "./papercut";
 import { pieces } from "./pieces";
 import { plum } from "./plum";
 
 const SMALL_RING = 40;
+/** How long the dragon on the progress line is. */
+const DRAGON = 66;
 const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
 
 /** Chinese New Year on the site's own tools: the timer, the assistant, the clock, ⌘K and the progress line. */
@@ -17,7 +19,7 @@ export function tools(look: Look) {
   const { light, tone } = look;
   const { lamp, stone, gold } = lunarInks(look);
   const { shape } = lanterns(look);
-  const { yearCut } = papercut(look);
+  const { dragon } = dragons(look);
   const { flower, bud, petal } = plum(look);
   const { knot, tassel, cord, gilt, silk, fold } = pieces(look);
   const { kumquat, standing } = courtyard(look, false);
@@ -113,7 +115,7 @@ export function tools(look: Look) {
     },
   });
 
-  /** The year's animal walks along a red cord with knots in it; the lantern at the end lights when the page is read. */
+  /** A small dragon flies along a red cord with knots in it; the lantern at the end lights when the page is read. */
   const along: AlongStrip = (g, w, p) => {
     const tip = w * p;
     cord(g, (u) => [u * tip, -0.4], tip, 1.5);
@@ -124,8 +126,10 @@ export function tools(look: Look) {
       flower(g, x, -2.8, (2.9 + q() * 0.7) * grown, q() * 6, 0.86);
       bud(g, x + 4.6, -1.6, 1 * grown);
     });
-    const step = Math.sin(tip * 0.16);
-    at(g, traveller(w, p, 24), -0.9 - Math.abs(step) * 0.7, step * 0.05, 0.135, () => (g.scale(-1, 1), yearCut(g, 0, 0, 1)));
+    // It wriggles as the page is scrolled, and is drawn out from the cord's start.
+    const wriggle = tip * 0.05;
+    const long = Math.min(DRAGON, tip * 0.7);
+    if (long > 14) at(g, traveller(w, p, 24) + 5, -5.2, 0, 1, () => dragon(g, (along) => [-along, Math.sin(along * 0.2 - wriggle) * 2 * Math.min(1, along / 12)], long, 1.9, wriggle));
     const lit = smooth((p - 0.985) / 0.015);
     const [x, y] = [w - 11, 0];
     line(g, fold, 0.9, `M${x - 5} ${y} V-13 h5`);

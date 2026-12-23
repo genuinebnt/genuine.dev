@@ -112,24 +112,6 @@ const PICTURE: Record<Festival, ReactNode> = {
       </g>
     </>
   ),
-  onam: (
-    <>
-      <circle cx="20" cy="18" r="15" fill="#6f9a52" />
-      <circle cx="20" cy="18" r="12.800" fill="#f3e3b4" />
-      <g fill="#e2952f">
-        {Array.from({ length: 12 }, (_, i) => (
-          <ellipse key={i} transform={`rotate(${i * 30} 20 18)`} cx="20" cy="8.200" rx="2.300" ry="3" />
-        ))}
-      </g>
-      <circle cx="20" cy="18" r="7.800" fill="#c23f3a" />
-      <g fill="#f0c24e">
-        {Array.from({ length: 8 }, (_, i) => (
-          <ellipse key={i} transform={`rotate(${i * 45} 20 18)`} cx="20" cy="13.400" rx="1.700" ry="3" />
-        ))}
-      </g>
-      <circle cx="20" cy="18" r="2.400" fill="#8c3f8a" />
-    </>
-  ),
   autumn: (
     <>
       <path d="M9 31L15 25" stroke="#8a4a2c" strokeWidth="1.6" />

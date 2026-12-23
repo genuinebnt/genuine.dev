@@ -4,7 +4,7 @@ import type { MakeCostume } from "./festival/costume";
  * Which festivals the site dresses up for, and when, and what it wears between them (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
-export const FESTIVALS = ["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "onam", "autumn", "halloween"] as const;
+export const FESTIVALS = ["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "autumn", "halloween"] as const;
 export type Festival = (typeof FESTIVALS)[number];
 /** The festivals that last for months. Scenery for the whole year takes their place; every other festival is a holiday and shows over it. */
 export type LongSeason = "winter" | "spring" | "autumn";
@@ -38,13 +38,6 @@ export const MOVING = {
     before: 1,
     after: 0,
     days: { 2027: "03-22", 2028: "03-11", 2029: "03-01", 2030: "03-20", 2031: "03-09", 2032: "03-27", 2033: "03-16", 2034: "03-05", 2035: "03-24", 2036: "03-12" },
-  },
-  onam: {
-    day: "Thiruvonam",
-    // Ten days, from Atham on.
-    before: 9,
-    after: 0,
-    days: { 2027: "09-12", 2028: "09-01", 2029: "08-22", 2030: "09-09", 2031: "08-30", 2032: "09-16", 2033: "09-07", 2034: "08-28", 2035: "09-14", 2036: "09-03" },
   },
 } as const satisfies Partial<Record<Festival, { day: string; before: number; after: number; days: Record<number, string> }>>;
 export type MovingFestival = keyof typeof MOVING;
@@ -90,7 +83,6 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
     halloween: { on: true, from: "10-24", to: "10-31" },
     lunar_new_year: { on: true, days: {} },
     holi: { on: true, days: {} },
-    onam: { on: true, days: {} },
   },
 };
 
@@ -108,7 +100,6 @@ export const FESTIVAL_NAME: Record<Festival, string> = {
   holi: "Holi",
   easter: "Easter",
   night_sky: "Night sky",
-  onam: "Onam",
   autumn: "Autumn",
   halloween: "Halloween",
 };
@@ -132,7 +123,6 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   holi: () => import("./festival/holi").then((m) => m.holi),
   easter: () => import("./festival/easter").then((m) => m.easter),
   night_sky: () => import("./festival/nightSky").then((m) => m.nightSky),
-  onam: () => import("./festival/onam").then((m) => m.onam),
   autumn: () => import("./festival/autumn").then((m) => m.autumn),
   halloween: () => import("./festival/halloween").then((m) => m.halloween),
   quest: () => import("./festival/quest").then((m) => m.quest),

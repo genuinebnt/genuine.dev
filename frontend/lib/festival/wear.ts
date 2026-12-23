@@ -170,9 +170,9 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const dressStrip = (strip: PagePlace, width: number, from: PagePlace) => {
     const scale = strip.width / STRIP_SHOWS;
     const area = { x: SCENE.sheet - STRIP_SHOWS, y: 0, w: STRIP_SHOWS, h: SCENE.height };
-    // The two hang in the same corner here, so a festival that has both keeps the larger one.
+    // They hang in the same corner here, where only one of them has room, or neither.
     const { corner } = costume;
-    const fromHeader = corner ? undefined : costume.fromHeader;
+    const fromHeader = corner || costume.fillsStrip ? undefined : costume.fromHeader;
     scene ??= {
       pieces: costume.scene.map((layer) => put(back, scaled(fadedBelow({ ...layer, area, movesIn: layer.movesIn && shared(layer.movesIn, area) }, ...STRIP_ENDS), scale))),
       corner: corner && put(back, scaled(corner, scale)),

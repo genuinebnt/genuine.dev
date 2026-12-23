@@ -50,7 +50,6 @@ export const OUTFIT_COLOR: Record<Outfit, string> = {
   holi: "color-mix(in oklab, var(--fnc) 45%, var(--grn))",
   easter: "var(--warn)",
   night_sky: "var(--vio)",
-  onam: "color-mix(in oklab, var(--warn) 65%, var(--grn))",
   autumn: "color-mix(in oklab, var(--red) 55%, var(--warn))",
   halloween: "var(--warn)",
 };
