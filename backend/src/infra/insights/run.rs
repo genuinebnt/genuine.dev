@@ -17,6 +17,7 @@ use crate::cpu;
 use crate::domain::{Document, Kind};
 use crate::error::AppError;
 use crate::infra::agent::eval_cases;
+use crate::infra::agent::failure_causes::is_provider_fault;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::health::{PgContentHealth, images_without_alt, lost_covers};
 use crate::infra::jobs::JobOutcome;
@@ -64,14 +65,12 @@ fn or_empty<T: Default>(group: &str, read: Result<T, AppError>) -> T {
     })
 }
 
-/// Drafts a test case for each cluster of failed runs big enough to be a pattern. Idempotent: a cause that has a case keeps it.
+/// Drafts a test case for each cluster of failed runs big enough to be a pattern and that a test could catch. Idempotent: a cause that has a case keeps it.
 /// It is a write beside the reads because both callers gather first, and a case that failed to draft is retried next time.
 async fn draft_cases_for_clusters(pool: &PgPool, facts: &assistant::AssistantFacts) {
-    for cluster in facts
-        .failure_clusters
-        .iter()
-        .filter(|cluster| cluster.runs >= assistant::CLUSTER_MIN_RUNS)
-    {
+    for cluster in facts.failure_clusters.iter().filter(|cluster| {
+        cluster.runs >= assistant::CLUSTER_MIN_RUNS && !is_provider_fault(&cluster.cause)
+    }) {
         if let Err(error) = eval_cases::draft_for(pool, &cluster.cause).await {
             tracing::warn!(%error, cause = %cluster.cause, "a test case could not be drafted");
         }

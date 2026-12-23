@@ -12,7 +12,7 @@ use time::{Duration, OffsetDateTime};
 use super::pack::InsightInput;
 use crate::domain::AiGroup;
 use crate::error::AppError;
-use crate::infra::agent::failure_causes::describe;
+use crate::infra::agent::failure_causes::{describe, is_provider_fault};
 
 /// One feature's share of this month's AI spend.
 #[derive(Debug, Clone, PartialEq)]
@@ -267,7 +267,7 @@ impl Detector<InsightInput> for FailureClusters {
     }
 
     fn describes(&self) -> &'static str {
-        "Three or more of your assistant runs in a month ended for the same reason; a test case is drafted for each."
+        "Three or more of your assistant runs in a month ended for the same reason; a test case is drafted when a test could catch it."
     }
 
     fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
@@ -276,36 +276,78 @@ impl Detector<InsightInput> for FailureClusters {
             .failure_clusters
             .iter()
             .filter(|cluster| cluster.runs >= CLUSTER_MIN_RUNS)
-            .map(|cluster| Finding {
-                detector: self.id().to_owned(),
-                subject: Subject::new("failure-cluster", cluster.cause.clone()),
-                severity: if cluster.runs >= CLUSTER_WARN_RUNS {
-                    Severity::Warn
-                } else {
-                    Severity::Note
-                },
-                facts: vec![Fact::new(
-                    "runs that ended this way",
-                    cluster.runs,
-                    "agent_runs.cause, 30 days, your own runs",
-                )],
-                headline: format!(
-                    "{} assistant runs ended the same way: {}",
-                    cluster.runs,
-                    describe(&cluster.cause)
-                ),
-                body: "A test case was drafted from your newest question that ended this way. Keep it or dismiss it under Settings, AI, Overview.".to_owned(),
-                action: Some(Action {
-                    label: "See the test case".to_owned(),
-                    href: "/admin/settings/ai#quality".to_owned(),
-                }),
-                ask: None,
-                surfaces: screens(),
-                value: 0.5,
-                confidence: 0.9,
-                valid_until: None,
+            .map(|cluster| {
+                let next = next_step(cluster);
+                Finding {
+                    detector: self.id().to_owned(),
+                    subject: Subject::new("failure-cluster", cluster.cause.clone()),
+                    severity: if cluster.runs >= CLUSTER_WARN_RUNS {
+                        Severity::Warn
+                    } else {
+                        Severity::Note
+                    },
+                    facts: vec![Fact::new(
+                        "runs that ended this way",
+                        cluster.runs,
+                        "agent_runs.cause, 30 days, your own runs",
+                    )],
+                    headline: next.headline,
+                    body: next.body.to_owned(),
+                    action: Some(Action {
+                        label: next.label.to_owned(),
+                        href: next.href.to_owned(),
+                    }),
+                    ask: None,
+                    surfaces: screens(),
+                    value: 0.5,
+                    confidence: 0.9,
+                    valid_until: None,
+                }
             })
             .collect()
+    }
+}
+
+/// What a failure cluster's card says and where it leads.
+struct NextStep {
+    headline: String,
+    body: &'static str,
+    label: &'static str,
+    href: &'static str,
+}
+
+fn next_step(cluster: &FailureCluster) -> NextStep {
+    let why = describe(&cluster.cause);
+    if !is_provider_fault(&cluster.cause) {
+        return NextStep {
+            headline: format!("{} assistant runs ended the same way: {why}", cluster.runs),
+            body: "A test case was drafted from your newest question that ended this way. Keep it or dismiss it under Settings, AI, Overview.",
+            label: "See the test case",
+            href: "/admin/settings/ai#quality",
+        };
+    }
+    let (body, label, href) = match cluster.cause.as_str() {
+        "model:rate_limited" => (
+            "Nothing is broken: a key allows only so many requests. The AI page shows what used them.",
+            "See AI use",
+            "/admin/analytics/ai",
+        ),
+        "model:auth" => (
+            "The assistant cannot answer until the key is right.",
+            "Check the key",
+            "/admin/settings/ai",
+        ),
+        _ => (
+            "The log shows what each request got back.",
+            "Open the AI log",
+            "/admin/analytics/ai?view=log",
+        ),
+    };
+    NextStep {
+        headline: format!("{} assistant runs stopped: {why}", cluster.runs),
+        body,
+        label,
+        href,
     }
 }
 
@@ -528,5 +570,22 @@ mod tests {
         };
         let found = FailureClusters.detect(&with(many), NOW);
         assert_eq!(found[0].severity, Severity::Warn);
+    }
+
+    #[test]
+    fn runs_the_provider_refused_lead_to_the_ai_use_and_not_to_a_test_case() {
+        let refused = AssistantFacts {
+            failure_clusters: vec![cluster("model:rate_limited", 3)],
+            ..AssistantFacts::default()
+        };
+        let found = FailureClusters.detect(&with(refused), NOW).remove(0);
+        assert_eq!(
+            found.headline,
+            "3 assistant runs stopped: the AI key hit its request limit"
+        );
+        assert_eq!(
+            found.action.map(|action| action.href).as_deref(),
+            Some("/admin/analytics/ai")
+        );
     }
 }

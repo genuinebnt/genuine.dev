@@ -137,6 +137,47 @@ async fn a_refused_wording_is_not_asked_for_again_with_every_hourly_look() {
     assert_eq!(model.0.load(Ordering::SeqCst), 2);
 }
 
+/// A model that passes the number rule and says nothing.
+struct Slogan;
+
+impl TextModel for Slogan {
+    async fn complete(&self, _request: AiRequest) -> Result<ModelAnswer, AppError> {
+        Ok(ModelAnswer {
+            text: r#"{"headline": "Hopes Are Not Backups", "body": "So it goes."}"#.to_owned(),
+            usage: AiUsage::default(),
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_note_about_the_sites_health_keeps_the_detectors_words() {
+    let pool = fresh_database().await;
+    let store = PgInsightStore::new(pool.clone());
+    let mut health = finding(
+        "restore_drill",
+        Subject::new("site", "restore-drill"),
+        "articles",
+    );
+    health.surfaces.push("home".to_owned());
+    let plan = Plan {
+        insert: vec![health],
+        ..Plan::default()
+    };
+    let now = OffsetDateTime::now_utc();
+    store.apply(&plan, now).await.expect("apply");
+    assert_eq!(phrase_with(&pool, &Slogan).await, 0);
+
+    // A wording kept from before health notes were left alone is not shown either.
+    sqlx::query(
+        "update insights set phrased_headline = 'Hopes', phrased_body = 'So it goes.', phrased_for_hash = facts_hash",
+    )
+    .execute(&pool)
+    .await
+    .expect("an old wording");
+    let card = store.live("home", None, now).await.expect("live").remove(0);
+    assert_eq!(card.wording(), ("headline", "body"));
+}
+
 #[tokio::test]
 async fn every_analytics_query_runs_and_reads_what_was_recorded() {
     let pool = fresh_database().await;
