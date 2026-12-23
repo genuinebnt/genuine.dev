@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLine } from "../ui/ProgressLine";
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
@@ -171,9 +172,7 @@ export function CompanionPanel({
           </div>
         )}
       </header>
-      <div className="cmp-bar" aria-hidden>
-        <u style={{ width: `${progress}%` }} />
-      </div>
+      <PageLine />
 
       {headings.length > 0 && (
         <div className="cmp-jump">

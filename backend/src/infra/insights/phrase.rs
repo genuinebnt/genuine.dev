@@ -26,8 +26,8 @@ const BODY_MAX_CHARS: usize = 170;
 const ASKED_AGAIN_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 
 const SYSTEM_PROMPT: &str = "You reword one short note for the owner of a technical blog, in plain, warm English. \
-    Keep every number and every “quoted title” exactly as given; add no other number, title or claim. Do not add \
-    advice the note does not already give. Answer with ONLY a JSON object {\"headline\": under 80 characters, \
+    Keep every number and every “quoted title” exactly as given; add no other number, title or claim. Say the same \
+    thing plainly, in sentence case; no slogans. Do not add advice the note does not already give. Answer with ONLY a JSON object {\"headline\": under 80 characters, \
     \"body\": one sentence under 150 characters}.";
 
 #[derive(Deserialize)]
@@ -37,7 +37,7 @@ struct Wording {
 }
 
 /// Rewords the top cards of each surface that have no wording for their current facts, each at most once in
-/// [`ASKED_AGAIN_AFTER`]. Quiet on failure.
+/// [`ASKED_AGAIN_AFTER`]. A card that keeps its own words is passed over. Quiet on failure.
 pub async fn phrase_pending(pool: &PgPool) {
     let Ok(settings) = ai::load_settings(pool).await else {
         return;
@@ -65,7 +65,11 @@ pub async fn phrase_with<M: TextModel>(pool: &PgPool, model: &M) -> usize {
         let Ok(rows) = store.live(surface, None, now).await else {
             return reworded;
         };
-        for row in best(rows, CARDS_PER_SURFACE) {
+        let open_to_wording = rows
+            .into_iter()
+            .filter(|row| !row.keeps_its_words())
+            .collect();
+        for row in best(open_to_wording, CARDS_PER_SURFACE) {
             if !wants_wording(&row, now) {
                 continue;
             }

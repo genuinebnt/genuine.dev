@@ -1,7 +1,7 @@
 "use client";
 
-import { SmoothFill } from "../SmoothFill";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { PageLine } from "../ui/ProgressLine";
 import RollingNumber from "../ui/RollingNumber";
 import type { Heading } from "../../lib/api";
 import { jumpToHeading } from "../../lib/jumpTo";
@@ -97,9 +97,7 @@ export function PostContents({
             {percent}% · <RollingNumber value={minutesLeft(readingMin, progress)} countUp={false} /> min left
           </b>
         </div>
-        <i>
-          <SmoothFill percent={progress} />
-        </i>
+        <PageLine />
       </div>
       )}
       {headings.length > 0 && (

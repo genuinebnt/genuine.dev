@@ -4,7 +4,9 @@
 #set-festival-between {
   --thc-cols: repeat(8, minmax(0, 1fr));
   --thp-lead: 8px;
-  :is(.thc-pic, .sw2) { block-size: clamp(54px, 7cqi, 104px); }
+  --slices-h: clamp(74px, 9cqi, 132px);
+  --pace-w: 420px;
+  :is(.thc-pic, .sw2) { block-size: auto; aspect-ratio: 8 / 5; }
 }
 
 .fst-year { inline-size: 100%; min-block-size: 52px; padding-block-start: 4px; }

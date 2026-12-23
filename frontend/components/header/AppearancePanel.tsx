@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
 import { formatDay } from "../../lib/dates";
-import { DAY_MS, isWorld, outfitName, outfitOn, sceneryBack, today, SCENERY_NAME, type SceneryPick } from "../../lib/festivals";
+import { DAY_MS, isWorld, outfitName, outfitOn, sceneryBack, sceneryOf, today, turnAt, SCENERY_NAME, type FestivalSettings, type SceneryPick } from "../../lib/festivals";
 import { festivalMoves, readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
-import { offeredScenery, onSceneryPick, readSceneryPick, siteFestivals, writeSceneryPick } from "../../lib/scenery";
+import { clockNow, offeredScenery, onSceneryPick, readSceneryPick, siteFestivals, writeSceneryPick } from "../../lib/scenery";
 import {
   currentTheme,
   familyOfVariant,
@@ -21,7 +21,7 @@ import {
 } from "../../lib/theme";
 import { AccentSwatches } from "../appearance/AccentSwatches";
 import { FamilyCards } from "../appearance/FamilyCards";
-import { SceneryCards, SceneryPicture } from "../appearance/SceneryCards";
+import { SceneryCards, SceneryPicture, paceWords } from "../appearance/SceneryCards";
 
 const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "system", label: "System" },
@@ -88,25 +88,24 @@ function AccentField({ accent }: { accent: string }) {
 }
 
 /** What a reader can choose from, and what they have now: their own pick, or the site's. */
-function sceneryChoice(pick: SceneryPick) {
-  const site = siteFestivals();
+function sceneryChoice(site: FestivalSettings, pick: SceneryPick) {
   const offered = offeredScenery(site);
-  const scenery = pick.scenery ?? site.between;
-  return { site, offered, scenery, shown: offered.includes(scenery) ? scenery : ("plain" as const) };
+  const scenery = sceneryOf(site, pick);
+  return { offered, scenery, shown: offered.includes(scenery) ? scenery : ("plain" as const), turn: turnAt(site, today(), pick, clockNow()) };
 }
 
 /** Whether the holidays show over the scenery. While one does, it says when a pick will be seen, since the page cannot show it. */
-function HolidaysOver({ pick }: { pick: SceneryPick }) {
-  const { site, scenery } = sceneryChoice(pick);
+function HolidaysOver({ site, pick }: { site: FestivalSettings; pick: SceneryPick }) {
+  const scenery = sceneryOf(site, pick);
   const now = outfitOn(site, today(), pick);
-  const holiday = isWorld(scenery) && now && now !== scenery ? now : null;
+  const holiday = (isWorld(scenery) || scenery === "turns") && now && !isWorld(now) ? now : null;
   const back = holiday && sceneryBack(site, today(), pick);
   if (!site.on) return null;
   return (
     <>
       {holiday && (
         <p className="thp-note">
-          <b>{outfitName(holiday)} is on.</b> {back && `${SCENERY_NAME[scenery]} shows from ${formatDay(back * DAY_MS, { month: "long" })}.`}
+          <b>{outfitName(holiday)} is on.</b> {back && `${scenery === "turns" ? "The worlds show" : `${SCENERY_NAME[scenery]} shows`} from ${formatDay(back * DAY_MS, { month: "long" })}.`}
         </p>
       )}
       <button type="button" className="k-switch" role="switch" aria-checked={pick.holidays} onClick={() => writeSceneryPick({ holidays: !pick.holidays })}>
@@ -118,24 +117,25 @@ function HolidaysOver({ pick }: { pick: SceneryPick }) {
 }
 
 /** What the page wears between the holidays. Its picture opens the others (`SceneryGallery`). */
-function SceneryField({ pick, light, onMore }: { pick: SceneryPick; light: boolean; onMore: () => void }) {
-  const { offered, shown } = sceneryChoice(pick);
+function SceneryField({ site, pick, light, onMore }: { site: FestivalSettings; pick: SceneryPick; light: boolean; onMore: () => void }) {
+  const { offered, shown, turn } = sceneryChoice(site, pick);
+  const world = shown === "turns" && turn.world ? turn.world.now : shown;
   return (
     <div className="thp-fld">
       <span className="k-lab">Scenery</span>
       <button type="button" className="thp-now" onClick={onMore}>
-        <SceneryPicture scenery={shown} light={light} />
+        <SceneryPicture scenery={world} light={light} />
         <b>
-          {SCENERY_NAME[shown]}
+          {SCENERY_NAME[world]}
           <small>
-            {offered.length - 1} more
+            {shown === "turns" ? paceWords(turn.pace) : `${offered.length - 1} more`}
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 3.5 10.5 8 6 12.5" />
             </svg>
           </small>
         </b>
       </button>
-      <HolidaysOver pick={pick} />
+      <HolidaysOver site={site} pick={pick} />
     </div>
   );
 }
@@ -154,25 +154,37 @@ export function QuickLook() {
 /** Every scenery to choose from. It takes the panel's place, so the page beside or above it shows each pick at once. */
 export function SceneryGallery() {
   const { light, scenery: pick } = useLook();
-  const { offered, shown } = sceneryChoice(pick);
+  const site = siteFestivals();
+  if (!site) return null;
+  const { offered, shown, turn } = sceneryChoice(site, pick);
   return (
     <div className="thp-body">
       <div className="thp-fld thp-over">
-        <HolidaysOver pick={pick} />
+        <HolidaysOver site={site} pick={pick} />
       </div>
-      <SceneryCards label="Scenery" offered={offered} light={light} value={shown} onChange={(scenery) => writeSceneryPick({ scenery })} />
+      <SceneryCards
+        label="Scenery"
+        offered={offered}
+        light={light}
+        value={shown}
+        turn={turn}
+        onChange={(scenery) => writeSceneryPick({ scenery })}
+        onPace={(turns) => writeSceneryPick({ scenery: "turns", turns })}
+      />
     </div>
   );
 }
 
 /**
- * A reader's own look (Themes board): mode, theme family, scenery, accent, motion and comfort, all kept in this browser. The owner's
+ * A reader's own look (Themes board): mode, theme family, scenery where the owner lets readers choose it, accent, motion and comfort,
+ * all kept in this browser. The owner's
  * defaults live in Settings → Appearance. It is drawn only once someone has opened it, so it can read the browser straight away.
  * Whatever shows it also shows `SceneryGallery` in its place, with the way back, once `onScenery` is called.
  */
 export function AppearancePanel({ onScenery }: { onScenery: () => void }) {
   const look = useLook();
   const accentWords = look.motion.accentWords ?? siteAccentWords();
+  const site = siteFestivals();
 
   return (
     <div className="thp-body">
@@ -181,7 +193,7 @@ export function AppearancePanel({ onScenery }: { onScenery: () => void }) {
         <span className="k-lab">Theme</span>
         <FamilyCards label="Theme" families={pickableFamilies()} light={look.light} value={look.family} onChange={setReaderFamily} />
       </div>
-      <SceneryField pick={look.scenery} light={look.light} onMore={onScenery} />
+      {site && <SceneryField site={site} pick={look.scenery} light={look.light} onMore={onScenery} />}
       <AccentField accent={look.accent} />
       <div className="thp-fld">
         <span className="k-lab">Motion</span>

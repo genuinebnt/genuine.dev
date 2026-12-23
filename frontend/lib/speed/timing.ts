@@ -4,6 +4,14 @@ export type Span = { start: number; end: number };
 /** What the API says of an answer in its `Server-Timing` header. `server` holds the database's share too. */
 export type ServerTime = { server: number; database: number };
 
+export const NOTHING_TOOK: ServerTime = { server: 0, database: 0 };
+
+/** A reader's clock and the server's are not the same. */
+const CLOCKS_DIFFER_MS = 5000;
+
+/** Whether a page made at one time was already there when it was asked for at another (docs/EDGE-COPIES.md). */
+export const wasKept = (made: number, asked: number): boolean => asked - made > CLOCKS_DIFFER_MS;
+
 /** Reads the header as text, where no browser has parsed it. */
 export function readServerTiming(header: string | null): ServerTime | null {
   const entries = (header ?? "").split(",").map((entry) => {

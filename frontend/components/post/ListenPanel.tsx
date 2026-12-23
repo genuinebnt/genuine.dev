@@ -1,5 +1,6 @@
 "use client";
 
+import { ProgressLine } from "../ui/ProgressLine";
 import { SPEEDS } from "../../lib/readAloud";
 import type { ReadAloud } from "./useSpeech";
 
@@ -24,9 +25,7 @@ export function ListenPanel({ listen, unit = "paragraph", className = "rdl-panel
           <span>{started ? `about ${listen.minutesLeft} min left` : "in your device's voice"}</span>
         </span>
       </div>
-      <div className="ls-bar" aria-hidden="true">
-        <u style={{ width: `${percent}%` }} />
-      </div>
+      <ProgressLine percent={percent} />
       <div className="ls-row">
         <span className="k-lab">Speed</span>
         <span className="k-seg" role="group" aria-label="Speed">

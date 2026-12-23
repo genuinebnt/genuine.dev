@@ -19,7 +19,7 @@ const PARTS: [PartKind, string][] = [
   ["tools", ".rdl-fab"],
   // The card of a page that is not there.
   ["lost", "main .st-frame:has(.st-code)"],
-  ["bar", ".dock, .rdr-bar, .post-rail .rdbar > i"],
+  ["bar", ".dock, .rdr-bar"],
   // The Articles page: a computer's title row over the insights, a phone's filter row over the newest post.
   ["shelf", "main :is(.ly-head:has(+ .wri-ins), .pa-tools:has(+ .pa-list .pa-lead .pa-cv))"],
 ];
@@ -42,6 +42,8 @@ const TOOL_PARTS: [PartKind, string][] = [
   ["welcome", ".ag-wl > .orb"],
   ["thinking", ".bot.working > .av"],
   ["timer", ".hd-tarc, .ft-ring"],
+  // Wherever the site shows how far someone is (`components/ui/ProgressLine.tsx`), the owner's pages included.
+  ["strip", ".k-line"],
 ];
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hdr :is(.hd-ag, .hd-srch, .hd-cta, .hd-chip)"],
@@ -177,8 +179,6 @@ export function partsHere(admin: boolean, days: readonly string[]): Found[] {
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  // The admin is a place to work: nothing goes along with a scroll there.
-  if (!admin) own.push(["strip", ".hdr > .hd-prog, .sp-in > .sp-ride"]);
   return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
 }
 

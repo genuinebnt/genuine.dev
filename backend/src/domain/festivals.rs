@@ -172,6 +172,18 @@ pub enum Scenery {
     #[default]
     Seasons,
     Plain,
+    /// The worlds above follow each other by themselves, as often as `FestivalSettings::turns` says.
+    Turns,
+}
+
+/// When the next world has its turn. The page works out whose it is, by the reader's own clock.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Pace {
+    #[default]
+    Day,
+    Visit,
+    Hour,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -182,6 +194,10 @@ pub struct FestivalSettings {
     /// Whether the drawings move for a reader who has not chosen for themselves.
     pub animation: bool,
     pub between: Scenery,
+    /// How often the worlds change where `between` is `turns`.
+    pub turns: Pace,
+    /// Whether readers may have other scenery than the site's, from the Appearance menu. Without it a pick they made earlier does not count.
+    pub readers_choose: bool,
     pub seasons: Seasons,
 }
 
@@ -241,6 +257,8 @@ impl Default for FestivalSettings {
             on: true,
             animation: true,
             between: Scenery::default(),
+            turns: Pace::default(),
+            readers_choose: false,
             seasons: Seasons::default(),
         }
     }
@@ -270,6 +288,8 @@ mod tests {
         assert!(!settings.seasons.christmas.on);
         assert_eq!(settings.seasons.night_sky, Seasons::default().night_sky);
         assert_eq!(settings.between, Scenery::Seasons);
+        assert_eq!(settings.turns, Pace::Day);
+        assert!(!settings.readers_choose);
     }
 
     #[test]

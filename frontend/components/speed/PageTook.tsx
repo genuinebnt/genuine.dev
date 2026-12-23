@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { notePageTook } from "../../lib/speed/recorder";
 import type { ServerTime } from "../../lib/speed/timing";
 
-/** Tells the recorder what the server took to make the page it came with. */
-export default function PageTook({ server, database }: ServerTime) {
+/** Tells the recorder when the server made the page it came with, and what that took. */
+export default function PageTook({ at, server, database }: ServerTime & { at: number }) {
   const pathname = usePathname();
-  useLayoutEffect(() => notePageTook(pathname, { server, database }), [pathname, server, database]);
+  useLayoutEffect(() => notePageTook(pathname, at, { server, database }), [pathname, at, server, database]);
   return null;
 }
