@@ -41,3 +41,12 @@ export function codeTargets(doc: Node, runnable: Rendered["runnable"]): CodeTarg
   });
   return targets;
 }
+
+/** The Markdown of each `:::codebase` project in the draft, in order. */
+export function codebaseSources(doc: Node): string[] {
+  const sources: string[] = [];
+  doc.descendants((node) => {
+    if (node.type.name === "directive" && node.attrs.name === "codebase") sources.push(String(node.attrs.source ?? ""));
+  });
+  return sources;
+}

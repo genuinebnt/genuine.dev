@@ -31,9 +31,15 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
     const trigger = triggerRef.current?.getBoundingClientRect();
     const menu = menuRef.current;
     if (!trigger || !menu) return;
-    setPlacement(
-      placeMenu({ trigger, viewport: { width: window.innerWidth, height: window.innerHeight }, naturalHeight: menu.scrollHeight, minWidth }),
-    );
+    // Measured at the width it will have: words that wrap there make it taller than it is on its own.
+    const heightAt = (width: number) => {
+      const own = menu.style.width;
+      menu.style.width = `${width}px`;
+      const height = menu.scrollHeight;
+      menu.style.width = own;
+      return height;
+    };
+    setPlacement(placeMenu({ trigger, viewport: { width: window.innerWidth, height: window.innerHeight }, heightAt, minWidth }));
   }, [triggerRef, menuRef, minWidth]);
 
   // Measure before paint so the popover never flashes at the wrong spot.

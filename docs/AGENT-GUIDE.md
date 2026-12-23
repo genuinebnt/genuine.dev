@@ -52,9 +52,11 @@ Type `/` at the start of a line for the list and `@` for one of your posts.
 
 While an answer is being written, a new message is added to that answer; ⌥↵ queues it for afterwards. **Stop** keeps what is already there.
 
+It works on four requests at once. A message sent while all four are going waits its turn and starts by itself; **Cancel** takes it out of the line.
+
 ## What it remembers
 
-`/admin/assistant/memory` holds its notes, for everything or for one post or series. A note it wants to keep waits for your Approve. "This was wrong" under an
+`/admin/assistant/memory` holds its notes, for everything or for one post or series: "Where it counts", beside Remember, offers the post you edited last and its series. A note it wants to keep waits for your Approve. "This was wrong" under an
 answer can keep your correction as a note. **Clear…** on a conversation removes its messages, notes or run logs, with 30 days to change your mind.
 
 ## Workflows and insights

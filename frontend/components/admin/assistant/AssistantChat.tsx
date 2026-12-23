@@ -24,6 +24,7 @@ import Composer, { type Aim, type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
 import PageProposal from "./PageProposal";
 import PartialCard from "./PartialCard";
+import InLine, { isInLine, messageState } from "./InLine";
 import PlanCard from "./PlanCard";
 import Notice, { type Steps } from "./Notice";
 import PanelBanner from "./PanelBanner";
@@ -262,14 +263,17 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
           ) : (
             <div className="col" ref={column}>
               <PanelBanner turns={turns} onStop={stop} />
-              {turns.map((turn) => {
+              {turns.map((turn, at) => {
+                const state = turn.role === "me" ? messageState(turns, at) : null;
+                if (state === "unsent") return null;
+                if (turn.role === "bot" && isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={stop} onAgain={() => composer.current?.submit(turn.prompt)} />;
                 const separator = startsNewStretch(previousAt, turn.at) && turn.role === "me" ? separatorLabel(turn.at, now) : null;
                 if (turn.role === "me") previousAt = turn.at;
                 return (
                   <Fragment key={turn.id}>
                     {separator && <span className="day">{separator}</span>}
                     {turn.role === "me" ? (
-                      <div className="me">
+                      <div className={state === "waiting" ? "me wait" : "me"}>
                         <SentWith files={turn.files} posts={turn.posts} />
                         {turn.text}
                       </div>
