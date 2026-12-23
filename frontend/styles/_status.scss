@@ -24,7 +24,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   p { margin: 10px 0 0; max-width: 460px; font-size: 15px; line-height: 1.6; color: var(--mut); }
 }
 // Room for the ground a festival draws along the foot of the card (`lib/festival/christmas/clearing.ts`), so it never lies behind the words.
-html[data-festival="christmas"] .st-frame:has(.st-code) { padding-block-end: 158px; }
+html:is([data-festival="christmas"], [data-festival="new_year"]) .st-frame:has(.st-code) { padding-block-end: 158px; }
 .st-code {
   // The gradient is painted inside the box only, and the tight letter spacing lets the last digit reach past it.
   padding-inline-end: 0.06em; font: 800 132px/0.9 var(--sans); letter-spacing: -0.06em; text-align: end;

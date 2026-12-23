@@ -8,14 +8,12 @@ const MOORINGS = [
   [1390, 19, 0.96], [1168, 27, 1.1], [1344, 25, 1.08], [990, 28, 1.1], [1424, 13, 0.78], [1236, 29, 1.12], [1130, 23, 1.02],
 ];
 
-/** Boats at their moorings. Each finished post lights a boat's lamp by night and raises its sail by day; once all are, each further one strings lights along a rigging. */
-export function boats(look: Look, water: number) {
-  const { light, tone, finished } = look;
+/** One sailing boat: `on` with its lamp lit, or its sail up by day, and `strung` with lights along its rigging. */
+export function sailingBoat(look: Look) {
+  const { light, tone } = look;
   const { gold, rose, blue, mint, cream, lamp } = partyInks(look);
-  const hulls = [rose, blue, mint, gold];
-  const fleet: Boat[] = MOORINGS.map(([x, out, size], i) => ({ x, y: water + out, size, hull: hulls[i % 4], dir: i % 3 ? 1 : -1 }));
 
-  const boat = (g: Pen, { x, y, size, hull, dir }: Boat, on: boolean, strung: boolean) => {
+  return (g: Pen, { x, y, size, hull, dir }: Boat, on: boolean, strung: boolean) => {
     g.save();
     g.translate(x, y);
     if (!light && on) {
@@ -124,6 +122,15 @@ export function boats(look: Look, water: number) {
     }
     g.restore();
   };
+}
+
+/** Boats at their moorings. Each finished post lights a boat's lamp by night and raises its sail by day; once all are, each further one strings lights along a rigging. */
+export function boats(look: Look, water: number) {
+  const { finished } = look;
+  const { gold, rose, blue, mint } = partyInks(look);
+  const boat = sailingBoat(look);
+  const hulls = [rose, blue, mint, gold];
+  const fleet: Boat[] = MOORINGS.map(([x, out, size], i) => ({ x, y: water + out, size, hull: hulls[i % 4], dir: i % 3 ? 1 : -1 }));
 
   /** Furthest first. */
   const order = fleet.map((_, i) => i).sort((a, b) => fleet[a].y - fleet[b].y);
