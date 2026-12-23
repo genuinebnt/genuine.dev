@@ -8,6 +8,7 @@ import { answerWaiting, onAnswered as onAnswerSent } from "../../../lib/agent/jo
 import type { Problem } from "../../../lib/agent/messages";
 import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
+import Disclosure from "../../ui/Disclosure";
 import Notice from "./Notice";
 import ProposalCard from "./ProposalCard";
 import { failureWords } from "../../../lib/failureWords";
@@ -77,26 +78,34 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
   };
   const calls = jobs.map((job) => ({ id: job.call, tool: job.tool, args: job.args, job }));
 
+  const waiting = (
+    <WaitingCards
+      calls={calls}
+      askedOf={(call) => call.job}
+      card={(call) => (
+        <ProposalCard
+          call={call}
+          asker={call.job}
+          unsent={failed[call.id]}
+          stages={call.job.stages}
+          editable={!call.job.proposal}
+          onAllow={(words) => answerOne(call.job, true, words)}
+          onRefuse={() => answerOne(call.job, false)}
+        />
+      )}
+      onAnswer={(call, approve, words) => answer(call.job, approve, words)}
+    />
+  );
+
   if (jobs.length + staged.length + accepted.length === 0 && !late) return null;
   return (
     <div className="ag-tr">
-      {beside && calls.length > 0 && <p className="note">Also waiting for you, from other conversations and routines</p>}
-      <WaitingCards
-        calls={calls}
-        askedOf={(call) => call.job}
-        card={(call) => (
-          <ProposalCard
-            call={call}
-            asker={call.job}
-            unsent={failed[call.id]}
-            stages={call.job.stages}
-            editable={!call.job.proposal}
-            onAllow={(words) => answerOne(call.job, true, words)}
-            onRefuse={() => answerOne(call.job, false)}
-          />
-        )}
-        onAnswer={(call, approve, words) => answer(call.job, approve, words)}
-      />
+      {/* Folded beside a conversation, so that a pile of older changes never pushes the answer just asked for out of view. */}
+      {beside && calls.length > 0 ? (
+        <Disclosure title={calls.length === 1 ? "1 other change waits for you" : `${calls.length} other changes wait for you`}>{waiting}</Disclosure>
+      ) : (
+        waiting
+      )}
       {late && <Notice problem={late} />}
       {staged.map((slug) => (
         <p className="note" role="status" key={slug}>

@@ -20,7 +20,7 @@ use crate::html;
 use crate::svg::figure;
 use crate::types::Diagnostic;
 
-pub use steps::StepSpec;
+pub use steps::{StepSpec, part_drawn_as};
 pub use verify::{Problem, Severity};
 
 const MAX_NODES: usize = 24;

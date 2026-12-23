@@ -12,6 +12,8 @@ use crate::infra::reference_lookup::{encode_query, tidy};
 use super::RegistryClient;
 use super::text::{shares_enough_terms, significant_terms, summary_of};
 
+/// How much of a search Hacker News is asked for.
+const WORDS_ASKED: usize = 4;
 const STORIES_ASKED: usize = 12;
 const STORIES_KEPT: usize = 6;
 const ARTICLES_KEPT: usize = 3;
@@ -34,14 +36,24 @@ impl ReferenceSource for HackerNews {
 
     async fn search(&self, phrase: &str) -> Result<Vec<Suggested>, SourceUnavailable> {
         let url = format!(
-            "https://hn.algolia.com/api/v1/search?query={}&tags=story&hitsPerPage={STORIES_ASKED}",
-            encode_query(phrase)
+            "https://hn.algolia.com/api/v1/search?query={}&tags=story&hitsPerPage={STORIES_ASKED}&removeWordsIfNoResults=lastWords",
+            encode_query(&leading_words(phrase))
         );
         let json = self.client.get_json(&url).await?;
         Ok(json
             .map(|json| stories(&json, &significant_terms(phrase)))
             .unwrap_or_default())
     }
+}
+
+/// The start of `phrase`. The index wants every word of a query in a story's title, so a whole question finds nothing; from a
+/// short query it drops words at the end until something matches.
+fn leading_words(phrase: &str) -> String {
+    phrase
+        .split_whitespace()
+        .take(WORDS_ASKED)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The articles behind the stories, not their discussion pages.
@@ -55,7 +67,7 @@ fn stories(json: &Value, terms: &[String]) -> Vec<Suggested> {
             let url = Url::parse(hit.get("url")?.as_str()?).ok()?;
             if title.is_empty()
                 || !matches!(url.scheme(), "http" | "https")
-                || !shares_enough_terms(terms, &title)
+                || !(shares_enough_terms(terms, &title) || names_the_subject(terms, &title))
             {
                 return None;
             }
@@ -75,6 +87,14 @@ fn stories(json: &Value, terms: &[String]) -> Vec<Suggested> {
         })
         .take(STORIES_KEPT)
         .collect()
+}
+
+/// Whether `title` has the phrase's first telling word. The words the index dropped were the later ones, so a story about the
+/// first alone is still an answer.
+fn names_the_subject(terms: &[String], title: &str) -> bool {
+    terms
+        .first()
+        .is_some_and(|term| significant_terms(title).contains(term))
 }
 
 pub struct Wikipedia {
@@ -151,6 +171,18 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].author, "example.org");
         assert_eq!(found[0].year, Some(2026));
+    }
+
+    #[test]
+    fn a_long_question_is_asked_by_its_first_words_and_a_story_about_the_subject_alone_counts() {
+        let question = "SwissTable load factor and linear probing in Rust";
+        assert_eq!(leading_words(question), "SwissTable load factor and");
+        let answer = json!({"hits": [
+            {"title": "Swisstable, a Quick and Dirty Description", "url": "https://www.example.org/swiss", "created_at": "2019-02-03T00:00:00Z"},
+            {"title": "A Swiss cake", "url": "https://example.org/cake", "created_at": "2025-01-01T00:00:00Z"},
+        ]});
+
+        assert_eq!(stories(&answer, &significant_terms(question)).len(), 1);
     }
 
     #[test]

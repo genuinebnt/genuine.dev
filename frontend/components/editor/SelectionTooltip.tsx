@@ -6,11 +6,13 @@ import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestEdit, requestRewrite } from "./aiTasks";
-import { askAboutSelection } from "./askAbout";
+import { answerAboutSelection, askAboutSelection } from "./askAbout";
+import { useAssistantOn } from "../../lib/agent/available";
 import { errorDigest } from "../../lib/runnerReport";
 import { runnerErrorAt } from "./blockAssist";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction } from "../../lib/editor/codeActions";
+import { asksQuestion } from "../../lib/editor/asksQuestion";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { selectionInfo, type SelectionKind } from "../../lib/editor/selectionActions";
 import { TextSelection } from "@tiptap/pm/state";
@@ -82,6 +84,7 @@ const Spark = () => (
  * ⌘J opens it from the keyboard. With the assistant off it keeps what needs none: bold, italic, link and turn into.
  */
 export function SelectionTooltip({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
+  const panelOn = useAssistantOn();
   const { editor, aiModel, composer, suggest } = session;
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<Mode>("bar");
@@ -197,15 +200,22 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const target = { mode: "replace" as const, ...range };
   const zenText = session.layout.zen !== null && kind === "text";
   const edit = (spec: { kind: string; instruction: string }) => void requestEdit(session, spec, range.from, range.to).catch(session.aiFailed);
+  const leave = () => {
+    setMode("bar");
+    setHidden(true);
+  };
   const ask = () => {
     if (!question.trim()) return;
+    if (asksQuestion(question)) {
+      answerAboutSelection(session, kind, range, question, panelOn);
+      return leave();
+    }
     const format = kind === "code" ? "Answer with the new code only, no fence." : "Keep any Markdown in the text. Answer with the new text only.";
     edit({ kind: "Ask", instruction: `${question.trim()}. ${format}` });
   };
   const askAbout = (asked: string) => {
     askAboutSelection(session, kind, range, asked);
-    setMode("bar");
-    setHidden(true);
+    leave();
   };
   const keepSelection = (event: React.MouseEvent) => event.preventDefault();
   const closeBar = () => {
@@ -368,7 +378,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           autoFocus
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
+          placeholder={INPUT_PLACEHOLDER[mode] ?? "Ask, or say what to change…"}
           aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {

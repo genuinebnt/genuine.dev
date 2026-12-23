@@ -342,36 +342,58 @@ fn a_registered_tool_outside_the_role_allow_list_is_denied() {
 }
 
 #[test]
-fn the_step_limit_stops_the_run() {
+fn the_calls_of_the_step_that_reaches_a_limit_run_before_the_run_stops() {
     let cfg = config_with(Limits {
         max_steps: 2,
         ..Limits::default()
     });
-    let mut current = started(&cfg);
-    current = apply(
-        current,
-        model(vec![call("c1", "read_post", json!({"slug": "a"}))]),
-        &cfg,
-    )
-    .run;
-    current = apply(current, result("c1", ok(1)), &cfg).run;
-    let stepped = apply(
-        current,
-        model(vec![call("c2", "read_post", json!({"slug": "b"}))]),
-        &cfg,
-    );
+    let first = model(vec![call("c1", "read_post", json!({"slug": "a"}))]);
+    let current = apply(started(&cfg), first, &cfg).run;
+    let current = apply(current, result("c1", ok(1)), &cfg).run;
+
+    let last = call("c2", "read_post", json!({"slug": "b"}));
+    let stepped = apply(current, model(vec![last.clone()]), &cfg);
     assert_eq!(
         stepped.effects,
+        vec![Effect::RunTool {
+            call: last,
+            site: Site::Server
+        }]
+    );
+
+    let stopped = apply(stepped.run, result("c2", ok(2)), &cfg);
+    assert_eq!(
+        stopped.effects,
         vec![Effect::Stop {
             reason: StopReason::MaxSteps
         }]
     );
     assert_eq!(
-        stepped.run.state,
+        stopped.run.state,
         RunState::Failed(Failure::Stopped {
             reason: StopReason::MaxSteps
         })
     );
+}
+
+#[test]
+fn a_long_draft_read_again_at_each_step_is_not_a_stuck_run() {
+    let cfg = config();
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+    let reading = Event::ModelFinished {
+        usage: Usage {
+            input_tokens: cfg.detectors.no_progress_tokens * 2,
+            output_tokens: 30,
+            ..Usage::default()
+        },
+        calls: vec![c],
+        attempts: 1,
+        now_ms: 0,
+    };
+
+    let stepped = apply(started(&cfg), reading, &cfg);
+
+    assert_eq!(stepped.run.nudge, None);
 }
 
 #[test]
@@ -390,12 +412,13 @@ fn the_cost_limit_stops_the_run_and_cannot_be_overshot_by_a_long_run() {
             model(vec![call(&id, "read_post", json!({"n": index}))]),
             &cfg,
         );
-        if let Some(Effect::Stop { reason }) = stepped.effects.first() {
+        let after = apply(stepped.run, result(&id, ok(index as u64 + 1)), &cfg);
+        if let Some(Effect::Stop { reason }) = after.effects.first() {
             assert_eq!(*reason, StopReason::Cost);
             stopped_at = Some(index);
             break;
         }
-        current = apply(stepped.run, result(&id, ok(index as u64 + 1)), &cfg).run;
+        current = after.run;
     }
     assert_eq!(
         stopped_at,

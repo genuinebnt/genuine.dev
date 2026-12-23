@@ -46,7 +46,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | Tool | What it does | Asks you | Readers' helper |
 |---|---|---|---|
 | `docs.add_change_note` | Proposes a change note under a PUBLISHED post: one short, dated line telling readers what changed (for example "Added a section on checkpoints") | every time |  |
-| `docs.animate_diagram` | Turns the `:::flow` or `:::diagram` that holds `quote` into a `:::diagram-sequence` the reader steps through, one frame per step (steps marked `with_previous` share the frame before) | every time |  |
+| `docs.animate_diagram` | Makes the `:::flow` or `:::diagram` that holds `quote` something the reader plays or steps through, one frame per step (steps marked `with_previous` share the frame before) | every time |  |
 | `docs.append_text` | Writes new Markdown at the end of a draft, and the first text of an empty one | every time, except in Auto |  |
 | `docs.check` | Checks a saved document by rule, or a change to it before you propose it: broken ::: blocks, images and figures with no text, headings that skip a level, motion with no still version, colours and labels some readers cannot see, anything wider than a phone | no |  |
 | `docs.delete` | Proposes deleting a document, whatever its status | every time |  |

@@ -1444,8 +1444,8 @@ const BUDGET_RECHECK_EVERY: Duration = Duration::from_secs(20);
 const MAX_WIRE_ATTEMPTS_PER_RUN: u32 = 30;
 /// The same ceiling for one step: room for a route of two models to wait out a rate limit, and no more.
 const MAX_WIRE_ATTEMPTS_PER_STEP: u32 = 10;
-/// One retry after a passing fault (plan §56).
-const MODEL_RETRIES: u32 = 1;
+/// Two retries after a passing fault: a busy free model often refuses twice in a row, and one retry lost whole runs.
+const MODEL_RETRIES: u32 = 2;
 /// The most times one tool call is made when it keeps failing for a passing reason (plan §56).
 const MAX_TOOL_TRIES: u32 = 3;
 const TOOL_RETRY_AFTER: Duration = Duration::from_millis(500);

@@ -28,3 +28,12 @@ export function askAboutSelection(session: EditorSession, kind: SelectionKind, r
   });
   openAssistant(asked.trim() ? { prompt: asked.trim() } : { draft: "" });
 }
+
+/**
+ * A question typed where changes are asked for too: it is answered in the panel, because an answer proposed as an edit would
+ * take the place of the author's own text.
+ */
+export function answerAboutSelection(session: EditorSession, kind: SelectionKind, range: { from: number; to: number }, asked: string, panelOn: boolean): void {
+  if (panelOn) return askAboutSelection(session, kind, range, asked);
+  session.notify({ icon: "✦", tone: "var(--warn)", text: "The assistant answers questions, and it is off", detail: "switch it on in Settings, or say what to change" });
+}

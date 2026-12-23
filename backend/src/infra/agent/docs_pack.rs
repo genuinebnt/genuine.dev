@@ -22,6 +22,7 @@ use super::journal;
 use super::undo::Reversal;
 use super::verify::findings_of_change;
 use crate::cpu;
+use crate::domain::block_ops::{OVER_ESCAPED, is_over_escaped};
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{MAX_REFERENCES, Reference, canonical_address, references_from_metadata};
 
@@ -55,6 +56,8 @@ pub enum Refusal {
     EmptyQuote,
     TooLong,
     NotFound,
+    /// The words are there, but for a backslash before each quotation mark.
+    OverEscaped,
     Ambiguous(usize),
     Unchanged,
 }
@@ -71,6 +74,7 @@ impl std::fmt::Display for Refusal {
                 f,
                 "`quote` is not in the draft exactly as written; read the draft again and copy the words, spaces and Markdown exactly"
             ),
+            Self::OverEscaped => f.write_str(OVER_ESCAPED),
             Self::Ambiguous(count) => write!(
                 f,
                 "`quote` appears {count} times in the draft; add a few neighbouring words so it matches once"
@@ -84,7 +88,7 @@ impl Refusal {
     /// Why an Undo left the passage alone, in words for the owner: the Display text is advice to a model.
     fn on_undo(&self) -> String {
         match self {
-            Self::NotFound => {
+            Self::NotFound | Self::OverEscaped => {
                 "you edited this passage since, so your words were not overwritten".to_owned()
             }
             Self::Ambiguous(_) => {
@@ -108,6 +112,7 @@ pub fn replace_once(body: &str, quote: &str, replacement: &str) -> Result<String
         return Err(Refusal::Unchanged);
     }
     match body.matches(quote).count() {
+        0 if is_over_escaped(body, quote) => Err(Refusal::OverEscaped),
         0 => Err(Refusal::NotFound),
         1 => Ok(body.replacen(quote, replacement, 1)),
         count => Err(Refusal::Ambiguous(count)),
@@ -1067,6 +1072,10 @@ mod tests {
         assert_eq!(
             replace_once("one two", "three", "x"),
             Err(Refusal::NotFound)
+        );
+        assert_eq!(
+            replace_once(":::callout tip \"Mind\"", r#":::callout tip \"Mind\""#, "x"),
+            Err(Refusal::OverEscaped)
         );
         assert_eq!(replace_once("ab ab", "ab", "x"), Err(Refusal::Ambiguous(2)));
         assert_eq!(replace_once("one", "one", "one"), Err(Refusal::Unchanged));

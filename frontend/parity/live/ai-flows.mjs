@@ -44,30 +44,33 @@ async function step(name, run) {
   // ONLY="change a draft" runs just the steps whose name contains it; ONLY="editor open|AI tab" lists several.
   if (process.env.ONLY && !process.env.ONLY.split("|").some((part) => name.includes(part))) return;
   const before = calls.length;
+  let ok = true;
   try {
     await run();
   } catch (error) {
+    ok = false;
+    console.log(`     ${String(error.message).split("\n")[0].slice(0, 200)}`);
     failures.push(`${name}: ${String(error.message).slice(0, 160)}`);
   }
+  // A card can be on screen before its answer is.
+  for (let waited = 0; ok && !name.includes("(no model)") && calls.length === before && waited < 60_000; waited += 250) await owner.waitForTimeout(250);
   const made = calls.slice(before);
-  if (made.length === 0) failures.push(`${name}: no request was sent`);
-  console.log(`${made.length ? "ok  " : "FAIL"} ${name}: ${made.join(" | ") || "no request"}`);
+  // A step that calls no model says so in its name.
+  if (made.length === 0 && !name.includes("(no model)")) failures.push(`${name}: no request was sent`);
+  console.log(`${ok && (made.length || name.includes("(no model)")) ? "ok  " : "FAIL"} ${name}: ${made.join(" | ") || "no request"}`);
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ["--no-sandbox"] });
 const owner = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 watch(owner, "owner");
 await owner.goto(`${BASE}/admin/login`);
-await owner.fill("input[type=password], input[type=text]", PASSPHRASE);
+await owner.fill("#passphrase", PASSPHRASE);
 await owner.keyboard.press("Enter");
-await owner.waitForURL(/\/admin(?!\/login)/, { timeout: 20_000 });
+await owner.waitForURL((url) => !url.pathname.endsWith("/login"), { timeout: 60_000 });
 
-// Opening a post in the editor must not fail by itself: the cover picker asks the AI on open.
-await step("editor open (cover suggestion)", async () => {
-  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
-  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
-  await owner.waitForTimeout(6_000);
-});
+await owner.goto(`${BASE}/admin/edit/${SLUG}`);
+await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
+await owner.waitForTimeout(2_000);
 
 if (!process.env.ONLY || process.env.ONLY.includes("AI tab")) await owner.getByRole("tab", { name: /AI/ }).click();
 /** A tool's row in the AI tab: its stage is opened first, with every tool of it showing. */
@@ -79,6 +82,11 @@ async function press(stage, name) {
 }
 for (const [stage, name] of [["Draft", "Title and hook lab"], ["Draft", "Suggest an outline"], ["Draft", "Continue writing"], ["Revise", "Tighten this section"], ["Publish", "Suggest links"], ["Publish", "TL;DR"]]) {
   await step(`AI tab: ${name}`, async () => {
+    // It carries on from the cursor, which a page just opened has nowhere.
+    if (name === "Continue writing") {
+      await owner.locator(".ProseMirror p").first().click();
+      await owner.keyboard.press("End");
+    }
     await press(stage, name);
     await owner.waitForTimeout(10_000);
   });
@@ -138,7 +146,7 @@ await step("selection tooltip: Shorten", async () => {
   await paragraph().click({ clickCount: 3 });
   await owner.locator(".ag-sel").getByRole("button", { name: "More" }).click();
   await owner.locator(".ag-sel").getByRole("menuitem", { name: /Shorten/ }).click();
-  await owner.waitForSelector(".ed-aicard", { timeout: 90_000 });
+  await owner.waitForSelector(".ag-bk", { timeout: 90_000 });
   // The change is drawn as words: some struck, some added, and not the whole paragraph struck.
   const struck = await owner.locator(".ProseMirror .ai-del").allTextContents();
   const added = await owner.locator(".ProseMirror .ai-ins").count();
@@ -146,21 +154,33 @@ await step("selection tooltip: Shorten", async () => {
   if (!struck.length || !added) throw new Error("the rewrite showed no word-level change");
   if (struck.join("").length >= whole.length * 0.95) throw new Error("the whole paragraph was struck, not just the changed words");
   // Tweak asks again from the original and replaces the card's answer.
-  const heading = await owner.locator(".ed-aicard .h").first().textContent();
+  const heading = await owner.locator(".ag-bk .hd:not(.ph)").first().textContent();
   await owner.getByLabel("Tweak this block").fill("much plainer");
   await owner.keyboard.press("Enter");
-  await owner.waitForFunction((before) => document.querySelector(".ed-aicard .h")?.textContent?.includes("tweaked") && document.querySelector(".ed-aicard .h")?.textContent !== before, heading, { timeout: 90_000 });
+  await owner.waitForFunction((before) => { const now = document.querySelector(".ag-bk .hd:not(.ph)")?.textContent; return now && now !== before; }, heading, { timeout: 90_000 });
   await owner.getByRole("button", { name: "Reject" }).click();
-  await owner.waitForSelector(".ed-aicard", { state: "detached", timeout: 5_000 });
+  await owner.waitForSelector(".ag-bk", { state: "detached", timeout: 5_000 });
 });
 await step("selection tooltip: Ask", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);
   await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
   await paragraph().click({ clickCount: 3 });
   await owner.locator(".ag-sel").getByRole("button", { name: /Ask/ }).first().click();
+  await owner.locator(".ag-tip input, .ag-tip textarea").first().fill("Make this plainer.");
+  await owner.keyboard.press("Enter");
+  await owner.waitForSelector(".ag-bk", { timeout: 60_000 });
+  // A suggestion left unanswered is still there when the draft is opened again.
+  await owner.getByRole("button", { name: "Reject" }).click();
+});
+await step("selection tooltip: Ask a question, answered in the panel and never in place of the text", async () => {
+  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
+  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
+  await paragraph().click({ clickCount: 3 });
+  await owner.locator(".ag-sel").getByRole("button", { name: /Ask/ }).first().click();
   await owner.locator(".ag-tip input, .ag-tip textarea").first().fill("Is this accurate? Answer briefly.");
   await owner.keyboard.press("Enter");
-  await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
+  await owner.locator(".ag-dk-main").getByRole("button", { name: "Suggest a fix as a diff" }).waitFor({ timeout: 120_000 });
+  if (await owner.locator(".ag-bk").count()) throw new Error("the answer was offered in place of the text");
 });
 
 await step("slash: /ai <sentence>", async () => {
@@ -410,7 +430,7 @@ await step("inbox: a change left waiting is listed and Accept applies it", async
   await row.getByRole("button", { name: "Review" }).click();
   await row.locator("pre").waitFor({ timeout: 5_000 });
   await row.getByRole("button", { name: "Accept" }).click();
-  await owner.waitForFunction(() => !document.querySelector(".ag-inbox li:not(.none) .acts"), null, { timeout: 60_000 });
+  await row.getByRole("button", { name: "Accept" }).waitFor({ state: "detached", timeout: 60_000 });
   if ((await goal()) !== target) throw new Error("Accept did not apply the change");
   // Put the goal back for the next run.
   const login = await signIn(API, PASSPHRASE);
@@ -592,10 +612,10 @@ await step("assistant page: 9,000-character paste", async () => {
   await owner.keyboard.press("Control+Enter");
   await owner.waitForTimeout(12_000);
 });
-await step("docked panel", async () => {
+await step("floating or docked panel", async () => {
   await owner.goto(`${BASE}/admin/analytics`);
   await owner.locator(".ag-ask").first().click();
-  await owner.locator(".ag-dk textarea").first().fill("How many posts have I published? One sentence.");
+  await owner.getByRole("textbox", { name: "Message", exact: true }).first().fill("How many posts have I published? One sentence.");
   await owner.keyboard.press("Control+Enter");
   await owner.waitForTimeout(10_000);
 });

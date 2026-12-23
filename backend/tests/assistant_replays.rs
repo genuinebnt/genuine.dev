@@ -366,11 +366,11 @@ async fn three_failures_in_a_row_end_the_run() {
 
 #[tokio::test]
 async fn a_run_that_never_answers_ends_at_its_step_limit() {
-    let lookups = (0..20)
+    let lookups = (0..30)
         .map(|n| call("docs.passages", json!({ "query": format!("part {n}") })))
         .collect();
     let (calls, ends) = played(ChatMode::Edit, lookups).await;
-    assert_eq!(calls.len(), 12);
+    assert_eq!(calls.len(), 24);
     assert_eq!(ends, "budget:steps");
 }
 
@@ -494,7 +494,7 @@ async fn a_run_that_already_goes_another_way_is_not_saved() {
 async fn a_kept_case_fails_until_the_run_no_longer_ends_that_way() {
     let (pool, domains) = desk().await;
     let lookups = || {
-        (0..20)
+        (0..30)
             .map(|n| call("docs.passages", json!({ "query": format!("part {n}") })))
             .collect()
     };

@@ -47,6 +47,14 @@ import WorkflowCanvas from "./WorkflowCanvas";
 import { StepList } from "./WorkflowSteps";
 
 /** Settings → Workflows (docs/redesign Agent board, "Workflows · scheduling"): saved routines and when they run. */
+/** A first draft often holds a name the site does not have; the server's own reasons, given back once, mostly settle it. What is still wrong is shown in the editor. */
+async function corrected(described: string, list: WorkflowList, draft: Workflow): Promise<Workflow> {
+  const { problems } = await adminPreviewWorkflow(draft);
+  if (problems.length === 0) return draft;
+  const answer = await askAssistant(draftPrompt(described, list, { draft, problems }), { thread: null });
+  return parseDraft(answer.text) ?? draft;
+}
+
 export default function WorkflowsPanel() {
   const confirm = useConfirm();
   const [list, setList] = useState<WorkflowList | null>(null);
@@ -63,7 +71,8 @@ export default function WorkflowsPanel() {
     setError(null);
     try {
       const answer = await askAssistant(draftPrompt(described, list), { thread: null });
-      const drafted = parseDraft(answer.text);
+      const first = parseDraft(answer.text);
+      const drafted = first && (await corrected(described, list, first));
       if (!drafted) setError("The assistant answered, but not with a routine this page can open. Say it another way, or start from a template.");
       else {
         const taken = list.workflows.map((item) => item.name);

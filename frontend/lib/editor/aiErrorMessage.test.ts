@@ -3,9 +3,10 @@ import { ApiRequestError } from "../admin/client";
 import { aiErrorMessage } from "./aiErrorMessage";
 
 describe("aiErrorMessage", () => {
-  it("gives rate-limit-specific advice for a 429", () => {
-    const err = new ApiRequestError("/api/admin/ai/suggest → 429: rate limited", 429, "rate limited");
-    expect(aiErrorMessage(err)).toMatch(/rate limit/i);
+  it("says when the provider takes requests again, which the server knows, rather than to wait a moment", () => {
+    const reason = "Gemini's quota for this model is used up. It resets in about 56 minutes; choose another model in Settings → AI to go on now.";
+    expect(aiErrorMessage(new ApiRequestError("/api/admin/ai/compose → 429", 429, reason))).toBe(reason);
+    expect(aiErrorMessage(new ApiRequestError("/api/admin/ai/compose → 429", 429))).toMatch(/no more requests/i);
   });
 
   it("shows the server's reason for a switched-off feature instead of blaming the API key", () => {
