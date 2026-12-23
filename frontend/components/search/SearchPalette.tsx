@@ -273,7 +273,7 @@ function GroupHead({ group, onOpen }: { group: PaletteGroup; onOpen: (tab: Count
  * browser; full text, code and meaning arrive from the server a moment later,
  * and the tiers are fused into one ranked list per group.
  */
-export default function SearchPalette({ openedByLauncher = false }: { openedByLauncher?: boolean }) {
+export default function SearchPalette({ openedByLauncher, onMounted }: { openedByLauncher: boolean; onMounted: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const signedIn = useSignedIn();
@@ -337,11 +337,12 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     const onOpen = () => dispatch({ type: "open" });
     window.addEventListener("keydown", onKey);
     window.addEventListener("open-cmdk", onOpen);
+    onMounted();
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("open-cmdk", onOpen);
     };
-  }, []);
+  }, [onMounted]);
 
   // Every open revalidates the index: a 304 unless something was published since.
   useEffect(() => {
