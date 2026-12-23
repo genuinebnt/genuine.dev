@@ -350,10 +350,12 @@ async fn arguments_the_contract_does_not_accept_go_back_to_the_model_without_run
 
 #[tokio::test]
 async fn five_failures_in_a_row_end_the_run() {
-    let mut steps: Vec<_> = (0..5).map(|_| read_drafts().fails()).collect();
-    steps.push(read_drafts());
+    // Different questions: the same one again is stopped sooner, as going in circles.
+    let ask = |n: u32| call("docs.passages", json!({ "query": format!("part {n}") }));
+    let mut steps: Vec<_> = (0..5).map(|n| ask(n).fails()).collect();
+    steps.push(ask(5));
     let (calls, ends) = played(ChatMode::Edit, steps).await;
-    assert_eq!(calls, vec!["admin.find: failed Failed"; 5]);
+    assert_eq!(calls, vec!["docs.passages: failed Failed"; 5]);
     assert_eq!(ends, "tool_errors");
 }
 
