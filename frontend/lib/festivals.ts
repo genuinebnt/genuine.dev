@@ -11,7 +11,7 @@ export type LongSeason = "winter" | "spring" | "autumn";
 export const isLongSeason = (festival: Festival): festival is LongSeason => festival === "winter" || festival === "spring" || festival === "autumn";
 
 /** Scenery that lasts all year, for whoever picks it: the mood of a story, with drawings of our own. */
-export const WORLDS = ["quest", "space", "arcade"] as const;
+export const WORLDS = ["quest", "space", "arcade", "neon"] as const;
 export type World = (typeof WORLDS)[number];
 /** What the site can wear while no holiday is on. */
 export const SCENERY = [...WORLDS, "seasons", "plain"] as const;
@@ -79,6 +79,7 @@ export const SCENERY_NAME: Record<Scenery, string> = {
   quest: "Fantasy quest",
   space: "Space opera",
   arcade: "Retro arcade",
+  neon: "Neon city",
   seasons: "Seasons",
   plain: "Plain",
 };
@@ -97,6 +98,7 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   quest: () => import("./festival/quest").then((m) => m.quest),
   space: () => import("./festival/space").then((m) => m.space),
   arcade: () => import("./festival/arcade").then((m) => m.arcade),
+  neon: () => import("./festival/neon").then((m) => m.neon),
 };
 export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 

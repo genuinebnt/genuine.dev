@@ -51,8 +51,7 @@ export const windowSize = () => ({ w: document.documentElement.clientWidth / zoo
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace };
 
 /** Whether no words of an element, and no control, reach into a stretch of its box. */
-function holdsNothing(element: Element, area: Area): boolean {
-  const from = placeOf(element);
+function holdsNothing(element: Element, area: Area, from = placeOf(element)): boolean {
   const reaches = ({ left, top, right, bottom }: DOMRect) => {
     const z = zoom();
     return left / z < from.left + area.x + area.w && right / z > from.left + area.x && top / z < from.top + area.y + area.h && bottom / z > from.top + area.y;
@@ -65,6 +64,16 @@ function holdsNothing(element: Element, area: Area): boolean {
     if (Array.from(range.getClientRects()).some(reaches)) return false;
   }
   return !Array.from(element.querySelectorAll("a, button, input")).some((control) => reaches(control.getBoundingClientRect()));
+}
+
+/** How far up the page's tree the words over a part are looked for: they stand in what comes just before it, or before what holds it. */
+const LEVELS = 4;
+/** Whether no words stand in a stretch over a part, for what is tall enough to reach the line above. */
+function isClearOver(element: Element, area: Area): boolean {
+  const from = placeOf(element);
+  for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++)
+    if (node.previousElementSibling && !holdsNothing(node.previousElementSibling, area, from)) return false;
+  return true;
 }
 
 /** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
@@ -102,7 +111,7 @@ function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = kind === "heading" || kind === "calendar" ? roomIn(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, place, isEmpty: (area: Area) => holdsNothing(element, area), isClearOver: (area: Area) => isClearOver(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
