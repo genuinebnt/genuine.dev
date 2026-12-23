@@ -58,9 +58,23 @@ describe("the start-a-post flow", () => {
     expect(state.pieces.map((piece) => `${piece.id}:${piece.text}`)).toEqual(["c1:new", "m1:a note", "c2:b"]);
   });
 
+  it("drops a removed piece with its facts, also from the outline, and brings all of it back", () => {
+    const before = run([
+      { type: "addPiece", piece: { id: "m1", text: "a log" } },
+      { type: "addPiece", piece: { id: "m2", text: "a note" } },
+      { type: "factsLoaded", pieces: [{ id: "m1", text: "a log" }, { id: "m2", text: "a note" }], facts: [fact("f1", "log"), { ...fact("f2", "note"), source: "m2" }], gaps: [] },
+      { type: "useOutline", sections: [{ title: "What broke", factIds: ["f1", "f2"] }] },
+    ]);
+    const without = flowReducer(before, { type: "removePiece", id: "m1" });
+    expect(without.pieces.map((piece) => piece.id)).toEqual(["m2"]);
+    expect(without.facts.map((each) => each.id)).toEqual(["f2"]);
+    expect(without.outline).toEqual([{ title: "What broke", factIds: ["f2"] }]);
+    expect(flowReducer(without, { type: "restorePiece", from: before })).toEqual(before);
+  });
+
   it("refuses material the server would refuse before it is in the flow", () => {
     expect(pieceProblem("a log", [])).toBeNull();
-    expect(pieceProblem("x".repeat(MAX_PIECE_CHARS + 1), [])).toContain("30,000");
+    expect(pieceProblem("x".repeat(MAX_PIECE_CHARS + 1), [])).toContain("32,768");
     const full = Array.from({ length: 12 }, (_, at) => ({ id: `m${at + 1}`, text: "x".repeat(MAX_PIECE_CHARS) }));
     expect(pieceProblem("one more", full)).toContain("as much material");
   });

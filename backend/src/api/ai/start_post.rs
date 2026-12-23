@@ -42,7 +42,8 @@ use crate::infra::web::Web;
 
 const MAX_ATTEMPTS: usize = 2;
 const MAX_TOKENS: u32 = 3_000;
-const MAX_PIECE_CHARS: usize = 30_000;
+/// A file the editor lets through (32 KB) is always one piece.
+const MAX_PIECE_CHARS: usize = 32 * 1024;
 /// An interview gives a piece per answer, on top of what is pasted.
 const MAX_PIECES: usize = 40;
 const MAX_MATERIAL_CHARS: usize = 360_000;

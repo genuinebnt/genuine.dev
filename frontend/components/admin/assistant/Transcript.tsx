@@ -6,6 +6,7 @@ import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
 import AnswerActions from "./AnswerActions";
 import PartialCard from "./PartialCard";
+import InLine, { isInLine, messageState } from "./InLine";
 import PlanCard from "./PlanCard";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
@@ -145,15 +146,18 @@ export default function Transcript({
   return (
     <div className="ag-tr">
       <PanelBanner turns={turns} onStop={onStop} />
-      {turns.map((turn) => {
+      {turns.map((turn, at) => {
         if (turn.role === "me") {
+          const state = messageState(turns, at);
+          if (state === "unsent") return null;
           return (
             <Fragment key={turn.id}>
               <SentWith files={turn.files} posts={turn.posts} />
-              <div className="msg me">{turn.text}</div>
+              <div className={`msg me${state === "waiting" ? " wait" : ""}`}>{turn.text}</div>
             </Fragment>
           );
         }
+        if (isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={onStop} onAgain={() => onRetry(turn.prompt)} />;
         runNumber += 1;
         return (
           <Bot

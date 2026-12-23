@@ -3,7 +3,8 @@
 import type { RunView } from "../../../lib/agent/reducer";
 import { stepLabel, took, tokensText } from "../../../lib/agent/steps";
 
-const STATUS: Record<RunView["status"], { word: string; tone: "ok" | "bad" | "" }> = {
+/** A message that never started has no card, so its states are not here. */
+const STATUS: Partial<Record<RunView["status"], { word: string; tone: "ok" | "bad" | "" }>> = {
   idle: { word: "waiting", tone: "" },
   streaming: { word: "working", tone: "" },
   done: { word: "done", tone: "ok" },
@@ -17,8 +18,8 @@ const STATUS: Record<RunView["status"], { word: string; tone: "ok" | "bad" | "" 
  * and a row for each tool it called with how long that took. A run still going is drawn by RunLine.
  */
 export default function RunCard({ view, number }: { view: RunView; number: number }) {
-  if (view.steps.length === 0 && !view.run) return null;
   const status = STATUS[view.status];
+  if (!status || (view.steps.length === 0 && !view.run)) return null;
   const usage = view.run?.usage;
   return (
     <div className="ag-rc">

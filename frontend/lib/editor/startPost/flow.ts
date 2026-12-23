@@ -11,8 +11,8 @@ export type Step = (typeof STEPS)[number];
 
 export type Way = "material" | "interview";
 
-/** Something the owner gave: a paste, the answer to an interview question (then `question` is set), or a source file (then `path` is). */
-export type Piece = { id: string; question?: string; path?: string; text: string };
+/** Something the owner gave: a paste, the answer to an interview question (then `question` is set), or a source file (then `path` is). `name` is what a saved log or note was called: it is the owner's own words, so it goes without a path. */
+export type Piece = { id: string; question?: string; path?: string; name?: string; text: string };
 
 /** A fact about a source file also says which file, and `end` is the last line of its quote. */
 export type Fact = { id: string; class: string; text: string; source: string; quote: string; line: number; path?: string; end?: number };
@@ -93,6 +93,8 @@ export type FlowAction =
   | { type: "chooseWay"; way: Way }
   | { type: "addPiece"; piece: Piece }
   | { type: "addFiles"; pieces: Piece[] }
+  | { type: "removePiece"; id: string }
+  | { type: "restorePiece"; from: FlowState }
   | { type: "askQuestion"; question: string }
   | { type: "answer"; text: string }
   | { type: "skipQuestion" }
@@ -129,8 +131,8 @@ export const factKey = (fact: Pick<Fact, "source" | "quote">): string => `${fact
 export const liveFacts = (state: FlowState): Fact[] => state.facts.filter((fact) => !state.struck.includes(factKey(fact)));
 
 /** What the server takes in one request (`api/ai/start_post.rs`). Refused as it is given, because a piece already in the flow is sent every time. */
-export const MAX_PIECE_CHARS = 30_000;
-const MAX_PIECES = 40;
+export const MAX_PIECE_CHARS = 32 * 1024;
+export const MAX_PIECES = 40;
 const MAX_MATERIAL_CHARS = 360_000;
 
 /** Why `text` cannot be added to the material, or `null` when it can. */
@@ -152,6 +154,19 @@ function withKeptIds(found: Fact[], before: Fact[]): Fact[] {
     known.delete(factKey(fact));
     return { ...fact, id };
   });
+}
+
+/** The state with only these facts: a section keeps the ones that are still there. */
+function withFacts(state: FlowState, facts: Fact[]): FlowState {
+  const found = new Set(facts.map((fact) => fact.id));
+  const still = (section: SectionPlan): SectionPlan => ({ ...section, factIds: section.factIds.filter((id) => found.has(id)) });
+  return {
+    ...state,
+    facts,
+    shapes: state.shapes.map((shape) => ({ ...shape, sections: shape.sections.map(still) })),
+    mix: state.mix?.map(still) ?? null,
+    outline: state.outline?.map(still) ?? null,
+  };
 }
 
 const stepAfter = (step: Step): Step => STEPS[Math.min(STEPS.indexOf(step) + 1, STEPS.length - 1)];
@@ -197,6 +212,14 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       const added = action.pieces.filter((piece) => !state.pieces.some((each) => each.id === piece.id));
       return { ...state, pieces: [...kept, ...added] };
     }
+    case "removePiece": {
+      const without = { ...state, pieces: state.pieces.filter((piece) => piece.id !== action.id) };
+      return withFacts(without, state.facts.filter((fact) => fact.source !== action.id));
+    }
+    case "restorePiece": {
+      const { pieces, facts, shapes, mix, outline } = action.from;
+      return { ...state, pieces, facts, shapes, mix, outline };
+    }
     case "askQuestion":
       return { ...state, turns: [...state.turns, { question: action.question, answer: null, later: false }] };
     case "answer": {
@@ -211,18 +234,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
     case "laterQuestion":
       return { ...state, turns: state.turns.map((turn, at) => (at === state.turns.length - 1 ? { ...turn, later: true } : turn)) };
     case "factsLoaded": {
-      const facts = withKeptIds(action.facts, state.facts);
-      const found = new Set(facts.map((fact) => fact.id));
-      const still = (section: SectionPlan): SectionPlan => ({ ...section, factIds: section.factIds.filter((id) => found.has(id)) });
-      return {
-        ...state,
-        pieces: action.pieces,
-        facts,
-        gaps: action.gaps,
-        shapes: state.shapes.map((shape) => ({ ...shape, sections: shape.sections.map(still) })),
-        mix: state.mix?.map(still) ?? null,
-        outline: state.outline?.map(still) ?? null,
-      };
+      return { ...withFacts(state, withKeptIds(action.facts, state.facts)), pieces: action.pieces, gaps: action.gaps };
     }
     case "sourceRead": {
       const last = Math.max(0, ...state.sources.map((each) => Number(each.id.slice(1)) || 0));

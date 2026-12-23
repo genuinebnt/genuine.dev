@@ -1553,12 +1553,19 @@ pub struct AddMemoryReq {
     reference: Option<String>,
 }
 
+#[derive(serde::Serialize)]
+pub struct AddedMemory {
+    id: Uuid,
+    /// The same words were already remembered there, so nothing was added.
+    already: bool,
+}
+
 /// The owner adds a memory by hand.
 pub async fn add_memory(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Json(req): Json<AddMemoryReq>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<(StatusCode, Json<AddedMemory>), ApiError> {
     let kind = req.scope.as_deref().unwrap_or("global");
     let scope =
         memory_scope::Scope::from_stored(kind, req.reference.as_deref()).ok_or_else(|| {
@@ -1572,10 +1579,14 @@ pub async fn add_memory(
             "that series or post does not exist".to_owned(),
         ));
     }
-    match memory::keep_for(&pool, &scope, &req.body, req.always, None).await? {
-        Ok(_) => Ok(StatusCode::CREATED),
-        Err(refusal) => Err(ApiError::BadRequest(refusal.to_string())),
-    }
+    let kept = memory::keep_for(&pool, &scope, &req.body, req.always, None)
+        .await?
+        .map_err(|refusal| ApiError::BadRequest(refusal.to_string()))?;
+    let (status, id, already) = match kept {
+        memory::Kept::New(id) => (StatusCode::CREATED, id, false),
+        memory::Kept::Already(id) => (StatusCode::OK, id, true),
+    };
+    Ok((status, Json(AddedMemory { id, already })))
 }
 
 #[derive(Deserialize)]
