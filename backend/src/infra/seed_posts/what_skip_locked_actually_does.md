@@ -361,6 +361,8 @@ jobs: jobs table
 notify warn: NOTIFY
 worker vio: Worker
 timer dim: Slow timer
+@box Postgres: jobs, notify
+@box Worker machine: worker, timer
 producer -> jobs: insert
 producer -> notify: pg_notify
 notify -> worker: wake

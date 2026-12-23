@@ -158,7 +158,7 @@ function describeAddition(call: ToolCall): CallDescription {
   if (call.tool === "docs.change_diagram") {
     const edits = list(args.edits).map((edit) => ({ ...edit, label: text(edit.label), steps: list(edit.steps) }) as unknown as FlowEdit);
     // The drawing itself is not here, so a box it already has goes by its id.
-    const known: FlowSpec = { title: null, desc: null, direction: "right", nodes: edits.flatMap((edit) => (edit.do === "add" ? [{ id: edit.id, label: edit.label, tone: "dim" as const }] : [])), edges: [], steps: [], follow: false };
+    const known: FlowSpec = { title: null, desc: null, direction: "right", nodes: edits.flatMap((edit) => (edit.do === "add" ? [{ id: edit.id, label: edit.label, tone: "dim" as const }] : [])), edges: [], groups: [], steps: [], follow: false };
     const lines = edits.map((edit) => describeEdit(edit, known, known));
     return { title: `Change a drawing in${where}`, detail: lines.join("\n") || undefined, allow: "Change the drawing", refuse };
   }

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Spec, edge_ids};
+use super::{Spec, edge_ids, groups};
 
 const MAX_STEPS: usize = 12;
 const MAX_TEXT_CHARS: usize = 400;
@@ -62,11 +62,23 @@ pub fn part_drawn_as(spec: &Spec, id: &str) -> Option<String> {
     })
 }
 
-/// Everything step `step` lights, by the ids the parts are drawn with.
+/// Everything step `step` lights, by the ids the parts are drawn with. A box round others is lit with any of them.
 pub(super) fn lit(spec: &Spec, step: &StepSpec) -> Vec<String> {
+    let boxes = spec
+        .groups
+        .iter()
+        .zip(groups::drawn_ids(spec))
+        .filter(|(group, _)| {
+            group
+                .around
+                .iter()
+                .any(|id| step.parts.iter().any(|part| part.trim() == id))
+        })
+        .map(|(_, id)| id);
     step.parts
         .iter()
         .flat_map(|part| drawn_ids(spec, part))
+        .chain(boxes)
         .collect()
 }
 

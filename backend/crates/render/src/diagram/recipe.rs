@@ -5,6 +5,7 @@
 //! @about A worker takes jobs from the queue and tries again when one fails.
 //! queue: Job queue
 //! worker vio: Worker
+//! @box Worker machine: worker
 //! queue -> worker: take
 //! worker --> queue: retry
 //! @step queue, queue -> worker: A worker takes the next job.
@@ -14,7 +15,7 @@
 
 use std::fmt::Write as _;
 
-use super::{Direction, EdgeSpec, NodeSpec, Spec, StepSpec, Tone};
+use super::{Direction, EdgeSpec, GroupSpec, NodeSpec, Spec, StepSpec, Tone};
 use crate::directive::{self, Args, Block, Node};
 
 /// The word after the caption of a drawing that follows its text.
@@ -29,6 +30,7 @@ pub fn parse(caption: &str, body: &str) -> Result<Spec, Vec<String>> {
         desc: None,
         nodes: Vec::new(),
         edges: Vec::new(),
+        groups: Vec::new(),
         steps: Vec::new(),
         follow: false,
     };
@@ -123,11 +125,24 @@ fn read_setting(setting: &str, spec: &mut Spec) -> Result<(), String> {
                 text: text.trim().to_owned(),
             });
         }
+        ("box", group) => {
+            let (name, around) = group.split_once(':').ok_or_else(|| {
+                format!("`@{setting}` needs a name, a colon and the boxes it goes round: `@box Worker machine: one, two`")
+            })?;
+            spec.groups.push(GroupSpec {
+                name: one_line(name),
+                around: around
+                    .split(',')
+                    .map(one_line)
+                    .filter(|id| !id.is_empty())
+                    .collect(),
+            });
+        }
         ("direction", "right") => spec.direction = Direction::Right,
         ("direction", "down") => spec.direction = Direction::Down,
         _ => {
             return Err(format!(
-                "`@{setting}` is not a setting: use `@about` with a sentence, `@step` with what it lights and a sentence, or `@direction` with right or down"
+                "`@{setting}` is not a setting: use `@about` with a sentence, `@step` with what it lights and a sentence, `@box` with a name and the boxes it goes round, or `@direction` with right or down"
             ));
         }
     }
@@ -150,6 +165,13 @@ pub fn write(spec: &Spec) -> String {
             let _ = write!(line, " {}", node.tone.token());
         }
         lines.push(format!("{line}: {}", one_line(&node.label)));
+    }
+    for group in &spec.groups {
+        lines.push(format!(
+            "@box {}: {}",
+            one_line(&group.name),
+            group.around.join(", ")
+        ));
     }
     for edge in &spec.edges {
         let arrow = if edge.dashed { "-->" } else { "->" };

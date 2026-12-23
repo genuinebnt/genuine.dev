@@ -94,6 +94,13 @@ export function describeEdit(edit: FlowEdit, before: FlowSpec, after: FlowSpec):
       return `Take out the arrow from ${name(edit.from)} to ${name(edit.to)}`;
     case "relabel":
       return edit.label.trim() ? `Write “${edit.label}” on the arrow from ${name(edit.from)} to ${name(edit.to)}` : `Take the words off the arrow from ${name(edit.from)} to ${name(edit.to)}`;
+    case "box": {
+      const inside = edit.around.map((id) => `“${name(id)}”`);
+      const listed = inside.length > 1 ? `${inside.slice(0, -1).join(", ")} and ${inside.at(-1)}` : inside.join("");
+      return `Draw a box round ${listed}, “${edit.name}”`;
+    }
+    case "unbox":
+      return `Take away the box “${edit.name}”`;
     case "about":
       return "Describe the change for a reader who cannot see it";
     case "direction":
@@ -137,7 +144,7 @@ export function previewProposal(renderer: FlowRenderer, proposal: FlowProposal, 
   };
 }
 
-const INSTRUCTION = `You help the author of an article with one drawing of boxes and arrows. The text you are given is the drawing's recipe: a line \`id tone: Label\` is a box, \`from -> to: label\` an arrow, \`from --> to\` a dashed one.
+const INSTRUCTION = `You help the author of an article with one drawing of boxes and arrows. The text you are given is the drawing's recipe: a line \`id tone: Label\` is a box, \`from -> to: label\` an arrow, \`from --> to\` a dashed one, and \`@box Name: id, id\` a box round others that live together.
 Answer with JSON only: {"answer": "", "changes": []}.
 When the author asks to explain something, write "answer" in one to three plain sentences and leave "changes" empty. When they ask for a change, or ask what is missing ("what if it crashes?"), list the smallest changes that show it, and leave "answer" empty unless a sentence is needed.
 A change is one of:
@@ -148,6 +155,8 @@ A change is one of:
 {"do":"connect","from":"worker","to":"dead-letters","label":"gives up","dashed":true}
 {"do":"disconnect","from":"api","to":"queue"}
 {"do":"relabel","from":"api","to":"queue","label":"push"}
+{"do":"box","name":"Worker machine","around":["worker-1","worker-2"]}
+{"do":"unbox","name":"Worker machine"}
 {"do":"direction","direction":"down"}
 {"do":"steps","steps":[{"parts":["api","api -> queue"],"text":"The API pushes a job and answers at once."}]}
 {"do":"follow","on":true}

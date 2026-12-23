@@ -6,6 +6,7 @@
 
 pub mod edit;
 mod emit;
+mod groups;
 mod layout;
 pub mod recipe;
 mod steps;
@@ -20,13 +21,16 @@ use crate::html;
 use crate::svg::figure;
 use crate::types::Diagnostic;
 
-use layout::{CLOSE, COMPACT, Layout, ROOMY};
+pub use groups::GroupSpec;
+use layout::{CLOSE, COMPACT, Layout, ROOMY, STACKED};
 pub use steps::{StepSpec, part_drawn_as};
 pub use verify::{Problem, Severity};
 
 const MAX_NODES: usize = 24;
 const MAX_EDGES: usize = 48;
 const MAX_LABEL_CHARS: usize = 32;
+/// A character of a box's label, 12px mono.
+const CHAR_WIDTH: f64 = 7.3;
 /// The post's column: a drawing wider than this is shrunk until its 11px text no longer reads.
 const COLUMN_WIDTH: u32 = 720;
 /// The room a phone leaves for a drawing. One that is wider gets a second layout for narrow columns.
@@ -117,6 +121,9 @@ pub struct Spec {
     pub nodes: Vec<NodeSpec>,
     #[serde(default)]
     pub edges: Vec<EdgeSpec>,
+    /// Boxes drawn round some of the others: what lives together.
+    #[serde(default)]
+    pub groups: Vec<GroupSpec>,
     /// The order the drawing is told in; empty for one that is only looked at.
     #[serde(default)]
     pub steps: Vec<StepSpec>,
@@ -221,6 +228,7 @@ fn validate(spec: &Spec) -> Result<(), SpecError> {
             ));
         }
     }
+    problems.extend(groups::problems(spec));
     problems.extend(steps::problems(spec));
     if problems.is_empty() {
         Ok(())
@@ -266,6 +274,26 @@ fn running_down(spec: &Spec) -> Spec {
         direction: Direction::Down,
         ..spec.clone()
     }
+}
+
+/// Top to bottom for a phone. Boxes round boxes take room of their own there, so when they make it too wide everything is drawn closer,
+/// and then one under another.
+fn narrowest_down(spec: &Spec) -> Result<Compiled, SpecError> {
+    let down = running_down(spec);
+    let mut narrowest = compile(&down)?;
+    if spec.groups.is_empty() {
+        return Ok(narrowest);
+    }
+    for metrics in [&CLOSE, &STACKED] {
+        if narrowest.width <= PHONE_WIDTH {
+            break;
+        }
+        let closer = compiled(&down, &layout::layout(&down, metrics));
+        if closer.width < narrowest.width {
+            narrowest = closer;
+        }
+    }
+    Ok(narrowest)
 }
 
 fn compiled(spec: &Spec, placed: &Layout) -> Compiled {
@@ -327,7 +355,7 @@ pub fn draw(spec: &Spec) -> Result<Drawn, SpecError> {
         match close {
             Some(close) => Some(close),
             // One that would push its own text off the screen keeps its wide layout, which moves sideways to what is read.
-            None => Some(compile(&running_down(spec))?).filter(|down| {
+            None => Some(narrowest_down(spec)?).filter(|down| {
                 down.width < wide.width && (!spec.follow || down.height <= FOLLOWING_PHONE_HEIGHT)
             }),
         }
@@ -468,6 +496,10 @@ pub(crate) fn to_markdown(block: &Block) -> Option<String> {
             name(&edge.from),
             name(&edge.to)
         ));
+    }
+    for group in &spec.groups {
+        let inside: Vec<String> = group.around.iter().map(|id| name(id)).collect();
+        out.push_str(&format!("- Inside {}: {}\n", group.name, inside.join(", ")));
     }
     if !spec.steps.is_empty() {
         out.push('\n');

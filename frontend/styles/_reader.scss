@@ -194,7 +194,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   [data-part] { transition: opacity var(--dur-slow) var(--ease); > :is(rect[stroke], path[marker-end]) { transition: stroke-width var(--dur); } }
   [data-named] { cursor: pointer; @include lit { > rect { stroke-width: 2.4; } } }
   [data-lighting] [data-part]:not([data-lit]) { opacity: 0.24; }
-  [data-lit] > :is(rect[stroke], path[marker-end]) { stroke-width: 2.6; }
+  [data-lit]:not([data-part^="box-"]) > :is(rect[stroke], path[marker-end]) { stroke-width: 2.6; }
   [data-lit] > path[marker-end] { stroke: var(--fg); }
   .flow-dot { fill: var(--acc); stroke: var(--bg); stroke-width: 2.5; pointer-events: none; }
 }

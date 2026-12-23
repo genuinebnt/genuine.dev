@@ -12,6 +12,7 @@ const drawing = (labels: { box?: string; arrow?: string; step?: string; about?: 
     { id: "dead", label: "Dead letters", tone: "bad" },
   ],
   edges: [{ from: "queue", to: "dead", label: labels.arrow ?? null, dashed: true }],
+  groups: [],
   steps: labels.step ? [{ parts: ["dead"], text: labels.step }] : [],
 });
 
