@@ -3,6 +3,7 @@ import { forbidden } from "next/navigation";
 import { API } from "./apiBase";
 import type { ChangeEntry } from "./changes";
 import type { Discussion } from "./discussions";
+import { askApi } from "./speed/answers";
 
 export { API };
 
@@ -57,7 +58,7 @@ export type PostDetail = PostItem & {
 };
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API}${path}`, { cache: "no-store" });
+  const res = await askApi(path);
   if (!res.ok) throw new Error(`GET ${path} → ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -194,7 +195,7 @@ export async function getDoc(
 ): Promise<PostDetail | null> {
   let res: Response;
   try {
-    res = await fetch(`${API}/api/${kind}/${slug}`, { cache: "no-store" });
+    res = await askApi(`/api/${kind}/${slug}`);
   } catch {
     // Same reasoning as `listOrEmpty`: a single doc rendering the (already
     // well-styled) not-found page beats a raw crash — indistinguishable to

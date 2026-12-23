@@ -666,6 +666,28 @@ erDiagram
         text reread_section "heading it sits under, 80 characters at most"
         boolean is_demo "seeded demo row (ADR-067)"
     }
+    page_speed {
+        bigint id PK
+        timestamptz occurred_at "kept 90 days (ADR 2026-12-23-where-the-time-of-a-visit-went)"
+        text path "no link to page_views, whose rows carry a visitor hash"
+        boolean first_page "arriving, against moving to the next page"
+        boolean by_owner
+        boolean phone
+        text country
+        real connecting_ms "with network, server, database, code and drawing: the whole wait"
+        real network_ms
+        real server_ms
+        real database_ms
+        real code_ms
+        real drawing_ms
+        smallint trips "requests that each waited for the one before"
+        real trip_ms "the way to the server and back once"
+        real press_ms
+        real frames_kept
+        real shift
+        jsonb steps "emptied after 30 days"
+        boolean is_demo "seeded demo row (ADR-067)"
+    }
     notifications {
         uuid id PK
         text kind

@@ -57,7 +57,7 @@ describe("scrolledBelowTop", () => {
 });
 
 describe("where pull to refresh lives", () => {
-  it("is on the Analytics live feed, the Library list and the Inbox, and nowhere else (never the reader or Home)", () => {
+  it("is on the Analytics pages, the Library list and the Inbox, and nowhere else (never the reader or Home)", () => {
     const users: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -68,6 +68,6 @@ describe("where pull to refresh lives", () => {
     };
     walk("app");
     walk("components");
-    expect(users.sort()).toEqual(["components/admin/analytics/AnalyticsReaders.tsx", "components/admin/analytics/ai/AiUsage.tsx", "components/admin/assistant/Inbox.tsx", "components/admin/library/LibraryBoard.tsx"]);
+    expect(users.sort()).toEqual(["components/admin/analytics/AnalyticsReaders.tsx", "components/admin/analytics/ai/AiUsage.tsx", "components/admin/analytics/speed/SpeedPage.tsx", "components/admin/assistant/Inbox.tsx", "components/admin/library/LibraryBoard.tsx"]);
   });
 });

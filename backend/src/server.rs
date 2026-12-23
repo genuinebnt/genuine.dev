@@ -320,12 +320,13 @@ fn record_response<B>(
 }
 
 /// The response headers the frontend reads, which a browser hides from a page on another port unless they are named.
-const READ_BY_PAGES: [&str; 5] = [
+const READ_BY_PAGES: [&str; 6] = [
     "x-thread-id",
     "x-frames-behind",
     "x-import-folder",
     "x-import-name",
     "retry-after",
+    "server-timing",
 ];
 
 /// Dev allows any origin (the frontend dev server runs on its own port). Release

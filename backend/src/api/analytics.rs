@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::page_speed::SpeedReport;
 use crate::app::ports::{
     AnalyticsRepository, ClosedView, ContentRepository, NewsletterIssue, OpenPage, OpenedView,
     PostViewFilter, ReaderTotals, ViewFilter, VisitorStep,
@@ -24,10 +25,11 @@ use crate::domain::{
     Bucket, DepthCounts, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread, ServerRange,
     average_by_step, best_reading_slot, is_site_path, post_path, post_topic, visible_referrers,
 };
-use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
+use crate::infra::analytics::{classify_device, classify_referrer, visitor_country, visitor_hash};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
+use crate::infra::page_speed;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::system_metrics::{HostSample, SystemMetrics};
 
@@ -59,6 +61,8 @@ pub enum Beacon {
         #[serde(default)]
         reread_section: Option<String>,
     },
+    /// How fast the page was for the person who opened it, once they leave it.
+    Speed(SpeedReport),
 }
 
 /// Records a page view. Best-effort: answers `204` even when the write fails, so
@@ -67,6 +71,7 @@ pub async fn collect(
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
     State(live): State<LiveHub>,
+    owner: Result<AuthUser, ApiError>,
     headers: HeaderMap,
     Json(beacon): Json<Beacon>,
 ) -> StatusCode {
@@ -93,11 +98,7 @@ pub async fn collect(
             let (referrer_class, referrer_host) = classify_referrer(referrer.as_deref());
             let device = classify_device(user_agent);
             let visitor = visitor_hash(&ip, user_agent.unwrap_or_default());
-            // Cloudflare resolves the country at the edge; "XX" means it couldn't.
-            let country = headers
-                .get("cf-ipcountry")
-                .and_then(|v| v.to_str().ok())
-                .filter(|c| !c.is_empty() && *c != "XX");
+            let country = visitor_country(&headers);
             let opened = repo
                 .open_view(&OpenedView {
                     view_id,
@@ -145,6 +146,14 @@ pub async fn collect(
                     });
                 }
             })
+        }
+        Beacon::Speed(report) => {
+            let visit = normalize_path(&report.path)
+                .and_then(|path| report.checked(path, owner.is_ok(), &headers));
+            match visit {
+                Some(visit) => page_speed::record(&pool, &visit).await,
+                None => Ok(()),
+            }
         }
     };
     if let Err(err) = written {

@@ -1,4 +1,5 @@
 import { API } from "./api";
+import type { Measured } from "./speed/visit";
 
 // Source is attributed to the landing view only: `document.referrer` doesn't change
 // on client-side navigations, so counting it on every view would over-credit the
@@ -16,7 +17,7 @@ export function depthBucket(progress: number): 0 | 25 | 50 | 75 | 100 {
   return 0;
 }
 
-function send(body: object) {
+function send(body: object, credentials?: RequestCredentials) {
   // `keepalive` lets the closing report outlive the page. The rejection is caught:
   // analytics is best-effort and must never surface to the reader.
   fetch(`${API}/api/analytics/collect`, {
@@ -25,6 +26,7 @@ function send(body: object) {
     keepalive: true,
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
+    credentials,
   }).catch(() => {});
 }
 
@@ -50,3 +52,16 @@ export function closePageView(viewId: string, readMs: number, progress: number, 
     ...(reread ? { reread_para: reread.paragraph, reread_section: reread.section } : {}),
   });
 }
+
+/** How fast a page was for the person who opened it, as `POST /api/analytics/collect` takes it. */
+export interface SpeedReport extends Measured {
+  path: string;
+  first: boolean;
+  trip_ms: number | null;
+  press_ms: number | null;
+  frames_kept: number | null;
+  shift: number;
+}
+
+/** Reports it once the page is left. The sign-in goes along: the owner's own visits are counted apart from the readers'. */
+export const reportSpeed = (report: SpeedReport) => send({ event: "speed", ...report }, "include");

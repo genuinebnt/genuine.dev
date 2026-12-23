@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  axisTop,
-  countText,
-  dayHeading,
-  deltaText,
   lineNote,
   lineTitle,
   readView,
@@ -14,11 +10,11 @@ import {
   stepWords,
   usageParts,
   viewHref,
-  waitText,
   whyText,
   type LogLine,
   type UsageReport,
 } from "./aiUsage";
+import { axisTop, countText, dayHeading, deltaText, waitText } from "./figures";
 
 const line = (over: Partial<LogLine> = {}): LogLine => ({
   id: 1,

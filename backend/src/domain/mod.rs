@@ -46,6 +46,7 @@ pub mod media_settings;
 pub mod metadata_registry;
 mod navigation;
 pub mod owner_alerts;
+pub mod page_speed;
 mod pinned;
 pub mod post_recipes;
 mod profile;

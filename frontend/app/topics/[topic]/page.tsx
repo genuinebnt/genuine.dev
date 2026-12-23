@@ -17,6 +17,7 @@ import {
 } from "../../../lib/topicPage";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
 import TopicView from "../../../components/topic/TopicView";
+import { timed } from "../../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -81,9 +82,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 /** One topic: its hero, reading path, series, neighbourhood of related topics, most read and latest. */
-export default async function TopicPage({ params }: Params) {
+export default timed(async function TopicPage({ params }: Params) {
   const { topic } = await params;
   const loaded = await loadTopic(topic);
   if (!loaded) notFound();
   return <TopicView {...loaded} />;
-}
+});

@@ -12,6 +12,8 @@ use tracing_subscriber::layer::{Layered, SubscriberExt};
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, Layer, Registry};
 
+use crate::infra::timing::DatabaseTimeLayer;
+
 /// What `fmt_layer`/`otel_layer` are stacked onto: the registry with the
 /// `RUST_LOG` filter already applied.
 type FilteredRegistry = Layered<EnvFilter, Registry>;
@@ -30,8 +32,9 @@ static TRACER_PROVIDER: OnceLock<SdkTracerProvider> = OnceLock::new();
 /// OTLP/gRPC to that collector (Phase 7, docs/ROADMAP.md); otherwise this is a
 /// no-op and behaves exactly as before — a deploy without a collector pays no cost.
 pub fn init() {
-    let filter = EnvFilter::try_from_default_env()
+    let logged = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info,genuine_dev=debug"));
+    let (database_time, filter) = DatabaseTimeLayer::beside(logged);
 
     let fmt_layer: Box<dyn Layer<FilteredRegistry> + Send + Sync> = if cfg!(debug_assertions) {
         tracing_subscriber::fmt::layer().boxed()
@@ -46,6 +49,7 @@ pub fn init() {
         .with(filter)
         .with(fmt_layer)
         .with(otel_layer())
+        .with(database_time)
         .init();
 }
 

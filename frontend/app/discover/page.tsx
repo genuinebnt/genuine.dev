@@ -15,6 +15,7 @@ import { ExcludeReadSwitch, ReadFilterProvider } from "../../components/discover
 import { ReadingPathView } from "../../components/discover/ReadingPathView";
 import { SurpriseView } from "../../components/discover/SurpriseView";
 import EmptyState from "../../components/ui/EmptyState";
+import { timed } from "../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 
 const fnc = { "--c": "var(--fnc)" } as React.CSSProperties;
 
-export default async function DiscoverPage({
+export default timed(async function DiscoverPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -180,4 +181,4 @@ export default async function DiscoverPage({
       </div>
     </ReadFilterProvider>
   );
-}
+});

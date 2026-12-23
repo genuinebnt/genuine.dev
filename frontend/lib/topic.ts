@@ -1,5 +1,5 @@
-import { API } from "./api";
 import { authed } from "./admin/client";
+import { askApi } from "./speed/answers";
 
 /** The five animated cover motifs a card can draw (`.cov-*` in `_reading-kit.scss`). */
 export const TOPIC_COVERS = ["rust", "dist", "sec", "db", "sys"] as const;
@@ -40,7 +40,7 @@ export function topicInk(topic: Pick<Topic, "tone" | "color">): string {
 
 export async function fetchTopics(): Promise<Topic[]> {
   try {
-    const res = await fetch(`${API}/api/topics`, { cache: "no-store" });
+    const res = await askApi("/api/topics");
     if (!res.ok) return [];
     return (await res.json()) as Topic[];
   } catch {
@@ -51,7 +51,7 @@ export async function fetchTopics(): Promise<Topic[]> {
 /** The description of each tag that has one, by tag: shown above the Articles list when a reader filters by it. */
 export async function fetchTagDescriptions(): Promise<Record<string, string>> {
   try {
-    const res = await fetch(`${API}/api/tags/descriptions`, { cache: "no-store" });
+    const res = await askApi("/api/tags/descriptions");
     if (!res.ok) return {};
     const notes = (await res.json()) as { tag: string; description: string }[];
     return Object.fromEntries(notes.map((note) => [note.tag, note.description]));

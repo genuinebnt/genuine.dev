@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { API } from "../apiBase";
+import { askApi } from "../speed/answers";
 
 /** The sign-in cookie's names (backend `api/owner_cookie.rs`): the first over https, the second on a site served over http. */
 const COOKIE_NAMES = ["__Host-owner", "owner"];
@@ -14,7 +14,7 @@ export async function ownerAnswer<T>(path: string): Promise<T | null> {
   const cookie = COOKIE_NAMES.map((name) => jar.get(name)).find(Boolean);
   if (!cookie) return null;
   try {
-    const res = await fetch(`${API}${path}`, { cache: "no-store", headers: { cookie: `${cookie.name}=${cookie.value}` } });
+    const res = await askApi(path, { headers: { cookie: `${cookie.name}=${cookie.value}` } });
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;

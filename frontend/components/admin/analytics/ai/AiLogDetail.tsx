@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
-import { HELD_PARTS, countText, lineTitle, resultOf, sameTextNote, shareText, starterText, stepWords, waitText, whyText, type HeldParts, type LogLine } from "../../../../lib/admin/aiUsage";
+import { HELD_PARTS, lineTitle, resultOf, sameTextNote, shareText, starterText, stepWords, whyText, type HeldParts, type LogLine } from "../../../../lib/admin/aiUsage";
+import { countText, waitText } from "../../../../lib/admin/figures";
 import { handToAssistant } from "../../../../lib/agent/dock";
 
 /** What one line of the log was made of: what ran, how it went, what its largest request held, and its steps in order. */

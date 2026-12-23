@@ -9,11 +9,12 @@ import { fetchSeriesList } from "../../lib/series";
 import { fetchFeedSettings, fetchSiteFeatures } from "../../lib/siteTheme";
 import { fetchTils } from "../../lib/til";
 import { fetchTopics } from "../../lib/topic";
+import { timed } from "../../lib/speed/timed";
 
 export const metadata: Metadata = { title: "Follow", description: "New posts by email or in a reader app: everything, or only the topics and series you read." };
 export const dynamic = "force-dynamic";
 
-export default async function Follow() {
+export default timed(async function Follow() {
   const [topics, posts, series, settings, features, tils, changes, digest, issues] = await Promise.all([
     fetchTopics(),
     getPosts(),
@@ -31,4 +32,4 @@ export default async function Follow() {
       <FollowPage feeds={feedRows(topics, posts, series, settings.topic_feeds, { tils, changes: changes.items })} email={features.newsletter ? { digest, series, issues, summaries } : null} />
     </Suspense>
   );
-}
+});

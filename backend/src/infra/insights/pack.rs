@@ -13,6 +13,7 @@ use super::graph::{self, LinkFacts};
 use super::operations::{self, OperationsFacts};
 use super::owner_clock::OwnerClock;
 use super::shape::Shape;
+use super::speed::{self, SpeedFacts};
 use super::usage::{self, UsageFacts};
 use crate::domain::Status;
 
@@ -57,6 +58,7 @@ pub struct InsightInput {
     pub calendar: CalendarFacts,
     pub claims: ClaimFacts,
     pub usage: UsageFacts,
+    pub speed: SpeedFacts,
     /// The zone and styles every time in a finding is worked out and written in.
     pub clock: OwnerClock,
 }
@@ -144,6 +146,7 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     all.extend(calendar::detectors());
     all.extend(contradictions::detectors());
     all.extend(usage::detectors());
+    all.extend(speed::detectors());
     all
 }
 

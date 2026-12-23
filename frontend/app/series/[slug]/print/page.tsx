@@ -4,6 +4,7 @@ import { getDoc } from "../../../../lib/api";
 import { SITE_URL } from "../../../../lib/site";
 import { fetchSeries, totalReadingMin } from "../../../../lib/series";
 import { SeriesPrint } from "../../../../components/series/SeriesPrint";
+import { timed } from "../../../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: series?.name ?? "Series not found", robots: { index: false } };
 }
 
-export default async function SeriesPrintPage({ params }: Params) {
+export default timed(async function SeriesPrintPage({ params }: Params) {
   const { slug } = await params;
   const series = await fetchSeries(slug);
   if (!series || series.parts.length === 0) notFound();
@@ -26,4 +27,4 @@ export default async function SeriesPrintPage({ params }: Params) {
     return body ? [{ part: part.part, title: part.title, html: body, url: `${SITE_URL}/writing/${part.slug}` }] : [];
   });
   return <SeriesPrint name={series.name} description={series.description} minutes={totalReadingMin(series)} chapters={chapters} />;
-}
+});

@@ -18,8 +18,9 @@ use crate::infra::{seed, seed_demo};
 const SETTINGS_KEY: &str = "dev_seed";
 
 /// Tables that hold fake readers' activity, flagged `is_demo` by the demo seed.
-const DEMO_ACTIVITY_TABLES: [&str; 6] = [
+const DEMO_ACTIVITY_TABLES: [&str; 7] = [
     "page_views",
+    "page_speed",
     "request_logs",
     "notifications",
     "comments",
