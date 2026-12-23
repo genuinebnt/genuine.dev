@@ -6,7 +6,9 @@ import { applyTheme, resolveVariantForMode } from "../../lib/theme";
 import type { ReadingPrefs } from "../../lib/siteExtras";
 import { minutesLeft } from "../../lib/postOutline";
 import { useScrollProgress } from "../../lib/useReadingPosition";
-import { paragraphAt } from "../../lib/zen";
+import { READING_TARGET_ID } from "../../lib/scrollProgress";
+import { roomWidth } from "../../lib/room";
+import { marginHoldsNotes, paragraphAt } from "../../lib/zen";
 
 const PARAGRAPHS = ".px-lede, .px-body > p, .prose > p";
 const CURRENT = "zcur";
@@ -56,6 +58,23 @@ function useZenMark(active: boolean) {
   }, [active]);
 }
 
+/** Tells the stylesheet whether the page has a margin for side notes (`html[data-margin-notes]`); without one they stay at the end. */
+function useMarginNotes(active: boolean, proseWidth: ReadingPrefs["proseWidth"]) {
+  useEffect(() => {
+    if (!active) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      const words = document.querySelector(`#${READING_TARGET_ID} .px`);
+      root.toggleAttribute("data-margin-notes", words !== null && marginHoldsNotes(roomWidth(), words.clientWidth));
+    });
+    observer.observe(document.body);
+    return () => {
+      observer.disconnect();
+      root.removeAttribute("data-margin-notes");
+    };
+  }, [active, proseWidth]);
+}
+
 /**
  * Zen's page colour. Night and Day are the reader's own theme family in that mode;
  * Paper is Day with warm paper tokens over it (`html[data-zen-page="paper"]`).
@@ -95,6 +114,7 @@ export function ZenMode({
   const active = prefs.focusMode;
   const progress = useScrollProgress();
   useZenMark(active);
+  useMarginNotes(active, prefs.proseWidth);
   useFocusedParagraph(active && prefs.focusParagraph);
   useZenPage(active, prefs.zenPage);
   if (!active) return null;
