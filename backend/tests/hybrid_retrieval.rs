@@ -119,7 +119,8 @@ async fn embed(pool: &PgPool, id: Uuid, markdown: &str) {
             chunk_text,
         })
         .collect();
-    embeddings_repo::replace_embeddings(pool, id, MODEL, rows)
+    let version = support::saved_at(pool, id).await;
+    embeddings_repo::replace_embeddings(pool, id, version, MODEL, rows)
         .await
         .expect("embeddings");
 }

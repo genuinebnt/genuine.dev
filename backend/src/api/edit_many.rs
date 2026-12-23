@@ -13,7 +13,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::api::admin::spawn_reembed;
 use crate::api::auth::AuthUser;
 use crate::app::document_use_cases::{KeptChange, SaveDocument, Words};
 use crate::app::ports::{ContentRepository, RevisionRepository};
@@ -26,7 +25,6 @@ use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::{SlugIndex, load_slug_index};
-use crate::infra::notifications::NotificationHub;
 use crate::infra::repo::PgRevisionRepository;
 use render::MarkdownRenderer;
 
@@ -63,7 +61,6 @@ const EDITED_SINCE: &str = "edited since";
 struct Batch<'a> {
     pool: &'a PgPool,
     content: &'a SharedContentRepo,
-    hub: &'a NotificationHub,
     source: RevisionSource,
     targets: SlugIndex,
     out: ManyOut,
@@ -73,13 +70,11 @@ impl<'a> Batch<'a> {
     async fn new(
         pool: &'a PgPool,
         content: &'a SharedContentRepo,
-        hub: &'a NotificationHub,
         source: RevisionSource,
     ) -> Result<Self, AppError> {
         Ok(Self {
             pool,
             content,
-            hub,
             source,
             targets: load_slug_index(pool).await?,
             out: ManyOut::default(),
@@ -122,7 +117,6 @@ impl<'a> Batch<'a> {
                 .sourced(self.source, None)
                 .revise(before, words, &self.targets)
                 .await?;
-        spawn_reembed(self.pool, self.hub, &doc);
         self.out.changed.push(Changed {
             slug: doc.slug,
             title: doc.title,
@@ -154,12 +148,11 @@ pub async fn edit(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
-    State(hub): State<NotificationHub>,
     Json(input): Json<EditManyIn>,
 ) -> Result<Json<ManyOut>, ApiError> {
     at_most(input.slugs.len())?;
     let change = input.change.parsed().map_err(AppError::from)?;
-    let mut batch = Batch::new(&pool, &content, &hub, RevisionSource::Owner).await?;
+    let mut batch = Batch::new(&pool, &content, RevisionSource::Owner).await?;
     for slug in &input.slugs {
         let Some(doc) = batch.document(slug).await? else {
             continue;
@@ -193,12 +186,11 @@ pub async fn undo(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
-    State(hub): State<NotificationHub>,
     Json(input): Json<UndoIn>,
 ) -> Result<Json<ManyOut>, ApiError> {
     at_most(input.changed.len())?;
     let revisions = PgRevisionRepository::new(pool.clone());
-    let mut batch = Batch::new(&pool, &content, &hub, RevisionSource::Restore).await?;
+    let mut batch = Batch::new(&pool, &content, RevisionSource::Restore).await?;
     for change in &input.changed {
         let Some(doc) = batch.unchanged_since(&change.slug, &change.version).await? else {
             continue;
@@ -379,13 +371,12 @@ pub async fn replace(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
-    State(hub): State<NotificationHub>,
     Json(input): Json<ReplaceIn>,
 ) -> Result<Json<ManyOut>, ApiError> {
     at_most(input.documents.len())?;
     let search = input.search.parsed().map_err(AppError::from)?;
     let with = parse_replacement(&input.with).map_err(AppError::from)?;
-    let mut batch = Batch::new(&pool, &content, &hub, RevisionSource::Owner).await?;
+    let mut batch = Batch::new(&pool, &content, RevisionSource::Owner).await?;
     for ticked in input.documents.iter().filter(|doc| !doc.hits.is_empty()) {
         let Some(doc) = batch.unchanged_since(&ticked.slug, &ticked.version).await? else {
             continue;

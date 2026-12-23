@@ -422,6 +422,7 @@ mod tests {
             phrased_headline: None,
             phrased_body: None,
             phrased_for_hash: None,
+            phrased_at: None,
         }
     }
 

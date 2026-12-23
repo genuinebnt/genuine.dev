@@ -27,7 +27,9 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 | The passage has | Use |
 |---|---|
 | Parts and what connects them | `:::flow` (in a draft, `docs.insert_diagram` writes it), with a word on every arrow |
+| Which of those parts live together: on one machine, in one database, in one service | The same `:::flow` with an `@box` round them (`groups`) |
 | Something that happens in three or more steps, on the same parts, or any animation of boxes and arrows | `:::flow` with one `@step` per stage (`docs.insert_diagram` with `steps`) |
+| The same, where the steps are the explanation and each needs two or three sentences | The same `:::flow` with `follow`: the steps are the paragraphs, so leave out the prose that would say them again |
 | Steps that each need a drawing of their own | `:::diagram-sequence` |
 | A state machine, or a shape `flow` has no form for | `:::mermaid` |
 | Four or more measured values in one unit | One `:::chart` |

@@ -19,7 +19,6 @@ use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::gist::fetch_gist;
 use crate::infra::github_zip::fetch_repo_zip;
 use crate::infra::links::load_slug_index;
-use crate::infra::notifications::NotificationHub;
 use crate::infra::repo::{PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::LocalDiskStorage;
 use render::MarkdownRenderer;
@@ -48,7 +47,6 @@ pub async fn import(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    State(hub): State<NotificationHub>,
     Json(req): Json<ImportReq>,
 ) -> Result<Json<ImportOut>, ApiError> {
     let draft = read_source(req).await?;
@@ -63,7 +61,6 @@ pub async fn import(
         .execute(draft, &targets)
         .await?;
 
-    crate::api::admin::spawn_reembed(&pool, &hub, &imported.doc);
     Ok(Json(ImportOut {
         slug: imported.doc.slug,
         title: imported.doc.title,

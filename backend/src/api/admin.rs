@@ -23,9 +23,7 @@ use crate::app::document_use_cases::{
 use crate::app::ports::{ContentRepository, MediaRepository, RevisionRepository, StorageBackend};
 use crate::cpu;
 use crate::domain::media_settings::MediaSettings;
-use crate::domain::{
-    Document, DocumentVersion, Kind, RevisionAuthor, RevisionName, RevisionSource, Status,
-};
+use crate::domain::{DocumentVersion, Kind, RevisionAuthor, RevisionName, RevisionSource, Status};
 use crate::error::AppError;
 use crate::infra::agent::drafts_pack;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
@@ -33,7 +31,6 @@ use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::image_uses;
 use crate::infra::images;
 use crate::infra::links::load_slug_index;
-use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::redirects::PgRedirectRepository;
 use crate::infra::repo::{self, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::{LocalDiskStorage, upload_file_name};
@@ -262,7 +259,6 @@ pub async fn save(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    State(hub): State<NotificationHub>,
     State(settings): State<SharedSiteSettingsRepo>,
     headers: HeaderMap,
     Json(req): Json<SaveReq>,
@@ -337,7 +333,6 @@ pub async fn save(
     if let (Some(entry), Some(revision)) = (journal, saved.revision) {
         crate::infra::agent::journal::attach_revision(&pool, entry, revision).await;
     }
-    spawn_reembed(&pool, &hub, &saved.doc);
 
     if let Some(featured) = featured {
         featured::set_featured(&settings, &saved.doc.slug, featured).await?;
@@ -427,7 +422,7 @@ async fn rename_if_slug_changed(
     Ok(())
 }
 
-/// Fire-and-forget, same reasoning as `spawn_reembed`: queueing reads the post
+/// Fire-and-forget, a failure must not cost the save: queueing reads the post
 /// and the subscriber list, and the save response shouldn't wait on either.
 pub(crate) fn spawn_publish_notification(pool: &PgPool, slug: &str) {
     let pool = pool.clone();
@@ -574,7 +569,6 @@ pub async fn duplicate(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    State(hub): State<NotificationHub>,
     Path(slug): Path<String>,
     headers: HeaderMap,
     body: Option<Json<NoteOnly>>,
@@ -598,50 +592,7 @@ pub async fn duplicate(
         .await?
         .ok_or(ApiError::NotFound)?;
 
-    // The copy is a new `document_id` with no embeddings row of its own yet —
-    // without this it silently sits out of retrieval until the owner happens
-    // to save it again.
-    spawn_reembed(&pool, &hub, &doc);
-
     Ok(Json(DuplicateOut { slug: doc.slug }))
-}
-
-/// Fire-and-forget: a stale/missing embedding degrades retrieval, it doesn't
-/// corrupt anything, so re-embedding doesn't need to block the caller's
-/// response or be transactional with the write that triggered it. A failure
-/// here has no other visibility to the owner besides a server log, so it's
-/// also worth a notification — not just `tracing::debug!`.
-pub(crate) fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
-    let embed_pool = pool.clone();
-    let embed_hub = hub.clone();
-    let embed_doc = doc.clone();
-    let embed_doc_id = doc.id;
-    let embed_doc_slug = doc.slug.clone();
-    let embed_doc_title = doc.title.clone();
-    tokio::spawn(async move {
-        let settings = crate::infra::ai::embeddings::load_settings(&embed_pool).await;
-        if let Err(err) =
-            crate::infra::ai::pipeline::reembed_document(&embed_pool, &settings, &embed_doc).await
-        {
-            tracing::debug!(document_id = %embed_doc_id, error = %err, "re-embedding failed");
-            let body = format!("{embed_doc_title} — {err}");
-            let notification_repo =
-                crate::infra::notifications::PgNotificationRepository::new(embed_pool.clone());
-            if let Err(notify_err) = insert_notification(
-                &notification_repo,
-                &embed_hub,
-                "reembed_failed",
-                "Re-embedding failed",
-                &body,
-                Some(&format!("/admin/edit/{embed_doc_slug}")),
-                Some(&embed_doc_slug),
-            )
-            .await
-            {
-                tracing::warn!(error = %notify_err, "failed to record re-embed-failed notification");
-            }
-        }
-    });
 }
 
 #[derive(Deserialize)]

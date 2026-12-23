@@ -5,15 +5,21 @@
 //! @about A worker takes jobs from the queue and tries again when one fails.
 //! queue: Job queue
 //! worker vio: Worker
+//! @box Worker machine: worker
 //! queue -> worker: take
 //! worker --> queue: retry
 //! @step queue, queue -> worker: A worker takes the next job.
 //! ```
+//!
+//! `:::flow "Caption" follow` keeps the drawing in view while its steps are read as text; otherwise a reader plays them.
 
 use std::fmt::Write as _;
 
-use super::{Direction, EdgeSpec, NodeSpec, Spec, StepSpec, Tone};
+use super::{Direction, EdgeSpec, GroupSpec, NodeSpec, Spec, StepSpec, Tone};
 use crate::directive::{self, Args, Block, Node};
+
+/// The word after the caption of a drawing that follows its text.
+pub const FOLLOW: &str = "follow";
 
 /// Reads a body into a spec titled `caption`. Every line that cannot be read is reported, so all of them can be fixed in one go;
 /// whether the parts fit together is [`super::compile`]'s to say.
@@ -24,7 +30,9 @@ pub fn parse(caption: &str, body: &str) -> Result<Spec, Vec<String>> {
         desc: None,
         nodes: Vec::new(),
         edges: Vec::new(),
+        groups: Vec::new(),
         steps: Vec::new(),
+        follow: false,
     };
     let problems: Vec<String> = body
         .lines()
@@ -53,7 +61,9 @@ pub fn from_markdown(markdown: &str) -> Result<Spec, Vec<String>> {
 
 pub(super) fn from_block(block: &Block) -> Result<Spec, Vec<String>> {
     let args = Args::parse(&block.arg, block.line, &mut Vec::new());
-    parse(args.quoted(0).unwrap_or_default(), &block.body)
+    let mut spec = parse(args.quoted(0).unwrap_or_default(), &block.body)?;
+    spec.follow = (0..args.len()).any(|at| args.word(at) == Some(FOLLOW));
+    Ok(spec)
 }
 
 fn read_line(line: &str, spec: &mut Spec) -> Result<(), String> {
@@ -115,11 +125,24 @@ fn read_setting(setting: &str, spec: &mut Spec) -> Result<(), String> {
                 text: text.trim().to_owned(),
             });
         }
+        ("box", group) => {
+            let (name, around) = group.split_once(':').ok_or_else(|| {
+                format!("`@{setting}` needs a name, a colon and the boxes it goes round: `@box Worker machine: one, two`")
+            })?;
+            spec.groups.push(GroupSpec {
+                name: one_line(name),
+                around: around
+                    .split(',')
+                    .map(one_line)
+                    .filter(|id| !id.is_empty())
+                    .collect(),
+            });
+        }
         ("direction", "right") => spec.direction = Direction::Right,
         ("direction", "down") => spec.direction = Direction::Down,
         _ => {
             return Err(format!(
-                "`@{setting}` is not a setting: use `@about` with a sentence, `@step` with what it lights and a sentence, or `@direction` with right or down"
+                "`@{setting}` is not a setting: use `@about` with a sentence, `@step` with what it lights and a sentence, `@box` with a name and the boxes it goes round, or `@direction` with right or down"
             ));
         }
     }
@@ -143,6 +166,13 @@ pub fn write(spec: &Spec) -> String {
         }
         lines.push(format!("{line}: {}", one_line(&node.label)));
     }
+    for group in &spec.groups {
+        lines.push(format!(
+            "@box {}: {}",
+            one_line(&group.name),
+            group.around.join(", ")
+        ));
+    }
     for edge in &spec.edges {
         let arrow = if edge.dashed { "-->" } else { "->" };
         let mut line = format!("{} {arrow} {}", edge.from, edge.to);
@@ -165,7 +195,12 @@ pub fn write(spec: &Spec) -> String {
 /// The whole `:::flow` for `spec`, captioned with its title.
 pub fn block(spec: &Spec) -> String {
     let caption = one_line(spec.title.as_deref().unwrap_or_default()).replace('"', "'");
-    format!(":::flow \"{caption}\"\n{}\n:::", write(spec))
+    let follow = if spec.follow {
+        format!(" {FOLLOW}")
+    } else {
+        String::new()
+    };
+    format!(":::flow \"{caption}\"{follow}\n{}\n:::", write(spec))
 }
 
 /// `text` with every run of white space, line breaks included, as one space: a line is a statement here.

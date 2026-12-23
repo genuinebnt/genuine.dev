@@ -758,6 +758,7 @@ async fn nearest_chunks_ranks_by_similarity_and_ignores_other_models() {
     embeddings_repo::replace_embeddings(
         &pool,
         near.id,
+        support::saved_at(&pool, near.id).await,
         "current",
         vec![row("near chunk", unit_vector(0))],
     )
@@ -766,6 +767,7 @@ async fn nearest_chunks_ranks_by_similarity_and_ignores_other_models() {
     embeddings_repo::replace_embeddings(
         &pool,
         far.id,
+        support::saved_at(&pool, far.id).await,
         "current",
         vec![row("far chunk", unit_vector(1))],
     )
@@ -775,6 +777,7 @@ async fn nearest_chunks_ranks_by_similarity_and_ignores_other_models() {
     embeddings_repo::replace_embeddings(
         &pool,
         stale.id,
+        support::saved_at(&pool, stale.id).await,
         "previous",
         vec![row("stale chunk", unit_vector(0))],
     )
@@ -2000,6 +2003,7 @@ async fn related_posts_lead_with_vector_neighbours_then_tag_matches_and_skip_non
         embeddings_repo::replace_embeddings(
             &pool,
             d.id,
+            support::saved_at(&pool, d.id).await,
             "current",
             vec![EmbeddingRow {
                 chunk_text: "chunk".to_owned(),

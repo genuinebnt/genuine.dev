@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { attachPlayers } from "./diagramPlayer";
+import { attachFollowers } from "./followText";
 import { linkDrawings } from "./linkDrawings";
 
 const box = (id: string, label: string) => `<g data-part="node-${id}"><rect stroke="var(--vio)"></rect><text>${label}</text></g>`;
@@ -15,14 +16,20 @@ const ARTICLE = `
     <div class="pl-foot"><button class="pl-back"></button><button class="pl-next"></button><button class="pl-play">Play</button><button class="pl-restart"></button><span class="n"></span><button class="pl-tick now" data-index="0"></button><button class="pl-tick" data-index="1"></button></div>
   </figure>`;
 
+const FOLLOWING = `
+  <h2>Jobs</h2>
+  <div class="along"><div class="al-stage"><figure class="flow"><div class="fig-strip"><svg>${box("api", "API")}${box("queue", "Queue")}</svg></div></figure></div>
+    <p class="al-step" data-lights="node-api">The API writes a job.</p><p class="al-step" data-lights="node-queue">The queue keeps it.</p></div>`;
+
 let detach: () => void = () => undefined;
-function article() {
+function article(html = ARTICLE) {
   const root = document.createElement("div");
-  root.innerHTML = ARTICLE;
+  root.innerHTML = html;
   document.body.append(root);
   const before = root.innerHTML;
-  const [unlink, stop] = [linkDrawings(root), attachPlayers(root)];
+  const [unlink, stop, stopFollowing] = [linkDrawings(root), attachPlayers(root), attachFollowers(root)];
   detach = () => {
+    stopFollowing();
     stop();
     unlink();
     root.remove();
@@ -63,6 +70,15 @@ describe("linkDrawings", () => {
     expect(pressed()).toEqual(["queue", "worker"]);
     all(".pl-restart")[0].click();
     expect([lit(), pressed()]).toEqual([[], []]);
+  });
+  it("goes back to what is being read when a tapped word of a drawing that follows its text is let go", () => {
+    const { all, lit } = article(FOLLOWING);
+    const read = lit();
+    const other = all(".dw").find((word) => !read.includes(word.dataset.box))!;
+    other.click();
+    expect(lit()).toEqual([other.dataset.box]);
+    document.body.click();
+    expect(lit()).toEqual(read);
   });
   it("leaves the article as it was when it is taken off", () => {
     const { root, before, unlink } = article();

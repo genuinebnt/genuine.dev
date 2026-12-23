@@ -1,3 +1,4 @@
+import { moveDot } from "./flowDot";
 import { changedParts, followTo, partWeight, type Part } from "./figureFollow";
 import { motionIsReduced } from "./motion";
 import { stepHoldMs } from "./stepPace";
@@ -35,7 +36,9 @@ export function showPlayerStep(player: HTMLElement, nextIndex: number) {
 function tell(player: HTMLElement, at: number | null) {
   const line = at === null ? undefined : player.querySelectorAll<HTMLElement>(".pl-line")[at];
   if (player.querySelector(".pl-step")) return;
-  lightParts(player, line?.dataset.lights?.split(" ") ?? null);
+  const lit = line?.dataset.lights?.split(" ") ?? null;
+  lightParts(player, lit);
+  moveDot(player, lit);
   player.dispatchEvent(new CustomEvent<DrawingTold>(DRAWING_TOLD, { bubbles: true, detail: { step: at } }));
 }
 

@@ -28,6 +28,7 @@
   .k-rng { pointer-events: none; }
   .fa-tap { --mark: transparent; cursor: pointer; border-radius: 6px; outline: 2px solid var(--mark); outline-offset: 3px; transition: outline-color var(--dur-fast), background var(--dur-fast); @include lit { --mark: var(--line); } &:focus-visible { --mark: var(--acc); } }
   .fa-tap.on { --mark: var(--vio); }
+  .fresh[data-part^="box-"] > rect { stroke: var(--grn); stroke-dasharray: 5 4; }
   .pl-step .fresh { outline: 2px dashed var(--grn); outline-offset: 4px; }
   .fa-tap.fresh { --mark: var(--grn); outline-style: dashed; }
   // These touch their neighbours, so the mark goes inside.

@@ -521,12 +521,45 @@ mod fuzz {
         fn any_small_graph_compiles_inside_its_viewbox(count in 1usize..8, raw_edges in prop::collection::vec((0usize..8, 0usize..8), 0..14), down in any::<bool>()) {
             let nodes: Vec<NodeSpec> = (0..count).map(|i| NodeSpec { id: format!("n{i}"), label: format!("Node {i}"), tone: Tone::Acc }).collect();
             let edges: Vec<EdgeSpec> = raw_edges.into_iter().filter(|(a, b)| *a < count && *b < count).map(|(a, b)| EdgeSpec { from: format!("n{a}"), to: format!("n{b}"), label: (a % 2 == 0).then(|| "a fairly long edge label".to_owned()), dashed: false }).collect();
-            let spec = Spec { direction: if down { Direction::Down } else { Direction::Right }, title: None, desc: None, nodes, edges, steps: vec![] };
+            let spec = Spec { direction: if down { Direction::Down } else { Direction::Right }, title: None, desc: None, nodes, edges, groups: vec![], steps: vec![], follow: false };
             let compiled = compile(&spec).expect("valid by construction");
             prop_assert_eq!(compiled.edges.len(), spec.edges.len());
             for placed in &compiled.nodes {
                 prop_assert!(placed.x >= 0.0 && placed.y >= 0.0);
                 prop_assert!(placed.x + placed.width <= f64::from(compiled.width) && placed.y + placed.height <= f64::from(compiled.height));
+            }
+        }
+
+        /// Whatever is joined to what, a box goes round its own nodes and nothing else, and no two boxes touch.
+        #[test]
+        fn a_box_round_boxes_holds_its_own_and_nothing_else(group_of in prop::collection::vec(0usize..5, 1..10), raw_edges in prop::collection::vec((0usize..10, 0usize..10), 0..16), down in any::<bool>()) {
+            let count = group_of.len();
+            let nodes: Vec<NodeSpec> = (0..count).map(|i| NodeSpec { id: format!("n{i}"), label: format!("Node {i}"), tone: Tone::Acc }).collect();
+            let edges: Vec<EdgeSpec> = raw_edges.into_iter().filter(|(a, b)| *a < count && *b < count).map(|(a, b)| EdgeSpec { from: format!("n{a}"), to: format!("n{b}"), label: (a % 2 == 0).then(|| "sends it".to_owned()), dashed: false }).collect();
+            let groups: Vec<GroupSpec> = (1..5).map(|g| GroupSpec { name: format!("Machine number {g}"), around: (0..count).filter(|&i| group_of[i] == g).map(|i| format!("n{i}")).collect() }).filter(|group| !group.around.is_empty()).collect();
+            let spec = Spec { direction: if down { Direction::Down } else { Direction::Right }, title: None, desc: None, nodes, edges, groups, steps: vec![], follow: false };
+            for metrics in [&ROOMY, &STACKED] {
+                let placed = layout::layout(&spec, metrics);
+                for (at, group) in placed.groups.iter().enumerate() {
+                    prop_assert!(group.area.left >= 0.0 && group.area.top >= 0.0 && group.area.right <= f64::from(placed.width) && group.area.bottom <= f64::from(placed.height));
+                    for (index, node) in placed.nodes.iter().enumerate() {
+                        let area = node.area();
+                        if group.members.contains(&index) {
+                            prop_assert!(area.left > group.area.left && area.right < group.area.right && area.top > group.area.top && area.bottom < group.area.bottom, "{} sticks out of {}", node.id, group.name);
+                        } else {
+                            prop_assert!(!group.area.overlaps(&area), "{} is inside {}", node.id, group.name);
+                        }
+                        prop_assert!(!group.name_area().overlaps(&area), "{} is over the name of {}", node.id, group.name);
+                    }
+                    for other in &placed.groups[at + 1..] {
+                        prop_assert!(!group.area.overlaps(&other.area), "{} touches {}", group.name, other.name);
+                    }
+                }
+                for (at, node) in placed.nodes.iter().enumerate() {
+                    for other in &placed.nodes[at + 1..] {
+                        prop_assert!(!node.area().overlaps(&other.area()), "{} is over {}", node.id, other.id);
+                    }
+                }
             }
         }
     }
@@ -572,4 +605,163 @@ fn taking_a_box_out_takes_it_out_of_the_steps() {
     );
     assert_eq!(after.steps.len(), 1);
     assert!(compile(&after).is_ok());
+}
+
+/// The board's own drawing (docs/redesign/DrawingAndMedia.html).
+const LIFE: &str = ":::flow \"The life of a job\" follow\n@about A pending job is claimed by a worker and ends as done or failed, or goes back to pending.\npending dim: pending\nclaimed vio: claimed\ndone grn: done\nfailed bad: failed\npending -> claimed: claim\nclaimed -> done: success\nclaimed -> failed: 5 tries\nclaimed --> pending: try again\n@step pending: A job starts as a row that nobody owns. It is **pending**.\n@step pending, claimed, pending -> claimed: A worker asks for the oldest pending row.\n:::";
+
+#[test]
+fn a_drawing_that_follows_its_text_is_read_as_paragraphs_and_names_what_each_lights() {
+    let out = rendered(LIFE);
+    assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    for part in [
+        r#"<div class="along"><div class="al-stage"><figure class="diagram-wrap flow" data-figure>"#,
+        r#"<p class="al-step" data-lights="node-pending">A job starts as a row that nobody owns. It is <strong>pending</strong>.</p>"#,
+        r#"data-lights="node-pending node-claimed edge-pending-claimed""#,
+    ] {
+        assert!(out.html.contains(part), "{part}\n{}", out.html);
+    }
+    assert!(!out.html.contains("pl-play"));
+    assert_eq!(
+        recipe::block(&recipe::from_markdown(LIFE).expect("read")),
+        LIFE
+    );
+}
+
+#[test]
+fn on_a_phone_it_stays_low_and_keeps_only_the_words_that_go_round_the_outside() {
+    let drawn = draw(&recipe::from_markdown(LIFE).expect("read")).expect("draws");
+    let narrow = drawn.narrow.expect("a layout for a phone");
+    assert!(
+        narrow.width <= PHONE_WIDTH && narrow.height <= 160,
+        "{} by {}",
+        narrow.width,
+        narrow.height
+    );
+    assert_eq!(geometry(&narrow), [""; 0]);
+    assert!(narrow.svg.contains("try again") && !narrow.svg.contains("5 tries"));
+}
+
+#[test]
+fn a_long_chain_that_follows_its_text_is_never_so_tall_that_it_hides_it() {
+    let names = ["client", "gateway", "queue", "worker", "store", "report"];
+    let boxes: String = names
+        .iter()
+        .map(|name| format!("{name}: {name}\n"))
+        .collect();
+    let arrows: String = names
+        .windows(2)
+        .map(|pair| format!("{} -> {}: hands on\n", pair[0], pair[1]))
+        .collect();
+    let block = format!(":::flow \"A chain\" follow\n{boxes}{arrows}@step client: It starts.\n:::");
+    let drawn = draw(&recipe::from_markdown(&block).expect("read")).expect("draws");
+    assert!(drawn.wide.height < 200, "{}", drawn.wide.height);
+    assert!(drawn.narrow.is_none(), "it moves sideways instead");
+}
+
+#[test]
+fn long_steps_are_warned_about_only_where_they_are_played() {
+    let long = "word ".repeat(40);
+    let block = LIFE.replace("A worker asks for the oldest pending row.", long.trim());
+    let warned = |block: &str| {
+        let compiled = compile(&recipe::from_markdown(block).expect("read")).expect("draws");
+        geometry(&compiled)
+            .iter()
+            .any(|message| message.contains("step 2"))
+    };
+    assert!(!warned(&block));
+    assert!(warned(&block.replace("\" follow", "\"")));
+}
+
+/// The board's own drawing (docs/redesign/DrawingAndMedia.html).
+const MACHINES: &str = ":::flow \"Who runs what\"\n@about The site puts jobs in Postgres. Two workers on one machine take them and write what they did.\nsite fnc: Site\njobs: jobs\nhistory: history\none vio: worker 1\ntwo vio: worker 2\n@box Postgres: jobs, history\n@box Worker machine: one, two\nsite -> jobs: add\njobs -> one: take\njobs -> two\ntwo -> history: done\n@step two, two -> history: A worker writes what it did.\n:::";
+
+#[test]
+fn a_box_round_boxes_is_drawn_behind_them_with_its_name_and_lights_with_them() {
+    let read = recipe::from_markdown(MACHINES).expect("read");
+    assert_eq!(recipe::block(&read), MACHINES);
+    let drawn = draw(&read).expect("draws");
+    let narrow = drawn.narrow.as_ref().expect("a layout for phones");
+    assert!(narrow.width <= PHONE_WIDTH, "{} wide", narrow.width);
+    for one in [&drawn.wide, narrow] {
+        let at = |part: &str| one.svg.find(part).unwrap_or_else(|| panic!("{part}"));
+        assert!(at("id=\"box-worker-machine\"") < at("id=\"edge-site-jobs\""));
+        assert!(one.svg.contains(">Worker machine</text>"));
+        assert_eq!(geometry(one), Vec::<&str>::new(), "{}", one.svg);
+    }
+    // What comes back to a box does not push it along: both tables stay side by side.
+    assert_eq!(node(narrow, "jobs").y, node(narrow, "history").y);
+    let html = rendered(MACHINES).html;
+    assert!(
+        html.contains(r#"data-lights="node-two edge-two-history box-worker-machine""#),
+        "{html}"
+    );
+}
+
+#[test]
+fn a_box_that_cannot_be_drawn_says_why() {
+    let read = recipe::parse(
+        "x",
+        "a: A\nb: B\n@box One: a, b\n@box one: a\n@box Two: c\n@box Three:",
+    )
+    .expect("read");
+    assert_eq!(
+        compile(&read).expect_err("refused").problems,
+        [
+            "there are two `@box` lines named `one`",
+            "`a` is named twice in `@box` lines; a box can be inside one other box only",
+            "`@box Two` names `c`, which is not in the drawing",
+            "`@box Three` has nothing in it",
+        ]
+    );
+}
+
+#[test]
+fn a_box_round_boxes_is_added_moved_and_taken_away_by_name() {
+    let read = recipe::from_markdown(MACHINES).expect("read");
+    let around = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+    let (after, outcomes) = edit::apply(
+        &read,
+        &[
+            edit::Edit::Box {
+                name: "Browser".to_owned(),
+                around: around(&["site"]),
+            },
+            edit::Edit::Box {
+                name: "Second machine".to_owned(),
+                around: around(&["two"]),
+            },
+            edit::Edit::Unbox {
+                name: "postgres".to_owned(),
+            },
+            edit::Edit::Unbox {
+                name: "Nowhere".to_owned(),
+            },
+        ],
+    );
+    let written: Vec<(&str, &[String])> = after
+        .groups
+        .iter()
+        .map(|group| (group.name.as_str(), group.around.as_slice()))
+        .collect();
+    assert_eq!(
+        written,
+        [
+            ("Worker machine", around(&["one"]).as_slice()),
+            ("Browser", around(&["site"]).as_slice()),
+            ("Second machine", around(&["two"]).as_slice()),
+        ]
+    );
+    assert_eq!(
+        outcomes[0],
+        edit::Outcome::Done(vec!["box-browser".to_owned()])
+    );
+    assert!(matches!(&outcomes[3], edit::Outcome::Refused(why) if why.contains("Nowhere")));
+    let (without, _) = edit::apply(
+        &after,
+        &[edit::Edit::Remove {
+            id: "one".to_owned(),
+        }],
+    );
+    assert_eq!(without.groups.len(), 2, "a box with nothing in it goes too");
 }

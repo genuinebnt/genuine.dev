@@ -51,6 +51,7 @@ async fn document(pool: &PgPool, slug: &str, status: &str, text: &str) -> Uuid {
     embeddings_repo::replace_embeddings(
         pool,
         id,
+        support::saved_at(pool, id).await,
         "current",
         vec![EmbeddingRow {
             chunk_text: text.to_owned(),
