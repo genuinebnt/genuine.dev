@@ -1,6 +1,7 @@
 import { around, edge, type Costume, type Drawing, type Part } from "../costume";
 import { flurry } from "../flurry";
-import { TAU, seeded, smooth, type Look, type Pen } from "../look";
+import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, workingSign } from "../onTools";
 import { at } from "../pen";
 import { shelfBeside } from "../shelf";
 import { growingCrystal } from "./crystal";
@@ -10,15 +11,8 @@ import { winterInks } from "./inks";
 import type { lakeBeside } from "./lakeside";
 import type { shore } from "./shore";
 
-/** A ring narrower than this is the header's. The timer's card has a large one. */
-const SMALL_RING = 40;
 /** Seconds in which the thinking crystal grows, stays, and melts, and how long it takes to turn once. */
 const GROWS = 3;
-/** The welcome's ground, across. */
-const GROUND = 250;
-
-/** How far round a timer is, 0 to 1. While the reader rests the ring stays frozen. */
-const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
 
 type Drawn = { frost: ReturnType<typeof crystals>; shore: ReturnType<typeof shore>; hut: ReturnType<typeof iceHut>; lakeside: ReturnType<typeof lakeBeside> };
 
@@ -29,8 +23,7 @@ export function tools(look: Look, { frost: { fern, frost }, shore: { birch, reed
   const crystal = growingCrystal(look);
 
   // ── The focus timer: a ring that freezes ──
-  const freeze = (g: Pen, R: number, p: number) => {
-    const small = R < SMALL_RING / 2;
+  const freeze = (g: Pen, R: number, p: number, small: boolean) => {
     const from = -Math.PI / 2;
     const arc = (r: number, width: number, ink: string, a: number, b: number) => {
       g.strokeStyle = ink;
@@ -60,62 +53,38 @@ export function tools(look: Look, { frost: { fern, frost }, shore: { birch, reed
     }
     if (p >= 1 && !small) for (let i = 0; i < 6; i++) at(g, Math.cos((i / 6) * TAU + 0.52) * (R + 5.4), Math.sin((i / 6) * TAU + 0.52) * (R + 5.4), i, 1, () => crystal(g, 7, 1));
   };
-  const timerIce = ({ box, element }: Part): Drawing => ({
-    area: around(box, 14),
-    replaces: true,
-    follows: {
-      element,
-      read: timeSpent,
-      draw: (g, p) => at(g, box.w / 2, box.h / 2, 0, 1, () => freeze(g, box.w / 2 - (box.w < SMALL_RING ? 1.5 : 1), p)),
-    },
-  });
+  const timerIce = (part: Part) => timerRing(part, freeze);
 
   // ── The assistant ──
   /** Round the assistant's star while it works a crystal grows, again and again. */
-  const thinking = ({ box }: Part): Drawing => ({
-    area: { x: box.w / 2 - 15, y: box.h / 2 - 15, w: 30, h: 30 },
-    replaces: true,
-    isSign: true,
-    move: (g, t) => {
+  const thinking = (part: Part) =>
+    workingSign(part, (g, t) => {
       // The round begins with it full grown, which is also how it looks without motion.
       const round = (t / GROWS + 0.7) % 1;
-      at(g, box.w / 2, box.h / 2, (t / (GROWS * 4)) * TAU, 1, () => {
+      at(g, 0, 0, (t / (GROWS * 4)) * TAU, 1, () => {
         g.globalAlpha = 1 - smooth((round - 0.86) / 0.14);
         crystal(g, 12.4, smooth(round / 0.66), { from: 3.4, width: 1.05 });
-        g.globalAlpha = 1;
       });
-      at(g, box.w / 2, box.h / 2, 0, 1, () => {
-        g.fillStyle = light ? "#8a63d2" : "#b69cf4";
-        g.fill(new Path2D("M0 -4.6 Q.7 -.7 4.4 0 Q.7 .7 0 4.6 Q-.7 .7 -4.4 0 Q-.7 -.7 0 -4.6 Z"));
-      });
-    },
-  });
+      assistantStar(g, look);
+    });
   /** The assistant's sign before a conversation stands on the ice between birches; somebody's skates are beside it. */
-  const welcome = ({ box }: Part): Drawing => ({
-    area: { x: (box.w - GROUND) / 2 - 10, y: -16, w: GROUND + 20, h: box.h + 28 },
-    still: (g) =>
-      at(g, box.w / 2, box.h + 2, 0, 1, () => {
-        const end = GROUND / 2;
-        const across = (rgb: readonly number[], alpha: number) => {
-          const G = g.createLinearGradient(-end, 0, end, 0);
-          for (const [share, a] of [[0, 0], [0.18, alpha], [0.82, alpha], [1, 0]]) G.addColorStop(share, `rgba(${rgb},${a})`);
-          return G;
-        };
-        const q = seeded(8);
-        birch(g, q, -96, 1, 44, 3.4, 0.05);
-        birch(g, q, -80, 2, 58, 4, 0.03);
-        birch(g, q, 94, 1, 52, 3.8, -0.05);
-        reeds(g, 24, 74, 90, () => 1, 7, 13);
-        g.fillStyle = across(ice, light ? 0.26 : 0.24);
-        g.fillRect(-end, -1, GROUND, 8);
-        g.fillStyle = across(light ? [255, 255, 255] : snow, light ? 1 : 0.6);
-        g.fillRect(-end, -1.4, GROUND, 1);
-        for (let i = 0; i < 12; i++) g.fillRect((q() - 0.5) * GROUND * 0.8, 1 + q() * 4.6, 6 + q() * 18, 0.6);
-        bank(g, -88, 1.6, 46, 6);
-        bank(g, 88, 1.6, 40, 5);
-        at(g, 50, 1.4, 0, 0.92, () => skates(g));
-      }),
-  });
+  const welcome = (part: Part) =>
+    besideSign(part, (g) => {
+      const across = (ink: Rgb, alpha: number) => thinningOut(g, -WELCOME / 2, WELCOME, ink, alpha);
+      const q = seeded(8);
+      birch(g, q, -96, 1, 44, 3.4, 0.05);
+      birch(g, q, -80, 2, 58, 4, 0.03);
+      birch(g, q, 94, 1, 52, 3.8, -0.05);
+      reeds(g, 24, 74, 90, () => 1, 7, 13);
+      g.fillStyle = across(ice, light ? 0.26 : 0.24);
+      g.fillRect(-WELCOME / 2, -1, WELCOME, 8);
+      g.fillStyle = across(light ? [255, 255, 255] : snow, light ? 1 : 0.6);
+      g.fillRect(-WELCOME / 2, -1.4, WELCOME, 1);
+      for (let i = 0; i < 12; i++) g.fillRect((q() - 0.5) * WELCOME * 0.8, 1 + q() * 4.6, 6 + q() * 18, 0.6);
+      bank(g, -88, 1.6, 46, 6);
+      bank(g, 88, 1.6, 40, 5);
+      at(g, 50, 1.4, 0, 0.92, () => skates(g));
+    });
 
   // ── ⌘K and the assistant's panel ──
   const frostedPanel = ({ box, index }: Part): Drawing => ({
@@ -129,42 +98,34 @@ export function tools(look: Look, { frost: { fern, frost }, shore: { birch, reed
 
   // ── What reading earns ──
   /** Down the left of a series' parts hangs a thread white with frost, with a crystal at each part that is read. */
-  const partsFrost = ({ rows, box }: Part): Drawing | null => {
-    const last = rows.at(-1);
-    if (!last) return null;
-    const phone = box.w < 500;
-    const x = phone ? -7 : -8.5;
-    return {
-      area: { x: -24, y: -14, w: 30, h: last.y + 30 },
-      still: (g) => {
-        const q = seeded(5);
-        g.lineWidth = 0.55;
-        for (let y = -5; y < last.y + 4; y += 1.7) {
-          const side = q() < 0.5 ? -1 : 1;
-          const long = (1.2 + q() * 2.4) * (0.6 + 0.4 * Math.sin(y * 0.09));
-          g.strokeStyle = light ? tone(0.4 + q() * 0.4, ice) : tone(0.4 + q() * 0.4, snow);
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + side * long, y + long * 0.6);
-          g.stroke();
-        }
-        g.strokeStyle = tone(light ? 0.5 : 0.54, ice);
-        g.lineWidth = 0.8;
+  const partsFrost = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      const q = seeded(5);
+      g.lineWidth = 0.55;
+      for (let y = -5; y < foot + 4; y += 1.7) {
+        const side = q() < 0.5 ? -1 : 1;
+        const long = (1.2 + q() * 2.4) * (0.6 + 0.4 * Math.sin(y * 0.09));
+        g.strokeStyle = light ? tone(0.4 + q() * 0.4, ice) : tone(0.4 + q() * 0.4, snow);
         g.beginPath();
-        g.moveTo(x, -6);
-        g.lineTo(x, last.y + 5);
+        g.moveTo(x, y);
+        g.lineTo(x + side * long, y + long * 0.6);
         g.stroke();
-        for (const { y, read } of rows) {
-          if (!read) continue;
-          g.fillStyle = paper;
-          g.beginPath();
-          g.arc(x, y, phone ? 7 : 9, 0, TAU);
-          g.fill();
-          at(g, x, y, 0, 1, () => crystal(g, phone ? 6.6 : 8.6, 1, { width: 1.1 }));
-        }
-      },
-    };
-  };
+      }
+      g.strokeStyle = tone(light ? 0.5 : 0.54, ice);
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(x, -6);
+      g.lineTo(x, foot + 5);
+      g.stroke();
+      for (const { y, read } of rows) {
+        if (!read) continue;
+        g.fillStyle = paper;
+        g.beginPath();
+        g.arc(x, y, phone ? 7 : 9, 0, TAU);
+        g.fill();
+        at(g, x, y, 0, 1, () => crystal(g, phone ? 6.6 : 8.6, 1, { width: 1.1 }));
+      }
+    });
   /** The medal of a finished post is set in ice, and ferns of frost shoot out of it when the post ends. */
   const medalIce = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;

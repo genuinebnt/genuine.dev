@@ -1,12 +1,12 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { footOf } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import type { lakeIce } from "./ice";
 import { winterInks } from "./inks";
 import type { shore } from "./shore";
 
-/** Under this width a card has a phone's shape. */
-const PHONE = 600;
+const DEEP = { phone: 62, wide: 98 };
 const HEADROOM = { phone: 26, empty: 46, lost: 116 };
 /** Seconds one puff of the stove's smoke takes to be gone. */
 const PUFF = 6;
@@ -64,21 +64,11 @@ export function iceHut(look: Look, moving: boolean, { sheet, hairline, bubbles }
     fill(g, pick("#c0453f", "#d9635c"), "M-.4 -4.4 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0");
   };
 
-  const nobodyIn = ({ kind, box, element }: Part): Drawing => {
-    const { w, h, r } = box;
-    const phone = w < PHONE;
+  const nobodyIn = (part: Part): Drawing => {
+    const { w, h, phone, area, headroom, ground: shoreAt, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
     const s = phone ? 0.92 : 1.5;
-    const deep = phone ? 62 : 98;
-    const code = element.querySelector<HTMLElement>(".st-code");
-    const shoreAt = h - deep;
-    const hutAt = { x: phone ? w - 74 : Math.min(w - 190, (code?.offsetLeft ?? w) + 30), y: shoreAt + deep * 0.42 };
-    const headroom = HEADROOM[phone ? "phone" : kind === "empty" ? "empty" : "lost"];
-    const area = { x: 0, y: shoreAt - headroom, w, h: deep + headroom };
-    const clip = (g: Pen) => {
-      g.beginPath();
-      g.roundRect(1, 1, w - 2, h - 2, Math.max(0, r - 1));
-      g.clip();
-    };
+    const deep = h - shoreAt;
+    const hutAt = { x: phone ? w - 74 : Math.min(w - 190, besideNumber + 30), y: shoreAt + deep * 0.42 };
     const pipe = { x: hutAt.x + 10.8 * s, y: hutAt.y - 57 * s };
     const smoke = (g: Pen, t: number) => {
       for (let i = 0; i < 4; i++) {

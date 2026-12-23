@@ -1,5 +1,6 @@
 import { around, edge, type Costume, type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { scatter, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -8,17 +9,10 @@ import { partyInks } from "./inks";
 import { partyPaper } from "./paper";
 import type { people } from "./people";
 
-/** A ring narrower than this is the header's. The timer's card has a large one. */
-const SMALL_RING = 40;
 /** How often in a second a sparkler's sparks change. */
 const BEATS = 9;
-/** The welcome's ground, across. */
-const GROUND = 250;
 /** Folds in a paper rosette. */
 const FOLDS = 26;
-
-/** How far round a timer is, 0 to 1. While the reader rests the fuse stays burnt down. */
-const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
 
 /** New Year on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunting }: ReturnType<typeof people>, lying: Place) {
@@ -51,8 +45,7 @@ export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunt
     }
     g.stroke();
   };
-  const fuseRing = (g: Pen, R: number, p: number) => {
-    const small = R < SMALL_RING / 2;
+  const fuseRing = (g: Pen, R: number, p: number, small: boolean) => {
     const width = small ? 1.7 : 3.2;
     // What has burnt is a thin line of ash.
     g.strokeStyle = tone(0.26);
@@ -78,29 +71,18 @@ export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunt
       if (!small && i % 2) fill(g, tone(0.9, ink), `M${c * (far + 2.4) - 0.8} ${s * (far + 2.4)} a.8 .8 0 1 0 1.6 0 a.8 .8 0 1 0 -1.6 0`);
     }
   };
-  const timerFuse = ({ box, element }: Part): Drawing => ({
-    area: around(box, 14),
-    replaces: true,
-    follows: {
-      element,
-      read: timeSpent,
-      draw: (g, p) => at(g, box.w / 2, box.h / 2, 0, 1, () => fuseRing(g, box.w / 2 - (box.w < SMALL_RING ? 1.5 : 1), p)),
-    },
-  });
+  const timerFuse = (part: Part) => timerRing(part, fuseRing);
 
   // ── The assistant ──
   /** A sparkler in place of the assistant's star while it works, with the star at its tip. */
-  const thinking = ({ box }: Part): Drawing => ({
-    area: { x: box.w / 2 - 15, y: box.h / 2 - 15, w: 30, h: 30 },
-    replaces: true,
-    isSign: true,
-    move: (g, t) =>
-      at(g, box.w / 2 + 1.5, box.h / 2 - 2, 0, 1, () => {
+  const thinking = (part: Part) =>
+    workingSign(part, (g, t) =>
+      at(g, 1.5, -2, 0, 1, () => {
         line(g, pick("#8a8f9c", "#c4cad8"), 1.1, "M-1 2 L-8.4 12.4");
         sparks(g, 0, 0, 10.5, Math.floor(t * BEATS), { shine: 13 });
-        fill(g, light ? "#8a63d2" : "#b69cf4", "M0 -5.4 Q.8 -.8 5 0 Q.8 .8 0 5.4 Q-.8 .8 -5 0 Q-.8 -.8 0 -5.4 Z");
+        assistantStar(g, look);
       }),
-  });
+    );
   /** What a popper throws, from its mouth at 0, 0 and up along its own axis. */
   const thrown = (g: Pen, seed: number, reach: number) => {
     const q = seeded(seed);
@@ -125,28 +107,21 @@ export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunt
     }
   };
   /** The assistant's sign before a conversation stands between two poppers that have just gone off. */
-  const welcome = ({ box }: Part): Drawing => ({
-    area: { x: (box.w - GROUND) / 2 - 10, y: -14, w: GROUND + 20, h: box.h + 26 },
-    still: (g) =>
-      at(g, box.w / 2, box.h + 2, 0, 1, () => {
-        const end = GROUND / 2;
-        const G = g.createLinearGradient(-end, 0, end, 0);
-        const ink = light ? [120, 130, 152] : [170, 184, 214];
-        for (const [share, alpha] of [[0, 0], [0.2, 0.3], [0.8, 0.3], [1, 0]]) G.addColorStop(share, `rgba(${ink},${alpha})`);
-        g.fillStyle = G;
-        g.fillRect(-end, 0, GROUND, 1);
-        const q = seeded(23);
-        for (let i = 0; i < 46; i++) {
-          const u = (q() + q() + q()) / 1.5 - 1;
-          bit(g, u * end * 0.86, -1.2 + q() * 4, q, 0, 0.6);
-        }
-        for (const side of [-1, 1] as const)
-          at(g, side * 58, -1, side * 0.34, 1.15, () => {
-            popper(g, side < 0 ? rose : blue);
-            at(g, 0, -14, 0, 1, () => thrown(g, side < 0 ? 5 : 9, 30));
-          });
-      }),
-  });
+  const welcome = (part: Part) =>
+    besideSign(part, (g) => {
+      g.fillStyle = thinningOut(g, -WELCOME / 2, WELCOME, light ? [120, 130, 152] : [170, 184, 214], 0.3);
+      g.fillRect(-WELCOME / 2, 0, WELCOME, 1);
+      const q = seeded(23);
+      for (let i = 0; i < 46; i++) {
+        const u = (q() + q() + q()) / 1.5 - 1;
+        bit(g, u * WELCOME * 0.43, -1.2 + q() * 4, q, 0, 0.6);
+      }
+      for (const side of [-1, 1] as const)
+        at(g, side * 58, -1, side * 0.34, 1.15, () => {
+          popper(g, side < 0 ? rose : blue);
+          at(g, 0, -14, 0, 1, () => thrown(g, side < 0 ? 5 : 9, 30));
+        });
+    });
 
   // ── The header's clock, and ⌘K ──
   /** Two balloons tied before the date, on New Year's Day. */
@@ -199,36 +174,28 @@ export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunt
   };
   const disc = (g: Pen, R: number, ink: string) => fill(g, ink, `M${-R} 0 a${R} ${R} 0 1 0 ${R * 2} 0 a${R} ${R} 0 1 0 ${-R * 2} 0`);
   /** Down the left of a series' parts hangs a ribbon, with a paper rosette at each part that is read. */
-  const partsRibbon = ({ rows, box }: Part): Drawing | null => {
-    const last = rows.at(-1);
-    if (!last) return null;
-    const phone = box.w < 500;
-    const x = phone ? -7 : -8.5;
-    return {
-      area: { x: -24, y: -14, w: 30, h: last.y + 30 },
-      still: (g) => {
-        // It turns over on itself as it hangs: the front in one ink, the back darker.
-        const [turn, wide] = [17, phone ? 1.7 : 2.2];
-        for (let y = -6, i = 0; y < last.y + 6; y += turn, i++) {
-          const end = Math.min(turn, last.y + 6 - y);
-          const side = i % 2 ? -1 : 1;
-          const across = (u: number) => side * wide * Math.cos((u / turn) * Math.PI);
-          g.fillStyle = tone(light ? (i % 2 ? 0.44 : 0.68) : i % 2 ? 0.36 : 0.58, rose);
-          g.beginPath();
-          for (let u = 0; u <= end; u += 1) g.lineTo(x + across(u), y + u);
-          for (let u = end; u >= 0; u -= 1) g.lineTo(x - across(u), y + u);
-          g.fill();
-        }
-        for (const [i, { y, read }] of rows.entries())
-          if (read)
-            at(g, x, y, 0, phone ? 0.78 : 1, () => {
-              rosette(g, 0, 8.2, [gold, blue, mint][i % 3], 14);
-              disc(g, 3, light ? "#fffaf0" : tone(0.88, cream));
-              disc(g, 1.7, tone(0.9, rose));
-            });
-      },
-    };
-  };
+  const partsRibbon = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      // It turns over on itself as it hangs: the front in one ink, the back darker.
+      const [turn, wide] = [17, phone ? 1.7 : 2.2];
+      for (let y = -6, i = 0; y < foot + 6; y += turn, i++) {
+        const end = Math.min(turn, foot + 6 - y);
+        const side = i % 2 ? -1 : 1;
+        const across = (u: number) => side * wide * Math.cos((u / turn) * Math.PI);
+        g.fillStyle = tone(light ? (i % 2 ? 0.44 : 0.68) : i % 2 ? 0.36 : 0.58, rose);
+        g.beginPath();
+        for (let u = 0; u <= end; u += 1) g.lineTo(x + across(u), y + u);
+        for (let u = end; u >= 0; u -= 1) g.lineTo(x - across(u), y + u);
+        g.fill();
+      }
+      for (const [i, { y, read }] of rows.entries())
+        if (read)
+          at(g, x, y, 0, phone ? 0.78 : 1, () => {
+            rosette(g, 0, 8.2, [gold, blue, mint][i % 3], 14);
+            disc(g, 3, light ? "#fffaf0" : tone(0.88, cream));
+            disc(g, 1.7, tone(0.9, rose));
+          });
+    });
   /** The medal of a finished post sits in a rosette. Its ribbon ends come with the end of the post, and paper flies. */
   const medalRosette = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;

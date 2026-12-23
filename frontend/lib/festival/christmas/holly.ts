@@ -1,6 +1,7 @@
 import type { Drawing, Part } from "../costume";
 import { pineInk } from "../firs";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { besideParts } from "../onTools";
 
 const LEAF: Rgb = [64, 138, 96];
 const RIBBON: Rgb = [206, 62, 70];
@@ -64,35 +65,28 @@ export function holly(look: Look) {
   };
 
   /** Down the left of a series' parts hangs a thin strand of fir, with a sprig of holly at each part that is read. */
-  const strand = ({ rows, box }: Part): Drawing | null => {
-    const last = rows.at(-1);
-    if (!last) return null;
-    const phone = box.w < 500;
-    const hang = (y: number) => (phone ? -7 : -8.5) + Math.sin(y * 0.045) * (phone ? 0.8 : 1.3);
-    return {
-      area: { x: -23, y: -14, w: 28, h: last.y + 30 },
-      still: (g) => {
-        const q = seeded(5);
-        g.lineWidth = 0.6;
-        for (let y = -4; y < last.y + 3; y += 1.15) {
-          const side = q() < 0.5 ? -1 : 1;
-          const a = Math.PI / 2 - side * (0.45 + q() * 0.55);
-          const length = 2.6 + q() * 2;
-          g.strokeStyle = tone([0.42, 0.58, 0.76][Math.floor(q() * 3)], pine);
-          g.beginPath();
-          g.moveTo(hang(y), y);
-          g.lineTo(hang(y) + Math.cos(a) * length, y + Math.sin(a) * length);
-          g.stroke();
-        }
-        g.strokeStyle = tone(0.5, twig);
-        g.lineWidth = 0.7;
+  const strand = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      const hang = (y: number) => x + Math.sin(y * 0.045) * (phone ? 0.8 : 1.3);
+      const q = seeded(5);
+      g.lineWidth = 0.6;
+      for (let y = -4; y < foot + 3; y += 1.15) {
+        const side = q() < 0.5 ? -1 : 1;
+        const a = Math.PI / 2 - side * (0.45 + q() * 0.55);
+        const length = 2.6 + q() * 2;
+        g.strokeStyle = tone([0.42, 0.58, 0.76][Math.floor(q() * 3)], pine);
         g.beginPath();
-        for (let y = -6; y < last.y; y += 3) g.lineTo(hang(y), y);
+        g.moveTo(hang(y), y);
+        g.lineTo(hang(y) + Math.cos(a) * length, y + Math.sin(a) * length);
         g.stroke();
-        for (const { y, read } of rows) if (read) sprig(g, hang(y), y - 1, phone ? 0.7 : 0.86);
-      },
-    };
-  };
+      }
+      g.strokeStyle = tone(0.5, twig);
+      g.lineWidth = 0.7;
+      g.beginPath();
+      for (let y = -6; y < foot; y += 3) g.lineTo(hang(y), y);
+      g.stroke();
+      for (const { y, read } of rows) if (read) sprig(g, hang(y), y - 1, phone ? 0.7 : 0.86);
+    });
 
   /** A ribbon tied in a bow, its knot at x, y. `open` from 0 to 1 while it is being tied. */
   const bow = (g: Pen, x: number, y: number, open: number) => {

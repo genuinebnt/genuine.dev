@@ -1,5 +1,6 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { footOf } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { sailingBoat } from "./boats";
 import { fireworks } from "./fireworks";
@@ -20,8 +21,7 @@ const SWING = 6;
 /** Seconds one rocket burns, and how often in a second a sparkler's sparks change. */
 const BURNS = 2.6;
 const BEATS = 9;
-/** Under this width a card has a phone's shape. */
-const PHONE = 600;
+const DEEP = { phone: 40, wide: 76 };
 const HEADROOM = { phone: 24, empty: 40, lost: 90 };
 
 /** The harbour from its quay: beside the Articles page's title while it is happening, and the morning after where a page is not. */
@@ -146,21 +146,12 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     line(g, tone(light ? 0.86 : 0.8, rose), 1.5, "M-13.4 -13.6 q-3 1 -2.6 3.6 q.6 2.6 -2 3.4 q-2 1 -1.2 3.6");
   };
 
-  const morningAfter = ({ kind, box, element }: Part): Drawing => {
-    const { w, h, r } = box;
-    const phone = w < PHONE;
+  const morningAfter = (part: Part): Drawing => {
+    const { w, h, phone, area, ground, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
     const s = phone ? 0.8 : 1.45;
-    const deep = phone ? 40 : 76;
-    const code = element.querySelector<HTMLElement>(".st-code");
+    const deep = h - ground;
     const edgeOf = h - deep * 0.52;
-    const postAt = phone ? w - 112 : Math.min(w - 300, (code?.offsetLeft ?? w) - 60);
-    const headroom = HEADROOM[phone ? "phone" : kind === "empty" ? "empty" : "lost"];
-    const area = { x: 0, y: h - deep - headroom, w, h: deep + headroom };
-    const clip = (g: Pen) => {
-      g.beginPath();
-      g.roundRect(1, 1, w - 2, h - 2, Math.max(0, r - 1));
-      g.clip();
-    };
+    const postAt = phone ? w - 112 : Math.min(w - 300, besideNumber - 60);
     const boatAt = { x: phone ? w - 42 : postAt + 150, y: edgeOf - (phone ? 4 : 7), size: phone ? 1.1 : 1.9, hull: rose, dir: -1 as const };
     const movesFrom = Math.max(0, postAt - 60 * s);
     return {

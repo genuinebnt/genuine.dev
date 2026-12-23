@@ -3,9 +3,9 @@ import { firs } from "../firs";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { snowInks, snowfall } from "../snow";
 import { warmInk } from "./inks";
+import { footOf } from "../onTools";
 
-/** Under this width the card has a phone's shape, and the scene is smaller. */
-const PHONE = 600;
+const DEEP = { phone: 118, wide: 150 };
 /** Seconds the festival's loop has room for: one swing of the lamp, one breath of the fox, one fall of a flake. */
 const SWING = 6;
 const BREATH = 4;
@@ -230,26 +230,18 @@ export function clearing(look: Look, moving: boolean) {
   };
 
   /** A snowy clearing along the foot of its card. Tracks come in from the left, reach a signpost that says nothing, and end where a fox has gone to sleep. */
-  return ({ kind, box, element }: Part): Drawing => {
-    const { w, h, r } = box;
-    const phone = w < PHONE;
-    const deep = phone ? 118 : 150;
+  return (part: Part): Drawing => {
+    const { w, h, phone, area, ground: top, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
     const s = phone ? 0.82 : 1.12;
-    const code = element.querySelector<HTMLElement>(".st-code");
-    const post = { x: phone ? w - 128 : Math.min(w - 330, (code?.offsetLeft ?? w) - 90), y: 0 };
+    const deep = h - top;
+    const code = part.element.querySelector<HTMLElement>(".st-code");
+    const post = { x: phone ? w - 128 : Math.min(w - 330, besideNumber - 90), y: 0 };
     const foxAt = phone ? w - 46 : post.x + 122;
     const ground = (x: number) => h - deep * 0.42 + Math.sin(x * 0.0062 + 1.4) * (phone ? 4 : 9) + Math.sin(x * 0.017) * 2.6 - smooth((x - w * 0.5) / (w * 0.5)) * (phone ? 8 : 14);
     const back = (x: number) => ground(x) - (phone ? 13 : 24) - Math.sin(x * 0.009 + 0.4) * 8;
     post.y = ground(post.x) + 5;
-    const headroom = HEADROOM[phone ? "phone" : kind === "empty" ? "empty" : "lost"];
-    const area = { x: 0, y: h - deep - headroom, w, h: deep + headroom };
     /** Snow falls from under the large number, never over it or its caption. */
     const sky = phone ? area.y : Math.max(area.y, (code ? code.offsetTop + code.offsetHeight : 0) + 14);
-    const clip = (g: Pen) => {
-      g.beginPath();
-      g.roundRect(1, 1, w - 2, h - 2, Math.max(0, r - 1));
-      g.clip();
-    };
     const hill = (g: Pen, line: (x: number) => number, top: string, foot: string) => {
       const G = g.createLinearGradient(0, h - deep * 0.7, 0, h);
       G.addColorStop(0, top);
