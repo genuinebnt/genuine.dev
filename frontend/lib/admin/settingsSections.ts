@@ -11,7 +11,7 @@ export type SectionDef = { id: SettingsSection; group: (typeof SETTINGS_GROUPS)[
 
 export const SETTINGS_SECTIONS: SectionDef[] = [
   { id: "site", group: "Site", title: "Profile and SEO", why: "Name, tagline, canonical domain, social card.", color: "var(--fnc)" },
-  { id: "appearance", group: "Site", title: "Appearance", why: "Default theme family, accents readers can pick, fonts.", color: "var(--acc)" },
+  { id: "appearance", group: "Site", title: "Appearance", why: "Default looks for light and dark mode, themes readers can pick, fonts.", color: "var(--acc)" },
   { id: "festivals", group: "Site", title: "Festivals", why: "Which ones the site dresses up for, and when.", color: "var(--acc)" },
   { id: "home", group: "Site", title: "Home", why: "Which sections Home shows, their order and how Latest is drawn.", color: "var(--acc)" },
   { id: "reading", group: "Site", title: "Reading and motion", why: "What new readers start with, and how much the site moves.", color: "var(--acc)" },

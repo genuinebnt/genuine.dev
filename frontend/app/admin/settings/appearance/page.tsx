@@ -19,18 +19,24 @@ import {
   SITE_THEME_FALLBACK,
   THEME_FAMILIES,
   currentTheme,
+  defaultLook,
   familyOfVariant,
   isLightTheme,
   keepLook,
   persistSiteTheme,
   pickableFamilies,
+  resolveFamily,
+  type DefaultLook,
   type ReaderLook,
   type SiteTheme,
+  type ThemeFamily,
 } from "../../../../lib/theme";
 import { AccentSwatches } from "../../../../components/appearance/AccentSwatches";
+import { FamilyCards } from "../../../../components/appearance/FamilyCards";
 import { ThemePreview } from "../../../../components/appearance/ThemePreview";
 import { Select } from "@/components/ui/Select";
 import { Slider } from "@/components/ui/Slider";
+import { PALETTE_BY_KEY } from "@/lib/themePalettes";
 import { LayoutPreview } from "@/components/admin/settings/LayoutPreview";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { useAdopt } from "../../../../hooks/useAdopt";
@@ -52,15 +58,47 @@ type Look = { theme: SiteTheme; fonts: FontSettings };
 /** The theme and font settings side by side, so one count covers both. */
 const lookFields = (look: Look) => ({ ...look.theme, ...look.fonts });
 
-/** Readers can always pick the default theme, so every edit to the list keeps it, in catalogue order. */
-const familiesWith = (keys: string[], required: string) =>
-  THEME_FAMILIES.map((f) => f.key).filter((key) => keys.includes(key) || key === required);
+/** The theme with an edit laid over it. Readers can always pick a default, so the list keeps both, in catalogue order. */
+function withDefaultsOffered(theme: SiteTheme): SiteTheme {
+  const required = [theme.dark_theme, theme.light_theme];
+  return { ...theme, reader_families: THEME_FAMILIES.map((f) => f.key).filter((key) => theme.reader_families.includes(key) || required.includes(key)) };
+}
+
+/** What a visitor sees in one mode until they pick something: the theme and its accent, edited and reset as one row. */
+function DefaultLookField({ id, light, saved, theme, families, onChange }: { id: string; light: boolean; saved: SiteTheme; theme: SiteTheme; families: ThemeFamily[]; onChange: (patch: Partial<SiteTheme>) => void }) {
+  const mode = light ? "Light mode" : "Dark mode";
+  const was = defaultLook(saved, light);
+  const look = defaultLook(theme, light);
+  const change = ({ family, accent }: DefaultLook) => onChange(light ? { light_theme: family, light_accent: accent } : { dark_theme: family, dark_accent: accent });
+  return (
+    <SettingField
+      id={id}
+      label={mode}
+      help={`What visitors see when their device is ${light ? "light" : "dark"}.`}
+      wide
+      changed={look.family !== was.family || look.accent !== was.accent}
+      onReset={() => change(was)}
+    >
+      <div className="set-look">
+        <FamilyCards label={`${mode} theme`} families={families} light={light} value={look.family} onChange={(family) => change({ ...look, family })} />
+        <AccentSwatches
+          label={`${mode} accent`}
+          accent={look.accent ?? ""}
+          own={{ light, colour: PALETTE_BY_KEY[resolveFamily(look.family, light)].acc }}
+          onChange={(accent) => change({ ...look, accent: accent || null })}
+        />
+      </div>
+    </SettingField>
+  );
+}
 
 function AppearancePanel() {
   const [saved, setSaved] = useState<Look>({ theme: SITE_THEME_FALLBACK, fonts: DEFAULT_FONT_SETTINGS });
   const [look, setLook] = useState<Look>(saved);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The mode the preview shows; null is the one this page is in. A look being edited comes into view. */
+  const [previewLight, setPreviewLight] = useState<boolean | null>(null);
 
   useEffect(() => {
     void Promise.all([fetchSiteTheme(), fetchFontSettings()]).then(([theme, fonts]) => {
@@ -72,15 +110,19 @@ function AppearancePanel() {
   const adopt = useAdopt(saved, setSaved, setLook, (was, typed, now) => ({ theme: rebaseDraft(was.theme, typed.theme, now.theme), fonts: rebaseDraft(was.fonts, typed.fonts, now.fonts) }));
   useSiteChanges(["settings"], () => Promise.all([fetchSiteTheme(), fetchFontSettings()]).then(([theme, fonts]) => adopt({ theme, fonts })));
 
-  const setTheme = (patch: Partial<SiteTheme>) => setLook((prev) => ({ ...prev, theme: { ...prev.theme, ...patch } }));
+  const setTheme = (patch: Partial<SiteTheme>) => setLook((prev) => ({ ...prev, theme: withDefaultsOffered({ ...prev.theme, ...patch }) }));
   const setFonts = (patch: Partial<FontSettings>) => setLook((prev) => ({ ...prev, fonts: { ...prev.fonts, ...patch } }));
+
+  function editLook(patch: Partial<SiteTheme>, light: boolean) {
+    setTheme(patch);
+    setPreviewLight(light);
+  }
+
+  const isDefault = (key: string) => key === look.theme.dark_theme || key === look.theme.light_theme;
 
   function toggleReaderFamily(key: string) {
     const picks = look.theme.reader_families;
-    // The default stays pickable: readers must be able to return to where they started.
-    if (key === look.theme.theme) return;
-    const next = picks.includes(key) ? picks.filter((k) => k !== key) : [...picks, key];
-    setTheme({ reader_families: familiesWith(next, look.theme.theme) });
+    setTheme({ reader_families: picks.includes(key) ? picks.filter((k) => k !== key) : [...picks, key] });
   }
 
   async function save() {
@@ -110,7 +152,11 @@ function AppearancePanel() {
     changed: isChanged(saved.fonts, look.fonts, key),
     onReset: () => setFonts({ [key]: saved.fonts[key] }),
   });
-  const defaults = THEME_FAMILIES.filter((f) => look.theme.reader_families.includes(f.key));
+  const looks = {
+    saved: saved.theme,
+    theme: look.theme,
+    families: THEME_FAMILIES.filter((f) => look.theme.reader_families.includes(f.key)),
+  };
 
   return (
     <>
@@ -118,30 +164,15 @@ function AppearancePanel() {
         <h5 className="ly-pnh">
           <span>Appearance</span>
         </h5>
-        <SettingField
-          id="default-theme"
-          label="Default theme"
-          help="What a first-time visitor sees; light or dark follows their system."
-          wide
-          {...themeField("theme")}
-          onReset={() =>
-            setTheme({ theme: saved.theme.theme, reader_families: familiesWith(look.theme.reader_families, saved.theme.theme) })
-          }
-        >
-          <Segmented
-            label="Default theme"
-            value={look.theme.theme}
-            options={defaults.map((f) => ({ value: f.key, label: f.name }))}
-            onChange={(theme) => setTheme({ theme })}
-          />
-        </SettingField>
+        <DefaultLookField id="default-light" light {...looks} onChange={(patch) => editLook(patch, true)} />
+        <DefaultLookField id="default-dark" light={false} {...looks} onChange={(patch) => editLook(patch, false)} />
         <SettingField
           id="reader-themes"
           label="Themes readers can pick"
-          help="The header's theme picker offers these; the default is always offered."
+          help="The header's theme picker offers these; the two defaults are always offered."
           wide
           {...themeField("reader_families")}
-          onReset={() => setTheme({ reader_families: familiesWith(saved.theme.reader_families, look.theme.theme) })}
+          onReset={() => setTheme({ reader_families: saved.theme.reader_families })}
         >
           <div className="k-chips" role="group" aria-label="Themes readers can pick">
             {THEME_FAMILIES.map((family) => {
@@ -153,8 +184,8 @@ function AppearancePanel() {
                   className={`k-chip sm${on ? " on" : ""}`}
                   style={on ? GREEN : undefined}
                   aria-pressed={on}
-                  disabled={family.key === look.theme.theme}
-                  data-tip={family.key === look.theme.theme ? "The default theme is always offered" : undefined}
+                  disabled={isDefault(family.key)}
+                  data-tip={isDefault(family.key) ? "A default theme is always offered" : undefined}
                   onClick={() => toggleReaderFamily(family.key)}
                 >
                   {on && "✓ "}
@@ -183,14 +214,14 @@ function AppearancePanel() {
           <Switch on={look.theme.accent_words} label="Animated accent words" onChange={(on) => setTheme({ accent_words: on })} />
         </SettingField>
       </section>
-      <PreviewPanel family={look.theme.theme} />
+      <PreviewPanel site={look.theme} light={previewLight} onMode={setPreviewLight} />
     </>
   );
 }
 
 /** The look this browser shows the site in now, kept in step with the header's Appearance menu and `T`. */
 function useOwnLook(): ReaderLook {
-  const [own, setOwn] = useState<ReaderLook>({ family: SITE_THEME_FALLBACK.theme, light: false, accent: "" });
+  const [own, setOwn] = useState<ReaderLook>({ family: SITE_THEME_FALLBACK.dark_theme, light: false, accent: "" });
   useEffect(() => {
     const sync = () => {
       const { theme, accent } = currentTheme();
@@ -205,13 +236,14 @@ function useOwnLook(): ReaderLook {
 }
 
 /**
- * The default theme drawn as a post, so a choice is seen before it is saved. Visitors get that theme in its own accent and
- * their device's light or dark; the mode and accent tried here are only ever the owner's own, kept with the button.
+ * One of the two default looks drawn as a post, so a choice is seen before it is saved. The button keeps the look on show as
+ * the owner's own, in this browser only.
  */
-function PreviewPanel({ family }: { family: string }) {
+function PreviewPanel({ site, light: wanted, onMode }: { site: SiteTheme; light: boolean | null; onMode: (light: boolean | null) => void }) {
   const own = useOwnLook();
-  const [tried, setTried] = useState<Partial<Omit<ReaderLook, "family">>>({});
-  const look: ReaderLook = { family, light: tried.light ?? own.light, accent: tried.accent ?? own.accent };
+  const light = wanted ?? own.light;
+  const { family, accent } = defaultLook(site, light);
+  const look: ReaderLook = { family, light, accent: accent ?? "" };
   const isOwn = look.family === own.family && look.light === own.light && look.accent === own.accent;
   // A family readers are not offered yet can't be anyone's own look until it is saved.
   const offered = pickableFamilies().some((f) => f.key === family);
@@ -221,29 +253,21 @@ function PreviewPanel({ family }: { family: string }) {
       <h5 className="ly-pnh">
         <span>Preview</span>
       </h5>
-      <SettingField id="preview-mode" label="Mode" help="Visitors get their device's light or dark.">
+      <SettingField id="preview-mode" label="Mode" help="On an article, the topic's colour takes the accent's place.">
         <Segmented
           label="Preview mode"
           value={look.light ? "light" : "dark"}
           options={[
-            { value: "dark", label: "Dark" },
             { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
           ]}
-          onChange={(mode) => setTried((prev) => ({ ...prev, light: mode === "light" }))}
+          onChange={(mode) => onMode(mode === "light")}
         />
-      </SettingField>
-      <SettingField
-        id="preview-accent"
-        label="Accent"
-        help="Visitors get the theme's own, the first one. On an article, the topic's colour takes its place, and a custom colour's too."
-        wide
-      >
-        <AccentSwatches label="Preview accent" accent={look.accent} onChange={(accent) => setTried((prev) => ({ ...prev, accent }))} />
       </SettingField>
       <SettingField
         id="own-look"
         label="Your own look"
-        help={offered ? "Keeps this theme, mode and accent for you, in this browser. Visitors see no change." : "Save the default theme first, then you can use it yourself."}
+        help={offered ? "Keeps this theme, mode and accent for you, in this browser. Visitors see no change." : "Save this theme first, then you can use it yourself."}
       >
         <button
           type="button"
@@ -251,7 +275,7 @@ function PreviewPanel({ family }: { family: string }) {
           disabled={isOwn || !offered}
           onClick={() => {
             keepLook(look);
-            setTried({});
+            onMode(null);
           }}
         >
           {isOwn ? "In use here" : "Use on this device"}

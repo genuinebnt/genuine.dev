@@ -69,8 +69,13 @@ export function resolveFamily(familyKey: string, light: boolean): ThemeKey {
  * served to every visitor. Mirrors `backend/src/domain/theme.rs`.
  */
 export interface SiteTheme {
-  /** The family a first-time visitor sees; light or dark follows their system. */
-  theme: string;
+  /** The family a first-time visitor sees while their device is dark. */
+  dark_theme: string;
+  /** The accent that goes with it: a preset's name, a hex colour, or null for the theme's own. */
+  dark_accent: string | null;
+  /** The family a first-time visitor sees while their device is light. */
+  light_theme: string;
+  light_accent: string | null;
   /** The families the header's picker offers. */
   reader_families: string[];
   /** Whether the multicolour accent words animate. */
@@ -78,10 +83,34 @@ export interface SiteTheme {
 }
 
 export const SITE_THEME_FALLBACK: SiteTheme = {
-  theme: "genuine",
+  dark_theme: "genuine",
+  dark_accent: null,
+  light_theme: "genuine",
+  light_accent: null,
   reader_families: THEME_FAMILIES.map((f) => f.key),
   accent_words: true,
 };
+
+/** A family with the accent it is shown in; no accent is the theme's own. */
+export interface DefaultLook {
+  family: string;
+  accent: string | null;
+}
+
+/** What a visitor who picked nothing sees in light or in dark. */
+export function defaultLook(site: SiteTheme, light: boolean): DefaultLook {
+  return light ? { family: site.light_theme, accent: site.light_accent } : { family: site.dark_theme, accent: site.dark_accent };
+}
+
+/** The settings as the page carries them: with the value each mode's custom accent was adjusted to, so the boot script need not compute it. */
+export interface PublishedSiteTheme extends SiteTheme {
+  tones: [string, string];
+}
+
+function published(site: SiteTheme): PublishedSiteTheme {
+  const tone = (accent: string | null, mode: "dark" | "light") => (isCustomAccent(accent) ? customAccent(accent)[mode].hex : "");
+  return { ...site, tones: [tone(site.dark_accent, "dark"), tone(site.light_accent, "light")] };
+}
 
 /** The families the header's theme picker offers, in catalogue order. */
 export function pickableFamilies(site: SiteTheme = siteTheme()): ThemeFamily[] {
@@ -92,8 +121,8 @@ export function pickableFamilies(site: SiteTheme = siteTheme()): ThemeFamily[] {
 export const THEME_PREFS_KEY = "themePrefs";
 
 /**
- * A reader's own picks, kept in this browser. A missing field means no pick: the owner's family, the device's light or dark,
- * the theme's own accent. Family and mode are kept apart so "Nord, following my device" can be expressed.
+ * A reader's own picks, kept in this browser. A missing field means no pick: the owner's family and accent for the mode, and
+ * the device's light or dark. Family and mode are kept apart so "Nord, following my device" can be expressed.
  */
 export interface ThemePrefs {
   family?: string;
@@ -137,20 +166,9 @@ function writeThemePrefs(change: ThemePrefs) {
   }
 }
 
-/** Resolve `wanted` (light/dark) against the *current* theme family, so a mode
- *  switch preserves the active family (Nord, Gruvbox, ...) instead of reverting
- *  to the default family's plain "light"/"dark". */
-export function resolveVariantForMode(wanted: "light" | "dark"): ThemeKey {
-  const currentVariant = currentTheme().theme;
-  const family =
-    THEME_FAMILIES.find((f) => f.key === familyOfVariant(currentVariant)) ?? THEME_FAMILIES[0];
-  return resolveFamily(family.key, wanted === "light");
-}
-
 /** Site default published by the boot script, so client code reads what SSR rendered. */
-function siteTheme(): SiteTheme {
-  if (typeof window === "undefined") return SITE_THEME_FALLBACK;
-  return window.__siteTheme ?? SITE_THEME_FALLBACK;
+function siteTheme(): PublishedSiteTheme {
+  return (typeof window === "undefined" ? undefined : window.__siteTheme) ?? published(SITE_THEME_FALLBACK);
 }
 
 export function isThemeKey(value: string): value is ThemeKey {
@@ -161,25 +179,34 @@ function systemPrefersLight(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
 }
 
+export interface ResolvedTheme {
+  theme: ThemeKey;
+  /** Null is the theme's own. */
+  accent: string | null;
+  /** Whether the accent is the owner's default, which gives way to a topic's colour where a reader's named pick does not. */
+  accentIsDefault: boolean;
+}
+
 /**
  * The theming precedence, as a pure function so it can be tested in one place: the
- * reader's family if the owner still offers it, else the owner's default; in the
- * reader's mode, else the device's. The inline boot script (`__applyRouteTheme`)
- * MUST mirror this, or the theme flashes on hydration.
+ * reader's mode, else the device's; the reader's family if the owner still offers it,
+ * else the owner's default for that mode; the reader's accent, else the one the owner
+ * set for that default (another family keeps its own). The inline boot script
+ * (`__applyRouteTheme`) MUST mirror this, or the theme flashes on hydration.
  */
-export function resolveTheme(input: {
-  site: SiteTheme;
-  prefs: ThemePrefs;
-  systemPrefersLight: boolean;
-}): { theme: ThemeKey; accent: string | null } {
+export function resolveTheme(input: { site: SiteTheme; prefs: ThemePrefs; systemPrefersLight: boolean }): ResolvedTheme {
   const { site, prefs } = input;
-  const picked = pickableFamilies(site).find((f) => f.key === prefs.family);
   const light = prefs.mode ? prefs.mode === "light" : input.systemPrefersLight;
-  return { theme: resolveFamily(picked?.key ?? site.theme, light), accent: prefs.accent || null };
+  const fallback = defaultLook(site, light);
+  const family = pickableFamilies(site).find((f) => f.key === prefs.family)?.key ?? fallback.family;
+  const theme = resolveFamily(family, light);
+  if (prefs.accent) return { theme, accent: prefs.accent, accentIsDefault: false };
+  const accent = (family === fallback.family && fallback.accent) || null;
+  return { theme, accent, accentIsDefault: accent !== null };
 }
 
 /** The theme and accent this page renders with right now. */
-export function currentTheme(): { theme: ThemeKey; accent: string | null } {
+export function currentTheme(): ResolvedTheme {
   return resolveTheme({ site: siteTheme(), prefs: readThemePrefs(), systemPrefersLight: systemPrefersLight() });
 }
 
@@ -193,7 +220,7 @@ declare global {
     __setTheme?: (theme: string) => void;
     __applyRouteTheme?: () => void;
     /** The owner's appearance settings, published by the boot script from server-rendered data. */
-    __siteTheme?: SiteTheme;
+    __siteTheme?: PublishedSiteTheme;
   }
 }
 
@@ -207,30 +234,38 @@ export function isAccentPreset(value: string | null | undefined): value is Accen
 
 /** A reader-picked colour rather than one of the named presets. */
 export function isCustomAccent(value: string | null | undefined): value is string {
-  return /^#[0-9a-f]{6}$/.test(value ?? "");
+  return /^#[0-9a-f]{6}$/i.test(value ?? "");
 }
 
-/** Applies the reader's accent pick by attribute (per-mode CSS), or the theme's own. */
-function applyAccent(accent: string | null) {
+/** Applies an accent by attribute (per-mode CSS), or the theme's own. `data-accent-default` marks the owner's, for the topic rule. */
+function applyAccent({ accent, accentIsDefault }: ResolvedTheme) {
   const root = document.documentElement;
-  const { tones } = readThemePrefs();
+  const tones = accentIsDefault ? siteTheme().tones : readThemePrefs().tones;
+  const custom = isCustomAccent(accent) && tones;
+  root.toggleAttribute("data-accent-default", accentIsDefault);
   if (isAccentPreset(accent)) root.setAttribute("data-accent", accent);
-  else if (isCustomAccent(accent) && tones) {
-    root.setAttribute("data-accent", "custom");
-    root.style.setProperty("--acc-custom-dark", tones[0]);
-    root.style.setProperty("--acc-custom-light", tones[1]);
-    return;
-  } else root.removeAttribute("data-accent");
-  root.style.removeProperty("--acc-custom-dark");
-  root.style.removeProperty("--acc-custom-light");
+  else if (custom) root.setAttribute("data-accent", "custom");
+  else root.removeAttribute("data-accent");
+  for (const [index, property] of ["--acc-custom-dark", "--acc-custom-light"].entries()) {
+    if (custom) root.style.setProperty(property, tones[index]);
+    else root.style.removeProperty(property);
+  }
+}
+
+function show(look: ResolvedTheme) {
+  window.__setTheme?.(look.theme);
+  applyAccent(look);
 }
 
 /** Re-applies the theme and accent; the topic tint is reapplied by the post that owns it. */
 export function applyTheme() {
   if (typeof window === "undefined") return;
-  const { theme, accent } = currentTheme();
-  window.__setTheme?.(theme);
-  applyAccent(accent);
+  show(currentTheme());
+}
+
+/** Shows this page in the look the reader has in the other mode, without keeping it (Zen's page colour, the draft preview). */
+export function showInMode(mode: "dark" | "light") {
+  show(resolveTheme({ site: siteTheme(), prefs: { ...readThemePrefs(), mode }, systemPrefersLight: false }));
 }
 
 /**
@@ -261,21 +296,22 @@ export function clearPostTopic() {
 }
 
 /**
- * Save the owner's appearance settings, then apply them here. A new default family drops this browser's pick so the owner
- * sees what a new visitor will. The page only changes once the write succeeds.
+ * Save the owner's appearance settings, then apply them here. A new default family or accent drops this browser's pick of
+ * one, so the owner sees what a new visitor will. The page only changes once the write succeeds.
  */
 export async function persistSiteTheme(next: SiteTheme): Promise<void> {
-  const previous = siteTheme().theme;
+  const previous = siteTheme();
   await saveSiteTheme(next);
-  window.__siteTheme = next;
-  if (next.theme !== previous) writeThemePrefs({ family: undefined });
+  window.__siteTheme = published(next);
+  if (next.dark_theme !== previous.dark_theme || next.light_theme !== previous.light_theme) writeThemePrefs({ family: undefined });
+  if (next.dark_accent !== previous.dark_accent || next.light_accent !== previous.light_accent) writeThemePrefs(accentPrefs(""));
   applyMotion(readMotionPrefs(), next.accent_words);
   applyTheme();
 }
 
-/** Header picker: this reader's family, in whatever mode they're in. */
+/** Header picker: this reader's family, in both modes. Picking the default of the mode on show goes back to following the defaults. */
 export function setReaderFamily(family: string) {
-  writeThemePrefs({ family });
+  writeThemePrefs({ family: family === defaultLook(siteTheme(), isLightTheme()).family ? undefined : family });
   applyTheme();
 }
 
@@ -296,7 +332,12 @@ export function siteAccentWords(): boolean {
   return siteTheme().accent_words;
 }
 
-/** Header picker: this reader's accent; empty means the theme's own. */
+/** This reader's accent pick; empty while they follow the default. */
+export function readerAccent(): string {
+  return readThemePrefs().accent ?? "";
+}
+
+/** Header picker: this reader's accent; empty follows the default again. */
 export function setReaderAccent(accent: string) {
   writeThemePrefs(accentPrefs(accent));
   applyTheme();
@@ -315,9 +356,14 @@ export interface ReaderLook {
   accent: string;
 }
 
-/** Settings → Appearance: keep the look being previewed as this browser's own. The default family is not kept, so it goes on following the default. */
+/**
+ * Settings → Appearance: keep the look being previewed as this browser's own. What the saved default already gives is not
+ * kept, so it goes on following the default.
+ */
 export function keepLook({ family, light, accent }: ReaderLook) {
-  writeThemePrefs({ family: family === siteTheme().theme ? undefined : family, ...accentPrefs(accent) });
+  const fallback = defaultLook(siteTheme(), light);
+  const isDefault = family === fallback.family;
+  writeThemePrefs({ family: isDefault ? undefined : family, ...accentPrefs(isDefault && accent === fallback.accent ? "" : accent) });
   if (light === isLightTheme()) applyTheme();
   else toggleMode();
 }
@@ -355,7 +401,7 @@ export function themeBootScript(
   const readerDefaults = readingDefaults(reading);
   return `(function(){
 var __fam=${scriptSafeJson(families)};
-window.__siteTheme=${scriptSafeJson(site)};
+window.__siteTheme=${scriptSafeJson(published(site))};
 var __sr=${scriptSafeJson(readerDefaults)};
 window.__siteReading=__sr;
 function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme',t);var l=/light$/.test(t);r.dataset.scheme=l?'light':'dark';__browserBar(l);}
@@ -363,19 +409,22 @@ function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme
 function __browserBar(l){var h=document.head;if(!h)return;var m=document.getElementById('${BROWSER_COLOR_META_ID}');if(!m){m=document.createElement('meta');m.id='${BROWSER_COLOR_META_ID}';m.name='theme-color';h.appendChild(m);}m.content=l?'${FALLBACK_BROWSER_COLOR.light}':'${FALLBACK_BROWSER_COLOR.dark}';var i=document.getElementById('${BROWSER_COLOR_META_ID}-ios');if(!i){i=document.createElement('meta');i.id='${BROWSER_COLOR_META_ID}-ios';i.name='apple-mobile-web-app-status-bar-style';h.appendChild(i);}i.content=l?'default':'black-translucent';}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyRouteTheme(){
-  // Mirrors resolveTheme: the reader's family if still offered else the owner's, in the reader's mode
-  // else the device's. Keep the two in lockstep.
+  // Mirrors resolveTheme and applyAccent. Keep them in lockstep.
   var d=document.documentElement,s=window.__siteTheme,p={};
   try{p=JSON.parse(localStorage.getItem('${THEME_PREFS_KEY}')||'{}')||{};}catch(e){}
   var known=function(k){return Object.prototype.hasOwnProperty.call(__fam,k);};
-  var offered=s.reader_families.filter(known);
-  var pick=known(p.family)&&(!offered.length||offered.indexOf(p.family)>=0)?p.family:s.theme;
-  var f=known(pick)?__fam[pick]:__fam.genuine;
   var light=p.mode==='light'||p.mode==='dark'?p.mode==='light':matchMedia('(prefers-color-scheme: light)').matches;
+  var own=light?s.light_theme:s.dark_theme;
+  var offered=s.reader_families.filter(known);
+  var pick=known(p.family)&&(!offered.length||offered.indexOf(p.family)>=0)?p.family:own;
+  var f=known(pick)?__fam[pick]:__fam.genuine;
   __setTheme(light?(f.l||f.d):(f.d||f.l));
+  var dflt=!p.accent&&pick===own&&(light?s.light_accent:s.dark_accent)||'';
+  var acc=p.accent||dflt,tones=dflt?s.tones:p.tones;
   d.style.removeProperty('--acc-custom-dark');d.style.removeProperty('--acc-custom-light');
-  if(__presets.indexOf(p.accent)>=0)d.setAttribute('data-accent',p.accent);
-  else if(/^#[0-9a-f]{6}$/.test(p.accent)&&p.tones&&p.tones.length===2){d.setAttribute('data-accent','custom');d.style.setProperty('--acc-custom-dark',p.tones[0]);d.style.setProperty('--acc-custom-light',p.tones[1]);}
+  if(dflt)d.setAttribute('data-accent-default','');else d.removeAttribute('data-accent-default');
+  if(__presets.indexOf(acc)>=0)d.setAttribute('data-accent',acc);
+  else if(/^#[0-9a-f]{6}$/i.test(acc)&&tones&&tones.length===2){d.setAttribute('data-accent','custom');d.style.setProperty('--acc-custom-dark',tones[0]);d.style.setProperty('--acc-custom-light',tones[1]);}
   else d.removeAttribute('data-accent');
 }
 window.__setTheme=__setTheme;window.__applyRouteTheme=__applyRouteTheme;

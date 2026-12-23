@@ -92,12 +92,20 @@ static SETTINGS: [Setting; 11] = [
         read_uri: "/api/theme",
         write_uri: "/api/admin/theme",
         keyed_by: None,
-        description: "Proposes the site's colour theme: the family a first-time visitor sees, the families the header's picker \
-                      offers, and whether the multicolour accent words animate. Send only what changes.",
+        description: "Proposes the site's colour themes: the family and accent a first-time visitor sees, set apart for a dark and for \
+                      a light device, the families the header's picker offers, and whether the multicolour accent words \
+                      animate. Send only what changes; a change meant for both modes sends both.",
         properties: || {
+            let accent = format!(
+                "{}, a #rrggbb colour, or null for the theme's own",
+                crate::domain::ACCENT_KEYS.join(", ")
+            );
             json!({
-                "theme": { "type": "string", "enum": crate::domain::FAMILY_KEYS, "description": "The family a first-time visitor sees" },
-                "reader_families": { "type": "array", "items": { "type": "string", "enum": crate::domain::FAMILY_KEYS }, "description": "The families the picker offers; the whole list, and it must include `theme`" },
+                "dark_theme": { "type": "string", "enum": crate::domain::FAMILY_KEYS, "description": "The family on a dark device" },
+                "dark_accent": { "type": ["string", "null"], "description": accent },
+                "light_theme": { "type": "string", "enum": crate::domain::FAMILY_KEYS, "description": "The family on a light device" },
+                "light_accent": { "type": ["string", "null"], "description": accent },
+                "reader_families": { "type": "array", "items": { "type": "string", "enum": crate::domain::FAMILY_KEYS }, "description": "The families the picker offers; the whole list, and it must include both default families" },
                 "accent_words": { "type": "boolean" }
             })
         },

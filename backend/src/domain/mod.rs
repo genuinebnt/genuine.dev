@@ -178,6 +178,6 @@ pub use tag_cleanup::{
     near_duplicate_groups, parse_tag, parse_tag_description, rewrite_tags,
 };
 pub use text_diff::{TextDiffResult, diff_paragraphs};
-pub use theme::{FAMILY_KEYS, SiteTheme};
+pub use theme::{ACCENT_KEYS, FAMILY_KEYS, SiteTheme};
 pub use topic::{Topic, TopicCover, TopicTone, validate_topics};
 pub use wiki::{Book, shelve};

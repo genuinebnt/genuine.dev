@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { familyOfVariant, resolveFamily } from "../../lib/theme";
+import { showInMode } from "../../lib/theme";
 import { PREVIEW_READY, type DraftPreviewMessage } from "../../lib/editor/draftPreview";
 import { PostPage } from "../post/PostPage";
 
@@ -24,11 +24,10 @@ export function DraftPreviewFrame() {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  // Light or dark for the frame only, inside the reader's own theme family.
+  // Light or dark for the frame only, as the reader has it.
   useEffect(() => {
     if (!draft) return;
-    const root = document.documentElement;
-    root.dataset.theme = resolveFamily(familyOfVariant(root.dataset.theme ?? ""), draft.theme === "light");
+    showInMode(draft.theme === "light" ? "light" : "dark");
   }, [draft?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!draft) return <p className="cap" style={{ padding: 24 }}>Waiting for the draft…</p>;

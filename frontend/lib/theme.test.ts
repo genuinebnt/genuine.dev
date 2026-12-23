@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { customAccent } from "./accentCustom";
 import { MOTION_PREFS_KEY } from "./motion";
 import { THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs } from "./theme";
 import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
-const site: SiteTheme = { theme: "nord", reader_families: ["genuine", "nord", "marginal"], accent_words: true };
+const site: SiteTheme = {
+  dark_theme: "nord",
+  dark_accent: null,
+  light_theme: "nord",
+  light_accent: null,
+  reader_families: ["genuine", "nord", "marginal"],
+  accent_words: true,
+};
+/** Another family and accent in each mode; the light accent is a custom colour. */
+const apart: SiteTheme = { ...site, dark_accent: "teal", light_theme: "marginal", light_accent: "#336699" };
 
 function inputs(prefs: ThemePrefs = {}, systemPrefersLight = false) {
   return { site, prefs, systemPrefersLight };
@@ -13,6 +23,23 @@ describe("resolveTheme precedence", () => {
   it("uses the owner's family in the device's light or dark", () => {
     expect(resolveTheme(inputs()).theme).toBe("nord");
     expect(resolveTheme(inputs({}, true)).theme).toBe("nord-light");
+  });
+
+  it("uses the owner's own family and accent for each mode, whether the device or the reader chose it", () => {
+    const at = (prefs: ThemePrefs, systemPrefersLight: boolean) => resolveTheme({ site: apart, prefs, systemPrefersLight });
+    expect(at({}, false)).toEqual({ theme: "nord", accent: "teal", accentIsDefault: true });
+    expect(at({}, true)).toEqual({ theme: "marginal-light", accent: "#336699", accentIsDefault: true });
+    expect(at({ mode: "light" }, false).theme).toBe("marginal-light");
+  });
+
+  it("keeps the owner's accent to the default it was chosen for", () => {
+    const picked = resolveTheme({ site: apart, prefs: { family: "genuine" }, systemPrefersLight: false });
+    expect(picked).toEqual({ theme: "genuine", accent: null, accentIsDefault: false });
+  });
+
+  it("lets the reader's accent win over the owner's", () => {
+    const picked = resolveTheme({ site: apart, prefs: { accent: "rose" }, systemPrefersLight: false });
+    expect(picked).toMatchObject({ accent: "rose", accentIsDefault: false });
   });
 
   it("lets the reader's family win over the owner's, still following the device", () => {
@@ -117,6 +144,24 @@ describe("themeBootScript / resolveTheme parity", () => {
       expect(applied.attrs["data-theme"]).toBe(expected.theme);
       expect(applied.attrs["data-accent"]).toBe(expected.accent);
     }
+  });
+
+  it("matches resolveTheme for defaults set apart, and marks the owner's accent", () => {
+    for (const light of [false, true]) {
+      for (const prefs of [{}, { family: "genuine" }, { family: "marginal" }, { accent: "rose" }, { mode: "dark" }] as ThemePrefs[]) {
+        const applied = runBootScript(apart, prefs, light);
+        const expected = resolveTheme({ site: apart, prefs, systemPrefersLight: light });
+        const accent = expected.accent?.startsWith("#") ? "custom" : (expected.accent ?? undefined);
+        expect(applied.attrs["data-theme"]).toBe(expected.theme);
+        expect(applied.attrs["data-accent"]).toBe(accent);
+        expect("data-accent-default" in applied.attrs).toBe(expected.accentIsDefault);
+      }
+    }
+  });
+
+  it("carries the readable value of the owner's custom accent", () => {
+    const { style } = runBootScript(apart, {}, true);
+    expect(style["--acc-custom-light"]).toBe(customAccent("#336699").light.hex);
   });
 
   it("matches resolveTheme for a family the owner no longer offers", () => {
