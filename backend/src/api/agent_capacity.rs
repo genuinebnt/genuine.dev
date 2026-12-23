@@ -40,6 +40,7 @@ async fn show(
         &[
             ("posts and pages", state.content_repo.memory()),
             ("finished books", state.books.memory()),
+            ("search titles", state.search_index.memory()),
         ],
     ))
 }
