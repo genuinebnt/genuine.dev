@@ -2,7 +2,7 @@
 //! hands the caller its answer instead of its transcript.
 //!
 //! The child is an ordinary run on a [`Hub`], so it is logged, capped and stoppable like any other. What is specific to
-//! being a child lives here: how much of the parent's budget it may use ([`slice`]), and following it to its end while
+//! being a child lives here: how much of the parent's budget it may use ([`slice()`]), and following it to its end while
 //! the parent's own Stop reaches it ([`follow`]). The host decides which tools a child has; a child that is not given
 //! the tool that starts children cannot start any, which is what keeps the depth at one.
 
