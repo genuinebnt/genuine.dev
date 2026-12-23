@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { onPresence } from "../../../../lib/agent/presence/bus";
 import { getJob, type Job } from "../../../../lib/drafting";
+import Closable from "../Closable";
 import DoneView from "./DoneView";
 import PlanView from "./PlanView";
 import ProgressView from "./ProgressView";
@@ -41,9 +42,17 @@ export default function DraftingCard({ id, stamp, say }: { id: string; stamp: nu
   if (!job) return null;
   switch (job.state) {
     case "asking":
-      return <Questions job={job} onJob={setJob} />;
+      return (
+        <Closable name={`choices ${id}`} folded={`Waits for your choices: ${job.idea}`}>
+          <Questions job={job} onJob={setJob} />
+        </Closable>
+      );
     case "planned":
-      return <PlanView job={job} onJob={setJob} />;
+      return (
+        <Closable name={`outline ${id}`} folded={`Waits for your yes: ${job.title}`}>
+          <PlanView job={job} onJob={setJob} />
+        </Closable>
+      );
     case "done":
       return <DoneView job={job} onJob={setJob} say={say} />;
     default:

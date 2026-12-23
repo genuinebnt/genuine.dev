@@ -2,7 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { forgetClosedCards } from "../../../lib/agent/closed";
 import type { ToolCall } from "../../../lib/agent/wire";
+import { getToasts } from "../../../lib/toast";
 import WaitingCards from "./WaitingCards";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -10,6 +12,8 @@ import WaitingCards from "./WaitingCards";
 let host: HTMLElement;
 let root: Root;
 beforeEach(() => {
+  localStorage.clear();
+  forgetClosedCards();
   host = document.createElement("div");
   root = createRoot(host);
 });
@@ -36,5 +40,36 @@ it("several changes for one post are one card, and the cards are one press away 
 it("a single change keeps its small card", () => {
   show([edit("a")]);
   expect(cards()).toEqual(["card a"]);
-  expect(buttons()).toEqual([]);
+  expect(buttons()).toEqual([""]);
+});
+
+const press = (button: Element | null | undefined) => act(async () => (button as HTMLButtonElement | null)?.click());
+
+it("a closed change stays as a line that opens it again, and Accept all leaves it out", async () => {
+  show([edit("a"), edit("b", "mvcc"), edit("c", "raft")]);
+  expect(buttons()).toContain("Accept all 3");
+
+  await press(host.querySelector('[aria-label="Close"]'));
+
+  expect(cards()).toEqual(["card b", "card c"]);
+  expect(buttons()).toContain("Accept all 2");
+  const line = host.querySelector(".ag-folded");
+  expect(line?.textContent).toContain("Waits for you");
+
+  await press(line);
+  expect(cards()).toEqual(["card a", "card b", "card c"]);
+});
+
+it("Undo puts a closed card back, and one that was not undone is still closed after a reload", async () => {
+  show([edit("a")]);
+  await press(host.querySelector('[aria-label="Close"]'));
+  await act(async () => getToasts().at(-1)?.action?.run());
+  expect(cards()).toEqual(["card a"]);
+
+  await press(host.querySelector('[aria-label="Close"]'));
+  act(() => root.unmount());
+  forgetClosedCards();
+  root = createRoot(host);
+  show([edit("a")]);
+  expect(cards()).toEqual([]);
 });
