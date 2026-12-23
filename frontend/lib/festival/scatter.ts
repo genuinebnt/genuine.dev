@@ -107,5 +107,8 @@ export function withFalling<Scene extends Drawing | null>(scene: Scene, moving: 
   };
 }
 /** The same beside a page's title, where they fall only as high as the title's own row, or a phone's row of buttons: over that are words. */
-export const withFallingBeside = ({ room }: Part, scene: Drawing | null, moving: boolean, falling: Falling) =>
-  room && withFalling(scene, moving, falling, { ...wholeStretch(room), y: room.floor - room.tall, h: room.tall });
+export const withFallingBeside = ({ room }: Part, scene: Drawing | null, moving: boolean, falling: Falling) => {
+  if (!room || !scene) return scene;
+  const { x, w } = wholeStretch(room);
+  return withFalling({ ...scene, area: { ...scene.area, x: x - 10, w: w + 20 } }, moving, falling, { x, w, y: room.floor - room.tall, h: room.tall });
+};
