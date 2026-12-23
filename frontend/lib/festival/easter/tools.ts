@@ -217,12 +217,12 @@ export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, l
   const inMeadow = (part: Part, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
-    const { area, at: along, top, ground } = shelf;
+    const { room, area, at: along, top, ground } = shelf;
     const place = (share: number) => ({ x: along(share), y: top(along(share)) + 2 });
     return {
       area,
       still: (g) => {
-        farHills(g, along(0.04), along(0.96) - along(0.04), place(0.5).y + 3, 30);
+        garden.beyond(g, room, room.floor);
         ground(g, lawn, light ? 0.95 : 0.9);
         sward(g, along(0.05), along(0.95) - along(0.05), (x) => top(x) + 1, 5, 40);
         stand(g, (share, draw, size = 1) => at(g, place(share).x, place(share).y, 0, size, draw), place);

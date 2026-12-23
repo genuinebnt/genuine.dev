@@ -1,6 +1,6 @@
 import { around, type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
 import { at } from "../pen";
 import { shelfBeside } from "../shelf";
 import { growingCrystal } from "./crystal";
@@ -16,7 +16,7 @@ const GROWS = 3;
 type Drawn = { frost: ReturnType<typeof crystals>; shore: ReturnType<typeof shore>; hut: ReturnType<typeof iceHut>; lakeside: ReturnType<typeof lakeBeside> };
 
 /** Winter on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake, lantern } }: Drawn) {
+export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake, skating, lantern } }: Drawn) {
   const { light, tone, ground: paper } = look;
   const { ice, snow, scarf } = winterInks(look);
   const crystal = growingCrystal(look);
@@ -181,13 +181,16 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
   // ── The admin ──
   const onIce = (part: Part, stand: (g: Pen, put: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
-    if (!shelf || !part.room) return null;
-    const { x, w } = part.room;
-    const floor = part.room.floor - 0.5;
+    if (!shelf) return null;
+    const { room, area } = shelf;
+    const { x, w } = room;
+    const floor = room.floor - 0.5;
+    const lake = wholeStretch(room);
     return {
-      area: shelf.area,
+      area,
       still: (g) => {
-        acrossLake(g, x, w, floor);
+        acrossLake(g, lake.x, lake.w, floor);
+        skating(g, room, x + w * 0.2, floor);
         stand(g, (share) => ({ x: x + w * share, y: floor - 1 }));
       },
     };

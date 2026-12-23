@@ -207,11 +207,12 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
   const inOrchard = (part: Part, moonAt: number, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
-    const { area, at: along, top, ground } = shelf;
+    const { room, area, at: along, top, ground } = shelf;
     const place = (share: number) => ({ x: along(share), y: top(along(share)) + 2 });
     return {
       area,
       still: (g) => {
+        site.beyond(g, room, room.floor);
         lowMoon(g, along(moonAt), place(moonAt).y - 68, 17);
         farWood(g, along(0.05), along(0.95) - along(0.05), place(0.5).y + 2, 34, 7);
         ground(g, turf, 0.95);

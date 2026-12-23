@@ -231,12 +231,12 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
   const onLawn = (part: Part, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
-    const { area, at: along, top, ground } = shelf;
+    const { room, area, at: along, top, ground } = shelf;
     const place = (share: number) => ({ x: along(share), y: top(along(share)) + 2 });
     return {
       area,
       still: (g) => {
-        farTrees(g, along(0.06), along(0.94) - along(0.06), place(0.5).y + 3, 34, 7);
+        garden.beyond(g, room, room.floor);
         ground(g, grass, light ? 0.95 : 0.85);
         stand(g, (share, draw, size = 1) => at(g, place(share).x, place(share).y, 0, size, draw), place);
         fallenPetals(g, along(0.2), along(0.8), place(0.5).y, 4, 16, 6);
@@ -245,10 +245,12 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
   };
   const besideLibrary = (part: Part) =>
     onLawn(part, (g, put, place) => {
-      put(0.325, () => roseTree(g, 13, 4), 1.1);
-      put(0.445, () => cart(g), 1.14);
-      put(0.575, () => letterBox(g), 1.1);
-      bird(g, place(0.575).x + 1, place(0.575).y - 41, 0.9, 1, BLUE, 0);
+      if (!light) haze(g, place(0.55).x, place(0.55).y, 46, 5, 0, `rgb(${lamp})`, 0.34);
+      put(0.295, () => roseTree(g, 13, 4), 1.1);
+      put(0.415, () => cart(g), 1.14);
+      put(0.55, () => lampPost(g), 1.1);
+      put(0.635, () => letterBox(g), 1.1);
+      bird(g, place(0.635).x + 1, place(0.635).y - 41, 0.9, 1, BLUE, 0);
     });
   const besideCalendar = (part: Part) =>
     onLawn(part, (g, put, place) => {

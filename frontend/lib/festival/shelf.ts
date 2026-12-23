@@ -1,5 +1,6 @@
-import type { Area, Part } from "./costume";
+import type { Part } from "./costume";
 import type { Pen, Rgb } from "./look";
+import { stretchArea } from "./onTools";
 
 /** A strip narrower than this has no room for anything to stand on it. */
 const NARROWEST = 340;
@@ -10,7 +11,8 @@ const RISE = 7;
 
 /**
  * A low mound beside an admin page's title, on the card under it: a festival's own things stand on it. `at` gives the place a share of the
- * way along it, `top` how high the ground is there. Without room there is none.
+ * way along it, `top` how high the ground is there. The canvas reaches over the rest of the row, for what lies far behind. Without room there
+ * is none.
  */
 export function shelfBeside({ room }: Part) {
   if (!room || room.w < NARROWEST) return null;
@@ -20,7 +22,6 @@ export function shelfBeside({ room }: Part) {
     const share = Math.min(1, Math.max(0, (x - left) / w));
     return floor - (RISE + Math.sin(x * 0.021 + 1) * 1.2) * Math.sin(share * Math.PI) ** 0.7;
   };
-  const area: Area = { x: left - 10, y: floor - RISE - TALLEST, w: w + 20, h: RISE + TALLEST + 4 };
   const outline = (g: Pen) => {
     g.beginPath();
     for (let x = left; x <= left + w; x += 3) g.lineTo(x, top(x));
@@ -37,5 +38,5 @@ export function shelfBeside({ room }: Part) {
     outline(g);
     g.stroke();
   };
-  return { area, at: (share: number) => left + w * share, top, ground };
+  return { room, area: stretchArea(room, RISE + TALLEST), at: (share: number) => left + w * share, top, ground };
 }

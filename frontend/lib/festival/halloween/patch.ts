@@ -1,8 +1,9 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { footOf, thinningOut } from "../onTools";
+import { footOf, stretchArea, thinningOut, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import type { bats } from "./bats";
+import { graves } from "./graves";
 import { halloweenInks } from "./inks";
 import type { pumpkins } from "./pumpkin";
 
@@ -219,6 +220,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
   };
 
   // ── Beside the Articles title ──
+  const beyond = graves(look, { bat }, bareTree);
   const flame = (t: number) => 0.9 + 0.07 * Math.sin((t / PERIOD) * TAU * 5) + 0.04 * Math.sin((t / PERIOD) * TAU * 8 + 1);
   /** The owl blinks twice in a while. */
   const blinks = (t: number) => (moving && (t % PERIOD < 0.16 || Math.abs((t % PERIOD) - 0.4) < 0.08) ? 1 : 0);
@@ -232,13 +234,15 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     const home = put(0.62);
     const smiles = wide ? { x: home - 78, size: 1 } : { x: put(0.34), size: 0.86 };
     return {
-      area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
+      area: stretchArea(room, TALLEST),
       movesIn: wide ? { x: home - 176, y: floor - TALLEST, w: 266, h: TALLEST + 2 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
       still: (g) => {
+        const land = wholeStretch(room);
+        if (wide) beyond(g, room, y - 1);
         if (wide) fullMoon(g, home + 26, floor - 62, 25);
         farWood(g, x, w, y - 1, wide ? 40 : 26, 7);
-        g.fillStyle = thinningOut(g, x, w, soil, 0.95, 0.08);
-        g.fillRect(x, y - 2, w, 2.6);
+        g.fillStyle = thinningOut(g, land.x, land.w, soil, 0.95, 0.08);
+        g.fillRect(land.x, y - 2, land.w, 2.6);
         if (!wide) {
           at(g, put(0.74), y, 0, 0.78, () => bareTree(g, 21));
           strewn(g, put(0.1), put(0.94), () => y, 1, 12, 6);
@@ -370,5 +374,5 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     };
   };
 
-  return { besideTitle, nobodyHome, fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, fullMoon, oldHouse, strewn, soil };
+  return { beyond, besideTitle, nobodyHome, fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, fullMoon, oldHouse, strewn, soil };
 }

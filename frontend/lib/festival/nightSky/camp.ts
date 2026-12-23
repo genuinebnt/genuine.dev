@@ -189,6 +189,10 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
     g.fill();
   };
   // ── Beside the Articles title ──
+  /** The figures over the rest of the row, left of the scene. */
+  const overhead = (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
+    for (const { x, up, size, of } of spread(room, room.x, OVERHEAD, 30)) figure(g, of, x, y - up, size, 0.9);
+  };
   const besideTitle = ({ room }: Part): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
     const { x, w, floor } = room;
@@ -212,7 +216,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
         }
         figure(g, FIGURES.plough, put(0.2), y - 90, 0.62, 0.9);
         figure(g, FIGURES.cassiopeia, put(0.56), y - 94, 0.6, 0.9);
-        for (const { x: stands, up, size, of } of spread(room, x, OVERHEAD, 30)) figure(g, of, stands, y - up, size, 0.9);
+        overhead(g, room, y);
         pines(g, 5, put(0.23), put(0.43), () => y - 3, 18, 48, light ? 0.5 : 0.3);
         if (!light) haze(g, put(0.36), y - 1, 44, 4, 0, `rgb(${lamp})`, 0.3);
         at(g, put(0.345), y - 1, 0, 1.06, () => tent(g));
@@ -311,5 +315,5 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
       },
     };
   };
-  return { besideTitle, offTheChart, tent, telescope, globeTable, chair, stargazer, hearth, flame, starry, farRidge, turf };
+  return { besideTitle, overhead, offTheChart, tent, telescope, globeTable, chair, stargazer, hearth, flame, starry, farRidge, turf };
 }

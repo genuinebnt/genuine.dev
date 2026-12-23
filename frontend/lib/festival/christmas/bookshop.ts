@@ -1,11 +1,13 @@
 import type { Drawing, Part } from "../costume";
 import { firs, pineInk } from "../firs";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { stretchArea } from "../onTools";
 import { at, fill, line } from "../pen";
 import { snowInks } from "../snow";
 import { DAY_LAMP, warmInk } from "./inks";
 import { yard } from "./yard";
 
+type Room = NonNullable<Part["room"]>;
 /** Narrower than this nothing fits beside the title, and under `WIDE` only firs and the snowman do. */
 const NARROWEST = 60;
 const WIDE = 300;
@@ -20,7 +22,7 @@ export function bookshopBeside(look: Look) {
   const { light, tone } = look;
   const { snow, snowEdge } = snowInks(look);
   const { fir } = firs(look);
-  const { lamp } = yard(look);
+  const { lamp, beyond } = yard(look);
   const pine = pineInk(look);
   const warm = warmInk(look);
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
@@ -111,7 +113,7 @@ export function bookshopBeside(look: Look) {
     fill(g, white, `M${x - w / 2} ${y} C${x - w * 0.3} ${y - h} ${x + w * 0.1} ${y - h * 1.2} ${x + w / 2} ${y} Z`);
   };
 
-  const small = (g: Pen, x: number, w: number, y: number) => {
+  const small = (g: Pen, { x, w }: Room, y: number) => {
     const q = seeded(31);
     const s = Math.min(1, w / SMALL);
     fir(g, q, x + w * 0.2, y + 1, 40 * s, light ? 0.62 : 0.4);
@@ -119,7 +121,9 @@ export function bookshopBeside(look: Look) {
     fir(g, q, x + w * 0.98, y + 1, 30 * s, light ? 0.6 : 0.36);
     at(g, x + w * 0.52, y + 1, 0, 0.86 * s, () => snowman(g));
   };
-  const large = (g: Pen, x: number, w: number, y: number) => {
+  const large = (g: Pen, room: Room, y: number) => {
+    const { x, w } = room;
+    beyond(g, room, y + 1);
     const q = seeded(31);
     // The shop is what the scene is about: the lamp stands at its door, and the snowman has just come out with a book.
     const shop = x + w * 0.42;
@@ -141,8 +145,7 @@ export function bookshopBeside(look: Look) {
 
   const besideTitle = ({ room }: Part): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
-    const { x, w, floor } = room;
-    return { area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 }, still: (g) => (w < WIDE ? small : large)(g, x, w, floor - 2.6) };
+    return { area: stretchArea(room, TALLEST), still: (g) => (room.w < WIDE ? small : large)(g, room, room.floor - 2.6) };
   };
   return { besideTitle, snowman };
 }

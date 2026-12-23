@@ -1,6 +1,6 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { scatter, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -8,6 +8,7 @@ import { houses } from "./houses";
 import { partyInks } from "./inks";
 import { partyPaper } from "./paper";
 import type { people } from "./people";
+import type { quay } from "./quay";
 
 /** How often in a second a sparkler's sparks change. */
 const BEATS = 9;
@@ -15,7 +16,7 @@ const BEATS = 9;
 const FOLDS = 26;
 
 /** New Year on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { sparks, pair, child, popper, hat, table, clock, rockets, lampPost, bunting }: ReturnType<typeof people>, lying: Place) {
+export function tools(look: Look, { sparks, pair, child, popper, hat, table, clock, rockets, lampPost, bunting }: ReturnType<typeof people>, { overTown }: Pick<ReturnType<typeof quay>, "overTown">, lying: Place) {
   const { light, tone } = look;
   const { gold, rose, blue, mint, cream, paper, lamp } = partyInks(look);
   const { bit, ribbon, balloon } = partyPaper(look);
@@ -238,14 +239,16 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
   const onQuay = (part: Part, stand: (g: Pen, put: (share: number, draw: () => void, size?: number, turn?: number) => void, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
-    const { area, at: along, top, ground } = shelf;
+    const { room, area, at: along, top, ground } = shelf;
     const place = (share: number) => ({ x: along(share), y: top(along(share)) + 3 });
     return {
       area,
       still: (g) => {
-        const [x0, x1] = [along(0.06), along(0.94)];
-        const tall = (x: number) => smooth(((x - x0) / (x1 - x0)) * 4) * smooth(((x1 - x) / (x1 - x0)) * 4);
-        town(g, 44, x0, x1, top(along(0.5)) + 5, 16, 40, light ? 0.13 : 0.16, light ? 0.08 : 0.34, tall);
+        const { x: x0, w } = wholeStretch(room);
+        const x1 = x0 + w;
+        const tall = (x: number) => smooth(((x - x0) / w) * 5) * smooth(((x1 - x) / w) * 5) * (0.72 + 0.28 * Math.sin(x * 0.021 + 1));
+        town(g, 44, x0, x1, top(along(0.5)) + 5, 14, 36, light ? 0.13 : 0.16, light ? 0.08 : 0.34, tall);
+        overTown(g, room, room.floor);
         ground(g, light ? [206, 210, 220] : [78, 90, 116], light ? 0.9 : 0.8);
         const q = seeded(37);
         for (let i = 0; i < 34; i++) {

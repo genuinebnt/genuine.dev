@@ -1,7 +1,8 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { footOf, thinningOut } from "../onTools";
+import { footOf, stretchArea, thinningOut, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
+import { farm } from "./farm";
 import { autumnInks } from "./inks";
 import type { litter } from "./litter";
 import type { wood } from "./wood";
@@ -18,6 +19,7 @@ const HEADROOM = { phone: 60, empty: 116, lost: 116 };
 export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acorn, mushroom }: ReturnType<typeof litter>, { hedgehog, tree, blade }: ReturnType<typeof wood>) {
   const { light, tone } = look;
   const { leaves, lamp } = autumnInks(look);
+  const beyond = farm(look, { tree });
   const pick = dayOrNight(look);
   const turf: Rgb = light ? [222, 212, 180] : [62, 58, 42];
   const [plank, plankDark, plankLight] = [pick("#b98d62", "#8e6d52"), pick("#8a6340", "#5e4636"), pick("#d5ae83", "#ab8768")];
@@ -215,13 +217,15 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     const put = (share: number) => x + w * share;
     const sits = wide ? { x: put(0.645), y: y - 17, size: 0.7 } : { x: put(0.28), y: y - 1, size: 0.86 };
     return {
-      area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
+      area: stretchArea(room, TALLEST),
       movesIn: { x: wide ? put(0.48) : sits.x - 22, y: floor - 58, w: wide ? w * 0.36 : 44, h: 60 },
       still: (g) => {
+        const land = wholeStretch(room);
+        if (wide) beyond(g, room, y - 1);
         if (wide) lowMoon(g, put(0.735) - 34, y - 70, 17);
         farWood(g, x, w, y - 1, wide ? 30 : 20, 7);
-        g.fillStyle = thinningOut(g, x, w, turf, 0.95, 0.08);
-        g.fillRect(x, y - 2, w, 2.6);
+        g.fillStyle = thinningOut(g, land.x, land.w, turf, 0.95, 0.08);
+        g.fillRect(land.x, y - 2, land.w, 2.6);
         blade(g, put(0.08), put(0.92), () => y - 1, 0.6, 5);
         if (!wide) {
           tree(g, 702, put(0.68), y, 60, 0, light ? 0.8 : 0.64);
@@ -314,5 +318,5 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     };
   };
 
-  return { besideTitle, waysPart, harvest, raked, squirrel, wall, appleTree, mushrooms, lantern, lowMoon, farWood, strewn, turf };
+  return { beyond, besideTitle, waysPart, harvest, raked, squirrel, wall, appleTree, mushrooms, lantern, lowMoon, farWood, strewn, turf };
 }

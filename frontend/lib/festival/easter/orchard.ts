@@ -1,11 +1,12 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { footOf, thinningOut } from "../onTools";
+import { footOf, stretchArea, thinningOut, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import type { animals } from "./animals";
 import type { eggs } from "./eggs";
 import { easterInks } from "./inks";
 import type { meadow } from "./meadow";
+import { pasture } from "./pasture";
 
 /** Narrower than this nothing fits beside the title, and under `WIDE` only a basket and a small egg tree do. */
 const NARROWEST = 60;
@@ -27,6 +28,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
   const { light, tone } = look;
   const { paints, grass, canes: caneInks } = easterInks(look);
   const pick = dayOrNight(look);
+  const beyond = pasture(look);
   const lawn: Rgb = light ? [198, 216, 180] : [54, 76, 56];
   const [cream, creamEdge] = [pick("#fffaf1", "#d8d2c8"), pick(tone(0.42, [130, 116, 104]), "#8d877e")];
   /** The fence's paint: by day white alone would be lost against the page. */
@@ -194,7 +196,8 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
       g.stroke();
     }
     g.globalAlpha = 1;
-    for (let along = w * 0.06; along < w * 0.94; along += flowers * (0.5 + q())) daisy(g, x + along, y(x + along) + 0.4, 4 + q() * 4, 2.5, q);
+    // Daisies come in patches, with bare grass between.
+    for (let along = w * 0.06; along < w * 0.94; along += flowers * (q() < 0.34 ? 1.6 + q() * 2 : 0.24 + q() * 0.36)) daisy(g, x + along, y(x + along) + 0.4, 3.4 + q() * 4, 1.9 + q() * 0.7, q, 0, light ? 1 : 0.74);
   };
 
   // ── Beside the Articles title ──
@@ -205,10 +208,12 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
     const y = floor - 1;
     const put = (share: number) => x + w * share;
     const still = (g: Pen) => {
-      farHills(g, x, w, y, wide ? 22 : 14);
-      g.fillStyle = thinningOut(g, x, w, lawn, light ? 0.95 : 0.9, 0.08);
-      g.fillRect(x, y - 2, w, 2.6);
-      sward(g, x, w, () => y - 1, 5);
+      const land = wholeStretch(room);
+      if (wide) beyond(g, room, y - 1);
+      else farHills(g, x, w, y, 14);
+      g.fillStyle = thinningOut(g, land.x, land.w, lawn, light ? 0.95 : 0.9, 0.08);
+      g.fillRect(land.x, y - 2, land.w, 2.6);
+      sward(g, land.x, land.w, () => y - 1, 5);
       if (!wide) {
         at(g, put(0.27), y - 1, 0, 0.74, () => basket(g));
         at(g, put(0.7), y - 1, 0, 0.72, () => eggTree(g, 4));
@@ -227,7 +232,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
       at(g, put(0.765), y, 0, 0.94, () => hatched(g, false));
     };
     return {
-      area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
+      area: stretchArea(room, TALLEST),
       still,
       move: (g, t) => {
         const sway = (t / 6) % 1;
@@ -346,5 +351,5 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
     };
   };
 
-  return { besideTitle, downTheHole, basket, eggTree, hungEggs, fence, barrow, hatched, canes, farHills, sward, lawn };
+  return { beyond, besideTitle, downTheHole, basket, eggTree, hungEggs, fence, barrow, hatched, canes, farHills, sward, lawn };
 }

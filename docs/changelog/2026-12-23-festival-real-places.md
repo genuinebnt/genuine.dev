@@ -1,0 +1,4 @@
+## Six more festivals have a real place behind their scenes, and the Library and Calendar have it too
+- Autumn's orchard belongs to a farm with a wood and a far church, spring's garden to a valley with a pagoda and a thatched farmhouse, Halloween's house to a graveyard with a ruined chapel, Easter's garden to hills with a mill and sheep, Christmas's bookshop to a village in the snow, and Valentine's stall to a park with a temple and two swans. They show where the page is wide enough, left of the scene, and never near the number boxes.
+- The Library and the Calendar show the same places behind their own scenes, and New Year's town, Winter's lake with its skaters and Night sky's figures run on there as they do beside "All articles".
+- Easter's daisies come in patches and are dimmer at night.
