@@ -462,11 +462,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-styl .top b{color:var(--fg);font-size:13.5px}
 .ag-styl textarea{min-height:110px;resize:vertical;overscroll-behavior:contain;scrollbar-width:none;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--fg);font:500 13px/1.55 var(--mono)}
 .ag-styl textarea::-webkit-scrollbar{display:none}
-.ag-styl .rdbar{display:grid;gap:4px}
-.ag-styl .rdbar .t{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--dim)}
-.ag-styl .rdbar .bad{color:var(--bad)}
-.ag-styl .rdbar i{display:block;height:4px;border-radius:2px;background:var(--line)}
-.ag-styl .rdbar u{display:block;height:100%;border-radius:2px;background:var(--vio);text-decoration:none}
 .ag-styl .a{display:flex;gap:6px;flex-wrap:wrap}
 .ag-styl .found{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line2)}
 .ag-styl .found ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}

@@ -305,40 +305,41 @@ export function city(look: Look, { ink, tube, sign }: Signs) {
     }
   };
 
-  /** People under umbrellas on the quay. */
+  /** Somebody under an umbrella. */
+  const person = (g: Pen, x: number, y: number, colour: Rgb, body = light ? tone(0.78, ink.line) : tone(0.04, ink.line)) => {
+    g.fillStyle = body;
+    g.beginPath();
+    g.arc(x, y - 9.2, 1.3, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.moveTo(x - 1.9, y - 7.6);
+    g.lineTo(x + 1.9, y - 7.6);
+    g.lineTo(x + 2.3, y - 2.6);
+    g.lineTo(x + 1.2, y);
+    g.lineTo(x, y - 2.4);
+    g.lineTo(x - 1.2, y);
+    g.lineTo(x - 2.3, y - 2.6);
+    g.fill();
+    g.strokeStyle = g.fillStyle;
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo(x + 1.6, y - 5.6);
+    g.lineTo(x + 1.6, y - 13);
+    g.stroke();
+    // Clear umbrellas with a lit rim.
+    g.fillStyle = `rgba(${colour},${light ? 0.4 : 0.34})`;
+    g.beginPath();
+    g.moveTo(x - 4.4, y - 11.4);
+    g.quadraticCurveTo(x + 1.4, y - 18.4, x + 7.4, y - 11.4);
+    g.quadraticCurveTo(x + 1.4, y - 13, x - 4.4, y - 11.4);
+    g.fill();
+    g.strokeStyle = `rgba(${colour},.95)`;
+    g.lineWidth = 0.55;
+    g.stroke();
+  };
+  /** People on the quay. */
   const people = (g: Pen) => {
-    for (const [x, colour] of [[1050, ink.pink], [1132, ink.cyan], [1141, ink.violet], [1272, ink.amber], [1352, ink.pink], [1388, ink.lime]] as const) {
-      const y = STREET + 3;
-      g.fillStyle = light ? tone(0.78, ink.line) : tone(0.04, ink.line);
-      g.beginPath();
-      g.arc(x, y - 9.2, 1.3, 0, TAU);
-      g.fill();
-      g.beginPath();
-      g.moveTo(x - 1.9, y - 7.6);
-      g.lineTo(x + 1.9, y - 7.6);
-      g.lineTo(x + 2.3, y - 2.6);
-      g.lineTo(x + 1.2, y);
-      g.lineTo(x, y - 2.4);
-      g.lineTo(x - 1.2, y);
-      g.lineTo(x - 2.3, y - 2.6);
-      g.fill();
-      g.strokeStyle = g.fillStyle;
-      g.lineWidth = 0.5;
-      g.beginPath();
-      g.moveTo(x + 1.6, y - 5.6);
-      g.lineTo(x + 1.6, y - 13);
-      g.stroke();
-      // Clear umbrellas with a lit rim.
-      g.fillStyle = `rgba(${colour},${light ? 0.4 : 0.34})`;
-      g.beginPath();
-      g.moveTo(x - 4.4, y - 11.4);
-      g.quadraticCurveTo(x + 1.4, y - 18.4, x + 7.4, y - 11.4);
-      g.quadraticCurveTo(x + 1.4, y - 13, x - 4.4, y - 11.4);
-      g.fill();
-      g.strokeStyle = `rgba(${colour},.95)`;
-      g.lineWidth = 0.55;
-      g.stroke();
-    }
+    for (const [x, colour] of [[1050, ink.pink], [1132, ink.cyan], [1141, ink.violet], [1272, ink.amber], [1352, ink.pink], [1388, ink.lime]] as const) person(g, x, STREET + 3, colour);
   };
 
   const still = (g: Pen) => {
@@ -580,5 +581,5 @@ export function city(look: Look, { ink, tube, sign }: Signs) {
     g.stroke();
   };
 
-  return { still, move, car, train, windows, roof, tower, fish, tube };
+  return { still, move, person, car, train, windows, roof, tower, fish, tube };
 }

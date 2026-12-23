@@ -126,6 +126,17 @@ blog.{$DOMAIN} {
 	@backend path /api/* /uploads/* /feed.xml /feed.atom /feed.json /topics/*.xml /topics/*.atom /topics/*.json /series/*.xml /series/*.atom /series/*.json /til.xml /til.atom /til.json /changelog.xml /sitemap.xml /healthz
 	reverse_proxy @backend backend:3001
 
+	# Cloudflare may keep public pages (docs/EDGE-COPIES.md), by their address alone. The page server answers one address with
+	# the page or with only its data, by what the request's headers say, and so data kept in place of a page would reach
+	# everyone. Only plain page requests are kept, decided here because the page server hides those headers from our code.
+	@pagedata expression `header({'Rsc': '*'}) || header({'Next-Router-State-Tree': '*'}) || header({'Next-Router-Prefetch': '*'}) || header({'Next-Router-Segment-Prefetch': '*'}) || header({'Next-Url': '*'}) || header({'X-Nextjs-Data': '*'}) || header({'Next-Action': '*'}) || query({'_rsc': '*'})`
+	header @pagedata -Cloudflare-CDN-Cache-Control
+	# Nor is a page that failed.
+	header {
+		match status 3xx 5xx
+		-Cloudflare-CDN-Cache-Control
+	}
+
 	# Everything else → Next.js frontend.
 	reverse_proxy frontend:3000
 }

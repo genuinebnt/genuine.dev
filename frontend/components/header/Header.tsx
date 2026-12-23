@@ -55,7 +55,7 @@ import { useChromeAway } from "./useChromeAway";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { usePillDrag } from "../../hooks/usePillDrag";
 import { LibraryBar } from "./LibraryBar";
-import { PageStrip } from "./PageStrip";
+import { PageLine } from "../ui/ProgressLine";
 import { PanelToggles } from "./PanelToggles";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
@@ -336,8 +336,7 @@ export default function Header() {
         Skip to content
       </a>
       <header className={headerClass}>
-        <FestivalLayer behind />
-        <PageStrip />
+        <PageLine edge label="Page progress" />
         <div className="hd-t1">
           <div className="hd-l">
             <Link className="k-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>

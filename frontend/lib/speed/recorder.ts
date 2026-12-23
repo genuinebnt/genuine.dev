@@ -1,5 +1,5 @@
 import { reportSpeed } from "../analytics";
-import { serverTime, type ServerTime, type Span } from "./timing";
+import { NOTHING_TOOK, serverTime, wasKept, type ServerTime, type Span } from "./timing";
 import { measure, tripTime, type Measured, type Request } from "./visit";
 
 /**
@@ -41,14 +41,16 @@ let seen = nothingSeen();
 let open: Open | null = null;
 let stopWaiting: (() => void) | null = null;
 let lastPress = -Infinity;
-let made: { path: string; took: ServerTime } | null = null;
+let made: { path: string; at: number; took: ServerTime } | null = null;
 const scrolling = { frames: 0, kept: 0 };
 
 /** The page says what it took to make, which the browser cannot know of a page that streams. */
-export function notePageTook(path: string, took: ServerTime) {
-  made = { path, took };
+export function notePageTook(path: string, at: number, took: ServerTime) {
+  made = { path, at, took };
 }
-const tookFor = (path: string) => (made?.path === path ? made.took : null);
+/** What the server took for the page asked for at `sent`: nothing, when that one was made for someone before and kept. */
+const tookFor = (path: string, sent: number) =>
+  made?.path !== path ? null : wasKept(made.at, performance.timeOrigin + sent) ? NOTHING_TOOK : made.took;
 
 const isReport = (path: string) => /^\/api\/(analytics|errors|csp-report|status$)/.test(path);
 
@@ -169,7 +171,7 @@ function arrival(path: string): { connecting: Span; page: Request } | null {
   if (!entry) return null;
   return {
     connecting: { start: 0, end: entry.requestStart },
-    page: { kind: "page", start: entry.requestStart, sent: entry.requestStart, answered: entry.responseStart, end: entry.responseEnd || entry.responseStart, took: tookFor(path) },
+    page: { kind: "page", start: entry.requestStart, sent: entry.requestStart, answered: entry.responseStart, end: entry.responseEnd || entry.responseStart, took: tookFor(path, entry.requestStart) },
   };
 }
 
@@ -210,7 +212,7 @@ function measureVisit({ path, first, start }: Open, usableAt: number): Measured 
     .filter((request) => request.end > start && !request.reports)
     // The pages a reader may open next are fetched ahead, and hold nothing up.
     .filter(({ page }) => page === null || page === path)
-    .map((request) => ({ ...from(request), sent: since(request.sent), answered: since(request.answered), took: request.kind === "page" ? tookFor(path) : request.took }));
+    .map((request) => ({ ...from(request), sent: since(request.sent), answered: since(request.answered), took: request.kind === "page" ? tookFor(path, request.sent) : request.took }));
   if (arrived) requests.push(arrived.page);
   return measure({ end: end - start, connecting: arrived?.connecting ?? null, requests, scripts: seen.scripts.map(from) });
 }

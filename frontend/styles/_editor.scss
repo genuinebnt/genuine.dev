@@ -980,7 +980,7 @@
 // ── the phone's bars (Mobile board): shown only at phone width, below ───────
 .ed-ws .ed-mh, .ed-ws .ed-mtool { display: none; }
 .ed-ws .ed-mh {
-  position: relative; flex: none; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line2);
+  position: relative; isolation: isolate; flex: none; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line2);
   background: color-mix(in oklab, var(--bg) 90%, transparent);
   .sp { flex: 1; }
   .hd-ib { font-size: 18px; text-decoration: none; }

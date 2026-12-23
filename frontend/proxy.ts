@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { OWNER_COOKIES } from "./lib/auth/ownerCookies";
 import { NONCE_HEADER, POLICY_HEADER, contentPolicy, makeNonce } from "./lib/contentPolicy";
+import { FOR_BROWSERS, FOR_CLOUDFLARE, mayBeKept } from "./lib/edgeCopies";
 import { findRedirect, findTagRedirect } from "./lib/redirects";
 import { RETIRED_PATH_HEADER, findRetired } from "./lib/retired";
 import { ARRIVED_HEADER } from "./lib/speed/arrived";
@@ -12,7 +14,8 @@ import { ARRIVED_HEADER } from "./lib/speed/arrived";
  * what happened and where to go instead.
  *
  * Every page also gets its Content-Security-Policy here, with a nonce of its own: Next reads it from the request's
- * policy header and puts it on the scripts it writes, the root layout on the site's own.
+ * policy header and puts it on the scripts it writes, the root layout on the site's own. A page Cloudflare may keep is kept with
+ * its nonce (ADR 2026-12-23-public-pages-kept-near-readers).
  */
 export async function proxy(request: NextRequest) {
   const arrived = Date.now();
@@ -36,6 +39,11 @@ export async function proxy(request: NextRequest) {
     response = NextResponse.rewrite(new URL("/gone", request.url), { status: 410, request: { headers } });
   } else {
     response = NextResponse.next({ request: { headers } });
+    const signedIn = OWNER_COOKIES.some((name) => request.cookies.has(name));
+    if (mayBeKept({ method: request.method, pathname, search, signedIn })) {
+      response.headers.set(FOR_CLOUDFLARE.name, FOR_CLOUDFLARE.value);
+      response.headers.set("Cache-Control", FOR_BROWSERS);
+    }
   }
   response.headers.set(POLICY_HEADER, policy);
   return response;

@@ -1,9 +1,11 @@
 import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
+import { worldTools } from "../worldTools";
 import { bridge } from "./bridge";
 import { craft } from "./craft";
 import { planets } from "./planets";
+import { spaceTools } from "./tools";
 
 const PERIOD = 24;
 
@@ -14,6 +16,8 @@ export const space: MakeCostume = (look, moving) => {
   const { ink, line, shell, panel, dark, wash, stroke, fill, lamp, shuttle, dish, rover, dome, astronaut, rocket, helmet } = ship;
   const { world } = planets(look);
   const { far, near } = bridge(look, ship);
+  const tools = spaceTools(look, ship);
+  const onTools = worldTools(tools);
 
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 900, y: 0, w: 540, h: 188 }, move: (g, t) => near(g, t, moving) }];
 
@@ -298,7 +302,7 @@ export const space: MakeCostume = (look, moving) => {
       case "tools":
         return porthole(part);
       default:
-        return null;
+        return onTools(part);
     }
   };
 

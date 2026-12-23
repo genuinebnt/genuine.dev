@@ -1,0 +1,386 @@
+import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
+import { WELCOME, assistantStar, thinningOut } from "../onTools";
+import { at, fill, line } from "../pen";
+import { passed, places, traveller as along } from "../strip";
+import type { WorldTools } from "../worldTools";
+import type { Icons } from "./icons";
+import type { things } from "./things";
+
+/** Seconds a page of the assistant's book takes to turn. */
+const PAGE = 1.5;
+/** Points round the timer where the map has something. */
+const STOPS_ROUND = 12;
+
+/** Fantasy quest on the pages beyond Home and on the site's own tools: the same country, seen from the road. */
+export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, lantern, books, cross, traveller, fire }: ReturnType<typeof things>): WorldTools {
+  const { light, tone } = look;
+  const { ink, pencil, wash, stroke, shape, paint, STOPS } = drawn;
+  const [village, windmill, , , , inn, , watchtower, , , , , , camp, wizard, castle] = STOPS;
+  const trailInk = wash(ink.trail, 0.94);
+  const red = (alpha: number) => `rgba(${ink.trail},${alpha})`;
+
+  /** Someone on their way with a pack and a staff, about 21 high. Faces right; `step` swings the legs. */
+  const walker = (g: Pen, step = 0) => {
+    const swing = Math.sin(step) * 1.6;
+    stroke(g, [[-0.4, -5], [-1.6 - swing, 0], [-0.4 - swing, 0]], true, 1.5, wash(ink.wood, 1));
+    stroke(g, [[0.8, -5], [1.6 + swing, 0], [3 + swing, 0]], true, 1.5, wash(ink.wood, 1));
+    stroke(g, [[5.4, 0], [4.4, -17.4]], true, 0.9, wash(ink.wood, 1));
+    g.beginPath();
+    g.roundRect(-5.4, -12.4, 4.4, 6.2, 1.6);
+    paint(g, true, ink.wood, 0.7, 0.45);
+    g.beginPath();
+    g.moveTo(-3.4, -3);
+    g.quadraticCurveTo(-2.8, -9, -0.8, -13);
+    g.lineTo(1.6, -13);
+    g.quadraticCurveTo(3.4, -8.6, 3.4, -3.4);
+    g.quadraticCurveTo(0, -2.2, -3.4, -3);
+    paint(g, true, ink.pine, 0.88, 0.5);
+    stroke(g, [[1, -10.6], [4.6, -8.8]], true, 1.2, wash(ink.pine, 1));
+    g.beginPath();
+    g.arc(0.7, -14.8, 2.2, 0, TAU);
+    paint(g, true, [224, 180, 150], 0.84, 0.4);
+    shape(g, [[-3.6, -15.4], [-1.4, -16.8], [-1.6, -21.4], [2.2, -17.2], [4.6, -16.6]], true, ink.slate, 0.9, 0.5);
+  };
+
+  const land: WorldTools["land"] = (g, x, w, y, high) => {
+    const tall = (at: number) => smooth(((at - x) / w) * 6) * smooth(((x + w - at) / w) * 6);
+    const q = seeded(17);
+    g.save();
+    // Far off the map is still only a line.
+    g.globalAlpha = 0.6;
+    for (let i = 0, far = x + 24; far < x + w - 20; i++, far += 30 + q() * 26) {
+      const k = tall(far);
+      if (k > 0.25) drawn.mountain(g, far, y, (46 + q() * 26) * k, high * (0.72 + q() * 0.4) * k, false, 30 + i);
+    }
+    g.globalAlpha = 0.85;
+    for (let near = x + 12; near < x + w - 8; near += 11 + q() * 34) {
+      const k = tall(near);
+      if (k < 0.2) continue;
+      if (q() < 0.62) drawn.pineTree(g, near, y, high * (0.3 + q() * 0.22) * k, true, 0.5 + q() * 0.24);
+      else drawn.roundTree(g, near, y, high * (0.1 + q() * 0.04) * k, true, Math.round(near));
+    }
+    g.restore();
+    g.fillStyle = thinningOut(g, x, w, ink.leaf, light ? 0.62 : 0.5, 0.1);
+    g.fillRect(x, y - 1.4, w, 2.4);
+    for (let tuft = x + w * 0.08; tuft < x + w * 0.9; tuft += 26 + q() * 60) grass(g, tuft, y - 0.6, 8 + q() * 16, Math.round(tuft));
+  };
+  const mill = (turn: number) => (g: Pen) => {
+    windmill(g, true);
+    drawn.sails(g, turn, true);
+  };
+  const byTheFire = (g: Pen) => {
+    traveller(g, -22, 0, 1.3, ink.slate, 1, "staff");
+    traveller(g, 22, 0, 1.3, ink.roof, -1, "bow");
+  };
+  const flames = (t: number) => (g: Pen) => fire(g, 0, 0, 1.1, (t / 6) * TAU);
+  const castleHere = (g: Pen) => at(g, 0, -4, 0, 1, () => castle(g, true));
+
+  // ── A page that is not on the map ──
+  /** Where every way is named and none is yours. */
+  const crossroads = (g: Pen) => {
+    signpost(g, 0, 0, 1.5);
+    shape(g, [[-1.2, -25], [-1, -37], [1, -37], [1.2, -25]], true, ink.wood, 0.8, 0.6);
+    shape(g, [[-3, -36], [15, -36.8], [19, -33.4], [15, -30], [-3, -30]], true, ink.wood, 0.84, 0.7);
+    g.fillStyle = light ? "#fffaf0" : tone(0.96, ink.line);
+    g.font = "600 5px ui-monospace, monospace";
+    g.textAlign = "center";
+    g.fillText("404", 6.4, -31.6);
+  };
+  const offTheMap: WorldTools["lost"] = {
+    deep: { phone: 40, wide: 78 },
+    headroom: { phone: 26, empty: 44, lost: 96 },
+    draw: (g, { w, h, ground, phone, besideNumber }, s) => {
+      const hills = (y: number, by: number, wave: number, ink: string) => {
+        g.fillStyle = ink;
+        g.beginPath();
+        g.moveTo(0, h);
+        for (let x = 0; x <= w; x += 6) g.lineTo(x, y - by * Math.sin((x / w) * Math.PI * 0.7 + 0.2) - Math.sin(x * wave) * by * 0.12);
+        g.lineTo(w, h);
+        g.fill();
+      };
+      const middle = (ground + h) / 2 - (phone ? 6 : 12);
+      const q = seeded(7);
+      g.globalAlpha = 0.5;
+      for (let i = 0; i < w / 70; i++) {
+        const u = (i + 0.4 + q() * 0.3) / (w / 70);
+        if (u > 0.16) drawn.mountain(g, u * w, middle, (90 + q() * 50) * s * 0.8, (30 + q() * 20) * s * 0.8 * (0.5 + u * 0.6), false, i + 3);
+      }
+      g.globalAlpha = 1;
+      const castleAt = phone ? w - 44 : besideNumber > w - 60 ? w - 90 : besideNumber + (w - besideNumber) * 0.5;
+      at(g, castleAt, middle + 4, 0, s * 0.8, () => castleHere(g));
+      hills(middle + 4, phone ? 4 : 8, 0.013, wash(ink.leaf, light ? 0.34 : 0.3));
+      for (let i = 0; i < w / 26; i++) {
+        const u = 0.12 + q() * 0.88;
+        if (Math.abs(u * w - castleAt) < 40 * s) continue;
+        drawn.pineTree(g, u * w, middle + 6 + q() * 8, (10 + q() * 9) * s, true, 0.4 + q() * 0.3);
+      }
+      const front = h - (h - ground) * 0.34;
+      hills(front, phone ? 4 : 7, 0.02, wash(ink.leaf, light ? 0.56 : 0.44));
+      const postAt = phone ? w - 124 : Math.min(w - 330, besideNumber - 80);
+      const groundAt = (x: number) => front - (phone ? 4 : 7) * Math.sin((x / w) * Math.PI * 0.7 + 0.2) - Math.sin(x * 0.02) * (phone ? 0.5 : 0.8);
+      // The trail comes in from the left and stops here.
+      g.strokeStyle = trailInk;
+      g.lineWidth = 1.5 * s;
+      g.setLineDash([5 * s, 4 * s]);
+      g.beginPath();
+      for (let x = w * 0.08; x < postAt - 26 * s; x += 8) g.lineTo(x, groundAt(x) + (phone ? 8 : 16) + Math.sin(x * 0.03) * 3);
+      g.stroke();
+      g.setLineDash([]);
+      at(g, postAt, groundAt(postAt) + 3, 0, s, () => {
+        crossroads(g);
+        at(g, -17, 0, 0, 1.15, () => walker(g));
+        grass(g, 4, 0.6, 14, 6);
+      });
+      for (let i = 0; i < w / 60; i++) grass(g, q() * w, h - 3 - q() * (h - front) * 0.6, 14 + q() * 18, i + 21);
+      if (!phone) at(g, postAt + 120, groundAt(postAt + 120) + 8, 0, 1.7, () => lantern(g, 0, 0, 0.9));
+    },
+  };
+
+  // ── The assistant ──
+  const welcome = (g: Pen) => {
+    const half = WELCOME / 2;
+    g.fillStyle = thinningOut(g, -half, WELCOME, ink.leaf, light ? 0.6 : 0.5);
+    g.fillRect(-half, -1, WELCOME, 2);
+    for (const [x, h] of [[-96, 17], [-84, 25], [96, 22], [107, 15]]) drawn.pineTree(g, x, 0, h, true, 0.7);
+    signpost(g, -62, 0, 1.36);
+    books(g, 54, 0, 1.06);
+    lantern(g, 82, 0, 1.1);
+    for (const [x, w, seed] of [[-112, 26, 3], [-54, 16, 5], [36, 12, 8], [84, 24, 9]]) grass(g, x, 0.4, w, seed);
+  };
+  /** An open book whose pages turn, with the assistant's star over it. */
+  const working = (g: Pen, t: number) => {
+    const paper = light ? "#fffaf0" : tone(0.86, [238, 228, 206]);
+    const edgeInk = wash(ink.trail, 0.9);
+    fill(g, edgeInk, "M-11.4 3.4 L0 6 L11.4 3.4 V10.4 L0 13 L-11.4 10.4 Z");
+    for (const side of [-1, 1]) {
+      const page = `M0 5 Q${side * 5} 1.6 ${side * 10.6} 3 V9.4 Q${side * 5} 8 0 11.6 Z`;
+      fill(g, paper, page);
+      line(g, pencil, 0.5, page);
+      line(g, pencil, 0.5, `M${side * 2.6} 5.4 Q${side * 5} 4.2 ${side * 8.6} 4.8 M${side * 2.6} 7.6 Q${side * 5} 6.4 ${side * 8.6} 7`);
+    }
+    const turn = Math.cos(((t / PAGE) % 1) * Math.PI);
+    fill(g, paper, `M0 5 Q${turn * 5} ${1.4 - (1 - Math.abs(turn)) * 4} ${turn * 10.4} ${3 - (1 - Math.abs(turn)) * 5} V${9.4 - (1 - Math.abs(turn)) * 5} Q${turn * 5} ${7 - (1 - Math.abs(turn)) * 3} 0 11.6 Z`);
+    line(g, pencil, 0.5, `M0 5 Q${turn * 5} ${1.4 - (1 - Math.abs(turn)) * 4} ${turn * 10.4} ${3 - (1 - Math.abs(turn)) * 5} V${9.4 - (1 - Math.abs(turn)) * 5}`);
+    const beat = (t / PAGE) * TAU;
+    at(g, 0, -6 + Math.sin(beat / 2) * 0.7, 0, 1.05, () => assistantStar(g, look));
+    for (let i = 0; i < 3; i++) {
+      const u = (t / PAGE + i / 3) % 1;
+      fill(g, `rgba(${ink.gold},${Math.sin(u * Math.PI) * 0.9})`, `M${(i - 1) * 6 - 0.8} ${1 - u * 9} l.8 -1.6 l.8 1.6 l-.8 1.6 z`);
+    }
+  };
+
+  // ── The focus timer: once round the country ──
+  const timer: WorldTools["timer"] = (g, R, share, small) => {
+    const angle = (u: number) => u * TAU - Math.PI / 2;
+    const ring = (to: number, ink: string, width: number, dash: number[]) => {
+      g.strokeStyle = ink;
+      g.lineWidth = width;
+      g.setLineDash(dash);
+      g.beginPath();
+      g.arc(0, 0, R, angle(0), angle(to));
+      g.stroke();
+      g.setLineDash([]);
+    };
+    ring(1, pencil, small ? 0.9 : 1.1, small ? [1.6, 1.8] : [2, 3.4]);
+    if (share > 0) ring(share, trailInk, small ? 1.9 : 2.3, small ? [3, 1.7] : [5, 3.4]);
+    if (!small)
+      for (let i = 1; i < STOPS_ROUND; i++) {
+        const u = i / STOPS_ROUND;
+        const a = angle(u);
+        at(g, Math.cos(a) * (R + 2.6), Math.sin(a) * (R + 2.6), a + Math.PI / 2, 1, () => {
+          const seen = share >= u;
+          if (i % 3 === 0) drawn.house(g, -1.6, 0, 4.2, 3, seen);
+          else if (i % 3 === 1) drawn.pineTree(g, 0, 0, 9, seen);
+          else drawn.roundTree(g, 0, 0, 2.3, seen, i);
+        });
+      }
+    const a = angle(share);
+    const [x, y] = [Math.cos(a) * R, Math.sin(a) * R];
+    if (share >= 1) return cross(g, 0, -R, small ? 2.6 : 4.4);
+    if (share > 0) {
+      g.fillStyle = trailInk;
+      g.beginPath();
+      g.arc(x, y, small ? 2 : 3, 0, TAU);
+      g.fill();
+    }
+  };
+
+  // ── Along the top of the page ──
+  const strip: WorldTools["strip"] = (g, w, p) => {
+    const tip = w * p;
+    // What the reader has come past is on the map now.
+    places(5, w, 64, (x, q, i) => {
+      const up = passed(x, tip - 10, 26);
+      if (!up || x > w - 40) return;
+      g.globalAlpha = up;
+      if (i % 3 === 1) drawn.house(g, x, 0, 5.6, 3.6 * up, true, i % 2 ? ink.roof : ink.slate);
+      else drawn.pineTree(g, x, 0, (7 + q() * 4) * up, true, 0.66);
+      g.globalAlpha = 1;
+    });
+    const end = w - 13;
+    drawn.tower(g, end, 0, 6, 6.4, true, null);
+    const flag = smooth((p - 0.985) / 0.015);
+    if (flag) drawn.pennant(g, end, -9, 1 + 5 * flag, true);
+    at(g, along(w, p), 0, 0, 0.62, () => walker(g, tip / 9));
+  };
+
+  // ── What reading earns ──
+  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
+    const walked = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
+    const bend = (y: number) => x + Math.sin(y * 0.06) * (phone ? 1.2 : 2);
+    const way = (from: number, to: number, ink: string, width: number, dash: number[]) => {
+      if (to <= from) return;
+      g.strokeStyle = ink;
+      g.lineWidth = width;
+      g.setLineDash(dash);
+      g.beginPath();
+      for (let y = from; y <= to; y += 2) g.lineTo(bend(y), y);
+      g.stroke();
+      g.setLineDash([]);
+    };
+    way(walked, foot, pencil, 1.1, [2.4, 3.6]);
+    way(-4, walked, trailInk, 1.7, [4.6, 3.4]);
+    for (const { y, read } of rows) {
+      const at = bend(y);
+      g.fillStyle = look.ground;
+      g.beginPath();
+      g.arc(at, y, phone ? 5 : 6.6, 0, TAU);
+      g.fill();
+      if (read) cross(g, at, y, phone ? 3 : 4);
+      else {
+        g.strokeStyle = pencil;
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.arc(at, y, phone ? 2.4 : 3.2, 0, TAU);
+        g.stroke();
+      }
+    }
+  };
+  /** A seal of red wax on two ribbons: the quest is done. */
+  const medal: WorldTools["medal"] = (g, R, p) => {
+    for (const side of [-1, 1]) {
+      const long = 26 * p;
+      if (long > 2)
+        at(g, side * 6, R * 0.8, -side * 0.28, 1, () => {
+          fill(g, wash(ink.gold, side < 0 ? 0.94 : 0.76), `M-4.6 0 h9.2 V${long} L0 ${long - 4.6} L-4.6 ${long} Z`);
+          line(g, light ? "rgba(255,250,236,.7)" : "rgba(60,40,20,.5)", 0.7, `M-3 0 V${long - 2.8} M3 0 V${long - 2.8}`);
+        });
+    }
+    const q = seeded(5);
+    const rim = Array.from({ length: 13 }, (_, i) => [(i / 13) * TAU, R + 5.4 + q() * 3.6] as const);
+    const spot = (i: number, more = 0) => {
+      const [a, r] = rim[i % 13];
+      return [Math.cos(a) * (r + more), Math.sin(a) * (r + more)] as const;
+    };
+    const blob = (more: number) => {
+      g.beginPath();
+      for (let i = 0; i <= 13; i++) {
+        const [a, b] = [spot(i, more), spot(i + 1, more)];
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
+        if (!i) g.moveTo(...mid);
+        else g.quadraticCurveTo(...a, ...mid);
+      }
+      g.arc(0, 0, R - 2.4, 0, TAU, true);
+    };
+    blob(0);
+    g.fillStyle = wash(ink.trail, 0.96);
+    g.fill("evenodd");
+    // The rim the stamp pressed up, light on one side and dark on the other.
+    for (const [r, from, colour] of [[R + 2.8, 2.6, "rgba(255,255,255,.34)"], [R + 2.8, -0.5, "rgba(60,10,4,.34)"], [R + 0.4, -0.5, "rgba(255,255,255,.22)"], [R + 0.4, 2.6, "rgba(60,10,4,.4)"]] as const) {
+      g.strokeStyle = colour;
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.arc(0, 0, r, from, from + 3);
+      g.stroke();
+    }
+    for (const [i, u] of [[1, 0.3], [9, 0.6]] as const) {
+      const [x, y] = spot(i, -2 - u);
+      fill(g, "rgba(255,255,255,.32)", `M${x - 1.6} ${y} a1.6 .9 0 1 0 3.2 0 a1.6 .9 0 1 0 -3.2 0`);
+    }
+  };
+
+  // ── Typed into ⌘K ──
+  /** A dragon on the wing, from the side. Its body is at 0, 0 and `flap` from -1 to 1 is where its wings are. */
+  const flying = (g: Pen, flap: number) => {
+    const body = tone(light ? 0.86 : 0.7, ink.scale);
+    const under = tone(light ? 0.6 : 0.5, ink.scale);
+    const wing = (dx: number, colour: string, reach: number) => {
+      const tip = -reach * flap;
+      g.fillStyle = colour;
+      g.beginPath();
+      g.moveTo(dx - 10, -3);
+      g.quadraticCurveTo(dx - 4, tip * 0.7 - 8, dx + 22, tip);
+      g.quadraticCurveTo(dx + 24, tip * 0.6, dx + 32, tip * 0.42 + 4);
+      g.quadraticCurveTo(dx + 24, tip * 0.36 + 2, dx + 24, tip * 0.2 + 7);
+      g.quadraticCurveTo(dx + 16, tip * 0.1 + 1, dx + 12, 4);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = drawn.line;
+      g.lineWidth = 0.7;
+      g.stroke();
+      for (const [ex, k] of [[32, 0.42], [24, 0.2]] as const) line(g, pencil, 0.6, `M${dx - 6} -3 Q${dx + 6} ${tip * 0.5} ${dx + ex - 1} ${tip * k + 4}`);
+    };
+    wing(4, under, 30);
+    g.beginPath();
+    g.moveTo(-30, -7);
+    g.bezierCurveTo(-24, -8, -20, -5, -14, -4);
+    g.bezierCurveTo(-2, -8, 12, -6, 22, -1);
+    g.bezierCurveTo(36, 4, 46, -3, 58, 3);
+    g.bezierCurveTo(46, 4, 36, 10, 20, 6);
+    g.bezierCurveTo(8, 9, -6, 7, -14, 2);
+    g.bezierCurveTo(-22, 1, -26, -1, -32, -2);
+    g.quadraticCurveTo(-39, -1, -42, -3);
+    g.quadraticCurveTo(-38, -8, -30, -7);
+    g.fillStyle = body;
+    g.fill();
+    g.strokeStyle = drawn.line;
+    g.lineWidth = 0.8;
+    g.stroke();
+    for (let i = 0; i < 9; i++) shape(g, [[-16 + i * 5, -4.6], [-13.4 + i * 5, -8.4 + i * 0.4], [-11.6 + i * 5, -5]], true, ink.gold, 0.9, 0.4);
+    shape(g, [[56, 1.6], [65, -2], [62, 3], [66, 7], [57, 4]], true, ink.gold, 0.9, 0.5);
+    stroke(g, [[-29, -7], [-22, -12]], true, 1.2);
+    fill(g, drawn.line, "M-34 -5 a.8 .8 0 1 0 1.6 0 a.8 .8 0 1 0 -1.6 0");
+    wing(-2, body, 38);
+  };
+  return {
+    land,
+    shelf: {
+      stands: [[0.12, (g) => village(g, true), 1.5], [0.7, (g) => inn(g, true), 1.4], [0.5, byTheFire, 1.1], [0.9, castleHere, 1.5]],
+      few: [[0.3, (g) => watchtower(g, true), 1.3]],
+      moves: (g, put, t, wide) => {
+        const turn = 0.3 + (t / 12) * (TAU / 2);
+        if (!wide) return put(0.78, mill(turn), 1.1);
+        put(0.3, mill(turn), 1.7);
+        put(0.5, flames(t), 1.1);
+      },
+    },
+    facts: [
+      castleHere,
+      (g) => {
+        signpost(g, -13, 0, 1.6);
+        at(g, 10, 0, 0, 1.5, () => walker(g));
+      },
+      (g) => at(g, 0, 0, 0, 1.25, () => mill(0.3)(g)),
+    ],
+    perch: (g) => {
+      for (const [x, h, k] of [[4, 34, 0.7], [-9, 26, 0.62], [-118, 24, 0.62], [-104, 32, 0.72]]) drawn.pineTree(g, x, 0.6, h, true, k);
+      at(g, -56, 0, 0, 1, () => byTheFire(g));
+      fire(g, -56, 0, 1.1, 0.4);
+      grass(g, -126, 0.6, 34, 12);
+      grass(g, -20, 0.6, 28, 13);
+    },
+    panel: (g, { w, r }) => {
+      grass(g, r + 6, 0.6, 30, 31);
+      grass(g, w * 0.36, 0.6, 18, 32);
+      grass(g, w - r - 34, 0.6, 24, 33);
+    },
+    key: (g, w, index) => grass(g, index % 2 ? w * 0.45 : 2, 0.6, w * 0.4, 50 + index),
+    lost: offTheMap,
+    welcome,
+    working,
+    timer,
+    strip,
+    parts,
+    medal,
+  };
+}

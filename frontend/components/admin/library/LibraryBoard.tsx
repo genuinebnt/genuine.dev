@@ -57,7 +57,7 @@ import LibraryRail from "./LibraryRail";
 import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
 import LibraryAside from "./LibraryAside";
-import InsightStrip from "./InsightStrip";
+import NeedsALook from "./NeedsALook";
 import LibrarySuggestion from "./LibrarySuggestion";
 import { LibraryChips, LibrarySearch, PhoneRows, WeekCard } from "./LibraryPhone";
 import { useMediaQuery } from "../../../lib/phone";
@@ -312,7 +312,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     return (
       <PullToRefresh onRefresh={load}>
       <div className="ly-page lb-phone">
-        {shows("insights") && <InsightStrip folded />}
+        {shows("insights") && <NeedsALook folded />}
         <LibraryChips rows={inThis} status={status} shelves={shelves} onStatus={setStatus} />
         <LibrarySearch query={query} onQuery={setQuery} since={since} onSince={setSince} suggestions={suggestions} />
         {/* What was asked for comes first: nothing stands between the search field and what it found. */}
@@ -402,7 +402,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         </div>}
       </div>
 
-      {shows("insights") && <InsightStrip />}
+      {shows("insights") && <NeedsALook />}
       <div className="ly-lay">
         <LibraryRail rows={rows} series={series} shelves={shelves} collection={collection} />
 

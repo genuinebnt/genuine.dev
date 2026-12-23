@@ -3,12 +3,12 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getNavSummary } from "../lib/api";
-import { daysOf, isMoving, isWorld, loadCostume, outfitOn, previewedFestival, today, type FestivalSettings } from "../lib/festivals";
+import { daysOf, isMoving, isWorld, loadCostume, outfitOn, paceOf, previewedFestival, sceneryOf, today, type FestivalSettings } from "../lib/festivals";
 import { timeOfDay, untilNextHour } from "../lib/festival/timeOfDay";
 import { festivalMoves, motionIsReduced, motionScale, readMotionPrefs } from "../lib/motion";
 import { finishedSeries, isAdminPath, isSeriesPrintPath, type NavSummary } from "../lib/navigation";
 import { readSlugs } from "../lib/readHistory";
-import { onSceneryPick, readSceneryPick } from "../lib/scenery";
+import { clockNow, countVisit, onSceneryPick, readSceneryPick } from "../lib/scenery";
 import { isLightTheme } from "../lib/theme";
 
 /** What a drawing is made from. When one of these changes on `html` the page is dressed again. */
@@ -31,7 +31,10 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
   useEffect(() => {
     const root = document.documentElement;
     const admin = isAdminPath(path);
-    const outfit = previewedFestival() ?? outfitOn(settings, today(), readSceneryPick());
+    const pick = readSceneryPick();
+    // Asked once for each page, so worlds that take turns never change under a reader.
+    const outfit = previewedFestival() ?? outfitOn(settings, today(), pick, clockNow());
+    if (sceneryOf(settings, pick) === "turns" && paceOf(settings, pick) === "visit") countVisit();
     if (!outfit || outfit === "none" || (admin && isWorld(outfit)) || isSeriesPrintPath(path)) {
       delete root.dataset.festival;
       return;

@@ -204,3 +204,4 @@ export function city(look: Look, sea: Life) {
   };
   return { still, move, spire, dome, house, tree, white, glass, ground };
 }
+export type City = ReturnType<typeof city>;

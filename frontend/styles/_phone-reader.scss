@@ -89,19 +89,16 @@
     span { flex: none; font-variant-numeric: tabular-nums; }
   }
   .rdr-scrub { block-size: 36px; display: grid; align-items: center; border-radius: 8px; touch-action: none; cursor: pointer; outline-offset: -2px; }
-  // A stretch for each section. All are cut from one gradient, so the colours are the strip's at the top of the page.
   .rdr-track {
     --read: 0;
     position: relative; block-size: 5px; container-type: inline-size;
-    i {
-      position: absolute; inset-block: 0; inset-inline: calc(var(--from) * 100%) calc((1 - var(--to)) * 100% + 1.5px); border-radius: 3px; background: var(--line); overflow: hidden; transition: transform var(--dur) var(--ease);
-      &.on { transform: scaleY(1.6); }
-      &::after {
-        content: ""; position: absolute; inset: 0;
-        background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)) calc(var(--from) * -100cqw) 0 / 100cqw 100% no-repeat;
-        clip-path: inset(0 calc(100% - clamp(0%, (var(--read) - var(--from)) / (var(--to) - var(--from)) * 100%, 100%)) 0 0);
-      }
-    }
+    .k-line { --line-h: 5px; margin: 0; }
+    i { position: absolute; }
+    // The section the reader is in is the thicker stretch, and a gap stands where each one begins.
+    .on { inset-block: -1.5px; inset-inline: calc(var(--from) * 100%) calc((1 - var(--to)) * 100% + 1.5px); border-radius: 3px; background: var(--line); }
+    .cut { inset-block: -1.5px; inset-inline-start: calc(var(--from) * 100% - 1.5px); inline-size: 1.5px; background: var(--panel); }
+    // Where a theme sends someone along the line, they are what a finger takes hold of.
+    .k-line[data-worn] ~ .rdr-knob { visibility: hidden; }
   }
   .rdr-knob {
     position: absolute; inset-block-start: 50%; inset-inline-start: 0; inline-size: 18px; block-size: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 4px var(--panel);
@@ -127,14 +124,14 @@
     &.hint { pointer-events: none; }
   }
   .rdr-player {
-    position: fixed; z-index: 28; inset: auto 12px calc(40px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; padding: 6px; overflow: hidden;
+    position: fixed; z-index: 28; inset: auto 12px calc(40px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px;
     border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 14px 34px -18px var(--shadow); transition: transform var(--dur-slow) var(--ease);
     html:not([data-chrome="away"]) & { transform: translateY(-44px); }
     .hd-ib { inline-size: 44px; block-size: 44px; border: 0; background: var(--raise); color: var(--fg); svg { inline-size: 18px; block-size: 18px; } }
     .at { flex: 1; min-inline-size: 0; min-block-size: 44px; display: grid; align-content: center; gap: 3px; padding: 0 6px; border: 0; background: none; text-align: start; cursor: pointer; }
-    b { font: 600 15px/1.2 var(--sans); color: var(--fg); }
-    span { font: 500 12px/1.2 var(--mono); color: var(--mut); }
-    > i { position: absolute; inset: auto 0 0; block-size: 2px; background: var(--acc); transform-origin: 0 50%; transition: transform var(--dur-slow) var(--ease); }
+    .at b { font: 600 15px/1.2 var(--sans); color: var(--fg); }
+    .at span { font: 500 12px/1.2 var(--mono); color: var(--mut); }
+    .k-line { flex: 1 0 100%; margin-inline: 6px; margin-block-end: 6px; box-sizing: border-box; max-inline-size: calc(100% - 12px); }
   }
 
   // ── the pages beside the article ──────────────────────────────────────────
@@ -150,7 +147,7 @@
   [data-panel][data-drawer="left"] { inset-inline: 0 auto; border-inline-end: 1px solid var(--line2); }
   [data-panel][data-drawer="right"] { inset-inline: auto 0; border-inline-start: 1px solid var(--line2); }
   [data-drawer] {
-    .rdbar { gap: 10px; .t { font-size: 13px; } i { block-size: 5px; } u { background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)); } }
+    .rdbar { gap: 10px; .t { font-size: 13px; } .k-line { --line-h: 5px; } }
     .toc {
       font-size: 17px; gap: 0;
       a { display: flex; align-items: center; min-block-size: 46px; padding: 7px 12px 7px 16px; line-height: 1.3; &::before { display: none; } }

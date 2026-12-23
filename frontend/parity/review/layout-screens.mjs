@@ -9,6 +9,7 @@
  */
 import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
+import { api } from "./site.mjs";
 import { SPEED_USE } from "./speedUse.mjs";
 
 const DESKTOP = 1440;
@@ -93,6 +94,11 @@ const reading = (event, dialog) => async (p) => {
   await p.evaluate((name) => window.dispatchEvent(new Event(name)), event);
   await p.getByRole("dialog", { name: dialog }).waitFor();
 };
+/** As if the owner had let readers choose the scenery, which is off to start with; the site hands its menu the settings only then. */
+const letReadersChoose = async (p) => {
+  const settings = await (await fetch(`${api}/api/festivals`)).json();
+  await p.evaluate((site) => (window.__siteFestivals = site), { ...settings, between: "turns", readers_choose: true });
+};
 /** Opens the sheet behind the header's button on a phone, and a row of it. */
 const openYou = (row, next) => async (p) => {
   await p.getByRole("button", { name: "You and settings" }).click();
@@ -163,6 +169,7 @@ const IN_ZEN = { readingPrefs: JSON.stringify({ focusMode: true }) };
 const readInZen = wordsInTheMiddle("#reading-target .px", ".zen-bar");
 const ZEN = [
   page("zen-post", MVCC, { storage: IN_ZEN, open: readInZen }),
+  page("zen-post-christmas", `${MVCC}?festival=christmas`, { storage: IN_ZEN, open: readInZen }),
   page("zen-wiki", "/wiki/distributed-systems-primer/cap-theorem-and-consistency-models", { storage: IN_ZEN, open: readInZen }),
   ...beside("zen-post", MVCC).map((row) => ({ ...row, storage: { ...row.storage, ...IN_ZEN }, open: (p) => row.open(p).then(() => readInZen(p)) })),
   admin("zen-editor", EDITOR, {
@@ -223,6 +230,30 @@ const waitingFor = (changes) => ({
     ]),
   ),
 });
+/** Findings about the site's health, as the admin home gets them, worst first. */
+const FAULTS = [
+  ["failed_deploy", "act", "Deploy 4f2a91c was rolled back", "The site is running the version before it.", "Open deploys", "/admin/settings/deploy"],
+  ["backup_age", "warn", "No database backup has been recorded", "The server has not reported one; it needs the nightly job and OPS_TOKEN set.", "Open backups", "/admin/analytics/server#backups"],
+  ["disk_space", "warn", "The disk is 84% full", "A full disk stops the database, and with it every save and every backup.", "Open the server page", "/admin/analytics/server"],
+  ["failure_clusters", "note", "3 assistant runs stopped: the AI key hit its request limit", "Nothing is broken: a key allows only so many requests. The AI page shows what used them.", "See AI use", "/admin/analytics/ai"],
+  ["memories_waiting", "note", "2 memories wait for your approval", "The oldest has waited 5 days.", "Review them", "/admin/assistant"],
+  ["speed_distance", "note", "Distance is most of what you wait for", "The server answers fast; the road to it is long.", "Open Speed", "/admin/analytics/speed"],
+  ["missing_alt", "note", "3 images across 2 posts have no alt text", "Screen readers skip them, and search engines cannot tell what they show.", "Open site health", "/admin/health?open=missing_alt"],
+];
+const needsALook = (count) => ({
+  "/api/admin/insights?surface=home&*": {
+    insights: FAULTS.slice(0, count).map(([detector, severity, headline, body, label, href]) => ({
+      key: detector, detector, severity, state: "seen", headline, body, action: { label, href }, ask: null, subject: { kind: "site", id: detector }, phrased: false, facts: [],
+    })),
+    quiet: null,
+    browser_zone: null,
+  },
+});
+const openNeeds = async (p) => {
+  await p.locator(".nal-card").first().waitFor({ state: "attached" });
+  const closed = p.locator(".nal-fold > summary, .nal-more").first();
+  if (await closed.count()) await closed.click();
+};
 const WAITING = waitingFor(EDITS.map(([slug, quote, replacement]) => ({ args: { slug, quote, replacement } })));
 /** A change to each kind of drawing: the boxes of a `:::flow`, and words in the pasted SVG of a step-by-step one. */
 const REDRAWN = waitingFor([
@@ -391,7 +422,8 @@ export const SCREENS = [
   ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"].map((festival) =>
     page(`home-${festival.replaceAll("_", "-")}`, `/?festival=${festival}`),
   ),
-  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].flatMap(dressed),
+  // The eight worlds share the code and the styles of these parts (`lib/festival/worldTools.ts`), so two stand for all.
+  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "slice"].flatMap(dressed),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
@@ -562,6 +594,10 @@ export const SCREENS = [
     widths: [DESKTOP, PHONE],
     open: (p) => p.locator("#set-festival-between .thc", { hasText: "Space opera" }).click(),
   }),
+  admin("settings-festivals-turns", "/admin/settings/festivals", {
+    widths: [DESKTOP, PHONE],
+    open: (p) => p.locator(".thc-turns > button").click(),
+  }),
   // The festivals whose dates are not two days of the year.
   ...["Easter", "Night sky", "Chinese New Year"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {
@@ -578,6 +614,9 @@ export const SCREENS = [
   ...ZEN,
   ...beside("graph", "/graph"),
   ...beside("library", "/admin"),
+  // From one card up, more than fit, and the rest opened; on a phone the line opens to the cards.
+  ...[1, 2, 4, 7].map((count) => admin(`needs-a-look-${count}`, "/admin", { mock: needsALook(count), open: openNeeds })),
+  ...beside("needs-a-look", "/admin", needsALook(7)),
   ...beside("analytics", "/admin/analytics"),
   ...beside("analytics-ai", "/admin/analytics/ai", AI_USE),
   ...beside("analytics-ai-log", "/admin/analytics/ai?view=log", AI_USE),
@@ -639,6 +678,7 @@ export const SCREENS = [
   page("appearance-scenery", "/", {
     widths: WIDE,
     open: async (p) => {
+      await letReadersChoose(p);
       await p.keyboard.press("Control+Shift+L");
       await p.locator(".thp-now").click();
       await p.getByRole("dialog", { name: "Scenery" }).waitFor();
@@ -650,6 +690,7 @@ export const SCREENS = [
   page("you-scenery", "/", {
     widths: [PHONE],
     open: async (p) => {
+      await letReadersChoose(p);
       await openYou("Theme, motion and comfort", "Theme and accent")(p);
       await p.locator(".thp-now").click();
       await p.getByRole("dialog", { name: "Scenery" }).waitFor();

@@ -1,5 +1,6 @@
 "use client";
 
+import { ProgressLine } from "../ui/ProgressLine";
 import IconButton from "../ui/IconButton";
 import type { ReadAloud } from "../post/useSpeech";
 
@@ -18,7 +19,7 @@ export function ListenBar({ listen, onOpen }: { listen: ReadAloud; onOpen: () =>
           {listen.minutesLeft} min left, {listen.speed}×
         </span>
       </button>
-      <i style={{ transform: `scaleX(${listen.count > 0 ? listen.index / listen.count : 0})` }} aria-hidden="true" />
+      <ProgressLine percent={listen.count > 0 ? (listen.index / listen.count) * 100 : 0} />
     </div>
   );
 }

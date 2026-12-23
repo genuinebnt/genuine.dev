@@ -95,6 +95,11 @@ so budget about 1 GB of headroom on the VM. Only the small `docker-proxy` servic
 the runner container and image-inspect calls only. `RUNNER_DAILY_RUNS` (default 500) caps runs per UTC day site-wide and
 the API allows each reader 10 runs a minute and 100 a day.
 
+## Public pages near the readers (optional)
+
+Cloudflare can keep the public pages and drop them when something is published: two lines in `.env` and one rule, see
+[EDGE-COPIES.md](EDGE-COPIES.md#switching-it-on).
+
 ## Keeping data safe
 
 Postgres is the only source of truth for the site's content and subscribers. Three guards protect it:

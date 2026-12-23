@@ -1,3 +1,5 @@
+import { motionIsReduced } from "./motion";
+
 /** Time constant of the easing, in ms: the bar closes ~63% of the remaining gap every 90 ms, at any refresh rate. */
 const EASE_TIME_CONSTANT_MS = 90;
 const SETTLED_BELOW = 0.0005;
@@ -20,8 +22,6 @@ export function createSmoother(apply: (value: number) => void, initial = 0): Smo
   let target = initial;
   let frame = 0;
   let last = 0;
-  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
   const step = (now: number) => {
     const elapsed = last ? Math.min(now - last, 100) : 16;
     last = now;
@@ -38,7 +38,7 @@ export function createSmoother(apply: (value: number) => void, initial = 0): Smo
   return {
     set(next) {
       target = next;
-      if (reducedMotion()) return this.jump(next);
+      if (motionIsReduced()) return this.jump(next);
       if (!frame) {
         last = 0;
         frame = requestAnimationFrame(step);

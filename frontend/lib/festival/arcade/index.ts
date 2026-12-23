@@ -1,8 +1,10 @@
 import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, type Box, type Pen } from "../look";
+import { worldTools } from "../worldTools";
 import { level } from "./level";
 import { CELL, art, cell, sprite } from "./pixels";
+import { arcadeTools } from "./tools";
 
 const PERIOD = 12;
 
@@ -12,6 +14,8 @@ export const arcade: MakeCostume = (look, moving) => {
   const drawn = art(look);
   const { ink, fox, gems, crate, gemBlock, snail, bush, tree, pine, flower, sign, turf, earth, goal, flash } = drawn;
   const { far, near } = level(look, drawn);
+  const tools = arcadeTools(look, drawn);
+  const onTools = worldTools(tools);
 
   /** Draws in cells, from the part's own corner. */
   const inCells = (g: Pen, draw: () => void) => {
@@ -221,7 +225,7 @@ export const arcade: MakeCostume = (look, moving) => {
       case "tools":
         return push(part);
       default:
-        return null;
+        return onTools(part);
     }
   };
 

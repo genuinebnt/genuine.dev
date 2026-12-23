@@ -2,9 +2,11 @@ import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
 import { driftDown } from "../scatter";
+import { worldTools } from "../worldTools";
 import { icons } from "./icons";
 import { questMap } from "./map";
 import { things } from "./things";
+import { questTools } from "./tools";
 
 const PERIOD = 12;
 
@@ -13,7 +15,10 @@ export const quest: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const drawn = icons(look);
   const { ink, pencil, wash, stroke, paint } = drawn;
-  const { grass, signpost, chest, lantern, books, cross, hat, traveller, fire } = things(look, drawn);
+  const out = things(look, drawn);
+  const { grass, signpost, chest, lantern, books, cross, hat, traveller, fire } = out;
+  const tools = questTools(look, drawn, out);
+  const onTools = worldTools(tools);
   const { far, near } = questMap(look, drawn);
   const trailInk = wash(ink.trail, 0.92);
 
@@ -277,7 +282,7 @@ export const quest: MakeCostume = (look, moving) => {
       case "tools":
         return shield(part);
       default:
-        return null;
+        return onTools(part);
     }
   };
 
