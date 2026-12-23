@@ -33,7 +33,7 @@
   }
   // The themes are one row that runs off the edge, so the next is a flick away and none is left alone on a line of its own.
   .thp-g {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: 10px; margin-inline: -16px; padding: 3px 16px;
+    inline-size: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: 10px; margin-inline: -16px; padding: 3px 16px;
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
   }

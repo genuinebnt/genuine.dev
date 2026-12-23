@@ -3,7 +3,6 @@
 
 #set-festival-between {
   --thc-cols: repeat(5, minmax(0, 1fr));
-  .thp-g { inline-size: 100%; }
   :is(.thc-pic, .sw2) { block-size: clamp(54px, 7cqi, 104px); }
 }
 

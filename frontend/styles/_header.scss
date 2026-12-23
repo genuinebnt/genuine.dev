@@ -246,9 +246,9 @@ html.focus-mode .hd-prog { opacity: 0; }
     }
   }
 }
-.thp-fld { display: grid; gap: 8px; justify-items: start; > .thp-seg, > .thp-g { justify-self: stretch; } }
+.thp-fld { display: grid; gap: 8px; justify-items: start; > .thp-seg { justify-self: stretch; } }
 .thp-note { margin: 0; font: 400 12px/1.5 var(--sans); color: var(--mut); b { font-weight: 600; color: var(--fg); } }
-.thp-g { display: grid; grid-template-columns: var(--thc-cols, repeat(3, minmax(0, 1fr))); gap: 8px; }
+.thp-g { display: grid; inline-size: 100%; grid-template-columns: var(--thc-cols, repeat(3, minmax(0, 1fr))); gap: 8px; }
 .thc {
   display: grid; gap: 7px; padding: 7px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); text-align: left;
   transition: border-color 0.2s, transform 0.2s var(--ease), box-shadow 0.25s;
