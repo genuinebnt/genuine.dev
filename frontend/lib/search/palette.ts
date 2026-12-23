@@ -178,10 +178,11 @@ export type PaletteItem =
 /** `found` is set where the group shows only the first few of what was found. */
 export type PaletteGroup = { key: string; label: string; items: PaletteItem[]; found?: number };
 
-const KIND_GROUPS: { kind: string; label: string }[] = [
-  { kind: "post", label: "Posts" },
-  { kind: "wiki", label: "Wiki" },
-  { kind: "page", label: "Pages" },
+/** `more` heads what the server adds to a kind whose first rows already stand further up. */
+const KIND_GROUPS: { kind: string; label: string; more: string }[] = [
+  { kind: "post", label: "Posts", more: "More posts" },
+  { kind: "wiki", label: "Wiki", more: "More from the wiki" },
+  { kind: "page", label: "Pages", more: "More pages" },
 ];
 
 /** In "All", each group shows a few; a scope of its own shows more. */
@@ -212,6 +213,8 @@ export type GroupInput = {
   /** The type-ahead index's documents, newest first. */
   documents: IndexDocument[];
   typeahead: TypeaheadHit[];
+  /** Title and tag matches that came after rows were already listed for these words; added below, like the server's. */
+  lateTypeahead?: TypeaheadHit[];
   tags: { tag: string; count: number }[];
   /** `null` until the server has answered for this query. */
   server: SearchResponse | null;
@@ -246,6 +249,34 @@ function commandGroups(sections: typeof ASSISTANT_SECTIONS | typeof RESULT_SECTI
   });
 }
 
+type DocItem = Extract<PaletteItem, { type: "doc" }>;
+
+/** The first `room` of a group's items, and how many there are when that leaves some out. */
+const firstOf = (items: PaletteItem[], room: number) => (items.length > room ? { items: items.slice(0, room), found: items.length } : { items });
+
+/**
+ * `groups` with what was found later added below them. The server answers half a second after the browser's own matches are
+ * on screen, so it only ever adds rows underneath: one that moved would leave Enter opening something else.
+ */
+function withLater(groups: PaletteGroup[], later: DocItem[], code: PaletteItem[], cap: number): PaletteGroup[] {
+  const all = groups.filter((group) => group.items.length > 0);
+  for (const { kind, label, more } of KIND_GROUPS) {
+    const added = later.filter((item) => item.doc.kind === kind);
+    if (added.length === 0) continue;
+    const at = all.findIndex((group) => group.key === kind);
+    if (at === -1) {
+      all.push({ key: kind, label, ...firstOf(added, cap) });
+      continue;
+    }
+    const shown = all[at];
+    const total = (shown.found ?? shown.items.length) + added.length;
+    if (at === all.length - 1 || shown.items.length >= cap) all[at] = { ...shown, items: [...shown.items, ...added].slice(0, cap), ...(total > cap && { found: total }) };
+    else all.push({ key: `${kind}-more`, label: more, ...firstOf(added, cap - shown.items.length) });
+  }
+  if (code.length > 0) all.push({ key: "code", label: "Code", ...firstOf(code, cap) });
+  return all;
+}
+
 /** The palette's result groups, in display order, empty groups left out. */
 export function buildGroups(input: GroupInput): PaletteGroup[] {
   const { scope, server } = input;
@@ -260,28 +291,26 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
   const cap = scope !== "all" || filtered ? CAP_IN_SCOPE : typed ? CAP_IN_ALL : LATEST_IN_ALL;
   const bySlug = new Map(input.documents.map((doc) => [doc.slug, doc]));
 
-  let docs: PaletteItem[];
-  if (!typed) {
-    // Newest first already; the per-group cap below keeps each kind's latest.
-    docs = input.documents
-      .filter((doc) => inScope(scope, doc.kind) && passesFilter(doc, filter))
-      .map((doc) => ({ type: "doc", doc, match: null, snippet: null }));
-  } else {
-    const snippets = new Map<string, string>();
-    for (const hit of server?.meaning ?? []) snippets.set(hit.slug, hit.passage);
-    for (const hit of server?.text ?? []) if (hit.snippet) snippets.set(hit.slug, hit.snippet);
-    const fused = fuse([
-      input.typeahead.map((hit) => ({ slug: hit.id, match: hit.field })),
-      (server?.text ?? []).map((hit) => ({ slug: hit.slug, match: hit.title_match ? "title" : "text" }) as RankedMatch),
-      (server?.meaning ?? []).map((hit) => ({ slug: hit.slug, match: "meaning" }) as RankedMatch),
-    ]);
-    docs = fused.flatMap(({ slug, match }): PaletteItem[] => {
+  const snippets = new Map<string, string>();
+  for (const hit of server?.meaning ?? []) snippets.set(hit.slug, hit.passage);
+  for (const hit of server?.text ?? []) if (hit.snippet) snippets.set(hit.slug, hit.snippet);
+  const docItems = (matches: { slug: string; match: MatchKind | null }[]): DocItem[] =>
+    matches.flatMap(({ slug, match }): DocItem[] => {
       const doc = bySlug.get(slug);
-      return doc && inScope(scope, doc.kind) && passesFilter(doc, filter)
-        ? [{ type: "doc", doc, match, snippet: snippets.get(slug) ?? null }]
-        : [];
+      return doc && inScope(scope, doc.kind) && passesFilter(doc, filter) ? [{ type: "doc", doc, match, snippet: snippets.get(slug) ?? null }] : [];
     });
-  }
+  // Before anything is typed, every document: newest first already, and the per-group cap keeps each kind's latest.
+  const docs = docItems(typed ? input.typeahead.map((hit) => ({ slug: hit.id, match: hit.field })) : input.documents.map(({ slug }) => ({ slug, match: null })));
+  const shown = new Set(docs.map((item) => item.doc.slug));
+  const later = typed
+    ? docItems(
+        fuse([
+          (input.lateTypeahead ?? []).map((hit): RankedMatch => ({ slug: hit.id, match: hit.field })),
+          (server?.text ?? []).map((hit): RankedMatch => ({ slug: hit.slug, match: hit.title_match ? "title" : "text" })),
+          (server?.meaning ?? []).map((hit): RankedMatch => ({ slug: hit.slug, match: "meaning" })),
+        ]),
+      ).filter((item) => !shown.has(item.doc.slug))
+    : [];
 
   const groups: PaletteGroup[] = [];
   const toolGroup: PaletteGroup | null = input.tools
@@ -306,26 +335,19 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
     ];
     groups.push({ key: "recent", label: "Recent", items: recent });
   }
-  const firstOf = (found: PaletteItem[]) => (found.length > cap ? { items: found.slice(0, cap), found: found.length } : { items: found });
-  groups.push(...KIND_GROUPS.map(({ kind, label }) => ({ key: kind, label, ...firstOf(docs.filter((item) => item.type === "doc" && item.doc.kind === kind)) })));
-  if (typed && !filtered && (scope === "all" || scope === "code")) {
-    groups.push({
-      key: "code",
-      label: "Code",
-      ...firstOf((server?.code ?? []).map((hit) => ({ type: "code", hit, doc: bySlug.get(hit.slug) }))),
-    });
-  }
+  groups.push(...KIND_GROUPS.map(({ kind, label }) => ({ key: kind, label, ...firstOf(docs.filter((item) => item.doc.kind === kind), cap) })));
   if (typed && !filtered && scope === "all") {
     groups.push({ key: "tag", label: "Tags", items: input.tags.slice(0, 3).map((t) => ({ type: "tag", ...t })) });
   }
   // Text that starts like a command ("hash map") must not push the documents it may mean off the top.
   if (toolGroup && input.tools?.commandLike && scope === "all") groups.push(toolGroup);
   if ((scope === "all" || scope === "cmd") && !filtered) {
-    groups.push(...commandGroups(RESULT_SECTIONS, commands).map((group) => (scope === "cmd" ? group : { ...group, ...firstOf(group.items) })));
+    groups.push(...commandGroups(RESULT_SECTIONS, commands).map((group) => (scope === "cmd" ? group : { ...group, ...firstOf(group.items, cap) })));
   }
   // What the owner pinned leads, then the posts a publishing verb was typed for.
   const lead = (group: PaletteGroup) => (group.key === "pinned" ? 0 : group.key === "cmd-change" ? 1 : 2);
-  return groups.filter((group) => group.items.length > 0).sort((a, b) => lead(a) - lead(b));
+  const code = typed && !filtered && (scope === "all" || scope === "code") ? (server?.code ?? []).map((hit): PaletteItem => ({ type: "code", hit, doc: bySlug.get(hit.slug) })) : [];
+  return withLater(groups.sort((a, b) => lead(a) - lead(b)), later, code, cap);
 }
 
 /** A number of results, and whether it stops at what a tab lists while more were found. */
@@ -349,14 +371,14 @@ export function scopeCounts(input: GroupInput): Record<ResultScope, Tally> {
   const wiki = rows("wiki", (key) => key === "wiki");
   const code = rows("code", (key) => key === "code");
   const cmd = rows("cmd", (key) => key.startsWith("cmd-"));
-  const elsewhere = rows("all", (key) => !["post", "wiki", "code"].includes(key) && !key.startsWith("cmd-"));
+  const elsewhere = rows("all", (key) => scopeOfGroup(key) === null);
   return { all: tally([...post, ...wiki, ...code, ...cmd, ...elsewhere]), post: tally(post), wiki: tally(wiki), code: tally(code), cmd: tally(cmd) };
 }
 
 /** The tab that lists all of a group the first few of which stand under "All". */
 export function scopeOfGroup(key: string): ResultScope | null {
-  if (key === "post" || key === "wiki" || key === "code") return key;
-  return key.startsWith("cmd-") ? "cmd" : null;
+  const [kind] = key.split("-");
+  return kind === "post" || kind === "wiki" || kind === "code" || kind === "cmd" ? kind : null;
 }
 
 /** The commands `filter` (`/` settings, `@` series) names, in the order given. */
