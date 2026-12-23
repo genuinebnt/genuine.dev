@@ -150,8 +150,9 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
   .aiu-lr > .aiu-res { grid-area: 2 / 2; justify-self: end; }
 }
 
-// The picked line: its own scroll, since an answer of many steps is taller than the window.
-.aiu-detail { max-block-size: calc(100dvh - var(--nav-h) - 28px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+// The picked line: its own scroll, since an answer of many steps is taller than the window. It ends above the window's edge also
+// before the page is scrolled, with the page's title over it.
+.aiu-detail { max-block-size: calc(100dvh - var(--nav-h) - 110px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 .aiu-dt {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
   h4 { margin: 0; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }

@@ -7,6 +7,7 @@
  * `explore` is for a panel no press of a control opens (typing, selecting, a right-click): the click-through check
  * (explore.mjs) starts from it as well. `status` is what the server must answer when that is not 200.
  */
+import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
 
 const DESKTOP = 1440;
@@ -133,13 +134,13 @@ const DOCKED = [
   { window: 1512, column: 340 },
   { window: 1280, column: 560 },
 ];
-const beside = (name, route) =>
+const beside = (name, route, mock = {}) =>
   DOCKED.map(({ window, column }) =>
     admin(`docked-${column}-${name}`, route, {
       widths: [window],
       storage: { "genuine:assistant.dock": "open", "genuine:assistant.dock.mode": "docked", "genuine:assistant.dock.width": String(column) },
       // The dock only shows with the assistant switched on, which a seeded site has not done.
-      mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
+      mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] }, ...mock },
       open: (p) => p.locator(".ag-dk").waitFor(),
     }),
   );
@@ -406,8 +407,8 @@ export const SCREENS = [
     ["calendar", "/admin/calendar"],
     ["analytics", "/admin/analytics"],
     ["analytics-server", "/admin/analytics/server"],
-    ["analytics-ai", "/admin/analytics/ai"],
-    ["analytics-ai-log", "/admin/analytics/ai?view=log"],
+    // A seeded site has no model, which this one shows.
+    ["analytics-ai-none", "/admin/analytics/ai"],
     ["guestbook-admin", "/admin/guestbook"],
     ["glossary-admin", "/admin/glossary"],
     ["images", "/admin/images"],
@@ -421,6 +422,15 @@ export const SCREENS = [
     ["screens", "/admin/screens"],
     ["tools", "/admin/tools"],
   ].map(([name, route]) => admin(name, route)),
+  admin("analytics-ai", "/admin/analytics/ai", { mock: AI_USE, open: (p) => p.locator(".aiu-pl").waitFor() }),
+  admin("analytics-ai-log", "/admin/analytics/ai?view=log&features=assistant,search,editor", { mock: AI_USE, open: (p) => p.locator(".aiu-lr").first().waitFor() }),
+  admin("analytics-ai-log-line", "/admin/analytics/ai?view=log", {
+    mock: AI_USE,
+    open: async (p) => {
+      await p.locator(".aiu-lr").first().click();
+      await p.locator(".aiu-stp").waitFor();
+    },
+  }),
   admin("assistant-files", "/admin/assistant", { mock: HEARING, open: attachFiles }),
   admin("assistant-listening", "/admin/assistant", {
     mock: HEARING,
@@ -457,8 +467,8 @@ export const SCREENS = [
   ...beside("graph", "/graph"),
   ...beside("library", "/admin"),
   ...beside("analytics", "/admin/analytics"),
-  ...beside("analytics-ai", "/admin/analytics/ai"),
-  ...beside("analytics-ai-log", "/admin/analytics/ai?view=log"),
+  ...beside("analytics-ai", "/admin/analytics/ai", AI_USE),
+  ...beside("analytics-ai-log", "/admin/analytics/ai?view=log", AI_USE),
   ...beside("calendar", "/admin/calendar"),
   ...beside("editor", EDITOR),
 
