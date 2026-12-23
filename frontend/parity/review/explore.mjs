@@ -92,6 +92,9 @@ async function explore(cell) {
     if (answer) return route.fulfill({ json: answer });
     return route.fulfill({ status: 503, json: { error: "The layout check does not change anything." } });
   });
+  // "Leave this page?" is never asked: a page that starts leaving on its own while the check already leaves asks it a second
+  // time, on a page that is gone, where no answer reaches it and the tab hangs.
+  await context.addInitScript(() => addEventListener("beforeunload", (event) => event.stopImmediatePropagation(), true));
   const browserTab = await context.newCDPSession(page);
   page.on("dialog", (dialog) => dialog.accept().catch(() => {}));
   page.on("popup", (popup) => popup.close().catch(() => {}));
