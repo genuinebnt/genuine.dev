@@ -391,6 +391,7 @@ button.rail-row { display: block; }
   border: 1px solid color-mix(in oklab, var(--c) 38%, var(--line2)); background: color-mix(in oklab, var(--c) 12%, transparent);
   font: 700 11.5px var(--mono); letter-spacing: 0.02em; color: var(--c); white-space: nowrap;
   &::before { content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--c); }
+  @media (max-width: $phone-max) { font-size: 13px; letter-spacing: 0; }
 }
 .k-chip {
   text-decoration: none;

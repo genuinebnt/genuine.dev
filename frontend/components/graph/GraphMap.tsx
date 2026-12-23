@@ -85,6 +85,7 @@ export function GraphMap({ graph, pick, onPick, labelOf }: { graph: CorpusGraph;
 
   return (
     <div className="xp-map" style={{ "--card": `${cardHeight}px` } as CSSProperties}>
+      <h1 className="sr-vh">Graph</h1>
       <div className="xp-canvas" data-own-drag>
         <GraphCanvas ref={canvas} graph={graph} paint={paint} covered={{ top: FIND_PX, bottom: cardHeight + CARD_GAP_PX }} onSelect={(slug) => (slug ? show(slug) : onPick({ ...pick, near: false }))} />
       </div>
