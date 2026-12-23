@@ -36,14 +36,26 @@ fn default_true() -> bool {
     true
 }
 
+/// The mode the site opens in for a visitor who has not picked one.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum DefaultMode {
+    /// Whatever the visitor's device is set to.
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(try_from = "StoredSiteTheme")]
 pub struct SiteTheme {
-    /// The family a first-time visitor sees while their device is dark.
+    pub default_mode: DefaultMode,
+    /// The family a first-time visitor sees in dark mode.
     pub dark_theme: String,
     /// The accent that goes with it: a named one, a `#rrggbb`, or `None` for the theme's own.
     pub dark_accent: Option<String>,
-    /// The family a first-time visitor sees while their device is light.
+    /// The family a first-time visitor sees in light mode.
     pub light_theme: String,
     pub light_accent: Option<String>,
     /// The families the header's picker offers, in catalogue order.
@@ -53,9 +65,12 @@ pub struct SiteTheme {
 }
 
 /// What can be in the database, the settings history or a backup: a blob saved before light and dark
-/// were set apart has one `theme`, which stands for both.
+/// were set apart has one `theme`, which stands for both. Its `mode`, where it has one, was a retired
+/// setting and is not read as the default mode.
 #[derive(Deserialize)]
 struct StoredSiteTheme {
+    #[serde(default)]
+    default_mode: DefaultMode,
     theme: Option<String>,
     dark_theme: Option<String>,
     dark_accent: Option<String>,
@@ -73,6 +88,7 @@ impl TryFrom<StoredSiteTheme> for SiteTheme {
     fn try_from(stored: StoredSiteTheme) -> Result<Self, DomainError> {
         let missing = |mode: &str| DomainError::Validation(format!("missing {mode}_theme"));
         Ok(Self {
+            default_mode: stored.default_mode,
             dark_theme: stored
                 .dark_theme
                 .or_else(|| stored.theme.clone())
@@ -92,6 +108,7 @@ impl TryFrom<StoredSiteTheme> for SiteTheme {
 impl Default for SiteTheme {
     fn default() -> Self {
         Self {
+            default_mode: DefaultMode::System,
             dark_theme: "genuine".to_owned(),
             dark_accent: None,
             light_theme: "genuine".to_owned(),
@@ -231,6 +248,7 @@ mod tests {
         assert_eq!(site.dark_theme, "nord");
         assert_eq!(site.light_theme, "nord");
         assert_eq!((&site.dark_accent, &site.light_accent), (&None, &None));
+        assert_eq!(site.default_mode, DefaultMode::System);
         assert_eq!(site.reader_families.len(), FAMILY_KEYS.len());
         assert!(site.accent_words);
     }

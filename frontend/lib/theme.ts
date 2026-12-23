@@ -26,7 +26,8 @@ export function isLightTheme(): boolean {
 }
 
 /** Light/dark selection, independent of which theme family is chosen. `system` follows the OS. */
-export type ThemeMode = "system" | "dark" | "light";
+export const THEME_MODES = ["system", "dark", "light"] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
 
 /**
  * A theme family with a dark and/or light variant (VS Code style: pick the family, a
@@ -69,11 +70,13 @@ export function resolveFamily(familyKey: string, light: boolean): ThemeKey {
  * served to every visitor. Mirrors `backend/src/domain/theme.rs`.
  */
 export interface SiteTheme {
-  /** The family a first-time visitor sees while their device is dark. */
+  /** The mode the site opens in for a visitor who has not picked one. */
+  default_mode: ThemeMode;
+  /** The family a first-time visitor sees in dark mode. */
   dark_theme: string;
   /** The accent that goes with it: a preset's name, a hex colour, or null for the theme's own. */
   dark_accent: string | null;
-  /** The family a first-time visitor sees while their device is light. */
+  /** The family a first-time visitor sees in light mode. */
   light_theme: string;
   light_accent: string | null;
   /** The families the header's picker offers. */
@@ -83,6 +86,7 @@ export interface SiteTheme {
 }
 
 export const SITE_THEME_FALLBACK: SiteTheme = {
+  default_mode: "system",
   dark_theme: "genuine",
   dark_accent: null,
   light_theme: "genuine",
@@ -121,12 +125,13 @@ export function pickableFamilies(site: SiteTheme = siteTheme()): ThemeFamily[] {
 export const THEME_PREFS_KEY = "themePrefs";
 
 /**
- * A reader's own picks, kept in this browser. A missing field means no pick: the owner's family and accent for the mode, and
- * the device's light or dark. Family and mode are kept apart so "Nord, following my device" can be expressed.
+ * A reader's own picks, kept in this browser. A missing field means no pick: the owner's mode, and their
+ * family and accent for it. Family and mode are kept apart so "Nord, following my device" can be expressed.
  */
 export interface ThemePrefs {
   family?: string;
-  mode?: "dark" | "light";
+  /** `system` is a pick too: it is kept when the owner's default mode is another one. */
+  mode?: ThemeMode;
   accent?: string;
   /** The dark and light values a custom accent was adjusted to, so the boot script applies them without recomputing. */
   tones?: [string, string];
@@ -143,7 +148,7 @@ export function parseThemePrefs(raw: string | null): ThemePrefs {
   const { family, mode, accent, tones } = stored;
   return {
     family: typeof family === "string" ? family : undefined,
-    mode: mode === "dark" || mode === "light" ? mode : undefined,
+    mode: THEME_MODES.find((known) => known === mode),
     accent: typeof accent === "string" ? accent : undefined,
     tones: Array.isArray(tones) && tones.length === 2 && tones.every((tone) => typeof tone === "string") ? (tones as [string, string]) : undefined,
   };
@@ -179,6 +184,10 @@ function systemPrefersLight(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
 }
 
+function isLightMode(mode: ThemeMode, systemPrefersLight: boolean): boolean {
+  return mode === "system" ? systemPrefersLight : mode === "light";
+}
+
 export interface ResolvedTheme {
   theme: ThemeKey;
   /** Null is the theme's own. */
@@ -189,14 +198,14 @@ export interface ResolvedTheme {
 
 /**
  * The theming precedence, as a pure function so it can be tested in one place: the
- * reader's mode, else the device's; the reader's family if the owner still offers it,
+ * reader's mode, else the owner's default one, where `system` is the device's; the reader's family if the owner still offers it,
  * else the owner's default for that mode; the reader's accent, else the one the owner
  * set for that default (another family keeps its own). The inline boot script
  * (`__applyRouteTheme`) MUST mirror this, or the theme flashes on hydration.
  */
 export function resolveTheme(input: { site: SiteTheme; prefs: ThemePrefs; systemPrefersLight: boolean }): ResolvedTheme {
   const { site, prefs } = input;
-  const light = prefs.mode ? prefs.mode === "light" : input.systemPrefersLight;
+  const light = isLightMode(prefs.mode ?? site.default_mode, input.systemPrefersLight);
   const fallback = defaultLook(site, light);
   const family = pickableFamilies(site).find((f) => f.key === prefs.family)?.key ?? fallback.family;
   const theme = resolveFamily(family, light);
@@ -210,9 +219,9 @@ export function currentTheme(): ResolvedTheme {
   return resolveTheme({ site: siteTheme(), prefs: readThemePrefs(), systemPrefersLight: systemPrefersLight() });
 }
 
-/** The reader's mode; `system` until they pick one. */
+/** The reader's mode; the owner's default until they pick one. */
 export function readerMode(): ThemeMode {
-  return readThemePrefs().mode ?? "system";
+  return readThemePrefs().mode ?? siteTheme().default_mode;
 }
 
 declare global {
@@ -297,13 +306,14 @@ export function clearPostTopic() {
 }
 
 /**
- * Save the owner's appearance settings, then apply them here. A new default family or accent drops this browser's pick of
+ * Save the owner's appearance settings, then apply them here. A new default mode, family or accent drops this browser's pick of
  * one, so the owner sees what a new visitor will. The page only changes once the write succeeds.
  */
 export async function persistSiteTheme(next: SiteTheme): Promise<void> {
   const previous = siteTheme();
   await saveSiteTheme(next);
   window.__siteTheme = published(next);
+  if (next.default_mode !== previous.default_mode) writeThemePrefs({ mode: undefined });
   if (next.dark_theme !== previous.dark_theme || next.light_theme !== previous.light_theme) writeThemePrefs({ family: undefined });
   if (next.dark_accent !== previous.dark_accent || next.light_accent !== previous.light_accent) writeThemePrefs(accentPrefs(""));
   applyMotion(readMotionPrefs(), next.accent_words);
@@ -316,18 +326,22 @@ export function setReaderFamily(family: string) {
   applyTheme();
 }
 
-/** Header picker: this reader's mode; `system` follows the device again. The new look opens from `control` when it was asked for there. */
+/**
+ * Header picker: this reader's mode. Picking the owner's default one goes back to following it. The new look opens from `control`
+ * when it was asked for there.
+ */
 export function setReaderMode(mode: ThemeMode, control?: Element) {
-  writeThemePrefs({ mode: mode === "system" ? undefined : mode });
+  writeThemePrefs({ mode: mode === siteTheme().default_mode ? undefined : mode });
   // Following the device can land on the look already shown: nothing to open then.
   if (currentTheme().theme.endsWith("light") === isLightTheme()) applyTheme();
   else revealChange(applyTheme, control);
 }
 
-/** The header's sun/moon button and `T`: the other of light and dark. Landing on the device's own setting follows the device again. */
+/** The header's sun/moon button and `T`: the other of light and dark. Landing on what the default gives follows the default again. */
 export function toggleMode(control?: Element) {
   const wanted = isLightTheme() ? "dark" : "light";
-  setReaderMode((wanted === "light") === systemPrefersLight() ? "system" : wanted, control);
+  const { default_mode: byDefault } = siteTheme();
+  setReaderMode((wanted === "light") === isLightMode(byDefault, systemPrefersLight()) ? byDefault : wanted, control);
 }
 
 /** The site's accent-words default, for the reader's own Motion switch. */
@@ -423,7 +437,8 @@ function __applyRouteTheme(){
   var d=document.documentElement,s=window.__siteTheme,p={};
   try{p=JSON.parse(localStorage.getItem('${THEME_PREFS_KEY}')||'{}')||{};}catch(e){}
   var known=function(k){return Object.prototype.hasOwnProperty.call(__fam,k);};
-  var light=p.mode==='light'||p.mode==='dark'?p.mode==='light':matchMedia('(prefers-color-scheme: light)').matches;
+  var mode=${JSON.stringify(THEME_MODES)}.indexOf(p.mode)>=0?p.mode:s.default_mode;
+  var light=mode==='light'||(mode!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches);
   var own=light?s.light_theme:s.dark_theme;
   var offered=s.reader_families.filter(known);
   var pick=known(p.family)&&(!offered.length||offered.indexOf(p.family)>=0)?p.family:own;

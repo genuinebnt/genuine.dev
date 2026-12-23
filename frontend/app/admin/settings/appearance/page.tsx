@@ -30,6 +30,7 @@ import {
   type ReaderLook,
   type SiteTheme,
   type ThemeFamily,
+  type ThemeMode,
 } from "../../../../lib/theme";
 import { AccentSwatches } from "../../../../components/appearance/AccentSwatches";
 import { FamilyCards } from "../../../../components/appearance/FamilyCards";
@@ -74,7 +75,7 @@ function DefaultLookField({ id, light, saved, theme, families, onChange }: { id:
     <SettingField
       id={id}
       label={mode}
-      help={`What visitors see when their device is ${light ? "light" : "dark"}.`}
+      help={`What visitors see in ${mode.toLowerCase()}.`}
       wide
       changed={look.family !== was.family || look.accent !== was.accent}
       onReset={() => change(was)}
@@ -116,6 +117,11 @@ function AppearancePanel() {
   function editLook(patch: Partial<SiteTheme>, light: boolean) {
     setTheme(patch);
     setPreviewLight(light);
+  }
+
+  function editMode(default_mode: ThemeMode) {
+    setTheme({ default_mode });
+    setPreviewLight(default_mode === "system" ? null : default_mode === "light");
   }
 
   const isDefault = (key: string) => key === look.theme.dark_theme || key === look.theme.light_theme;
@@ -164,6 +170,24 @@ function AppearancePanel() {
         <h5 className="ly-pnh">
           <span>Appearance</span>
         </h5>
+        <SettingField
+          id="default-mode"
+          label="Opens in"
+          help="The mode a visitor sees first. System follows their device, and they can switch at any time."
+          {...themeField("default_mode")}
+          onReset={() => editMode(saved.theme.default_mode)}
+        >
+          <Segmented<ThemeMode>
+            label="Opens in"
+            value={look.theme.default_mode}
+            options={[
+              { value: "system", label: "System" },
+              { value: "light", label: "Light" },
+              { value: "dark", label: "Dark" },
+            ]}
+            onChange={editMode}
+          />
+        </SettingField>
         <DefaultLookField id="default-light" light {...looks} onChange={(patch) => editLook(patch, true)} />
         <DefaultLookField id="default-dark" light={false} {...looks} onChange={(patch) => editLook(patch, false)} />
         <SettingField

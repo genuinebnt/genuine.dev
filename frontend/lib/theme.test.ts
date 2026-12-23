@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { customAccent } from "./accentCustom";
 import { MOTION_PREFS_KEY } from "./motion";
-import { THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs } from "./theme";
+import { THEME_MODES, THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs } from "./theme";
 import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
 const site: SiteTheme = {
+  default_mode: "system",
   dark_theme: "nord",
   dark_accent: null,
   light_theme: "nord",
@@ -30,6 +31,13 @@ describe("resolveTheme precedence", () => {
     expect(at({}, false)).toEqual({ theme: "nord", accent: "teal", accentIsDefault: true });
     expect(at({}, true)).toEqual({ theme: "marginal-light", accent: "#336699", accentIsDefault: true });
     expect(at({ mode: "light" }, false).theme).toBe("marginal-light");
+  });
+
+  it("opens in the owner's mode whatever the device says, unless the reader picked one, the device's included", () => {
+    const at = (prefs: ThemePrefs) => resolveTheme({ site: { ...apart, default_mode: "dark" }, prefs, systemPrefersLight: true }).theme;
+    expect(at({})).toBe("nord");
+    expect(at({ mode: "light" })).toBe("marginal-light");
+    expect(at({ mode: "system" })).toBe("marginal-light");
   });
 
   it("keeps the owner's accent to the default it was chosen for", () => {
@@ -191,6 +199,17 @@ describe("themeBootScript / resolveTheme parity", () => {
         expect(applied.attrs["data-theme"]).toBe(expected.theme);
         expect(applied.attrs["data-accent"]).toBe(accent);
         expect("data-accent-default" in applied.attrs).toBe(expected.accentIsDefault);
+      }
+    }
+  });
+
+  it("matches resolveTheme for every default mode, device and pick", () => {
+    for (const default_mode of THEME_MODES) {
+      for (const light of [false, true]) {
+        for (const mode of [undefined, ...THEME_MODES]) {
+          const opened = { ...apart, default_mode };
+          expect(runBootScript(opened, { mode }, light).attrs["data-theme"]).toBe(resolveTheme({ site: opened, prefs: { mode }, systemPrefersLight: light }).theme);
+        }
       }
     }
   });
