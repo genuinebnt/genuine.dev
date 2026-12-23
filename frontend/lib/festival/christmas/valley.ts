@@ -3,7 +3,9 @@ import { firs, pineInk } from "../firs";
 import { TAU, seeded, type Look, type Pen } from "../look";
 import { snowInks } from "../snow";
 import { putSprite, spriteOf } from "../sprite";
-import { warmInk } from "./inks";
+import { airOver } from "./air";
+import { DAY_LAMP, warmInk } from "./inks";
+import { village } from "./village";
 
 type Slope = (x: number) => number;
 
@@ -13,12 +15,13 @@ const TUNNEL_X = 1228;
 const TREE = { x: 1068, height: 140 };
 
 /**
- * A snowed-in valley at the top of Home. The far slope carries a railway; the cabin and the trees stand in front of it, so
+ * A snowed-in valley at the top of Home. The far slope carries a railway; the village and the trees stand in front of it, so
  * the train (drawn between `far` and `near`) passes behind them.
  */
 export function valley(look: Look) {
   const { light, tone } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars, mist } = backdrop(look);
+  const air = airOver(look);
   const { fir } = firs(look);
   const { snow, snowEdge } = snowInks(look);
   const warm = warmInk(look);
@@ -560,7 +563,7 @@ export function valley(look: Look) {
     }
     c.stroke();
     const pane = (x: number, y: number, w: number, h: number) => {
-      c.fillStyle = light ? tone(0.42, [86, 122, 160]) : tone(0.95, warm);
+      c.fillStyle = light ? DAY_LAMP : tone(0.95, warm);
       c.fillRect(x, y, w, h);
       c.strokeStyle = tone(light ? 0.8 : 0.34, log);
       c.lineWidth = 0.7;
@@ -665,19 +668,24 @@ export function valley(look: Look) {
   const far = (c: Pen) => {
     if (light) {
       stamp(c, sky([176, 208, 238], 0.62));
+      air.wash(c);
       cloud(c, 1180, 34, 58);
       cloud(c, 1000, 30, 40);
       cloud(c, 1248, 58, 34);
     } else {
+      air.wash(c);
+      air.deepSky(c);
       moon(c);
-      stars(c, 46);
+      stars(c, air.stars);
     }
     mountains(c);
     for (let x = 985; x < 1430; x += 8 + r() * 9) fir(c, r, x, farSlope(x) + 2, 13 + r() * 17, light ? 0.15 : 0.17, false);
     hill(c, farSlope, 0);
     railway(c);
+    air.tint(c);
   };
 
+  const homes = village(look, nearSlope);
   const near = (c: Pen) => {
     stamp(
       c,
@@ -688,13 +696,9 @@ export function valley(look: Look) {
     );
     tunnel(c);
     for (const [x, h] of [
-      [946, 48],
-      [966, 72],
-      [985, 54],
-      [1244, 58],
-      [1266, 40],
-      [1348, 66],
-      [1374, 46],
+      [940, 46],
+      [962, 70],
+      [1336, 62],
       [1404, 78],
     ])
       fir(c, r, x, nearSlope(x) + 4, h, light ? 0.36 : 0.34);
@@ -703,28 +707,24 @@ export function valley(look: Look) {
     hill(c, nearSlope, 1);
     for (const [x, w] of [
       [946, 22],
-      [967, 30],
-      [985, 24],
-      [1244, 26],
-      [1266, 18],
-      [1348, 28],
-      [1374, 20],
+      [963, 30],
+      [1336, 28],
       [1404, 32],
       [tx, 58],
     ])
       drift(c, x, nearSlope(x) + 2.2, w * 1.1, x === tx ? 6 : 5);
+    homes.draw(c);
     cabin(c);
     windowLight(c);
     trimTree(c);
+    air.tint(c);
   };
 
   const lit = [
-    [966, 72],
-    [1244, 58],
-    [1348, 66],
+    [962, 70],
+    [1336, 62],
     [1404, 78],
   ].map(([x, h]) => [x, h, nearSlope(x) + 4]);
-  /** The big tree's lights and star, and at night the lights of the trees around it. `q` is where the loop is, as an angle. */
   /** Every bulb on the trees: where it hangs, when in the round it is brightest, and its size. The big tree's are larger. */
   const bulbs = Array.from({ length: 23 }, (_, i) => {
     const u = 0.15 + (i / 23) * 0.8;
@@ -804,24 +804,27 @@ export function valley(look: Look) {
     c.stroke();
   };
 
-  const chimneySmoke = (c: Pen, t: number, q: number) => {
-    for (let i = 0; i < 16; i++) {
-      const p = (i / 16 + t / 6) % 1;
+  const puff = spriteOf(1, 24, (g) => {
+    const ink = light ? "150,162,180" : "190,202,220";
+    const G = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    G.addColorStop(0, `rgba(${ink},1)`);
+    G.addColorStop(1, `rgba(${ink},0)`);
+    g.fillStyle = G;
+    g.fillRect(-1, -1, 2, 2);
+  });
+  const PUFFS = 16;
+  /** Smoke from a chimney whose top is at x, y, drifting to the right as it thins out. */
+  const smokeFrom = (c: Pen, t: number, q: number, x: number, y: number, size: number) => {
+    for (let i = 0; i < PUFFS; i++) {
+      const p = (i / PUFFS + t / 6) % 1;
       c.globalAlpha = Math.min(1, p * 14) * (1 - p) ** 1.3 * (light ? 0.34 : 0.32);
-      c.fillStyle = tone(light ? 0.55 : 0.75);
-      c.beginPath();
-      const sx = 1187.5 + p * 12 + Math.sin(p * 5 + q) * 4 * p,
-        sy = nearSlope(CABIN_X) - 39.6 - p * 50,
-        R = 2.6 + p * 8.5,
-        G = c.createRadialGradient(sx, sy, 0, sx, sy, R);
-      const v = light ? "150,162,180" : "190,202,220";
-      G.addColorStop(0, `rgba(${v},1)`);
-      G.addColorStop(1, `rgba(${v},0)`);
-      c.fillStyle = G;
-      c.arc(sx, sy, R, 0, TAU);
-      c.fill();
+      putSprite(c, puff, x + (p * 12 + Math.sin(p * 5 + q) * 4 * p) * size, y - p * 50 * size, (2.6 + p * 8.5) * size);
     }
     c.globalAlpha = 1;
+  };
+  const chimneySmoke = (c: Pen, t: number, q: number) => {
+    smokeFrom(c, t, q, 1187.5, nearSlope(CABIN_X) - 39.6, 1);
+    homes.fires.forEach(({ x, y }, i) => smokeFrom(c, t + i * 1.7, q + i, x, y, 0.6));
   };
 
   return { far, near, lightTrees, twinkle, chimneySmoke, track: { rail, scaleAt, trackX, trackEnd, mouth: TUNNEL_X } };

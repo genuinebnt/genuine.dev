@@ -1,11 +1,12 @@
 import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { firs, pineInk } from "../firs";
-import { TAU, glow, seeded, smooth, type Box, type Pen, type Rand } from "../look";
+import { TAU, seeded, smooth, type Box, type Pen, type Rand } from "../look";
 import { rimLight } from "../rim";
 import { snowInks, snowfall } from "../snow";
 import { baubles } from "./baubles";
 import { santaCap } from "./cap";
+import { clearing } from "./clearing";
 import { warmInk } from "./inks";
 import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
@@ -15,13 +16,6 @@ import { valley } from "./valley";
 const PERIOD = 12;
 /** Snow, smoke and lights go round twice in one crossing of the train. */
 const HALF = PERIOD / 2;
-const BULBS = [
-  [252, 206, 120],
-  [252, 206, 120],
-  [236, 120, 104],
-  [140, 196, 236],
-];
-type Bulb = { x: number; y: number; i: number };
 
 /** A snowed-in valley at the top of Home, and snow on everything that has an edge. */
 export const christmas: MakeCostume = (look, moving) => {
@@ -33,6 +27,7 @@ export const christmas: MakeCostume = (look, moving) => {
   const { snowOn, snowOnCircle, snowOnText, white } = snowfall(look);
   const { ball, bells } = baubles(look);
   const cap = santaCap(look);
+  const lostInTheSnow = clearing(look, moving);
   const land = valley(look);
   const runTrain = train(look, land.track);
   const rideSleigh = sleighRide(look);
@@ -129,22 +124,6 @@ export const christmas: MakeCostume = (look, moving) => {
     g.arc(x - R * 0.3, y - R * 0.35, R * 0.28, 0, TAU);
     g.fill();
   };
-  const twinkle = (g: Pen, bulbs: Bulb[], q: number) => {
-    for (const { x, y, i } of bulbs) {
-      const lit = 0.55 + 0.45 * Math.sin(q * 2 + i * 1.7);
-      const ink = BULBS[i % BULBS.length];
-      if (!light) glow(g, x, y, 5.5, ink, 0.42 * lit);
-      g.fillStyle = light ? `rgb(${ink.map((v) => Math.floor(v * 0.84))})` : `rgba(${ink},${0.7 + 0.3 * lit})`;
-      g.beginPath();
-      g.arc(x, y, 1.35, 0, TAU);
-      g.fill();
-      g.fillStyle = `rgba(255,255,255,${0.75 * lit})`;
-      g.beginPath();
-      g.arc(x - 0.3, y - 0.4, 0.5, 0, TAU);
-      g.fill();
-    }
-  };
-
   const snowyCard = ({ box, index }: Part): Drawing => {
     const depth = box.h > 150 ? 6 : box.h > 70 ? 4.8 : 3.8;
     const ice = box.w > 500 ? 5 : box.w > 240 ? 3 : 1;
@@ -187,8 +166,6 @@ export const christmas: MakeCostume = (look, moving) => {
     const q = seeded(21 + index);
     const swags = Math.max(1, Math.round(box.w / 170));
     const hang = (x: number) => box.h / 2 + Math.sin((x / box.w) * Math.PI * swags) ** 2 * 3.2;
-    const bulbs: Bulb[] = [];
-    for (let x = 16; x < box.w - 8; x += 27) bulbs.push({ x, y: hang(x) + 0.6, i: Math.floor(x) });
     return {
       area: around(box, 9),
       still: (g) => {
@@ -199,7 +176,6 @@ export const christmas: MakeCostume = (look, moving) => {
           berry(g, x + 1.2, hang(x) - 1.8, 1.3);
         }
       },
-      move: (g, t) => twinkle(g, bulbs, angle(t)),
     };
   };
 
@@ -209,10 +185,6 @@ export const christmas: MakeCostume = (look, moving) => {
     const cy = box.h / 2;
     const R = box.w / 2 - 2.2;
     const at = (a: number, by: number) => [cx + Math.cos(a) * (R + by), cy + Math.sin(a) * (R + by)] as const;
-    const bulbs = Array.from({ length: 11 }, (_, i) => {
-      const [x, y] = at((i / 11) * TAU + 0.2, 0.6);
-      return { x, y, i };
-    });
     return {
       area: around(box, 10),
       still: (g) => {
@@ -225,7 +197,6 @@ export const christmas: MakeCostume = (look, moving) => {
         for (const a of [0.5, 2.3, 3.9, 5.3]) for (let i = 0; i < 3; i++) berry(g, ...at(a + i * 0.11, (i % 2) * 2.4), 1.4);
         snowOnCircle(g, cx, cy, R + 3.4, 2.6, 9);
       },
-      move: (g, t) => twinkle(g, bulbs, angle(t)),
     };
   };
 
@@ -313,6 +284,8 @@ export const christmas: MakeCostume = (look, moving) => {
         return wreath(part);
       case "tools":
         return glassBall(part);
+      case "lost":
+        return lostInTheSnow(part);
     }
   };
 

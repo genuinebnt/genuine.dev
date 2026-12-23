@@ -263,6 +263,8 @@ export const autumn: MakeCostume = (look, moving) => {
         return leafyTwig(part);
       case "ring":
         return wreath(part);
+      case "lost":
+        return null;
       case "tools":
         return acornButton(part);
       case "numeral":

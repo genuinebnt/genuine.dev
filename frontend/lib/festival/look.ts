@@ -1,3 +1,5 @@
+import type { TimeOfDay } from "./timeOfDay";
+
 /**
  * What every festival drawing starts from: the page's own ground colour, moved a little towards an ink, so a drawing
  * belongs to whichever theme the reader has. All of it is flat canvas drawing; there are no image files.
@@ -14,18 +16,24 @@ export type Look = {
   /** Sharpness of the canvases, so a shadow's blur (which ignores the pen's scale) can be sized. */
   dpr: number;
   ground: string;
+  /** The part of the reader's day, for a scene whose sky follows it. */
+  time: TimeOfDay;
+  /** How many posts and wiki pages this reader has finished, for a scene that grows with them. */
+  finished: number;
   /** The ground moved `amount` (0 to 1) towards `ink`. */
   tone: (amount: number, ink?: Rgb) => string;
 };
 
 export const TAU = Math.PI * 2;
 
-export function lookOf(light: boolean, ground: Rgb, dpr: number): Look {
+export function lookOf(ground: Rgb, dpr: number, { light, time, finished }: Pick<Look, "light" | "time" | "finished">): Look {
   const ownInk = light ? [38, 48, 72] : [196, 208, 232];
   return {
     light,
     dpr,
     ground: `rgb(${ground.join()})`,
+    time,
+    finished,
     tone: (amount, ink = ownInk) => `rgb(${ground.map((v, i) => Math.round(v + (ink[i] - v) * amount)).join()})`,
   };
 }

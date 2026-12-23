@@ -19,6 +19,8 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 async function take(festival, view, mode) {
   const [path, scroll] = VIEWS[view];
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: mode });
+  // Midday, so the sky is the same whenever this runs.
+  await page.clock.setFixedTime(new Date(2026, 11, 1, 12));
   await page.goto(`${SITE}${path}?festival=${festival}`);
   await page.waitForFunction(() => document.documentElement.dataset.festivalReady !== undefined);
   if (scroll) await page.evaluate((y) => window.scrollTo(0, Math.min(y, document.body.scrollHeight)), Number.isFinite(scroll) ? scroll : 1e6);

@@ -12,9 +12,9 @@ const VIEW_LABEL: Record<View, string> = { home: "Home", article: "Article", foo
 /** What each festival does to the page, in the order the list below shows it. */
 const DOES: Record<Festival, { where: string; what: string }[]> = {
   christmas: [
-    { where: "Home", what: "Snowy valley, lit trees, a far train and sleigh" },
+    { where: "Home", what: "Snowy village, a window lit for each post read" },
     { where: "Cards", what: "Snow, which slides off when you point at it" },
-    { where: "Progress ring", what: "A wreath with small lights" },
+    { where: "Progress ring", what: "A wreath with red berries" },
     { where: "Footer", what: "Snow and a row of small firs" },
   ],
   new_year: [

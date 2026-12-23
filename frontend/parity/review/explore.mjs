@@ -191,7 +191,7 @@ async function explore(cell) {
     return entry;
   };
   try {
-    await visit(page, screen.route);
+    await visit(page, screen);
     await openPanel();
     const home = new URL(page.url()).pathname;
     if (!cell.started) {

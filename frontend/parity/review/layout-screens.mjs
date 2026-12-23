@@ -5,7 +5,7 @@
  * Add a row when you add a page, a panel, a popover or a dialog. `open` brings the panel up; if its control is gone
  * the run fails instead of passing on a closed page. `widths` narrows a state that one width does not have.
  * `explore` is for a panel no press of a control opens (typing, selecting, a right-click): the click-through check
- * (explore.mjs) starts from it as well.
+ * (explore.mjs) starts from it as well. `status` is what the server must answer when that is not 200.
  */
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
@@ -297,6 +297,7 @@ export const SCREENS = [
   ),
   page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
   page("post-christmas", `${MVCC}?festival=christmas`),
+  page("not-found-christmas", "/nothing-here?festival=christmas", { status: 404 }),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
   // A drawing told in steps, at its second: the lit parts, the step's words and the foot.

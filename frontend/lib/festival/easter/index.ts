@@ -305,6 +305,8 @@ export const easter: MakeCostume = (look, moving) => {
         return grassLine(part);
       case "ring":
         return nest(part);
+      case "lost":
+        return null;
       case "tools":
         return eggButton(part);
       case "numeral":

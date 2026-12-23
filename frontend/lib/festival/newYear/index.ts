@@ -286,6 +286,8 @@ export const newYear: MakeCostume = (look, moving) => {
         return flags(part);
       case "ring":
         return clock(part);
+      case "lost":
+        return null;
       case "tools":
         return pocketWatch(part);
       case "numeral":

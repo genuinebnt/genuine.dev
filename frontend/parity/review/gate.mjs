@@ -44,7 +44,7 @@ async function check({ screen, width }) {
   const { context, page, blocked } = await openPage(browser, screen, width, screen.auth ? owner : null);
   const label = `${screen.name} at ${width}px`;
   try {
-    await visit(page, screen.route);
+    await visit(page, screen);
     if (screen.open) {
       await screen.open(page);
       await settle(page);

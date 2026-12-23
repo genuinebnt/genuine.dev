@@ -3,8 +3,10 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { festivalOn, loadCostume, previewedFestival, today, type FestivalSettings } from "../lib/festivals";
+import { timeOfDay, untilNextHour } from "../lib/festival/timeOfDay";
 import { festivalMoves, motionIsReduced, motionScale, readMotionPrefs } from "../lib/motion";
 import { isAdminPath, isSeriesPrintPath } from "../lib/navigation";
+import { readSlugs } from "../lib/readHistory";
 import { isLightTheme } from "../lib/theme";
 
 /** What a drawing is made from. When one of these changes on `html` the page is dressed again. */
@@ -29,14 +31,18 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     }
     root.dataset.festival = festival;
 
+    const home = path === "/";
+    const readerNow = () => ({ time: timeOfDay(new Date().getHours(), isLightTheme()), finished: readSlugs().size });
+    let shown = readerNow();
     let stop = () => {};
     let gone = false;
     const dress = async () => {
       const [{ wear }, costume] = await Promise.all([import("../lib/festival/wear"), loadCostume(festival)]);
       if (gone || !back.current || !front.current) return;
       stop();
+      shown = readerNow();
       const moving = festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), home: path === "/", moving, slowdown: motionScale() }).stop;
+      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, moving, slowdown: motionScale() }).stop;
     };
     void dress();
     const look = new MutationObserver(() => void dress());
@@ -44,8 +50,22 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     const device = matchMedia("(prefers-reduced-motion: reduce)");
     const onDevice = () => void dress();
     device.addEventListener("change", onDevice);
+    // The scene goes with the reader's day and with what they have read. A device that slept through the hour, and a post finished in
+    // another tab, show when the page is looked at again.
+    let hour = 0;
+    const followReader = () => {
+      window.clearTimeout(hour);
+      if (!home) return;
+      const { time, finished } = readerNow();
+      if (time !== shown.time || finished !== shown.finished) void dress();
+      hour = window.setTimeout(followReader, untilNextHour(new Date()) + 1000);
+    };
+    followReader();
+    document.addEventListener("visibilitychange", followReader);
     return () => {
       gone = true;
+      window.clearTimeout(hour);
+      document.removeEventListener("visibilitychange", followReader);
       look.disconnect();
       device.removeEventListener("change", onDevice);
       stop();

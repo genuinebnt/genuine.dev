@@ -13,6 +13,8 @@ const PARTS: [PartKind, string][] = [
   ["rule", "main :is(.k-sech .rule, .pa-part > i, .post-rule)"],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
   ["tools", ".rdl-fab"],
+  // The card of a page that is not there.
+  ["lost", "main .st-frame:has(.st-code)"],
   ["bar", ".dock, .rdr-bar, .post-rail .rdbar > i"],
 ];
 const HEADER_PARTS: [PartKind, string][] = [

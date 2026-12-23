@@ -296,6 +296,8 @@ export const halloween: MakeCostume = (look, moving) => {
         return vineLine(part);
       case "ring":
         return readingMoon(part);
+      case "lost":
+        return null;
       case "tools":
         return pumpkinButton(part);
       case "numeral":
