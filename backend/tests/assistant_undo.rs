@@ -1946,7 +1946,7 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
         &[
             (
                 "/api/theme",
-                json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+                json!({ "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
             ),
             (
                 "/api/layout",
@@ -1976,7 +1976,8 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
     for refused in [
         json!({}),
         json!({ "colour": "red" }),
-        json!({ "theme": "neon" }),
+        json!({ "light_theme": "neon" }),
+        json!({ "light_accent": "crimson" }),
         json!({ "accent_words": true }),
     ] {
         assert!(
@@ -1985,11 +1986,18 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
         );
     }
     theme
-        .call(ctx(run), json!({ "theme": "nord", "accent_words": false }))
+        .call(
+            ctx(run),
+            json!({ "light_theme": "nord", "accent_words": false }),
+        )
         .await
         .expect("set");
     let stored = site.at("/api/theme");
-    assert_eq!(stored["theme"], "nord");
+    assert_eq!(stored["light_theme"], "nord");
+    assert_eq!(
+        stored["dark_theme"], "genuine",
+        "the other mode is left alone"
+    );
     assert_eq!(stored["accent_words"], false);
     assert_eq!(stored["reader_families"], json!(["genuine", "nord"]));
 
@@ -1999,17 +2007,17 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
     let Undo::Done(inverse) = undo(&*site, &pool, &entries[0], None).await.expect("undo") else {
         panic!("the theme goes back");
     };
-    assert_eq!(site.at("/api/theme")["theme"], "genuine");
+    assert_eq!(site.at("/api/theme")["light_theme"], "genuine");
     assert_eq!(site.at("/api/theme")["accent_words"], true);
     let Undo::Done(_) = undo(&*site, &pool, &inverse, None).await.expect("redo") else {
         panic!("redo puts the change in again");
     };
-    assert_eq!(site.at("/api/theme")["theme"], "nord");
+    assert_eq!(site.at("/api/theme")["light_theme"], "nord");
 
     // The owner picks another theme by hand: undoing the redo's undo must not overwrite that.
     let rows = journal::for_run(&pool, run).await.expect("journal");
     let mut by_hand = site.at("/api/theme");
-    by_hand["theme"] = json!("genuine");
+    by_hand["light_theme"] = json!("genuine");
     site.stored
         .lock()
         .expect("lock")
@@ -2225,12 +2233,12 @@ async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
         &pool,
         &[(
             "/api/theme",
-            json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+            json!({ "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
         )],
     );
     let run = Uuid::now_v7();
     setting_tool(&site, &pool, "settings.set_theme")
-        .call(ctx(run), json!({ "theme": "nord" }))
+        .call(ctx(run), json!({ "light_theme": "nord" }))
         .await
         .expect("set");
     let fresh = journal::for_run(&pool, run).await.expect("journal");
@@ -2250,7 +2258,7 @@ async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
     };
     assert!(why.contains("30 days"), "{why}");
     assert_eq!(
-        site.at("/api/theme")["theme"],
+        site.at("/api/theme")["light_theme"],
         "nord",
         "nothing was changed"
     );
@@ -2280,7 +2288,7 @@ async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_own
         &pool,
         &[(
             "/api/theme",
-            json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+            json!({ "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
         )],
     );
     store_features(&pool, json!({ "setting_changes_per_day": 2 })).await;
@@ -2288,11 +2296,11 @@ async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_own
     let theme = setting_tool(&site, &pool, "settings.set_theme");
 
     theme
-        .call(ctx(run), json!({ "theme": "nord" }))
+        .call(ctx(run), json!({ "light_theme": "nord" }))
         .await
         .expect("first");
     theme
-        .call(ctx(run), json!({ "theme": "genuine" }))
+        .call(ctx(run), json!({ "light_theme": "genuine" }))
         .await
         .expect("second");
     let refused = theme
