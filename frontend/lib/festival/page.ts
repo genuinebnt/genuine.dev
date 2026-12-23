@@ -6,6 +6,7 @@ import type { Box } from "./look";
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
   ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .svc-card, .cb, .aside)"],
+  // The same cards as a phone's pages have them (`_phone-*.scss`).
   ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
   ["numeral", "main :is(.ft-num, .hp-no)"],
@@ -54,7 +55,7 @@ function holdsNothing(element: Element, area: Area): boolean {
 /** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
 const shareOf = (ring: HTMLElement) => (Number(ring.style.getPropertyValue("--p")) || 0) / (ring.matches(".ly-bigring") ? 100 : 1);
 
-/** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them. */
+/** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them: snow there would hang in the air. */
 const LAIN_ON = new Set<PartKind>(["card", "tile", "bar"]);
 const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
 
