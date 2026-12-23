@@ -16,7 +16,10 @@ export function PageStrip() {
   return (
     <div className="hd-prog" ref={strip} role="progressbar" aria-label="Page progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
       <span className="hd-prog-fill" />
-      <span className="hd-prog-tip" />
+      <span className="hd-prog-tip">
+        <b />
+        <i />
+      </span>
     </div>
   );
 }
