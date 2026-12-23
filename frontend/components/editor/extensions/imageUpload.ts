@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { imageFileProblem } from "../../../lib/admin/media";
+import { failureWords } from "../../../lib/failureWords";
 
 export type ImageUploadOptions = {
   upload: (file: File, onProgress: (fraction: number) => void) => Promise<string>;
@@ -66,7 +67,7 @@ export const ImageUpload = Extension.create<ImageUploadOptions>({
             const found = place();
             if (found) editor.chain().insertContentAt(found.from, { type: "paragraph", content: [{ type: "image", attrs: { src, alt: "" } }] }).run();
           })
-          .catch((failure: unknown) => options.onProblem(file.name, failure instanceof Error ? failure.message : "the upload failed"))
+          .catch((failure: unknown) => options.onProblem(file.name, failureWords(failure, "the upload failed")))
           .finally(() => editor.view.dispatch(editor.state.tr.setMeta(key, { remove: id })));
       });
       return true;

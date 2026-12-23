@@ -32,7 +32,7 @@ export async function shrinkPicture(file: File, most = MAX_BYTES): Promise<File>
     canvas.width = size.width;
     canvas.height = size.height;
     const ink = canvas.getContext("2d");
-    if (!ink) throw new Error("no canvas");
+    if (!ink) throw new Error("This browser could not make the picture smaller.");
     const encode = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, JPEG_QUALITY));
     if (file.type === "image/png") {
       ink.drawImage(bitmap, 0, 0, size.width, size.height);
@@ -45,7 +45,7 @@ export async function shrinkPicture(file: File, most = MAX_BYTES): Promise<File>
     ink.fillRect(0, 0, size.width, size.height);
     ink.drawImage(bitmap, 0, 0, size.width, size.height);
     const jpeg = await encode("image/jpeg");
-    if (!jpeg) throw new Error("the picture could not be encoded");
+    if (!jpeg) throw new Error("This browser could not make the picture smaller.");
     return new File([jpeg], renamed(file.name, "jpg"), { type: "image/jpeg" });
   } finally {
     bitmap.close();

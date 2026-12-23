@@ -7,6 +7,7 @@
 use serde_json::Value;
 use sqlx::PgPool;
 
+use crate::cpu;
 use crate::domain::link_suggestion::{find_name, page_names, unique_quote};
 use crate::error::AppError;
 use crate::infra::agent::inbox_settings;
@@ -92,16 +93,18 @@ impl PublishLinks {
         )
         .fetch_all(&self.pool)
         .await?;
-        Ok(rows
-            .into_iter()
-            .map(|(slug, title, body, just_published)| Page {
-                prose: render::editor::prose(&body),
-                slug,
-                title,
-                body,
-                just_published,
-            })
-            .collect())
+        let pages = move || {
+            rows.into_iter()
+                .map(|(slug, title, body, just_published)| Page {
+                    prose: render::editor::prose(&body),
+                    slug,
+                    title,
+                    body,
+                    just_published,
+                })
+                .collect()
+        };
+        Ok(cpu::run(pages).await?)
     }
 
     /// Whether this link is already waiting or was turned down, so republishing never asks twice.
@@ -128,13 +131,16 @@ impl PublishLinks {
             return Ok(());
         };
         let others = || pages.iter().filter(|page| page.slug != new.slug);
-        let on_new = others()
-            .filter_map(|other| suggest(new, other))
-            .take(MAX_ON_NEW);
-        let elsewhere = others()
-            .filter_map(|other| suggest(other, new))
-            .take(MAX_ELSEWHERE);
-        for suggestion in on_new.chain(elsewhere) {
+        let suggestions: Vec<_> = cpu::in_place(|| {
+            let on_new = others()
+                .filter_map(|other| suggest(new, other))
+                .take(MAX_ON_NEW);
+            let elsewhere = others()
+                .filter_map(|other| suggest(other, new))
+                .take(MAX_ELSEWHERE);
+            on_new.chain(elsewhere).collect()
+        });
+        for suggestion in suggestions {
             if self.already_asked(&suggestion.on, &suggestion.to).await? {
                 continue;
             }

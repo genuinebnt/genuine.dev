@@ -216,6 +216,7 @@ mod tests {
             path: path.to_owned(),
             query: Vec::new(),
             body: None,
+            once: None,
         }
     }
 

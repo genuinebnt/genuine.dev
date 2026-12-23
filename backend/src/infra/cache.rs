@@ -33,6 +33,28 @@ pub type SharedContentRepo = Arc<CachedContentRepository<PgContentRepository>>;
 /// Short enough that a missed invalidation call site self-heals quickly.
 const TTL: Duration = Duration::from_secs(300);
 
+/// What each cache may weigh, in an API held to 256 MB (docs/perf/agent-capacity.md). A listing past its budget is read from
+/// the database each time: a very large site gets slower, it does not run out of memory.
+const PAGES_BYTES: u64 = 16 * 1024 * 1024;
+const POSTS_BYTES: u64 = 24 * 1024 * 1024;
+const LISTS_BYTES: u64 = 8 * 1024 * 1024;
+
+/// What a kept document weighs: its texts, which are nearly all of it, and a flat amount for the rest.
+fn weight(doc: &Document) -> usize {
+    1024 + doc.body_markdown.len() + doc.body_html.len()
+}
+
+fn weight_of_all(docs: &[Document]) -> u32 {
+    u32::try_from(docs.iter().map(weight).sum::<usize>()).unwrap_or(u32::MAX)
+}
+
+/// What a cache holds, by its own count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CacheMemory {
+    pub bytes: u64,
+    pub limit: u64,
+}
+
 /// Wraps any `ContentRepository` with a cache in front of the read methods
 /// that actually see repeat traffic from public pages. Admin-only reads
 /// (`list_all`, `get_by_slug` — drafts included, used by the editor) pass
@@ -51,14 +73,25 @@ impl<R: ContentRepository> CachedContentRepository<R> {
     pub fn new(inner: R) -> Self {
         Self {
             inner,
-            // Blog-scale corpus (per this project's own sizing elsewhere) —
-            // capacities are generous headroom, not a real memory concern.
             by_slug: Cache::builder()
-                .max_capacity(2_000)
+                .max_capacity(PAGES_BYTES)
+                // An address nothing is published at is kept too, so its answer weighs what its name does.
+                .weigher(|slug: &String, doc: &Option<Document>| {
+                    let weight = slug.len() + 128 + doc.as_ref().map_or(0, weight);
+                    u32::try_from(weight).unwrap_or(u32::MAX)
+                })
                 .time_to_live(TTL)
                 .build(),
-            published_posts: Cache::builder().max_capacity(1).time_to_live(TTL).build(),
-            published_by_kind: Cache::builder().max_capacity(16).time_to_live(TTL).build(),
+            published_posts: Cache::builder()
+                .max_capacity(POSTS_BYTES)
+                .weigher(|(), docs: &Vec<Document>| weight_of_all(docs))
+                .time_to_live(TTL)
+                .build(),
+            published_by_kind: Cache::builder()
+                .max_capacity(LISTS_BYTES)
+                .weigher(|_, docs: &Vec<Document>| weight_of_all(docs))
+                .time_to_live(TTL)
+                .build(),
             changed: Arc::new(Notify::new()),
         }
     }
@@ -67,6 +100,16 @@ impl<R: ContentRepository> CachedContentRepository<R> {
     /// write, including the scheduler's, because every one of them calls `invalidate_all`.
     pub fn change_signal(&self) -> Arc<Notify> {
         self.changed.clone()
+    }
+
+    /// What the kept documents weigh together, and what they may.
+    pub fn memory(&self) -> CacheMemory {
+        CacheMemory {
+            bytes: self.by_slug.weighted_size()
+                + self.published_posts.weighted_size()
+                + self.published_by_kind.weighted_size(),
+            limit: PAGES_BYTES + POSTS_BYTES + LISTS_BYTES,
+        }
     }
 
     /// Drops every cached entry. Called after any write, rather than only
@@ -458,6 +501,32 @@ mod tests {
                 .load(Ordering::SeqCst),
             1
         );
+    }
+
+    #[tokio::test]
+    async fn a_listing_too_heavy_to_keep_is_still_answered_and_not_kept() {
+        let mut heavy = sample_doc("a");
+        heavy.body_html = "x".repeat(POSTS_BYTES as usize);
+        let cached = CachedContentRepository::new(CountingFake::new(vec![heavy, sample_doc("b")]));
+
+        for _ in 0..2 {
+            let listed = cached.list_published_posts().await.unwrap();
+            assert_eq!(listed.len(), 2);
+            cached.published_posts.run_pending_tasks().await;
+        }
+        cached
+            .get_published_by_slug(&slug("nothing-here"))
+            .await
+            .unwrap();
+        cached.by_slug.run_pending_tasks().await;
+
+        let calls = cached
+            .inner
+            .list_published_posts_calls
+            .load(Ordering::SeqCst);
+        assert_eq!(calls, 2);
+        assert!(cached.memory().bytes < 1024, "{:?}", cached.memory());
+        assert!(cached.memory().bytes > 0);
     }
 
     #[tokio::test]

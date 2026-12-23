@@ -28,6 +28,7 @@ import { StepsEditor } from "./StepsEditor";
 import { TitleField } from "./TitleField";
 import type { RunResult } from "./useCodebase";
 import EmptyState from "../../ui/EmptyState";
+import { failureWords } from "../../../lib/failureWords";
 
 declare module "@tiptap/core" {
   interface EditorEvents {
@@ -184,7 +185,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
         if (!source || source.files.length === 0) return setProblem("Nothing to read in that drop. Drop a folder, a .zip or a .code-workspace.");
         startImport({ source, analysis: await analyse(source, null) });
       })
-      .catch((e: unknown) => setProblem(e instanceof Error ? e.message : "That could not be read."));
+      .catch((e: unknown) => setProblem(failureWords(e, "That could not be read.")));
   };
 
   /** Moves a file or folder into a folder (drag in the explorer, "Move to…" in the palette); tabs and the open file follow. */

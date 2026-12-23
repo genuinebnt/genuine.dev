@@ -12,10 +12,12 @@ use reqwest::header::{ACCEPT, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
-use crate::{Common, describe, read_capped};
+use crate::{Common, describe_sent, read_capped};
 
 const PROTOCOL: &str = "2025-03-26";
 const SESSION: &str = "mcp-session-id";
+/// Where the key of a call travels: the protocol has no field for it, and lets a client add its own under `_meta`.
+const ONCE: &str = "idempotency-key";
 const LIST_PAGES: usize = 10;
 
 pub(crate) struct Mcp {
@@ -136,7 +138,10 @@ impl Mcp {
             ));
         }
         let arguments = request.body.unwrap_or_else(|| json!({}));
-        let params = json!({ "name": tool, "arguments": arguments });
+        let mut params = json!({ "name": tool, "arguments": arguments });
+        if let Some(once) = &request.once {
+            params["_meta"] = json!({ ONCE: once });
+        }
         let answer = match self
             .rpc(client, &connection, "tools/call", params.clone())
             .await
@@ -267,7 +272,7 @@ impl Mcp {
         method: &str,
         params: Value,
     ) -> Result<(Value, Option<HeaderValue>), Failure> {
-        let mut message = json!({ "jsonrpc": "2.0", "method": method, "params": params });
+        let mut message = json!({ "jsonrpc": "2.0", "method": method, "params": &params });
         if let Some(id) = id {
             message["id"] = json!(id);
         }
@@ -294,7 +299,7 @@ impl Mcp {
             .body(message.to_string())
             .send()
             .await
-            .map_err(|e| Failure::Other(describe(&e)))?;
+            .map_err(|e| Failure::Other(describe_sent(&e, params["_meta"][ONCE].as_str())))?;
         let status = response.status();
         if status == reqwest::StatusCode::NOT_FOUND && connection.session.is_some() {
             return Err(Failure::SessionGone);

@@ -5,6 +5,7 @@ import { useNow } from "../../../../hooks/useNow";
 import { clockText } from "../../../../lib/agent/progress";
 import { choose, DEPTHS, MAKES, type Choices, type Depth, type Job, type Make } from "../../../../lib/drafting";
 import { areaProps } from "../../../../lib/fieldKinds";
+import { failureWords } from "../../../../lib/failureWords";
 
 function Picks<T extends string>({ label, options, value, onPick, disabled, says }: { label: string; options: { id: T; label: string }[]; value: T | null; onPick: (id: T) => void; disabled: boolean; says?: string }) {
   return (
@@ -39,7 +40,7 @@ export default function Questions({ job, onJob }: { job: Job; onJob: (job: Job) 
     try {
       onJob(await choose(job.id, choices));
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "The plan couldn't be made.");
+      setProblem(failureWords(error, "The plan couldn't be made."));
       setAsked(null);
     }
   };

@@ -3,6 +3,7 @@
 import { areaProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import { addLine, loadStyleSheet, MAX_SHEET_BYTES, readVoice, saveStyleSheet, sheetBytes, sheetFill, sheetSize, voiceSummary, type Voice } from "../../../lib/agent/styleSheet";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * The style sheet (docs/AGENT-PLAN.md §48, board A12): a short text the assistant always has in front of it, apart from the
@@ -35,7 +36,7 @@ export default function StyleSheetPanel() {
       setDraft(text);
       setFailed(null);
     } catch (error) {
-      setFailed(error instanceof Error ? error.message : "The style sheet didn’t save. Try again in a moment.");
+      setFailed(failureWords(error, "The style sheet didn’t save. Try again in a moment."));
     } finally {
       setBusy(null);
     }
@@ -47,7 +48,7 @@ export default function StyleSheetPanel() {
       setVoice(await readVoice());
       setFailed(null);
     } catch (error) {
-      setFailed(error instanceof Error ? error.message : "Your posts couldn’t be read. Try again in a moment.");
+      setFailed(failureWords(error, "Your posts couldn’t be read. Try again in a moment."));
     } finally {
       setBusy(null);
     }

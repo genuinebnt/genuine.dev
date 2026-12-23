@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { aboutWords, blocksOf, plural, sectionsOf, startJob, type Job } from "../../../../lib/drafting";
 import Chevron from "../Chevron";
+import { failureWords } from "../../../../lib/failureWords";
 
 const MADE_AS = { series: "series", article: "article", wiki: "wiki pages" } as const;
 
@@ -20,7 +21,7 @@ export default function PlanView({ job, onJob }: { job: Job; onJob: (job: Job) =
     try {
       onJob(await startJob(job.id, parts));
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "It couldn't be started.");
+      setProblem(failureWords(error, "It couldn't be started."));
       setBusy(false);
     }
   };

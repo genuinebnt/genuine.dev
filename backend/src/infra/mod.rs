@@ -41,6 +41,7 @@ pub mod github_zip;
 pub mod glossary;
 pub mod grammar;
 pub mod grammar_settings;
+pub mod grammar_worker;
 pub mod graph;
 pub mod guestbook;
 pub mod health;

@@ -303,6 +303,15 @@ pub(crate) fn describe(error: &reqwest::Error) -> String {
     }
 }
 
+/// [`describe`] for a request that may have a lasting effect: unless it never left, the server may have done it.
+pub(crate) fn describe_sent(error: &reqwest::Error, once: Option<&str>) -> String {
+    let said = describe(error);
+    if once.is_none() || error.is_connect() {
+        return said;
+    }
+    format!("{said}, and may have done what it was asked all the same: look before asking again")
+}
+
 /// The body read in full up to `max` bytes; a longer one is refused rather than cut, so a half answer is never taken for a whole one.
 pub(crate) async fn read_capped(
     mut response: reqwest::Response,

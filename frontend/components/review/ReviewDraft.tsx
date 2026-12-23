@@ -11,6 +11,7 @@ import TopicPill from "../ui/TopicPill";
 import { PostBody } from "../post/PostBody";
 import { StatusCentre, StatusIcon } from "../status/StatusCentre";
 import { formatDay } from "../../lib/dates";
+import { failureWords } from "../../lib/failureWords";
 
 const NAME_KEY = "folio_reviewer_name";
 
@@ -152,7 +153,7 @@ function CommentForm({
       setBody("");
       onSent(comment);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The comment did not go through.");
+      setError(failureWords(err, "The comment did not go through."));
     } finally {
       setSending(false);
     }

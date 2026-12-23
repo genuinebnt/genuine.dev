@@ -33,6 +33,7 @@ pub async fn run() -> Result<(), BoxError> {
     restore_revoked_sessions(&pool).await?;
     crate::infra::rerender::spawn_refresh(pool.clone());
 
+    crate::infra::grammar_worker::use_program(std::env::current_exe()?);
     let state = AppState::new(pool);
     state.github_publisher.spawn_worker();
     crate::infra::content_backup::spawn_scheduled_worker(
@@ -46,7 +47,7 @@ pub async fn run() -> Result<(), BoxError> {
     );
     crate::infra::scheduler::spawn_clock(state.pool.clone(), state.notifications.clone());
     crate::infra::live_changes::spawn(config.database_url.clone(), state.notifications.clone());
-    crate::infra::agent::glossary_harvest::spawn(state.pool.clone());
+    crate::infra::agent::glossary_harvest::spawn(state.run_pool.0.clone());
     crate::infra::events::spawn(
         state.pool.clone(),
         crate::infra::agent::run_notices::RunNotices::new(
@@ -90,10 +91,10 @@ pub async fn run() -> Result<(), BoxError> {
         .attach_router(
             crate::api::router()
                 .route_layer(axum::middleware::from_fn_with_state(
-                    state.pool.clone(),
+                    state.run_pool.0.clone(),
                     crate::infra::audit::capture,
                 ))
-                .with_state(state.clone()),
+                .with_state(state.for_runs()),
         )?;
     let app = build_router(state, upload_dir);
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;

@@ -10,6 +10,7 @@ import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from
 import { editSpecFor } from "./aiTasks";
 import { TextProposalCard, type TextProposal } from "./TextProposalCard";
 import type { EditorSession } from "./useEditorSession";
+import { failureWords } from "../../lib/failureWords";
 
 type Props = {
   session: EditorSession;
@@ -108,7 +109,7 @@ export function MarkdownAssist({ session, text, area, selection, onEdit }: Props
       } catch (error) {
         if (ticket !== latest.current) return;
         aiFailed(error);
-        setProposal({ phase: "failed", label, message: error instanceof Error ? error.message : "The assistant could not answer" });
+        setProposal({ phase: "failed", label, message: failureWords(error, "The assistant could not answer") });
       }
     },
     [text, ask, renderer, aiFailed],

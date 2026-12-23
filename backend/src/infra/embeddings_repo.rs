@@ -10,6 +10,7 @@ use sqlx::types::time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
+use crate::cpu;
 use crate::error::AppError;
 use crate::infra::ai::chunking::chunk_markdown;
 
@@ -129,13 +130,15 @@ async fn still_published(
     .bind(slugs)
     .fetch_all(pool)
     .await?;
-    let current: HashMap<String, HashSet<String>> = pages
-        .into_iter()
-        .map(|(slug, body)| {
-            let chunks = chunk_markdown(&body);
-            (slug, chunks.iter().map(|c| c.trim().to_owned()).collect())
-        })
-        .collect();
+    let current: HashMap<String, HashSet<String>> = cpu::in_place(|| {
+        pages
+            .into_iter()
+            .map(|(slug, body)| {
+                let chunks = chunk_markdown(&body);
+                (slug, chunks.iter().map(|c| c.trim().to_owned()).collect())
+            })
+            .collect()
+    });
     Ok(chunks
         .into_iter()
         .filter(|chunk| {

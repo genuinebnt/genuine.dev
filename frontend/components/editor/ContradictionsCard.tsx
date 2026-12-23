@@ -6,6 +6,7 @@ import { byStanding, comparisonLine, STANDING_CHIP, type CompareReport } from ".
 import { comparePosts } from "./evidence";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { failureWords } from "../../lib/failureWords";
 
 /**
  * Check against my other posts (Editor assist board 8): the draft's claims put next to the ones in your other published
@@ -25,7 +26,7 @@ export function ContradictionsCard({ session }: { session: EditorSession }) {
     try {
       setReport(await comparePosts(session));
     } catch (error) {
-      setFailed(error instanceof Error ? error.message : "The check could not run. Try again in a moment.");
+      setFailed(failureWords(error, "The check could not run. Try again in a moment."));
     } finally {
       setRunning(false);
     }

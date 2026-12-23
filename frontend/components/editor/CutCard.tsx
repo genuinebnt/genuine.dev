@@ -11,6 +11,7 @@ import { createRewrite, trackRange, type Rewrite, type TrackedRange } from "./ex
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import { failureWords } from "../../lib/failureWords";
 
 const MODES: { id: CutMode; label: string; unit: string }[] = [
   { id: "percent", label: "Cut %", unit: "%" },
@@ -82,7 +83,7 @@ export function CutCard({ session }: { session: EditorSession }) {
       setState({ phase: "proposed", planned: doc, shown, saved: clean.reduce((sum, proposal) => sum + proposal.saved, 0), held: proposals.filter((proposal) => proposal.drops.length > 0), tooMany });
     } catch (error) {
       session.aiFailed(error);
-      setState({ phase: "failed", message: error instanceof Error ? error.message : "The assistant could not answer." });
+      setState({ phase: "failed", message: failureWords(error, "The assistant could not answer.") });
     }
   };
 

@@ -37,6 +37,10 @@ async fn show(
         stall.worst_in_last_hour(),
         governor.activity().is_typing(),
         &governor.decisions().recent(SHOWN_DECISIONS),
+        &[
+            ("posts and pages", state.content_repo.memory()),
+            ("finished books", state.books.memory()),
+        ],
     ))
 }
 

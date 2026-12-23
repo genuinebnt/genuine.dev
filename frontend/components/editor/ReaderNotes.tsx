@@ -6,6 +6,7 @@ import { adminAddChange, adminChanges, adminRemoveChange } from "../../lib/admin
 import type { ChangeEntry } from "../../lib/changes";
 import { changeDay } from "../../lib/changes";
 import { ChangeNoteText } from "../post/ChangeNotes";
+import { failureWords } from "../../lib/failureWords";
 
 /**
  * "Notes for readers" on a live document: the lines its readers see under "What changed"
@@ -34,7 +35,7 @@ export function ReaderNotes({ slug }: { slug: string }) {
       setDraft("");
       setProblem(null);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "Couldn't add the note");
+      setProblem(failureWords(error, "Couldn't add the note"));
     }
   };
 

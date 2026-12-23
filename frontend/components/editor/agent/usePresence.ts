@@ -35,6 +35,7 @@ import type { EditorSession } from "../useEditorSession";
 import { glideFrom, lookAt, showFor } from "./motion";
 import type { CursorHandle } from "./PresenceCursor";
 import { useWriting } from "./useWriting";
+import { failureWords } from "../../../lib/failureWords";
 
 /** The one tool that changes a draft's words; its arguments say where before it runs. */
 const REWRITE_TOOL = "docs.replace_text";
@@ -651,7 +652,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
       });
     } catch (error) {
       setUndo(null);
-      now.current.session.notify({ icon: "!", tone: "var(--bad)", text: "Couldn't undo the run", detail: error instanceof Error ? error.message : "Try again in a moment." });
+      now.current.session.notify({ icon: "!", tone: "var(--bad)", text: "Couldn't undo the run", detail: failureWords(error, "Try again in a moment.") });
     }
 
     /** The block a change was left alone in: where its words, or what the owner made of them, are now. */
@@ -683,7 +684,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
       tellPresence({ t: "journal", run, from: "banner" });
       setUndo(null);
     } catch (error) {
-      now.current.session.notify({ icon: "!", tone: "var(--bad)", text: "Couldn't redo the run", detail: error instanceof Error ? error.message : "Try again in a moment." });
+      now.current.session.notify({ icon: "!", tone: "var(--bad)", text: "Couldn't redo the run", detail: failureWords(error, "Try again in a moment.") });
     }
   }, [undo, lookAgain]);
 

@@ -12,6 +12,7 @@ use time::OffsetDateTime;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
+use crate::cpu;
 use crate::domain::{PinnedCrate, mentioned_crates, pinned_crates, references_from_metadata};
 use crate::error::AppError;
 use crate::infra::jobs::{JobOutcome, counted};
@@ -410,20 +411,26 @@ pub async fn check_once(
     let now = OffsetDateTime::now_utc();
 
     let host = own_host();
-    let urls: BTreeSet<String> = health
-        .published_pages()
-        .await?
-        .iter()
-        .flat_map(|page| page_links(page, host.as_deref()))
-        .collect();
+    let pages = health.published_pages().await?;
+    let ours = host.clone();
+    let urls: BTreeSet<String> = cpu::run(move || {
+        pages
+            .iter()
+            .flat_map(|page| page_links(page, ours.as_deref()))
+            .collect()
+    })
+    .await?;
     let urls: Vec<String> = urls.into_iter().collect();
     let due = health.links_due(&urls, now - RECHECK_LINKS_AFTER).await?;
 
     let blocks = health.published_code_blocks().await?;
-    let names: BTreeSet<String> = pinned_in(&blocks)
-        .into_iter()
-        .map(|(_, c)| c.name)
-        .collect();
+    let names: BTreeSet<String> = cpu::run(move || {
+        pinned_in(&blocks)
+            .into_iter()
+            .map(|(_, c)| c.name)
+            .collect()
+    })
+    .await?;
     let crates_due = health
         .crates_due(
             &names.into_iter().collect::<Vec<_>>(),

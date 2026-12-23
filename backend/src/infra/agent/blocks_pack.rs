@@ -18,7 +18,8 @@ mod generated;
 
 use super::admin_pack::AdminDispatch;
 use super::docs_pack::{self, Applied, Plan, failed, invalid, read_body};
-use super::verify::document_findings;
+use super::verify::findings_of_change;
+use crate::cpu;
 use crate::domain::block_ops::{self, BlockError, Edit};
 
 pub const WRAP: &str = "docs.wrap_in_directive";
@@ -132,6 +133,18 @@ fn proposed(
     Ok((edit, warnings))
 }
 
+/// [`proposed`] off the async workers: it reads the whole document twice.
+async fn propose(
+    operation: Operation,
+    body: &str,
+    args: &Value,
+) -> Result<generated::Proposed, ToolError> {
+    let (body, args) = (body.to_owned(), args.clone());
+    cpu::run(move || proposed(operation, &body, &args))
+        .await
+        .map_err(|error| failed(error.to_string()))?
+}
+
 /// What the block tool named `tool` would change in `body`, or `None` when no block tool has that name.
 pub(super) fn edit_of(tool: &str, body: &str, args: &Value) -> Option<Result<Edit, ToolError>> {
     let operation = match tool {
@@ -170,7 +183,7 @@ impl Tool for BlockTool {
         Box::pin(async move {
             let slug = slug_of(args)?;
             let body = read_body(&*self.dispatch, &slug).await?;
-            let (edit, _) = proposed(self.operation, &body, args)?;
+            let (edit, _) = propose(self.operation, &body, args).await?;
             match docs_pack::plan_change(&*self.dispatch, &slug, &edit.quote, &edit.replacement)
                 .await?
             {
@@ -192,10 +205,11 @@ impl Tool for BlockTool {
             let Ok(body) = read_body(&*self.dispatch, &slug).await else {
                 return Vec::new();
             };
-            let Ok((edit, _)) = proposed(self.operation, &body, args) else {
+            let Ok((edit, _)) = propose(self.operation, &body, args).await else {
                 return Vec::new();
             };
-            document_findings(&body, &body.replacen(&edit.quote, &edit.replacement, 1))
+            let after = body.replacen(&edit.quote, &edit.replacement, 1);
+            findings_of_change(body, after).await
         })
     }
 
@@ -207,7 +221,7 @@ impl Tool for BlockTool {
         Box::pin(async move {
             let slug = slug_of(&args)?;
             let body = read_body(&*self.dispatch, &slug).await?;
-            let (edit, warnings) = proposed(self.operation, &body, &args)?;
+            let (edit, warnings) = propose(self.operation, &body, &args).await?;
             // Journaled as a passage replaced, which is what it is, so Undo is the replace tool's own.
             let note = json!({ "made": {
                 "call": context.call.as_str(),

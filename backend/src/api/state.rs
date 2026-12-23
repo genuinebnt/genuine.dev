@@ -21,6 +21,7 @@ use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
 };
+use crate::infra::db;
 use crate::infra::deploy_agent::DeployAgentClient;
 use crate::infra::drafting::worker::Drafting;
 use crate::infra::github_app::Github;
@@ -38,6 +39,8 @@ use crate::infra::system_metrics::SystemMetrics;
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
+    /// The connections assistant runs use, so they can never hold the ones pages need.
+    pub run_pool: RunPool,
     pub notifications: NotificationHub,
     pub live_analytics: LiveHub,
     pub rate_limiter: Arc<RateLimiter>,
@@ -102,8 +105,13 @@ fn owner_capacity() -> Capacity {
 #[derive(Clone)]
 pub struct GuestHub(pub AgentHub);
 
+/// The connections of assistant runs; a type of its own so a handler says which of the two it takes.
+#[derive(Clone)]
+pub struct RunPool(pub PgPool);
+
 impl AppState {
     pub fn new(pool: PgPool) -> Self {
+        let runs = db::for_runs(&pool);
         let request_log = RequestLogWriter::spawn(pool.clone());
         let content_repo = Arc::new(CachedContentRepository::new(PgContentRepository::new(
             pool.clone(),
@@ -115,14 +123,15 @@ impl AppState {
         let github_publisher = GithubPublisher::new(pool.clone(), content_repo.clone());
         // The contracts are embedded in the binary and a test builds them, so a failure here is a broken build.
         let agent_domains = Arc::new(
-            AgentDomains::load(&pool, &crate::config::agent_domain_settings())
+            AgentDomains::load(&runs, &crate::config::agent_domain_settings())
                 .expect("the built-in agent contracts are accepted"),
         );
-        let drafting = Drafting::new(pool.clone(), agent_domains.clone());
+        let drafting = Drafting::new(runs.clone(), agent_domains.clone());
         let decisions = agent_domains.governor().decisions().clone();
-        let frame_log: Arc<dyn FrameLog> = Arc::new(PgFrameLog::spawn(pool.clone()));
+        let frame_log: Arc<dyn FrameLog> = Arc::new(PgFrameLog::spawn(runs.clone()));
         Self {
             pool,
+            run_pool: RunPool(runs),
             notifications: NotificationHub::new(),
             live_analytics: LiveHub::new(),
             rate_limiter: Arc::new(RateLimiter::new()),
@@ -162,6 +171,15 @@ impl AppState {
             ),
             agent_domains,
             stall_monitor: StallMonitor::spawn(),
+        }
+    }
+
+    /// The same state for the routes an assistant's tools call: they query on the runs' connections. The caches stay
+    /// shared, so a change made here is seen by pages at once.
+    pub fn for_runs(&self) -> Self {
+        Self {
+            pool: self.run_pool.0.clone(),
+            ..self.clone()
         }
     }
 }
@@ -253,6 +271,12 @@ impl FromRef<AppState> for Arc<RateLimiter> {
 impl FromRef<AppState> for PgPool {
     fn from_ref(state: &AppState) -> PgPool {
         state.pool.clone()
+    }
+}
+
+impl FromRef<AppState> for RunPool {
+    fn from_ref(state: &AppState) -> RunPool {
+        state.run_pool.clone()
     }
 }
 

@@ -13,9 +13,12 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 
 use super::pack::{InsightInput, open_post, posts};
+use crate::cpu;
 use crate::domain::{Status, is_outdated};
 use crate::error::AppError;
-use crate::infra::health::{PgContentHealth, own_host, page_links, versions_named};
+use crate::infra::health::{
+    PgContentHealth, PublishedCodeBlock, PublishedPage, own_host, page_links, versions_named,
+};
 use crate::infra::linkcheck::LinkState;
 
 /// A page that can be a node on the graph.
@@ -744,7 +747,6 @@ async fn overlaps(pool: &PgPool) -> Result<Vec<Overlap>, AppError> {
 }
 
 async fn dead_links(health: &PgContentHealth) -> Result<Vec<DeadLinks>, AppError> {
-    let host = own_host();
     let checks: HashMap<String, LinkState> = health
         .link_checks()
         .await?
@@ -756,8 +758,14 @@ async fn dead_links(health: &PgContentHealth) -> Result<Vec<DeadLinks>, AppError
             )
         })
         .collect();
+    let pages = health.published_pages().await?;
+    Ok(cpu::run(move || dead_links_of(pages, &checks)).await?)
+}
+
+fn dead_links_of(pages: Vec<PublishedPage>, checks: &HashMap<String, LinkState>) -> Vec<DeadLinks> {
+    let host = own_host();
     let mut found = Vec::new();
-    for page in health.published_pages().await? {
+    for page in pages {
         if page.kind != "post" {
             continue;
         }
@@ -776,7 +784,7 @@ async fn dead_links(health: &PgContentHealth) -> Result<Vec<DeadLinks>, AppError
         }
     }
     found.sort_by_key(|page| std::cmp::Reverse(page.urls.len()));
-    Ok(found)
+    found
 }
 
 async fn stale_versions(health: &PgContentHealth) -> Result<Vec<StaleVersions>, AppError> {
@@ -788,8 +796,16 @@ async fn stale_versions(health: &PgContentHealth) -> Result<Vec<StaleVersions>, 
         .collect();
     let (pages, blocks) =
         tokio::try_join!(health.published_pages(), health.published_code_blocks())?;
+    Ok(cpu::run(move || stale_versions_of(&pages, &blocks, &latest)).await?)
+}
+
+fn stale_versions_of(
+    pages: &[PublishedPage],
+    blocks: &[PublishedCodeBlock],
+    latest: &HashMap<String, String>,
+) -> Vec<StaleVersions> {
     let mut by_page: HashMap<&str, StaleVersions> = HashMap::new();
-    for one in versions_named(&pages, &blocks, &latest) {
+    for one in versions_named(pages, blocks, latest) {
         let newest = &latest[&one.named.name];
         if !is_outdated(&one.named.version, newest) {
             continue;
@@ -813,7 +829,7 @@ async fn stale_versions(health: &PgContentHealth) -> Result<Vec<StaleVersions>, 
             .cmp(&a.pins.len())
             .then_with(|| a.page.slug.cmp(&b.page.slug))
     });
-    Ok(stale)
+    stale
 }
 
 #[cfg(test)]

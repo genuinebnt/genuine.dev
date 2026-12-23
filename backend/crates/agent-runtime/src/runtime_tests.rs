@@ -1109,12 +1109,38 @@ async fn the_wall_clock_limit_ends_a_model_call_that_keeps_sending() {
     assert_eq!(runtime.clock.now_ms(), 10_000);
 }
 
+/// A model that never answers and marks when its call is let go, as a provider's stream is closed by dropping it.
+struct AbandonedModel(Arc<AtomicUsize>);
+
+struct LetGo(Arc<AtomicUsize>);
+
+impl Drop for LetGo {
+    fn drop(&mut self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+impl ModelPort for AbandonedModel {
+    fn complete<'a>(
+        &'a self,
+        _request: ModelRequest,
+        _sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        let held = LetGo(self.0.clone());
+        Box::pin(async move {
+            let _held = held;
+            std::future::pending().await
+        })
+    }
+}
+
 #[tokio::test]
-async fn stop_ends_the_run_even_while_the_model_is_still_thinking() {
+async fn stop_ends_the_run_and_lets_go_of_the_model_call_that_was_still_thinking() {
+    let let_go = Arc::new(AtomicUsize::new(0));
     let tools = tools(vec![read_tool("read_post", json!({}))]);
     let config = config(&tools, Limits::default());
     let runtime = Runtime {
-        model: HangingModel,
+        model: AbandonedModel(let_go.clone()),
         store: Arc::new(InMemoryRunStore::new()),
         admission: ScriptedAdmission::default(),
         clock: FakeClock::new(0),
@@ -1134,6 +1160,7 @@ async fn stop_ends_the_run_even_while_the_model_is_still_thinking() {
         .expect("drives");
 
     assert_eq!(finished.run.state, RunState::Cancelled);
+    assert_eq!(let_go.load(Ordering::SeqCst), 1);
 }
 
 #[tokio::test]

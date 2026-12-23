@@ -21,6 +21,7 @@ import RefreshButton from "../../ui/RefreshButton";
 import RefusedNote from "../../ui/RefusedNote";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { useDiagramGate } from "./useDiagramGate";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -51,7 +52,7 @@ export default function Inbox() {
       setItems(await listInbox(signal));
       setFailed(null);
     } catch (error) {
-      if (!signal?.aborted) setFailed(error instanceof Error ? error.message : "The inbox couldn’t be loaded. Try again in a moment.");
+      if (!signal?.aborted) setFailed(failureWords(error, "The inbox couldn’t be loaded. Try again in a moment."));
     }
   }, []);
 
@@ -74,7 +75,7 @@ export default function Inbox() {
         restored.splice(Math.min(index, restored.length), 0, row);
         return restored;
       }),
-    reasonOf: (error) => (error instanceof Error ? error.message : null),
+    reasonOf: (error) => failureWords(error, null),
   });
   // An answer from this list or from a post read finished over it: the run carries on, so it gets a moment to record the
   // answer before the list is read again, and what was changed is listed with its Undo.

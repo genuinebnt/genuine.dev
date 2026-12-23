@@ -1,5 +1,35 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 
+/* A later block replaces the options of `no-restricted-syntax`, it does not add to them, so each block lists every rule of its files. */
+
+/** Chrome's scroll methods return a promise, which React would call as the effect's cleanup: the page crashes. */
+const SCROLL_IN_EFFECT = {
+  selector: "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[expression=true] CallExpression.body[callee.property.name=/^scroll/], CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[expression=true] > ChainExpression > CallExpression[callee.property.name=/^scroll/]",
+  message: "Put braces around this effect's body: a scroll call returns a promise, and an effect must return nothing or its cleanup.",
+};
+
+/** A caught error is shown through one function, so "Failed to fetch" and faults of the code never reach the screen (docs/AGENT-PLAN.md §56). */
+const RAW_ERROR_ON_SCREEN = {
+  selector: "ConditionalExpression[test.operator='instanceof'][test.right.name='Error'] > MemberExpression.consequent[property.name='message']",
+  message: "Use failureWords(error, …) from lib/failureWords: a browser's own error message is not written for the reader.",
+};
+
+/**
+ * Every control of the editor runs an action from lib/actions (docs/AGENT-PLAN.md §31), so the assistant and ⌘K can do what a
+ * button does. These hold the surfaces already moved: the layout, formatting and whole blocks.
+ */
+const EDITS_WITHOUT_ACTION = [
+  {
+    selector: "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.name='dispatchLayout']",
+    message: "Run an action from lib/actions instead of changing the layout in an event handler.",
+  },
+  {
+    selector:
+      "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.property.name=/^(toggle(Bold|Italic|Strike|Code|BulletList|TaskList|Blockquote|CodeBlock)|setHeading|insertTable|duplicateBlock|moveBlock|deleteBlock|undo|redo)$/]:has(MemberExpression[property.name=/^(chain|commands)$/])",
+    message: "Run an action from lib/actions instead of editing in an event handler.",
+  },
+];
+
 /** @type {import("eslint").Linter.Config[]} */
 const eslintConfig = [
   {
@@ -17,34 +47,16 @@ const eslintConfig = [
       // side effect — this codebase already relies on window-global escape
       // hatches for cross-component communication (`window.__setTheme` et al.).
       "react-hooks/immutability": "off",
-      // Chrome's scroll methods return a promise, which React would call as the effect's cleanup: the page crashes.
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[expression=true] CallExpression.body[callee.property.name=/^scroll/], CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[expression=true] > ChainExpression > CallExpression[callee.property.name=/^scroll/]",
-          message: "Put braces around this effect's body: a scroll call returns a promise, and an effect must return nothing or its cleanup.",
-        },
-      ],
+      "no-restricted-syntax": ["error", SCROLL_IN_EFFECT],
     },
   },
   {
-    // Every control of the editor runs an action from lib/actions (docs/AGENT-PLAN.md §31), so the assistant and ⌘K can do
-    // what a button does. This holds the surfaces already moved: the layout, formatting and whole blocks.
+    files: ["components/**/*.{ts,tsx}", "lib/agent/**/*.ts"],
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, RAW_ERROR_ON_SCREEN] },
+  },
+  {
     files: ["components/editor/**/*.tsx"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.name='dispatchLayout']",
-          message: "Run an action from lib/actions instead of changing the layout in an event handler.",
-        },
-        {
-          selector:
-            "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.property.name=/^(toggle(Bold|Italic|Strike|Code|BulletList|TaskList|Blockquote|CodeBlock)|setHeading|insertTable|duplicateBlock|moveBlock|deleteBlock|undo|redo)$/]:has(MemberExpression[property.name=/^(chain|commands)$/])",
-          message: "Run an action from lib/actions instead of editing in an event handler.",
-        },
-      ],
-    },
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
   },
 ];
 

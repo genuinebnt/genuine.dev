@@ -15,7 +15,9 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::claim_check::{ClaimVerdict, verify_claim};
 use crate::app::contradiction_check::{Report, compare_with_others};
+use crate::cpu;
 use crate::domain::AiFeature;
+use crate::error::AppError;
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::claims_sources::SiteSources;
 use crate::infra::document_index::PgDocumentIndexRepository;
@@ -51,10 +53,14 @@ pub async fn verify(
         Duration::from_secs(60),
     )?;
     check_max_len("document", &request.document, MAX_DRAFT_CHARS)?;
-    let claim = render::claims::extract(&request.document)
-        .into_iter()
-        .find(|claim| claim.id == request.claim)
-        .ok_or_else(|| ApiError::BadRequest("that claim is no longer in the draft".to_owned()))?;
+    let claim = cpu::run(move || {
+        render::claims::extract(&request.document)
+            .into_iter()
+            .find(|claim| claim.id == request.claim)
+    })
+    .await
+    .map_err(AppError::from)?
+    .ok_or_else(|| ApiError::BadRequest("that claim is no longer in the draft".to_owned()))?;
     let settings = Arc::new(load(&pool).await?);
     let model = MeteredModel::admitted(&pool, settings, AiFeature::Rewrite, "verify claim").await;
     let sources = SiteSources::new(checker, pool, crate::config::site_url());

@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { ALT_INSTRUCTION, DESCRIBE_INSTRUCTION } from "../../lib/editor/blockActions";
 import { imageContext, unquote } from "./aiTasks";
+import { failureWords } from "../../lib/failureWords";
 
 /** Alt text is one sentence, a description for a screen reader is longer; both are written into the image's `alt`. */
 export type ImageAssistKind = "alt" | "describe";
@@ -44,7 +45,7 @@ export function useImageAssist(deps: {
       } catch (error) {
         if (ticket !== latest.current) return;
         aiFailed(error);
-        setState({ phase: "failed", pos, kind, message: error instanceof Error ? error.message : "The assistant could not answer" });
+        setState({ phase: "failed", pos, kind, message: failureWords(error, "The assistant could not answer") });
       }
     },
     [editor, ask, aiFailed],
