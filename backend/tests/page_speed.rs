@@ -177,7 +177,7 @@ async fn steps_go_after_a_month_and_the_visit_after_three() {
 }
 
 /// Reports one page the way a browser does.
-async fn reported(state: &AppState, page: &str, server: f32, cookie: Option<String>) -> StatusCode {
+async fn reported(state: &AppState, page: &str, server: f32, token: Option<String>) -> StatusCode {
     let body = json!({
         "event": "speed",
         "path": page,
@@ -192,10 +192,9 @@ async fn reported(state: &AppState, page: &str, server: f32, cookie: Option<Stri
     });
     let mut request = Request::post("/api/analytics/collect")
         .header(header::CONTENT_TYPE, "application/json")
-        .header("cf-ipcountry", "IN")
-        .header("sec-fetch-site", "same-origin");
-    if let Some(cookie) = cookie {
-        request = request.header(header::COOKIE, cookie);
+        .header("cf-ipcountry", "IN");
+    if let Some(token) = token {
+        request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
     }
     genuine_dev::api::router()
         .with_state(state.clone())
@@ -219,7 +218,7 @@ async fn a_report_is_kept_without_a_secret_address_or_made_up_numbers() {
         .execute(&pool)
         .await
         .expect("an owner");
-    let cookie = format!("owner={}", encode_jwt(owner).expect("a token"));
+    let token = encode_jwt(owner).expect("a token");
 
     // The address of a private review link is all it takes to open it.
     for (page, server) in [
@@ -233,7 +232,7 @@ async fn a_report_is_kept_without_a_secret_address_or_made_up_numbers() {
             StatusCode::NO_CONTENT
         );
     }
-    reported(&state, "/admin", 5.0, Some(cookie)).await;
+    reported(&state, "/admin", 5.0, Some(token)).await;
 
     let kept = log(&pool, &whole_log(Narrow::default()))
         .await
