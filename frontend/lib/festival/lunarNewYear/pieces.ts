@@ -311,12 +311,12 @@ export function pieces(look: Look) {
     const x = phone ? -7.5 : -10;
     const size = phone ? 0.44 : 0.58;
     return {
-      area: { x: -30, y: -14, w: 36, h: last.y + 36 },
+      area: { x: -24, y: -14, w: 30, h: last.y + 36 },
       still: (g) => {
         cord(g, (u) => [x + Math.sin(u * last.y * 0.03) * 0.6, -6 + u * (last.y + 2)], last.y, 1.3);
         for (const { y, read } of rows) {
           // The cord goes behind the lantern, which would otherwise look threaded on it.
-          if (read && !light) glow(g, x, y, 20, lamp, 0.36);
+          if (read && !light) glow(g, x, y, 14, lamp, 0.36);
           at(g, x, y - 1, 0, size, () => {
             if (light && !read) g.globalAlpha = 0.36;
             shape(g, read ? 1 : 0.12, 0);

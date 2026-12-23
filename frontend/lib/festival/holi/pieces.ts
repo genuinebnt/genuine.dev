@@ -224,7 +224,7 @@ export function pieces(look: Look) {
     const x = phone ? -7.5 : -10;
     const size = phone ? 0.78 : 1.06;
     return {
-      area: { x: -30, y: -14, w: 38, h: last.y + 36 },
+      area: { x: -24, y: -14, w: 32, h: last.y + 36 },
       still: (g) => {
         const q = seeded(8);
         for (let i = 0; i < last.y * 2.4; i++) {
