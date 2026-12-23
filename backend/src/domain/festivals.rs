@@ -1,6 +1,8 @@
 //! Which festivals the site dresses up for, and when (Settings → Festivals). The drawings are the
 //! frontend's; the server only keeps the owner's switches and dates.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::DomainError;
@@ -53,12 +55,44 @@ impl From<MonthDay> for String {
     }
 }
 
+/// A year of the calendar. It is the key of a JSON object, so it is written as text, and it is read as text
+/// too: a request body goes through serde's own buffer, which does not turn a key into a number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct Year(u16);
+
+impl TryFrom<String> for Year {
+    type Error = DomainError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        match value.parse() {
+            Ok(year) if value.len() == 4 => Ok(Self(year)),
+            _ => Err(DomainError::Validation(format!("{value:?} is not a year"))),
+        }
+    }
+}
+
+impl From<Year> for String {
+    fn from(Year(year): Year) -> Self {
+        format!("{year:04}")
+    }
+}
+
 /// When one festival shows. Both days are part of it, and it may run over New Year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Season {
     pub on: bool,
     pub from: MonthDay,
     pub to: MonthDay,
+}
+
+/// A festival that goes by a moon calendar. The page has its day for the years ahead; `days` keeps only
+/// the years the owner corrected.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MovingSeason {
+    pub on: bool,
+    #[serde(default)]
+    pub days: BTreeMap<Year, MonthDay>,
 }
 
 /// How much of Easter shows. Its days move every year, so only the length is kept: the page works
@@ -105,6 +139,7 @@ pub struct Seasons {
     pub christmas: Season,
     pub new_year: Season,
     pub winter: Season,
+    pub lunar_new_year: MovingSeason,
     pub valentine: Season,
     pub spring: Season,
     pub easter: EasterSeason,
@@ -170,10 +205,15 @@ const fn season(from: (u8, u8), to: (u8, u8)) -> Season {
 
 impl Default for Seasons {
     fn default() -> Self {
+        let moving = || MovingSeason {
+            on: true,
+            days: BTreeMap::new(),
+        };
         Self {
             christmas: season((12, 1), (12, 26)),
             new_year: season((12, 27), (1, 3)),
             winter: season((1, 4), (2, 28)),
+            lunar_new_year: moving(),
             valentine: season((2, 13), (2, 14)),
             spring: season((3, 20), (5, 31)),
             easter: EasterSeason {
@@ -230,6 +270,25 @@ mod tests {
         assert!(!settings.seasons.christmas.on);
         assert_eq!(settings.seasons.night_sky, Seasons::default().night_sky);
         assert_eq!(settings.between, Scenery::Seasons);
+    }
+
+    #[test]
+    fn a_corrected_day_is_kept_by_its_year() {
+        // As the save sends it: beside a note, which makes serde buffer the settings first.
+        #[derive(Deserialize)]
+        struct Body {
+            #[serde(flatten)]
+            settings: FestivalSettings,
+        }
+        let sent =
+            r#"{ "seasons": { "lunar_new_year": { "on": true, "days": { "2027": "02-07" } } } }"#;
+        let Body { settings } = serde_json::from_str(sent).unwrap();
+        assert_eq!(
+            settings.seasons.lunar_new_year.days[&Year(2027)],
+            MonthDay { month: 2, day: 7 }
+        );
+        let stored = serde_json::to_value(&settings).unwrap();
+        assert_eq!(stored["seasons"]["lunar_new_year"]["days"]["2027"], "02-07");
     }
 
     #[test]
