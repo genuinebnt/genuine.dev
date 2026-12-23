@@ -13,3 +13,4 @@
 - An empty `JWT_SECRET` is refused as a signing key in every build, not only at the start of a release build (`jsonwebtoken` 12).
 - A formula may end in an escaped backslash (`$a\\$`), and `\$` works inside `$$…$$`: comrak's rules since 1.2, which the editor now follows too.
 - comrak 1.2 and 1.3 also close several ways a short text could make the renderer work for a very long time.
+- **A proposed change in a narrow column** keeps "Tweak this block" and its button on one line; the button used to drop to a line of its own (found by the layout check).
