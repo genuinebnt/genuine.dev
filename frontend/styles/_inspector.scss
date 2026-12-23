@@ -61,10 +61,12 @@ $pad: 7px; // the same, less the box's own line
   input { flex: 1; min-inline-size: 0; block-size: 100%; border: 0; outline: 0; background: none; font: 400 13px var(--sans); color: var(--fg); text-overflow: ellipsis; &::placeholder { color: var(--dim); } }
   > button { flex: none; block-size: 26px; padding-inline: 8px; border-radius: 6px; font: 600 12px var(--sans); color: var(--vio); @include lit { background: var(--raise); } }
 }
+// Three buttons don't fit one row here, so they stand as on the editor's other AI cards: Apply, then the two others side by side.
+.ed-seek .k-ai-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); > .go { grid-column: 1 / -1; } }
 .ed-seek-n { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--dim); a { color: var(--acc); } }
 
 // ── a name and its value ────────────────────────────────────────────────────
-.ed-props, .ed-prop-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.ed-props, .ed-prop-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .ed-props { padding-block-end: 10px; }
 .ed-prop { display: grid; grid-template-columns: $label minmax(0, 1fr); align-items: start; gap: 0 4px; &.tall { grid-template-columns: minmax(0, 1fr); } }
 .ed-prop-l {
@@ -124,7 +126,7 @@ $pad: 7px; // the same, less the box's own line
   &[aria-expanded="true"] { font-weight: 600; color: var(--fg); em { visibility: hidden; } svg { transform: rotate(90deg); } }
   @include lit { color: var(--fg); svg { color: var(--fg); } }
 }
-.ed-fold-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding-block: 0 14px; animation: ed-open var(--dur) var(--ease) both; > * { min-inline-size: 0; } > :is(.k-seg, .ed-serp, .ed-sharecard) { margin-block-end: 8px; } }
+.ed-fold-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 0 14px; animation: ed-open var(--dur) var(--ease) both; > * { min-inline-size: 0; } > :is(.k-seg, .ed-serp, .ed-sharecard) { margin-block-end: 8px; } }
 @keyframes ed-open { from { opacity: 0; transform: translateY(-4px); } }
 
 .ed-refs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; > * { min-inline-size: 0; } }
