@@ -318,11 +318,6 @@ export function readableSlug(pathname: string): string | null {
   return wikiPage ? wikiPage[1] : null;
 }
 
-/** Whether the page is one that is read from top to bottom, so how far down it is means something. */
-export function isReadPage(pathname: string): boolean {
-  return readableSlug(pathname) !== null || pathname === "/til";
-}
-
 /** The editor route for the document on this route, if any. A series page is not a
  *  document (a series is its own record); a topic page is edited where topics are managed. */
 export function editHref(pathname: string): string | null {

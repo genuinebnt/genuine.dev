@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import IconButton from "../ui/IconButton";
 import { useConfirm } from "../ui/ConfirmDialog";
+import { PageStrip } from "../header/PageStrip";
 import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
@@ -215,6 +216,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
 
   return (
     <div className="ed-mh">
+      <PageStrip />
       <IconButton label="Close the editor" onClick={() => leave("/admin")}>
         ×
       </IconButton>

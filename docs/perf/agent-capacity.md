@@ -36,9 +36,27 @@ Each run streams 2,000 frames of 200 bytes (about 0.59 MB of frames, far more th
 
 The hub's own count is within 5 percent of the resident growth, so the accounting can be trusted as the number the Capacity page shows. The first version of the budget only looked at frames already counted, so a burst of launches all saw an empty hub and together grew to 17.5 MB under an 8 MB budget (30 of 32 admitted); a live run is now counted at no less than 512 KB (the room a run usually needs), which holds the burst to the budget.
 
+## A long session inside the 256 MB limit
+
+Measured 2026-12-23: the release build in a memory cgroup of 256 MB on two CPUs, as in production, with the writing checker's process in the same cgroup. One conversation about one long draft, seven tool calls a question, a scripted model; then four conversations at once; then 150 s of quiet. Articles, the article list and search are read all the while. "Peak" includes the file cache.
+
+| Allocator setting | Questions | Peak | At the end | Slowest page | Worst stall | Ended by the kernel |
+|---|---|---|---|---|---|---|
+| As it was | 84 | 256 MB | 126.9 MB | 47 ms | 31 ms | the checker, once |
+| As it was | 42 | 254.4 MB | 89.9 MB | 37 ms | 25 ms | none |
+| As it was | 42 | 256 MB | | | | **the server** |
+| As it was, trimmed each minute | 42 | 256 MB | | | | **the server** |
+| Two heaps, trimmed | 42 | 237.6 MB | 63.7 MB | 90 ms | 69 ms | none |
+| Two heaps, trimmed, checker trims itself | 42, twice | 208.9 and 207.4 MB | 71.5 and 75.6 MB | 84 and 87 ms | 72 and 66 ms | none |
+| The same, large buffers given straight back | 42, twice | 203.5 and 201.9 MB | 62.3 and 59.8 MB | 85 and 67 ms | 74 and 57 ms | none |
+| **Eight heaps**, the rest the same (what the server does now) | 42, three times | 211.8, 215.5 and 210.5 MB | 55.8, 57.6 and 55.2 MB | 35, 40 and 38 ms | 27, 26 and 27 ms | none |
+| **What the server does now** | 84 | 227.3 MB | 55.4 MB | 38 ms | 19 ms | none |
+
+Every question of every session that was not ended got its answer. The middle page took 9 to 12 ms and the 99th percentile 25 to 36 ms in all of them. The checker's process holds 120 MB of the peak while somebody writes and is gone two minutes later. `mimalloc` and `jemalloc`, preloaded in place of glibc's allocator, both took the server over the limit. Decision: ADR 2026-12-23-memory-goes-back.
+
+Not covered: a real model (its answers are shorter than the scripted ones), and uploads during a session.
+
 ## Not measured, and why
 
-- **Allocator comparison** (system, `mimalloc`, `jemalloc`): needs three builds of the whole binary under load on a machine that is not shared; here the resident figures would not separate from the noise.
 - **B13** (SIMD against scalar re-rank and hashing): there is no in-memory re-rank or `blake3` consumer in the tree yet, so a benchmark would have nothing to gate.
 - **B16** (tracing and group-commit overhead): there is no group commit, and per-stage spans are not built.
-- **A real 256 MB container**: the budget is 64 MB for the owner's runs and 32 MB for guests; no session was held inside a container limit.

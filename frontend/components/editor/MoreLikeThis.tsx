@@ -37,7 +37,7 @@ export function MoreLikeThis({ session }: { session: EditorSession }) {
 
   const shown = tab === NEW_DOCUMENT_TAB ? [] : (neighbours ?? []);
   return (
-    <Fold id="more-like-this" title="More like this" hint={shown.length ? `${shown.length}` : undefined}>
+    <Fold id="more-like-this" icon="alike" title="More like this" hint={shown.length ? `${shown.length} close post${shown.length === 1 ? "" : "s"} to link` : "Close posts to link"}>
       {shown.length === 0 ? (
         <span className="k-cap">{tab === NEW_DOCUMENT_TAB ? "Save the document once to see close posts." : neighbours === null ? "Looking…" : "Nothing close yet. Tag the post to get suggestions."}</span>
       ) : (

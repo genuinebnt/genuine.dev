@@ -45,6 +45,10 @@ services:
       # How many database connections pages and assistant work may each hold; blank keeps 5 and 3 (docs/AGENT-OPS.md).
       DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-}
       AGENT_DB_MAX_CONNECTIONS: ${AGENT_DB_MAX_CONNECTIONS:-}
+      # The owner's extra assistant packs and the only addresses their connectors may reach (docs/AGENT-OPS.md). A secret a
+      # pack names needs a line of its own here: `AGENT_SECRET_<NAME>: ${AGENT_SECRET_<NAME>:-}`.
+      AGENT_DOMAINS_DIR: /app/agent-domains
+      AGENT_ALLOWED_ORIGINS: ${AGENT_ALLOWED_ORIGINS:-}
       SITE_URL: ${SITE_URL}
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_USERNAME: ${ADMIN_USERNAME}
@@ -71,6 +75,7 @@ services:
       # Host bind-mount so uploads survive redeploys. On the host:
       #   mkdir -p uploads && sudo chown -R 65532:65532 uploads   (distroless nonroot)
       - ./uploads:/app/uploads
+      - ./agent-domains:/app/agent-domains:ro
       # Read-only view of the Postgres volume so the Server view can show the free space of the
       # disk that holds the database (HOST_DATA_DISK_DIR overrides the path). Metadata only is read.
       - pgdata:/host/pgdata:ro

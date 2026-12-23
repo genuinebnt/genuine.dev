@@ -32,6 +32,7 @@ pub async fn run() -> Result<(), BoxError> {
     restore_sessions_cutoff(&pool).await?;
     restore_revoked_sessions(&pool).await?;
     crate::infra::rerender::spawn_refresh(pool.clone());
+    crate::heap::spawn_trimmer();
 
     crate::infra::grammar_worker::use_program(std::env::current_exe()?);
     let state = AppState::new(pool);
