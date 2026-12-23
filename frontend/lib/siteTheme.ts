@@ -3,7 +3,7 @@ import { authed } from "./admin/client";
 import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
-import { DEFAULT_FESTIVALS, type FestivalSettings } from "./festivals";
+import { DEFAULT_FESTIVALS, withEveryFestival, type FestivalSettings, type SentFestivals } from "./festivals";
 import { DEFAULT_SITE_READING, type SiteReading } from "./siteReading";
 import { DEFAULT_HOME_LAYOUT, type HomeLayout } from "./homeLayout";
 import type { PublicNotice } from "./siteNotice";
@@ -63,7 +63,7 @@ export async function saveSiteReading(reading: SiteReading): Promise<void> {
 }
 
 /** Which festivals the site dresses up for, and when. */
-export const fetchFestivals = (): Promise<FestivalSettings> => publicGet("/api/festivals", DEFAULT_FESTIVALS);
+export const fetchFestivals = (): Promise<FestivalSettings> => publicGet<SentFestivals>("/api/festivals", DEFAULT_FESTIVALS).then(withEveryFestival);
 
 /** Admin save. Rejects with the server's reason if a date is not one. */
 export async function saveFestivals(settings: FestivalSettings): Promise<void> {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_FESTIVALS, FESTIVALS, easterSunday, festivalBootScript, festivalOn, nextSpan, partsOf, spanLength, yearAhead, type FestivalSettings, type Seasons } from "./festivals";
+import { DEFAULT_FESTIVALS, FESTIVALS, easterSunday, festivalBootScript, festivalOn, nextSpan, partsOf, spanLength, yearAhead, withEveryFestival, type FestivalSettings, type Seasons } from "./festivals";
 
 const having = (change: Partial<Seasons>): FestivalSettings => ({ ...DEFAULT_FESTIVALS, seasons: { ...DEFAULT_FESTIVALS.seasons, ...change } });
 const on = (iso: string) => Date.parse(iso) / 86_400_000;
@@ -43,6 +43,15 @@ describe("the festival that shows", () => {
   it("is none when it, or all of them, are switched off", () => {
     expect(festivalOn(having({ christmas: { ...seasons.christmas, on: false } }), on("2026-12-24"))).toBeNull();
     expect(festivalOn({ ...DEFAULT_FESTIVALS, on: false }, on("2026-12-24"))).toBeNull();
+  });
+});
+
+describe("settings from a server that is older than the site", () => {
+  it("keep what it sent and have the festivals it does not know yet", () => {
+    const christmas = { on: false, from: "12-10", to: "12-25" };
+    const settings = withEveryFestival({ on: true, animation: false, seasons: { christmas } });
+    expect([settings.animation, settings.seasons.christmas]).toEqual([false, christmas]);
+    expect(festivalOn(settings, on("2027-10-31"))).toBe("halloween");
   });
 });
 

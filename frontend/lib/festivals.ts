@@ -44,6 +44,10 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
   },
 };
 
+/** What the server sends: one that is older than the site, as in the middle of a deploy, does not know the newest festivals. */
+export type SentFestivals = Omit<FestivalSettings, "seasons"> & { seasons: Partial<Seasons> };
+export const withEveryFestival = (sent: SentFestivals): FestivalSettings => ({ ...sent, seasons: { ...DEFAULT_FESTIVALS.seasons, ...sent.seasons } });
+
 export const FESTIVAL_NAME: Record<Festival, string> = {
   christmas: "Christmas",
   new_year: "New Year",
