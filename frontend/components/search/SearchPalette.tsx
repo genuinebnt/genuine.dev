@@ -848,7 +848,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
     ) : asking && (talk.active || talk.error) ? (
       <AskPanel talk={talk} pages={documents} onOpenPage={openPage} onOpenPanel={panelThread ? openInPanel : null} />
     ) : (
-      <div className={`sp-main${beside ? " pv" : ""}${bare && cards.length > 0 ? " has-cards" : ""}`}>
+      <div data-own-motion="" className={`sp-main${beside ? " pv" : ""}${bare && cards.length > 0 ? " has-cards" : ""}`}>
         {bare && cards.length > 0 && (
           <PaletteCards
             cards={cards}
