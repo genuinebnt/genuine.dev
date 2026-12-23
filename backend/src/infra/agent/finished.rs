@@ -2,15 +2,19 @@
 //! worked out the way its own tool would, one after another, and nothing is saved. The browser draws the answer and asks
 //! again when the owner leaves a change out, so what is on screen is what Apply makes.
 
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::blocks_pack;
 use super::docs_pack::{self, appended, replace_once};
 use super::metadata_pack::{self, image_alt};
-use crate::domain::finished_draft::{Apart, FinishedDraft, Place, Swap, only_spelling};
+use crate::cpu;
+use crate::domain::finished_draft::{Apart, FinishedDraft, Place, Swap, close_swaps, corrects};
 use crate::domain::metadata_registry;
-use crate::infra::grammar::knows_word;
+use crate::error::AppError;
+use crate::infra::grammar_worker;
 
 /// The words of a document that a suggestion can change.
 #[derive(Debug, Clone, Deserialize)]
@@ -121,7 +125,7 @@ impl Field {
             part: self.part,
             was: self.was.clone(),
             now: now.clone(),
-            spelling: only_spelling(&self.was, now, knows_word),
+            spelling: false,
             from: 0,
             to: self.text().encode_utf16().count(),
             block: None,
@@ -245,9 +249,32 @@ fn located(body: &str, quote: &str, replacement: &str) -> Result<Swap, Apart> {
     })
 }
 
+/// The document with every kept change in it, and which of the changes only correct typing slips.
+pub async fn finished(words: Words, suggested: Vec<Suggested>) -> Result<Finished, AppError> {
+    // Each change of a block reads the whole post again.
+    let mut finished = cpu::run(move || finish(&words, &suggested)).await?;
+    let asked: BTreeSet<String> = finished
+        .places
+        .iter()
+        .flat_map(|place| close_swaps(&place.was, &place.now))
+        .flat_map(|(old, new)| [old.to_owned(), new.to_owned()])
+        .collect();
+    if asked.is_empty() {
+        return Ok(finished);
+    }
+    // Without an answer nothing is called a correction, and the changes can still be read.
+    let known = grammar_worker::known_words(asked).await.unwrap_or_default();
+    for place in &mut finished.places {
+        place.spelling = corrects(&close_swaps(&place.was, &place.now), |word| {
+            known.contains(word)
+        });
+    }
+    Ok(finished)
+}
+
 /// The document with every kept change in it, in the order they were asked, and where each change stands. A left-out change
 /// is placed last, on the finished text, so leaving one out makes room for another about the same words.
-pub fn finish(words: &Words, suggested: &[Suggested]) -> Finished {
+fn finish(words: &Words, suggested: &[Suggested]) -> Finished {
     let mut draft = Draft {
         title: Field::new(Part::Title, &words.title),
         summary: Field::new(Part::Summary, &words.summary),
@@ -305,7 +332,7 @@ pub fn finish(words: &Words, suggested: &[Suggested]) -> Finished {
         PlaceOut {
             change: suggested[change].id.clone(),
             part: Part::Body,
-            spelling: only_spelling(&was, &now, knows_word),
+            spelling: false,
             was,
             now,
             from: counted.at(start),
@@ -392,12 +419,12 @@ mod tests {
         String::from_utf16(&units[place.from..place.to]).expect("whole characters")
     }
 
-    #[test]
-    fn a_drawing_goes_after_a_sentence_that_another_change_corrects() {
+    #[tokio::test]
+    async fn a_drawing_goes_after_a_sentence_that_another_change_corrects() {
         let body = "The page 📄 is written frist.\n\nThe end.\n";
-        let finished = finish(
-            &words(body),
-            &[
+        let finished = finished(
+            words(body),
+            vec![
                 replace("spell", "written frist", "written first", true),
                 change(
                     "draw",
@@ -406,7 +433,9 @@ mod tests {
                     true,
                 ),
             ],
-        );
+        )
+        .await
+        .expect("finished");
 
         assert!(finished.apart.is_empty(), "{:?}", finished.apart);
         assert_eq!(shown(&finished, "spell"), "first");

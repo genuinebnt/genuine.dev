@@ -26,9 +26,7 @@ use super::ai::{check_ai_rate_limit, load};
 use super::auth::AuthUser;
 use super::state::RunPool;
 use super::{ApiError, AppState};
-use crate::cpu;
 use crate::domain::AiFeature;
-use crate::error::AppError;
 use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
@@ -1403,11 +1401,7 @@ pub async fn finished_draft(
             "at most {MAX_FINISHED_CHANGES} changes are read at once"
         )));
     }
-    // Each change of a block reads the whole post again.
-    let finished = cpu::run(move || finished::finish(&req.document, &req.changes))
-        .await
-        .map_err(AppError::from)?;
-    Ok(Json(finished))
+    Ok(Json(finished::finished(req.document, req.changes).await?))
 }
 
 /// `check_current` asks each tool whether its change can still be made and marks the ones that cannot as out of date.
