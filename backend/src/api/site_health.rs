@@ -23,11 +23,12 @@ use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::health::{
     PgContentHealth, PublishedCodeBlock, PublishedPage, SeriesPartRow, images_without_alt,
-    link_index, own_host, page_links, versions_named,
+    link_index, lost_covers, own_host, page_links, versions_named,
 };
 use crate::infra::linkcheck::LinkState;
 use crate::infra::repo::{PgDocumentAdjacencyRepository, PgSiteSettingsRepository};
 use crate::infra::restore_drill::{self, DrillStatus};
+use crate::infra::storage::LocalDiskStorage;
 
 const SUGGESTIONS_PER_ORPHAN: usize = 3;
 
@@ -94,6 +95,14 @@ async fn build_board(
         .map(|version| (version.name, version.latest))
         .collect();
     let mut old_versions = cpu::in_place(|| old_versions(&pages, &blocks, &latest));
+    let lost_covers = lost_covers(
+        &LocalDiskStorage::new(crate::config::upload_dir()),
+        pages
+            .iter()
+            .filter_map(|page| Some((page.slug.clone(), page.cover_image.clone()?)))
+            .collect(),
+    )
+    .await?;
     let mut lonely = link_suggestions(pool, orphans).await?;
     let views: HashMap<String, i64> = views.into_iter().collect();
 
@@ -141,7 +150,7 @@ async fn build_board(
             no_inbound_links: lonely.remove(&page.slug),
             is_post: kind == Some(Kind::Post),
             updated_at: page.updated_at,
-            has_cover: page.has_cover,
+            cover_lost: lost_covers.contains(&page.slug),
             slug: page.slug,
             title: page.title,
         }

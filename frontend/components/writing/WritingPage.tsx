@@ -10,7 +10,8 @@ import type { Suggestion } from "../../lib/search/suggest";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { API, type PostItem } from "../../lib/api";
+import type { PostItem } from "../../lib/api";
+import { BROWSER_API } from "../../lib/apiBase";
 import { useChangedSinceRead } from "../../lib/changesSeen";
 import { DENSITIES, writeComfortPrefs, type Density } from "../../lib/comfort";
 import { useComfortPrefs } from "../../lib/useComfortPrefs";
@@ -885,7 +886,7 @@ function MostRead({ popular }: { popular: PopularPost[] }) {
 }
 
 function Follow({ current }: { current: ReturnType<TopicLookup> | null }) {
-  const feed = current ? `${API}/topics/${encodeURIComponent(current.key)}.xml` : `${API}/feed.xml`;
+  const feed = current ? `${BROWSER_API}/topics/${encodeURIComponent(current.key)}.xml` : `${BROWSER_API}/feed.xml`;
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">

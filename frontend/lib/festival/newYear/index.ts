@@ -104,7 +104,7 @@ export const newYear: MakeCostume = (look, moving) => {
         draw: (g, _, since) => {
           const p = since > 0 && since < JUMP ? since / JUMP : 0;
           scatter(g, box, count, index + 3, (pen, x, y, q, i) => {
-            if (p === 0 || isCurl(i)) return lying(pen, x, y, q, i);
+            if (p === 0 || isCurl(i)) return lying(pen, x, y, q, i, 0);
             const up = (22 + q() * 34) * Math.sin(p * Math.PI) * (1 - p * 0.3);
             const aside = (q() - 0.5) * 34 * p * (1 - p) * 4;
             bit(pen, x + aside, y - 1.2 - up, q, p * 8, Math.cos(p * 12 + i));

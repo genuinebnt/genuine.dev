@@ -14,6 +14,12 @@ const RAW_ERROR_ON_SCREEN = {
   message: "Use failureWords(error, …) from lib/failureWords: a browser's own error message is not written for the reader.",
 };
 
+/** While the server renders, `API` is an address only the server can reach (`http://backend:3001`), and hydration does not correct a link. */
+const SERVER_ADDRESS_IN_MARKUP = {
+  selector: "JSXAttribute[name.name=/^(href|src|srcSet|poster|action)$/] Identifier[name='API'], TemplateLiteral[expressions.0.name='API']:not(JSXAttribute *):has(TemplateElement[value.raw=/[.](xml|atom|json)$/])",
+  message: "Use BROWSER_API from lib/apiBase for an address a reader follows: API is the server's own address while the page is rendered.",
+};
+
 /**
  * Every control of the editor runs an action from lib/actions (docs/AGENT-PLAN.md §31), so the assistant and ⌘K can do what a
  * button does. These hold the surfaces already moved: the layout, formatting and whole blocks.
@@ -47,16 +53,16 @@ const eslintConfig = [
       // side effect — this codebase already relies on window-global escape
       // hatches for cross-component communication (`window.__setTheme` et al.).
       "react-hooks/immutability": "off",
-      "no-restricted-syntax": ["error", SCROLL_IN_EFFECT],
+      "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP],
     },
   },
   {
     files: ["components/**/*.{ts,tsx}", "lib/agent/**/*.ts"],
-    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, RAW_ERROR_ON_SCREEN] },
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, RAW_ERROR_ON_SCREEN] },
   },
   {
     files: ["components/editor/**/*.tsx"],
-    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
   },
 ];
 

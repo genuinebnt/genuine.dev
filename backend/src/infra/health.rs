@@ -1,7 +1,7 @@
 //! Content health: reading the published corpus for what to check, the background
 //! checker that asks the outside world (each link, crates.io), and the cached answers.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -18,6 +18,7 @@ use crate::error::AppError;
 use crate::infra::jobs::{JobOutcome, counted};
 use crate::infra::linkcheck::{LinkChecker, LinkOutcome, LinkState};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::storage::LocalDiskStorage;
 use crate::infra::wayback;
 
 /// A published page, with what the report needs to name it and find its links.
@@ -29,9 +30,24 @@ pub struct PublishedPage {
     pub metadata: JsonValue,
     pub body_html: String,
     pub updated_at: OffsetDateTime,
-    pub has_cover: bool,
+    pub cover_image: Option<String>,
     /// Its words reached the search index.
     pub in_search: bool,
+}
+
+/// The slugs, of `covers` (slug and picture), whose picture is no longer on this server. A post with no picture draws a
+/// cover of its own (`frontend/lib/cover/defaults.ts`), so this is the only way a reader meets a post without one.
+pub async fn lost_covers(
+    storage: &LocalDiskStorage,
+    covers: Vec<(String, String)>,
+) -> Result<HashSet<String>, AppError> {
+    let mut lost = HashSet::new();
+    for (slug, picture) in covers {
+        if storage.lost(&picture).await? {
+            lost.insert(slug);
+        }
+    }
+    Ok(lost)
 }
 
 /// A code block in a published page.
@@ -84,7 +100,7 @@ impl PgContentHealth {
     pub async fn published_pages(&self) -> Result<Vec<PublishedPage>, AppError> {
         Ok(sqlx::query_as::<_, PublishedPage>(
             "select slug, title, kind, metadata, body_html, updated_at, \
-                    coalesce(cover_image, '') <> '' as has_cover, search_text <> '' as in_search \
+                    cover_image, search_text <> '' as in_search \
              from documents where status = 'published' order by published_at desc",
         )
         .fetch_all(&self.pool)
@@ -701,7 +717,7 @@ mod reference_link_tests {
             ]}),
             body_html: r#"<a href="https://doc.rust-lang.org/std/">std</a>"#.into(),
             updated_at: OffsetDateTime::UNIX_EPOCH,
-            has_cover: false,
+            cover_image: None,
             in_search: true,
         };
         assert_eq!(
