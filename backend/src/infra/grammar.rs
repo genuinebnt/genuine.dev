@@ -261,6 +261,8 @@ fn is_false_alarm(
         }
         // It knows "too wait" for a mistake, but takes "back to normal" for one too.
         "ToTwoToo" => text.eq_ignore_ascii_case("to"),
+        // It cannot pair the quotes of `title="Read this"`, because the first one follows a sign and not a space.
+        "UnclosedQuotes" => place.quotes_a_setting,
         "CapitalizePersonalPronouns" | "PronounVerbAgreement" => place.names_variables,
         _ => false,
     }

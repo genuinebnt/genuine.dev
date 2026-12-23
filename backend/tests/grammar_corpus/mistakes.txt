@@ -46,3 +46,7 @@ The writer waits. [the] reader does not.
 I should [of] checked the return value.
 [i] found it slow, so we measured it.
 It is [a] in-memory store.
+::: [recieves] a name.
+We saw that the [the] block ends with :::
+Use :::chart to draw what you [recieve].
+Set class="wide" and say ["]stop.
