@@ -403,6 +403,16 @@ export const SCREENS = [
       await p.locator(".along [data-lit]").filter({ visible: true }).first().waitFor();
     },
   }),
+  // Instructions with the first step ticked off: a line that is done, and one that is not.
+  page("post-steps", "/writing/what-skip-locked-actually-does", {
+    open: async (p) => {
+      const tick = p.locator(".steps-wrap .step-t").first();
+      // The page scrolls smoothly, and a press on the way there lands on something else.
+      await tick.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
+      await tick.click();
+      await p.locator(".steps-top button").waitFor();
+    },
+  }),
   // The card of a link, which only resting on the link opens (holding it, without a mouse).
   page("post-link-card", "/writing/memory-ordering-in-practice", {
     open: async (p) => {

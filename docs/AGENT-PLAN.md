@@ -916,7 +916,7 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 `:::callout warn "Title"`, **not** `{type="warning"}`), `quote`, `details`, `diagram` and `svg`, `diagram-sequence` with `:::step`
 (this is the owner's "stepper"), `stack`, `section`, `cards`, `matrix`, `accordion`, `grid`, `signals`, `tabs`, `timeline`,
 `icon-cards`, `mermaid`, `math`, plus the home and now blocks, and `run=true` on code fences. **The code-project directives
-(`:::codebase`) exist only as a design board, not in the renderer.** **Do not exist:** `steps`, `code-group`, `diff`, `stepper`
+(`:::codebase`) exist only as a design board, not in the renderer.** **Built since:** `:::steps` (2026-12-23). **Do not exist:** `code-group`, `diff`, `stepper`
 (as a name), `fallback`.
 
 | Owner's name | Decision proposed | Why |
@@ -931,7 +931,7 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 - [x] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift (2026-12-21, lane H, ADR-210: `frontend/lib/editor/directives.generated.json`, a cargo test fails when stale)
 - *Listed once, in §34.0.1: the registry as data, codec and diagnostics reading it, the generated slash menu.*
   - *2026-12-22:* the menus are generated from the registry, icons and groups included.
-- [ ] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry (2026-12-23: `steps` is drawn on `redesign/DrawingAndMedia.html`; `:::flow` has `@about`)
+- [x] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry (2026-12-23: `:::steps` is built from `redesign/DrawingAndMedia.html` section 2, `crates/render/src/steps.rs` and `lib/stepTicks.ts`; a drawing's `desc` and a `:::flow`'s `@about` are what a feed gets)
 
 ### 34.0.1 Adding a directive: one entry, and the agent supports it
 
@@ -2759,7 +2759,7 @@ Asked on 2026-12-19 (owner): "detecting references and adding related or relevan
 
 ### 65.4 Convert content and make it visual
 
-- **C1 Conversion matrix in the catalogue.** For each directive, which kinds it converts to and what is lost: prose, list, steps (once `:::steps` exists), timeline, matrix, cards, icon-cards, tabs, accordion, callout, aside, quote, mermaid, diagram, diagram-sequence; a code fence to a code project and back. Shape-only conversions (list to matrix, matrix to cards) run without a model.
+- **C1 Conversion matrix in the catalogue.** For each directive, which kinds it converts to and what is lost: prose, list, steps, timeline, matrix, cards, icon-cards, tabs, accordion, callout, aside, quote, mermaid, diagram, diagram-sequence; a code fence to a code project and back. Shape-only conversions (list to matrix, matrix to cards) run without a model.
 - **C2 Make it visual.** Select a section, or the whole post, and ask: the assistant proposes two or three layouts using only existing directives and tokens, rendered live side by side through the WASM renderer, each a W1 diff. It never invents a directive or a colour.
 - **C3 Visual pass.** On a whole post, at most three places where a richer block would help (W10), plus a diagram or cover suggestion.
 - **C4 Meaning is kept.** A deterministic check compares the text before and after, ignoring markup, and lists any dropped or added sentence on the card; the linter (W11) and the accessibility and motion audit (W21) must pass.

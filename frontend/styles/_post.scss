@@ -153,7 +153,7 @@ html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is
     --px-base: 18px; --px-lh: 1.6; hyphens: auto; overflow-wrap: break-word;
     // Board 5 draws the code at 13/1.7 and the paragraphs 14px apart.
     --code-size: calc(13px * var(--px-scale)); --code-lh: 1.7;
-    :is(p, li) { color: color-mix(in oklab, var(--fg) 90%, var(--mut)); }
+    :is(p, li):not(.step-b *) { color: color-mix(in oklab, var(--fg) 90%, var(--mut)); }
     --px-pgap: 14px;
     strong { font-weight: 700; }
     // Only a long word is worth a hyphen: `order` and `because` split in every other line read worse than an uneven edge.

@@ -11,6 +11,7 @@
  */
 
 import catalogue from "./catalogue.generated.json";
+import { closingLine } from "./cardWords";
 
 /** A shape's id in the catalogue (`bullets`, `stack`, `callout`, ...). */
 export type Shape = string;
@@ -48,6 +49,12 @@ interface Row {
 interface Entries {
   shape: Shape;
   rows: Row[];
+}
+
+/** A step of a numbered list or of `:::steps`, whose body can be code, a picture or several paragraphs. */
+interface Step {
+  title: string;
+  body: string[];
 }
 
 const SEPARATORS = [" — ", " – ", ": ", " - "];
@@ -142,9 +149,63 @@ function readEntries(source: string): Entries | null {
       const blocks = childBlocks(body, name === "grid" ? "gitem" : "signal");
       return blocks && { shape: name, rows: blocks.map((block) => ({ label: block.arg, text: block.text })) };
     }
+    case "steps": {
+      const steps = readStepBlock(lines);
+      // A step with more than one line of words cannot be a row of anything else.
+      return steps?.every(({ body: words }) => words.length < 2) ? { shape: name, rows: steps.map(({ title, body: words }) => ({ label: title, text: words[0] ?? "" })) } : null;
+    }
     default:
       return null;
   }
+}
+
+/** `lines` without the blank ones at either end. */
+function trimBlank(lines: string[]): string[] {
+  const first = lines.findIndex((line) => line.trim());
+  return first === -1 ? [] : lines.slice(first, lines.findLastIndex((line) => line.trim()) + 1);
+}
+
+/** A numbered list with more under an item than its own line, or `null`. What an item holds is indented as far as its words. */
+function readNumberedSteps(lines: string[]): Step[] | null {
+  const steps: Step[] = [];
+  let indent = 0;
+  for (const line of lines) {
+    const open = /^(\d+[.)]\s+)(.*\S)\s*$/.exec(line);
+    if (open) {
+      indent = open[1].length;
+      const { label, text } = splitLabel(open[2]);
+      steps.push({ title: label.replace(/^(\*\*|__)(.*)\1$/, "$2"), body: text ? [text] : [] });
+    } else if (steps.length === 0 || (line.trim() && line.search(/\S/) < indent)) return null;
+    else steps.at(-1)!.body.push(line.slice(indent));
+  }
+  return steps.length > 0 ? steps.map(({ title, body }) => ({ title, body: trimBlank(body) })) : null;
+}
+
+/** The steps of a `:::steps` block, each with its body as written, or `null` when anything else is in there. */
+function readStepBlock(lines: string[]): Step[] | null {
+  if (lines[0].trim() !== ":::steps" || lines.at(-1)?.trim() !== ":::") return null;
+  const body = lines.slice(1, -1);
+  const steps: Step[] = [];
+  for (let at = 0; at < body.length; at += 1) {
+    if (!body[at].trim()) continue;
+    const open = /^:::step\s+(?:"([^"]*)"|([^"].*?))\s*$/.exec(body[at].trim());
+    const end = open ? closingLine(body, at) : -1;
+    if (!open || end === -1) return null;
+    steps.push({ title: open[1] ?? open[2], body: trimBlank(body.slice(at + 1, end)) });
+    at = end;
+  }
+  return steps.length > 0 ? steps : null;
+}
+
+const writeStepBlock = (steps: Step[]) => `:::steps\n${steps.map(({ title, body }) => [`:::step "${title.replaceAll('"', "'")}"`, ...body, ":::"].join("\n")).join("\n")}\n:::`;
+
+function writeNumberedSteps(steps: Step[]): string {
+  return steps
+    .map(({ title, body }, index) => {
+      const marker = `${index + 1}. `;
+      return [`${marker}**${title}**`, ...(body.length > 0 ? ["", ...body.map((line) => (line ? " ".repeat(marker.length) + line : line))] : [])].join("\n");
+    })
+    .join("\n\n");
 }
 
 const YEAR = /^\d{4}\b/;
@@ -162,6 +223,8 @@ function writeEntries({ rows, shape }: Entries, to: Shape): string | null {
       return rows.map((row) => `- ${listItem(row)}`).join("\n");
     case "numbers":
       return rows.map((row, index) => `${index + 1}. ${listItem(row)}`).join("\n");
+    case "steps":
+      return writeStepBlock(rows.map(({ label, text }) => ({ title: label, body: text ? [text] : [] })));
     case "stack":
     case "meta-pills":
       return complete && pipeSafe ? `:::${to}\n${rows.map((row) => `${row.label} | ${row.text}`).join("\n")}\n:::` : null;
@@ -216,11 +279,16 @@ function writeProject(code: { language: string; code: string }): string | null {
 }
 
 /** What a block's Markdown is, as far as this module can read it. */
-type Read = { shape: Shape; entries: Entries } | { shape: "code"; code: { language: string; code: string } } | { shape: "code-project"; project: { language: string; code: string } };
+type Read = { shape: Shape; entries: Entries } | { shape: "numbers" | "steps"; steps: Step[] } | { shape: "code"; code: { language: string; code: string } } | { shape: "code-project"; project: { language: string; code: string } };
 
 function read(source: string): Read | null {
   const entries = readEntries(source);
   if (entries) return { shape: entries.shape, entries };
+  const lines = source.trim().split("\n");
+  const numbered = readNumberedSteps(lines);
+  if (numbered) return { shape: "numbers", steps: numbered };
+  const steps = readStepBlock(lines);
+  if (steps) return { shape: "steps", steps };
   const project = readSingleFileProject(source);
   if (project) return { shape: "code-project", project };
   const code = readCode(source);
@@ -230,6 +298,7 @@ function read(source: string): Read | null {
 /** `source` as `to`, or `null` when this block does not fit it (a missing label, a language with no file extension). */
 function write(found: Read, to: Shape): string | null {
   if ("entries" in found) return writeEntries(found.entries, to);
+  if ("steps" in found) return to === "steps" ? writeStepBlock(found.steps) : to === "numbers" ? writeNumberedSteps(found.steps) : null;
   if ("code" in found) return to === "code-project" ? writeProject(found.code) : null;
   return to === "code" ? `\`\`\`${found.project.language}\n${found.project.code}\n\`\`\`` : null;
 }

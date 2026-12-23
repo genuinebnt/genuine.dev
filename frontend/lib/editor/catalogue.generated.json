@@ -109,6 +109,14 @@
       "content": true
     },
     {
+      "name": "steps",
+      "aliases": [],
+      "children": [
+        "step"
+      ],
+      "content": true
+    },
+    {
       "name": "tabs",
       "aliases": [],
       "children": [
@@ -237,6 +245,14 @@
       "id": "numbers",
       "label": "Numbered list",
       "directive": null,
+      "pairs": true,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "steps",
+      "label": "Steps",
+      "directive": "steps",
       "pairs": true,
       "gives_up": null,
       "takes": []
@@ -371,6 +387,12 @@
     },
     {
       "from": "bullets",
+      "to": "steps",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "bullets",
       "to": "stack",
       "route": "shape",
       "note": "each item needs a label and a text"
@@ -419,6 +441,12 @@
     },
     {
       "from": "numbers",
+      "to": "steps",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "numbers",
       "to": "stack",
       "route": "shape",
       "note": "each item needs a label and a text"
@@ -460,6 +488,60 @@
       "note": "each item needs a label and a text"
     },
     {
+      "from": "steps",
+      "to": "bullets",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "steps",
+      "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "steps",
+      "to": "stack",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "steps",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "steps",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "steps",
+      "to": "timeline",
+      "route": "shape",
+      "note": "each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "steps",
+      "to": "matrix",
+      "route": "shape",
+      "note": "adds a heading row"
+    },
+    {
+      "from": "steps",
+      "to": "grid",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "steps",
+      "to": "signals",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
       "from": "stack",
       "to": "bullets",
       "route": "shape",
@@ -468,6 +550,12 @@
     {
       "from": "stack",
       "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "stack",
+      "to": "steps",
       "route": "shape",
       "note": ""
     },
@@ -516,6 +604,12 @@
     {
       "from": "meta-pills",
       "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "meta-pills",
+      "to": "steps",
       "route": "shape",
       "note": ""
     },
@@ -564,6 +658,12 @@
     {
       "from": "icon-cards",
       "to": "numbers",
+      "route": "shape",
+      "note": "drops the icons"
+    },
+    {
+      "from": "icon-cards",
+      "to": "steps",
       "route": "shape",
       "note": "drops the icons"
     },
@@ -617,6 +717,12 @@
     },
     {
       "from": "timeline",
+      "to": "steps",
+      "route": "shape",
+      "note": "drops the current marker and icons"
+    },
+    {
+      "from": "timeline",
       "to": "stack",
       "route": "shape",
       "note": "drops the current marker and icons; each item needs a label and a text"
@@ -660,6 +766,12 @@
     {
       "from": "matrix",
       "to": "numbers",
+      "route": "shape",
+      "note": "drops the heading row"
+    },
+    {
+      "from": "matrix",
+      "to": "steps",
       "route": "shape",
       "note": "drops the heading row"
     },
@@ -713,6 +825,12 @@
     },
     {
       "from": "grid",
+      "to": "steps",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "grid",
       "to": "stack",
       "route": "shape",
       "note": "each item needs a label and a text"
@@ -756,6 +874,12 @@
     {
       "from": "signals",
       "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "signals",
+      "to": "steps",
       "route": "shape",
       "note": ""
     },
@@ -824,6 +948,12 @@
       "to": "quote",
       "route": "model",
       "note": "needs an attribution"
+    },
+    {
+      "from": "prose",
+      "to": "steps",
+      "route": "model",
+      "note": "needs a title for each step"
     },
     {
       "from": "prose",

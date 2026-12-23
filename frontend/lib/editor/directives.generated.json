@@ -687,6 +687,42 @@
       "whenToUse": "A history, release notes or a project's milestones."
     },
     {
+      "a11y": "Every step needs a title; its number is a button that says whether the step is done.",
+      "aiActions": [
+        "improve_inside",
+        "add_part:step",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "step"
+      ],
+      "content": true,
+      "example": ":::steps\n:::step \"Add an index for the free rows\"\nWithout it every worker reads the whole table to find one job.\n\n```sql\nCREATE INDEX jobs_free ON jobs (created_at) WHERE status = 'pending';\n```\n:::\n:::step \"Try it with two windows\"\nOpen `psql` twice and run the query in both. Each should get a different job.\n:::\n:::",
+      "fallback": "procedure",
+      "menu": {
+        "code": "ST",
+        "group": "Structure",
+        "hint": "instructions a reader ticks off",
+        "icon": "①",
+        "keywords": "numbered procedure how to tutorial instructions checklist runbook guide",
+        "label": "Steps",
+        "picker": null,
+        "title": "Steps",
+        "tone": null
+      },
+      "name": "steps",
+      "since": 42,
+      "summary": "Instructions in numbered steps, each with room for text, code and pictures. A reader ticks a number when it is done.",
+      "syntax": "`:::steps` containing `:::step \"Title\"` children in the order they are done. The number is written by itself, so the title has none; it starts with a verb. A step holds Markdown, code and other blocks.",
+      "whenToUse": "Something the reader does in order: an installation, a migration, a runbook. Short steps of one line each are a numbered list, steps of a drawing are `:::flow` with `@step`, and dates are `:::timeline`."
+    },
+    {
       "a11y": "Every tab needs a label.",
       "aiActions": [
         "improve_inside",
