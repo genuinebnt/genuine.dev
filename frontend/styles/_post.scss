@@ -397,8 +397,8 @@ html[data-notes="hover"] .px {
 html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-notes {
   section.footnotes { display: none; }
   .sidenote {
-    display: block; float: right; clear: right; width: 220px; margin: 4px -260px 16px 0;
-    padding-left: 14px; border-left: 1px solid var(--line2);
+    display: block; float: inline-end; clear: inline-end; inline-size: 220px; margin-block: 4px 16px; margin-inline-end: -260px;
+    padding-inline-start: 14px; border-inline-start: 1px solid var(--line2);
   }
 }
 
@@ -1362,8 +1362,8 @@ html.focus-mode[data-zen] {
   .hdr:hover, .hdr:focus-within, .ft2:hover, .ft2:focus-within { opacity: 1; }
 }
 .zen-bar {
-  position: fixed; top: 16px; left: calc(var(--room-w) / 2); translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 10px;
-  max-width: calc(var(--room-w) - 32px); padding: 6px 8px 6px 14px; border: 1px solid var(--line2); border-radius: 999px;
+  position: fixed; inset-block-start: 16px; inset-inline: 0 var(--side-taken, 0px); margin-inline: auto; z-index: 30; display: flex; align-items: center; gap: 10px;
+  inline-size: fit-content; max-inline-size: calc(var(--room-w) - 32px); padding-block: 6px; padding-inline: 14px 8px; border: 1px solid var(--line2); border-radius: 999px;
   background: color-mix(in oklab, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap;
   b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); font-weight: 600; }
