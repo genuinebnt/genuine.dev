@@ -543,7 +543,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [x] P1 Test corpus: known key formats, split across chunks, in tool results; zero leaks in stored steps (2026-12-22: `agent-runtime/src/key_shapes.rs` and `no_key_is_in_the_stored_steps_or_a_request_whichever_way_it_came_in`, with an answer sent in small pieces)
 - [ ] P5 `CredentialBroker` port and adapter over sealed settings; per-tool scopes
 - [x] P5 MCP server tokens: hashed, scoped, expiring, revocable, shown once (2026-12-21: `mcp_tokens`, Settings → AI "Connect an outside client", scopes read and read-and-suggest, 1 to 365 days; checked against the real backend with curl and in a browser)
-- [ ] P5 Untrusted-content wrapper and provenance on cards *2026-12-22: the wrapper is in (`agent-model-rig/src/wire.rs`); a card does not say yet that its run had read outside text.*
+- [x] P5 Untrusted-content wrapper and provenance on cards (2026-12-22: the wrapper, `agent-model-rig/src/wire.rs`; 2026-12-23: a card and the inbox name the pages, comments and files the suggestion was based on, `infra/agent/based_on.rs`)
 
 ## 25. AST and schema-level input validation
 
@@ -637,7 +637,7 @@ omission is a decision and not an oversight.
 Tick items here as threads finish them; the sections above are the detail.
 Some lines below still name work the owner dropped on 2026-12-22; where a section item is marked dropped, the section wins.
 
-**Status, 2026-12-22:** the sections hold 381 checkboxes, 319 ticked and 62 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 24 ticked and 84 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 381 checkboxes, 323 ticked and 58 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 25 ticked and 83 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -682,7 +682,7 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 - [ ] Workflows: `agent-workflow` crate (definition, validation, schedule maths with DST tests), schedule board approved (§45)
 - [ ] Safety and operations: adversarial suite and the threat-model tests T5, T6, T10 to T13, PR-template checklist; switches off by default, shadow harness, `just agent-gate`; first-run flow, defaults and sample draft; retention and compaction; `AGENT-GUIDE.md` skeleton and generated reference (§46 to §50)
 - [ ] Capability types, typed prompts, record and replay, coaching mode (§44)
-- [ ] Settings → AI in sections: Overview, Features, Limits and budgets, Permissions, Data and privacy; typed `AgentSettings`, live swap, audit (§42)
+- [x] Settings → AI in sections: Overview, Models, Where it helps, Writing, Permissions, Data (2026-12-23, §42; the typed `AgentSettings` was dropped by the owner)
 
 **P2 Context, memory, RAG**
 - [ ] Context assembler and compaction (§11)
@@ -1619,8 +1619,8 @@ The owner first asked for admin, viewers and "users", then corrected it: **"Ther
 no other new tables for settings. Existing `ai_features` stays as is.
 
 - *Dropped by the owner 2026-12-22:* P1 `AgentSettings` domain type with validation and defaults; stored in `site_settings`; live swap; audit entries on change
-- [ ] P1 Settings → AI split into sections with the existing frame; Overview, Features, Limits and budgets (per-run limits and alerts), Permissions (tier table, kill switches), Data and privacy
-- [ ] P1 Board approved for the sections above (Settings map and the new pages)
+- [x] P1 Settings → AI split into sections with the existing frame (2026-12-23: six tabs, `SettingsTabs`: Overview, Models, Where it helps, Writing, Permissions, Data; board `redesign/AssistantScreens.html`)
+- [x] P1 Board approved for the sections above (`redesign/AssistantScreens.html`, "Build all of them", 2026-12-23)
 - [ ] P2 Models and routing with the role table, fallbacks, price table and "test this model"; Memory section; Chat section (partial 2026-12-22: "Test" on each row of More models, `POST /admin/ai/models/{route}/test`; roles and fallbacks were there. Left: the price table, which has no source of prices)
 - *Dropped by the owner 2026-12-22:* P3 Agents and skills (specs, versions, eval status, custom instructions); Presence and motion; Insights section
 - [ ] P4 Quality (evals); policy dry-run preview on loosening a tier; Capacity page (Capacity built 2026-12-21: `CapacityPanel` in Settings, AI; board 23 minus the CPU-pool row and the cache-hit line, which have no source yet) (2026-12-22: the one switch that loosens a tier, preferences applied without asking, says how many such changes were made in 30 days. A preview per tier waits for the Permissions page)
@@ -1991,9 +1991,9 @@ Today the content backup covers posts and the restore drill proves it. Agent dat
 - **Privacy.** Traces are scrubbed at write (§46 T5). A setting stores or drops tool outputs. Retention jobs are background-class and logged to `audit_events`.
 - **Size.** Retention keeps the database small on the one VM; a size alert becomes an insight (§38).
 
-- [ ] P1 Retention settings and the compaction job for runs and handles; artifacts expire with their runs (partial 2026-12-21: step logs go after 30 days, a run's summary row after 12 months, the Undo journal shrinks after its own setting; the Data and privacy screen and handles are still to do) 2026-12-22: keep times for run detail and conversations are settings the daily job follows (`agent_keeping`, `GET /admin/agent/data`, `PUT .../keeping`), defaults as before. Left: the screen, which needs a board; handles.
+- [x] P1 Retention settings and the compaction job for runs and handles; artifacts expire with their runs (partial 2026-12-21: step logs go after 30 days, a run's summary row after 12 months, the Undo journal shrinks after its own setting; the Data and privacy screen and handles are still to do) 2026-12-22: keep times for run detail and conversations are settings the daily job follows (`agent_keeping`, `GET /admin/agent/data`, `PUT .../keeping`), defaults as before. 2026-12-23: the screen is Settings, AI, Data; long results go with the steps they belong to (`trim_artifacts`).
 - [ ] P2 Extend the content backup and the restore drill to memories, workflows, custom blocks and custom skills; drill reports counts (partial 2026-12-21: workflows done: `content/workflows.json` holds definitions and every version, restored switched off with no token, the drill checks each routine and its versions and reports a routines count; memories, the style sheet, imported skills and agent specs done 2026-12-22 (`content/assistant-*.json`, restore-drill check and tests); only custom blocks are left, which do not exist yet, §43) 2026-12-22: conversations added (`content/assistant-conversations.json`), counted by the drill.
-- [ ] P2 "Export everything" archive; per-thread export; delete-all flows with an export offer first (partial 2026-12-22: the archive is `GET /admin/agent/data/export`; one conversation can be exported from its page and from "Clear a session"; every conversation can be moved to Deleted and brought back by API. Left: the buttons, which need a board, and "delete all runs")
+- [ ] P2 "Export everything" archive; per-thread export; delete-all flows with an export offer first (partial 2026-12-22: the archive is `GET /admin/agent/data/export`; one conversation can be exported from its page and from "Clear a session"; every conversation can be moved to Deleted and brought back; 2026-12-23: the buttons are in Settings, AI, Data. Left: "delete all runs")
 - [ ] P3 Nightly compact dump of runs; insight for table size (partial 2026-12-22: rows, size and oldest entry per kind are in `GET /admin/agent/data`; the dump and the insight are not built)
 
 ## 50. Owner guide and documentation

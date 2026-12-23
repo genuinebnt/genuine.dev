@@ -4,7 +4,9 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { SmoothFill } from "../../../../components/SmoothFill";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import JumpSections from "../../../../components/admin/settings/JumpSections";
+import SettingsTabs from "../../../../components/admin/settings/SettingsTabs";
+import { DataPanels } from "../../../../components/admin/settings/DataPanels";
+import { RulesPanel } from "../../../../components/admin/settings/RulesPanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
@@ -120,28 +122,73 @@ export default function AiSettingsPage() {
         },
         { label: "This month", value: formatCost(spent), small: `of ${formatCost(cap)} cap` },
       ]}
-      aside={<UsageAside usage={usage} cap={cap} />}
     >
-      <JumpSections
-        sections={[
-          { id: "ai-card-model", label: "Model", panel: <ModelPanel onConnected={setConnected} onCall={refreshUsage} /> },
-          { id: "ai-card-models", label: "More models", panel: <ModelsPanel /> },
-          { id: "ai-card-limits", label: "Limits", panel: <RunLimitsPanel /> },
-          { id: "ai-card-clients", label: "Outside clients", panel: <McpPanel /> },
-          { id: "ai-card-inbox", label: "Inbox", panel: <InboxSettingsPanel /> },
-          { id: "ai-card-embeddings", label: "Embeddings", panel: <EmbeddingsPanel onCall={refreshUsage} /> },
-          { id: "ai-card-search", label: "Web search", panel: <ReferenceSearchPanel /> },
-          { id: "ai-card-features", label: "Where it shows", panel: features && <FeaturesPanel features={features} onChange={setFeatures} /> },
-          { id: "ai-card-audiences", label: "Audiences", panel: features && <AudiencesPanel features={features} onChange={setFeatures} /> },
-          { id: "ai-card-style", label: "Style", panel: <StylePanel key={voiceVersion} /> },
-          { id: "ai-card-voice", label: "Voice", panel: <VoicePanel onChange={() => setVoiceVersion((n) => n + 1)} /> },
-          { id: "ai-card-select", label: "While you select", panel: <ProactivePanel /> },
-          { id: "ai-card-images", label: "Images", panel: <ImagesPanel /> },
-          { id: "ai-card-changes", label: "Changes", panel: features && <ChangesPanel features={features} onChange={setFeatures} /> },
-          { id: "ai-card-budget", label: "Budget", panel: features && <BudgetPanel features={features} onChange={setFeatures} /> },
-          { id: "ai-card-capacity", label: "Capacity", panel: <CapacityPanel /> },
+      <SettingsTabs
+        label="AI settings"
+        tabs={[
+          {
+            id: "overview",
+            label: "Overview",
+            panel: (
+              <>
+                <UsagePanels usage={usage} cap={cap} />
+                {features && <BudgetPanel features={features} onChange={setFeatures} />}
+                <CapacityPanel />
+                <QualityPanel />
+                <TestCasesPanel />
+              </>
+            ),
+          },
+          {
+            id: "models",
+            label: "Models",
+            panel: (
+              <>
+                <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
+                <ModelsPanel />
+                <EmbeddingsPanel onCall={refreshUsage} />
+                <ReferenceSearchPanel />
+                <ImagesPanel />
+              </>
+            ),
+          },
+          {
+            id: "helps",
+            label: "Where it helps",
+            panel: (
+              <>
+                {features && <FeaturesPanel title="For you" readers={false} features={features} onChange={setFeatures} />}
+                <ProactivePanel />
+                {features && <FeaturesPanel title="For readers" readers features={features} onChange={setFeatures} />}
+                {features && <AudiencesPanel features={features} onChange={setFeatures} />}
+              </>
+            ),
+          },
+          {
+            id: "writing",
+            label: "Writing",
+            panel: (
+              <>
+                <StylePanel key={voiceVersion} />
+                <VoicePanel onChange={() => setVoiceVersion((n) => n + 1)} />
+                <RulesPanel />
+              </>
+            ),
+          },
+          {
+            id: "permissions",
+            label: "Permissions",
+            panel: (
+              <>
+                {features && <ChangesPanel features={features} onChange={setFeatures} />}
+                <InboxSettingsPanel />
+                <RunLimitsPanel />
+                <McpPanel />
+              </>
+            ),
+          },
+          { id: "data", label: "Data", panel: <DataPanels /> },
         ]}
-        after={[{ id: "ai-card-usage", label: "Usage" }]}
       />
     </SettingsFrame>
   );
@@ -541,28 +588,31 @@ function useFeatureSaver(onChange: (next: AiFeaturesView) => void) {
   return { save, error };
 }
 
-function FeaturesPanel({ features, onChange }: { features: AiFeaturesView; onChange: (next: AiFeaturesView) => void }) {
+/** The places the owner meets AI, or the ones readers do (`readers`). */
+function FeaturesPanel({ title, readers, features, onChange }: { title: string; readers: boolean; features: AiFeaturesView; onChange: (next: AiFeaturesView) => void }) {
   const { save, error } = useFeatureSaver(onChange);
   const set = (feature: AiFeature, on: boolean) =>
     void save({ ...features, features: features.features.map((f) => (f.feature === feature ? { ...f, on } : f)) });
-  const anyOn = features.features.some((f) => f.on);
+  const isHere = (f: { feature: AiFeature }) => FEATURE_COPY[f.feature].readersSee === readers;
+  const here = features.features.filter(isHere);
+  const anyOn = here.some((f) => f.on);
 
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
-        <span>Where AI shows up</span>
+        <span>{title}</span>
         {error ? (
           <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>
         ) : (
           <button
             type="button"
-            onClick={() => void save({ ...features, features: features.features.map((f) => ({ ...f, on: !anyOn })) })}
+            onClick={() => void save({ ...features, features: features.features.map((f) => (isHere(f) ? { ...f, on: !anyOn } : f)) })}
           >
             {anyOn ? "all off" : "all on"}
           </button>
         )}
       </h5>
-      {features.features.map(({ feature, on }) => {
+      {here.map(({ feature, on }) => {
         const copy = FEATURE_COPY[feature];
         return (
           <SettingField
@@ -574,11 +624,6 @@ function FeaturesPanel({ features, onChange }: { features: AiFeaturesView; onCha
                 {copy.detail}
                 <span className="set-where">
                   <span className="k-pill">{copy.where}</span>
-                  {copy.readersSee && (
-                    <span className="k-pill c" style={{ "--c": "var(--warn)" } as CSSProperties}>
-                      readers see this
-                    </span>
-                  )}
                 </span>
               </>
             }
@@ -680,12 +725,12 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
   );
 }
 
-function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number }) {
+function UsagePanels({ usage, cap }: { usage: AiUsageSummary | null; cap: number }) {
   const spent = usage?.month_spend_usd ?? 0;
   const percent = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 100;
   return (
     <>
-      <section className="ly-pn set-card-at" id="ai-card-usage">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Usage · {monthName(new Date())}</span>
         </h5>
@@ -716,7 +761,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
         {usage && usage.by_feature.length > 0 && <span className="k-cap">Spend by feature, this month. Totals match the cap above.</span>}
         {usage && usage.by_feature.length === 0 && <EmptyState title="No calls yet this month" text="Each feature's calls are counted here." />}
       </section>
-      <section className="ly-pn">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Recent calls</span>
         </h5>
@@ -731,8 +776,6 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
         </div>
         {usage && usage.recent.length === 0 && <EmptyState title="No recent calls" text="The last calls to the model are listed here." />}
       </section>
-      <QualityPanel />
-      <TestCasesPanel />
     </>
   );
 }

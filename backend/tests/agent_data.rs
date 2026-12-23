@@ -4,13 +4,20 @@
 
 mod support;
 
+use genuine_dev::app::ports::SiteSettingsRepository;
+use genuine_dev::domain::ReferenceSearchSettings;
 use genuine_dev::domain::attached_file::AttachedFile;
 use genuine_dev::infra::agent::files;
 use genuine_dev::infra::agent::findings::TookIn;
 use genuine_dev::infra::agent::keeping::{self, Keeping};
+use genuine_dev::infra::agent::mcp_tokens::{self, Scope};
+use genuine_dev::infra::agent::receivers::{self, Gets};
 use genuine_dev::infra::agent::threads::{self, Ending, Listing};
 use genuine_dev::infra::agent::{data_export, memory, retention};
+use genuine_dev::infra::ai;
 use genuine_dev::infra::content_backup::{export, import};
+use genuine_dev::infra::repo::PgSiteSettingsRepository;
+use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -295,4 +302,51 @@ async fn the_overview_counts_each_kind_of_data() {
     assert_eq!(rows("tests"), Some(0));
     assert_eq!(kept.len(), 8);
     assert!(kept.iter().all(|k| k.bytes > 0));
+}
+
+async fn setting(pool: &PgPool, key: &str, value: serde_json::Value) {
+    PgSiteSettingsRepository::new(pool.clone())
+        .put(key, &value)
+        .await
+        .expect("the setting");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_services_that_can_be_reached_are_named_as_seeing_anything() {
+    let pool = fresh_database().await;
+    assert_eq!(receivers::now(&pool).await.expect("nobody yet"), Vec::new());
+
+    setting(
+        &pool,
+        ai::SETTINGS_KEY,
+        json!({ "provider": "openai-compatible", "model": "m", "api_key": "k", "base_url": "https://models.example.com/v1" }),
+    )
+    .await;
+    setting(
+        &pool,
+        ReferenceSearchSettings::SETTINGS_KEY,
+        json!({ "provider": "brave", "api_key": null }),
+    )
+    .await;
+    let (kept, _) = mcp_tokens::make(&pool, "Claude Desktop", Scope::Read, 30)
+        .await
+        .expect("a token");
+    let (gone, _) = mcp_tokens::make(&pool, "Old laptop", Scope::Read, 30)
+        .await
+        .expect("a token");
+    mcp_tokens::revoke(&pool, gone.id).await.expect("revoked");
+
+    let named: Vec<(String, Gets)> = receivers::now(&pool)
+        .await
+        .expect("the list")
+        .into_iter()
+        .map(|receiver| (receiver.name, receiver.gets))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            ("models.example.com".to_owned(), Gets::Questions),
+            (kept.label, Gets::Reads),
+        ]
+    );
 }

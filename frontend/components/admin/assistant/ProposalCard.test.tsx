@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ToolCall } from "../../../lib/agent/wire";
 import ProposalCard from "./ProposalCard";
 
+// It asks the server what the change was based on; these are about the change.
+vi.mock("./BasedOn", () => ({ default: () => null }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const change: ToolCall = { id: "c1", tool: "docs.replace_text", args: { slug: "wal", quote: "old words", replacement: "their words" } };
@@ -13,7 +16,7 @@ function mount(call: ToolCall) {
   const onAllow = vi.fn();
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  act(() => root.render(<ProposalCard call={call} onAllow={onAllow} onRefuse={vi.fn()} />));
+  act(() => root.render(<ProposalCard call={call} asker={{ run: "r" }} onAllow={onAllow} onRefuse={vi.fn()} />));
   const press = (name: string) => act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === name)?.click());
   const write = (text: string) =>
     act(() => {

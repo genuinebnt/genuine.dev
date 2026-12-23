@@ -131,12 +131,12 @@ pub struct Generated {
 fn refusal_words(refusal: &ImageRefusal) -> String {
     match refusal {
         ImageRefusal::Off => {
-            "image generation is switched off in Settings → AI → Images".to_owned()
+            "image generation is switched off in Settings → AI → Models".to_owned()
         }
-        ImageRefusal::NoKey => "add the image provider's key in Settings → AI → Images".to_owned(),
+        ImageRefusal::NoKey => "add the image provider's key in Settings → AI → Models".to_owned(),
         ImageRefusal::BadCount => "ask for one to three pictures".to_owned(),
         ImageRefusal::CapReached { used, cap } => format!(
-            "today's limit is used ({used} of {cap} pictures); it opens again at midnight UTC, or raise it in Settings → AI → Images"
+            "today's limit is used ({used} of {cap} pictures); it opens again at midnight UTC, or raise it in Settings → AI → Models"
         ),
     }
 }

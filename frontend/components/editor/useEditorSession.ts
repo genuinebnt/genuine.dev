@@ -1131,6 +1131,7 @@ export function useEditorSession(initial: EditDoc) {
     topics,
     aiModel,
     aiReason: aiGate.reason,
+    aiSettings: aiGate.settings,
     /** The owner lets only the selected block be sent. */
     aiSelectionOnly: aiGate.selectionOnly,
     /** Whether the model can be shown a picture: a photo to redraw, or its own drawing. */

@@ -1,3 +1,4 @@
+import { readWords } from "../../lib/agent/basedOn";
 import type { InboxRow } from "../../lib/agent/inbox";
 import { ago } from "../../lib/agent/time";
 import type { DeckCard } from "./ReviewDeck";
@@ -46,7 +47,7 @@ export function deckCardOf(row: InboxRow, run: { thread: string | null; ask: (th
     title: row.words.title,
     old: gone || undefined,
     next: added || undefined,
-    effect: row.subject || (!gone && !added ? row.words.detail : undefined),
+    effect: [row.subject || (!gone && !added ? row.words.detail : ""), readWords(row.based_on ?? [])].filter(Boolean).join(" · ") || undefined,
     why,
   };
 }

@@ -15,6 +15,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::infra::agent::data_export;
 use crate::infra::agent::keeping::{self, DeletedAll, Keeping, Kept};
+use crate::infra::agent::receivers::{self, Receiver};
 use crate::infra::content_backup::archive;
 
 const DATA: &str = "/admin/agent/data";
@@ -37,9 +38,13 @@ pub fn routes() -> Router<AppState> {
 pub struct DataOverview {
     keeping: Keeping,
     kept: Vec<Kept>,
+    /// How many conversations "Delete every conversation" would move to Deleted.
+    conversations_to_delete: i64,
+    /// Who outside this server is sent something, and what.
+    receivers: Vec<Receiver>,
 }
 
-/// The keep times, and how much there is of each kind of data.
+/// The keep times, how much there is of each kind of data, and who else is sent any of it.
 pub async fn overview(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -47,6 +52,8 @@ pub async fn overview(
     Ok(Json(DataOverview {
         keeping: keeping::load(&pool).await?,
         kept: keeping::kept(&pool).await?,
+        conversations_to_delete: keeping::conversations_to_delete(&pool).await?,
+        receivers: receivers::now(&pool).await?,
     }))
 }
 

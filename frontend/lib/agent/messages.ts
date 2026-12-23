@@ -22,6 +22,9 @@ export type NextStep =
   | "new_chat"
   | "reopen"
   | "ai_settings"
+  | "ai_key"
+  | "ai_switch"
+  | "raise_cap"
   | "sign_in"
   | "stop"
   | "redo"
@@ -48,6 +51,7 @@ export type Entry = {
 const RETRY: Button = { label: "Retry", step: "retry" };
 const REWORD: Button = { label: "Edit the question", step: "reword" };
 const AI_SETTINGS: Button = { label: "Open AI settings", step: "ai_settings" };
+const AI_KEY: Button = { label: "Open AI settings", step: "ai_key" };
 const SMALL: Button = { label: "Use small model", step: "retry_small" };
 const KEPT = "Your message is kept. Nothing in your drafts changed.";
 const LISTED = "Anything it already changed is listed under the answer.";
@@ -57,8 +61,8 @@ export const CATALOGUE = {
   model_unreachable: { place: "inline", tone: "error", cause: "model.transient", what: "The model could not be reached", means: KEPT, next: RETRY, also: SMALL },
   rate_limited: { place: "inline", tone: "error", cause: "model.rate_limited", what: "The model’s service reached its limit", means: `${KEPT} If it fails again in a minute, today’s allowance for this model may be used up.`, next: RETRY, also: SMALL },
   model_stalled: { place: "inline", tone: "error", cause: "model.timeout", what: "The model stopped answering partway", means: "Anything it wrote is above. Your drafts are unchanged.", next: RETRY, also: SMALL },
-  model_key_refused: { place: "inline", tone: "error", cause: "model.auth", what: "The model’s key was refused", means: KEPT, next: AI_SETTINGS },
-  key_missing: { place: "inline", tone: "error", cause: "model.no_key", what: "No key is saved for the model", means: "Your message was not sent. The assistant cannot answer until a key is saved.", next: AI_SETTINGS },
+  model_key_refused: { place: "inline", tone: "error", cause: "model.auth", what: "The model’s key was refused", means: KEPT, next: AI_KEY },
+  key_missing: { place: "inline", tone: "error", cause: "model.no_key", what: "No key is saved for the model", means: "Your message was not sent. The assistant cannot answer until a key is saved.", next: AI_KEY },
   context_too_long: { place: "inline", tone: "error", cause: "model.context_too_long", what: "This conversation grew too long for the model", means: "Nothing was lost. The conversation stays in History.", next: { label: "Start a new chat", step: "new_chat" } },
   model_refused: { place: "inline", tone: "warn", cause: "model.refused", what: "The model declined to answer this", means: "Nothing was changed.", next: REWORD },
   model_failed: { place: "inline", tone: "error", cause: "model.unknown", what: "The model call failed", means: KEPT, next: RETRY },
@@ -82,8 +86,8 @@ export const CATALOGUE = {
   run_fault: { place: "inline", tone: "error", cause: "run.fault", what: "The assistant could not carry on this run", means: LISTED, next: RETRY },
 
   // Starting a run.
-  cap_reached: { place: "banner", tone: "warn", cause: "budget.cap", what: "The AI budget is used up", means: "Your work is kept. A run that is waiting goes on by itself once there is budget again. The monthly cap resets on {date}.", next: { label: "Raise the cap", step: "ai_settings" } },
-  assistant_off: { place: "inline", tone: "warn", cause: "start.switched_off", what: "The assistant is switched off", means: "Your message was not sent. Nothing was lost.", next: AI_SETTINGS },
+  cap_reached: { place: "banner", tone: "warn", cause: "budget.cap", what: "The AI budget is used up", means: "Your work is kept. A run that is waiting goes on by itself once there is budget again. The monthly cap resets on {date}.", next: { label: "Raise the cap", step: "raise_cap" } },
+  assistant_off: { place: "inline", tone: "warn", cause: "start.switched_off", what: "The assistant is switched off", means: "Your message was not sent. Nothing was lost.", next: { label: "Open AI settings", step: "ai_switch" } },
   daily_limit: { place: "inline", tone: "warn", cause: "budget.day", what: "The assistant reached a limit you set", means: "{reason} Your message was not started.", next: AI_SETTINGS },
   server_busy: { place: "inline", tone: "warn", cause: "start.busy", what: "The assistant is busy with other requests", means: "Your message was not started. It is shown above.", next: RETRY },
   server_restarting: { place: "inline", tone: "warn", cause: "start.unavailable", what: "The server was restarting", means: "Your message was not started. It is shown above.", next: RETRY },

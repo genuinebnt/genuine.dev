@@ -354,7 +354,7 @@ export default function Notifications() {
         </Link>
       )}
       {budgetUsed !== null && budgetUsed >= BUDGET_WARN_PERCENT && (
-        <Link className="nt-next warn" href="/admin/settings/ai" onClick={close}>
+        <Link className="nt-next warn" href="/admin/settings/ai#set-ai-cap" onClick={close}>
           <i aria-hidden="true">!</i>
           <b>AI budget</b>
           <time>{budgetUsed}% used</time>

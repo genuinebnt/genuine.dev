@@ -84,11 +84,14 @@ export const isGoing = (view: RunView) => view.status === "streaming" || view.st
 /** The changes the owner is asked about, oldest first. */
 export const waitingForOwner = (view: RunView) => view.pending.filter((item): item is Extract<Pending, { kind: "owner" }> => item.kind === "owner");
 
+/** How many steps have ended, each of which may have brought in something to read. */
+export const endedSteps = (view: RunView) => view.steps.filter((step) => step.state !== "running").length;
+
 /** One of them as the finished reading takes it, with what the checker still had to say. */
-export const askedOf = (view: RunView, call: ToolCall): Asked => ({ run: view.runId ?? "", call: call.id, tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, findings: view.checks?.[call.id] });
+export const askedOf = (view: RunView, call: ToolCall): Asked => ({ run: view.runId ?? "", call: call.id, tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, findings: view.checks?.[call.id], steps: endedSteps(view) });
 
 /** Differs whenever the run may have changed something more: a step ended, or the run did. */
-export const changeStamp = (view: RunView) => `${view.status} ${view.steps.filter((step) => step.state !== "running").length}`;
+export const changeStamp = (view: RunView) => `${view.status} ${endedSteps(view)}`;
 
 /** Whether there may be changes of this run to list: it ended, or a step of it did. */
 export const mayHaveChanged = (view: RunView) => !isGoing(view) || view.steps.some((step) => step.state !== "running");

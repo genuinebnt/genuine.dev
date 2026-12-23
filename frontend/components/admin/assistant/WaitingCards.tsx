@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { openFinished, type Asked } from "../../../lib/agent/finished/open";
 import { groupByPost } from "../../../lib/agent/finished/read";
 import type { ToolCall } from "../../../lib/agent/wire";
+import BasedOn from "./BasedOn";
 import AnswerAll from "./AnswerAll";
 
 /** Opens a post with its changes in it, in place of one card for each (docs/redesign/ReadFinished.html). */
@@ -13,6 +14,7 @@ export function ReadTogether({ slug, asked, children }: { slug: string; asked: A
     <div className="ag-pd" role="group" aria-label={title}>
       <div className="h">{title}</div>
       <p className="q">Read the post with all of them in it, then say yes once.</p>
+      <BasedOn askers={asked} />
       <div className="k-ai-acts">
         <button className="go" type="button" onClick={() => openFinished(slug, asked)}>
           Read it finished

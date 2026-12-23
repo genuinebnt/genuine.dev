@@ -293,7 +293,7 @@ impl Detector<InsightInput> for FailureClusters {
                     cluster.runs,
                     describe(&cluster.cause)
                 ),
-                body: "A test case was drafted from your newest question that ended this way. Keep it or dismiss it under Settings, AI, Quality.".to_owned(),
+                body: "A test case was drafted from your newest question that ended this way. Keep it or dismiss it under Settings, AI, Overview.".to_owned(),
                 action: Some(Action {
                     label: "See the test case".to_owned(),
                     href: "/admin/settings/ai#quality".to_owned(),
