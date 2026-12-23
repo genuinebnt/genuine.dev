@@ -6,3 +6,4 @@
 - In Easter nothing stands on a series' first part where the words "8 parts" are right above it.
 - By day the night sky shows only its constellations; single stars were specks on a light page. At night there is less star dust on the edges of cards.
 - Night has a light of its own in every scene, and spring's fallen petals are softer after dark.
+- Switching between light and dark on a dressed page draws everything in sight within the switch. It used to come back a few drawings per frame, so the circle opened over a bare page for a quarter to half a second.

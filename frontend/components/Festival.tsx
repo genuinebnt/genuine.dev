@@ -54,13 +54,15 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     let shown = readerNow();
     let stop = () => {};
     let gone = false;
+    let isDressed = false;
     const dress = async () => {
       const [{ wear }, costume] = await Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]);
       if (gone || !back.current || !front.current) return;
       stop();
       shown = readerNow();
       const motion = festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, motion, slowdown: motionScale(), days }).stop;
+      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, motion, slowdown: motionScale(), days, atOnce: isDressed }).stop;
+      isDressed = true;
     };
     void dress();
     const look = new MutationObserver(() => void dress());

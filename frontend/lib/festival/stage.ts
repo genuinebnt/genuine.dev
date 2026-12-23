@@ -34,6 +34,7 @@ export function clock(period: number, slowdown: number) {
   const start = performance.now();
   let last = start;
   let request = 0;
+  const at = () => ((performance.now() - start) / 1000 / slowdown) % period;
   const tick = (now: number) => {
     request = 0;
     const elapsed = Math.min(0.1, (now - last) / 1000) / slowdown;
@@ -43,9 +44,11 @@ export function clock(period: number, slowdown: number) {
     if (frames.size) request = requestAnimationFrame(tick);
   };
   return {
-    now: () => ((performance.now() - start) / 1000 / slowdown) % period,
+    now: at,
+    /** It is drawn once right away, so nothing that moves is missing for a frame. */
     add(frame: Frame) {
       frames.add(frame);
+      frame(at(), 0);
       if (request) return;
       last = performance.now();
       request = requestAnimationFrame(tick);

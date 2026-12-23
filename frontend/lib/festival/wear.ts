@@ -42,9 +42,10 @@ function groundColour(): number[] {
 
 /**
  * `motion` is what the reader wants; the admin keeps still in any case, but for a sign that something is going on. `days` are the dates of a
- * festival whose day moves.
+ * festival whose day moves. `atOnce` is for a page that was dressed already and only changes its colours: what is in sight is drawn before
+ * the next frame, because the new look opens as a circle over the old one and would show the page bare.
  */
-type Options = ReaderLook & { days?: readonly string[]; home: boolean; admin: boolean; motion: boolean; slowdown: number };
+type Options = ReaderLook & { days?: readonly string[]; home: boolean; admin: boolean; motion: boolean; slowdown: number; atOnce: boolean };
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
 export function wear(make: MakeCostume, { back, front }: Hosts, options: Options): Dressing {
@@ -330,6 +331,13 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
   document.addEventListener("pointerover", onPointer, { passive: true });
   dress();
+  if (options.atOnce) {
+    const inSight = [...pieces.values()].filter(({ element }) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect();
+      return bottom > 0 && top < window.innerHeight && right > 0 && left < window.innerWidth;
+    });
+    inSight.forEach((piece) => piece.setNear(true));
+  }
 
   return {
     stop() {
