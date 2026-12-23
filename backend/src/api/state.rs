@@ -25,6 +25,7 @@ use crate::infra::cache::{
 use crate::infra::db;
 use crate::infra::deploy_agent::DeployAgentClient;
 use crate::infra::drafting::worker::Drafting;
+use crate::infra::edge_copies::EdgeCopies;
 use crate::infra::github_app::Github;
 use crate::infra::github_publish::GithubPublisher;
 use crate::infra::jobs::Jobs;
@@ -79,6 +80,8 @@ pub struct AppState {
     pub agent_domains: Arc<AgentDomains>,
     /// How long the async workers have gone without running a task, for the Capacity page.
     pub stall_monitor: StallMonitor,
+    /// Copies of the public pages kept near the readers. None are until `server::run` says where.
+    pub edge_copies: EdgeCopies,
 }
 
 /// How many of the owner's runs may be live at once. Runs mostly wait on the provider, but each holds a conversation in
@@ -181,6 +184,7 @@ impl AppState {
             ),
             agent_domains,
             stall_monitor: StallMonitor::spawn(),
+            edge_copies: EdgeCopies::default(),
         }
     }
 
@@ -203,6 +207,12 @@ impl FromRef<AppState> for BookShelf {
 impl FromRef<AppState> for AgentHub {
     fn from_ref(state: &AppState) -> AgentHub {
         state.agent_hub.clone()
+    }
+}
+
+impl FromRef<AppState> for EdgeCopies {
+    fn from_ref(state: &AppState) -> EdgeCopies {
+        state.edge_copies.clone()
     }
 }
 

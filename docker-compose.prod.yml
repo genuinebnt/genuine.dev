@@ -4,6 +4,7 @@
 # Host `.env` (next to this file):
 #   Required: POSTGRES_PASSWORD, SITE_URL, DOMAIN, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD
 #   Optional: SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, MAIL_FROM (else emails log)
+#   Optional: CLOUDFLARE_ZONE_ID, CLOUDFLARE_PURGE_TOKEN (public pages kept near readers, docs/EDGE-COPIES.md)
 # FOLIO_TAG (the commit sha) is set by deploy/deploy.sh, not in `.env`.
 # mem_limit values target a 2 vCPU / 4 GB box (e.g. Hetzner CX22).
 
@@ -62,6 +63,9 @@ services:
       # Admin Deploy panel (docs/DEPLOY.md, "Deploy from the admin UI"): the host agent's secret, 32+ characters.
       # The API reaches the agent over a unix socket, never the Docker socket. Blank disables the panel's buttons.
       DEPLOY_AGENT_TOKEN: ${DEPLOY_AGENT_TOKEN:-}
+      # Clearing Cloudflare's copies of the public pages when something is published (docs/EDGE-COPIES.md). Both, or no copies.
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_PURGE_TOKEN: ${CLOUDFLARE_PURGE_TOKEN:-}
       BIND_ADDR: 0.0.0.0:3001
       RUST_LOG: info
       UPLOAD_DIR: /app/uploads
@@ -193,6 +197,8 @@ services:
     environment:
       API_INTERNAL_URL: http://backend:3001 # server-side (SSR) reaches the API directly
       NODE_OPTIONS: --max-old-space-size=384
+      # Only says that pages may be kept, which they may when the API has the token to clear them.
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_PURGE_TOKEN:+${CLOUDFLARE_ZONE_ID:-}}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s

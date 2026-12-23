@@ -35,6 +35,7 @@ mod cuttings;
 mod deploy;
 pub mod discussions;
 pub mod drafting;
+mod edge_copies;
 mod edit_many;
 mod error;
 pub(crate) mod errors;
@@ -93,6 +94,7 @@ mod working_copies;
 mod writing;
 
 pub use ai::{CaseResult, run_directive_evals};
+pub(crate) use edge_copies::mark as mark_copies;
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
 

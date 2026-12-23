@@ -17,8 +17,10 @@ without changing its shape — new adapters behind existing ports.
 
 ```mermaid
 flowchart TD
-    visitor([Visitor]) -->|HTTPS| caddy
-    owner([Owner / Admin]) -->|HTTPS| caddy
+    visitor([Visitor]) -->|HTTPS| cloudflare[Cloudflare: may keep public pages]
+    owner([Owner / Admin]) -->|HTTPS| cloudflare
+    cloudflare --> caddy
+    backend -->|clears the copies when something public changes| cloudflare
     caddy[Caddy: TLS + security headers] --> frontend
     caddy -->|/api · feeds| backend
     frontend[Next.js / React SSR] -->|/api SSR fetch| backend

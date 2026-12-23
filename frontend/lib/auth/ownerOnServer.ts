@@ -1,8 +1,6 @@
 import { cookies } from "next/headers";
 import { askApi } from "../speed/answers";
-
-/** The sign-in cookie's names (backend `api/owner_cookie.rs`): the first over https, the second on a site served over http. */
-const COOKIE_NAMES = ["__Host-owner", "owner"];
+import { OWNER_COOKIES } from "./ownerCookies";
 
 /**
  * An owner-only answer while a page is drawn on the server, so it arrives inside the page. Null for a visitor, who has no
@@ -11,7 +9,7 @@ const COOKIE_NAMES = ["__Host-owner", "owner"];
  */
 export async function ownerAnswer<T>(path: string): Promise<T | null> {
   const jar = await cookies();
-  const cookie = COOKIE_NAMES.map((name) => jar.get(name)).find(Boolean);
+  const cookie = OWNER_COOKIES.map((name) => jar.get(name)).find(Boolean);
   if (!cookie) return null;
   try {
     const res = await askApi(path, { headers: { cookie: `${cookie.name}=${cookie.value}` } });
