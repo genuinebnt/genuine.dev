@@ -1,5 +1,4 @@
-import { around, edge, type Costume, type Drawing, type Part } from "../costume";
-import { flurry } from "../flurry";
+import { around, type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, workingSign } from "../onTools";
 import { at } from "../pen";
@@ -108,7 +107,6 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
       },
     };
   };
-  const gust: Costume["gust"] = { words: ["snow", "winter", "ice"], lasts: 2.6, draw: flurry(look) };
 
   // ── What reading earns ──
   /** Down the left of a series' parts hangs a thread white with frost, with a crystal at each part that is read. */
@@ -215,5 +213,5 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
       at(g, put(0.42).x - 40, put(0).y, 0, 0.95, () => skates(g));
     });
 
-  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, gust, partsFrost, medalIce, besideLibrary, besideCalendar };
+  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, partsFrost, medalIce, besideLibrary, besideCalendar };
 }

@@ -1,4 +1,4 @@
-import { around, edge, type Costume, type Drawing, type Part } from "../costume";
+import { edge, type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
@@ -160,22 +160,6 @@ export function tools(look: Look, { sparks, pair, popper, hat, rockets, lampPost
       },
     };
   };
-  /** Confetti thrown up from both lower corners, on its way down again. */
-  const confetti = (g: Pen, w: number, h: number, p: number) => {
-    const q = seeded(64);
-    for (let i = 0; i < 230; i++) {
-      const [a, b, c, d] = [q(), q(), q(), q()];
-      const side = i % 2 ? 1 : -1;
-      const u = Math.min(1, p * 1.12 - c * 0.12);
-      if (u <= 0) continue;
-      const x = (side > 0 ? 0 : w) + side * w * (0.06 + a * 0.62) * (1 - (1 - u) ** 2.2);
-      const y = h * (1.02 - (2.5 + b * 1.5) * u + (2.2 + b * 1.2) * u * u);
-      g.globalAlpha = Math.min(1, (1 - p) * 3) * (0.6 + d * 0.4);
-      at(g, x, y, u * 9 + i, 1.25 + d * 0.5, () => bit(g, 0, 0, seeded(i), 0, Math.cos(u * 20 + i)));
-    }
-    g.globalAlpha = 1;
-  };
-  const gust: Costume["gust"] = { words: ["new year", "party", "fireworks"], lasts: 2.6, draw: confetti };
 
   // ── What reading earns ──
   /** A rosette folded from paper, its middle at 0, 0: folds from `inner` out to `outer`. */
@@ -306,5 +290,5 @@ export function tools(look: Look, { sparks, pair, popper, hat, rockets, lampPost
     };
   };
 
-  return { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay };
+  return { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay };
 }

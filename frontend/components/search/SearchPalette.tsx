@@ -974,7 +974,6 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
   }
   return (
     <div ref={leaveMotion} className="sp-veil" onMouseDown={close}>
-      <FestivalLayer behind />
       <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
         {form || (
           <>

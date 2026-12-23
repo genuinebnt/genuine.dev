@@ -127,10 +127,8 @@ export type Costume = {
   fromHeader?: Drawing;
   /** Leaves `fromHeader` out on a phone, for a scene that needs that corner of its strip for itself. */
   fillsStrip?: boolean;
-  /** The festival's own day in the admin's calendar, as the end of its date: `12-25`. One that moves gets its days from the settings instead. */
+  /** The festival's own day in the admin's calendar, as the end of its date: `12-25`, or a whole one where it moves by a rule. One whose days are kept in the settings leaves it out. */
   day?: string;
-  /** What blows once through the window behind ⌘K when a reader types one of `words`. `p` runs from 0 to 1. */
-  gust?: { words: readonly string[]; lasts: number; draw: (g: Pen, w: number, h: number, p: number) => void };
   dress: (part: Part) => Drawing | null;
   footer: (footer: Footer) => Drawing[];
   air: (g: Pen, t: number, air: Air) => void;

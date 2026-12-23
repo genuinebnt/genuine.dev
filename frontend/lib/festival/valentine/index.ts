@@ -7,8 +7,10 @@ import { onStrip } from "../strip";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { lights } from "./lights";
+import { park } from "./park";
 import { roses } from "./roses";
 import { valentineStrip } from "./strip";
+import { tools } from "./tools";
 import { water } from "./water";
 
 const PERIOD = 12;
@@ -18,8 +20,10 @@ export const valentine: MakeCostume = (look, moving) => {
   const strip = onStrip(valentineStrip(look));
   const { light, tone, ground } = look;
   const { petals, leaf, wax, paper, lamp } = valentineInks(look);
-  const { heart, rose, leaflet, bud, petal } = roses(look);
-  const { bird } = birds(look);
+  const flowers = roses(look);
+  const { heart, rose, leaflet, bud, petal } = flowers;
+  const perched = birds(look);
+  const { bird } = perched;
   const { lantern } = lights(look);
   const { far, near } = water(look);
 
@@ -81,6 +85,8 @@ export const valentine: MakeCostume = (look, moving) => {
     rose(g, 2, -5, 7.4, 0.4);
     g.restore();
   };
+  const garden = park(look, moving, flowers, perched);
+  const { timerStem, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsThread, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate } = tools(look, { flowers, perched, garden, lying, cutRose });
   /** A sealed letter standing behind the edge, `up` of it in sight. */
   const letter = (g: Pen, x: number, up: number) => {
     g.save();
@@ -303,6 +309,37 @@ export const valentine: MakeCostume = (look, moving) => {
         return seal(part);
       case "strip":
         return strip(part);
+      case "shelf":
+        return garden.besideTitle(part);
+      case "lost":
+      case "empty":
+        return garden.undelivered(part);
+      case "search":
+        return gardenSearch(part);
+      case "lead":
+        return gardenFacts(part);
+      case "key":
+        return petalKey(part);
+      case "panel":
+        return petalPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerStem(part);
+      case "date":
+        return valentineDate(part);
+      case "parts":
+        return partsThread(part);
+      case "medal":
+        return medalRose(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
+      case "day":
+        return valentinesDay(part);
       default:
         return null;
     }
@@ -388,5 +425,5 @@ export const valentine: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 8, PERIOD, (pen, x, y, q, i, p) => petal(pen, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)));
 
-  return { period: PERIOD, avatarMargin: "0 9px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, fromHeader, dress, footer, air };
 };
