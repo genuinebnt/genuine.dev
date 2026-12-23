@@ -1,5 +1,6 @@
 import { compose, type Composing } from "./composing";
 import type { Estimate } from "./estimate";
+import type { Asked } from "./finished/open";
 import { modelProblem, ruleProblem, type Problem, type Waiting } from "./messages";
 import type { Finding, Frame, Run, ToolCall } from "./wire";
 
@@ -82,6 +83,9 @@ export const isGoing = (view: RunView) => view.status === "streaming" || view.st
 
 /** The changes the owner is asked about, oldest first. */
 export const waitingForOwner = (view: RunView) => view.pending.filter((item): item is Extract<Pending, { kind: "owner" }> => item.kind === "owner");
+
+/** One of them as the finished reading takes it, with what the checker still had to say. */
+export const askedOf = (view: RunView, call: ToolCall): Asked => ({ run: view.runId ?? "", call: call.id, tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, findings: view.checks?.[call.id] });
 
 /** Differs whenever the run may have changed something more: a step ended, or the run did. */
 export const changeStamp = (view: RunView) => `${view.status} ${view.steps.filter((step) => step.state !== "running").length}`;

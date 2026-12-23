@@ -423,6 +423,11 @@ enum Refused {
     Storage(AppError),
 }
 
+/// What a stored proposal is called where a run's change has the id of its call.
+pub fn call_of(proposal: &Proposal) -> String {
+    format!("proposal:{}", proposal.id)
+}
+
 async fn replace(
     pool: &PgPool,
     dispatch: &dyn AdminDispatch,
@@ -431,6 +436,7 @@ async fn replace(
 ) -> Result<Made, Refused> {
     let (quote, replacement) = (text_of(proposal, "quote"), text_of(proposal, "replacement"));
     let note = json!({ "made": {
+        "call": call_of(proposal),
         "tool": docs_pack::TOOL_NAME,
         "target_kind": "document",
         "target_id": proposal.slug,

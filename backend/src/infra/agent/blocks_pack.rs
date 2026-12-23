@@ -132,6 +132,22 @@ fn proposed(
     Ok((edit, warnings))
 }
 
+/// What the block tool named `tool` would change in `body`, or `None` when no block tool has that name.
+pub(super) fn edit_of(tool: &str, body: &str, args: &Value) -> Option<Result<Edit, ToolError>> {
+    let operation = match tool {
+        WRAP => Operation::Wrap,
+        SET_ARGS => Operation::SetArgs,
+        MOVE => Operation::Move,
+        SPLIT => Operation::Split,
+        INSERT_BLOCK => Operation::InsertBlock,
+        INSERT_DEMO => Operation::InsertDemo,
+        INSERT_DIAGRAM => Operation::InsertDiagram,
+        ANIMATE => Operation::Animate,
+        _ => return None,
+    };
+    Some(proposed(operation, body, args).map(|(edit, _)| edit))
+}
+
 fn slug_of(args: &Value) -> Result<String, ToolError> {
     Target::deserialize(args)
         .map(|target| target.slug)
@@ -194,6 +210,7 @@ impl Tool for BlockTool {
             let (edit, warnings) = proposed(self.operation, &body, &args)?;
             // Journaled as a passage replaced, which is what it is, so Undo is the replace tool's own.
             let note = json!({ "made": {
+                "call": context.call.as_str(),
                 "tool": docs_pack::TOOL_NAME,
                 "target_kind": "document",
                 "target_id": slug,
@@ -296,19 +313,21 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
     let quote = json!({ "type": "string", "description": "A few exact words from inside the block, copied character for character; it must appear once in the draft" });
     let after = json!({ "type": "string", "description": "A few exact words from inside the block it goes after, copied character for character" });
     let shared = "The owner sees the change and must allow it; it works only on drafts. Read the draft first (admin.read docs.get, or docs.outline for its headings).";
-    let operation = |name: &str, text: &str, properties: Value, required: &[&str], operation| {
-        Ok::<Arc<dyn Tool>, IdError>(Arc::new(BlockTool {
-            descriptor: descriptor(
-                name,
-                &format!("{text} {shared}"),
-                properties,
-                required,
-                EffectClass::Propose,
-            )?,
-            dispatch: dispatch.clone(),
-            operation,
-        }))
-    };
+    let operation =
+        |name: &str, text: &str, mut properties: Value, required: &[&str], operation| {
+            properties["why"] = docs_pack::why_property();
+            Ok::<Arc<dyn Tool>, IdError>(Arc::new(BlockTool {
+                descriptor: descriptor(
+                    name,
+                    &format!("{text} {shared}"),
+                    properties,
+                    required,
+                    EffectClass::Propose,
+                )?,
+                dispatch: dispatch.clone(),
+                operation,
+            }))
+        };
     Ok(vec![
         operation(
             WRAP,

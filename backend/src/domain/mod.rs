@@ -25,6 +25,7 @@ mod featured;
 pub mod feed_settings;
 pub mod field_edit;
 pub mod find_in_writing;
+pub mod finished_draft;
 mod fonts;
 mod glossary;
 mod goals;

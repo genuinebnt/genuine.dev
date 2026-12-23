@@ -87,17 +87,17 @@ const EDITS = [
   ["postgres-mvcc-dead-tuples-and-vacuum", "Vacuum is slow.", "Vacuum reads every page the visibility map cannot rule out."],
   ["how-a-b-tree-survives-a-crash", "Pages split.", "A full page splits in two and the parent learns the new key."],
 ];
-const WAITING = {
+const waitingFor = (changes) => ({
   "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
   "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
   "/api/admin/agent/jobs": {
     running: [],
     recent: [],
-    needs_you: EDITS.map(([slug, quote, replacement], index) => ({
+    needs_you: changes.map(({ tool = "docs.replace_text", args }, index) => ({
       run: `p${index}`,
       call: `proposal:p${index}`,
-      tool: "docs.replace_text",
-      args: { slug, quote, replacement },
+      tool,
+      args,
       asked_at: "2026-12-22T10:00:00Z",
       thread: null,
       proposal: { id: `p${index}`, source: "publishing" },
@@ -105,12 +105,13 @@ const WAITING = {
   },
   "/api/admin/agent/proposals/*/accept": {},
   ...Object.fromEntries(
-    EDITS.map(([slug, quote, replacement], index) => [
+    changes.map(({ tool = "docs.replace_text", args }, index) => [
       `/api/admin/agent/journal?run=p${index}`,
-      [{ id: `e${index}`, run_id: `p${index}`, actor: "assistant", tool: "docs.replace_text", target_kind: "document", target_id: slug, before: { text: quote }, after: { text: replacement }, state: "applied", parent_id: null, created_at: `2026-12-22T10:0${index}:00Z` }],
+      [{ id: `e${index}`, run_id: `p${index}`, call_id: `proposal:p${index}`, actor: "assistant", tool, target_kind: "document", target_id: args.slug, before: { text: args.quote ?? "" }, after: { text: args.replacement ?? "More." }, state: "applied", parent_id: null, created_at: `2026-12-22T10:0${index}:00Z` }],
     ]),
   ),
-};
+});
+const WAITING = waitingFor(EDITS.map(([slug, quote, replacement]) => ({ args: { slug, quote, replacement } })));
 const openWaiting = async (p) => {
   await p.locator("button.ag-ask").first().click();
   await p.getByRole("button", { name: "Accept all 3" }).waitFor();
@@ -120,6 +121,25 @@ const acceptWaiting = async (p) => {
   await p.getByRole("button", { name: "Accept all 3" }).click();
   await p.getByRole("button", { name: "Undo all" }).waitFor();
 };
+
+/** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
+const PACELC = "pacelc-in-practice";
+const TOGETHER = waitingFor([
+  { args: { slug: PACELC, quote: "CAP gets the attention, but it only describes the rare minutes a network is", replacement: "CAP gets the attention, but it describes the minutes a network is" } },
+  { args: { slug: PACELC, quote: "a read on another replica may not see it yet", replacement: "a read on another replica sees it 5 ms later", why: "A number says more than “may not”. It is the lag you measured in the post about replicas, so check that it still holds before you keep it." } },
+  { args: { slug: PACELC, quote: "tunable per query, latency by default", replacement: "chosen per query" } },
+  { tool: "docs.set_metadata", args: { slug: PACELC, title: "PACELC in practice: what a database does on the days when nothing is broken" } },
+  { tool: "docs.insert_block", args: { slug: PACELC, after: "stale answer is acceptable", directive: "callout", args: { tone: "tip", title: "Name the read path first" }, body: "Then pick the setting." } },
+]);
+const readFinished = (then = async () => {}) => ({
+  mock: TOGETHER,
+  open: async (p) => {
+    await p.locator("button.ag-ask").first().click();
+    await p.getByRole("button", { name: "Read it finished" }).click();
+    await p.locator(".rfn-doc .px [data-change]").first().waitFor();
+    await then(p);
+  },
+});
 /** Three ways to draw one text, with a name in the first that the text does not have. */
 const THREE_PICTURES = JSON.stringify({
   best: 0,
@@ -262,6 +282,13 @@ export const SCREENS = [
   admin("notifications", "/admin", { mock: BELL, open: openBell }),
   admin("assistant-waiting", "/admin", { mock: WAITING, open: openWaiting }),
   admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
+  admin("read-finished", "/admin", readFinished()),
+  admin("read-finished-changes", "/admin", readFinished((p) => p.getByRole("button", { name: "Changes", exact: true }).click())),
+  admin("read-finished-applied", "/admin", readFinished(async (p) => {
+    await p.getByRole("button", { name: "Keep", exact: true }).click();
+    await p.getByRole("button", { name: /^Apply/ }).click();
+    await p.getByRole("button", { name: "Undo all" }).waitFor();
+  })),
   admin("notification-whole", "/admin", {
     mock: BELL,
     open: async (p) => {

@@ -34,6 +34,7 @@ backend work, with a phased build order.
 | Files and voice | `AssistantFiles` (attaching, speaking, refusals, the sent message, 390 px); stylesheet `agentboards.css`, ADR 2026-12-22-assistant-files-and-voice |
 | Agent boards A4 to A11 | `AgentChecks` (pick-up brief, passes, promise check, prose against code, cut to N, assumed knowledge, series continuity, reader questions) · `AgentBlockMenu` (block AI menu, image generation) · `AgentReaderTrust` · `AgentFeedback` (review triage, feedback, capture) · `AgentExtensions` (extension ladder) · `AgentScreens` (Screens page, Quality) · `AgentWorkflows` (workflow canvas, runs calendar, Tools, Agent specs); A9 working copies is not ported until the owner says yes; stylesheet `agentboards.css` (ab-* only) |
 | Ask a drawing | `AskDrawing.html` (a page to try, not a `.dc.html`): tap a part of a drawing and ask, tick single changes, words linked to boxes, the same box on charts, structs, sliders and Mermaid, photo in. Approved 2026-12-22; AGENT-PLAN §70 |
+| Read a post with its suggestions in it | `ReadFinished.html` (a page to try, not a `.dc.html`): Finished, Changes and Original, a mark at every change, Keep or Leave out, Apply that turns into Undo all. Desktop and phone. "Read it finished" approved 2026-12-22 |
 | System | `Kit` · `States` · `Empty` (first run) · `Errors` (401 403 404 410 429 500 503, offline) · `Shortcuts` · `Header` · `Footer` |
 
 `folio.css` is the one stylesheet every board uses: anneal's tokens, header, page frame, cards,
