@@ -58,6 +58,18 @@ input.sp-box { flex: 1; min-width: 0; box-sizing: border-box; font-family: inher
 input.sp-box:focus, textarea.sp-box:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); }
 textarea.sp-box::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
 
+// What was given (docs/redesign/AssistantScreens.html, "Start a post from files and code").
+textarea.sp-paste { min-height: 104px; padding: 12px 14px; border-radius: 12px; background: var(--panel); font: 400 14px/1.6 var(--mono); }
+textarea.sp-paste.over { border-color: var(--vio); background: var(--vio-bg); }
+.sp-note { font-size: 13.5px; line-height: 1.55; color: var(--dim); }
+.sp-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sp-files li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 34px; padding: 0 4px 0 12px; border-radius: 9px; background: var(--raise); font: 500 13px var(--mono); }
+.sp-files li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-files button { flex: none; width: 28px; height: 28px; border-radius: 7px; text-align: center; color: var(--dim); cursor: pointer; }
+.sp-files button:hover { background: var(--line); }
+.sp-files button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.sp-said { display: flex; align-items: center; gap: 10px; }
+
 .sp-panel { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 14px; }
 // Buttons whose labels carry a recipe's name have no width to share a row with, so each takes one.
 .sp-btns.stack { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -87,7 +99,11 @@ textarea.sp-box::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
   .sp-phonebar { display: grid; gap: 6px; }
   .sp-panel .sp-btn { height: 44px; }
   .sp-panel .sp-btn.sm { height: 44px; padding-inline: 14px; }
+  .sp-files button { position: relative; &::before { content: ""; position: absolute; inset: -8px; } }
+  .sp-files { gap: 10px; }
   .sp-dock { position: sticky; bottom: 0; background: var(--panel); padding-bottom: 14px; }
+  // The sheet leaves 16 px under what it holds, where the text would show below the bar.
+  .ed-msh .sp-dock { bottom: -16px; }
   .sp-entry { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .sp-panel *, .sp-card * { animation: none !important; transition: none !important; } }

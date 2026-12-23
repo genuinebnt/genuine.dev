@@ -197,6 +197,12 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .k-chip.cx.off { color: var(--dim); .lk { text-decoration: line-through; } }
 :is(.ag-dk-main, .ag-tr) .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
 :is(.ag-dk-main, .ag-tr) .msg.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-end-end-radius: 4px; white-space: pre-wrap; }
+// A message that waits for a free place (docs/redesign/AssistantScreens.html, "Your turn when it is busy").
+:is(.ag-cb, .ag-dk-main, .ag-tr) .me.wait { border: 1px dashed var(--line); background: none; color: var(--mut); }
+.ag-line { display: flex; align-items: center; justify-self: end; gap: 12px; font-size: 13.5px; color: var(--dim); }
+.ag-line button { min-height: 32px; padding: 0; border: 0; background: none; font: 600 13.5px var(--sans); color: var(--fg); cursor: pointer; }
+@media (pointer: coarse) { .ag-line button { min-height: 44px; } }
+.ag-again { justify-self: end; }
 :is(.ag-dk-main, .ag-tr) .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
 :is(.ag-dk-main, .ag-tr) .msg.ai .ag-ans { color: var(--fg); }
 .ag-tr { display: grid; gap: 12px; }
@@ -407,6 +413,14 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-mem .add .tb{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut)}
 .ag-mem .add .tb label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .ag-mem .add .tb .sp,.ag-mem .meta .sp{flex:1}
+.ag-mem .add .tb{flex-wrap:wrap}
+.ag-mem .add .tb .scope{width:auto;min-width:190px;height:40px}
+.ag-mem .add .tb .k-btn{height:40px}
+@media (pointer:coarse){.ag-mem .add .tb :is(.scope,.k-btn){height:44px}}
+@media (max-width:560px){.ag-mem .add .tb .scope{flex:1 1 150px;min-width:0}}
+.ag-mem .kept{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--grn);border-radius:12px;background:var(--grn-bg);font-size:14.5px}
+.ag-mem .kept button{min-height:32px;padding:0;border:0;background:none;font:700 14.5px var(--sans);color:var(--grn);cursor:pointer}
+@media (pointer:coarse){.ag-mem .kept button{min-height:44px}}
 .ag-mem .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ag-mem .bar > :first-child{flex:1;min-width:200px}
 .ag-mem .clean{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}

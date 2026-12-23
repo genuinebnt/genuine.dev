@@ -38,8 +38,29 @@ export async function listMemories(query: string, trashed: boolean, signal?: Abo
   return (await res.json()) as MemoryItem[];
 }
 
-export async function addMemory(body: string, always: boolean): Promise<void> {
-  await check(await ownerFetch("/api/admin/agent/memories", { method: "POST", headers, body: JSON.stringify({ body, always }) }));
+/** Where a note counts: every conversation, or only those about one post or one series. */
+export type NoteScope = { scope: MemoryItem["scope"]; reference?: string };
+
+/** Keeps a note. `already` is true when the same words were remembered there before, so nothing was added. */
+export async function addMemory(body: string, always: boolean, about: NoteScope = { scope: "global" }): Promise<{ id: string; already: boolean }> {
+  const res = await check(await ownerFetch("/api/admin/agent/memories", { method: "POST", headers, body: JSON.stringify({ body, always, ...about }) }));
+  return (await res.json()) as { id: string; already: boolean };
+}
+
+/** A choice of where the note being written counts, with the name of the thing under it. */
+export type ScopeChoice = NoteScope & { label: string; detail: string; /** "Remembered for …" */ kept: string };
+
+const EVERYWHERE: ScopeChoice = { scope: "global", label: "Everywhere", detail: "Every conversation", kept: "every conversation" };
+
+/** Where a note can count, given the post the owner was last in: everywhere, that post, and the series it is a part of. */
+export function scopeChoices(post: { slug: string; title: string; series: { slug: string; name: string } | null } | null): ScopeChoice[] {
+  if (!post) return [EVERYWHERE];
+  const { slug, title, series } = post;
+  return [
+    EVERYWHERE,
+    { scope: "document", reference: slug, label: "This post", detail: title.trim() || "Untitled", kept: "this post" },
+    ...(series ? [{ scope: "series" as const, reference: series.slug, label: "This series", detail: series.name, kept: "this series" }] : []),
+  ];
 }
 
 export async function patchMemory(

@@ -13,13 +13,14 @@ import { DocumentTab } from "./DocumentTab";
 import { SheetIcon, type SheetIconName } from "./SheetIcon";
 import { History, type RevisionsState } from "./HistoryPanel";
 import { Outline } from "./OutlinePanel";
+import { StartPanel } from "./startPost/StartPost";
 import type { CuttingsState } from "./useCuttings";
 import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
 
-/** The three things the phone's bar opens, in the order the board draws them (Refresh21). */
-export type SheetTab = "ai" | "checks" | "details";
+/** What the phone's bar opens, in the order the board draws them (Refresh21); "Start a post" is there while its flow is under way, as on a wide screen. */
+export type SheetTab = "start" | "ai" | "checks" | "details";
 export type SheetSize = "half" | "full";
 /** What Details shows instead of its summary rows: the full fields, or a view that is a left panel on a wide screen. */
 export type DetailsView = "outline" | "history";
@@ -31,6 +32,11 @@ const TABS: { id: SheetTab; label: string }[] = [
   { id: "details", label: "Details" },
 ];
 
+const tabsOf = (session: EditorSession): typeof TABS => (session.startPost.flow.active ? [{ id: "start", label: "Start" }, ...TABS] : TABS);
+
+/** A step of "Start a post" fills the screen (StartPost3-Phone); the others leave the text in view. */
+export const sheetFor = (tab: SheetTab): NonNullable<SheetState> => ({ tab, size: tab === "start" ? "full" : "half" });
+
 /** A drag of this many pixels moves the sheet one step: up to full, down to half, down again to closed. */
 const DRAG_STEP_PX = 48;
 
@@ -39,7 +45,7 @@ export function PhoneSheetBar({ session, sheet, onToggle }: { session: EditorSes
   const problems = session.checks.length;
   return (
     <div className="ed-mbar" data-tile="editor-phone-bar" role="toolbar" aria-label="Assistant, checks and details">
-      {TABS.map((tab) => (
+      {tabsOf(session).map((tab) => (
         <button key={tab.id} type="button" data-presence={`panel-${tab.id === "details" ? "document" : tab.id}`} className={tab.id === "ai" ? "v" : undefined} aria-pressed={sheet?.tab === tab.id} onClick={() => onToggle(tab.id)}>
           {tab.label}
           {tab.id === "checks" && problems > 0 && <em>{problems}</em>}
@@ -110,7 +116,7 @@ export function PhoneSheet({
         }}
       />
       <div className="mtabs" role="tablist" aria-label="Sheet" onKeyDown={onTabListKey}>
-        {TABS.map((tab) => (
+        {tabsOf(session).map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={sheet.tab === tab.id} tabIndex={sheet.tab === tab.id ? 0 : -1} className={sheet.tab === tab.id ? "on" : undefined} onClick={() => onChange({ ...sheet, tab: tab.id })}>
             {tab.label}
             {tab.id === "checks" && session.checks.length > 0 ? ` ${session.checks.length}` : ""}
@@ -119,6 +125,7 @@ export function PhoneSheet({
       </div>
       {/* A new element per page of the sheet, so one opens at its top and not where the last was scrolled to. */}
       <div className="body" key={`${sheet.tab}:${sheet.view ?? ""}`}>
+        {sheet.tab === "start" && <StartPanel session={session} />}
         {sheet.tab === "ai" && (
           <div className="pad">
              <AiSlot host={aiHost} />
