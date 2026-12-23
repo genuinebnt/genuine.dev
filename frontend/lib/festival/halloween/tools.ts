@@ -21,7 +21,7 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
   const { light, tone } = look;
   const { lamp } = halloweenInks(look);
   const pick = dayOrNight(look);
-  const { fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, strewn, soil } = site;
+  const { fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, fullMoon, oldHouse, strewn, soil } = site;
   const silk = tone(light ? 0.62 : 0.74);
   const black = light ? tone(0.86) : tone(0.62, [176, 170, 206]);
   const iron = tone(light ? 0.62 : 0.5, light ? [66, 64, 78] : [170, 166, 190]);
@@ -219,7 +219,7 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
 
   // ── The admin ──
   type Put = (share: number, draw: () => void, size?: number) => void;
-  const inPatch = (part: Part, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
+  const inPatch = (part: Part, behind: (g: Pen, along: (share: number) => number) => void, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
     const { area, at: along, top, ground } = shelf;
@@ -227,6 +227,7 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
     return {
       area,
       still: (g) => {
+        behind(g, along);
         farWood(g, along(0.05), along(0.95) - along(0.05), place(0.5).y + 2, 40, 7);
         ground(g, soil, 0.95);
         stand(g, (share, draw, size = 1) => at(g, place(share).x, place(share).y, 0, size, draw), place);
@@ -235,26 +236,26 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
     };
   };
   const besideLibrary = (part: Part) =>
-    inPatch(part, (g, put, place) => {
-      fence(g, place(0.4).x, place(0.62).x, place(0.5).y, 5);
-      put(0.3, () => sheaf(g));
-      put(0.38, () => cart(g));
-      put(0.52, () => heap(g), 1.04);
-      put(0.63, () => cauldron(g));
-      put(0.76, () => {
+    inPatch(part, (g, along) => fullMoon(g, along(0.655), part.room!.floor - 62, 24), (g, put, place) => {
+      put(0.6, () => oldHouse(g), 0.68);
+      fence(g, place(0.32).x, place(0.53).x, place(0.42).y, 5);
+      put(0.3, () => sheaf(g), 0.94);
+      put(0.375, () => cart(g));
+      put(0.475, () => heap(g), 1.04);
+      put(0.72, () => {
         bareTree(g, 21);
         at(g, -14, 0, 0.25, 0.94, () => broom(g));
       }, 0.94);
     });
   const besideCalendar = (part: Part) =>
-    inPatch(part, (g, put, place) => {
-      put(0.3, () => bareTree(g, 21), 0.94);
-      fence(g, place(0.36).x, place(0.55).x, place(0.45).y, 3);
-      put(0.5, () => at(g, 0, -15.6, 0, 0.94, () => owl(g)));
-      put(0.42, () => carved(g, 1, true), 1.04);
-      put(0.62, () => cauldron(g));
-      put(0.72, () => cart(g));
-      pumpkin(g, place(0.79).x, place(0.79).y, 0.5, { H: 15, n: 4, seed: 9 });
+    inPatch(part, (g, along) => fullMoon(g, along(0.37), part.room!.floor - 60, 24), (g, put, place) => {
+      put(0.33, () => bareTree(g, 21), 0.94);
+      fence(g, place(0.38).x, place(0.6).x, place(0.49).y, 3);
+      put(0.505, () => at(g, 0, -15.6, 0, 0.94, () => owl(g)));
+      put(0.43, () => carved(g, 1, true), 1.04);
+      put(0.565, () => cauldron(g));
+      put(0.65, () => cart(g));
+      pumpkin(g, place(0.715).x, place(0.715).y, 0.5, { H: 15, n: 4, seed: 9 });
     });
   /** The calendar's 31 October: a carved pumpkin stands in it. */
   const lastOfOctober = (part: Part): Drawing | null => {

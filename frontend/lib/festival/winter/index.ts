@@ -17,8 +17,6 @@ import { winterStrip } from "./strip";
 import { tools } from "./tools";
 
 const PERIOD = 12;
-/** Where ice hangs from the header over Home's scene. */
-const HEADER_ICE = { x: 586, y: 0, w: 92, h: 58 };
 /** The ice on a button or a bar, and on one key. */
 const SMALL = { longest: 5.4, thick: 1.7 };
 const TINY = { longest: 3.6, thick: 1.2 };
@@ -31,7 +29,7 @@ export const winter: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
   const frosty = crystals(look);
-  const { fern, glaze, hang, drips, cornerFrost, flake } = frosty;
+  const { fern, glaze, cornerFrost, flake } = frosty;
   const onShore = shore(look);
   const { birch, fox, reeds } = onShore;
   const { far, near } = lake(look);
@@ -43,26 +41,6 @@ export const winter: MakeCostume = (look, moving) => {
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
-  /** Icicles under the header: where each hangs, how long and how wide it is. */
-  const gutter = hang(5, [HEADER_ICE.x + 4, HEADER_ICE.x + HEADER_ICE.w - 6], 21, (share) => Math.sin(Math.min(1, Math.max(0, share)) * Math.PI) ** 0.6);
-  const longest = gutter.icicles.reduce((a, b) => (b.long > a.long ? b : a));
-  const fromHeader: Drawing = {
-    area: HEADER_ICE,
-    still: (g) => drips(g, gutter, () => -0.5),
-    // The longest one lets a drop go now and then.
-    move: moving
-      ? (g, t) => {
-          const u = ((t / 6) % 1) * 2;
-          if (u >= 1) return;
-          g.globalAlpha = 1 - u * u;
-          g.fillStyle = light ? tone(0.6, ice) : tone(0.8, snow);
-          g.beginPath();
-          g.ellipse(longest.at, longest.long + u * u * 30, 1, 1.5, 0, 0, TAU);
-          g.fill();
-          g.globalAlpha = 1;
-        }
-      : undefined,
-  };
 
   // ── The parts of the page ──
   /** The lake lies along the foot of the facts over ⌘K's rows. */
@@ -391,5 +369,5 @@ export const winter: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 10, PERIOD, (pen, x, y, q, i, p) => flake(pen, x, y, 2.6 + q() * 2.6, p * 3 + i, 0.9));
 
-  return { period: PERIOD, avatarMargin: "0 14px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px", scene, dress, footer, air };
 };

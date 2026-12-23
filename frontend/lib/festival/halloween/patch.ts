@@ -9,7 +9,7 @@ import type { pumpkins } from "./pumpkin";
 /** Narrower than this nothing fits beside the title, and under `WIDE` only a tree and a pumpkin do. */
 const NARROWEST = 60;
 const WIDE = 300;
-const TALLEST = 96;
+const TALLEST = 124;
 const PERIOD = 6;
 const DEEP = { phone: 44, wide: 66 };
 const HEADROOM = { phone: 74, empty: 126, lost: 154 };
@@ -20,7 +20,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
   const { fallen, lamp } = halloweenInks(look);
   const pick = dayOrNight(look);
   const soil: Rgb = light ? [214, 206, 200] : [40, 39, 48];
-  const bark = tone(light ? 0.62 : 0.3, light ? [84, 74, 88] : [150, 144, 170]);
+  const bark = tone(light ? 0.62 : 0.5, light ? [84, 74, 88] : [150, 144, 170]);
   const [plank, plankDark] = [pick("#9c9098", "#5a5666"), pick("#766b75", "#403d4b")];
   const [iron, ironDark, ironLight] = [pick("#4a4854", "#3a3946"), pick("#33313c", "#26252f"), pick("#7c7a88", "#777487")];
   const [straw, strawDark, strawLight] = [pick("#d9b871", "#a48a55"), pick("#b3904c", "#77643f"), pick("#efd99c", "#c9ae76")];
@@ -127,6 +127,10 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
   };
   /** The one with the cut smile, 25 high. The light in it burns at `flame`. */
   const carved = (g: Pen, flame = 1, wearsHat = false) => {
+    if (!light) {
+      glow(g, 0, -10, 30, lamp, 0.34 * flame);
+      haze(g, 0, 1.4, 26, 3.4, 0, `rgb(${lamp})`, 0.4 * flame);
+    }
     pumpkin(g, 0, 0.6, 0.8, { n: 5, seed: 4, leaf: wearsHat ? 0 : 1 });
     face(g, 0, -11.4, 0.8, flame);
     if (wearsHat) at(g, 1.6, -23.4, 0.12, 0.94, () => hat(g));
@@ -158,18 +162,21 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     line(g, plankDark, 1.5, "M5 -6 m-6 0 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0");
     line(g, plankDark, 0.9, "M5 -12 V0 M-1 -6 H11 M.8 -10.2 L9.2 -1.8 M9.2 -10.2 L.8 -1.8");
   };
-  /** Trees without leaves far off, small and faint. */
+  /** Trees without leaves far off: small faint ones at the back, and before them a few larger ones in twos and threes with gaps between. */
   const farWood = (g: Pen, x: number, w: number, y: number, tall: number, seed: number) => {
     const q = seeded(seed);
-    for (let along = tall * 0.5; along < w - tall * 0.4; along += tall * (0.5 + q() * 0.9)) {
+    const tree = (along: number, high: number, strength: number) => {
       const share = along / w;
       g.save();
-      g.globalAlpha = Math.min(1, share * 6, (1 - share) * 6) * (light ? 0.26 : 0.5);
+      g.globalAlpha = Math.max(0, Math.min(1, share * 6, (1 - share) * 6)) * strength;
       g.translate(x + along, y);
-      g.scale(((q() < 0.5 ? -1 : 1) * tall) / 80, (tall * (0.8 + q() * 0.4)) / 80);
-      bareTree(g, Math.round(seed * 31 + along), 0);
+      g.scale(((q() < 0.5 ? -1 : 1) * high * (0.76 + q() * 0.5)) / 80, high / 80);
+      bareTree(g, Math.round(seed * 31 + along * 7), 0);
       g.restore();
-    }
+    };
+    for (let along = tall * 0.2; along < w; along += tall * (0.14 + q() * 0.5)) tree(along, tall * (0.34 + q() * 0.3), light ? 0.15 : 0.26);
+    for (let along = tall * (0.4 + q()); along < w - tall * 0.3; along += tall * (1.1 + q() * 1.9))
+      for (let i = 0; i < 1 + Math.floor(q() * 3); i++) tree(along + i * tall * (0.2 + q() * 0.24), tall * (0.62 + q() * 0.62), light ? 0.27 : 0.46);
   };
   /** Leaves and small pumpkins that lie about from `x0` to `x1`. */
   const strewn = (g: Pen, x0: number, x1: number, y: (x: number) => number, deep: number, count: number, seed: number) => {
@@ -221,12 +228,15 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     const wide = w >= WIDE;
     const y = floor - 1;
     const put = (share: number) => x + w * share;
-    const smiles = wide ? { x: put(0.47), size: 1 } : { x: put(0.34), size: 0.86 };
+    /** The old house, which everything in the yard stands round. */
+    const home = put(0.62);
+    const smiles = wide ? { x: home - 78, size: 1 } : { x: put(0.34), size: 0.86 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
-      movesIn: wide ? { x: put(0.24), y: floor - 84, w: w * 0.66, h: 86 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
+      movesIn: wide ? { x: home - 180, y: floor - TALLEST, w: 270, h: TALLEST + 2 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
       still: (g) => {
-        farWood(g, x, w, y - 1, wide ? 34 : 24, 7);
+        if (wide) fullMoon(g, home + 26, floor - 62, 25);
+        farWood(g, x, w, y - 1, wide ? 40 : 26, 7);
         g.fillStyle = thinningOut(g, x, w, soil, 0.95, 0.08);
         g.fillRect(x, y - 2, w, 2.6);
         if (!wide) {
@@ -234,21 +244,20 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
           strewn(g, put(0.1), put(0.94), () => y, 1, 12, 6);
           return;
         }
-        fence(g, put(0.05), put(0.13), y - 1, 3);
-        fence(g, put(0.34), put(0.62), y - 1, 5);
-        at(g, put(0.19), y - 1, 0, 1, () => cart(g));
-        at(g, put(0.66), y - 1, 0, 1, () => sheaf(g));
-        at(g, put(0.89), y, 0, 1.04, () => bareTree(g, 21));
+        at(g, home, y - 2, 0, 0.74, () => oldHouse(g));
+        fence(g, home - 190, home - 40, y - 1, 5);
+        at(g, home + 70, y, 0, 1.04, () => bareTree(g, 21));
         // It leans on the trunk.
-        at(g, put(0.89) - 14, y - 1, 0.25, 0.94, () => broom(g));
-        pumpkin(g, put(0.95), y, 0.5, { H: 15, n: 4, seed: 8 });
-        strewn(g, put(0.06), put(0.96), () => y, 1, 34, 6);
+        at(g, home + 56, y - 1, 0.25, 0.94, () => broom(g));
+        at(g, home + 96, y - 1, 0, 0.92, () => sheaf(g));
+        at(g, home - 164, y - 1, 0, 1, () => cart(g));
+        strewn(g, home - 200, home + 130, () => y, 1, 34, 6);
       },
       move: (g, t) => {
         if (wide) {
-          at(g, put(0.32), y - 1, 0, 0.98, () => cauldron(g, t));
-          at(g, put(0.79), floor - 68, 0, 1, () => flock(g, 90, 5, 4, t));
-          at(g, put(0.6), y - 17, 0, 0.92, () => owl(g, blinks(t)));
+          at(g, home - 122, y - 1, 0, 0.98, () => cauldron(g, t));
+          at(g, home + 18, floor - 70, 0, 1, () => flock(g, 78, 5, 4, t));
+          at(g, home - 142, y - 17, 0, 0.92, () => owl(g, blinks(t)));
         }
         at(g, smiles.x, y - 1, 0, smiles.size, () => (wide ? heap(g, flame(t)) : carved(g, flame(t))));
       },
@@ -362,5 +371,5 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     };
   };
 
-  return { besideTitle, nobodyHome, fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, strewn, soil };
+  return { besideTitle, nobodyHome, fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, fullMoon, oldHouse, strewn, soil };
 }

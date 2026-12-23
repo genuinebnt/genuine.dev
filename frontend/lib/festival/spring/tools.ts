@@ -135,7 +135,7 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
         (g) => at(g, -2, 0, 0, 0.94, () => teaBench(g)),
         (g) => {
           brook(g, 0, 0.6, 34);
-          at(g, 0, 0, 0, 0.74, () => bridge(g));
+          at(g, 0, -4, 0, 0.74, () => bridge(g));
         },
       ],
     });
@@ -232,21 +232,21 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
   };
   const besideLibrary = (part: Part) =>
     inGarden(part, (g, put, place) => {
-      put(0.32, () => cherryTree(g, 4));
-      put(0.46, () => teaBench(g));
-      if (!light) haze(g, place(0.58).x, place(0.58).y, 30, 4, 0, `rgb(${lamp})`, 0.3);
-      put(0.58, () => stoneLantern(g), 1.06);
-      put(0.62, () => rock(g, 0, 0, 0.7));
-      fence(g, place(0.66).x, place(0.76).x, place(0.71).y);
-      bird(g, place(0.58).x - 1, place(0.58).y - 49.6, 0.74, -1, olive, 0, true);
+      put(0.36, () => cherryTree(g, 4), 1.1);
+      put(0.465, () => teaBench(g));
+      if (!light) haze(g, place(0.56).x, place(0.56).y, 30, 4, 0, `rgb(${lamp})`, 0.3);
+      put(0.56, () => stoneLantern(g), 1.06);
+      put(0.595, () => rock(g, 0, 0, 0.7));
+      fence(g, place(0.6).x, place(0.7).x, place(0.65).y);
+      bird(g, place(0.56).x - 1, place(0.56).y - 49.6, 0.74, -1, olive, 0, true);
     });
   const besideCalendar = (part: Part) =>
     inGarden(part, (g, put, place) => {
-      if (!light) haze(g, place(0.38).x, place(0.38).y, 30, 4, 0, `rgb(${lamp})`, 0.3);
-      put(0.38, () => stoneLantern(g), 1.06);
-      brook(g, place(0.54).x, place(0.54).y, 40);
-      put(0.54, () => bridge(g), 1.04);
-      put(0.72, () => cherryTree(g, 11, -1));
+      if (!light) haze(g, place(0.41).x, place(0.41).y, 30, 4, 0, `rgb(${lamp})`, 0.3);
+      put(0.41, () => stoneLantern(g), 1.06);
+      brook(g, place(0.535).x, place(0.535).y, 40);
+      at(g, place(0.535).x, place(0.535).y - 3.6, 0, 1.04, () => bridge(g));
+      put(0.665, () => cherryTree(g, 11, -1));
     });
 
   return { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar };

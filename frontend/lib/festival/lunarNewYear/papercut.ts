@@ -59,49 +59,5 @@ export function papercut(look: Look) {
     } else blossom(g, ink, through);
     g.restore();
   };
-  /** A round window papercut: a scalloped edge, a ring of small cuts, and the year's animal in the middle. */
-  const roundel = (g: Pen, x: number, y: number, R: number, { filled = true, through = ground, ink = paper } = {}) => {
-    g.save();
-    g.translate(x, y);
-    const lobes = Math.max(16, Math.round(R * 0.8));
-    g.fillStyle = ink;
-    g.beginPath();
-    for (let i = 0; i < lobes; i++) {
-      const a = (i / lobes) * TAU;
-      g.moveTo(Math.cos(a) * R * 0.94 + R * 0.09, Math.sin(a) * R * 0.94);
-      g.arc(Math.cos(a) * R * 0.94, Math.sin(a) * R * 0.94, R * 0.09, 0, TAU);
-    }
-    g.fill();
-    g.beginPath();
-    g.arc(0, 0, R * 0.94, 0, TAU);
-    g.arc(0, 0, R * 0.74, 0, TAU, true);
-    g.fill();
-    g.fillStyle = through;
-    for (let i = 0; i < lobes; i++) {
-      g.save();
-      g.rotate((i / lobes) * TAU);
-      g.beginPath();
-      g.ellipse(0, -R * 0.84, R * 0.035, R * 0.065, 0, 0, TAU);
-      g.fill();
-      g.restore();
-    }
-    if (filled) {
-      yearCut(g, 0, R * 0.6, (R * 1.24) / 92, ink, through);
-      g.strokeStyle = ink;
-      g.lineWidth = R * 0.05;
-      g.beginPath();
-      g.arc(0, 0, R * 0.76, Math.PI * 0.2, Math.PI * 0.8);
-      g.stroke();
-      g.fillStyle = ink;
-      g.beginPath();
-      g.moveTo(-R * 0.62, R * 0.44);
-      for (let i = 0; i <= 8; i++) g.lineTo(-R * 0.62 + (i / 8) * R * 1.24, R * (i % 2 ? 0.52 : 0.6));
-      g.lineTo(R * 0.62, R * 0.44);
-      g.lineTo(R * 0.44, R * 0.66);
-      g.lineTo(-R * 0.44, R * 0.66);
-      g.fill();
-    }
-    g.restore();
-  };
-  return { yearCut, roundel };
+  return { yearCut };
 }

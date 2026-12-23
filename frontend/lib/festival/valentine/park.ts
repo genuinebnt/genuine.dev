@@ -1,5 +1,5 @@
 import type { Drawing, Part } from "../costume";
-import { TAU, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { footOf, thinningOut } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { streetLamp } from "../streetLamp";
@@ -10,7 +10,7 @@ import type { roses } from "./roses";
 /** Narrower than this nothing fits beside the title, and under `WIDE` only the letter box and a tree do. */
 const NARROWEST = 60;
 const WIDE = 300;
-const TALLEST = 96;
+const TALLEST = 124;
 /** Seconds a paper plane takes across, and seconds between two looks round of a bird. */
 const FLIES = 12;
 const LOOKS = 6;
@@ -88,6 +88,10 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
   const cart = (g: Pen) => {
     const q = seeded(12);
     // The awning's posts, then what is for sale, then the box in front of it.
+    if (!light) {
+      glow(g, 0, -30, 46, lamp, 0.3);
+      fill(g, `rgba(${lamp},.3)`, "M-25 -44 H25 V-19 H-25 z");
+    }
     line(g, woodDark, 1.4, "M-25 -20 V-45 M25 -20 V-45");
     for (const [x, high] of [[-18, 8], [-6.4, 10], [5.6, 8.6], [17.4, 10.4]] as const) {
       for (let i = 0; i < 9; i++) leaflet(g, x + (q() - 0.5) * 10, -24 - q() * high * 0.7, -Math.PI / 2 + (q() - 0.5) * 2, 4.6 + q() * 2);
@@ -108,6 +112,10 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
       fill(g, i % 2 ? cream : tone(light ? 0.86 : 0.76, petals.b), `M${t0} -55 L${t1} -55 L${x1} -45 q0 3.4 -4 3.4 q-4 0 -4 -3.4 z`);
     }
     line(g, tone(light ? 0.4 : 0.3, petals.d), 0.6, "M-32 -45 H32 M-27 -55 H27");
+    if (!light) for (const x of [-12, 12]) {
+      glow(g, x, -39.4, 9, lamp, 0.6);
+      fill(g, "#ffe2a6", `M${x - 1.7} -39.6 a1.7 1.9 0 1 0 3.4 0 a1.7 1.9 0 1 0 -3.4 0`);
+    }
     // The large wheel.
     line(g, woodDark, 1.8, "M-22 -8.6 m-8.6 0 a8.6 8.6 0 1 0 17.2 0 a8.6 8.6 0 1 0 -17.2 0");
     let spokes = "";
@@ -172,21 +180,22 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
   };
 
   // ── Beside the Articles title ──
+  /** How far along the letter box stands, which a bird sits on. */
+  const POSTED = 0.665;
   const large = (g: Pen, x: number, w: number, y: number) => {
     const put = (share: number) => x + w * share;
     farTrees(g, x, w, y - 1, 30, 7);
     path(g, x, w, y, 0.07);
-    const lamps = [put(0.33), put(0.79)];
-    if (!light) for (const post of lamps) haze(g, post, y - 1, 40, 4, 0, `rgb(${lamp})`, 0.34);
-    hedge(g, put(0.695), put(0.775), y - 1, 12, 5);
-    at(g, lamps[0], y - 1, 0, 0.94, () => lampPost(g));
-    at(g, lamps[1], y - 1, 0, 1, () => lampPost(g));
-    at(g, put(0.1), y - 1, 0, 0.9, () => roseTree(g, 11, 4));
-    at(g, put(0.21), y - 1, 0, 0.94, () => cart(g));
-    at(g, put(0.42), y - 1, 0, 1, () => letterBox(g));
-    at(g, put(0.62), y - 0.6, 0, 1.06, () => bench(g));
-    at(g, put(0.89), y - 1, 0, 1, () => roseTree(g, 12.4, 9));
-    fallenPetals(g, put(0.12), put(0.86), y - 1.2, 1, 22, 6);
+    // One corner of the park: the stall, and the bench where its roses and the letters end up.
+    const post = put(0.5);
+    if (!light) haze(g, post, y - 1, 60, 4, 0, `rgb(${lamp})`, 0.36);
+    hedge(g, put(0.52), put(0.71), y - 1, 15, 5);
+    at(g, put(0.315), y - 1, 0, 1.12, () => roseTree(g, 12.4, 9));
+    at(g, post, y - 1, 0, 1.08, () => lampPost(g));
+    at(g, put(0.405), y - 1, 0, 1.06, () => cart(g));
+    at(g, put(0.575), y - 0.6, 0, 1.06, () => bench(g));
+    at(g, put(POSTED), y - 1, 0, 1, () => letterBox(g));
+    fallenPetals(g, put(0.26), put(0.74), y - 1.2, 1, 22, 6);
   };
   const small = (g: Pen, x: number, w: number, y: number) => {
     farTrees(g, x, w, y - 1, 20, 3);
@@ -199,7 +208,7 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
     if (!room || room.w < NARROWEST) return null;
     const { x, w, floor } = room;
     const wide = w >= WIDE;
-    const perch = wide ? { x: x + w * 0.42 + 1, y: floor - 38.2, size: 0.86 } : { x: x + w * 0.3 + 1, y: floor - 31, size: 0.7 };
+    const perch = wide ? { x: x + w * POSTED + 1, y: floor - 38.2, size: 0.86 } : { x: x + w * 0.3 + 1, y: floor - 31, size: 0.7 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
       movesIn: { x: perch.x - 20, y: perch.y - 20, w: 40, h: 24 },

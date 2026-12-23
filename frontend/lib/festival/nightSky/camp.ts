@@ -137,13 +137,35 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
     fill(g, "#ffc76a", `M-3.2 -4 C-4.6 -8 -1 -9.4 ${0.4 + lick(1.4) * 0.6} ${-13.4 + lick(3)} C1.4 -9.4 4 -8 3 -4 z`);
     fill(g, "#fff0c2", "M-1.6 -4 C-2 -6.4 0 -7 .4 -8.6 C1.2 -6.6 2 -5.6 1.6 -4 z");
   };
-  /** Bare stars and dust over a stretch of ground, thinning out towards its ends and up. */
+  /** Somebody leaning back in it with a warm cup, looking up. */
+  const stargazer = (g: Pen) => {
+    const [cloth, clothDark] = [tone(light ? 0.86 : 0.76, coat), tone(light ? 0.72 : 0.5, coat)];
+    const [skin, trousers] = [pick("#e9b893", "#dba988"), pick("#46527a", "#5b6a9c")];
+    line(g, trousers, 3.4, "M6 -13.4 L-5.4 -16 L-10.4 -2.4");
+    line(g, woodDark, 2.4, "M-10.4 -1.4 L-14 -1.6");
+    fill(g, cloth, "M3 -11.4 L9.6 -26.6 Q13 -28.4 15.4 -25.4 L11 -11.4 Q6.6 -9.4 3 -11.4 z");
+    line(g, clothDark, 2.6, "M11 -23.4 L6 -17 L-.6 -19.4");
+    fill(g, pick("#ffffff", "#e8ecf6"), "M-3.6 -23 h4 v4.2 h-4 z");
+    at(g, 11, -31, 0.42, 1, () => {
+      fill(g, skin, "M-3.8 0 a3.8 3.8 0 1 0 7.6 0 a3.8 3.8 0 1 0 -7.6 0");
+      fill(g, tone(light ? 0.8 : 0.72, blue), "M-4.4 -.8 Q-4 -5.6 .4 -5.4 Q4.8 -5 4.4 .4 z");
+      line(g, tone(light ? 0.6 : 0.9, blue), 1.4, "M-4.6 -.7 L4.6 .5");
+    });
+  };
+  /** The brass circles on a small table, as they stand out of doors. */
+  const globeTable = (g: Pen) => {
+    line(g, woodDark, 1.8, "M-11 -15 L-13 0 M11 -15 L13 0 M-12 -6 H12");
+    fill(g, wood, "M-15 -17 h30 v2.6 h-30 z");
+    at(g, 0, -17, 0, 0.72, () => armillary(g));
+  };
+  /** Bare stars and dust over a stretch of ground at night, thinning out towards its ends and up. By day there are only the figures: single stars would be specks. */
   const starry = (g: Pen, x: number, w: number, y: number, high: number, seed: number) => {
+    if (light) return;
     const q = seeded(seed);
     for (let i = 0; i < (w * high) / 190; i++) {
       const [share, up, size] = [q(), q(), q()];
-      g.globalAlpha = Math.min(1, share * 5, (1 - share) * 5) * (0.3 + q() * 0.6) * (light ? 0.8 : 1);
-      g.fillStyle = light ? tone(0.6, q() < 0.7 ? blue : gold) : q() < 0.8 ? "#e4ebff" : `rgb(${gold})`;
+      g.globalAlpha = Math.min(1, share * 5, (1 - share) * 5) * (0.3 + q() * 0.6);
+      g.fillStyle = q() < 0.8 ? "#e4ebff" : `rgb(${gold})`;
       g.beginPath();
       g.arc(x + share * w, y - up * high, 0.35 + size ** 3 * 0.85, 0, TAU);
       g.fill();
@@ -165,7 +187,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
     const wide = w >= WIDE;
     const y = floor - 1;
     const put = (share: number) => x + w * share;
-    const fire = { x: put(0.52), y: y - 1 };
+    const fire = { x: put(0.44), y: y - 1 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
       movesIn: wide && !light ? { x: fire.x - 40, y: fire.y - 44, w: 80, h: 46 } : undefined,
@@ -179,15 +201,14 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
           at(g, put(0.36), y - 1, 0, 0.7, () => telescope(g));
           return;
         }
-        figure(g, FIGURES.plough, put(0.17), y - 90, 0.62, 0.9);
-        figure(g, FIGURES.cassiopeia, put(0.68), y - 92, 0.6, 0.9);
-        pines(g, 5, put(0.05), put(0.2), () => y - 3, 18, 44, light ? 0.5 : 0.3);
-        pines(g, 8, put(0.8), put(0.95), () => y - 3, 18, 46, light ? 0.5 : 0.3);
-        if (!light) haze(g, put(0.35), y - 1, 44, 4, 0, `rgb(${lamp})`, 0.3);
-        at(g, put(0.34), y - 1, 0, 1.06, () => tent(g));
+        figure(g, FIGURES.plough, put(0.2), y - 90, 0.62, 0.9);
+        figure(g, FIGURES.cassiopeia, put(0.56), y - 94, 0.6, 0.9);
+        pines(g, 5, put(0.23), put(0.43), () => y - 3, 18, 48, light ? 0.5 : 0.3);
+        if (!light) haze(g, put(0.36), y - 1, 44, 4, 0, `rgb(${lamp})`, 0.3);
+        at(g, put(0.345), y - 1, 0, 1.06, () => tent(g));
         at(g, fire.x, fire.y, 0, 1, () => hearth(g));
-        at(g, put(0.6), y - 1, 0, 1, () => chair(g));
-        at(g, put(0.73), y - 1, 0, 1.08, () => telescope(g));
+        at(g, put(0.505), y - 1, 0, 1.04, () => (chair(g), stargazer(g)));
+        at(g, put(0.605), y - 1, 0, 1.08, () => telescope(g));
       },
       move: wide && !light ? (g, t) => at(g, fire.x, fire.y, 0, 1, () => flame(g, moving ? t : 0.3)) : undefined,
     };
@@ -255,10 +276,10 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
         clip(g);
         const q = (t / 6) * TAU;
         const e = seeded(4);
-        for (let i = 0; i < (phone ? 8 : 18); i++) {
+        for (let i = 0; !light && i < (phone ? 8 : 18); i++) {
           const [x, y] = [w * ((phone ? 0.1 : 0.34) + e() * 0.42), area.y + 8 + e() * area.h * 0.5];
           const k = 0.5 + 0.5 * Math.sin(q * (1 + (i % 2)) + i * 2.1);
-          spark(g, x, y, 1.4 + k * 2, light ? tone(0.6, blue) : "#fff", 0.2 + k * 0.6);
+          spark(g, x, y, 1.4 + k * 2, "#fff", 0.2 + k * 0.6);
         }
         // The last star of the figure comes and goes: is it there, or not?
         const dot = { x: seen.x + 17 * seen.size, y: seen.y + 54 * seen.size };
@@ -280,5 +301,5 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
       },
     };
   };
-  return { besideTitle, offTheChart, tent, telescope, armillary, chair, hearth, flame, starry, farRidge, turf };
+  return { besideTitle, offTheChart, tent, telescope, globeTable, chair, stargazer, hearth, flame, starry, farRidge, turf };
 }
