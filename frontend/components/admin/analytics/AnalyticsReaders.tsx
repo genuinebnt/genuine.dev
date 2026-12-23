@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "../../ui/useCopied";
 import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import AskAiButton from "../../ai/AskAiButton";
@@ -49,7 +50,7 @@ import { readRuleSentence, readShareLabel, type AnalyticsRules } from "../../../
 import { useAnalyticsRules } from "../../../lib/useAnalyticsRules";
 import RollingNumber from "../../ui/RollingNumber";
 import EmptyState from "../../ui/EmptyState";
-import { formatDay, formatTime } from "../../../lib/dates";
+import { formatDay, formatTime, twoDigits } from "../../../lib/dates";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */
 const REFRESH_MS = 30_000;
@@ -127,15 +128,15 @@ export default function AnalyticsReaders() {
 
   return (
     <PullToRefresh onRefresh={reload}>
-      <div className="k-ly-page">
+      <div className="ly-page">
         <AnalyticsHead view="readers" />
         {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
         {data && !data.has_views && <BeforeTraffic data={data} />}
         {data?.has_views && (
-          <div className="k-ly-lay">
-            <aside className="k-ly-lp" data-panel="left">
-              <section className="k-pn ax-range">
-                <h5 className="k-pnh">
+          <div className="ly-lay">
+            <aside className="ly-lp" data-panel="left">
+              <section className="ly-pn ax-range">
+                <h5 className="ly-pnh">
                   <span>Range</span>
                 </h5>
                 <div className="k-seg mono ax-seg">
@@ -167,8 +168,8 @@ export default function AnalyticsReaders() {
                   ))}
                 </ScrollStrip>
               ) : (
-                <section className="k-pn">
-                  <h5 className="k-pnh">
+                <section className="ly-pn">
+                  <h5 className="ly-pnh">
                     <span>Topic</span>
                   </h5>
                   <div style={{ display: "grid", gap: 1 }}>
@@ -205,10 +206,10 @@ export default function AnalyticsReaders() {
               {!phone && ask}
             </aside>
 
-            <div className="k-ly-cp" data-panel-main>
+            <div className="ly-cp" data-panel-main>
               <ReaderKpis data={data} liveViews={live.viewsSince} rules={rules} />
-              <section className="k-pn">
-                <h5 className="k-pnh">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
                   <span>Visitors per {data.bucket === "hour" ? "hour" : "day"}</span>
                   <span className="ax-leg">
                     <i style={{ background: "var(--acc)" }} />
@@ -244,14 +245,14 @@ export default function AnalyticsReaders() {
               <ReadingHours hours={data.hours} viewsSince={live.viewsSince} />
             </div>
 
-            <aside className="k-ly-rp" data-panel="right">
+            <aside className="ly-rp" data-panel="right">
               <LiveReading live={live} />
               <Newsletter newsletter={data.newsletter} />
-              <section className="k-pn">
-                <h5 className="k-pnh">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
                   <span>Reactions and comments</span>
                 </h5>
-                <div className="k-kv ax-kv">
+                <div className="ly-kv ax-kv">
                   <div>
                     <span>Likes · {data.range}</span>
                     <b>{data.engagement.reactions.like.toLocaleString()}</b>
@@ -291,7 +292,7 @@ function axisLabels(data: Readers): string[] {
 
 function Axis({ labels }: { labels: string[] }) {
   return (
-    <div className="ax-ax">
+    <div className="k-axis">
       {labels.map((label, i) => (
         <span key={i}>{label}</span>
       ))}
@@ -337,8 +338,8 @@ function ReaderKpis({ data, liveViews, rules }: { data: Readers; liveViews: numb
 
 function TopContent({ data, onOpenPost, readLabel }: { data: Readers; onOpenPost: (slug: string) => void; readLabel: string }) {
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Top content</span>
         <span className="ax-note">views · {readLabel.toLowerCase()} · {data.range}</span>
       </h5>
@@ -388,8 +389,8 @@ function TopContent({ data, onOpenPost, readLabel }: { data: Readers; onOpenPost
 function Referrers({ data }: { data: Readers }) {
   const top = data.referrers[0]?.views ?? 0;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Where readers come from</span>
         <span className="ax-note">{data.range}</span>
       </h5>
@@ -410,8 +411,8 @@ function DepthFunnel({ depth }: { depth: Readers["depth"] }) {
     ["The end", depth.end, "var(--grn)"],
   ];
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>How far people read</span>
         <span className="ax-note">{depth.measured.toLocaleString()} measured</span>
       </h5>
@@ -454,7 +455,7 @@ function ReadingHours({ hours, viewsSince }: { hours: Readers["hours"]; viewsSin
     return zoneAbbreviation(name, new Date());
   }, []);
   const [picked, setPicked] = useState<{ day: number; hour: number } | null>(null);
-  const read = (day: number, hour: number) => `${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${hours.grid[day][hour]} views`;
+  const read = (day: number, hour: number) => `${WEEKDAY_LABELS[day]} ${twoDigits(hour)}:00 · ${hours.grid[day][hour]} views`;
 
   function pick(event: PointerEvent) {
     if (event.pointerType === "mouse") return;
@@ -464,8 +465,8 @@ function ReadingHours({ hours, viewsSince }: { hours: Readers["hours"]; viewsSin
   }
 
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>When people read</span>
         <span className="ax-note">
           {picked ? read(picked.day, picked.hour) : `${zone}${hours.best ? ` · best slot ${slotText(hours.best)}` : ""}`}
@@ -504,12 +505,12 @@ function ReadingHours({ hours, viewsSince }: { hours: Readers["hours"]; viewsSin
 function Newsletter({ newsletter }: { newsletter: Readers["newsletter"] }) {
   const issue = newsletter.last_issue;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Newsletter</span>
         <span className="ax-note">{newsletter.confirmed.toLocaleString()} readers</span>
       </h5>
-      <div className="k-kv ax-kv">
+      <div className="ly-kv ax-kv">
         {issue ? (
           <>
             <div>
@@ -618,15 +619,14 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
 
 /** The Empty board's analytics cell: a site nobody has visited yet. */
 function BeforeTraffic({ data }: { data: Readers }) {
-  const [copied, setCopied] = useState(false);
+  const { copy, said } = useCopied();
   async function copyLatestPost() {
     const [latest] = await getPosts();
     const url = latest ? `${SITE_URL}${postPath(latest.slug)}` : `${SITE_URL}/writing`;
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
+    await copy(url);
   }
   return (
-    <div className="k-ly-cp" data-panel-main>
+    <div className="ly-cp" data-panel-main>
       <div className="ax-kpis" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
         <div className="ax-kpi">
           <em>Visitors</em>
@@ -649,7 +649,7 @@ function BeforeTraffic({ data }: { data: Readers }) {
         text="Readers are counted without cookies. Share your first post to get going."
         action={
           <button className="k-btn xs" type="button" onClick={() => void copyLatestPost()}>
-            {copied ? "Link copied" : "Copy post link"}
+            {said("Copy post link", { done: "Link copied" })}
           </button>
         }
       />

@@ -104,7 +104,7 @@ export default function ReviewDeck({
 
   return (
     <div className="ag-rd" ref={deck} onKeyDown={key}>
-      <div className="ag-rd-count" aria-live="polite">
+      <div className="k-spoken" aria-live="polite">
         {shown.length} left to review
       </div>
       <div className="ag-rd-stack" data-tile="review-deck" tabIndex={0} aria-label={`Proposal 1 of ${shown.length}. Arrow right applies, left dismisses, up looks again later.`}>

@@ -7,7 +7,7 @@ import { moveEntry } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { FeaturedPreview } from "../../../../components/admin/settings/FeaturedPreview";
 import SettingField from "../../../../components/admin/settings/SettingField";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { lookOf, topicLooks, type TopicLooks } from "../../../../components/home/topics";
 import GhostCard from "../../../../components/ai/GhostCard";
 import EmptyState from "../../../../components/ui/EmptyState";
@@ -23,41 +23,36 @@ import { fetchTopics } from "../../../../lib/topic";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { useAdopt } from "../../../../hooks/useAdopt";
 
+const NO_PICKS: string[] = [];
+const sameOrder = (a: string[], b: string[]) => a.join() === b.join();
+
 /** Settings → Featured (docs/redesign `Featured`): which articles Home features, and in what order. */
 export default function FeaturedSettingsPage() {
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [looks, setLooks] = useState<TopicLooks>({});
-  const [saved, setSaved] = useState<string[]>([]);
-  const [draft, setDraft] = useState<string[]>([]);
   const [query, setQuery] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const { suggestions } = useSuggestions();
 
-  useEffect(() => {
-    void Promise.all([getPosts(), fetchFeatured(), fetchTopics()]).then(([allPosts, order, topics]) => {
+  const { saved, draft, setDraft } = useSettingsForm({
+    initial: NO_PICKS,
+    load: async () => {
+      const [allPosts, order, topics] = await Promise.all([getPosts(), fetchFeatured(), fetchTopics()]);
       setPosts(withDefaultCovers(allPosts, topics));
       setLooks(topicLooks(topics));
-      setSaved(order);
-      setDraft(order);
-    });
-  }, []);
-  const adopt = useAdopt(saved, setSaved, setDraft);
-  useSiteChanges(["settings", "documents"], () =>
-    Promise.all([getPosts(), fetchFeatured(), fetchTopics()]).then(([allPosts, order, topics]) => {
-      setPosts(withDefaultCovers(allPosts, topics));
-      setLooks(topicLooks(topics));
-      adopt(order);
-    }),
-  );
+      return order;
+    },
+    save: saveFeatured,
+    // The order is one answer, so any change to it is one change.
+    count: (was, typed) => (sameOrder(was, typed) ? 0 : 1),
+    follow: ["settings", "documents"],
+  });
 
   const bySlug = useMemo(() => new Map(posts.map((p) => [p.slug, p])), [posts]);
   const candidates = useMemo(
     () => posts.filter((p) => !draft.includes(p.slug)).map((p) => ({ value: p.title, detail: p.slug })),
     [posts, draft],
   );
-  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
   const full = draft.length >= MAX_FEATURED;
   const ghost = suggestions.featured && !full && !draft.includes(suggestions.featured.slug) && bySlug.has(suggestions.featured.slug) ? suggestions.featured : null;
 
@@ -80,27 +75,6 @@ export default function FeaturedSettingsPage() {
       move(index, index + (event.key === "ArrowUp" ? -1 : 1));
     }
   }
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveFeatured(draft);
-      setSaved(draft);
-    } catch (err) {
-      setError(failureReason(err, "not saved"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: changed ? 1 : 0,
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setDraft(saved),
-  });
 
   return (
     <SettingsFrame
@@ -125,7 +99,7 @@ export default function FeaturedSettingsPage() {
           label="Order"
           help="Move an article up or down; the first is the lead."
           wide
-          changed={changed}
+          changed={!sameOrder(saved, draft)}
           onReset={() => setDraft(saved)}
         >
           {draft.length === 0 ? (

@@ -1,3 +1,5 @@
+import { copyText } from "./copyCheck";
+
 /** `/writing/<slug>.md` serves a post's own Markdown (a Next rewrite to the API); "Copy post as Markdown" copies that same text. */
 export function postMarkdownPath(slug: string): string {
   return `/writing/${slug}.md`;
@@ -8,8 +10,7 @@ export async function copyPostMarkdown(slug: string): Promise<boolean> {
   try {
     const response = await fetch(postMarkdownPath(slug));
     if (!response.ok) return false;
-    await navigator.clipboard.writeText(await response.text());
-    return true;
+    return await copyText(await response.text());
   } catch {
     return false;
   }

@@ -175,7 +175,7 @@ export interface LineSeries {
 export function CountBars({ rows, top, color = "color-mix(in oklab, var(--acc) 55%, transparent)" }: { rows: { label: string; views: number }[]; top: number; color?: string }) {
   if (rows.length === 0) return null;
   return (
-    <div className="k-kv ax-counts">
+    <div className="ly-kv ax-counts">
       {rows.map((row) => (
         <div key={row.label}>
           <span className="ax-bar">

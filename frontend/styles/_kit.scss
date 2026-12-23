@@ -4,17 +4,11 @@
 // Prefixed `k-` because the boards' short names (.btn, .seg, .pill, .sw) already mean
 // other things in the app; the look is the board's, one-to-one.
 
+// ── words for a screen reader ────────────────────────────────────────────────
+// `k-spoken` on anything that is said and not shown. The named ones are in stored articles, or are looked for by name.
+.k-spoken, .k-sk-live, .cp-live, .chart-said, .mem-said { @include spoken-only; }
+
 // ── panel ────────────────────────────────────────────────────────────────────
-.k-pn {
-  border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); padding: 14px 16px;
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0;
-  p { margin: 0; color: var(--mut); font-size: 13px; line-height: 1.5; }
-}
-.k-pnh {
-  margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim);
-  a, button { font: 600 11px var(--mono); letter-spacing: 0; text-transform: none; color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; }
-}
 .k-lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
 .k-cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }
 
@@ -99,7 +93,6 @@
 .k-menu.k-suggest {
   mark { background: none; color: var(--acc); font-weight: 600; }
   .k-opt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .k-suggest-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .k-check {
   display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
@@ -176,10 +169,9 @@
 // The month on a phone is a sheet from the bottom edge.
 .k-cal-scrim { position: fixed; inset: 0; z-index: 999; background: color-mix(in oklab, black 45%, transparent); }
 .k-menu.k-cal.sheet {
-  inset: auto 0 0 0; width: auto; max-height: 85dvh; border-radius: 14px 14px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); animation: k-cal-sheet var(--dur) var(--ease) both;
+  inset: auto 0 0 0; width: auto; max-height: 85dvh; border-radius: 14px 14px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); animation: k-sheet-up var(--dur) var(--ease) both;
   .k-cal-grid button { height: 40px; }
 }
-@keyframes k-cal-sheet { from { transform: translateY(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .k-menu.k-cal.sheet { animation: none; } }
 html[data-motion="reduce"] .k-menu.k-cal.sheet { animation: none; }
 .k-tip {
@@ -309,7 +301,6 @@ textarea.k-inp {
   }
 }
 @keyframes k-drain { to { transform: scaleX(0); } }
-@keyframes k-up { from { opacity: 0; transform: translateY(8px); } }
 // Admin-only: the server can't be reached.
 .k-conn {
   position: fixed; top: 0; left: 0; right: 0; z-index: 80; display: flex; align-items: center; justify-content: center; gap: 14px;
@@ -326,7 +317,7 @@ textarea.k-inp {
 .k-eyebrow {
   display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
   font: 500 12px var(--mono); letter-spacing: 0.22em; color: var(--dim); text-transform: uppercase;
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--grn)); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--grn)); &.ping { @include dot-ping(7px); } }
 }
 
 // ── labels ──────────────────────────────────────────────────────────────────
@@ -360,7 +351,7 @@ textarea.k-inp {
     @include lit { box-shadow: 0 10px 26px -12px var(--grn); }
     // A light sweep across the primary action on hover.
     &::after {
-      content: ""; position: absolute; top: 0; bottom: 0; width: 46px; left: -70px; pointer-events: none; transform: skewX(-18deg);
+      content: ""; position: absolute; top: 0; bottom: 0; width: 46px; inset-inline-start: -70px; pointer-events: none; transform: skewX(-18deg);
       background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--bg) 45%, transparent), transparent);
     }
     &:hover::after { animation: k-shine 0.8s var(--ease); }
@@ -384,27 +375,6 @@ textarea.k-inp {
   svg { width: 16px; height: 16px; }
   svg .fillp { transition: opacity 0.3s, transform 0.35s var(--ease); transform-box: fill-box; }
   button:not(.on) svg .fillp { opacity: 0; transform: scaleX(0.2); }
-}
-
-// ── a stepped path (reading order, a traced route) ──────────────────────────
-.k-path { list-style: none; margin: 0; padding: 0; display: grid; }
-.k-step {
-  position: relative; display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 4px; border-radius: 12px;
-  text-align: left; width: 100%; color: inherit; text-decoration: none;
-  > i {
-    position: relative; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px dashed var(--line);
-    background: var(--panel); margin-left: 6px; z-index: 1;
-  }
-  &.done > i { border: 0; background: var(--grn); }
-  &.cur { background: color-mix(in oklab, var(--c, var(--acc)) 7%, transparent); }
-  &.cur > i { border: 2px solid var(--c, var(--acc)); background: var(--c, var(--acc)); box-shadow: 0 0 0 5px color-mix(in oklab, var(--c, var(--acc)) 15%, transparent); }
-  div { display: grid; min-width: 0; }
-  b { font-size: 13.5px; font-weight: 600; }
-  span { font-size: 12px; color: var(--dim); }
-  em { margin-left: auto; font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c, var(--acc)); }
-}
-.k-path > li:not(:last-child) .k-step > i::after {
-  content: ""; position: absolute; left: 50%; top: 12px; width: 2px; height: 34px; translate: -50% 0; background: var(--line2);
 }
 
 // ── inline edits and the "updated" badge ───────────────────────────────────
@@ -441,90 +411,6 @@ textarea.k-inp {
   @media (max-width: $phone-max) { h4 { font-size: 17px; } p { max-width: 300px; font-size: 15px; line-height: 1.5; } }
 }
 
-// ── key / value rows ────────────────────────────────────────────────────────
-.k-kv {
-  display: grid;
-  div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line2); font-size: 12px; color: var(--mut); }
-  div:first-child { border-top: 0; }
-  b { font: 600 12px var(--mono); color: var(--fg); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-
-// ── page frame: title, tiles, three columns (folio .ly-*) ─────────────────────
-.k-ly-page { padding: 18px 20px 96px; }
-.k-ly-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
-.k-ly-ttl { display: grid; gap: 6px; min-width: 0; }
-.k-ly-crumb {
-  font: 600 var(--fs-crumb) var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
-  display: flex; gap: 8px; flex-wrap: wrap;
-  i { font-style: normal; color: var(--dim); }
-}
-.k-ly-h1 { margin: 0; font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; }
-.k-ly-tiles { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
-.k-ly-tl {
-  display: grid; gap: 2px; align-content: start; min-width: 128px; padding: 11px 15px; border: 1px solid var(--line2);
-  border-radius: 14px; background: var(--panel); text-align: left;
-  transition: translate 0.3s var(--ease), border-color 0.2s, box-shadow 0.3s;
-  em { font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
-  strong { font: 700 23px/1.1 var(--mono); letter-spacing: -0.02em; color: var(--fg); }
-  small { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }
-  &.hot { border-color: color-mix(in oklab, var(--c, var(--vio)) 38%, var(--line2)); strong { color: var(--c, var(--vio)); } }
-}
-.k-ly-dotp { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--vio)); animation: k-pulse 2s infinite; }
-@keyframes k-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--c, var(--vio)) 18%, transparent); } }
-.k-ly-lay {
-  display: grid; grid-template-columns: clamp(244px, calc(var(--room-w) * 0.17), 290px) minmax(0, 1fr) clamp(270px, calc(var(--room-w) * 0.2), 340px); gap: 20px; align-items: start;
-}
-.k-ly-lp, .k-ly-rp {
-  position: sticky; top: calc(var(--nav-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
-  align-content: start; min-width: 0;
-}
-.k-ly-cp { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-.k-ly-page {
-  .k-ly-tiles > *, .k-ly-lp > *, .k-ly-cp > *, .k-ly-rp > * { animation: k-rise 0.5s var(--ease) backwards; }
-  .k-ly-tiles > :nth-child(2), .k-ly-lp > :nth-child(2), .k-ly-cp > :nth-child(2), .k-ly-rp > :nth-child(2) { animation-delay: 70ms; }
-  .k-ly-tiles > :nth-child(3), .k-ly-lp > :nth-child(3), .k-ly-cp > :nth-child(3), .k-ly-rp > :nth-child(3) { animation-delay: 140ms; }
-  .k-ly-tiles > :nth-child(n + 4), .k-ly-lp > :nth-child(n + 4), .k-ly-cp > :nth-child(n + 4), .k-ly-rp > :nth-child(n + 4) { animation-delay: 200ms; }
-}
-@keyframes k-rise { from { opacity: 0; transform: translateY(14px); } }
-// The board is drawn at 1440; narrower, the side columns stack under the content.
-@container room (max-width: 1100px) {
-  .k-ly-lay { grid-template-columns: minmax(0, 1fr); }
-  .k-ly-lp, .k-ly-rp { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-}
-@media (max-width: $phone-max) {
-  .k-ly-page { padding: 14px 16px 72px; }
-  .k-ly-tiles { margin-left: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  .k-ly-tl { min-width: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .k-ly-dotp { animation: none; }
-}
-
-// ── select-style button, reading bar ────────────────────────────────────────
-.k-selbtn {
-  height: 40px; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13.5px; color: var(--fg); min-width: 160px;
-  svg { width: 12px; height: 12px; color: var(--dim); }
-}
-
-// ── table (folio .tblw/.tr) ─────────────────────────────────────────────────
-.k-tbl { border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); overflow: hidden; }
-.k-tr {
-  display: grid; gap: 0 16px; align-items: center; min-height: 60px; padding: 8px 24px; border-bottom: 1px solid var(--line2);
-  .k-tbl > &:last-child { border-bottom: 0; }
-  &.th { min-height: 42px; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
-  &.cur { background: color-mix(in oklab, var(--acc) 7%, transparent); }
-  &.grp { min-height: 40px; background: var(--inset); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
-}
-.k-num { font: 500 12px var(--mono); color: var(--dim); }
-.k-best { text-align: right; font: 500 12px var(--mono); color: var(--mut); }
-.k-pt {
-  font-size: 14px; font-weight: 600; min-width: 0; color: var(--fg); text-decoration: none;
-  small { display: block; font: 400 12.5px var(--sans); color: var(--dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &:hover { color: var(--acc); }
-}
-
 // ── search panel (board Discover `.qbox`; `components/ui/SearchPanel`) ───────
 .k-qbox {
   display: flex; align-items: center; gap: 12px; min-width: 0; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
@@ -536,7 +422,7 @@ textarea.k-inp {
     &::placeholder { color: var(--dim); }
     &::-webkit-search-cancel-button { display: none; }
   }
-  kbd { flex: none; font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
+  kbd { flex: none; @include keycap; }
   .k-btn.go { flex: none; background: var(--c); border-color: var(--c); @include lit { box-shadow: 0 10px 26px -12px var(--c); } }
   &:focus-within { border-color: color-mix(in oklab, var(--c) 50%, var(--line)); }
   @media (max-width: $phone-max) {
@@ -545,58 +431,12 @@ textarea.k-inp {
   }
 }
 
-// ── filter bar (folio .kbar/.srch) ──────────────────────────────────────────
-.k-kbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); }
-.k-srch {
-  flex: 1; min-width: 240px; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line);
-  border-radius: 10px; background: var(--bg); font: 500 12.5px var(--mono); color: var(--dim);
-  svg { width: 15px; height: 15px; flex: none; }
-  input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; color: var(--fg); &::placeholder { color: var(--dim); } }
-  &:focus-within { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
-}
-
-// ── pagination (folio .pg) ──────────────────────────────────────────────────
-.k-pg {
-  display: flex; align-items: center; gap: 4px;
-  button, span {
-    min-width: 34px; height: 34px; padding: 0 10px; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent;
-    background: none; font: 600 12px var(--mono); color: var(--mut);
-  }
-  button { cursor: pointer; &:hover { border-color: var(--line2); color: var(--fg); } }
-  button.on { border-color: var(--line); background: var(--raise); color: var(--fg); }
-  button:disabled { opacity: 0.35; pointer-events: none; }
-}
-
-// ── small link lists, trend badge, item cards ───────────────────────────────
-.k-nb {
-  list-style: none; margin: 0; padding: 0; display: grid; gap: 2px;
-  a, button {
-    width: 100%; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 4px;
-    border: 0; border-radius: 7px; background: none; font-size: 12.5px; text-align: left; color: inherit; text-decoration: none; cursor: pointer;
-    &:hover { background: color-mix(in oklab, var(--fnc) 8%, transparent); }
-  }
-  i { width: 7px; height: 7px; border-radius: 50%; }
-  em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
-}
+// ── trend badge ─────────────────────────────────────────────────────────────
 .k-dl {
   font: 600 11.5px var(--mono); padding: 2px 7px; border-radius: 6px;
   &.up { color: var(--grn); background: var(--grn-bg); }
   &.dn { color: var(--bad); background: var(--bad-bg); }
 }
-.k-it {
-  position: relative; display: grid; gap: 6px; padding: 13px 15px; border: 1px solid var(--line2); border-radius: 14px; background: var(--bg);
-  text-align: left; width: 100%; color: inherit; text-decoration: none;
-  transition: translate 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s, background 0.2s;
-  &:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
-  p { margin: 0; font-size: 12.5px; color: var(--mut); }
-  @media (prefers-reduced-motion: reduce) { transition: border-color var(--dur-fast); &:hover { translate: none; } }
-}
-.k-itt {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
-  h5 { margin: 0; font-size: 14px; line-height: 1.3; font-weight: 600; min-width: 0; }
-  span { flex: none; font: 500 11px var(--mono); color: var(--dim); }
-}
-.k-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
 
 // ── Several things picked at once: how many, and what to do with them all ────
 .k-bulk {
@@ -614,8 +454,7 @@ textarea.k-inp {
 .k-spark { display: inline-block; width: 14px; height: 14px; color: var(--vio); }
 .k-shim { animation: k-shim 1.8s linear infinite; }
 .k-ai-card {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
-  background: color-mix(in oklab, var(--vio) 6%, var(--panel));
+  @include ai-card;
   .h { display: flex; align-items: center; gap: 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--vio); }
   p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
 }
@@ -641,82 +480,11 @@ textarea.k-inp {
   padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px;
   &.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-bottom-right-radius: 4px; }
 }
-.k-src {
-  display: flex; gap: 6px; flex-wrap: wrap;
-  a, span { font: 500 10.5px var(--mono); padding: 2px 7px; border-radius: 6px; background: var(--raise); color: var(--mut); text-decoration: none; }
-  a:hover { color: var(--fg); }
-}
-.k-typing {
-  display: inline-flex; gap: 4px;
-  i { width: 6px; height: 6px; border-radius: 50%; background: var(--vio); animation: k-dot 1.2s infinite; }
-  i:nth-child(2) { animation-delay: 0.15s; }
-  i:nth-child(3) { animation-delay: 0.3s; }
-}
-@keyframes k-dot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @keyframes k-shim { 50% { opacity: 0.35; } }
-@keyframes k-shine { to { left: 115%; } }
 @media (prefers-reduced-motion: reduce) {
-  .k-typing i, .k-shim, .k-toast, .k-btn.go::after { animation: none; }
+  .k-shim, .k-toast, .k-btn.go::after { animation: none; }
 }
 
-// ── page frame: a head (crumb, title, tiles) over left / centre / right columns ──
-.k-ly-page { padding: 18px 20px 96px; }
-.k-ly-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
-.k-ly-ttl { display: grid; gap: 6px; min-width: 0; }
-.k-ly-crumb {
-  font: 600 var(--fs-crumb) var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
-  display: flex; gap: 8px; flex-wrap: wrap;
-  i { font-style: normal; color: var(--dim); }
-}
-.k-ly-h1 { margin: 0; font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; }
-.k-ly-tiles { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
-.k-ly-tl {
-  display: grid; gap: 2px; align-content: start; min-width: 128px; padding: 11px 15px; border: 1px solid var(--line2);
-  border-radius: 14px; background: var(--panel); text-align: left;
-  em { font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
-  strong { font: 700 23px/1.1 var(--mono); letter-spacing: -0.02em; color: var(--fg); }
-  strong span { font-size: 14px; color: var(--dim); font-weight: 600; }
-  small { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }
-}
-.k-ly-lay {
-  display: grid; grid-template-columns: clamp(244px, calc(var(--room-w) * 0.17), 290px) minmax(0, 1fr) clamp(270px, calc(var(--room-w) * 0.2), 340px);
-  gap: 20px; align-items: start;
-}
-.k-ly-lp, .k-ly-rp {
-  position: sticky; top: calc(var(--nav-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
-  align-content: start; min-width: 0;
-}
-.k-ly-cp { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > * { animation: k-rise 0.5s var(--ease) backwards; }
-.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(2) { animation-delay: 70ms; }
-.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(3) { animation-delay: 140ms; }
-.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(n + 4) { animation-delay: 200ms; }
-@keyframes k-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@container room (max-width: 1100px) {
-  .k-ly-lay { grid-template-columns: minmax(0, 1fr); }
-  .k-ly-lp, .k-ly-rp { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-}
-@media (max-width: 640px) {
-  .k-ly-page { padding: 14px 16px 72px; }
-  .k-ly-tiles { margin-left: 0; width: 100%; }
-  .k-ly-tl { flex: 1 1 120px; min-width: 0; }
-}
-
-// ── a filter row: a dot, a label and a count ────────────────────────────────
-.k-frow {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 32px; padding: 0 10px;
-  border: 0; border-radius: 6px; background: none; font: 400 13px var(--sans); color: var(--mut); width: 100%;
-  cursor: pointer; transition: background 0.15s, color 0.15s;
-  &:hover { background: var(--raise); color: var(--fg); }
-  &.on { background: color-mix(in oklab, var(--c, var(--acc)) 14%, transparent); color: var(--c, var(--acc)); }
-  > span:first-child { display: inline-flex; align-items: center; gap: 9px; }
-  > span:last-child { font: 400 11px var(--mono); color: var(--dim); }
-  &.on > span:last-child { color: inherit; }
-  .k-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--dim)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > * { animation: none; }
-}
 .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 
 // A touch screen has no keyboard to press a shortcut on, so every hint goes (`KeyHint`; raw `<kbd>` keycaps too).
@@ -733,7 +501,7 @@ textarea.k-inp {
     .c-link, .c-nb, .c-tb, .c-views button, .c-chip, button.dtf-chip, .k-ai-acts button, .k-swatch, .k-check, .ag-cb .hbtn, .cz .seg button, .rc-tabs button, .lb-sug-btn) {
     position: relative;
     &::before {
-      content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
+      @include touch-area;
     }
   }
   // A chip that holds its own button (a tag's ×): the chip's hit area would lie over it, so the button sits above that with one of its own.
@@ -747,7 +515,7 @@ textarea.k-inp {
   :is(.k-av, a.k-tp) {
     position: relative;
     &::after {
-      content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
+      @include touch-area;
     }
   }
   // Text fields cannot borrow a hit area, so they are taller on touch screens (the keyboard needs the room too).
@@ -898,7 +666,7 @@ textarea.k-inp {
 }
 
 // Numbers that change or sit in columns keep their width (M149, board 24).
-:where(.k-num, table, time, .k-kv b) { font-variant-numeric: tabular-nums; }
+:where(.k-num, table, time, .ly-kv b) { font-variant-numeric: tabular-nums; }
 
 // The assistant's mark (M276, board 28). Four of its five states are a still glyph or an animation of transform and opacity; all of them are
 // timed by the clock, so they run the same at 60, 120 and 144Hz. Under Reduce motion the glyph stays still and `.k-mark-word` says the state.
@@ -959,7 +727,6 @@ html[data-motion="reduce"] { @include mark-still; }
     .k-mark { width: 26px; height: 26px; font-size: 14px; }
     .k-mark-word { display: none !important; }
   }
-  .k-ptr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   &[data-phase="idle"], &[data-phase="refreshing"], &[data-phase="done"], &[data-phase="failed"] {
     .k-ptr-body, .k-ptr-mark { transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
   }

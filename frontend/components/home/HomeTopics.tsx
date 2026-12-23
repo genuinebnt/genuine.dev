@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { plural } from "../../lib/home";
 import type { RankedTopic } from "../../lib/topicPage";
 import TopicStack from "../topic/TopicStack";
+import { plural } from "../../lib/plural";
 
 /** The biggest topics as the Topics page's numbered stack, docs/redesign board 51. */
 export function HomeTopics({ topics, topicCount, tagCount }: { topics: RankedTopic[]; topicCount: number; tagCount: number }) {

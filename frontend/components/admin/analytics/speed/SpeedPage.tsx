@@ -62,19 +62,19 @@ export default function SpeedPage() {
         return reload();
       }}
     >
-      <div className="k-ly-page aiu spd">
+      <div className="ly-page aiu spd">
         <AnalyticsHead view="speed" aside={opened && <Segments className="aiu-view" label="View" names={VIEWS} value={view.view} onChange={(next) => show({ ...WHOLE_LOG, view: next })} />} />
         {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
         {data && !opened && (
-          <section className="k-pn aiu-none">
+          <section className="ly-pn aiu-none">
             <EmptyState title="No page was opened yet" text="Every page you or a reader opens is timed from the first one. Open one and come back." />
           </section>
         )}
         {data && opened && (
-          <div className="k-ly-lay aiu-lay" data-view={view.view}>
-            <aside className="k-ly-lp" data-panel="left">
+          <div className="ly-lay aiu-lay" data-view={view.view}>
+            <aside className="ly-lp" data-panel="left">
               {phone ? (
-                <section className="k-pn aiu-narrow" aria-label="Range and who opened it">
+                <section className="ly-pn aiu-narrow" aria-label="Range and who opened it">
                   {ranges}
                   <ScrollStrip label="Who opened it, and on what" selected={`${who} ${device}`}>
                     {WHO.map((group) => (

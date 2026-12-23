@@ -6,7 +6,6 @@
 
 // The pill that slides between the segments takes its colour from the group.
 .aiu .k-seg { --c: var(--fnc); }
-.aiu-lay { grid-template-columns: 246px minmax(0, 1fr) 300px; }
 .aiu .aiu-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
 .aiu-who { display: grid; gap: 1px; }
 .aiu-lk {
@@ -57,7 +56,7 @@
 }
 .aiu-st {
   inline-size: calc(100% - 3px); max-inline-size: 22px; block-size: 100%; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden;
-  transform-origin: bottom; animation: ax-rise var(--dur-slow) var(--ease) both;
+  transform-origin: bottom; animation: k-grow-up var(--dur-slow) var(--ease) both;
   // A share too small to draw still shows as a line, not only as the gap over the one below.
   i { flex: none; min-block-size: 2.5px; background: var(--c); transition: block-size var(--dur-slow) var(--ease); + i { border-block-start: 1.5px solid var(--panel); } }
 }
@@ -102,7 +101,7 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
   s { block-size: 7px; border-radius: 4px; background: var(--line2); overflow: hidden; }
   i { display: block; block-size: 100%; border-radius: 4px; background: var(--c); transition: inline-size var(--dur-slow) var(--ease); }
 }
-.aiu .k-kv {
+.aiu .ly-kv {
   > div { align-items: baseline; font-size: 13.5px; &:first-child { padding-block-start: 0; } }
   b { font-size: 13px; }
   small { display: block; font-size: 12.5px; color: var(--warn); }
@@ -159,9 +158,9 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
   h4 { margin: 0; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
   p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--mut); }
-  .k-kv > div { font-size: 13.5px; &:first-child { padding-block-start: 0; } }
-  .k-kv b { font-size: 13px; min-inline-size: 0; }
-  .k-kv span { flex: none; }
+  .ly-kv > div { font-size: 13.5px; &:first-child { padding-block-start: 0; } }
+  .ly-kv b { font-size: 13px; min-inline-size: 0; }
+  .ly-kv span { flex: none; }
   .aiu-note { font-size: 13px; color: var(--dim); }
 }
 .aiu-prt { display: flex; gap: 2px; block-size: 12px; border-radius: 5px; overflow: hidden; i { flex: 1 1 0; background: var(--c); } }
@@ -178,10 +177,9 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
 .aiu-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 
 // ── less room ───────────────────────────────────────────────────────────────
-@container room (max-width: 1100px) {
-  .aiu-lay { grid-template-columns: minmax(0, 1fr); }
+@container page (max-width: 1020px) {
   // The picked line stays beside the lines, under what narrows them.
-  .aiu-lay[data-view="log"] { grid-template-columns: minmax(0, 1fr) 280px; .k-ly-lp { grid-column: 1 / -1; } .k-ly-rp { position: sticky; grid-template-columns: minmax(0, 1fr); } }
+  .aiu-lay[data-view="log"] { grid-template-columns: minmax(0, 1fr) 280px; .ly-lp { grid-column: 1 / -1; } .ly-rp { grid-column: auto; position: sticky; grid-template-columns: minmax(0, 1fr); } }
 }
 @media (max-width: $phone-max) {
   .ax-head > .aiu-view { display: inline-grid; inline-size: 100%; margin: 0; }
@@ -189,7 +187,7 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
   // One column, in the order a phone is read in: what to do, the figures, the key, then what is behind them.
   .aiu-lay, .aiu-lay[data-view="log"] {
     display: flex; flex-direction: column; align-items: stretch; gap: 12px;
-    .k-ly-lp, .k-ly-cp, .k-ly-rp { display: contents; }
+    .ly-lp, .ly-cp, .ly-rp { display: contents; }
   }
   .aiu-do, .aiu-out { order: 1; }
   .aiu-narrow { order: 2; }
@@ -209,7 +207,7 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
   .aiu-ctl > .k-seg { inline-size: 100%; }
   .aiu-ctl > .k-chip { block-size: 44px; }
   .aiu-pl { block-size: 150px; }
-  .aiu-jobs .k-pnh { flex-wrap: wrap; }
+  .aiu-jobs .ly-pnh { flex-wrap: wrap; }
   .aiu-tr {
     grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding-block: 13px;
     &.head { display: none; }
@@ -226,7 +224,7 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
       > :last-child { grid-area: 1 / 2; min-block-size: 44px; }
     }
   }
-  .aiu .k-kv > div, .aiu-dt .k-kv > div { padding-block: 12px; }
+  .aiu .ly-kv > div, .aiu-dt .ly-kv > div { padding-block: 12px; }
   .aiu-rows button { min-block-size: 44px; align-items: center; padding-block: 10px; }
   .aiu-what b { font-size: 15px; }
   .aiu-log .k-inp { block-size: 46px; font-size: 16px; }

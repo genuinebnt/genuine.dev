@@ -1,19 +1,19 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import SettingsList, { SettingsRow } from "../../../../components/admin/settings/SettingsList";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Switch } from "../../../../components/admin/settings/controls";
 import IconButton from "../../../../components/ui/IconButton";
 import { Select } from "../../../../components/ui/Select";
-import { adminList, failureReason } from "../../../../lib/admin/client";
+import { adminList } from "../../../../lib/admin/client";
 import { useAdopt } from "../../../../hooks/useAdopt";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { isChanged } from "../../../../lib/admin/settingsDraft";
 import {
   DEFAULT_SEARCH_SETTINGS,
   fetchSearchSettings,
@@ -21,6 +21,7 @@ import {
   saveSearchSettings,
   type SearchSettings,
 } from "../../../../lib/searchSettings";
+import CloseIcon from "../../../../components/ui/CloseIcon";
 
 const KINDS: { key: keyof SearchSettings["scope"]; label: string; help: string }[] = [
   { key: "posts", label: "Posts", help: "Articles, including series parts." },
@@ -28,60 +29,21 @@ const KINDS: { key: keyof SearchSettings["scope"]; label: string; help: string }
   { key: "til", label: "TIL notes", help: "Short notes." },
 ];
 
-const RemoveIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-    <path d="m4 4 8 8M12 4l-8 8" />
-  </svg>
-);
-
 /** Settings → Search (docs/redesign board 27, M210): what reader search covers, synonyms and pinned results. */
 export default function SearchSettingsPage() {
-  const [saved, setSaved] = useState<SearchSettings>(DEFAULT_SEARCH_SETTINGS);
-  const [draft, setDraft] = useState<SearchSettings>(DEFAULT_SEARCH_SETTINGS);
+  const { saved, draft, setDraft, reload } = useSettingsForm({ initial: DEFAULT_SEARCH_SETTINGS, load: fetchSearchSettings, save: saveSearchSettings });
   const [pages, setPages] = useState<{ value: string; label: string }[]>([]);
   const [term, setTerm] = useState("");
   const [means, setMeans] = useState("");
   const [query, setQuery] = useState("");
   const [slug, setSlug] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const adopt = useAdopt(saved, setSaved, setDraft);
-  useSiteChanges(["settings"], () => fetchSearchSettings().then(adopt));
-  const reload = useCallback(() => {
-    void fetchSearchSettings().then((value) => {
-      setSaved(value);
-      setDraft(value);
-    });
-  }, []);
-  useEffect(reload, [reload]);
   useEffect(() => {
     void adminList().then(
       (items) => setPages(items.filter((item) => item.status === "published").map((item) => ({ value: item.slug, label: item.title }))),
       () => setPages([]),
     );
   }, []);
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveSearchSettings(draft);
-      setSaved(draft);
-    } catch (err) {
-      setError(failureReason(err, "not saved"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved, draft),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setDraft(saved),
-  });
 
   const canAddSynonym = isSynonymWord(term) && isSynonymWord(means);
   const canAddPin = query.trim() !== "" && slug !== "";
@@ -128,7 +90,7 @@ export default function SearchSettingsPage() {
                   label={`Remove ${item.term} = ${item.means}`}
                   onClick={() => setDraft((current) => ({ ...current, synonyms: current.synonyms.filter((other) => other !== item) }))}
                 >
-                  <RemoveIcon />
+                  <CloseIcon />
                 </IconButton>
               }
             >
@@ -182,7 +144,7 @@ export default function SearchSettingsPage() {
                   label={`Unpin ${titleOf(item.slug)} for ${item.query}`}
                   onClick={() => setDraft((current) => ({ ...current, pins: current.pins.filter((other) => other !== item) }))}
                 >
-                  <RemoveIcon />
+                  <CloseIcon />
                 </IconButton>
               }
             >

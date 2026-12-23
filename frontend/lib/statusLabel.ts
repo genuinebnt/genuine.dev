@@ -1,4 +1,5 @@
 import { READ_PERCENT } from "./readPercent";
+import { twoDigits } from "./dates";
 
 /** Every state the site names with a status label (M111): posts, series, Library entries, jobs and agent proposals. */
 export type StatusKind =
@@ -56,7 +57,7 @@ export function postStatus(percent: number | null, isNew: boolean): { kind: Stat
 
 /** Rank numbers are two digits ("01") so a list of ten does not shift its titles (M259). */
 export function formatRank(rank: number): string {
-  return String(rank).padStart(2, "0");
+  return twoDigits(rank);
 }
 
 /** A document's state in the Library, drawn with the one status label (M111): DRAFT, SCHEDULED, LIVE. */

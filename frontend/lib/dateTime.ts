@@ -1,5 +1,5 @@
 import { parseIsoDate, toIsoDate } from "./calendar";
-import { formatDay } from "./dates";
+import { formatDay, twoDigits } from "./dates";
 
 /** A `YYYY-MM-DDTHH:mm` local value split into its date and time halves ("" when missing). */
 export function splitLocalInput(value: string): { date: string; time: string } {
@@ -20,7 +20,7 @@ export function parseTime(text: string): string | null {
   const hours = Number(match[1]);
   const minutes = Number(match[2] ?? 0);
   if (hours > 23 || minutes > 59) return null;
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  return `${twoDigits(hours)}:${twoDigits(minutes)}`;
 }
 
 /** Moves a time by `deltaMinutes`, wrapping past midnight. */
@@ -28,7 +28,7 @@ export function stepTime(time: string, deltaMinutes: number): string {
   const parsed = parseTime(time) ?? DEFAULT_TIME;
   const [hours, minutes] = parsed.split(":").map(Number);
   const total = (((hours * 60 + minutes + deltaMinutes) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  return `${twoDigits(Math.floor(total / 60))}:${twoDigits(total % 60)}`;
 }
 
 /** Calendar date `deltaDays` from an ISO date, across month and year ends. */

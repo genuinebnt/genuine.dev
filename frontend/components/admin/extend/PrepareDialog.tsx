@@ -5,17 +5,8 @@ import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLayer } from "../../../hooks/useLayer";
 import { issueUrl, type Prepared } from "../../../lib/admin/extend";
-import { showToast } from "../../../lib/toast";
+import { copyWithToast } from "../../../lib/copyCheck";
 import { useFocusTrap } from "../../ui/useFocusTrap";
-
-async function copy(text: string, what: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast({ text: `${what} copied` });
-  } catch {
-    showToast({ text: `Couldn't copy the ${what.toLowerCase()}`, detail: "Select it by hand instead." });
-  }
-}
 
 /**
  * Prepare a pull request (board A8, rung 7): three ways to hand a finished brief to a developer. Nothing is built or pushed
@@ -37,7 +28,7 @@ export function PrepareDialog({ prepared, repository, onClose }: { prepared: Pre
             <div>
               <span className="ab-chip a">1</span>
               <span>Copy the brief</span>
-              <button type="button" className="ab-btn sm r" onClick={() => void copy(prepared.markdown, "Brief")}>
+              <button type="button" className="ab-btn sm r" onClick={() => void copyWithToast(prepared.markdown, "Brief copied")}>
                 Copy
               </button>
             </div>
@@ -53,7 +44,7 @@ export function PrepareDialog({ prepared, repository, onClose }: { prepared: Pre
               <span>
                 Start from a branch <span className="ab-m">{prepared.branch}</span>
               </span>
-              <button type="button" className="ab-btn sm r" onClick={() => void copy(prepared.branch, "Branch name")}>
+              <button type="button" className="ab-btn sm r" onClick={() => void copyWithToast(prepared.branch, "Branch name copied")}>
                 Copy
               </button>
             </div>

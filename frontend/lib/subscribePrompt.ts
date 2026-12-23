@@ -1,3 +1,5 @@
+import { DAY_MS } from "./dates";
+
 /**
  * What this browser answered the end-of-post newsletter card (docs/redesign board 40, M427 to M431): the card
  * shows only after a finished post, never to a subscriber, and not for `NOT_NOW_DAYS` days after "Not now".
@@ -5,7 +7,6 @@
 
 const STORAGE_KEY = "subscribe-prompt";
 export const NOT_NOW_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type PromptAnswer = { kind: "subscribed" } | { kind: "not-now"; at: number };
 

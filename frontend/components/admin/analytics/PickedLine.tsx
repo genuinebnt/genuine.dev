@@ -14,8 +14,8 @@ export default function PickedLine({ title, empty, onClose, children }: { title:
       </Sheet>
     );
   return (
-    <aside className="k-ly-rp" data-panel="right">
-      <section className="k-pn aiu-detail" aria-label="The picked line">
+    <aside className="ly-rp" data-panel="right">
+      <section className="ly-pn aiu-detail" aria-label="The picked line">
         {children ?? <p>{empty}</p>}
       </section>
     </aside>

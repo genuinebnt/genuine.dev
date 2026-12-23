@@ -38,7 +38,7 @@
 }
 .cmp-list {
   display: grid; max-height: 180px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--line2); border-radius: 8px;
-  animation: nt-in 0.18s var(--ease) both;
+  animation: k-pop-in var(--dur-fast) var(--ease) both;
   a {
     padding: 6px 8px; border-radius: 6px; color: var(--mut); font-size: 12.5px; text-decoration: none; border-left: 2px solid transparent;
     &:hover { background: var(--raise); color: var(--fg); }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "../ui/useCopied";
 import { useLeaveRef } from "@/lib/leaveMotion";
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
@@ -87,7 +88,7 @@ function SelectionBubble({
   touch: boolean;
   onDone: (done?: BubbleDone) => void;
 }) {
-  const [copied, setCopied] = useState<"link" | null>(null);
+  const { copy, said } = useCopied();
   const [sharing, setSharing] = useState(false);
   // Where the selection was when the menu opened; it stays put while the reader picks. On a touch
   // screen the system's callout sits above the text, so the menu goes under it (and under its handles).
@@ -110,10 +111,9 @@ function SelectionBubble({
   const highlight = (colour: HighlightColour) =>
     addHighlight({ ...page, block: selected.block, offset: selected.offset, quote: selected.quote, colour });
 
-  const copy = async (text: string, what: "link") => {
-    await navigator.clipboard.writeText(text);
-    setCopied(what);
-    window.setTimeout(() => onDone(), 900);
+  const copyQuote = async () => {
+    // A refused copy keeps the menu open, so its words can be read.
+    if (await copy(quoteUrl(page.href, selected.quote))) window.setTimeout(() => onDone(), 900);
   };
 
   if (sharing) {
@@ -125,8 +125,8 @@ function SelectionBubble({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="hl-share-card" src={cardUrl} alt={`Quote card: ${selected.quote.trim()}`} width={1200} height={630} />
         <div className="hl-note-acts">
-          <button className="k-btn ghost xs" type="button" onClick={() => copy(quoteUrl(page.href, selected.quote), "link")}>
-            {copied === "link" ? "Copied" : "Copy link"}
+          <button className="k-btn ghost xs" type="button" onClick={() => void copyQuote()}>
+            {said("Copy link")}
           </button>
           <a className="k-btn go xs" href={`${cardUrl}&download`} download={`${page.slug}-quote.png`} onClick={() => window.setTimeout(() => onDone(), 400)}>
             Download PNG
@@ -140,7 +140,7 @@ function SelectionBubble({
     { id: "highlight", label: "Highlight", glyph: "◐", onSelect: () => onDone({ made: highlight("y") }) },
     { id: "note", label: "Note", glyph: "✎", onSelect: () => onDone({ made: highlight("y"), openNote: true }) },
     { id: "quote", label: "Quote", glyph: "❝", onSelect: () => setSharing(true) },
-    { id: "link", label: copied === "link" ? "Copied" : "Copy link", glyph: "#", onSelect: () => copy(quoteUrl(page.href, selected.quote), "link") },
+    { id: "link", label: said("Copy link"), glyph: "#", onSelect: () => void copyQuote() },
   ];
   if (ask !== "hidden") {
     actions.push({

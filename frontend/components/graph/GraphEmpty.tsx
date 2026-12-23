@@ -3,11 +3,11 @@ import type { CSSProperties } from "react";
 import type { CorpusGraph } from "../../lib/api";
 import { topicColor } from "../../lib/topic";
 import EmptyState from "../ui/EmptyState";
+import { plural } from "../../lib/plural";
 
 /** Fewer pages than this and there is nothing to lay out (the Empty board's "Graph" cell). */
 export const MIN_GRAPH_PAGES = 3;
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** What the graph shows until it has enough pages: a two-dot preview and how to grow it. */
 export default function GraphEmpty({ graph }: { graph: CorpusGraph }) {

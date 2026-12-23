@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListeners } from "../listeners";
 
 /** A quoted selection is cut to this many characters before it is sent with a question. */
 export const QUOTE_CHARS = 1200;
@@ -21,21 +22,17 @@ export type Attached = {
 };
 
 let current: Attached | null = null;
-const listeners = new Set<() => void>();
-
-function emit() {
-  listeners.forEach((listener) => listener());
-}
+const listeners = createListeners();
 
 export function attachSelection(next: Attached) {
   current = next;
-  emit();
+  listeners.tell();
 }
 
 export function detachSelection() {
   if (!current) return;
   current = null;
-  emit();
+  listeners.tell();
 }
 
 /** The selection attached now, for code that reads it at send time rather than while rendering. */
@@ -43,12 +40,7 @@ export const currentAttached = (): Attached | null => current;
 
 export function useAttached(): Attached | null {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    listeners.subscribe,
     () => current,
     () => null,
   );

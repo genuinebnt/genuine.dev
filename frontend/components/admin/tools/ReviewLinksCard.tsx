@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "../../ui/useCopied";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
@@ -40,7 +41,7 @@ export default function ReviewLinksCard({ slug, onChanged }: { slug: string | nu
   const [comments, setComments] = useState<Record<string, ReviewComment[]>>({});
   const [expires, setExpires] = useState<ReviewExpiry>("7d");
   const [access, setAccess] = useState<ReviewAccess>("comment");
-  const [copied, setCopied] = useState<string | null>(null);
+  const { copy, said } = useCopied();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [markdown, setMarkdown] = useState("");
@@ -104,12 +105,6 @@ export default function ReviewLinksCard({ slug, onChanged }: { slug: string | nu
     }
   };
 
-  const copy = async (token: string) => {
-    await navigator.clipboard.writeText(reviewUrl(window.location.origin, token));
-    setCopied(token);
-    window.setTimeout(() => setCopied(null), 1500);
-  };
-
   return (
     <section>
       <div className="k-eyebrow" style={{ "--c": "var(--vio)" } as CSSProperties}>
@@ -145,8 +140,8 @@ export default function ReviewLinksCard({ slug, onChanged }: { slug: string | nu
                   value={reviewUrl(window.location.origin, link.token).replace(/^https?:\/\//, "")}
                 />
                 <span className="suf">
-                  <button className="k-btn xs" type="button" onClick={() => void copy(link.token)}>
-                    {copied === link.token ? "Copied" : "Copy"}
+                  <button className="k-btn xs" type="button" onClick={() => void copy(reviewUrl(window.location.origin, link.token), link.token)}>
+                    {said("Copy", { which: link.token })}
                   </button>
                   <button className="k-btn xs" type="button" disabled={busy} onClick={() => void revoke(link.token)}>
                     Revoke

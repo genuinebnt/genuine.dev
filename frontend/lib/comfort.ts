@@ -1,3 +1,5 @@
+import { storedRecord } from "./storedRecord";
+
 /**
  * The reader's comfort settings in the Appearance popover: page size, high contrast, the readable font, slow motion and how
  * tight lists are (one choice for readers, one for the admin pages; board 29 M291). Kept in
@@ -33,13 +35,7 @@ export const DEFAULT_COMFORT: ComfortPrefs = {
 };
 
 export function parseComfortPrefs(raw: string | null): ComfortPrefs {
-  let stored: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    if (parsed && typeof parsed === "object") stored = parsed as Record<string, unknown>;
-  } catch {
-    // An unreadable value is the same as none.
-  }
+  const stored = storedRecord(raw);
   return {
     zoom: ZOOM_STEPS.find((step) => step === stored.zoom) ?? DEFAULT_COMFORT.zoom,
     highContrast: stored.highContrast === true,

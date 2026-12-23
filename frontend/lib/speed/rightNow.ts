@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { API } from "../apiBase";
 import { readServerTiming } from "./timing";
+import { createListeners } from "../listeners";
 
 /** One small question to the API just now: how much of the wait was the way there and back, and how much the server's work. */
 export interface Reading {
@@ -24,7 +25,13 @@ export interface RightNow {
 }
 
 let state: RightNow = { now: null, usual: null };
-const listeners = new Set<() => void>();
+const listeners = createListeners({
+  start() {
+    void ask();
+    timer = window.setInterval(ask, ASK_EVERY_MS);
+  },
+  stop: () => window.clearInterval(timer),
+});
 let timer = 0;
 
 type Remembered = [network: number, server: number, database: number];
@@ -65,7 +72,7 @@ async function ask() {
   const before = remembered();
   const usual = before.length > 0 ? { network: middle(before.map(([network]) => network)), server: middle(before.map(([, server]) => server)), database: middle(before.map(([, , database]) => database)) } : null;
   state = { now, usual };
-  for (const listener of listeners) listener();
+  listeners.tell();
   if (!now) return;
   try {
     localStorage.setItem(MEMORY_KEY, JSON.stringify([...before, [now.network, now.server, now.database].map((ms) => Math.round(ms * 10) / 10)].slice(-REMEMBERED)));
@@ -74,25 +81,13 @@ async function ask() {
   }
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (listeners.size === 1) {
-    void ask();
-    timer = window.setInterval(ask, ASK_EVERY_MS);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) window.clearInterval(timer);
-  };
-}
-
 const nobody = () => () => {};
 const NOTHING: RightNow = { now: null, usual: null };
 
 /** The newest reading, asked again while something on the page shows it. */
 export const useRightNow = (enabled = true): RightNow =>
   useSyncExternalStore(
-    enabled ? subscribe : nobody,
+    enabled ? listeners.subscribe : nobody,
     () => (enabled ? state : NOTHING),
     () => NOTHING,
   );

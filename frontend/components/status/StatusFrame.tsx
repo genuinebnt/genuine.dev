@@ -23,7 +23,7 @@ export function StatusFrame({ tone, eyebrow, live, title, lede, code, codeCaptio
     <div className="st-page">
       <section className="st-frame" style={{ "--c": tone } as CSSProperties}>
         <div>
-          <div className="st-eyebrow">
+          <div className="k-eyebrow">
             <span className={live ? "dot ping" : "dot"} />
             {eyebrow}
           </div>

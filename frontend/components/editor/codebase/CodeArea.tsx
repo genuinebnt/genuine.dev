@@ -198,7 +198,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
   return (
     <>
     <div className="cpe-code">
-      <span id={hintId} className="cpe-sr">
+      <span id={hintId} className="k-spoken">
         Tab indents. To leave the field with the keyboard, {leaveHint}.
       </span>
       <div ref={gutter} className="cpe-gutter" aria-hidden="true">

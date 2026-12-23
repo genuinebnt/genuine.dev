@@ -1,6 +1,6 @@
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
-import { DAY_MS, easterSunday, today } from "../../festivals";
+import { easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
@@ -14,6 +14,7 @@ import { nest } from "./nest";
 import { orchard } from "./orchard";
 import { easterStrip } from "./strip";
 import { tools, type Growth } from "./tools";
+import { DAY_MS } from "../../dates";
 
 const PERIOD = 12;
 

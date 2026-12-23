@@ -1,6 +1,7 @@
 import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
+import { twoDigits } from "../dates";
 
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
@@ -165,7 +166,7 @@ function find(kinds: [PartKind, string][]): Found[] {
 /** Today by the reader's calendar, `2026-12-25`. */
 const dateToday = () => {
   const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => twoDigits(part)).join("-");
 };
 /** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. */
 export function partsHere(admin: boolean, days: readonly string[]): Found[] {

@@ -45,6 +45,16 @@ export function rebaseDraft<T>(saved: T, draft: T, fresh: T): T {
   return next as T;
 }
 
+/** {@link countChanges} for a form of several records saved together: the fields of each. */
+export function countPartChanges<T extends { [part: string]: object }>(saved: T, draft: T): number {
+  return Object.keys(saved).reduce((changes, part) => changes + countChanges(saved[part], draft[part]), 0);
+}
+
+/** {@link rebaseDraft} for a form of several records: each is rebased on its own fields. */
+export function rebaseParts<T extends { [part: string]: object }>(saved: T, draft: T, fresh: T): T {
+  return Object.fromEntries(Object.keys(fresh).map((part) => [part, rebaseDraft(saved[part], draft[part], fresh[part])])) as T;
+}
+
 /** {@link rebaseDraft} for a list of records: a record the owner added, edited or removed stays so, the rest follow. */
 export function rebaseList<T>(saved: T[], draft: T[], fresh: T[], keyOf: (item: T) => string): T[] {
   if (same(saved, draft)) return fresh;

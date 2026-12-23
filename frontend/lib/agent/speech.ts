@@ -4,6 +4,7 @@
  */
 
 import { authed } from "../admin/client";
+import { twoDigits } from "../dates";
 
 /** The server refuses anything longer (`domain::voice_clip`). */
 export const MAX_SECONDS = 180;
@@ -75,4 +76,4 @@ export function microphoneProblem(error: unknown): string {
 }
 
 /** "0:07". */
-export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${twoDigits(Math.floor(seconds % 60))}`;

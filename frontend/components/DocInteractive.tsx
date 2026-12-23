@@ -7,7 +7,7 @@ import { fadeEdges } from "../lib/edgeFade";
 import { shownDrawing } from "../lib/figures";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
-import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
+import { CHECK_SVG, COPIED_MS, copyText, flashCopied } from "../lib/copyCheck";
 import { attachCodeEnds } from "../lib/codeEnd";
 import { attachCodeToggles } from "../lib/codeToggles";
 import { openTab } from "../lib/docTabs";
@@ -113,12 +113,8 @@ function attachHeadingAnchors(proseRoot: HTMLElement) {
     btn.addEventListener("click", async (e) => {
       e.preventDefault();
       const url = `${window.location.origin}${window.location.pathname}#${id}`;
-      try {
-        await navigator.clipboard.writeText(url);
-        flashCopied(btn, CHECK_SVG);
-      } catch {
-        window.location.hash = id;
-      }
+      if (await copyText(url)) flashCopied(btn, CHECK_SVG);
+      else window.location.hash = id;
     });
     h.classList.add("has-anchor");
     h.appendChild(btn);
@@ -206,14 +202,10 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     const btn = e.currentTarget as HTMLButtonElement;
     const code = btn.getAttribute("data-copy") ?? "";
     if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      btn.classList.add("ok");
-      flashCopied(btn, `${CHECK_SVG}Copied`);
-      setTimeout(() => btn.classList.remove("ok"), COPIED_MS);
-    } catch (err) {
-      console.error("Failed to copy", err);
-    }
+    if (!(await copyText(code))) return flashCopied(btn, "Couldn't copy");
+    btn.classList.add("ok");
+    flashCopied(btn, `${CHECK_SVG}Copied`);
+    setTimeout(() => btn.classList.remove("ok"), COPIED_MS);
   };
   copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
 

@@ -37,7 +37,7 @@ export default function AiOverview({ data, compare, show, reload }: { data: Usag
   const openLog = (narrow: Partial<UsageView>) => show({ ...WHOLE_LOG, ...narrow, view: "log" });
   return (
     <>
-      <div className="k-ly-cp" data-panel-main>
+      <div className="ly-cp" data-panel-main>
         {data.key?.used_up ? (
           <UsedUp dayEnds={data.key.day_ends} />
         ) : (
@@ -52,7 +52,7 @@ export default function AiOverview({ data, compare, show, reload }: { data: Usag
         <AiUsageChart data={data} openLog={openLog} />
         <Jobs data={data} reload={reload} />
       </div>
-      <aside className="k-ly-rp" data-panel="right">
+      <aside className="ly-rp" data-panel="right">
         {data.key && <KeyPanel usage={data.key} />}
         <Cost data={data} />
         <DidNotWork data={data} openLog={openLog} />
@@ -262,7 +262,7 @@ function Cost({ data }: { data: UsageReport }) {
   const free = key?.free ?? false;
   return (
     <Panel title={free ? "If you paid" : "What it cost"} className="aiu-cost">
-      <div className="k-kv">
+      <div className="ly-kv">
         <div>
           <span>{free ? `At ${providerName(key?.provider ?? "")}’s list price` : `Last ${data.range}`}</span>
           <b>{formatCost(paid.list_usd)}</b>
@@ -320,7 +320,7 @@ function WorthIt() {
       {rows.length === 0 ? (
         <p>Keep or turn down a suggestion and it is counted here.</p>
       ) : (
-        <div className="k-kv">
+        <div className="ly-kv">
           {rows.map((row) => (
             <div key={row.label} data-doubt={row.doubt ? "" : undefined}>
               <span>

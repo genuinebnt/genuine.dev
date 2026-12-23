@@ -9,7 +9,6 @@
 .sr-hero-acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .sr-parts { display: grid; gap: 10px; }
 
-.sr-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 // One row per part (board `.part`).
 .k-part {
@@ -29,7 +28,7 @@
 .sr-follow-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(320px, 86vw); display: grid; gap: 10px; padding: 14px;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 22px 40px -24px var(--shadow);
-  animation: ly-rise 0.2s var(--ease);
+  animation: k-settle var(--dur-fast) var(--ease);
   p { font-size: 12.5px; }
 }
 .sr-follow-body {

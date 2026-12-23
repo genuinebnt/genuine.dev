@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { FestivalLayer } from "../FestivalLayer";
 import { avatarColor, initials } from "../../lib/avatar";
-import { formatDay, formatMonth } from "../../lib/dates";
+import { formatDay, formatMonth, twoDigits } from "../../lib/dates";
 import { notesByMonth, readPending, stillWaiting, writePending, type GuestbookNote, type PendingNote } from "../../lib/guestbook";
 import { usePhone } from "../../lib/phone";
 import Sheet from "../ui/Sheet";
@@ -79,7 +79,7 @@ export function GuestbookBoard({ notes }: { notes: GuestbookNote[] }) {
         {months.map((entry, index) => (
           <section key={entry.key} className="gb-month" aria-label={formatMonth(entry.year, entry.month)}>
             <p className="gb-when" aria-hidden>
-              <b>{String(entry.month).padStart(2, "0")}</b>
+              <b>{twoDigits(entry.month)}</b>
               <span>{formatMonth(entry.year, entry.month, "short")}</span>
             </p>
             <div>

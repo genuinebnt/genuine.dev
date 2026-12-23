@@ -45,8 +45,8 @@ export default function AiUsageChart({ data, openLog }: { data: UsageReport; ope
   const openStep = (step: number) => openLog(stepFilter(data.steps[step], data.step));
 
   return (
-    <section className="k-pn aiu-used">
-      <h5 className="k-pnh">
+    <section className="ly-pn aiu-used">
+      <h5 className="ly-pnh">
         <span>What used it</span>
       </h5>
       <div className="aiu-ctl">

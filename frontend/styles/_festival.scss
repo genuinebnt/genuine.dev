@@ -37,7 +37,7 @@ html[data-festival] {
 
 // ── what opens over a page ──────────────────────────────────────────────────
 // ⌘K rises into its place, and then there is snow on it.
-.sp-veil > .fest-layer { animation: sp-fade var(--dur) var(--ease) var(--dur) backwards; }
+.sp-veil > .fest-layer { animation: k-fade-in var(--dur) var(--ease) var(--dur) backwards; }
 
 // ── drawn in place of the site's own ────────────────────────────────────────
 :is(.hd-tarc, .ft-ring)[data-worn] { background: none; }

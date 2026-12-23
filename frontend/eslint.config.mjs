@@ -20,6 +20,18 @@ const SERVER_ADDRESS_IN_MARKUP = {
   message: "Use BROWSER_API from lib/apiBase for an address a reader follows: API is the server's own address while the page is rendered.",
 };
 
+/** One way to copy and one to keep listeners, so a refused copy is always said and a store is written once. */
+const SHARED_HELPERS = [
+  {
+    selector: "MemberExpression[object.property.name='clipboard'][property.name='writeText']",
+    message: "Use copyText or copyWithToast from lib/copyCheck, or useCopied from components/ui/useCopied for a button: a refused copy must not pass in silence.",
+  },
+  {
+    selector: "NewExpression[callee.name='Set'] > TSTypeParameterInstantiation > TSFunctionType",
+    message: "Use createListeners from lib/listeners for the listeners of a shared value.",
+  },
+];
+
 /**
  * Every control of the editor runs an action from lib/actions (docs/AGENT-PLAN.md §31), so the assistant and ⌘K can do what a
  * button does. These hold the surfaces already moved: the layout, formatting and whole blocks.
@@ -53,16 +65,21 @@ const eslintConfig = [
       // side effect — this codebase already relies on window-global escape
       // hatches for cross-component communication (`window.__setTheme` et al.).
       "react-hooks/immutability": "off",
-      "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP],
+      "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, ...SHARED_HELPERS],
     },
   },
   {
     files: ["components/**/*.{ts,tsx}", "lib/agent/**/*.ts"],
-    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, RAW_ERROR_ON_SCREEN] },
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, ...SHARED_HELPERS, RAW_ERROR_ON_SCREEN] },
   },
   {
     files: ["components/editor/**/*.tsx"],
-    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, ...SHARED_HELPERS, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
+  },
+  {
+    // Where the two shared helpers are written, and tests that stand in for the browser's clipboard.
+    files: ["lib/copyCheck.ts", "lib/listeners.ts", "**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP] },
   },
 ];
 

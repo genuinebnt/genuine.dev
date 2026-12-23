@@ -32,7 +32,7 @@
   .gate { fill: color-mix(in oklab, var(--c) 55%, transparent); }
 
   [class*="a-"] { transform-box: fill-box; transform-origin: center; animation-duration: var(--t, 3s); animation-delay: var(--d, 0s); animation-iteration-count: infinite; animation-timing-function: var(--ease, ease-in-out); }
-  .a-spin { transform-box: view-box; transform-origin: calc(120px + var(--shift)) 75px; animation-name: cva-spin; animation-timing-function: linear; &.rev { animation-direction: reverse; } }
+  .a-spin { transform-box: view-box; transform-origin: calc(120px + var(--shift)) 75px; animation-name: k-spin; animation-timing-function: linear; &.rev { animation-direction: reverse; } }
   .a-ping { animation-name: cva-ping; }
   .a-head { animation-name: cva-head; animation-direction: alternate; }
   .a-scan { animation-name: cva-scan; }
@@ -59,7 +59,6 @@
   .a-flash { animation-name: cva-flash; }
   .a-third { animation-name: cva-third; }
 }
-@keyframes cva-spin { to { transform: rotate(360deg); } }
 @keyframes cva-ping { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
 @keyframes cva-head { from { transform: translateX(0); } to { transform: translateX(var(--dx)); } }
 @keyframes cva-scan { from { transform: translateY(-40px); } to { transform: translateY(150px); } }

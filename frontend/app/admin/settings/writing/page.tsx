@@ -1,26 +1,15 @@
 "use client";
 
 import { areaProps } from "@/lib/fieldKinds";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import { Select } from "../../../../components/ui/Select";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
-import { failureReason } from "../../../../lib/admin/client";
 import { fetchTopics, type Topic } from "../../../../lib/topic";
-import {
-  DEFAULT_WRITING_DEFAULTS,
-  fetchWritingDefaults,
-  saveWritingDefaults,
-  TEMPLATE_LIMIT,
-  SPELLCHECK_LANGUAGES,
-  type Autosave,
-  type SpellcheckLanguage,
-  type WritingDefaults,
-} from "../../../../lib/writingDefaults";
+import { DEFAULT_WRITING_DEFAULTS, fetchWritingDefaults, saveWritingDefaults, TEMPLATE_LIMIT, SPELLCHECK_LANGUAGES, type Autosave, type SpellcheckLanguage } from "../../../../lib/writingDefaults";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { useAdopt } from "../../../../hooks/useAdopt";
 
@@ -33,45 +22,10 @@ const AUTOSAVE: { value: Autosave; label: string }[] = [
 
 /** Settings → Writing defaults (docs/redesign board 27, M213). */
 export default function WritingSettingsPage() {
-  const [saved, setSaved] = useState<WritingDefaults>(DEFAULT_WRITING_DEFAULTS);
-  const [draft, setDraft] = useState<WritingDefaults>(DEFAULT_WRITING_DEFAULTS);
+  const { draft, setDraft, set, field, reload } = useSettingsForm({ initial: DEFAULT_WRITING_DEFAULTS, load: fetchWritingDefaults, save: saveWritingDefaults });
   const [topics, setTopics] = useState<Topic[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const adopt = useAdopt(saved, setSaved, setDraft);
-  useSiteChanges(["settings"], () => fetchWritingDefaults().then(adopt));
-  const reload = useCallback(() => {
-    void fetchWritingDefaults().then((value) => {
-      setSaved(value);
-      setDraft(value);
-    });
-  }, []);
-  useEffect(reload, [reload]);
   useEffect(() => void fetchTopics().then(setTopics), []);
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveWritingDefaults(draft);
-      setSaved(draft);
-    } catch (err) {
-      setError(failureReason(err, "not saved"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved, draft),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setDraft(saved),
-  });
-
-  const reset = <K extends keyof WritingDefaults>(key: K) => setDraft((current) => ({ ...current, [key]: saved[key] }));
 
   return (
     <SettingsFrame section="writing">
@@ -83,8 +37,7 @@ export default function WritingSettingsPage() {
           id="writing-topic"
           label="Starts in topic"
           help="A new post gets this topic. The next part of a series keeps its series' topic."
-          changed={isChanged(saved, draft, "default_topic")}
-          onReset={() => reset("default_topic")}
+          {...field("default_topic")}
         >
           <Select
             ariaLabel="Starts in topic"
@@ -99,8 +52,7 @@ export default function WritingSettingsPage() {
           labelFor="writing-template-input"
           help="Markdown a new post's body starts with, for example the headings you always use. Empty starts blank."
           wide
-          changed={isChanged(saved, draft, "new_post_template")}
-          onReset={() => reset("new_post_template")}
+          {...field("new_post_template")}
         >
           <textarea {...areaProps("code")}
             id="writing-template-input"
@@ -121,26 +73,23 @@ export default function WritingSettingsPage() {
           id="writing-autosave"
           label="Drafts save after"
           help="How long after your last keystroke a draft that already exists saves itself. A new post waits for its first ⌘S; live and scheduled posts wait for Update."
-          changed={isChanged(saved, draft, "autosave")}
-          onReset={() => reset("autosave")}
+          {...field("autosave")}
         >
-          <Segmented value={draft.autosave} options={AUTOSAVE} label="Drafts save after" onChange={(autosave) => setDraft((current) => ({ ...current, autosave }))} />
+          <Segmented value={draft.autosave} options={AUTOSAVE} label="Drafts save after" onChange={(autosave) => set("autosave", autosave)} />
         </SettingField>
         <SettingField
           id="writing-smart-quotes"
           label="Smart quotes"
           help="Straight quotes become curly as you type. Code blocks keep straight ones."
-          changed={isChanged(saved, draft, "smart_quotes")}
-          onReset={() => reset("smart_quotes")}
+          {...field("smart_quotes")}
         >
-          <Switch on={draft.smart_quotes} label="Smart quotes" onChange={(smart_quotes) => setDraft((current) => ({ ...current, smart_quotes }))} />
+          <Switch on={draft.smart_quotes} label="Smart quotes" onChange={(smart_quotes) => set("smart_quotes", smart_quotes)} />
         </SettingField>
         <SettingField
           id="writing-spellcheck"
           label="Spellcheck language"
           help="Which dictionary the editor underlines with. Off leaves spellcheck out of the editor."
-          changed={isChanged(saved, draft, "spellcheck_language")}
-          onReset={() => reset("spellcheck_language")}
+          {...field("spellcheck_language")}
         >
           <Select
             ariaLabel="Spellcheck language"

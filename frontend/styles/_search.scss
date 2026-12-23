@@ -4,7 +4,7 @@
 .sp-veil {
   // No blur of its own: it would stop the window from blurring the page behind it.
   position: fixed; inset: 0; z-index: 90; background: oklch(0 0 0 / 0.36);
-  animation: sp-fade 0.15s ease-out;
+  animation: k-fade-in var(--dur-fast) ease-out;
 }
 .sp-pal {
   position: absolute; left: 50%; top: 110px; translate: -50% 0; width: min(var(--sp-w, 820px), 90vw); height: var(--sp-h, auto); max-height: calc(100dvh - 140px); /* physical: centred by the translate below, which is not mirrored */
@@ -118,7 +118,7 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
 .sp-prev {
   display: grid; gap: 10px; align-content: start; min-height: 0; padding: 16px; border-inline-start: 1px solid var(--line2); overflow: hidden; color: var(--mut); font-size: 13px; line-height: 1.55;
 }
-.sp-prev .k-kv b { font: 500 13px var(--sans); }
+.sp-prev .ly-kv b { font: 500 13px var(--sans); }
 .sp-prev-t { font: 600 17px/1.25 var(--sans); letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }
 .sp-prev-snip {
   display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden;
@@ -195,7 +195,6 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
   &[data-on] { opacity: 1; }
 }
 
-@keyframes sp-fade { from { opacity: 0; } }
 @keyframes sp-rise { from { opacity: 0; translate: -50% 8px; } }
 
 @keyframes sp-think { from { opacity: 0.45; } }

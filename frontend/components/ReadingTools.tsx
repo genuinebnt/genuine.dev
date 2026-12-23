@@ -34,7 +34,7 @@ import { usePlacement, type PillPosition } from "./companion/usePlacement";
 import { Slider } from "./ui/Slider";
 import Sheet from "./ui/Sheet";
 import { copyPostMarkdown } from "../lib/postMarkdown";
-import { COPIED_MS } from "../lib/copyCheck";
+import { useCopied } from "./ui/useCopied";
 import { onOutsidePress } from "../lib/outsidePress";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
@@ -320,7 +320,7 @@ export function ReadingTools({
   const [cameFrom, setCameFrom] = useState<PanelName | null>(null);
   // On a phone a panel is a sheet over the page; on a larger screen it is a popover beside the pill.
   const sheetView = outline ? "contents" : phone && open ? panel : null;
-  const [copied, setCopied] = useState(false);
+  const { outcomeOf, copy, tell, said } = useCopied();
   const wrapRef = useRef<HTMLDivElement>(null);
   const placement = usePlacement(wrapRef, `${open}:${panel}`);
   const selection = useArticleSelection();
@@ -381,18 +381,10 @@ export function ReadingTools({
     return onOutsidePress((target) => wrapRef.current?.contains(target) ?? true, () => setPanel(null));
   }, [panel, phone]);
 
-  const [markdown, setMarkdown] = useState<"copied" | "failed" | null>(null);
-  async function copyMarkdown() {
-    setMarkdown((await copyPostMarkdown(slug)) ? "copied" : "failed");
-    window.setTimeout(() => setMarkdown(null), COPIED_MS * 2);
-  }
-  const markdownLabel = markdown === "copied" ? "Markdown copied" : markdown === "failed" ? "Couldn't copy" : "Copy as Markdown";
+  const copyMarkdown = async () => tell(await copyPostMarkdown(slug), "markdown");
+  const markdownLabel = said("Copy as Markdown", { which: "markdown", done: "Markdown copied" });
 
-  async function copyLink() {
-    await navigator.clipboard.writeText(window.location.href.split("#")[0]);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
-  }
+  const copyLink = () => void copy(window.location.href.split("#")[0], "link");
 
   const openFrom = (from: PanelName, name: PanelName) => {
     setCameFrom(from);
@@ -412,7 +404,7 @@ export function ReadingTools({
     { id: "companion", name: canAsk ? "Ask about this article" : PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFrom("menu", "companion") },
     ...(appearance ? [{ id: "appearance", name: PANEL_TITLES.appearance, icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5", run: () => openFrom("menu", "appearance") }] : []),
     ...(typeof navigator !== "undefined" && "share" in navigator ? [{ id: "share", name: "Share", icon: "M8 10V2.5M5 5.2 8 2.3l3 2.9M3 8.5v5h10v-5", run: share }] : []),
-    { id: "link", name: copied ? "Link copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
+    { id: "link", name: said("Copy link", { which: "link", done: "Link copied" }), icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: copyLink },
     { id: "markdown", name: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
     { id: "epub", name: "Save as an EPUB book", icon: BOOK_ICON, file: epubFile },
     ...(signedIn
@@ -514,13 +506,13 @@ export function ReadingTools({
                 <span className="tl">Contents</span>
               </button>
             )}
-            <button className={`rdl-b${copied ? " on" : ""}`} type="button" aria-label="Copy link" onClick={copyLink}>
+            <button className={`rdl-b${outcomeOf("link") === "copied" ? " on" : ""}`} type="button" aria-label="Copy link" onClick={copyLink}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                 <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
               </svg>
-              <span className="tl">{copied ? "Copied" : "Copy link"}</span>
+              <span className="tl">{said("Copy link", { which: "link" })}</span>
             </button>
-            <button className={`rdl-b${markdown === "copied" ? " on" : ""}`} type="button" aria-label="Copy as Markdown" onClick={() => void copyMarkdown()}>
+            <button className={`rdl-b${outcomeOf("markdown") === "copied" ? " on" : ""}`} type="button" aria-label="Copy as Markdown" onClick={() => void copyMarkdown()}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2" />
               </svg>

@@ -18,7 +18,7 @@ export default function SaveBar({
   return (
     <div className="set-save" role="region" aria-label="Unsaved changes" data-tile="save-bar">
       {text}
-      <span className="set-vh" aria-live="polite">
+      <span className="k-spoken" aria-live="polite">
         {text}
       </span>
       <button type="button" className="set-btn push" onClick={onDiscard} disabled={saving}>

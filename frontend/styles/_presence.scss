@@ -9,7 +9,7 @@
   position: absolute; inset-inline: 0; margin-inline: auto; top: 14px; z-index: 12; inline-size: fit-content; max-inline-size: calc(100% - 24px);
   display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 5px 8px 5px 14px; border: 1px solid var(--line); border-radius: 14px;
   background: var(--panel); box-shadow: 0 18px 44px -18px var(--shadow); font-size: 13px; color: var(--mut); white-space: nowrap;
-  animation: pr-rise var(--dur) var(--ease) both;
+  animation: k-up var(--dur) var(--ease) both;
   .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   b { color: var(--fg); font-weight: 600; }
   .sp { width: 1px; height: 18px; background: var(--line2); flex: none; }
@@ -30,8 +30,6 @@
   &.stopped { background: var(--dim); }
 }
 @keyframes pr-ping { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.6); opacity: 0; } }
-@keyframes pr-rise { from { opacity: 0; transform: translateY(8px); } }
-.pr-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 // ── the ring: the outline is still, only the halo breathes ──
 .ed-ws .pr-ring {
@@ -57,10 +55,9 @@
 .ed-ws .pr-tag {
   position: absolute; inset-inline-end: 8px; top: -2px; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px;
   background: var(--vio); color: var(--on-acc); font: 600 10.5px/22px var(--mono); white-space: nowrap; pointer-events: none;
-  animation: pr-in var(--dur-fast) var(--ease) both;
+  animation: k-fade-in var(--dur-fast) var(--ease) both;
   &::before { content: ""; background: var(--on-acc); }
 }
-@keyframes pr-in { from { opacity: 0; } }
 
 // ── the pointer ──
 .pr-cur {
@@ -75,12 +72,11 @@
 
 // ── text ──
 .ed-ws .ProseMirror {
-  .pr-w { animation: pr-word var(--dur-fast) linear both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+  .pr-w { animation: k-fade-in var(--dur-fast) linear both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
   // The struck words sit in the line; the new ones follow them.
   span.ai-del { text-decoration: line-through; }
   .ai-ins .pr-w { white-space: pre-wrap; }
 }
-@keyframes pr-word { from { opacity: 0; } }
 .ed-ws .pr-acts {
   margin-block: 2px 8px;
   .pr-kbd { margin-inline-start: 6px; font: 500 11px var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
@@ -100,7 +96,7 @@
 .ed-ws .ProseMirror > .pr-new {
   border: 1px solid color-mix(in oklab, var(--vio) 40%, var(--line2)); border-radius: 12px; padding: 30px 14px 12px; position: relative;
   background: color-mix(in oklab, var(--vio) 7%, var(--bg));
-  animation: pr-rise var(--dur-slow) var(--ease) both;
+  animation: k-up var(--dur-slow) var(--ease) both;
   &::before {
     content: attr(data-pr-label); position: absolute; top: 9px; inset-inline-start: 14px; width: auto; height: auto; color: var(--vio); background: none;
     font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none;
@@ -134,13 +130,13 @@
 
 // ── the explorer's rows ──
 .ed-ws .ed-fr {
-  &.pr-made { animation: pr-rise var(--dur-slow) var(--ease) both; }
+  &.pr-made { animation: k-up var(--dur-slow) var(--ease) both; }
   &.pr-made .it, &.pr-renamed .it, &.pr-moved .it { position: relative; box-shadow: inset 2px 0 0 var(--vio); }
   &.pr-made .it::before, &.pr-renamed .it::before, &.pr-moved .it::before {
     content: ""; position: absolute; inset: 0; border-radius: 6px; background: var(--vio); opacity: 0; pointer-events: none;
     animation: pr-row calc(var(--dur-slow) * 2.15) var(--ease);
   }
-  &.pr-renamed .t { animation: pr-in var(--dur-slow) linear both; }
+  &.pr-renamed .t { animation: k-fade-in var(--dur-slow) linear both; }
 }
 @keyframes pr-row { 0% { opacity: 0; } 25% { opacity: 0.34; } 100% { opacity: 0; } }
 

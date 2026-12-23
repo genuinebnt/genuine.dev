@@ -50,14 +50,14 @@ const VIEWS: Record<AnalyticsView, { label: string; href: string; title: ReactNo
 export default function AnalyticsHead({ view, aside, tiles }: { view: AnalyticsView; aside?: ReactNode; tiles?: ReactNode }) {
   const fnc = { "--c": "var(--fnc)" } as CSSProperties;
   return (
-    <div className="k-ly-head ax-head">
-      <div className="k-ly-ttl">
-        <div className="k-ly-crumb" style={fnc}>
+    <div className="ly-head ax-head">
+      <div className="ly-ttl">
+        <div className="ly-crumb" style={fnc}>
           <span>Analytics</span>
           <i>/</i>
           <span>{VIEWS[view].label}</span>
         </div>
-        <h1 className="k-ly-h1">{VIEWS[view].title}</h1>
+        <h1 className="ly-h1">{VIEWS[view].title}</h1>
       </div>
       {aside ?? (
         <nav className="k-seg" aria-label="View">
@@ -68,7 +68,7 @@ export default function AnalyticsHead({ view, aside, tiles }: { view: AnalyticsV
           ))}
         </nav>
       )}
-      {tiles && <div className="k-ly-tiles">{tiles}</div>}
+      {tiles && <div className="ly-tiles">{tiles}</div>}
     </div>
   );
 }

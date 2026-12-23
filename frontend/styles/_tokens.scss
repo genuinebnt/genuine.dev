@@ -128,6 +128,21 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
 // Words a screen reader says and nobody sees.
 @mixin spoken-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+// A key drawn as a keycap.
+@mixin keycap { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
+// The smaller one: inside the editor, a menu, a field.
+@mixin keycap-small { font: 600 10px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--dim); }
+
+// The number of a choice or a part, in a small box ahead of it.
+@mixin number-box { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
+
+// Words an edit takes out and puts in, inside one text.
+@mixin word-changes {
+  del { background: var(--bad-bg); text-decoration: line-through; color: var(--mut); border-radius: 2px; }
+  ins { background: var(--grn-bg); text-decoration: none; border-radius: 2px; box-shadow: inset 0 -1.5px 0 var(--grn); }
+}
+
+
 // The arrow of a `<summary>`, before or after its words: it points along the line, and down once the part is open.
 @mixin disclosure-mark($side) {
   --turn: -45deg;
@@ -330,3 +345,38 @@ $light-selectors: ();
   $light-selectors: list.append($light-selectors, '[data-theme="#{$variant}"]', $separator: comma);
 }
 $light-selector: list.join($light-selectors, (), $separator: comma);
+
+// The tick, dot or number in front of one step of a run.
+@mixin step-mark { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; font: 700 8px var(--mono); font-style: normal; color: var(--on-acc); background: var(--grn); }
+
+// The words an answer or a card is about.
+@mixin quoted-words { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+
+// A one-line field inside a row that already draws the frame.
+@mixin bare-field { flex: 1; min-width: 0; height: 28px; border: 0; background: none; font: 400 13px var(--sans); color: var(--fg); outline: 0; }
+
+// The head of a card the assistant wrote.
+@mixin ai-head { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio); }
+
+// The small head of one part of a card.
+@mixin card-head { display: flex; align-items: center; gap: 8px; font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+
+// A button under what the assistant wrote.
+@mixin ai-act { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--mut); font: 600 11.5px var(--sans); cursor: pointer; }
+
+// A one-word tag in the colour `--c`.
+@mixin outlined-tag { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 8px; border-radius: 100px; border: 1px solid color-mix(in oklab, var(--c) 40%, var(--line2)); color: var(--c); }
+
+// A card the assistant wrote.
+@mixin ai-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); }
+
+// Room for a finger around a control that is drawn smaller; goes on a pseudo-element.
+@mixin touch-area { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+
+// A key named inside a button.
+@mixin key-hint { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); }
+
+// The caret after the last word while an answer is being written; goes on `::after`.
+@mixin writing-caret {
+  content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: k-blink 1s steps(2, jump-none) infinite; // motion: a caret blinks at its own pace
+}

@@ -441,7 +441,7 @@ export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: 
           ✦ describe it instead
         </button>
       </div>
-      <span className="ed-sr" role="status">
+      <span className="k-spoken" role="status">
         {shown.length === 1 ? "1 block" : `${shown.length} blocks`}
       </span>
       {shown.length === 0 && <p className="none">No block matches “{query.trim()}”.</p>}
@@ -613,7 +613,7 @@ function EditorToast({ toast, onDismiss }: { toast: Toast; onDismiss: (id: strin
 /** The corner notices (EditorParts, "Toasts"). The region is there before any notice, so each one is read out. */
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: string) => void }) {
   return (
-    <div className="ed-toasts" role="status">
+    <div className="k-toasts ed-toasts" role="status">
       {toasts.map((toast) => (
         <EditorToast key={toast.id} toast={toast} onDismiss={onDismiss} />
       ))}

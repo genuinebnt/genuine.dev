@@ -40,8 +40,8 @@ export default function OfflinePage() {
           {saved.map((page) => {
             const finished = read.has(page.href.replace("/writing/", ""));
             return (
-              <Link key={page.href} href={page.href} className="k-it" style={{ "--c": finished ? "var(--fnc)" : "var(--grn)", "--w": finished ? "100%" : "0%" } as React.CSSProperties}>
-                <div className="k-itt">
+              <Link key={page.href} href={page.href} className="ly-it" style={{ "--c": finished ? "var(--fnc)" : "var(--grn)", "--w": finished ? "100%" : "0%" } as React.CSSProperties}>
+                <div className="ly-itt">
                   <h5>{page.title}</h5>
                   <span>{finished ? "read" : "saved"}</span>
                 </div>

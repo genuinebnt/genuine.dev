@@ -1,18 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent } from "react";
 import { useSortable } from "../../../../hooks/useSortable";
 import { moveEntry } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { HomePreview } from "../../../../components/admin/settings/HomePreview";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
-import { failureReason } from "../../../../lib/admin/client";
+import { isChanged } from "../../../../lib/admin/settingsDraft";
 import { fetchHomeLayout, saveHomeLayout } from "../../../../lib/siteTheme";
-import { DEFAULT_HOME_LAYOUT, HOME_SECTION_LABELS, type CardStyle, type HomeLayout, type HomeSection } from "../../../../lib/homeLayout";
+import { DEFAULT_HOME_LAYOUT, HOME_SECTION_LABELS, type CardStyle, type HomeSection } from "../../../../lib/homeLayout";
 
 const STYLES: { value: CardStyle; label: string }[] = [
   { value: "cover", label: "Cover" },
@@ -21,18 +20,7 @@ const STYLES: { value: CardStyle; label: string }[] = [
 
 /** Settings → Home (docs/redesign board 29, M289): reorder and hide Home's sections, pick Latest's card style, preview beside. */
 export default function HomeSettingsPage() {
-  const [saved, setSaved] = useState<HomeLayout>(DEFAULT_HOME_LAYOUT);
-  const [draft, setDraft] = useState<HomeLayout>(DEFAULT_HOME_LAYOUT);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const reload = useCallback(() => {
-    void fetchHomeLayout().then((value) => {
-      setSaved(value);
-      setDraft(value);
-    });
-  }, []);
-  useEffect(reload, [reload]);
+  const { saved, draft, setDraft, reload } = useSettingsForm({ initial: DEFAULT_HOME_LAYOUT, load: fetchHomeLayout, save: saveHomeLayout });
 
   /** The hero stays first, so a row may be moved anywhere but above it. */
   function move(from: number, to: number) {
@@ -50,27 +38,6 @@ export default function HomeSettingsPage() {
     event.preventDefault();
     move(index, index + (event.key === "ArrowUp" ? -1 : 1));
   }
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveHomeLayout(draft);
-      setSaved(draft);
-    } catch (failure) {
-      setError(failureReason(failure, "not saved"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved, draft),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setDraft(saved),
-  });
 
   return (
     <SettingsFrame section="home">

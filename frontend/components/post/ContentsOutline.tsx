@@ -102,7 +102,7 @@ export function ContentsOutline({
             >
               <span>
                 {h.text}
-                {states[i] === "read" && <span className="sr-vh">, read</span>}
+                {states[i] === "read" && <span className="k-spoken">, read</span>}
               </span>
               {readingMin ? <small>{minutes[i] ?? 1} min</small> : null}
             </a>

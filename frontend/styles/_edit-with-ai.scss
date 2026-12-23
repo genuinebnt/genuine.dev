@@ -4,8 +4,7 @@
 // field, then the answer as a diff per field with a tick on each. Used on pages and inside the editor's panels alike.
 
 .ea-card {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
-  background: color-mix(in oklab, var(--vio) 6%, var(--panel)); min-width: 0;
+  @include ai-card; min-width: 0;
 }
 :is(.ea-card, .ea-off) .k-spark { width: 13px; height: 13px; flex: none; color: var(--vio); }
 // It cannot be used yet: one quiet line that says why and leads to where that is put right.
@@ -23,7 +22,7 @@
   kbd { font: 500 10.5px var(--mono); color: var(--dim); }
 }
 .ea-in {
-  flex: 1; min-width: 0; height: 28px; border: 0; background: none; font: 400 13px var(--sans); color: var(--fg); outline: 0;
+  @include bare-field;
   &:disabled { cursor: not-allowed; }
   &::placeholder { color: var(--dim); }
 }
@@ -44,8 +43,7 @@
 .ea-ch {
   padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); font: 400 13px/1.6 var(--sans); color: var(--fg);
   overflow-wrap: anywhere; white-space: pre-wrap;
-  del { background: var(--bad-bg); text-decoration: line-through; color: var(--mut); border-radius: 2px; }
-  ins { background: var(--grn-bg); text-decoration: none; border-radius: 2px; box-shadow: inset 0 -1.5px 0 var(--grn); }
+  @include word-changes;
 }
 // An unticked field keeps its diff visible but quiet, so the owner sees what they are leaving out.
 .ea-fd .k-switch[aria-checked="false"] + .ea-ch { opacity: 0.5; }
@@ -62,7 +60,7 @@
   .sp { flex: 1; }
 }
 .ea-ph {
-  display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio);
+  @include ai-head;
   .sp { flex: 1; }
   .ea-cap { letter-spacing: 0; text-transform: none; }
 }
@@ -77,7 +75,7 @@
 .ea-acts {
   display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
   button {
-    height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--mut); font: 600 11.5px var(--sans); cursor: pointer;
+    @include ai-act;
     &.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
     &.go.on { background: none; color: var(--vio); }
     &[aria-pressed="true"]:not(.go) { color: var(--fg); border-color: var(--dim); }

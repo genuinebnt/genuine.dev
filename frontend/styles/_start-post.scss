@@ -1,41 +1,13 @@
-// "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone; docs/AGENT-PLAN.md §68.1). The sp-* rules up to
-// "what the app adds" are startpost.css from the boards, unchanged, so a board and the screen share one set of rules; below them
-// are only what a drawing cannot show: buttons that are buttons, text areas, the panel and the phone layout.
+// "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone; docs/AGENT-PLAN.md §68.1). Its labels, chips,
+// buttons, cards, rows and check marks are the agent boards' (`ab-*`, _agent-boards.scss); here is what only this flow has.
 
-.sp-k{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.sp-k.v{color:var(--vio)}.sp-k.a{color:var(--acc)}.sp-k.g{color:var(--grn)}.sp-k.w{color:var(--warn)}.sp-k.b{color:var(--bad)}.sp-k.f{color:var(--fnc)}
-.sp-m{font:500 11.5px var(--mono);color:var(--dim)}
-.sp-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;border:1px solid var(--line2);background:var(--raise);font:500 11.5px var(--mono);color:var(--mut);white-space:nowrap}
-.sp-chip.v{color:var(--vio);background:var(--vio-bg);border-color:transparent}.sp-chip.a{color:var(--acc);background:var(--acc-bg);border-color:transparent}
-.sp-chip.g{color:var(--grn);background:var(--grn-bg);border-color:transparent}.sp-chip.w{color:var(--warn);background:var(--warn-bg);border-color:transparent}
-.sp-chip.b{color:var(--bad);background:var(--bad-bg);border-color:transparent}.sp-chip.f{color:var(--fnc);background:var(--fnc-bg);border-color:transparent}
-.sp-chips{display:flex;flex-wrap:wrap;gap:6px}
-.sp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font:600 12px var(--mono);color:var(--fg);white-space:nowrap}
-.sp-btn.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}.sp-btn.acc{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
-.sp-btn.ghost{background:none;border-color:var(--line2);color:var(--mut)}.sp-btn.sm{height:28px;padding:0 10px;font-size:11.5px}.sp-btn.bad{color:var(--bad);border-color:var(--bad-bg)}
-.sp-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sp-mk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--vio-bg);color:var(--vio);font-size:12px;flex:none}
-.sp-card{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--raise);min-width:0}
-.sp-card.v{border-color:color-mix(in oklab,var(--vio) 40%,var(--line2));background:color-mix(in oklab,var(--vio) 6%,var(--panel))}
-.sp-card.a{border-color:color-mix(in oklab,var(--acc) 40%,var(--line2))}.sp-card.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
-.sp-card.w{border-color:color-mix(in oklab,var(--warn) 45%,var(--line2));background:color-mix(in oklab,var(--warn) 6%,var(--panel))}
-.sp-card.dim{opacity:.55}
-.sp-card b{font-weight:650}.sp-card p{font-size:13px;line-height:1.55;color:var(--mut)}
-.sp-row{display:flex;align-items:center;gap:10px;min-width:0}.sp-row .r{margin-left:auto}
-.sp-row>span:not(.sp-chip):not(.sp-k):not(.sp-m){min-width:0}
-.sp-list{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--panel);overflow:hidden}
-.sp-list>div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line2);font-size:13px;min-width:0}
-.sp-list>div:first-child{border-top:0}.sp-list>div .r{margin-left:auto}
 .sp-box{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset);color:var(--fg);font-size:14px;line-height:1.45}
 .sp-box.ph{color:var(--dim)}.sp-box.foc{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
 .sp-ta{display:block;min-height:96px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--inset);font:500 12px/1.6 var(--mono-code);color:var(--mut);white-space:pre-wrap}
 .sp-bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.sp-bar i{display:block;height:100%;border-radius:3px;background:var(--grn)}
 .sp-bar.a i{background:var(--acc)}.sp-bar.v i{background:var(--vio)}
-.sp-ck{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:start;font-size:13px;line-height:1.45}
-.sp-ck i{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line);margin-top:1px;display:grid;place-items:center;font-style:normal;font-size:10px;color:var(--on-acc)}
-.sp-ck i.y{background:var(--grn);border-color:var(--grn)}.sp-ck i.n{border-style:dashed}.sp-ck i.p{background:var(--warn);border-color:var(--warn)}
 .sp-add{background:var(--grn-bg);color:var(--grn);border-radius:3px;padding:0 2px}
-.sp-q{padding:2px 0 2px 10px;border-left:2px solid var(--vio);font-size:12.5px;line-height:1.55;color:var(--mut);font-style:italic}
 .sp-flow{display:flex;align-items:stretch;gap:0}
 .sp-flow>div{flex:1;min-width:0;display:grid;gap:6px;align-content:start;padding:12px 14px;border:1px solid var(--line2);border-right:0;background:var(--panel)}
 .sp-flow>div:first-child{border-radius:12px 0 0 12px}.sp-flow>div:last-child{border-right:1px solid var(--line2);border-radius:0 12px 12px 0}
@@ -45,13 +17,9 @@
 .sp-gl{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start}
 .sp-gl>i{font-style:normal;text-align:center;color:var(--vio);font-size:13px}
 
-// ── what the app adds ──
-.sp-btn { cursor: pointer; font-family: var(--mono); }
-.sp-btn:disabled { opacity: .45; cursor: default; }
-.sp-btn:focus-visible, .sp-kind:focus-visible, .sp-shape:focus-visible, .sp-chip:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-a.sp-btn { text-decoration: none; }
-button.sp-chip { cursor: pointer; }
-.sp-chips button.sp-chip { height: auto; min-height: 24px; white-space: normal; text-align: start; }
+:is(.sp-kind, .sp-shape):focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+// What is not there yet is still to come, not wrong.
+.sp-checks .ab-ck i.n { border-style: dashed; border-color: var(--line); background: none; }
 textarea.sp-box, textarea.sp-ta { display: block; width: 100%; box-sizing: border-box; resize: none; overscroll-behavior: contain; font-family: inherit; outline: none; }
 textarea.sp-ta { font: 500 12px/1.6 var(--mono-code); }
 input.sp-box { flex: 1; min-width: 0; box-sizing: border-box; font-family: inherit; outline: none; }
@@ -71,8 +39,6 @@ textarea.sp-paste.over { border-color: var(--vio); background: var(--vio-bg); }
 .sp-said { display: flex; align-items: center; gap: 10px; }
 
 .sp-panel { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 14px; }
-// Buttons whose labels carry a recipe's name have no width to share a row with, so each takes one.
-.sp-btns.stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .sp-panel .sp-lead { font-size: 13px; line-height: 1.55; color: var(--mut); }
 .sp-panel .sp-checks { display: grid; gap: 7px; margin-top: 4px; }
 .sp-phonebar { display: none; }
@@ -97,8 +63,8 @@ textarea.sp-paste.over { border-color: var(--vio); background: var(--vio-bg); }
 @media (max-width: 560px) {
   .sp-strip { display: none; }
   .sp-phonebar { display: grid; gap: 6px; }
-  .sp-panel .sp-btn { height: 44px; }
-  .sp-panel .sp-btn.sm { height: 44px; padding-inline: 14px; }
+  .sp-panel .ab-btn { height: 44px; }
+  .sp-panel .ab-btn.sm { height: 44px; padding-inline: 14px; }
   .sp-files button { position: relative; &::before { content: ""; position: absolute; inset: -8px; } }
   .sp-files { gap: 10px; }
   .sp-dock { position: sticky; bottom: 0; background: var(--panel); padding-bottom: 14px; }
@@ -106,7 +72,7 @@ textarea.sp-paste.over { border-color: var(--vio); background: var(--vio-bg); }
   .ed-msh .sp-dock { bottom: -16px; }
   .sp-entry { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .sp-panel *, .sp-card * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sp-panel * { animation: none !important; transition: none !important; } }
 
 .sp-recipe-lines { display: grid; gap: 6px; }
 .sp-recipe-lines .sp-box { min-height: 32px; padding: 4px 10px; }

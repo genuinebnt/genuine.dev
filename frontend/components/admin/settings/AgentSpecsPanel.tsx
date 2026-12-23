@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWithToast } from "../../../lib/copyCheck";
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
@@ -155,7 +156,7 @@ export function AgentSpecsPanel() {
   };
 
   const copy = () => {
-    void navigator.clipboard?.writeText(text).then(() => showToast({ text: "TOML copied" }), () => setError("The browser did not allow copying; select the text instead."));
+    void copyWithToast(text, "TOML copied");
   };
   const paste = () => {
     void navigator.clipboard?.readText().then(setText, () => setError("The browser did not allow reading the clipboard; paste straight into the text box."));

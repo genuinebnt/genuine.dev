@@ -6,7 +6,7 @@
   &::before {
     content: ""; position: absolute; inset: 0; border-radius: 50%;
     background: conic-gradient(var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc));
-    animation: fmed-spin 8s linear infinite; // motion: the ring's turn is a texture, not a response
+    animation: k-spin 8s linear infinite; // motion: the ring's turn is a texture, not a response
   }
   b {
     position: relative; width: calc(var(--medal) - 2 * var(--medal-gap)); height: calc(var(--medal) - 2 * var(--medal-gap));
@@ -19,7 +19,6 @@
     path { stroke-dasharray: 1; animation: fmed-draw calc(6000ms * var(--motion-scale)) var(--ease) infinite; } // motion: a loop of its own length
   }
 }
-@keyframes fmed-spin { to { transform: rotate(360deg); } }
 // The count leaves at 40%, the tick draws 44–56% and holds to 84%, un-draws to 90%, and the count is back by 96%.
 @keyframes fmed-count {
   0%, 40% { opacity: 1; transform: none; }

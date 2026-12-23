@@ -26,8 +26,8 @@ export function Suggestions({ path }: { path: string }) {
     <div className="st-links">
       <span className="st-cap">Close matches for {path}</span>
       {found.map((item) => (
-        <Link key={item.href} href={item.href} className="k-it" style={{ "--c": "var(--acc)" } as React.CSSProperties}>
-          <div className="k-itt">
+        <Link key={item.href} href={item.href} className="ly-it" style={{ "--c": "var(--acc)" } as React.CSSProperties}>
+          <div className="ly-itt">
             <h5>{item.title}</h5>
             <span>{item.match_percent}% match</span>
           </div>

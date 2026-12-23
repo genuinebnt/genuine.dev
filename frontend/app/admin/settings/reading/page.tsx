@@ -1,24 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { countChanges } from "../../../../lib/admin/settingsDraft";
 import type { CodeChoice } from "../../../../lib/siteExtras";
 import { fetchSiteReading, saveSiteReading } from "../../../../lib/siteTheme";
-import {
-  DEFAULT_SITE_READING,
-  applySiteMotion,
-  type FootnoteChoice,
-  type LineSpacingChoice,
-  type MotionLevel,
-  type Moments,
-  type SiteReading,
-  type TextSize,
-} from "../../../../lib/siteReading";
+import { DEFAULT_SITE_READING, applySiteMotion, type FootnoteChoice, type LineSpacingChoice, type MotionLevel, type Moments, type SiteReading, type TextSize } from "../../../../lib/siteReading";
 
 const TEXT_SIZES: { value: TextSize; label: string }[] = [
   { value: "small", label: "S" },
@@ -50,49 +40,16 @@ const MOMENTS: { key: keyof Moments; label: string; help: string }[] = [
   { key: "covers", label: "Cover loops", help: "Cover art that animates. Off leaves the first frame." },
 ];
 
+/** This page moves the way that is kept from the moment it is. */
+function applied(reading: SiteReading): SiteReading {
+  applySiteMotion(reading);
+  return reading;
+}
+
 /** Settings → Reading and motion (docs/redesign board 27, M205 and M206). */
 export default function ReadingSettingsPage() {
-  const [saved, setSaved] = useState<SiteReading>(DEFAULT_SITE_READING);
-  const [reading, setReading] = useState<SiteReading>(DEFAULT_SITE_READING);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { saved, draft: reading, set, field, reload } = useSettingsForm({ initial: DEFAULT_SITE_READING, load: () => fetchSiteReading().then(applied), save: (draft) => saveSiteReading(draft).then(() => void applied(draft)), count: (saved, draft) => countChanges(flat(saved), flat(draft)) });
 
-  const reload = useCallback(() => {
-    void fetchSiteReading().then((value) => {
-      setSaved(value);
-      setReading(value);
-      applySiteMotion(value);
-    });
-  }, []);
-  useEffect(reload, [reload]);
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveSiteReading(reading);
-      applySiteMotion(reading);
-      setSaved(reading);
-    } catch {
-      setError("not saved");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(flat(saved), flat(reading)),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setReading(saved),
-  });
-
-  const set = <K extends keyof SiteReading>(key: K, value: SiteReading[K]) => setReading((current) => ({ ...current, [key]: value }));
-  const field = <K extends keyof SiteReading>(key: K) => ({
-    changed: isChanged(saved, reading, key),
-    onReset: () => set(key, saved[key]),
-  });
   const momentField = (key: keyof Moments) => ({
     changed: saved.moments[key] !== reading.moments[key],
     onReset: () => set("moments", { ...reading.moments, [key]: saved.moments[key] }),

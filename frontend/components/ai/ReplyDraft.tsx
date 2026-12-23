@@ -1,5 +1,6 @@
 "use client";
 
+import { useCopied } from "../ui/useCopied";
 import { areaProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { adminDraftReply } from "../../lib/admin/client";
@@ -15,28 +16,17 @@ export default function ReplyDraft({ source, message, postTitle, onUse }: { sour
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copy, said } = useCopied();
 
   async function write() {
     setBusy(true);
     setError(null);
     try {
       setDraft(await adminDraftReply(source, message, postTitle));
-      setCopied(false);
     } catch (failure) {
       setError(aiErrorMessage(failure));
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function copy() {
-    if (!draft) return;
-    try {
-      await navigator.clipboard.writeText(draft);
-      setCopied(true);
-    } catch {
-      setError("Couldn't copy. Select the text and copy it by hand.");
     }
   }
 
@@ -63,8 +53,8 @@ export default function ReplyDraft({ source, message, postTitle, onUse }: { sour
                 Use as reply
               </button>
             )}
-            <button className={onUse ? undefined : "go"} type="button" onClick={() => void copy()}>
-              {copied ? "Copied" : "Copy"}
+            <button className={onUse ? undefined : "go"} type="button" onClick={() => void copy(draft)}>
+              {said("Copy")}
             </button>
             <button type="button" disabled={busy} onClick={() => void write()}>
               {busy ? "Thinking…" : "Another draft"}

@@ -151,7 +151,7 @@ export default function IdeasLane({
           </button>
           <div className="m">
             <Checkbox checked={picked.includes(idea.id)} onChange={(on) => setPicked((all) => (on ? [...all, idea.id] : all.filter((id) => id !== idea.id)))}>
-              <span className="set-vh">Select the idea {idea.title}</span>
+              <span className="k-spoken">Select the idea {idea.title}</span>
             </Checkbox>
             {idea.topic && (
               <span className="tp" style={{ "--c": topicColor(idea.topic) } as CSSProperties}>

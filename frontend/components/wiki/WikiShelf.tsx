@@ -26,6 +26,7 @@ import { KeyHint } from "../KeyHint";
 import SeenGlyph from "../ui/SeenGlyph";
 import SearchPanel from "../ui/SearchPanel";
 import { ShelfPages } from "./ShelfPages";
+import { twoDigits } from "../../lib/dates";
 
 /** The header tab each view is under; the tabs are how a reader changes view. */
 const TABS: Record<ShelfView, string> = { books: "Books", "a-z": "Index A–Z", recent: "Recently changed" };
@@ -140,7 +141,7 @@ function BookCard({
   const topic = deriveTopic(book.metadata);
   return (
     <div className="wiki-book k-lift" style={{ "--c": color, "--i": position } as CSSProperties}>
-      <span className="ix" data-ix={String(index + 1).padStart(2, "0")} aria-hidden="true" />
+      <span className="ix" data-ix={twoDigits(index + 1)} aria-hidden="true" />
       <div>
         {topic && <div className="k-tp">{topic}</div>}
         <h3>
@@ -197,14 +198,14 @@ function PageTable({
           style={{ "--i": Math.min(i, 12) } as CSSProperties}
         >
           <SeenGlyph state={read.has(page.slug) ? "read" : "none"} />
-          <span className="pt">
+          <span className="k-pt">
             {page.title}
             {page.summary && <small>{page.summary}</small>}
           </span>
           <span className="k-tp book" style={{ "--c": colorOf(book) } as CSSProperties}>
             {book.title}
           </span>
-          <span className="best">{shortDay(page.updated)}</span>
+          <span className="k-best">{shortDay(page.updated)}</span>
         </Link>
       ))}
     </div>

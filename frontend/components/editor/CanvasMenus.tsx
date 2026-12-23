@@ -284,7 +284,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
         <kbd style={{ marginLeft: "auto" }}>esc</kbd>
       </div>
       {options.length === 0 && <span className="gh">Nothing matches “{query}”</span>}
-      <span className="ed-sr" role="status">
+      <span className="k-spoken" role="status">
         {options.length === 0 ? "No choices" : `${options.length} ${options.length === 1 ? "choice" : "choices"}`}
       </span>
       <div role="listbox" id={listId} aria-label={aiCommand ? "Assistant actions" : "Blocks"} className="ed-grp" data-scroll="">

@@ -1,24 +1,17 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { type CSSProperties, type KeyboardEvent } from "react";
 import { useSortable } from "../../../../hooks/useSortable";
 import { moveEntry } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Switch } from "../../../../components/admin/settings/controls";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { isChanged } from "../../../../lib/admin/settingsDraft";
 import { adminPutNavigation } from "../../../../lib/admin/client";
 import { getNavigation } from "../../../../lib/api";
-import {
-  PUBLIC_AREAS,
-  defaultNavigation,
-  parseNavigation,
-  type AreaSetting,
-  type HeaderWidgets,
-  type NavigationSettings,
-} from "../../../../lib/navigation";
+import { PUBLIC_AREAS, defaultNavigation, parseNavigation, type AreaSetting, type HeaderWidgets } from "../../../../lib/navigation";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { useAdopt } from "../../../../hooks/useAdopt";
 
@@ -34,20 +27,7 @@ const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 
 /** Settings → Navigation (docs/redesign `SettingsMore`, the Navigation panel). */
 export default function NavigationSettingsPage() {
-  const [saved, setSaved] = useState<NavigationSettings>(defaultNavigation);
-  const [draft, setDraft] = useState<NavigationSettings>(defaultNavigation);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getNavigation().then((value) => {
-      const parsed = parseNavigation(value);
-      setSaved(parsed);
-      setDraft(parsed);
-    }, () => undefined);
-  }, []);
-  const adopt = useAdopt(saved, setSaved, setDraft);
-  useSiteChanges(["settings"], () => getNavigation().then((value) => adopt(parseNavigation(value))));
+  const { saved, draft, setDraft } = useSettingsForm({ initial: defaultNavigation(), load: () => getNavigation().then(parseNavigation), save: async (draft) => void (await adminPutNavigation(draft)) });
 
   function move(from: number, to: number) {
     if (to < 0 || to >= draft.areas.length || from === to) return;
@@ -66,28 +46,6 @@ export default function NavigationSettingsPage() {
       move(index, index + (event.key === "ArrowUp" ? -1 : 1));
     }
   }
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      const response = await adminPutNavigation(draft);
-      if (!response.ok) throw new Error(String(response.status));
-      setSaved(draft);
-    } catch {
-      setError("not saved");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved, draft),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setDraft(saved),
-  });
 
   return (
     <SettingsFrame section="navigation">

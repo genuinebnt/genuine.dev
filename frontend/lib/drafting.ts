@@ -4,6 +4,7 @@
  */
 import { clockText, type ProgressStatus, type ProgressStep, type ProgressWait } from "./agent/progress";
 import { ownerFetch } from "./auth/session";
+import { plural } from "./plural";
 
 export type Make = "series" | "article" | "wiki";
 export type Depth = "short" | "deep" | "book";
@@ -74,7 +75,6 @@ export const MAKES: { id: Make; label: string }[] = [
 
 export const sectionsOf = (job: Job) => job.parts.flatMap((part) => part.sections);
 
-export const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
 
 /** "about 15,000 words": the plan's size, rounded to what an estimate can claim. */
 export function aboutWords(job: Job): string {

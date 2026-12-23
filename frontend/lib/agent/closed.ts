@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { showUndoToast } from "../toast";
+import { createListeners } from "../listeners";
 
 /**
  * Which of the assistant's cards the owner has closed or opened again, by name. Closing is only about what is on screen: it answers
@@ -13,7 +14,7 @@ const KEY = "assistant-closed-cards";
 const KEPT = 200;
 
 let cards: ReadonlyMap<string, Standing> | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 const NONE: ReadonlyMap<string, Standing> = new Map();
 
 function read(): ReadonlyMap<string, Standing> {
@@ -38,7 +39,7 @@ function put(name: string, standing: Standing | undefined) {
   } catch {
     // No room or no storage: it stays closed for as long as the page is open.
   }
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 /** Closes a card and offers Undo, which puts it back as it stood. */
@@ -50,13 +51,8 @@ export function closeCard(name: string) {
 
 export const reopenCard = (name: string) => put(name, "open");
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-
 /** Where each named card stands; one that is not in it was never touched. */
-export const useClosedCards = () => useSyncExternalStore(subscribe, read, () => NONE);
+export const useClosedCards = () => useSyncExternalStore(listeners.subscribe, read, () => NONE);
 
 /** Forgets what was read, for a test that starts over. */
 export function forgetClosedCards() {

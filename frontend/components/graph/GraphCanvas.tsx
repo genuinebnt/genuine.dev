@@ -899,7 +899,7 @@ export const GraphCanvas = forwardRef<
           if (next) onSelect(next);
         }}
       />
-      <div className="gr-sr" role="status" aria-live="polite">
+      <div className="k-spoken" role="status" aria-live="polite">
         {paint.selected ? `Selected: ${graph.nodes.find((node) => node.slug === paint.selected)?.title ?? paint.selected}` : ""}
       </div>
       <div ref={tooltipRef} className="gtip" aria-hidden="true" />

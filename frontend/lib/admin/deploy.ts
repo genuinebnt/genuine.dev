@@ -1,4 +1,5 @@
 import { authed } from "./client";
+import { twoDigits } from "../dates";
 
 export type DeployRecord = {
   id: string;
@@ -82,7 +83,7 @@ export const shortSha = (sha: string | null): string => (sha ? sha.slice(0, 7) :
 export function durationLabel(startedAt: string, finishedAt: string | null, now: Date): string {
   const seconds = Math.max(0, Math.round(((finishedAt ? new Date(finishedAt) : now).getTime() - new Date(startedAt).getTime()) / 1000));
   if (seconds < 60) return `${seconds} s`;
-  return `${Math.floor(seconds / 60)} m ${String(seconds % 60).padStart(2, "0")} s`;
+  return `${Math.floor(seconds / 60)} m ${twoDigits(seconds % 60)} s`;
 }
 
 export const RESULT_LABEL: Record<DeployRecord["status"], string> = {

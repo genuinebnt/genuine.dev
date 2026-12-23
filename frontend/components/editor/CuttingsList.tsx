@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "../../lib/copyCheck";
 import { useMemo, useState } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Cutting } from "../../lib/editor/cuttingsKeeper";
@@ -23,11 +24,12 @@ export function CuttingsList({ session, cuttings }: { session: EditorSession; cu
   const shown = query ? list.filter((cutting) => holds(cutting, query)) : list;
   const inMarkdown = session.layout.view === "markdown";
 
-  const copy = (cutting: Cutting) =>
-    navigator.clipboard
-      .writeText(markdownOf(cutting))
-      .then(() => session.notify({ icon: "✓", tone: "var(--grn)", text: "Copied", detail: "as Markdown" }))
-      .catch(() => session.notify({ icon: "!", tone: "var(--bad)", text: "Couldn't copy", detail: "the browser refused the clipboard" }));
+  const copy = async (cutting: Cutting) =>
+    session.notify(
+      (await copyText(markdownOf(cutting)))
+        ? { icon: "✓", tone: "var(--grn)", text: "Copied", detail: "as Markdown" }
+        : { icon: "!", tone: "var(--bad)", text: "Couldn't copy", detail: "the browser refused the clipboard" },
+    );
 
   if (failed && list.length === 0)
     return (

@@ -1,3 +1,5 @@
+import { DAY_MS, twoDigits } from "../dates";
+
 /**
  * Calendar arithmetic on plain year-month-day values, with no clock and no time zone:
  * "today" is supplied by the caller, so the same inputs always give the same dates.
@@ -8,7 +10,6 @@ export type CivilDate = { year: number; month: number; day: number };
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-const DAY_MS = 86_400_000;
 
 export function toUtc(date: CivilDate): number {
   return Date.UTC(date.year, date.month - 1, date.day);
@@ -46,7 +47,7 @@ export function weekdayOf(date: CivilDate): number {
 }
 
 export function isoDate({ year, month, day }: CivilDate): string {
-  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return `${String(year).padStart(4, "0")}-${twoDigits(month)}-${twoDigits(day)}`;
 }
 
 /** "Thu 26 Nov 2026" */

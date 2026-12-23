@@ -1,4 +1,4 @@
-import { formatDay } from "../dates";
+import { formatDay, DAY_MS } from "../dates";
 import { placeHref } from "../editor/showPlace";
 import { authed } from "./client";
 import { timeAgo } from "./notifications";
@@ -23,7 +23,6 @@ export const adminExtendReviewLink = (token: string) => authed(`/api/admin/revie
 
 export const adminReopenReviewLink = (token: string) => authed(`/api/admin/review-links/${token}/reopen`, { method: "POST" });
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** "3 open links, 2 comments waiting". */

@@ -1,3 +1,5 @@
+import { plural } from "./plural";
+
 /**
  * How settled a post is (`metadata.maturity`, board A6): a seedling is a first thought, a budding post is taking shape, an
  * evergreen post is one the author stands behind and keeps current. Shown to readers beside the level; promotion is only ever
@@ -34,7 +36,6 @@ export type PromotionInput = {
 
 export type Promotion = { to: PostMaturity; because: string };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 function age(days: number): string {
   if (days >= 60) return `${Math.round(days / 30)} months old`;

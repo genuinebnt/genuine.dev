@@ -1,4 +1,5 @@
-import { DAY_MS, MOVING, inYear, type Day } from "../../festivals";
+import { MOVING, inYear, type Day } from "../../festivals";
+import { DAY_MS } from "../../dates";
 
 const { days, after } = MOVING.lunar_new_year;
 const newYearsDay = (year: number): Day | null => {

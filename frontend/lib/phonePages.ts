@@ -1,4 +1,5 @@
 import type { PhoneTab } from "./navigation";
+import { createListeners } from "./listeners";
 
 /**
  * What the header's tabs and the pages under them tell each other on a phone, where an area's tabs are pages one swipe apart
@@ -8,7 +9,7 @@ import type { PhoneTab } from "./navigation";
 export type PhonePages = { tabs: readonly PhoneTab[]; at: number; go: (index: number) => void };
 
 let shown: PhonePages | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 const followers = new Set<(place: number, held: boolean) => void>();
 
 export const readPhonePages = () => shown;
@@ -16,18 +17,15 @@ export const readPhonePages = () => shown;
 /** Shows `pages` in the header until the returned function takes them away. */
 export function showPhonePages(pages: PhonePages): () => void {
   shown = pages;
-  for (const listener of listeners) listener();
+  listeners.tell();
   return () => {
     if (shown !== pages) return;
     shown = null;
-    for (const listener of listeners) listener();
+    listeners.tell();
   };
 }
 
-export function onPhonePages(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const onPhonePages = listeners.subscribe;
 
 /** Where the pages stand, in pages: 1.5 is halfway between the second and the third. `held` while a finger has them. */
 export function movePhonePages(place: number, held: boolean) {

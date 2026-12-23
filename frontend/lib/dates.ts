@@ -31,6 +31,11 @@ export function setTimeSettings(settings: TimeSettings): void {
 
 export const getTimeSettings = (): TimeSettings => current;
 
+export const DAY_MS = 86_400_000;
+
+/** "07": an hour, a minute, a day or a month as a clock and an ISO date print it. */
+export const twoDigits = (n: number): string => String(n).padStart(2, "0");
+
 export type Instant = Date | string | number;
 
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -93,7 +98,6 @@ function partsOf(value: Instant, local: boolean | undefined, settings: TimeSetti
   return { year, month, day, weekday: weekdayOf(year, month, day), hour: Number(bag.hour) % 24, minute: Number(bag.minute), second: Number(bag.second), dateOnly: false };
 }
 
-const two = (n: number) => String(n).padStart(2, "0");
 
 export type DayOptions = {
   /** Put the day of the week first. */
@@ -120,7 +124,7 @@ export function formatDay(value: Instant, options: DayOptions = {}): string {
   const weekday = options.weekday ? `${weekdayName(parts.weekday, options.weekday)} ` : "";
   if (settings.date_style === "iso") {
     // An ISO date is always whole: 12-20 on its own is not one.
-    return `${weekday}${parts.year}-${two(parts.month)}-${two(parts.day)}`;
+    return `${weekday}${parts.year}-${twoDigits(parts.month)}-${twoDigits(parts.day)}`;
   }
   const month = options.month === "long" ? MONTHS_LONG[parts.month - 1] : MONTHS_LONG[parts.month - 1].slice(0, 3);
   return `${weekday}${parts.day} ${month}${showYear ? ` ${parts.year}` : ""}`;
@@ -133,18 +137,18 @@ export function formatTime(value: Instant, options: TimeOptions = {}): string {
   const settings = options.settings ?? current;
   const parts = partsOf(value, options.local, settings);
   if (!parts) return "";
-  const seconds = options.seconds ? `:${two(parts.second)}` : "";
+  const seconds = options.seconds ? `:${twoDigits(parts.second)}` : "";
   if (settings.clock === "12h") {
     const hour = parts.hour % 12 === 0 ? 12 : parts.hour % 12;
-    return `${hour}:${two(parts.minute)}${seconds} ${parts.hour < 12 ? "AM" : "PM"}`;
+    return `${hour}:${twoDigits(parts.minute)}${seconds} ${parts.hour < 12 ? "AM" : "PM"}`;
   }
-  return `${two(parts.hour)}:${two(parts.minute)}${seconds}`;
+  return `${twoDigits(parts.hour)}:${twoDigits(parts.minute)}${seconds}`;
 }
 
 /** A wall-clock time as the owner's clock writes it: 9 and 5 become `09:05`, or `9:05 AM`. */
 export function formatWallTime(hour: number, minute: number): string {
-  if (current.clock === "12h") return `${hour % 12 === 0 ? 12 : hour % 12}:${two(minute)} ${hour < 12 ? "AM" : "PM"}`;
-  return `${two(hour)}:${two(minute)}`;
+  if (current.clock === "12h") return `${hour % 12 === 0 ? 12 : hour % 12}:${twoDigits(minute)} ${hour < 12 ? "AM" : "PM"}`;
+  return `${twoDigits(hour)}:${twoDigits(minute)}`;
 }
 
 /** `20 Dec · 09:05`. A date-only value has no time to show, so it is just the day. */
@@ -163,7 +167,7 @@ export function formatWeekday(value: Instant, options: { local?: boolean; style?
 
 /** `December 2026` (or `Dec 2026`), or `2026-12` when the owner writes days that way. */
 export function formatMonth(year: number, month: number, style: "long" | "short" = "long"): string {
-  if (current.date_style === "iso") return `${year}-${two(month)}`;
+  if (current.date_style === "iso") return `${year}-${twoDigits(month)}`;
   const name = MONTHS_LONG[month - 1];
   return `${style === "long" ? name : name.slice(0, 3)} ${year}`;
 }
@@ -199,5 +203,5 @@ export function weekColumn(weekday: number): number {
 /** The instant's calendar day as `YYYY-MM-DD` in the zone it is shown in. */
 export function dayKey(value: Instant, local?: boolean): string {
   const parts = partsOf(value, local);
-  return parts ? `${parts.year}-${two(parts.month)}-${two(parts.day)}` : "";
+  return parts ? `${parts.year}-${twoDigits(parts.month)}-${twoDigits(parts.day)}` : "";
 }

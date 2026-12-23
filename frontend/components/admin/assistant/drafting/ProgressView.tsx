@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useNow } from "../../../../hooks/useNow";
-import { awaitsTheRest, draftingStatus, marksOf, moveJob, plural, sectionsOf, type Job } from "../../../../lib/drafting";
+import { awaitsTheRest, draftingStatus, marksOf, moveJob, sectionsOf, type Job } from "../../../../lib/drafting";
 import Progress from "../Progress";
 import { failureWords } from "../../../../lib/failureWords";
+import { plural } from "../../../../lib/plural";
 
 /** A job being written, or waiting, on the assistant's progress card, with what only a job can be told to do. */
 export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Job) => void }) {

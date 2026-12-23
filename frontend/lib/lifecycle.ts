@@ -1,3 +1,5 @@
+import { twoDigits } from "./dates";
+
 /**
  * A document's lifecycle as the admin sees it: Draft → Scheduled(at) → Published.
  * Mirrors `backend/src/domain/document.rs::Lifecycle`; the backend enforces the
@@ -21,14 +23,13 @@ export function lifecycleRequest(
   return { status, scheduled_at: isoFromLocalInput(scheduleInput) };
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /** A stored RFC 3339 time as a local local date-and-time value (`YYYY-MM-DDTHH:mm`). */
 export function localInputFromIso(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${twoDigits(d.getMonth() + 1)}-${twoDigits(d.getDate())}T${twoDigits(d.getHours())}:${twoDigits(d.getMinutes())}`;
 }
 
 /** A local local date-and-time value as RFC 3339, or `null` when empty or invalid. */

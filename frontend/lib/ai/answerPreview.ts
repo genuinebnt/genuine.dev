@@ -1,3 +1,5 @@
+import { plural } from "../plural";
+
 // The card's view of an answer (board 39, M417, M418, M433): two lines of plain text, a mono meta line, and whether the answer is
 // short enough to stay whole. A preview never shows markup: code becomes a chip with its language and length, a callout its
 // kind, a table the word "table".
@@ -103,7 +105,6 @@ export function answerFacts(markdown: string): AnswerFacts {
   return facts;
 }
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 /** "62 words · 1 code block · 2 sections", the mono line under a preview. */
 export function metaLine(markdown: string): string {

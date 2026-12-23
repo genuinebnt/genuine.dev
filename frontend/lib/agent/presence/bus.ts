@@ -1,3 +1,5 @@
+import { createListeners } from "../../listeners";
+
 /**
  * The few things the editor, the run card and the presence layer tell each other. A save the assistant made reaches the editor
  * through the same path as a save from another device; these let the layer ask for that look at once and see what came in.
@@ -13,15 +15,12 @@ export type PresenceEvent =
   /** A run's journal changed: something of it was taken back or put back from `from`. */
   | { t: "journal"; run: string; from: "banner" | "card" };
 
-const listeners = new Set<(event: PresenceEvent) => void>();
+const listeners = createListeners<[PresenceEvent]>();
 
-export function onPresence(listener: (event: PresenceEvent) => void): () => void {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
+export const onPresence = listeners.subscribe;
 
 export function tellPresence(event: PresenceEvent) {
-  [...listeners].forEach((listener) => listener(event));
+  listeners.tell(event);
 }
 
 let followed: string | null = null;

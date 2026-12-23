@@ -1,5 +1,6 @@
 import { authed } from "./client";
 import { alertTone, type DrillStatus } from "./restoreDrills";
+import { plural } from "../plural";
 
 /**
  * The site health board (board 33, M354): what needs care across the published site. The server decides what is a finding
@@ -57,7 +58,6 @@ export const saveHealthSettings = (settings: HealthSettings) =>
 /** The thresholds the owner can pick for "untouched"; 12 months is the default. */
 export const UNTOUCHED_CHOICES = [3, 6, 12, 18, 24, 36] as const;
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The button on a row, in the board's words. */
 const ACTION: Record<Check, string> = {

@@ -32,8 +32,8 @@ export default function BackupsPanel() {
   if (!runs && !loadError) return null;
   const now = new Date();
   return (
-    <section id="backups" className="k-pn">
-      <h5 className="k-pnh">
+    <section id="backups" className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Database backups</span>
       </h5>
       {!runs ? (

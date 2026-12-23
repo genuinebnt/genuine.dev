@@ -1,27 +1,15 @@
 "use client";
 
 import { areaProps } from "@/lib/fieldKinds";
-import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import { DateTimeField } from "../../../../components/ui/DateTimeField";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
-import { failureReason } from "../../../../lib/admin/client";
 import { useAdopt } from "../../../../hooks/useAdopt";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import {
-  DEFAULT_SITE_NOTICE,
-  NOTICE_LIMIT,
-  endToField,
-  fetchSiteNotice,
-  fieldToEnd,
-  saveSiteNotice,
-  type NoticeTone,
-  type SiteNotice,
-} from "../../../../lib/siteNotice";
+import { DEFAULT_SITE_NOTICE, NOTICE_LIMIT, endToField, fetchSiteNotice, fieldToEnd, saveSiteNotice, type NoticeTone } from "../../../../lib/siteNotice";
 
 const TONES: { value: NoticeTone; label: string }[] = [
   { value: "info", label: "Info" },
@@ -30,43 +18,7 @@ const TONES: { value: NoticeTone; label: string }[] = [
 
 /** Settings → Site notice (docs/redesign board 27, M214). */
 export default function SiteNoticeSettingsPage() {
-  const [saved, setSaved] = useState<SiteNotice>(DEFAULT_SITE_NOTICE);
-  const [draft, setDraft] = useState<SiteNotice>(DEFAULT_SITE_NOTICE);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const adopt = useAdopt(saved, setSaved, setDraft);
-  useSiteChanges(["settings"], () => fetchSiteNotice().then(adopt));
-  const reload = useCallback(() => {
-    void fetchSiteNotice().then((value) => {
-      setSaved(value);
-      setDraft(value);
-    });
-  }, []);
-  useEffect(reload, [reload]);
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      await saveSiteNotice(draft);
-      setSaved(draft);
-    } catch (err) {
-      setError(failureReason(err, "not saved"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  useSettingsDraft({
-    changes: countChanges(saved, draft),
-    saving,
-    error,
-    onSave: save,
-    onDiscard: () => setDraft(saved),
-  });
-
-  const reset = <K extends keyof SiteNotice>(key: K) => setDraft((current) => ({ ...current, [key]: saved[key] }));
+  const { draft, setDraft, set, field, reload } = useSettingsForm({ initial: DEFAULT_SITE_NOTICE, load: fetchSiteNotice, save: saveSiteNotice });
 
   return (
     <SettingsFrame section="notice">
@@ -78,18 +30,16 @@ export default function SiteNoticeSettingsPage() {
           id="notice-enabled"
           label="Show a notice"
           help="A slim bar under the header of every public page. A reader can close it; it comes back only when you change what it says."
-          changed={isChanged(saved, draft, "enabled")}
-          onReset={() => reset("enabled")}
+          {...field("enabled")}
         >
-          <Switch on={draft.enabled} label="Show a notice" onChange={(enabled) => setDraft((c) => ({ ...c, enabled }))} />
+          <Switch on={draft.enabled} label="Show a notice" onChange={(enabled) => set("enabled", enabled)} />
         </SettingField>
         <SettingField
           id="notice-message"
           label="What it says"
           help={`${draft.message.length} of ${NOTICE_LIMIT} characters. Plain text.`}
           wide
-          changed={isChanged(saved, draft, "message")}
-          onReset={() => reset("message")}
+          {...field("message")}
         >
           <textarea
             {...areaProps("text")}
@@ -106,8 +56,7 @@ export default function SiteNoticeSettingsPage() {
           id="notice-ends"
           label="Hide it after"
           help="It goes away by itself at this moment, in your time zone. Leave it empty to keep it until you switch it off."
-          changed={isChanged(saved, draft, "ends_at")}
-          onReset={() => reset("ends_at")}
+          {...field("ends_at")}
         >
           <span className="set-inline">
             <DateTimeField ariaLabel="Hide the notice after" value={endToField(draft.ends_at)} onChange={(value) => setDraft((c) => ({ ...c, ends_at: fieldToEnd(value) }))} />
@@ -118,8 +67,8 @@ export default function SiteNoticeSettingsPage() {
             )}
           </span>
         </SettingField>
-        <SettingField id="notice-tone" label="Tone" help="Warning is tinted with the warning colour, for something readers should not miss." changed={isChanged(saved, draft, "tone")} onReset={() => reset("tone")}>
-          <Segmented value={draft.tone} options={TONES} label="Tone" onChange={(tone) => setDraft((c) => ({ ...c, tone }))} />
+        <SettingField id="notice-tone" label="Tone" help="Warning is tinted with the warning colour, for something readers should not miss." {...field("tone")}>
+          <Segmented value={draft.tone} options={TONES} label="Tone" onChange={(tone) => set("tone", tone)} />
         </SettingField>
       </section>
       <section className="ly-pn set-pn">
@@ -130,10 +79,9 @@ export default function SiteNoticeSettingsPage() {
           id="notice-read-only"
           label="Read-only while a deploy runs"
           help="New posts, edits and settings wait with a plain message until the deploy ends. Readers are unaffected. Needs the deploy agent (Settings → Deploy); without it nothing is held."
-          changed={isChanged(saved, draft, "read_only_during_deploy")}
-          onReset={() => reset("read_only_during_deploy")}
+          {...field("read_only_during_deploy")}
         >
-          <Switch on={draft.read_only_during_deploy} label="Read-only while a deploy runs" onChange={(read_only_during_deploy) => setDraft((c) => ({ ...c, read_only_during_deploy }))} />
+          <Switch on={draft.read_only_during_deploy} label="Read-only while a deploy runs" onChange={(read_only_during_deploy) => set("read_only_during_deploy", read_only_during_deploy)} />
         </SettingField>
       </section>
       <ResetSection section="notice" name="Site notice" onDone={reload} />

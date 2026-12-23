@@ -13,6 +13,7 @@ import { FindField } from "../phone/FindField";
 import { PageHead } from "../phone/PageHead";
 import { PhonePages } from "../phone/PhonePages";
 import EmptyState from "../ui/EmptyState";
+import { twoDigits } from "../../lib/dates";
 
 const VIEWS: ShelfView[] = ["books", "recent", "a-z"];
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -72,7 +73,7 @@ function Book({ book, whole, place, topics, read }: { book: WikiBook; whole: Wik
   return (
     <section className="wk-book" style={{ "--c": topicColor(topic), "--p": done / Math.max(1, whole.pages.length) } as CSSProperties}>
       <span className="wk-place" aria-hidden="true">
-        {String(place).padStart(2, "0")}
+        {twoDigits(place)}
       </span>
       {topic && <span className="pa-kind">{topics.find(({ key }) => key === topic)?.label ?? topic}</span>}
       <h2>{book.title}</h2>

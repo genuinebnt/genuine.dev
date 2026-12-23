@@ -1,4 +1,5 @@
 import { authed } from "./client";
+import { twoDigits } from "../dates";
 
 // ── Payloads (GET /api/admin/analytics/readers and /server) ──────────────────
 
@@ -260,8 +261,7 @@ export const WEEKDAY_LABELS = WEEKDAYS;
 
 /** "Tue 09:00–11:00" for the two hours starting at `hour` on `weekday` (Monday = 0). */
 export function slotText([weekday, hour]: [number, number]): string {
-  const pad = (h: number) => String(h % 24).padStart(2, "0");
-  return `${WEEKDAYS[weekday]} ${pad(hour)}:00–${pad(hour + 2)}:00`;
+  return `${WEEKDAYS[weekday]} ${twoDigits(hour)}:00–${twoDigits((hour + 2) % 24)}:00`;
 }
 
 /** The short name of a time zone ("CET", "GMT+5:30") as the reader's browser writes it. */

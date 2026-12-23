@@ -1,5 +1,6 @@
 import { parseIsoDate, toIsoDate } from "./calendar";
 import { parseTime } from "./dateTime";
+import { twoDigits } from "./dates";
 
 /** A date a person typed, and the time of day when they gave one (`null` keeps whatever time the field already has). */
 export interface TypedWhen {
@@ -10,7 +11,6 @@ export interface TypedWhen {
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
-const pad = (n: number) => String(n).padStart(2, "0");
 const isoOf = (date: Date) => toIsoDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -42,7 +42,7 @@ function takeTime(text: string): { time: string | null; rest: string } | null {
       const hours = Number(meridiem[1]);
       const minutes = Number(meridiem[2] ?? 0);
       if (hours < 1 || hours > 12 || minutes > 59) return null;
-      time = `${pad((hours % 12) + (meridiem[3].startsWith("p") ? 12 : 0))}:${pad(minutes)}`;
+      time = `${twoDigits((hours % 12) + (meridiem[3].startsWith("p") ? 12 : 0))}:${twoDigits(minutes)}`;
       rest = rest.replace(meridiem[0], " ");
     } else if (clock) {
       time = parseTime(`${clock[1]}:${clock[2]}`);
@@ -133,9 +133,9 @@ export function parseWhen(input: string, now: Date, looking: Looking = "ahead"):
   const inHours = /^in\s+(\d+)\s*(hour|hr|h|minute|min|m)s?$/.exec(text);
   if (inHours) {
     const later = new Date(now.getTime() + Number(inHours[1]) * (inHours[2].startsWith("h") ? 60 : 1) * 60_000);
-    return { date: isoOf(later), time: `${pad(later.getHours())}:${pad(later.getMinutes())}` };
+    return { date: isoOf(later), time: `${twoDigits(later.getHours())}:${twoDigits(later.getMinutes())}` };
   }
-  if (text === "now") return { date: isoOf(now), time: `${pad(now.getHours())}:${pad(now.getMinutes())}` };
+  if (text === "now") return { date: isoOf(now), time: `${twoDigits(now.getHours())}:${twoDigits(now.getMinutes())}` };
 
   const taken = takeTime(text);
   if (!taken) return null;

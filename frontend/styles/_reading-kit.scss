@@ -55,11 +55,6 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
   background: conic-gradient(var(--c, var(--acc)) calc(var(--p) * var(--grow) * 1%), var(--line2) 0);
   b { width: 43px; height: 43px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; font: 700 11.5px var(--mono); }
 }
-.ly-ring {
-  --p: 0; width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center;
-  background: conic-gradient(var(--c, var(--acc)) calc(var(--p) * 1%), var(--line2) 0);
-  &::after { content: ""; width: 15px; height: 15px; border-radius: 50%; background: var(--panel); }
-}
 
 .ly-lay {
   // Panels frame: Discover's rails, sized by Settings → Layout (the slider is the widest a rail gets, see `--panel-l`).
@@ -73,7 +68,7 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
 .ly-cp { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .ly-cp > .k-sech { margin: 10px 0 -2px; }
 
-// Panels. `.k-pn` (_kit.scss) is the same panel for the admin pages.
+// Panels, on every page: a reader's, Analytics, the owner's tools.
 .ly-pn {
   border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); padding: 14px 16px;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0;
@@ -108,6 +103,7 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
   &:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
   &.on { border-color: color-mix(in oklab, var(--acc) 40%, var(--line)); background: color-mix(in oklab, var(--acc) 7%, var(--bg)); }
   p { margin: 0; font-size: 12.5px; color: var(--mut); }
+  @media (prefers-reduced-motion: reduce) { transition: border-color var(--dur-fast); &:hover { translate: none; } }
 }
 .ly-itt {
   display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
@@ -180,13 +176,12 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 
 // The frame's columns rise in on load.
 .ly-page {
-  .ly-tiles > *, .ly-lp > *, .ly-cp > *, .ly-rp > * { animation: ly-rise 0.5s var(--ease) backwards; }
+  .ly-tiles > *, .ly-lp > *, .ly-cp > *, .ly-rp > * { animation: k-settle var(--dur-slow) var(--ease) backwards; }
   @for $i from 2 through 3 {
     .ly-tiles > *:nth-child(#{$i}), .ly-lp > *:nth-child(#{$i}), .ly-cp > *:nth-child(#{$i}), .ly-rp > *:nth-child(#{$i}) { animation-delay: ($i - 1) * 70ms; }
   }
   .ly-tiles > *:nth-child(n+4), .ly-lp > *:nth-child(n+4), .ly-cp > *:nth-child(n+4), .ly-rp > *:nth-child(n+4) { animation-delay: 200ms; }
 }
-@keyframes ly-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 // ── left rail (genuine.dev's Discover picker) ───────────────────────────────
 // Head (label + filter), a list that fades at both ends instead of a scrollbar, groups with counts,
@@ -216,7 +211,7 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   display: block; width: 100%; margin-bottom: 10px; padding: 14px 15px; border: 1px solid var(--line2); border-radius: 8px;
   background: var(--panel); text-align: left; text-decoration: none; color: inherit; font: inherit; cursor: pointer;
   transition: transform 0.25s var(--ease), border-color 0.2s, background 0.2s, box-shadow 0.25s;
-  animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+  animation: k-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
   &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
   &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   &.on { border-color: color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-bg); .rail-t { color: var(--acc); } }
@@ -277,15 +272,12 @@ button.rail-row { display: block; }
   .c { font: 400 12px var(--mono); color: var(--dim); text-align: right; white-space: nowrap; text-decoration: none; }
   a.c:hover { color: var(--fg); }
 }
-.k-g2, .k-g3, .k-g4 { display: grid; gap: 20px; }
-.k-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.k-g3 { display: grid; gap: 20px; }
 .k-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.k-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .k-lift {
   transition: transform 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s;
   &:hover { transform: translateY(-3px); border-color: var(--line); box-shadow: 0 22px 40px -26px var(--shadow); }
 }
-.k-rule3 { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--c, var(--acc)) var(--w, 38%), var(--raise) 0); }
 
 // ── progress phases and segment bars (board .phase / .segs) ────────────────
 .k-phase {
@@ -307,7 +299,6 @@ button.rail-row { display: block; }
   span.plan { background: none; border: 1px dashed var(--line); }
 }
 .k-grow { transform-origin: left; animation: k-grow 0.9s var(--ease) 0.3s both; }
-@keyframes k-grow { from { transform: scaleX(0); } }
 
 // ── series outcome cards (board 42, M464): a tinted stage with the diagram drawn large, a bold title, a button to the part ──
 .sr-oc {
@@ -381,7 +372,7 @@ button.rail-row { display: block; }
 @media (max-width: 700px) {
   .topic-chip[data-counted]:not(.on) {
     gap: 6px; padding-inline: 10px 6px; font-size: 11.5px;
-    .nm { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .nm { @include spoken-only; }
     em { min-inline-size: 0; padding-inline: 4px; background: none; }
   }
 }
@@ -399,9 +390,7 @@ button.rail-row { display: block; }
 }
 .k-pill.solid { border-color: transparent; color: var(--on-acc); background: var(--c, var(--acc)); }
 .k-st-draft { --c: var(--warn); }
-.k-st-sched { --c: var(--vio); }
 .k-st-pub { --c: var(--grn); }
-.k-st-arch { --c: var(--dim); }
 
 // ── stat strip (board .strip) ───────────────────────────────────────────────
 .k-strip {
@@ -418,14 +407,13 @@ button.rail-row { display: block; }
 .k-kbar {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px; border: 1px solid var(--line2);
   border-radius: 14px; background: var(--panel);
-  .srch {
-    flex: 1; min-width: 240px; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 500 12.5px var(--mono); color: var(--dim);
-    svg { width: 15px; height: 15px; }
-    b { color: var(--fg); font-weight: 500; }
-    input { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; &:focus-visible { outline: none; } }
-  }
-  .lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+}
+.k-srch {
+  flex: 1; min-width: 240px; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--bg); font: 500 12.5px var(--mono); color: var(--dim);
+  svg { width: 15px; height: 15px; flex: none; }
+  input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; color: var(--fg); &::placeholder { color: var(--dim); } }
+  &:focus-within { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
 }
 .k-selbtn {
   height: 40px; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px;
@@ -435,13 +423,14 @@ button.rail-row { display: block; }
 }
 .k-pg {
   display: flex; align-items: center; gap: 4px;
-  a, span {
-    min-width: 34px; height: 34px; padding: 0 10px; display: grid; place-items: center; border-radius: 8px;
-    border: 1px solid transparent; font: 600 12px var(--mono); color: var(--mut); text-decoration: none;
+  a, button, span {
+    min-width: 34px; height: 34px; padding: 0 10px; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent;
+    background: none; font: 600 12px var(--mono); color: var(--mut); text-decoration: none;
   }
-  a:hover { border-color: var(--line2); color: var(--fg); }
-  a.on { border-color: var(--line); background: var(--raise); color: var(--fg); }
-  .dis { opacity: 0.35; pointer-events: none; }
+  button { cursor: pointer; }
+  :is(a, button):hover { border-color: var(--line2); color: var(--fg); }
+  :is(a, button).on { border-color: var(--line); background: var(--raise); color: var(--fg); }
+  .dis, button:disabled { opacity: 0.35; pointer-events: none; }
 }
 .k-frow {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 6px;
@@ -452,7 +441,7 @@ button.rail-row { display: block; }
   > span:first-child { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
   > span:last-child { font: 400 11px var(--mono); color: var(--dim); }
   &.on > span:last-child { color: inherit; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--dim)); flex: none; }
+  .k-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--dim)); flex: none; }
 }
 
 // ── tables (board .tblw / .tr) ──────────────────────────────────────────────
@@ -462,15 +451,17 @@ button.rail-row { display: block; }
   color: inherit; text-decoration: none;
   &.th { min-height: 42px; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
   &.cur { background: color-mix(in oklab, var(--acc) 7%, transparent); }
-  &.yr { min-height: 40px; background: var(--inset); font: 600 11px var(--mono); letter-spacing: 0.2em; color: var(--dim); }
-  .num { font: 500 12px var(--mono); color: var(--dim); }
-  .pt {
-    font-size: 14px; font-weight: 600; min-width: 0;
-    small { display: block; font: 400 12.5px var(--sans); color: var(--dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  }
-  .best { text-align: right; font: 500 12px var(--mono); color: var(--mut); }
+  // A line that names the rows under it: a month, a part of a book.
+  &.grp { min-height: 40px; background: var(--inset); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
   .tags { font: 400 11px var(--mono); color: var(--dim); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+.k-num { font: 500 12px var(--mono); color: var(--dim); }
+.k-best { text-align: end; font: 500 12px var(--mono); color: var(--mut); }
+.k-pt {
+  font-size: 14px; font-weight: 600; min-width: 0; color: var(--fg); text-decoration: none;
+  small { display: block; font: 400 12.5px var(--sans); color: var(--dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+:is(a, button).k-pt:hover { color: var(--acc); }
 a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab, var(--acc) 7%, transparent); } }
 
 // ── post cards with animated covers (board .pc) ─────────────────────────────
@@ -528,7 +519,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 // wide but the page is not. `.ly-page` is the container (its content box is the window less the frame gutters and any dock), so
 // 1020px is the old 1100px window breakpoint less the 80px of gutters, and 868px the old 900px one less the phone's 32px.
 @container page (max-width: 1020px) {
-  .k-g3, .k-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .k-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ly-lay { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
   .ly-lay > .ly-rp { grid-column: 1 / -1; position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
@@ -545,7 +536,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .hero-pn { padding: 22px; }
 }
 @media (max-width: 700px) {
-  .k-g2, .k-g3, .k-g4 { grid-template-columns: minmax(0, 1fr); }
+  .k-g3 { grid-template-columns: minmax(0, 1fr); }
   .k-sech .c { display: none; }
   .k-pnav { grid-template-columns: minmax(0, 1fr); }
 }
@@ -589,7 +580,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 3px;
   i { aspect-ratio: 1; border-radius: 2px; background: color-mix(in oklab, var(--grn) calc(var(--o, 0) * 1%), var(--line2)); }
 }
-.an-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
+.k-axis { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
 .k-marq {
   height: 58px; border-block: 1px solid var(--line2); overflow: hidden; display: flex; align-items: center; background: var(--inset);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
@@ -604,7 +595,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     &::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--line)); }
   }
 }
-@keyframes k-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 // The track holds the items twice, so moving by half its width loops seamlessly.
 @keyframes k-marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -814,7 +804,7 @@ a.cp-x { text-decoration: none; }
   .ln .g .sg { position: absolute; left: 8px; font-weight: 700; }
   .ln.add .g .sg { color: var(--grn); }
   .ln.del .g .sg { color: var(--bad); }
-  .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ln .g .sr { @include spoken-only; }
   // The step's lines: the rest dims to half, the lit ones get the player's gradient and a bar in the block's colour.
   &.lit .ln { opacity: 0.62; }
   &.lit .ln.foc { opacity: 1; box-shadow: inset 3px 0 0 var(--c); &::before { opacity: 1; } }
@@ -829,7 +819,7 @@ a.cp-x { text-decoration: none; }
 .cp-hint {
   position: absolute; z-index: 6; inset-inline-start: 16px; inset-block-end: 44px; max-inline-size: 340px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 30px -12px var(--shadow); font-size: 13px; line-height: 1.5; color: var(--mut);
-  animation: cp-fade var(--dur-slow); b { color: var(--fg); font-size: 13.5px; }
+  animation: k-fade-in var(--dur-slow); b { color: var(--fg); font-size: 13.5px; }
   .k-btn { margin-block-start: 4px; block-size: 28px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 6px; font: 600 12px var(--sans); color: var(--fg); &:hover { background: var(--raise); } }
 }
 .cp-narr {
@@ -849,7 +839,7 @@ a.cp-x { text-decoration: none; }
     height: 34px; min-inline-size: 58px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); font: 600 11px var(--mono); color: var(--dim);
   }
   .pl-ticks { padding: 2px 16px 12px; }
-  .pl-keys kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
+  .pl-keys kbd { @include keycap; }
 }
 .cp-steps { margin: 0; padding: 12px 16px 14px 36px; color: var(--mut); font-size: 14px; line-height: 1.6; li + li { margin-top: 6px; } }
 .cp .statusb {
@@ -857,7 +847,6 @@ a.cp-x { text-decoration: none; }
   font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; b { color: var(--mut); font-weight: 500; }
   .sp { flex: 1; }
 }
-.cp-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cp-sheet { display: none; }
 
 // ── power features (CP2b): docs/redesign/Codebase.dc.html "Power features · the reader", one-to-one ──
@@ -919,7 +908,7 @@ a.cp-x { text-decoration: none; }
   }
   .none { padding: 14px; font: 500 12px var(--mono); color: var(--dim); }
   .ft { display: flex; flex: none; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--dim); }
-  kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); }
+  kbd { @include key-hint; }
 }
 .cp .cp-findp {
   grid-column: 1; grid-row: 1; min-height: 0; display: flex; flex-direction: column; border-inline-end: 1px solid var(--line2); background: var(--panel);
@@ -960,7 +949,7 @@ a.cp-x { text-decoration: none; }
 
 // The popup's collapse button and the side pane's close are hidden until needed.
 .cp-leave, .cp-sidex { display: none; }
-.cp-leave { align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; font: 500 12px var(--sans); color: var(--mut); kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); } }
+.cp-leave { align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; font: 500 12px var(--sans); color: var(--mut); kbd { @include key-hint; } }
 
 // Side by side: only where the block itself is wide enough for two readable panes.
 .cp-split { display: none; }
@@ -980,7 +969,7 @@ a.cp-x { text-decoration: none; }
 
 // Expand: the block as a popup, the page minus 20px. Files and code on the left, the whole walkthrough on the right (board CodebaseExpand §2).
 :root.cp-expanded { overflow: hidden; }
-:root:is(.cp-expanded, .cp-closing)::after { content: ""; position: fixed; inset: 0; z-index: 89; background: oklch(0 0 0 / 0.5); backdrop-filter: blur(3px); animation: cp-fade var(--dur-slow); }
+:root:is(.cp-expanded, .cp-closing)::after { content: ""; position: fixed; inset: 0; z-index: 89; background: oklch(0 0 0 / 0.5); backdrop-filter: blur(3px); animation: k-fade-in var(--dur-slow); }
 // Closing: the dim fades out while the popup shrinks back into its place, above it until it lands.
 :root.cp-closing::after { animation-direction: reverse; animation-fill-mode: forwards; pointer-events: none; }
 .cp.closing { position: relative; z-index: 90; }
@@ -1025,7 +1014,10 @@ a.cp-x { text-decoration: none; }
   }
 }
 // Too narrow for two columns: the popup is the whole window and shows one part at a time (Code, Files, Steps), the way the board's phone sheet does.
-.cp-pseg { display: none; }
+.cp-pseg {
+  grid-row: 2; display: none; gap: 4px; margin: 8px 12px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
+  button { flex: 1; block-size: 36px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut); &[aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 0 var(--line2), 0 0 0 1px var(--line2); } }
+}
 @media (max-width: 860px) {
   .cp.expanded {
     inset: 0; border-radius: 0; box-shadow: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
@@ -1044,10 +1036,7 @@ a.cp-x { text-decoration: none; }
         &:hover { background: var(--raise); color: var(--fg); }
       }
     }
-    .cp-pseg {
-      grid-row: 2; display: flex; gap: 4px; margin: 8px 12px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
-      button { flex: 1; block-size: 36px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut); &[aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 0 var(--line2), 0 0 0 1px var(--line2); } }
-    }
+    .cp-pseg { display: flex; }
     --code-lh: 1.6;
     .cp-hint { inset-block: 112px auto; inset-inline: 12px; max-inline-size: none; }
     // The step's text is a single line until the handle opens it; the room reserved for the longest step is given back to the code.
@@ -1106,7 +1095,6 @@ a.cp-x { text-decoration: none; }
 @media (scripting: none) { .cp { @include cp-stacked; } }
 
 @keyframes cp-up { from { transform: translateY(100%); } }
-@keyframes cp-fade { from { opacity: 0; } }
 .cp-sheet {
   .scrim { position: absolute; inset: 0; z-index: 3; background: oklch(0 0 0 / 0.45); }
   .sheet {
@@ -1118,7 +1106,7 @@ a.cp-x { text-decoration: none; }
   .tree .it { height: 44px; font-size: 14px; }
 }
 .cp.sheet-open .sheet { animation: cp-up 0.3s var(--ease); }
-.cp.sheet-open .scrim { animation: cp-fade 0.3s; }
+.cp.sheet-open .scrim { animation: k-fade-in var(--dur); }
 
 // With the tree beside it a long line plainly runs on under the frame; only the narrow block needs the fade to say so.
 @container cp (min-width: 641px) { .cp-code[data-fade] { mask-image: none; } }
@@ -1213,7 +1201,7 @@ html[data-motion="reduce"] .cp *, html[data-motion="reduce"] .cp *::before, html
 .cp-path > .cp-crumb { flex: 0 1 auto; min-inline-size: 0; }
 .cp-hover, .cp-peek, .cp-refs, .cp-outline, .cp-goto {
   position: absolute; z-index: 8; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 40px -16px var(--shadow); color: var(--mut);
-  animation: cp-fade var(--dur-fast);
+  animation: k-fade-in var(--dur-fast);
 }
 .cp-hover {
   inline-size: 320px; padding: 10px 12px; font: 400 12.5px/1.5 var(--sans);
@@ -1275,7 +1263,7 @@ html[data-motion="reduce"] .cp *, html[data-motion="reduce"] .cp *::before, html
 .cp :is(.pl-tick, .bl, .cp-steps > li)[data-color] { --c: var(--sc); }
 // A row above the first lit line, level with the code (not the gutter), so it never covers what the line says.
 .cp-code .cp-flag {
-  display: flex; padding: 6px 0 3px var(--gutter-w, 46px); user-select: none; pointer-events: none; animation: cp-fade var(--dur);
+  display: flex; padding: 6px 0 3px var(--gutter-w, 46px); user-select: none; pointer-events: none; animation: k-fade-in var(--dur);
   > span {
     min-inline-size: 0; max-inline-size: calc(100% - var(--gutter-w, 46px) - 12px); padding: 1px 9px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     background: var(--sc, var(--c)); color: var(--on-acc); font: 600 11px var(--mono);

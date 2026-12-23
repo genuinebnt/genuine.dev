@@ -1,6 +1,6 @@
 import { READ_PERCENT } from "./readPercent";
 import type { SeriesPart, SeriesRecord } from "./series";
-import { formatDay } from "./dates";
+import { formatDay, twoDigits } from "./dates";
 
 export type PartState = "done" | "reading" | "unstarted";
 
@@ -100,7 +100,7 @@ export function plannedLabel(series: SeriesRecord): string | null {
 
 /** Two-digit part number, as the board prints it. */
 export function partNumber(n: number): string {
-  return String(n).padStart(2, "0");
+  return twoDigits(n);
 }
 
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

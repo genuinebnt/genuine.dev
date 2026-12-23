@@ -177,8 +177,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   svg { width: 15px; height: 15px; flex: none; }
   span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   kbd {
-    font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px;
-    background: var(--inset); color: var(--dim);
+    @include keycap;
   }
   @container (max-width: 90px) { kbd { display: none; } }
 }
@@ -227,11 +226,11 @@ html.focus-mode .hd-prog { opacity: 0; }
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 30px 70px -24px var(--shadow);
-  animation: hd-pop-in 0.22s var(--ease) both; transform-origin: top right;
+  animation: k-pop-in var(--dur) var(--ease) both; transform-origin: top right;
 }
 .thp-head {
   display: flex; align-items: center; gap: 8px; b { margin-inline-end: auto; font-size: 15px; }
-  kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
+  kbd { @include keycap; }
 }
 .thp-seg {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; width: 100%;
@@ -382,7 +381,6 @@ html.focus-mode .hd-prog { opacity: 0; }
 .pd-host[data-landed] { .hd-thumb, a { transition: none; } }
 html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, var(--acc)) 45%, transparent); }
 
-@keyframes hd-pop-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes hd-badge { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 
 // ── narrow screens ──────────────────────────────────────────────────────────
@@ -508,7 +506,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   --fc: var(--grn);
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: min(300px, calc(100vw - 24px)); padding: 14px 16px 12px;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 30px 70px -24px var(--shadow);
-  animation: hd-pop-in 0.22s var(--ease) both; transform-origin: top right;
+  animation: k-pop-in var(--dur) var(--ease) both; transform-origin: top right;
   &.ft-brk { --fc: var(--fnc); }
   &.ft-warn { --fc: var(--warn); }
   &.ft-crit { --fc: var(--bad); }

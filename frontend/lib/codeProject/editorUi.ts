@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListeners } from "../listeners";
 
 /**
  * What the writer is looking at in the code project being edited: the open file, the step picked and
@@ -20,7 +21,7 @@ export interface CodebaseUi {
 export const CLOSED_UI: CodebaseUi = { activePath: null, stepId: null, importing: false, expanded: false, cursor: { line: 1, col: 1, fromLine: 1, toLine: 1 } };
 
 let current: CodebaseUi = CLOSED_UI;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 export function getCodebaseUi(): CodebaseUi {
   return current;
@@ -31,15 +32,12 @@ export function setCodebaseUi(patch: Partial<CodebaseUi>): void {
   const same = next.activePath === current.activePath && next.stepId === current.stepId && next.importing === current.importing && next.expanded === current.expanded && next.cursor === current.cursor;
   if (same) return;
   current = next;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 export function useCodebaseUi(): CodebaseUi {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    listeners.subscribe,
     getCodebaseUi,
     () => CLOSED_UI,
   );

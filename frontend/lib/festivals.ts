@@ -1,4 +1,5 @@
 import type { MakeCostume } from "./festival/costume";
+import { DAY_MS } from "./dates";
 
 /**
  * Which festivals the site dresses up for, and when, and what it wears between them (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
@@ -139,7 +140,6 @@ export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 
 /** A day as a whole number: days since 1 January 1970. */
 export type Day = number;
-export const DAY_MS = 86_400_000;
 const dayOf = (year: number, month: number, day: number): Day => Date.UTC(year, month - 1, day) / DAY_MS;
 /** Today by the calendar of whoever is looking. */
 export const today = (): Day => {

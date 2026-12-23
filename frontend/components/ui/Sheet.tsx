@@ -11,6 +11,7 @@ import { useVisualViewport } from "../../lib/useVisualViewport";
 import { FestivalLayer } from "../FestivalLayer";
 import IconButton from "./IconButton";
 import { useFocusTrap } from "./useFocusTrap";
+import CloseIcon from "./CloseIcon";
 
 /** A press on one of these is a press on the control, never the start of a pull. */
 const CONTROLS = "a, button, input, textarea, select, [role=button]";
@@ -192,9 +193,7 @@ export default function Sheet({
                 <h2 id={titleId}>{title}</h2>
                 {aside}
                 <IconButton label="Close" size="md" onClick={onClose}>
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                    <path d="M4 4l8 8M12 4l-8 8" />
-                  </svg>
+                  <CloseIcon />
                 </IconButton>
               </div>
             )}

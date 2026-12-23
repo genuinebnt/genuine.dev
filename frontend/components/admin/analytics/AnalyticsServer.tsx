@@ -73,7 +73,7 @@ export default function AnalyticsServer() {
 
   const tiles = now && (
     <>
-      <div className="k-ly-tl">
+      <div className="ly-tl">
         <em>Host CPU</em>
         <strong>
           <RollingNumber value={Math.round(now.cpu_pct)} />
@@ -81,7 +81,7 @@ export default function AnalyticsServer() {
         </strong>
         <small>{now.load ? `load ${now.load.map((l) => l.toFixed(2)).join(" ")}` : "no load average"}</small>
       </div>
-      <div className="k-ly-tl">
+      <div className="ly-tl">
         <em>Host memory</em>
         <strong>
           <RollingNumber value={pct(now.mem_used_bytes, now.mem_total_bytes)} />
@@ -91,7 +91,7 @@ export default function AnalyticsServer() {
           {formatBytes(now.mem_used_bytes)} of {formatBytes(now.mem_total_bytes)}
         </small>
       </div>
-      <div className="k-ly-tl">
+      <div className="ly-tl">
         <em>Host disk</em>
         <strong>
           {pct(now.disk_used_bytes, now.disk_total_bytes)}
@@ -103,16 +103,16 @@ export default function AnalyticsServer() {
   );
 
   return (
-    <div className="k-ly-page">
+    <div className="ly-page">
       <AnalyticsHead view="server" tiles={tiles} />
       {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 15 seconds." />}
       {/* The records do not come from the sampler, so they still show when its figures do not. */}
       {failed && !data && <Records />}
       {data && (
-        <div className="k-ly-lay">
-          <aside className="k-ly-lp" data-panel="left">
-            <section className="k-pn ax-range">
-              <h5 className="k-pnh">
+        <div className="ly-lay">
+          <aside className="ly-lp" data-panel="left">
+            <section className="ly-pn ax-range">
+              <h5 className="ly-pnh">
                 <span>Range</span>
               </h5>
               <div className="k-seg mono ax-seg">
@@ -127,11 +127,11 @@ export default function AnalyticsServer() {
             {!phone && <Health data={data} />}
           </aside>
 
-          <div className="k-ly-cp" data-panel-main>
+          <div className="ly-cp" data-panel-main>
             <ServerKpis data={data} />
             <div className="ax-grid">
-              <section className="k-pn">
-                <h5 className="k-pnh">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
                   <span>CPU and load</span>
                   <span className="ax-leg">
                     <i style={{ background: "var(--grn)" }} />
@@ -151,8 +151,8 @@ export default function AnalyticsServer() {
                 />
                 <Axis range={range} />
               </section>
-              <section className="k-pn">
-                <h5 className="k-pnh">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
                   <span>Memory and swap</span>
                   <span className="ax-leg">
                     <i style={{ background: "var(--vio)" }} />
@@ -182,8 +182,8 @@ export default function AnalyticsServer() {
             <ResponseTime data={data} range={range} />
             <CapacityPanel />
             {now && (
-              <section className="k-pn">
-                <h5 className="k-pnh">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
                   <span>Host disk</span>
                   <span className="ax-note">root</span>
                 </h5>
@@ -195,8 +195,8 @@ export default function AnalyticsServer() {
               </section>
             )}
             {now?.data_disk && (
-              <section className="k-pn">
-                <h5 className="k-pnh">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
                   <span>Postgres volume</span>
                   <span className="ax-note">host</span>
                 </h5>
@@ -210,9 +210,9 @@ export default function AnalyticsServer() {
             <Records />
           </div>
 
-          <aside className="k-ly-rp" data-panel="right">
-            <section className="k-pn">
-              <h5 className="k-pnh">
+          <aside className="ly-rp" data-panel="right">
+            <section className="ly-pn">
+              <h5 className="ly-pnh">
                 <span>Live log</span>
                 <span className="ax-live">
                   <i />
@@ -238,11 +238,11 @@ export default function AnalyticsServer() {
               )}
             </section>
             {data.host && (
-              <section className="k-pn">
-                <h5 className="k-pnh">
+              <section className="ly-pn">
+                <h5 className="ly-pnh">
                   <span>Running build</span>
                 </h5>
-                <div className="k-kv ax-kv">
+                <div className="ly-kv ax-kv">
                   {now?.host_uptime_secs != null && (
                     <div>
                       <span>Host up</span>
@@ -266,11 +266,11 @@ export default function AnalyticsServer() {
                 </div>
               </section>
             )}
-            <section className="k-pn">
-              <h5 className="k-pnh">
+            <section className="ly-pn">
+              <h5 className="ly-pnh">
                 <span>Where these come from</span>
               </h5>
-              <div className="k-kv ax-kv">
+              <div className="ly-kv ax-kv">
                 <div>
                   <span>Host</span>
                   <b>/proc every minute</b>
@@ -304,7 +304,7 @@ function Records() {
 
 function Axis({ range }: { range: ServerRange }) {
   return (
-    <div className="ax-ax">
+    <div className="k-axis">
       {AXIS[range].map((label) => (
         <span key={label}>{label}</span>
       ))}
@@ -318,12 +318,12 @@ function Health({ data }: { data: Server }) {
     <span className={ok === null ? "off" : ok ? "ok" : "bad"}>{label}</span>
   );
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Health</span>
       </h5>
       {host && (
-        <div className="k-kv ax-kv">
+        <div className="ly-kv ax-kv">
           <div>
             <span>Host</span>
             <b>{host.name ?? "unknown"}</b>
@@ -403,8 +403,8 @@ function ApiProcess({ data }: { data: Server }) {
   if (!process) return null;
   const memTotal = data.now?.mem_total_bytes ?? 0;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>The API process</span>
         <span className="ax-note">/proc/self</span>
       </h5>
@@ -445,8 +445,8 @@ function RequestBars({ data, range }: { data: Server; range: ServerRange }) {
   const { picked, handlers } = useStepPick(steps.length, { mouse: false });
   const figures = (s: (typeof steps)[number]) => `${s.requests} requests${s.errors ? ` · ${s.errors} errors` : ""}`;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Requests per {range === "1h" ? "minute" : `${range === "6h" ? 6 : 24} minutes`}</span>
         <span className="ax-note" aria-live={picked === null ? "off" : "polite"}>
           {picked !== null && steps[picked] ? `${stepAgo(range, picked, steps.length)} · ${figures(steps[picked])}` : `${data.requests.last_day.toLocaleString()} in 24h`}
@@ -471,13 +471,13 @@ function RequestBars({ data, range }: { data: Server; range: ServerRange }) {
 function Database({ data }: { data: Server }) {
   const db = data.database;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Database</span>
         <span className="ax-note">postgres · pgvector</span>
       </h5>
       {db ? (
-        <div className="k-kv ax-kv">
+        <div className="ly-kv ax-kv">
           <div>
             <span>Size</span>
             <b>{formatBytes(db.size_bytes)}</b>
@@ -524,8 +524,8 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
     return typical === null ? name : `${name} ${typical} ms`;
   };
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Response time</span>
         <span className="ax-leg">
           <i style={{ background: "var(--grn)" }} />
@@ -546,7 +546,7 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
         ]}
         when={(step) => stepAgo(range, step, steps.length)}
       />
-      <div className="ax-ax">
+      <div className="k-axis">
         <span>{AXIS[range][0]}</span>
         <span>budget {BUDGET_MS} ms ┄</span>
         <span>now</span>

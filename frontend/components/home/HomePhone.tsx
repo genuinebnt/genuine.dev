@@ -6,7 +6,7 @@ import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { displayTitle } from "../../lib/displayTitle";
 import { splitTagline } from "../../lib/footer";
-import { newestFirst, plural, type TopicCount } from "../../lib/home";
+import { newestFirst, type TopicCount } from "../../lib/home";
 import type { HomeSectionKey } from "../../lib/homeLayout";
 import { continueItems, minutesLeft } from "../../lib/homeProgress";
 import { glyphCaption, postGlyph } from "../../lib/metadata";
@@ -27,6 +27,8 @@ import NumberReels from "../ui/NumberReels";
 import ScrollStrip from "../ui/ScrollStrip";
 import TopicChip from "../ui/TopicChip";
 import TopicPill from "../ui/TopicPill";
+import { plural } from "../../lib/plural";
+import { twoDigits } from "../../lib/dates";
 
 const LATEST_SHOWN = 6;
 
@@ -175,7 +177,7 @@ function Picks({ items }: { items: PhonePost[] }) {
             <span className="pa-cv">
               <PostCover metadata={post.metadata} caption={glyphCaption(postGlyph(post.metadata))} />
               <span className="hp-no" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
+                {twoDigits(index + 1)}
               </span>
             </span>
             <span className="pa-under">

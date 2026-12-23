@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "../../../lib/copyCheck";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { languageFor } from "../../../lib/codeProject/highlight";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
@@ -292,7 +293,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
         download();
         break;
       case "copyAll":
-        void navigator.clipboard.writeText(copyAllText(project.files.map((f) => ({ path: f.path, content: f.code })))).then(() => showUndoToast("Copied all files", undo), () => setProblem("Could not copy"));
+        void copyText(copyAllText(project.files.map((f) => ({ path: f.path, content: f.code })))).then((copied) => (copied ? showUndoToast("Copied all files", undo) : setProblem("Could not copy")));
         break;
     }
   };

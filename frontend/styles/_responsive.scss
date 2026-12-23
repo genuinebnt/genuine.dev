@@ -11,10 +11,7 @@
   main.page { padding-block: 32px 44px; }
   // `.ly-page` brings the page's gutter and space above; the shell's own would double them.
   main.shell:has(.ly-page) { padding: 0; }
-  .chip.clickable { padding: 5px 12px; font-size: 11px; }
 
-  .hero { max-width: none; }
-  .now-body { overflow: visible; padding: 20px var(--gutter) 40px; }
   .uses-item { flex-direction: column; gap: 4px; }
   .ui-name { width: auto; }
   .ui-tag { margin-left: 0; }

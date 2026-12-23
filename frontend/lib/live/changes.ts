@@ -4,6 +4,7 @@
  * reads it again (`hooks/useSiteChanges.ts`). A new write tool needs its line here: `changes.test.ts` fails without one.
  */
 import { connectAdminEvents, type AdminEvent } from "../admin/adminSocket";
+import { createListeners } from "../listeners";
 
 export const TOPICS = [
   "documents",
@@ -117,12 +118,12 @@ const subscribers = new Set<Subscriber>();
 let disconnect: (() => void) | null = null;
 
 const marks = new Map<string, ReturnType<typeof setTimeout>>();
-const markListeners = new Set<() => void>();
+const markListeners = createListeners();
 let marked = 0;
 
 function announceMarks() {
   marked += 1;
-  markListeners.forEach((listener) => listener());
+  markListeners.tell();
 }
 
 function mark(id: string) {
@@ -192,10 +193,7 @@ export function onSiteChange(topics: readonly Topic[], run: (changes: Change[]) 
 /** Whether the assistant changed the item with any of these ids (or slugs) a moment ago. */
 export const justChanged = (...ids: (string | null | undefined)[]): boolean => ids.some((id) => id != null && marks.has(id));
 
-export const subscribeMarks = (listener: () => void) => {
-  markListeners.add(listener);
-  return () => void markListeners.delete(listener);
-};
+export const subscribeMarks = markListeners.subscribe;
 
 /** Counts the times the marks changed: what a component re-renders on. */
 export const marksVersion = () => marked;

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { aboutWords, blocksOf, plural, sectionsOf, startJob, type Job } from "../../../../lib/drafting";
+import { aboutWords, blocksOf, sectionsOf, startJob, type Job } from "../../../../lib/drafting";
 import Chevron from "../Chevron";
 import { failureWords } from "../../../../lib/failureWords";
+import { plural } from "../../../../lib/plural";
 
 const MADE_AS = { series: "series", article: "article", wiki: "wiki pages" } as const;
 

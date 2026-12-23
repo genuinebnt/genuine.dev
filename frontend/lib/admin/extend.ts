@@ -1,6 +1,7 @@
 import { authed } from "./client";
 import type { Catalogue, PackTool, Sandbox } from "./packs";
 import type { WorkflowList } from "./workflows";
+import { plural } from "../plural";
 
 /** One rung of the extension ladder (docs/AGENT-PLAN.md §58, board A8): what it can add, who approves, how to undo. */
 export interface Rung {
@@ -49,7 +50,6 @@ export function limitsLine(sandbox: Sandbox): string {
   return `Memory ${+(sandbox.memory_pages / 16).toFixed(2)} MB · fuel ${million(sandbox.fuel)} · ${sandbox.host_calls} host calls`;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * The state column, read from what this site holds. A rung with no screen or no list to read says so instead of a number:

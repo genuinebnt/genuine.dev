@@ -85,7 +85,7 @@ export default function Progress({
       {note && <p className="hint">{note}</p>}
       {/* Said once per change of step: the counting clock and word count stay out of it. */}
       {live && (
-        <span className="ag-sr" role="status">
+        <span className="k-spoken" role="status">
           {word}: {stalled !== null ? "no progress" : status.doing}
         </span>
       )}
@@ -152,7 +152,7 @@ function Row({ step, measure, section }: { step: ProgressStep; measure?: string;
     <div className={`st${section ? " sub" : ""}${step.state === "queued" ? " queued" : ""}`}>
       <i className={tone} aria-hidden="true">{mark}</i>
       <span>
-        <span className="ag-sr">{said}: </span>
+        <span className="k-spoken">{said}: </span>
         {step.href ? <Link href={step.href}>{step.label}</Link> : step.label}
         {step.note && <em className="note"> · {step.note}</em>}
       </span>

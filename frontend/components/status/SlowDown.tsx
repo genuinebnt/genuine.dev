@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StatusFrame } from "./StatusFrame";
 import { pageTitle } from "@/lib/pageTitle";
+import { twoDigits } from "../../lib/dates";
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The 429 page (docs/redesign Errors board): counts down to when the paused action may be tried again. */
 export function SlowDown({ retryAfter }: { retryAfter: number }) {
@@ -41,11 +41,11 @@ export function SlowDown({ retryAfter }: { retryAfter: number }) {
     >
       <div className="st-cd" role="timer" aria-label={`Retry in ${left} seconds`}>
         <span>
-          {pad(Math.floor(left / 60))}
+          {twoDigits(Math.floor(left / 60))}
           <small>MIN</small>
         </span>
         <span>
-          {pad(left % 60)}
+          {twoDigits(left % 60)}
           <small>SEC</small>
         </span>
       </div>
