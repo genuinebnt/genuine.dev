@@ -10,6 +10,7 @@ export function PostFrame({ left, right, children }: { left: ReactNode; right: R
     <div className="post-frame">
       <aside className="post-rail l k-stag" data-panel="left" aria-label="Contents">
         {left}
+        <FestivalLayer />
       </aside>
       {children}
       <aside className="post-rail r k-stag" data-panel="right" aria-label="Series and related">

@@ -5,14 +5,14 @@ import type { Box } from "./look";
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .cr-card, .svc-card, .cb, .aside)"],
+  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .svc-card, .cb, .aside)"],
   ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
   ["numeral", "main :is(.ft-num, .hp-no)"],
-  ["rule", "main :is(.k-sech .rule, .pa-part > i)"],
+  ["rule", "main :is(.k-sech .rule, .pa-part > i, .post-rule)"],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
   ["tools", ".rdl-fab"],
-  ["bar", ".dock, .rdr-bar"],
+  ["bar", ".dock, .rdr-bar, .post-rail .rdbar > i"],
 ];
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hd-ag, .hd-srch, .hd-cta, .hd-chip"],
@@ -66,7 +66,7 @@ function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? shareOf(element) : 0;
       return { kind, element, index, share, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => box.w > 20 && (box.h > 6 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+    }).filter(({ element, box }) => box.w > 20 && (box.h > 3 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 

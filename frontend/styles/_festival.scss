@@ -20,6 +20,12 @@ html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
 // Home opens a strip for the scene above its headline. The boot script names the festival before the first paint, so nothing moves.
 .hp-scene { display: none; }
 html[data-festival] .hp-scene { display: block; block-size: calc(100vw * 208 / 600); margin: -14px -16px 8px; }
+// Room for what lies on a left panel's first card and on the reading bar, under the words over them.
+html[data-festival] {
+  .post-rail .rdbar { gap: 13px; }
+  .rail-list:has(> .fest-layer) .rail-gh { padding-block-end: 16px; }
+  .ly-lp:has(> .fest-layer) .gr-picks { padding-block-start: 8px; }
+}
 @media (max-width: $phone-max) {
   // What lies on a card in an article moves with it when a finger opens the panel beside it.
   html[data-festival] [data-panel-main] { position: relative; }

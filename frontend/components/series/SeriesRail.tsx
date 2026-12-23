@@ -8,6 +8,7 @@ import type { SeriesRecord } from "../../lib/series";
 import { matchesFilter, railGroups, seriesTags } from "../../lib/seriesView";
 import ReadPips from "../ui/ReadPips";
 import { Typeahead } from "../ui/Typeahead";
+import { FestivalLayer } from "../FestivalLayer";
 
 /** The left rail: every series, grouped by whether it is still being written, with this reader's progress through each. */
 export function SeriesRail({
@@ -67,6 +68,7 @@ export function SeriesRail({
           </div>
         ))}
         {groups.length === 0 && <p className="rail-why">No series match “{query.trim()}”.</p>}
+        <FestivalLayer />
       </div>
     </aside>
   );

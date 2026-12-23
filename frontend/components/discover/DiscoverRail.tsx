@@ -7,6 +7,7 @@ import { Typeahead } from "../ui/Typeahead";
 import type { GraphNode } from "../../lib/api";
 import { discoverHref, type DiscoverState } from "../../lib/discover";
 import { PageRow } from "../explore/PageRow";
+import { FestivalLayer } from "../FestivalLayer";
 
 const GROUPS = [
   { kind: "post", label: "Articles" },
@@ -91,6 +92,7 @@ export default function DiscoverRail({
             ))}
           </div>
         ))}
+        <FestivalLayer />
       </div>
     </aside>
   );

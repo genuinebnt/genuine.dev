@@ -424,6 +424,7 @@ function WritingRail({
             })}
           </div>
         )}
+        <FestivalLayer />
       </div>
     </aside>
   );

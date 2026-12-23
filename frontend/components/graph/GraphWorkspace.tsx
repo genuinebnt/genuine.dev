@@ -660,6 +660,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             </>
           )}
         </section>
+          <FestivalLayer />
         </aside>
         <div className="ly-scrim" onClick={() => setPanelOpen(false)} />
 

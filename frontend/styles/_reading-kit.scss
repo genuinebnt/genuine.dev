@@ -203,7 +203,7 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   &:focus { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
 }
 .rail-list {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 0 18px;
+  position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 0 18px;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
 }
