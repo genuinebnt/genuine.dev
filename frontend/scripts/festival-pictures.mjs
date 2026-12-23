@@ -14,7 +14,7 @@ const SETTLED_MS = 2500;
 /** Home's corner, for the small picture of each choice of scenery. The seasons are shown by one of them. */
 const SCENE = { left: 1880, top: 214, width: 900, height: 349 };
 /** Scenery that lasts all year. */
-const WORLDS = ["quest", "space", "arcade", "neon"];
+const WORLDS = ["quest", "space", "arcade", "neon", "realm"];
 const SCENERY = { ...Object.fromEntries(WORLDS.map((world) => [world, world])), spring: "seasons" };
 const site = await (await fetch(`${process.env.API_URL ?? "http://localhost:3001"}/api/nav`)).json();
 /** Scenery for the whole year grows with what a reader has finished, so its pictures show one who is on the way: two series and a few posts. */

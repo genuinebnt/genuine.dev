@@ -322,7 +322,7 @@ const attachFiles = async (p) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon"].map((festival) =>
+  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "realm"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
   page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),

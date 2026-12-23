@@ -2,7 +2,7 @@
 .fst-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px; align-items: start; }
 
 #set-festival-between {
-  --thc-cols: repeat(6, minmax(0, 1fr));
+  --thc-cols: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
   :is(.thc-pic, .sw2) { block-size: clamp(54px, 7cqi, 104px); }
 }
 
@@ -55,6 +55,5 @@
 .fst-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 @container room (max-width: 1100px) { .fst-two { grid-template-columns: minmax(0, 1fr); } }
-@container room (max-width: 850px) { #set-festival-between { --thc-cols: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); } }
 // Every other month has room for its name.
 @container room (max-width: 560px) { .fst-ym span:nth-child(even) { display: none; } }

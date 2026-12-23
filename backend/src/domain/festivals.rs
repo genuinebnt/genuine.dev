@@ -125,6 +125,8 @@ pub enum Scenery {
     Arcade,
     /// A city of neon in the rain; its signs come on as the reader finishes posts.
     Neon,
+    /// A valley where the peoples of a magic world cast one spell, a rune for each finished post.
+    Realm,
     /// Winter, spring and autumn, each in its own days.
     #[default]
     Seasons,

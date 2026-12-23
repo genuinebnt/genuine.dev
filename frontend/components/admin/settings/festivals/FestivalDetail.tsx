@@ -92,6 +92,12 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
     { where: "Progress ring", what: "A neon tube, lit as far as you have read" },
     { where: "Footer", what: "Roofs with small signs, and a noodle stall" },
   ],
+  realm: [
+    { where: "Home", what: "A lake of many peoples; each post read adds a rune" },
+    { where: "Cards", what: "A mage, an elf, an orc; point to see their craft" },
+    { where: "Progress ring", what: "Standing stones whose runes light as you read" },
+    { where: "Footer", what: "Elves' trees, and a dragon asleep on the grass" },
+  ],
 };
 
 /** One festival, or scenery for the whole year, up close: how it looks on three pages, what it does, and a festival's dates (`children`). */
