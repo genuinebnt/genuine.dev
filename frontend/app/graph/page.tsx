@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import GraphUnavailable from "../../components/graph/GraphUnavailable";
 import GraphScreen from "../../components/graph/GraphScreen";
 import { getGraph } from "../../lib/api";
@@ -16,10 +15,5 @@ export const metadata: Metadata = {
 export default timed(async function GraphPage() {
   const [graph, topics] = await Promise.all([getGraph(), fetchTopics()]);
   if (!graph) return <GraphUnavailable />;
-  return (
-    // Both screens read the address (`?at=`, `?from=&to=`), which needs a suspense boundary.
-    <Suspense>
-      <GraphScreen graph={graph} topics={topics} />
-    </Suspense>
-  );
+  return <GraphScreen graph={graph} topics={topics} />;
 });

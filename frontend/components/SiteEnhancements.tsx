@@ -8,6 +8,7 @@ import { installPressEffects } from "../lib/pressEffects";
 import { Suspense } from "react";
 import ScrollMemory from "./ScrollMemory";
 import NavigationMotion from "./motion/NavigationMotion";
+import PageLinks from "./motion/PageLinks";
 import ScrollReveal from "./motion/ScrollReveal";
 import { TooltipLayer } from "./ui/TooltipLayer";
 
@@ -34,6 +35,7 @@ export default function SiteEnhancements() {
     <>
       <TooltipLayer />
       <NavigationMotion />
+      <PageLinks />
       <ScrollReveal />
       <Suspense fallback={null}>
         <ScrollMemory />

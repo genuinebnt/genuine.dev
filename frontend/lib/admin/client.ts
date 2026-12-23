@@ -191,10 +191,9 @@ export const adminDiscardWorkingCopy = (slug: string) =>
  * pending changes cannot be read: opened as the live text, the next autosave would write over them.
  */
 export async function adminOpenDoc(slug: string): Promise<EditDoc> {
-  const doc = await adminGet(slug);
-  if (doc.status === "draft") return doc;
-  const copy = await adminWorkingCopy(slug);
-  if (!copy) return doc;
+  // Asked for together: one after the other, a post that is live waits for two trips to the server.
+  const [doc, copy] = await Promise.all([adminGet(slug), adminWorkingCopy(slug)]);
+  if (doc.status === "draft" || !copy) return doc;
   return {
     ...doc,
     title: copy.title,

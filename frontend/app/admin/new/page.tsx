@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { EditorSkeleton } from "../../../components/editor/EditorSkeleton";
 import { EditorScreen } from "../../../components/editor/EditorWorkspace";
@@ -8,22 +8,16 @@ import { adminListSeries } from "../../../lib/admin/client";
 import type { EditDoc } from "../../../lib/admin/types";
 import { forgetHandedDraft, handedDraft } from "../../../lib/editor/draftHandoff";
 import { newDocument } from "../../../lib/editor/newDocument";
+import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { fetchWritingDefaults } from "../../../lib/writingDefaults";
 
-/** The query string is only known in the browser; the page waits for it. */
-export default function NewDocumentPage() {
-  return (
-    <Suspense fallback={<EditorSkeleton waitingFor="document" />}>
-      <NewDocument />
-    </Suspense>
-  );
-}
-
 /** A new document, started from the New document menu's choice (`?series=`, `?template=`, `?from=notes`). */
-function NewDocument() {
+export default function NewDocumentPage() {
   const params = useSearchParams();
   const [doc, setDoc] = useState<EditDoc | null>(null);
   const choice = params.toString();
+
+  useEffect(warmRenderer, []);
 
   useEffect(() => {
     let cancelled = false;

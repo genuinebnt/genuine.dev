@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { FollowPage } from "../../components/follow/FollowPage";
 import { getPosts } from "../../lib/api";
 import { fetchChangelog } from "../../lib/changelog";
@@ -27,9 +26,5 @@ export default timed(async function Follow() {
     fetchNewsletterIssues(),
   ]);
   const summaries = Object.fromEntries(posts.map((post) => [post.slug, post.summary ?? ""]));
-  return (
-    <Suspense>
-      <FollowPage feeds={feedRows(topics, posts, series, settings.topic_feeds, { tils, changes: changes.items })} email={features.newsletter ? { digest, series, issues, summaries } : null} />
-    </Suspense>
-  );
+  return <FollowPage feeds={feedRows(topics, posts, series, settings.topic_feeds, { tils, changes: changes.items })} email={features.newsletter ? { digest, series, issues, summaries } : null} />;
 });

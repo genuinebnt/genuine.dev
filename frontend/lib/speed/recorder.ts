@@ -184,8 +184,8 @@ export function pageOpened(path: string) {
   const start = first ? 0 : now - lastPress < PRESS_OPENS_WITHIN_MS ? lastPress : now;
   lastPress = -Infinity;
   if (!first) {
-    // What a press asked for before the page changed belongs to it.
-    const since = ({ start: at }: Span) => at >= start;
+    // What a press asked for before the page changed belongs to it, and so does what was still on its way when it came.
+    const since = ({ end }: Span) => end > start;
     seen = { ...nothingSeen(), requests: seen.requests.filter(since), scripts: seen.scripts.filter(since) };
   }
   const visit: Open = { path, first, start, measured: null };
@@ -203,12 +203,14 @@ export function pageOpened(path: string) {
 function measureVisit({ path, first, start }: Open, usableAt: number): Measured {
   const arrived = first ? arrival(path) : null;
   const end = first ? Math.max(usableAt, seen.largestPaint) : usableAt;
-  const from = <Timed extends Span>(timed: Timed): Timed => ({ ...timed, start: timed.start - start, end: timed.end - start });
+  // A page asked for before the press is only waited for from the press on.
+  const since = (at: number) => Math.max(0, at - start);
+  const from = <Timed extends Span>(timed: Timed): Timed => ({ ...timed, start: since(timed.start), end: since(timed.end) });
   const requests: Request[] = seen.requests
-    .filter((request) => request.start >= start && !request.reports)
+    .filter((request) => request.end > start && !request.reports)
     // The pages a reader may open next are fetched ahead, and hold nothing up.
     .filter(({ page }) => page === null || page === path)
-    .map((request) => ({ ...from(request), sent: request.sent - start, answered: request.answered - start, took: request.kind === "page" ? tookFor(path) : request.took }));
+    .map((request) => ({ ...from(request), sent: since(request.sent), answered: since(request.answered), took: request.kind === "page" ? tookFor(path) : request.took }));
   if (arrived) requests.push(arrived.page);
   return measure({ end: end - start, connecting: arrived?.connecting ?? null, requests, scripts: seen.scripts.map(from) });
 }

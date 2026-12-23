@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { insightsQuery, type AgentInsights } from "../../lib/admin/insights";
 import { getPosts } from "../../lib/api";
 import { ownerAnswer } from "../../lib/auth/ownerOnServer";
@@ -30,10 +29,5 @@ export default timed(async function Writing() {
     ownerAnswer<AgentInsights>(`/api/admin/insights?${insightsQuery("articles")}`),
   ]);
   const ranked = rankTopics(topicCards(posts, series, buildTopicRail(posts, topics), "posts"), posts, new Date());
-  return (
-    // The filters live in the address, which a client component reads during render.
-    <Suspense>
-      <WritingPage posts={withDefaultCovers(posts, topics)} topics={topics} series={series} popular={popular} ranked={ranked} featured={featured} tagNotes={tagNotes} ownerInsights={ownerInsights ?? undefined} />
-    </Suspense>
-  );
+  return <WritingPage posts={withDefaultCovers(posts, topics)} topics={topics} series={series} popular={popular} ranked={ranked} featured={featured} tagNotes={tagNotes} ownerInsights={ownerInsights ?? undefined} />;
 });

@@ -28,6 +28,20 @@ export function navigatesInPlace(
   return to.origin === here.origin && to.pathname !== here.pathname;
 }
 
+/** Addresses beside the pages: answers of the API, files, and pictures made for other sites. */
+const NOT_A_PAGE = /^\/(api|uploads|social|healthz)(\/|$)|\.[a-z0-9]+$/i;
+
+export const leadsToPage = (pathname: string) => !NOT_A_PAGE.test(pathname);
+
+let slowAt: Promise<void> | null = null;
+
+/** Called when a change of page starts, by a link or by code: until it has been slow, `untilSlow` keeps the skeleton back. */
+export function startWaiting() {
+  slowAt = new Promise((resolve) => setTimeout(resolve, LOADING_LINE_DELAY_MS));
+}
+
+export const untilSlow = () => slowAt;
+
 /** `series` is the name of the series a post is a part of, when the pressed link says so (`data-vt-series`): it stands above the headline. */
 export type PendingHeadline = { path: string; title: string; series: string | null };
 

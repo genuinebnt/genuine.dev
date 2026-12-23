@@ -5,11 +5,15 @@ import { EditorSkeleton } from "../../../../components/editor/EditorSkeleton";
 import { EditorScreen } from "../../../../components/editor/EditorWorkspace";
 import { adminOpenDoc, ApiRequestError } from "../../../../lib/admin/client";
 import type { EditDoc } from "../../../../lib/admin/types";
+import { warmRenderer } from "../../../../lib/editor/renderWasm";
 
 export default function EditDocumentPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const [doc, setDoc] = useState<EditDoc | null | "missing" | "unread">(null);
   const [attempt, setAttempt] = useState(0);
+
+  // The workspace opens once it has both the document and the renderer, so neither waits for the other.
+  useEffect(warmRenderer, []);
 
   useEffect(() => {
     // Switching documents (a tab, the Explorer) can start a fetch before the last one lands;
