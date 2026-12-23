@@ -7,7 +7,9 @@ import { driftDown, gusty, scatter, type Place } from "../scatter";
 import { onStrip } from "../strip";
 import { autumnInks } from "./inks";
 import { litter } from "./litter";
+import { orchard } from "./orchard";
 import { autumnStrip } from "./strip";
+import { tools } from "./tools";
 import { valley } from "./valley";
 import { wood } from "./wood";
 
@@ -18,8 +20,10 @@ export const autumn: MakeCostume = (look, moving) => {
   const strip = onStrip(autumnStrip(look));
   const { light, tone, ground } = look;
   const { leaves, bark, moss, berry, acornCup } = autumnInks(look);
-  const { leafInk, maple, oak, acorn, mushroom } = litter(look);
-  const { hedgehog, tree } = wood(look);
+  const fallen = litter(look);
+  const { leafInk, maple, oak, acorn, mushroom } = fallen;
+  const trees = wood(look);
+  const { hedgehog, tree } = trees;
   const { limb } = branches(look);
   const { far, near } = valley(look);
   const [rust, amber, red] = leaves;
@@ -62,6 +66,8 @@ export const autumn: MakeCostume = (look, moving) => {
     else if (isMaple) maple(g, x, y - 1.9, (q() - 0.5) * 1.5 + (q() < 0.5 ? Math.PI / 2 : -Math.PI / 2), 8.6 + q() * 2.4, leafInk(q), 0.6);
     else oak(g, x, y - 1.5, (q() - 0.5) * 0.3, 9 + q() * 2, leafInk(q));
   };
+  const site = orchard(look, moving, fallen, trees);
+  const { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
   /** Three mushrooms in a tuft of moss. */
   const mushrooms = (g: Pen, x: number, y: number, seed: number) => {
     mushroom(g, x, y + 0.6, 1.15, red, -0.06);
@@ -270,6 +276,33 @@ export const autumn: MakeCostume = (look, moving) => {
         return acornButton(part);
       case "strip":
         return strip(part);
+      case "shelf":
+        return site.besideTitle(part);
+      case "lost":
+      case "empty":
+        return site.waysPart(part);
+      case "search":
+        return wallSearch(part);
+      case "lead":
+        return orchardFacts(part);
+      case "key":
+        return leafKey(part);
+      case "panel":
+        return leafPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerWreath(part);
+      case "parts":
+        return partsTwig(part);
+      case "medal":
+        return medalLeaves(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
       default:
         return null;
     }

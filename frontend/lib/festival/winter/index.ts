@@ -1,6 +1,6 @@
-import { around, edge, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
-import { TAU, seeded, type Box, type Pen } from "../look";
+import { TAU, seeded, type Box } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
@@ -39,7 +39,7 @@ export const winter: MakeCostume = (look, moving) => {
   const { pane } = clear;
   const lakeside = lakeBeside(look);
   const hut = iceHut(look, moving, clear, onShore);
-  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, gust, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
+  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
@@ -391,5 +391,5 @@ export const winter: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 10, PERIOD, (pen, x, y, q, i, p) => flake(pen, x, y, 2.6 + q() * 2.6, p * 3 + i, 0.9));
 
-  return { period: PERIOD, gust, avatarMargin: "0 14px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px", scene, fromHeader, dress, footer, air };
 };

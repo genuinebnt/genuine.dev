@@ -1,10 +1,9 @@
-import { around, type Costume, type Drawing, type Part } from "../costume";
+import { type Drawing, type Part } from "../costume";
 import { firs, pineInk } from "../firs";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, thinningOut, timerRing } from "../onTools";
 import { at, fill, line } from "../pen";
 import { snowInks, snowfall } from "../snow";
-import { flurry } from "../flurry";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
 
@@ -133,7 +132,6 @@ export function tools(look: Look) {
       }),
   });
 
-  const gust: Costume["gust"] = { words: ["snow", "christmas"], lasts: 2.6, draw: flurry(look) };
 
-  return { timerWreath, welcome, thinking, christmasDate, gust };
+  return { timerWreath, welcome, thinking, christmasDate };
 }

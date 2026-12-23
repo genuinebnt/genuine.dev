@@ -367,7 +367,7 @@ export const SCREENS = [
   ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
-  ...["christmas", "new_year", "winter"].flatMap(dressed),
+  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].flatMap(dressed),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
@@ -504,7 +504,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year", "winter"].flatMap(dressedAdmin),
+  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {

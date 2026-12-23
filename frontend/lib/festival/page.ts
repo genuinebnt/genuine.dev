@@ -162,17 +162,17 @@ function find(kinds: [PartKind, string][]): Found[] {
   );
 }
 
-/** Today by the reader's calendar, as the end of a date: `12-25`. */
-const monthDay = () => {
+/** Today by the reader's calendar, as `2026-12-25`. */
+const today = () => {
   const now = new Date();
-  return [now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
 };
 /** `day` is the festival's own, which the admin's calendar marks, and the header's clock while it is that day. */
 export function partsHere(admin: boolean, day?: string): Found[] {
   const page: [PartKind, string][] = admin ? ADMIN_PARTS : PARTS;
   const own: [PartKind, string][] = [];
-  if (admin && day) own.push(["day", `main .c-day[data-day$="-${day}"]`]);
-  if (day === monthDay()) own.push(["date", ".hd-clock"]);
+  if (admin && day) own.push(["day", `main .c-day[data-day$="${day}"]`]);
+  if (day && today().endsWith(day)) own.push(["date", ".hd-clock"]);
   // The admin is a place to work: nothing goes along with a scroll there.
   if (!admin) own.push(["strip", ".hdr > .hd-prog, .sp-in > .sp-ride"]);
   return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own]);

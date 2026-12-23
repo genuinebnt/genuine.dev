@@ -1,7 +1,6 @@
 import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
 import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
-import { gusts } from "./gust";
 import { lookOf, type Look, type ReaderLook } from "./look";
 import { headlineEnd, layerOf, measureAir, measureFooter, partsHere, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
@@ -281,7 +280,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
 
   const forgetBoxes = onBoxes(queue);
-  const forgetWords = moving && costume.gust ? gusts(costume.gust, time) : undefined;
   const reading = new MutationObserver(queue);
   /** The panels whose size is watched already: watching one again would report it again. */
   const panels = new WeakSet<Element>();
@@ -336,7 +334,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       document.removeEventListener("animationend", settled, true);
       document.removeEventListener("transitionend", settled, true);
       forgetBoxes();
-      forgetWords?.();
       sizes.disconnect();
       content.disconnect();
       reading.disconnect();

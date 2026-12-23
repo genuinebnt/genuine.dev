@@ -9,8 +9,10 @@ import { onStrip } from "../strip";
 import { bats } from "./bats";
 import { halloweenInks } from "./inks";
 import { moonrise } from "./moonrise";
+import { patch as pumpkinPatch } from "./patch";
 import { pumpkins } from "./pumpkin";
 import { halloweenStrip } from "./strip";
+import { tools } from "./tools";
 
 const PERIOD = 6;
 
@@ -20,8 +22,10 @@ export const halloween: MakeCostume = (look, moving) => {
   const { light, tone } = look;
   const { fallen, moonlight, vine } = halloweenInks(look);
   const { leaf } = branches(look);
-  const { sleeper, web, spider, spiderOnThread } = bats(look);
-  const { pumpkin } = pumpkins(look);
+  const winged = bats(look);
+  const { sleeper, web, spider, spiderOnThread } = winged;
+  const gourds = pumpkins(look);
+  const { pumpkin } = gourds;
   const { far, passing, lightOnGround, patch, smiling } = moonrise(look);
   const stone = [150, 150, 170];
 
@@ -80,6 +84,8 @@ export const halloween: MakeCostume = (look, moving) => {
     };
   const onCard = lying(5, 3.2);
   const onControl = lying(4, 1.6);
+  const site = pumpkinPatch(look, moving, winged, gourds);
+  const onTools = tools(look, { winged, gourds, ground: site, lying: onCard });
 
   const card = ({ box, index, isEmpty }: Part): Drawing => {
     const reach = box.w > 300 ? 56 : 48;
@@ -303,6 +309,37 @@ export const halloween: MakeCostume = (look, moving) => {
         return pumpkinButton(part);
       case "strip":
         return strip(part);
+      case "shelf":
+        return site.besideTitle(part);
+      case "lost":
+      case "empty":
+        return site.nobodyHome(part);
+      case "search":
+        return onTools.fenceSearch(part);
+      case "lead":
+        return onTools.patchFacts(part);
+      case "key":
+        return onTools.leafKey(part);
+      case "panel":
+        return onTools.leafPanel(part);
+      case "welcome":
+        return onTools.welcome(part);
+      case "thinking":
+        return onTools.thinking(part);
+      case "timer":
+        return onTools.timerWeb(part);
+      case "parts":
+        return onTools.partsCandles(part);
+      case "medal":
+        return onTools.medalMoon(part);
+      case "heading":
+        return onTools.besideLibrary(part);
+      case "calendar":
+        return onTools.besideCalendar(part);
+      case "day":
+        return onTools.lastOfOctober(part);
+      case "date":
+        return onTools.pumpkinDate(part);
       default:
         return null;
     }
@@ -366,5 +403,5 @@ export const halloween: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 7, PERIOD, (pen, x, y, _, i, p) => leaf(pen, x, y, p * 9 + i, 6, tone(0.8, fallen[i % 4])));
 
-  return { period: PERIOD, avatarMargin: "0 10px 0 20px", scene, corner, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, fromHeader, dress, footer, air };
 };
