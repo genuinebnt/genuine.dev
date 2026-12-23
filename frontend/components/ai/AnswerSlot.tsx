@@ -24,7 +24,8 @@ function refusal(answer: Extract<AnswerState, { phase: "failed" }>): string | nu
  * with no Open (M418). Open is live from the first token, and the panel never opens by itself (M423).
  *
  * The card keeps the answer; the panel (`AnswerDrawer`) draws it from the store this publishes to. A card whose answer lives
- * elsewhere passes `openWith`, which Open calls instead (the owner's assistant dock opens the thread).
+ * elsewhere passes `openWith`, which Open calls instead: the owner's assistant shows the conversation, also one that stopped to ask
+ * for something.
  */
 export default function AnswerSlot({
   id,
@@ -139,6 +140,14 @@ export default function AnswerSlot({
       {answer.phase === "failed" && (
         <p className="ans-err" role="alert">
           {answer.message}
+          {!text && openWith && (
+            <>
+              {" "}
+              <button type="button" className="ans-link" onClick={openWith}>
+                Open the conversation
+              </button>
+            </>
+          )}
         </p>
       )}
     </div>

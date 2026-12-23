@@ -9,12 +9,11 @@ import { refreshEdited, useEdited } from "../../../lib/agent/editedStore";
 import { progressText, share, workOn, type ItemRef } from "../../../lib/agent/jobs";
 import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
 import { labelOf, undoChange, type JournalEntry } from "../../../lib/agent/journal";
-import { askAssistant } from "../../../lib/agent/ask";
-import { openAssistant } from "../../../lib/agent/dock";
 import { useAssistantOn } from "../../../lib/agent/available";
 import AgentMark from "../../ui/AgentMark";
 import AnswerSlot from "../../ai/AnswerSlot";
 import { failureWords } from "../../../lib/failureWords";
+import { useAssistantAsk } from "../../ai/useAssistantAsk";
 
 /**
  * What the assistant is doing to an item, and what it did (board 28, M277 and M281), under that item's own card or row: a strip
@@ -148,25 +147,22 @@ function AskHere({ item, title }: { item: ItemRef; title: string }) {
 /** The question about one item and its answer (M282). It takes the focus when it opens, and closed it keeps what was asked and answered. */
 export function AskAbout({ item, title, open = true }: { item: ItemRef; title: string; open?: boolean }) {
   const [question, setQuestion] = useState("");
-  const [state, setState] = useState<{ phase: "idle" } | { phase: "waiting" } | { phase: "done"; text: string; thread: string | null } | { phase: "failed"; message: string }>({ phase: "idle" });
   const [asked, setAsked] = useState("");
   const slotId = useId();
   const field = useRef<HTMLInputElement>(null);
+  const { answer, ask, stop, clear, open: openConversation } = useAssistantAsk();
+  const busy = answer.phase === "waiting" || answer.phase === "streaming";
   useEffect(() => {
     if (open) field.current?.focus();
   }, [open]);
-  const send = async (text = question) => {
+  const send = (text = question) => {
     const next = text.trim();
-    if (!next || state.phase === "waiting") return;
+    if (!next || busy) return;
     setAsked(next);
-    setState({ phase: "waiting" });
     const what = item.kind === "series" ? "series" : item.kind === "idea" ? "idea" : "post";
-    try {
-      const answer = await askAssistant(next, { thread: null, context: { text: `The owner asks about the ${what} “${title}” (${item.kind === "idea" ? "id" : "slug"}: ${item.id}). Answer about that ${what}; read it first if you need to.`, outside: false } });
-      setState({ phase: "done", text: answer.text, thread: answer.thread });
-    } catch (error) {
-      setState({ phase: "failed", message: failureWords(error, "The assistant did not answer. Try again.") });
-    }
+    void ask(next, "Answer", {
+      context: { text: `The owner asks about the ${what} “${title}” (${item.kind === "idea" ? "id" : "slug"}: ${item.id}). Answer about that ${what}; read it first if you need to.`, outside: false },
+    });
   };
   if (!open) return null;
   return (
@@ -175,29 +171,15 @@ export function AskAbout({ item, title, open = true }: { item: ItemRef; title: s
         className="ag-ia-q"
         onSubmit={(event) => {
           event.preventDefault();
-          void send();
+          send();
         }}
       >
         <input {...fieldProps("chat")} ref={field} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this…" aria-label={`Your question about ${title}`} maxLength={600} />
-        <button type="submit" disabled={!question.trim() || state.phase === "waiting"}>
+        <button type="submit" disabled={!question.trim() || busy}>
           Ask
         </button>
       </form>
-      {(state.phase === "waiting" || state.phase === "done") && (
-        <AnswerSlot
-          id={slotId}
-          about={title}
-          question={asked}
-          answer={state.phase === "waiting" ? { phase: "waiting", label: "Answer" } : { phase: "done", label: "Answer", text: state.text }}
-          links="anywhere"
-          tone="vio"
-          follow={(text) => void send(text)}
-          stop={() => undefined}
-          clear={() => setState({ phase: "idle" })}
-          openWith={state.phase === "done" && state.thread ? () => openAssistant({ thread: state.thread as string }) : undefined}
-        />
-      )}
-      {state.phase === "failed" && <p className="err" role="alert">{state.message}</p>}
+      <AnswerSlot id={slotId} about={title} question={asked} answer={answer} links="anywhere" tone="vio" follow={send} stop={stop} clear={clear} openWith={openConversation} />
     </>
   );
 }

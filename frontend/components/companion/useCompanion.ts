@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useAssistantOn } from "../../lib/agent/available";
 import { answerReducer } from "../../lib/companion/answer";
 import { CompanionRefused, streamCompanion, type CompanionRequest } from "../../lib/companion/client";
+import { ownerQuestion } from "../../lib/companion/ownerAsk";
+import { useAssistantAsk } from "../ai/useAssistantAsk";
 
-/** The companion's current answer, filled in as the API streams it. Asking again or leaving drops the one in flight. */
-export function useCompanion() {
+/** The visitors' helper: its current answer, filled in as the API streams it. Asking again or leaving drops the one in flight. */
+function useGuestHelper() {
   const [answer, dispatch] = useReducer(answerReducer, { phase: "idle" });
   const controller = useRef<AbortController | null>(null);
 
@@ -36,4 +39,26 @@ export function useCompanion() {
   }, []);
 
   return { answer, ask, stop, clear };
+}
+
+/**
+ * Who answers a reading card, and the answer so far. A visitor asks the guests' helper and the answer opens in the answer drawer.
+ * The signed-in owner asks their own assistant, so the answer is a conversation and `open` shows it there, like every other one.
+ */
+export function useCompanion() {
+  const assistantOn = useAssistantOn();
+  const guest = useGuestHelper();
+  const own = useAssistantAsk();
+  const [askGuest, askOwn, clearGuest] = [guest.ask, own.ask, guest.clear];
+  const ask = useCallback(
+    (request: CompanionRequest, label: string) => {
+      if (!assistantOn) return askGuest(request, label);
+      // One card holds one answer: one asked for before the assistant was known to be on goes.
+      clearGuest();
+      const { prompt, ...options } = ownerQuestion(request);
+      return askOwn(prompt, label, options);
+    },
+    [assistantOn, askGuest, askOwn, clearGuest],
+  );
+  return assistantOn && guest.answer.phase === "idle" ? { ...own, ask, links: "anywhere" as const } : { ...guest, ask, open: undefined, links: "site" as const };
 }
