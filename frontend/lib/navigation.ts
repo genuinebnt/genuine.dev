@@ -194,12 +194,8 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
     case "explore":
       return [
         { label: "Graph", href: "/graph" },
-        { label: "Discover", href: "/discover" },
         // A switched-off one of these is hidden by `_features.scss`.
-        { label: "Glossary", href: "/glossary" },
-        { label: word("guestbook"), href: "/guestbook" },
-        { label: word("til"), href: "/til" },
-        { label: "Changelog", href: "/changelog" },
+        ...alsoInExplore().map(({ label, href }) => ({ label, href })),
       ];
     case "library":
       return [
@@ -235,6 +231,15 @@ export type PhoneTab = { label: string; href: string; count?: number };
 export const START_HERE_HREF = "/graph?at=start";
 export const ALSO_HERE_HREF = "/graph?at=more";
 export const MOST_READ_HREF = "/writing?at=most";
+
+/** What Explore holds besides the graph, with a line on each for a phone, where they are a page of links. */
+export const alsoInExplore = (): { label: string; href: string; note: string }[] => [
+  { label: "Discover", href: "/discover", note: "Find a passage by its meaning, not its words." },
+  { label: "Glossary", href: "/glossary", note: "Every term the posts explain, in one list." },
+  { label: word("til"), href: "/til", note: "Short notes, each from one day." },
+  { label: word("guestbook"), href: "/guestbook", note: "Leave a line for the next reader." },
+  { label: "Changelog", href: "/changelog", note: "What changed on the site, and when." },
+];
 
 /** An area's tabs on a phone, and which of them a route sits under. */
 export function phoneTabsFor(area: PublicArea, pathname: string, summary: NavSummary | null): { tabs: PhoneTab[]; current: number } {

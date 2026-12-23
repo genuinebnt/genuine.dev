@@ -18,5 +18,5 @@ export const metadata: Metadata = {
 export default async function SeriesIndex() {
   const [list, topics, posts] = await Promise.all([fetchSeriesList(), fetchTopics(), getPosts()]);
   const covers = seriesCovers(list, withDefaultCovers(posts, topics));
-  return <SeriesPage list={list} current={defaultSeries(list)} topics={topicLabels(topics)} covers={covers} index />;
+  return <SeriesPage list={list} current={defaultSeries(list)} topics={topicLabels(topics)} covers={covers} />;
 }

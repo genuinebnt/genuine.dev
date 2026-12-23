@@ -7,20 +7,18 @@ import { API, type PostItem } from "../../lib/api";
 import { articleInsights, INSIGHT_KINDS } from "../../lib/articleInsights";
 import { postPath } from "../../lib/cmsPages";
 import { displayTitle } from "../../lib/displayTitle";
-import { isNewPost } from "../../lib/home";
-import { MOST_READ_HREF } from "../../lib/navigation";
+import { MOST_READ_HREF, PUBLIC_AREAS } from "../../lib/navigation";
 import { ARTICLE_PAGES, articlesPageAt } from "../../lib/phoneArticles";
 import type { PopularPost } from "../../lib/popular";
-import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
-import { useSavedPosts } from "../../lib/savedPosts";
+import { READ_PERCENT, type ReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { featureIsOn } from "../../lib/siteFeatures";
-import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
+import { topicColor, type Topic } from "../../lib/topic";
 import type { RankedTopic } from "../../lib/topicPage";
 import { parseWritingQuery, recentlyRevised, writingHref, type WritingQuery } from "../../lib/writing";
 import { PageHead, PartHead } from "../phone/PageHead";
 import { PhonePages, type PhonePage } from "../phone/PhonePages";
-import type { PhonePost } from "../phone/PostParts";
+import { usePhonePosts } from "../phone/usePhonePosts";
 import TopicStack from "../topic/TopicStack";
 import Meter from "../ui/Meter";
 import NumberReels from "../ui/NumberReels";
@@ -45,11 +43,7 @@ export function ArticlePages({ posts, topics, ranked, series, popular, tagNotes 
   const pathname = usePathname();
   const params = useSearchParams();
   const at = articlesPageAt(pathname, new URLSearchParams(params));
-  const history = useReadHistory();
-  const saved = useSavedPosts();
-  // "New" is the visitor's own clock, so it waits for the page to mount.
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => setNow(new Date()), []);
+  const { history, saved, nameOf, describe } = usePhonePosts(topics);
 
   // The list keeps its filters while another page is read; the address then says nothing about them.
   const asked = at === ARTICLE_PAGES.all ? params.toString() : null;
@@ -57,19 +51,6 @@ export function ArticlePages({ posts, topics, ranked, series, popular, tagNotes 
   if (asked !== null && asked !== kept) setKept(asked);
   const query = parseWritingQuery(new URLSearchParams(asked ?? kept));
   const filter = (patch: Partial<WritingQuery>) => window.history.replaceState(null, "", writingHref(query, patch));
-
-  const names = new Map(topics.map((topic) => [topic.key, topic.label]));
-  const nameOf = (key: string) => names.get(key) ?? key;
-  const describe = (post: PostItem): PhonePost => {
-    const key = deriveTopic(post.metadata);
-    return {
-      post,
-      topic: key ? { label: nameOf(key), color: topicColor(key) } : null,
-      percent: history[post.slug]?.percent ?? 0,
-      isNew: now !== null && isNewPost(post.date, now),
-      saved: saved.has(post.slug),
-    };
-  };
 
   const pages: PhonePage[] = [
     {
@@ -93,7 +74,7 @@ export function ArticlePages({ posts, topics, ranked, series, popular, tagNotes 
     },
     { label: "Most read", href: MOST_READ_HREF, body: <MostRead posts={posts} series={series} popular={popular} history={history} nameOf={nameOf} /> },
   ];
-  return <PhonePages pages={pages} at={at} />;
+  return <PhonePages color={PUBLIC_AREAS.writing.color} pages={pages} at={at} />;
 }
 
 /** The page after the list: what others read this month, what this reader's own history suggests, and the ways to follow along. */

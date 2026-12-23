@@ -73,6 +73,7 @@
   .php-page {
     box-sizing: border-box; min-block-size: calc(100dvh - var(--nav-h) - var(--dock-h)); padding: 14px 16px 28px;
     &[data-side] { position: absolute; inset-block-start: 0; inline-size: 100%; visibility: hidden; content-visibility: hidden; contain-intrinsic-size: auto 100dvh; }
+    &[data-fills] { block-size: calc(100dvh - var(--nav-h) - var(--dock-h)); min-block-size: 0; padding: 0; }
     &[data-side="before"] { inset-inline-end: 100%; }
     &[data-side="after"] { inset-inline-start: 100%; }
     &[data-beside] { visibility: visible; content-visibility: visible; }

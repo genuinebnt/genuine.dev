@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useSideSwipe } from "../../hooks/useSideSwipe";
 import { motionIsReduced } from "../../lib/motion";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
 import type { PhoneTab } from "../../lib/navigation";
+import { pageTitle } from "../../lib/pageTitle";
 import { usePhone } from "../../lib/phone";
 import { movePhonePages, showPhonePages } from "../../lib/phonePages";
 import { heldBetween, settleOn } from "../../lib/sideSwipe";
 
-export type PhonePage = PhoneTab & { body: ReactNode };
+export type PhonePage = PhoneTab & {
+  /** The page's name in the browser's own list of tabs, where the tab's label alone would not say what it is. */
+  title?: string;
+  /** Exactly as tall as the room between the header and the bottom bar, to its edges, so it never scrolls. */
+  fills?: boolean;
+  body: ReactNode;
+};
 
 /**
  * An area's tabs as pages that lie beside each other on a phone (Refresh board 55): a finger drags the page aside and the next one
@@ -18,7 +25,7 @@ export type PhonePage = PhoneTab & { body: ReactNode };
  * scrolls it, and each page keeps its own place while another is read. `at` is the page the address asks for; moving on rewrites
  * the address without asking the server, which would send the pages that are already here.
  */
-export function PhonePages({ pages, at: asked }: { pages: PhonePage[]; at: number }) {
+export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at: number; /** The area's colour, for its controls (`--s`). */ color: string }) {
   const phone = usePhone();
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -70,6 +77,8 @@ export function PhonePages({ pages, at: asked }: { pages: PhonePage[]; at: numbe
       });
       window.scrollTo({ top: left.current.get(pages[index].href) ?? 0, behavior: "instant" });
       window.history.replaceState(null, "", pages[index].href);
+      // The blog's own name closes every title; it is kept from the one the server wrote.
+      document.title = pageTitle(pages[index].title ?? pages[index].label, document.title.split(" · ").at(-1));
     } else setCalled(null);
     if (track.current) track.current.style.transform = "";
     place.current = 0;
@@ -133,14 +142,14 @@ export function PhonePages({ pages, at: asked }: { pages: PhonePage[]; at: numbe
   useEffect(() => () => sliding.current?.slide.cancel(), []);
 
   return (
-    <div className="php" ref={root}>
+    <div className="php" ref={root} style={{ "--s": color } as CSSProperties}>
       <div className="php-track" ref={track}>
         {pages.map((page, index) => {
           const here = index === at;
           // The pages beside it are there before a finger asks for them; the server sends only the one in the address.
           if (!here && !(phone && (Math.abs(index - at) === 1 || index === called))) return null;
           return (
-            <section key={page.href} className="php-page" data-page={index} data-here={here || undefined} data-side={here ? undefined : index < at ? "before" : "after"} inert={!here} aria-label={page.label}>
+            <section key={page.href} className="php-page" data-page={index} data-here={here || undefined} data-fills={page.fills} data-side={here ? undefined : index < at ? "before" : "after"} inert={!here} aria-label={page.label}>
               {page.body}
             </section>
           );

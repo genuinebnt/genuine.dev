@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostItem, WikiBook } from "./api";
-import { bestMatch, changeLabel, filterShelf, locatePage, pagesByRecentChange, pagesByTitle, wikiPagePath } from "./wiki";
+import { bestMatch, changeLabel, filterShelf, locatePage, pagesByDay, pagesByLetter, pagesByRecentChange, pagesByTitle, wikiPagePath } from "./wiki";
 
 function page(slug: string, title: string, updated = "2026-10-01", summary: string | null = null): PostItem {
   return { slug, title, summary, reading_min: 3, date: null, updated };
@@ -47,6 +47,15 @@ describe("shelf views", () => {
       "traits",
       "pg",
     ]);
+  });
+
+  it("puts pages changed on one day together, newest day first", () => {
+    expect(pagesByDay([postgres, rust]).map(({ day, pages }) => [day, pages.length])).toEqual([["2026-10-12", 2], ["2026-10-01", 1], ["2026-09-02", 1]]);
+  });
+
+  it("files pages under their first letter, accents and digits included", () => {
+    const odd = book("odd", "Odd", [page("eleve", "Élève"), page("c10k", "10k connections"), page("exit", "Exit codes")]);
+    expect(pagesByLetter([odd]).map(({ letter, pages }) => [letter, pages.map((p) => p.page.slug)])).toEqual([["#", ["c10k"]], ["E", ["eleve", "exit"]]]);
   });
 });
 

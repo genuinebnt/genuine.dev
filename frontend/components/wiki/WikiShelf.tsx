@@ -9,7 +9,7 @@ import { useReadSlugs } from "../../lib/readHistory";
 import { wikiSuggestions } from "../../lib/search/suggestSources";
 import { Typeahead } from "../ui/Typeahead";
 import { HeaderPlace } from "../header/HeaderPlace";
-import { deriveTopic, topicColor } from "../../lib/topic";
+import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
 import {
   bestMatch,
   filterShelf,
@@ -25,16 +25,13 @@ import {
 import { KeyHint } from "../KeyHint";
 import SeenGlyph from "../ui/SeenGlyph";
 import SearchPanel from "../ui/SearchPanel";
+import { ShelfPages } from "./ShelfPages";
 
 /** The header tab each view is under; the tabs are how a reader changes view. */
 const TABS: Record<ShelfView, string> = { books: "Books", "a-z": "Index A–Z", recent: "Recently changed" };
 
 /** The wiki index (board `WikiIndex`): every book on the shelf, or every page by title or recency. */
-export default function WikiShelf({
-  books,
-}: {
-  books: WikiBook[];
-}) {
+export default function WikiShelf({ books, topics }: { books: WikiBook[]; topics: Topic[] }) {
   const read = useReadSlugs();
   const router = useRouter();
   const view = parseShelfView(useSearchParams().get("view"));
@@ -47,77 +44,80 @@ export default function WikiShelf({
   const colorOf = (book: WikiBook) => topicColor(deriveTopic(book.metadata));
 
   return (
-    <div className="ly-page">
-      <HeaderPlace tab={TABS[view]} />
-      <div className="ly-head">
-        <div className="ly-ttl">
-          <div className="ly-crumb" style={{ "--c": "var(--grn)" } as CSSProperties}>
-            <span>Wiki</span>
+    <>
+      <ShelfPages books={books} topics={topics} />
+      <div className="ly-page">
+        <HeaderPlace tab={TABS[view]} />
+        <div className="ly-head">
+          <div className="ly-ttl">
+            <div className="ly-crumb" style={{ "--c": "var(--grn)" } as CSSProperties}>
+              <span>Wiki</span>
+            </div>
+            <h1 className="ly-h1">
+              The <em className="rgb">shelf.</em>
+            </h1>
           </div>
-          <h1 className="ly-h1">
-            The <em className="rgb">shelf.</em>
-          </h1>
+          <div className="ly-tiles">
+            <div className="ly-tl">
+              <em>Books</em>
+              <strong>{books.length}</strong>
+            </div>
+            <div className="ly-tl">
+              <em>Pages</em>
+              <strong>{pageCount}</strong>
+            </div>
+            <div className="ly-tl">
+              <em>You&apos;ve read</em>
+              <strong>{readTotal}</strong>
+            </div>
+          </div>
         </div>
-        <div className="ly-tiles">
-          <div className="ly-tl">
-            <em>Books</em>
-            <strong>{books.length}</strong>
+
+        <SearchPanel
+          accent="var(--grn)"
+          className="wiki-find"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const match = bestMatch(books, query);
+            if (match) router.push(wikiPagePath(match.book.slug, match.page.slug));
+          }}
+        >
+          <Typeahead
+            value={query}
+            onChange={setQuery}
+            items={suggestions}
+            recentScope="wiki"
+            placeholder="Find a page in any book…"
+            aria-label="Find a page in any book"
+            data-page-filter
+          />
+          <KeyHint>/</KeyHint>
+        </SearchPanel>
+
+        {shown.length === 0 ? (
+          <div className="wiki-none">
+            <p>{books.length === 0 ? "No books on the shelf yet." : `Nothing matches “${query.trim()}”.`}</p>
+            {books.length > 0 && (
+              <button type="button" className="k-btn xs" onClick={() => setQuery("")}>
+                Clear search
+              </button>
+            )}
           </div>
-          <div className="ly-tl">
-            <em>Pages</em>
-            <strong>{pageCount}</strong>
+        ) : view === "books" ? (
+          <div className="k-g3 k-stag">
+            {shown.map((book, i) => (
+              <BookCard key={book.slug} book={book} index={books.indexOf(book)} position={i} color={colorOf(book)} read={read} />
+            ))}
           </div>
-          <div className="ly-tl">
-            <em>You&apos;ve read</em>
-            <strong>{readTotal}</strong>
-          </div>
-        </div>
+        ) : (
+          <PageTable
+            pages={view === "a-z" ? pagesByTitle(shown) : pagesByRecentChange(shown)}
+            colorOf={colorOf}
+            read={read}
+          />
+        )}
       </div>
-
-      <SearchPanel
-        accent="var(--grn)"
-        className="wiki-find"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const match = bestMatch(books, query);
-          if (match) router.push(wikiPagePath(match.book.slug, match.page.slug));
-        }}
-      >
-        <Typeahead
-          value={query}
-          onChange={setQuery}
-          items={suggestions}
-          recentScope="wiki"
-          placeholder="Find a page in any book…"
-          aria-label="Find a page in any book"
-          data-page-filter
-        />
-        <KeyHint>/</KeyHint>
-      </SearchPanel>
-
-      {shown.length === 0 ? (
-        <div className="wiki-none">
-          <p>{books.length === 0 ? "No books on the shelf yet." : `Nothing matches “${query.trim()}”.`}</p>
-          {books.length > 0 && (
-            <button type="button" className="k-btn xs" onClick={() => setQuery("")}>
-              Clear search
-            </button>
-          )}
-        </div>
-      ) : view === "books" ? (
-        <div className="k-g3 k-stag">
-          {shown.map((book, i) => (
-            <BookCard key={book.slug} book={book} index={books.indexOf(book)} position={i} color={colorOf(book)} read={read} />
-          ))}
-        </div>
-      ) : (
-        <PageTable
-          pages={view === "a-z" ? pagesByTitle(shown) : pagesByRecentChange(shown)}
-          colorOf={colorOf}
-          read={read}
-        />
-      )}
-    </div>
+    </>
   );
 }
 
