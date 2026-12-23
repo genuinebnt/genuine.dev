@@ -28,6 +28,7 @@ use super::state::RunPool;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience, Background, Opening};
+use crate::infra::agent::based_on;
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
 use crate::infra::agent::domains::AgentDomains;
@@ -70,6 +71,7 @@ const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const FRAMES: &str = "/admin/agent/runs/{id}/frames";
+const BASED_ON: &str = "/admin/agent/runs/{id}/based-on";
 const ESTIMATE: &str = "/admin/agent/estimate";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
@@ -130,6 +132,7 @@ pub fn routes() -> Router<AppState> {
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
         .route(FRAMES, get(run_frames))
+        .route(BASED_ON, get(based_on_of))
         .route(ESTIMATE, get(estimate))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
@@ -1380,6 +1383,23 @@ pub async fn inbox(
     Ok(Json(waiting_for_owner(&pool, &state, &user, true).await?))
 }
 
+#[derive(Deserialize)]
+pub struct BasedOnQuery {
+    /// When the suggestion was made, for a run that may have read more since.
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    until: Option<time::OffsetDateTime>,
+}
+
+/// What a run had read of words the owner did not write, for the card of a change it suggests.
+pub async fn based_on_of(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(run): Path<Uuid>,
+    Query(query): Query<BasedOnQuery>,
+) -> Result<Json<Vec<based_on::Source>>, ApiError> {
+    Ok(Json(based_on::of_run(&pool, run, query.until).await?))
+}
+
 /// The most changes one reading holds.
 const MAX_FINISHED_CHANGES: usize = 100;
 
@@ -1404,8 +1424,8 @@ pub async fn finished_draft(
     Ok(Json(finished::finished(req.document, req.changes).await?))
 }
 
-/// `check_current` asks each tool whether its change can still be made and marks the ones that cannot as out of date.
-/// The inbox page wants that; the jobs tray, which is read every few seconds, does not.
+/// `check_current` asks each tool whether its change can still be made, marks the ones that cannot as out of date, and says
+/// what each was based on. The inbox page wants that; the jobs tray, which is read every few seconds, does not.
 async fn waiting_for_owner(
     pool: &PgPool,
     state: &AppState,
@@ -1430,6 +1450,7 @@ async fn waiting_for_owner(
     inbox::add_proposals(pool, &mut waiting).await?;
     if check_current {
         inbox::mark_out_of_date(&mut waiting, &roster.tools).await;
+        based_on::note_on(pool, &mut waiting).await?;
     }
     Ok(waiting)
 }
@@ -2535,6 +2556,7 @@ mod tests {
         let others = [
             (Method::GET, EVENTS),
             (Method::GET, FRAMES),
+            (Method::GET, BASED_ON),
             (Method::GET, ESTIMATE),
             (Method::GET, SKILLS),
             (Method::POST, PACKS_RELOAD),

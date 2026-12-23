@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
+import type { Asker } from "../basedOn";
 import type { Waiting } from "../inbox";
 import type { Finding } from "../wire";
 import { emptySession, type Session } from "./session";
 
 /** A waiting change as the finished reading takes it: from a card on screen or from the list of what waits. */
-export type Asked = Pick<Waiting, "run" | "call" | "tool" | "args" | "proposal"> & { findings?: Finding[] };
+export type Asked = Pick<Waiting, "run" | "call" | "tool" | "args" | "proposal"> & Asker & { findings?: Finding[] };
 
 /** A call's id is only unique within its run. */
 export const nameOf = ({ run, call }: Pick<Asked, "run" | "call">) => `${run} ${call}`;

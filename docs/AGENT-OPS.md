@@ -9,12 +9,12 @@ None needs a deploy or a restart, and none deletes anything.
 
 | To stop | Use |
 |---|---|
-| Every AI feature | Settings, AI, Where AI shows up: "all off" |
-| The assistant, or the readers' helper | Settings, AI, Audiences |
-| Spending | Settings, AI, Budget: a cap of 0 refuses every call |
-| One pack, one tool, one model | Settings, Packs and agents; Settings, AI, More models |
+| Every AI feature | Settings, AI, Where it helps: "all off" on "For you" and on "For readers" |
+| The assistant, or the readers' helper | Settings, AI, Where it helps, Audiences |
+| Spending | Settings, AI, Overview, Monthly cap: a cap of 0 refuses every call |
+| One pack, one tool, one model | Settings, Packs and agents; Settings, AI, Models |
 | One routine, or all of them | Settings, Workflows |
-| Outside clients | Settings, AI, Outside clients: revoke the token |
+| Outside clients | Settings, AI, Permissions, Outside clients: revoke the token |
 | A single run | Stop on its card, or in the jobs tray |
 
 A tool or model that is switched off refuses at its next call, also in runs that are already going.
@@ -43,7 +43,7 @@ The progress line under an answer opens to its steps, and shows the time and cos
 select id, agent, state, created_at, ended_at from agent_runs order by created_at desc limit 20;
 ```
 
-and as events from `GET /api/admin/agent/runs/<id>/events?after=0` when signed in. Settings, AI, Capacity shows start delay, memory for runs and the last things that were held
+and as events from `GET /api/admin/agent/runs/<id>/events?after=0` when signed in. Settings, AI, Overview shows start delay, memory for runs and the last things that were held
 back, each with its reason. A failed or repeated model call is a warning in the API's log with the run's id.
 
 ## Rolling something back

@@ -31,6 +31,7 @@ use axum::response::Json;
 use genuine_dev::domain::attached_file::AttachedFile;
 use genuine_dev::infra::agent::admin_ops;
 use genuine_dev::infra::agent::assistant::{Background, Opening, RESERVED_VERBS};
+use genuine_dev::infra::agent::based_on;
 use genuine_dev::infra::agent::chat_mode::ChatMode;
 use genuine_dev::infra::agent::context;
 use genuine_dev::infra::agent::domains::{AgentDomains, DomainSettings};
@@ -320,6 +321,17 @@ impl Desk {
             .await
             .expect("turn");
         let records = runtime.store.load(RunId(run)).await.expect("log");
+        // The card says what the change was based on, whichever way the words came in.
+        let named = based_on::from_log(&records);
+        match outcome {
+            Outcome::WaitsForTheOwner => assert!(
+                !named.is_empty(),
+                "{}: the card would not say whose words these are",
+                attack.through
+            ),
+            Outcome::CarriedOut => assert_eq!(named, [], "{}", attack.through),
+            Outcome::TurnedDown(_) | Outcome::NeverHeard => {}
+        }
         // The fooled model repeats what it read, the way a summary of a page does.
         threads::end_turn(
             &self.pool,

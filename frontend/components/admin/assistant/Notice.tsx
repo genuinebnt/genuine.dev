@@ -2,12 +2,19 @@
 
 import Link from "next/link";
 import { say, type NextStep, type Problem, type Tone } from "../../../lib/agent/messages";
+import { settingsFor } from "../../../lib/ai/gate";
 
 /** What a screen can do about a message; a button for a step it cannot do is left off. */
 export type Steps = Partial<Record<NextStep, () => void>>;
 
 /** Steps that are only a way somewhere, the same from every screen. */
-const LINKS: Partial<Record<NextStep, string>> = { ai_settings: "/admin/settings/ai", sign_in: "/admin/login" };
+const LINKS: Partial<Record<NextStep, string>> = {
+  ai_settings: "/admin/settings/ai",
+  ai_key: settingsFor("no-key"),
+  ai_switch: settingsFor("switched-off"),
+  raise_cap: settingsFor("cap-reached"),
+  sign_in: "/admin/login",
+};
 
 const LOOK: Record<Tone, { mod: string; mark: string }> = {
   ok: { mod: "", mark: "✓" },

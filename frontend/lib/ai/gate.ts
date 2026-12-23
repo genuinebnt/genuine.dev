@@ -40,7 +40,21 @@ export function reasonFor(state: AiState): string | null {
   }
 }
 
-/** The same in half a line, where a link to Settings → AI stands beside it. */
+/** Where in Settings → AI what stands in the way is changed: the key, the switches or the cap. */
+export function settingsFor(state: AiState): string {
+  switch (state) {
+    case "no-key":
+      return "/admin/settings/ai#set-ai-key";
+    case "switched-off":
+      return "/admin/settings/ai?tab=helps";
+    case "cap-reached":
+      return "/admin/settings/ai#set-ai-cap";
+    default:
+      return "/admin/settings/ai";
+  }
+}
+
+/** `reasonFor` in half a line, where a link to Settings → AI stands beside it. */
 export function shortReason(state: AiState, what: string): string {
   switch (state) {
     case "no-key":

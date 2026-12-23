@@ -58,7 +58,7 @@ export function DocumentAsk({ settings, values, onChange, context }: { settings:
       </div>
       {typed && !named && !gate.ready && gate.state !== "checking" && (
         <p className="ed-seek-n">
-          No setting is called that. {shortReason(gate.state, "Asking for a change")}. <Link href="/admin/settings/ai">Open Settings → AI</Link>
+          No setting is called that. {shortReason(gate.state, "Asking for a change")}. <Link href={gate.settings}>Open Settings → AI</Link>
         </p>
       )}
       {state.phase !== "idle" && (

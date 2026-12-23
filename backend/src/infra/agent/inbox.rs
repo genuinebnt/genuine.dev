@@ -11,6 +11,7 @@ use std::sync::Arc;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::based_on::Source;
 use super::proposals::{GLOSSARY_TERM, Proposal};
 use super::{docs_pack, glossary_pack};
 use crate::error::AppError;
@@ -50,6 +51,10 @@ pub struct Waiting {
     /// when the inbox page asked for the check. The owner can then only discard it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub out_of_date: Option<String>,
+    /// What it was based on that the owner did not write, when the inbox page asked and a run of the assistant's made it. A card
+    /// asks for its own run's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub based_on: Option<Vec<Source>>,
 }
 
 /// The calls of the run's latest model step that nothing has answered, in the order the model made them, and that need the
@@ -118,6 +123,7 @@ pub async fn waiting(
                 stages: false,
                 proposal: None,
                 out_of_date: None,
+                based_on: None,
             });
         }
     }
@@ -166,6 +172,7 @@ pub async fn add_proposals(pool: &PgPool, found: &mut Vec<Waiting>) -> Result<()
                 source: proposal.source,
             }),
             out_of_date: None,
+            based_on: None,
         });
     }
     mark_staging(pool, found).await
@@ -384,6 +391,7 @@ mod tests {
             stages: false,
             proposal: None,
             out_of_date: None,
+            based_on: None,
         }
     }
 

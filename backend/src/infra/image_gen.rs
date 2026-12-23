@@ -119,7 +119,7 @@ impl ImageProvider for OpenAiImages {
         if !status.is_success() {
             tracing::warn!(%status, "image provider refused a request");
             return Err(AppError::Validation(format!(
-                "the image provider answered {status}; check the key and model in Settings → AI → Images"
+                "the image provider answered {status}; check the key and model in Settings → AI → Models"
             )));
         }
         parse_reply(&body)
