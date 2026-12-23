@@ -11,12 +11,13 @@ use sqlx::PgPool;
 use std::cell::LazyCell;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
-use crate::app::ports::{ContentRepository, Listing};
+use crate::app::ports::ContentRepository;
 use crate::cpu;
 use crate::domain::{
     Document, Excerpt, GlossaryEntry, excerpt, find_standalone, fold_case, metadata_topic,
@@ -31,18 +32,7 @@ pub struct TermOut {
     id: Uuid,
     term: String,
     definition: String,
-    used_in: i64,
-}
-
-impl From<StoredTerm> for TermOut {
-    fn from(stored: StoredTerm) -> Self {
-        Self {
-            id: stored.id,
-            term: stored.term,
-            definition: stored.definition,
-            used_in: stored.used_in,
-        }
-    }
+    used_in: usize,
 }
 
 #[derive(Deserialize)]
@@ -55,9 +45,12 @@ pub struct TermIn {
 }
 
 /// Every term A to Z, with how many published posts use it.
-pub async fn list(State(pool): State<PgPool>) -> Result<Json<Vec<TermOut>>, ApiError> {
-    let terms = PgGlossary::new(pool).list().await?;
-    Ok(Json(terms.into_iter().map(TermOut::from).collect()))
+pub async fn list(
+    State(pool): State<PgPool>,
+    State(content): State<SharedContentRepo>,
+    State(kept): State<KeptGlossary>,
+) -> Result<Response, ApiError> {
+    Ok(json(kept.now(pool, &content).await?.terms.clone()))
 }
 
 /// A published post that uses a term, with the first sentence that does.
@@ -92,40 +85,50 @@ impl From<Excerpt> for ExcerptOut {
 pub async fn appearances(
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
-    State(kept): State<KeptAppearances>,
+    State(kept): State<KeptGlossary>,
 ) -> Result<Response, ApiError> {
-    let terms = PgGlossary::new(pool).list().await?;
-    let posts = content.list_published_posts().await?;
-    let json = kept.of(terms, posts).await?;
-    Ok(([(header::CONTENT_TYPE, "application/json")], json).into_response())
+    Ok(json(kept.now(pool, &content).await?.appearances.clone()))
 }
 
-/// The answer for the terms and posts as they are now. Looking for every term in every post takes a tenth of a second of one core
-/// or more, a visitor can ask for it, and neither changes often.
-#[derive(Clone)]
-pub struct KeptAppearances(Cache<u64, Bytes>);
+fn json(body: Bytes) -> Response {
+    ([(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
 
-impl Default for KeptAppearances {
+/// Both public answers, written out.
+struct GlossaryAnswers {
+    terms: Bytes,
+    appearances: Bytes,
+}
+
+/// The public answers for the terms and posts as they are now. Every post asks for the terms, and looking for each of them in every
+/// post keeps a core busy for a tenth of a second or more, while neither changes often.
+#[derive(Clone)]
+pub struct KeptGlossary(Cache<u64, Arc<GlossaryAnswers>>);
+
+impl Default for KeptGlossary {
     fn default() -> Self {
         // One is enough: an answer for terms or posts that have changed since is never asked for again.
         Self(Cache::new(1))
     }
 }
 
-impl KeptAppearances {
+impl KeptGlossary {
     /// Readers who ask while it is being made wait for that one.
-    async fn of(&self, terms: Vec<StoredTerm>, posts: Listing) -> Result<Bytes, AppError> {
+    async fn now(
+        &self,
+        pool: PgPool,
+        content: &SharedContentRepo,
+    ) -> Result<Arc<GlossaryAnswers>, AppError> {
+        let terms = PgGlossary::new(pool).list().await?;
+        let posts = content.list_published_posts().await?;
         let mut version = DefaultHasher::new();
-        for entry in &terms {
-            (entry.id, &entry.term).hash(&mut version);
-        }
+        terms.hash(&mut version);
         for post in posts.iter() {
-            (&post.slug, post.updated_at).hash(&mut version);
+            stamp(post).hash(&mut version);
         }
         let made = async {
-            let found = cpu::run(move || uses_of(terms, &posts)).await?;
-            let json = serde_json::to_vec(&found).map_err(std::io::Error::other)?;
-            Ok::<_, AppError>(Bytes::from(json))
+            let answers = cpu::run(move || answers(terms, &posts)).await?;
+            Ok::<_, AppError>(Arc::new(answers.map_err(std::io::Error::other)?))
         };
         self.0
             .try_get_with(version.finish(), made)
@@ -134,7 +137,36 @@ impl KeptAppearances {
     }
 }
 
-fn uses_of(terms: Vec<StoredTerm>, posts: &[Document]) -> HashMap<Uuid, Vec<Appearance>> {
+/// Changes whenever what the answers say of a post does. A rename and a tag clean-up leave `updated_at` as it was.
+fn stamp(post: &Document) -> impl Hash {
+    (
+        post.slug.clone(),
+        post.title.clone(),
+        metadata_topic(&post.metadata),
+        post.published_at(),
+        post.updated_at,
+        post.body_markdown.len(),
+    )
+}
+
+fn answers(terms: Vec<StoredTerm>, posts: &[Document]) -> serde_json::Result<GlossaryAnswers> {
+    let uses = uses_of(&terms, posts);
+    let terms: Vec<TermOut> = terms
+        .into_iter()
+        .map(|entry| TermOut {
+            used_in: uses[&entry.id].len(),
+            id: entry.id,
+            term: entry.term,
+            definition: entry.definition,
+        })
+        .collect();
+    Ok(GlossaryAnswers {
+        terms: serde_json::to_vec(&terms)?.into(),
+        appearances: serde_json::to_vec(&uses)?.into(),
+    })
+}
+
+fn uses_of(terms: &[StoredTerm], posts: &[Document]) -> HashMap<Uuid, Vec<Appearance>> {
     let mut posts: Vec<_> = posts
         .iter()
         .map(|post| {
@@ -151,7 +183,7 @@ fn uses_of(terms: Vec<StoredTerm>, posts: &[Document]) -> HashMap<Uuid, Vec<Appe
         .collect();
     posts.sort_by_key(|(post, ..)| std::cmp::Reverse(post.published_at()));
     terms
-        .into_iter()
+        .iter()
         .map(|entry| {
             let folded_term = fold_case(&entry.term);
             let uses = posts
@@ -218,5 +250,60 @@ pub async fn remove(
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+    use time::OffsetDateTime;
+
+    use super::*;
+    use crate::domain::{Kind, Lifecycle};
+
+    fn post(slug: &str, body: &str) -> Document {
+        Document {
+            id: Uuid::nil(),
+            slug: slug.to_owned(),
+            kind: Kind::Post,
+            title: slug.to_owned(),
+            summary: None,
+            body_markdown: body.to_owned(),
+            body_html: format!("<p>{body}</p>"),
+            reading_min: 1,
+            lifecycle: Lifecycle::Published {
+                at: OffsetDateTime::UNIX_EPOCH,
+            },
+            cover_image: None,
+            series: None,
+            metadata: json!({}),
+            updated_at: OffsetDateTime::UNIX_EPOCH,
+        }
+    }
+
+    fn term(id: u128, term: &str) -> StoredTerm {
+        StoredTerm {
+            id: Uuid::from_u128(id),
+            term: term.to_owned(),
+            definition: "What it is.".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_term_counts_the_posts_where_it_stands_alone_whatever_its_case() {
+        let posts = [
+            post("uses-both", "A Lock-Free queue, and C++ too."),
+            post("inside-a-word", "a lock-freedom story"),
+        ];
+
+        let answers = answers(vec![term(1, "C++"), term(2, "lock-free")], &posts).unwrap();
+
+        let terms: serde_json::Value = serde_json::from_slice(&answers.terms).unwrap();
+        assert_eq!(terms[0]["used_in"], 1);
+        assert_eq!(terms[1]["used_in"], 1);
+        let uses: serde_json::Value = serde_json::from_slice(&answers.appearances).unwrap();
+        let lock_free = &uses[Uuid::from_u128(2).to_string()][0];
+        assert_eq!(lock_free["slug"], "uses-both");
+        assert_eq!(lock_free["excerpt"]["matched"], "Lock-Free");
     }
 }
