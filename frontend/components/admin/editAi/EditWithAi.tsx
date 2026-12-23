@@ -6,6 +6,7 @@ import { useId, type KeyboardEvent } from "react";
 import { shortReason } from "../../../lib/ai/gate";
 import { FIELD_LABEL, KIND_NOUN, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { applyLabel } from "../../../lib/admin/editWithAiState";
+import FillBar from "../../ui/FillBar";
 import { FieldDiff, UnchangedField } from "./FieldDiff";
 import { tickedCount, useEditWithAi, type EditWithAi as Edit } from "./useEditWithAi";
 
@@ -99,9 +100,7 @@ export function EditAnswer({ edit, kind }: { edit: Edit; kind: EditKind }) {
           <p className="ea-sub" role="status">
             Reading the {noun} and rewording what the instruction needs
           </p>
-          <div className="ea-bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
 

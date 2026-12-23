@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { useLongPress } from "../../hooks/useLongPress";
 import type { CardId, PaletteCard } from "../../lib/search/cards";
 import { FestivalLayer } from "../FestivalLayer";
+import FillBar from "../ui/FillBar";
 import { Icon, type PaletteIcon } from "./icons";
 
 const LOOK: Record<CardId, { icon: PaletteIcon; tone: string }> = {
@@ -39,11 +40,7 @@ function Card({ card, index, on, phone, onSelect, onOpen, onActions }: { card: P
         </small>
         <b>{card.title}</b>
         <span>{card.sub}</span>
-        {card.percent !== undefined && (
-          <i className="sp-now-bar" aria-hidden="true">
-            <i style={{ inlineSize: `${card.percent}%` }} />
-          </i>
-        )}
+        {card.percent !== undefined && <FillBar fraction={card.percent / 100} />}
         <FestivalLayer behind />
       </button>
     </li>

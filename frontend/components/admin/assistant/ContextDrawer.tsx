@@ -3,6 +3,7 @@
 import { rowsOf, toggled, totalChars, totalSize } from "../../../lib/agent/given";
 import { usePhone } from "../../../lib/phone";
 import Sheet from "../../ui/Sheet";
+import FillBar from "../../ui/FillBar";
 import { useAssistantThread } from "./AssistantProvider";
 
 /**
@@ -42,11 +43,7 @@ function Rows() {
         what the model was given · {totalSize(total, limit)}
         {given.some((one) => one.kind === "files") && ", plus files"}
       </span>
-      {limit > 0 && (
-        <div className="ag-bar" aria-hidden="true">
-          <i style={{ ["--w" as string]: Math.min(1, total / limit) }} />
-        </div>
-      )}
+      {limit > 0 && <FillBar fraction={total / limit} color="var(--vio)" />}
       <ul>
         {rows.map((row) => (
           <li key={row.kind} data-out={row.out || undefined}>

@@ -4,6 +4,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import { areaProps } from "@/lib/fieldKinds";
 import { fixErrorInstruction, unquotedClaims } from "../../lib/editor/codeActions";
 import { ERROR_INSTRUCTION, errorMaterial } from "../../lib/editor/codeExplain";
+import FillBar from "../ui/FillBar";
 import { runnerErrorAt } from "./blockAssist";
 import { useHeldRange } from "./useHeldRange";
 import { useInsertAt } from "./useInsertAt";
@@ -73,9 +74,7 @@ export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSe
       )}
       {phase.name === "loading" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <Working label="Reading the error against the code" />
         </>
       )}

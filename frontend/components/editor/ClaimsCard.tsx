@@ -7,6 +7,7 @@ import type { ExtractedClaim } from "../../lib/editor/renderWasm";
 import { CODE_CLAIMS_PROMPT } from "../../lib/editor/tools";
 import { blankReference, REFERENCE_LIMITS } from "../../lib/references";
 import { QUOTE_LIMITS } from "../../lib/textQuote";
+import FillBar from "../ui/FillBar";
 import { readSources } from "./evidence";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -74,9 +75,7 @@ export function ClaimsCard({ session }: { session: EditorSession }) {
           <p className="sub" role="status">
             Reading {running.host || "the page"} · {running.done + 1} of {running.total}
           </p>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
       {failed && (

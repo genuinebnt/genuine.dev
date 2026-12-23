@@ -6,6 +6,7 @@ import { monthName } from "../../lib/home";
 import { glyphCaption, postGlyph } from "../../lib/metadata";
 import type { PopularPost } from "../../lib/popular";
 import { PostCover } from "../cover/PostCover";
+import FillBar from "../ui/FillBar";
 import { lookOf, type TopicLooks } from "./topics";
 
 /**
@@ -35,7 +36,7 @@ export function MostReadMonth({ popular, posts, looks, postCount, now }: { popul
     </div>
   );
   const style = (entry: (typeof ranked)[number], index: number) =>
-    ({ "--c": entry.look.color, "--i": index, "--w": `${Math.round(entry.item.share * 100)}%` }) as CSSProperties;
+    ({ "--c": entry.look.color, "--i": index }) as CSSProperties;
 
   return (
     <section className="k-sec wide hm-mr">
@@ -59,7 +60,7 @@ export function MostReadMonth({ popular, posts, looks, postCount, now }: { popul
             {meta(lead)}
             <h3>{displayTitle(lead.post.title)}</h3>
             {lead.post.summary && <p>{lead.post.summary}</p>}
-            <span className="bar" />
+            <FillBar fraction={lead.item.share} />
           </span>
         </Link>
         {rest.length > 0 && (
@@ -75,7 +76,7 @@ export function MostReadMonth({ popular, posts, looks, postCount, now }: { popul
                 <span className="bd">
                   <h4>{displayTitle(entry.post.title)}</h4>
                   {meta(entry)}
-                  <span className="bar" />
+                  <FillBar fraction={entry.item.share} />
                 </span>
               </Link>
             ))}

@@ -13,6 +13,7 @@ import { Checkbox } from "../../ui/Checkbox";
 import { Select } from "../../ui/Select";
 import { Dialog } from "../Dialogs";
 import { failureWords } from "../../../lib/failureWords";
+import FillBar from "../../ui/FillBar";
 
 interface ImportDialogProps {
   project: CodeProject;
@@ -282,9 +283,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
 
           {budget && (
             <div className="cpe-imp-meter">
-              <div className="bar" role="meter" aria-label="Space used" aria-valuemin={0} aria-valuemax={MAX_BYTES} aria-valuenow={budget.bytes}>
-                <u className={budget.over ? "over" : undefined} style={{ inlineSize: `${Math.min(100, (budget.bytes / MAX_BYTES) * 100)}%` }} />
-              </div>
+              <FillBar fraction={budget.bytes / MAX_BYTES} label="Space used" color={budget.over ? "var(--bad)" : "var(--vio)"} />
               <div className="t"><span className={budget.files > MAX_FILES ? "bad" : undefined}>{budget.files} of {MAX_FILES} files</span><span className={budget.bytes > MAX_BYTES ? "bad" : undefined}>{size(budget.bytes)} of {MAX_BYTES / 1024} KB</span></div>
             </div>
           )}

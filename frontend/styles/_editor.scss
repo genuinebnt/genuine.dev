@@ -507,9 +507,8 @@
   display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 10px 14px;
   border: 1px dashed var(--line2); border-radius: 8px; background: var(--raise);
   font: 11px/1 var(--mono); color: var(--dim);
-  .ed-prog { flex: none; width: 160px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.2s linear; } }
+  .k-fill { flex: none; inline-size: 160px; }
 }
-@media (prefers-reduced-motion: reduce) { .ed-ws .ed-upload .ed-prog u { transition: none; } }
 // The gutter spans the whole margin up to the column, so the pointer never crosses a gap that would end the hover on its way to the buttons.
 .ed-ws .ed-gut {
   position: absolute; z-index: 4; display: flex; justify-content: flex-end; gap: 2px; width: 60px; padding-inline-end: 6px; box-sizing: border-box;
@@ -888,9 +887,8 @@
 // ── status bar ──────────────────────────────────────────────────────────────
 .ed-ws .statusb .goal {
   display: inline-flex; align-items: center; gap: 8px;
-  .ed-prog { width: 64px; height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s linear; &.met { background: var(--grn); } } }
+  .k-fill { inline-size: 64px; }
 }
-@media (prefers-reduced-motion: reduce) { .ed-ws .statusb .goal .ed-prog u { transition: none; } }
 .ed-ws .statusb {
   height: 28px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid var(--line2); background: var(--panel);
   font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;
@@ -967,7 +965,7 @@
   small { font: 500 11px var(--mono); color: var(--mut); }
   &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 }
-.ed-dialog .ed-prog { width: 220px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); } }
+.ed-dialog .ed-up .k-fill { inline-size: 220px; }
 
 // ── the phone's bars (Mobile board): shown only at phone width, below ───────
 .ed-ws .ed-mh, .ed-ws .ed-mtool { display: none; }
@@ -1275,8 +1273,6 @@
 }
 .ed-ws .cpe-step .k-btn.danger { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
 .ed-ws .k-inp.bad { border-color: var(--bad); }
-.ed-ws .cpe-meter { block-size: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; block-size: 100%; background: var(--vio); transition: inline-size 0.3s linear; &.over { background: var(--bad); } } }
-@media (prefers-reduced-motion: reduce) { .ed-ws .cpe-meter u { transition: none; } }
 .ed-ws .cpe-checks {
   list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
   li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span, .cpe-checklink { flex: 1; min-inline-size: 0; } .cpe-checklink { padding: 0; text-align: start; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 3px; &:hover { text-decoration-color: currentColor; } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 3px; } } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
@@ -1421,11 +1417,9 @@
     button { padding: 3px 10px; border: 1px solid var(--line); background: none; border-radius: 999px; font: 500 11.5px var(--sans); color: var(--mut); &.on { border-color: var(--acc); color: var(--fg); background: color-mix(in oklab, var(--acc) 10%, transparent); } }
   }
   .cpe-imp-meter {
-    .bar { block-size: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; u { display: block; block-size: 100%; background: var(--vio); transition: inline-size 0.3s linear; &.over { background: var(--bad); } } }
     .t { display: flex; justify-content: space-between; margin-block-start: 6px; font: 500 11px var(--mono); color: var(--dim); .bad { color: var(--bad); } }
   }
 }
-@media (prefers-reduced-motion: reduce) { .ed-dialog .cpe-imp-meter .bar u { transition: none; } }
 
 // The bubble over a selection in the code area: add a step on the lines, or light them.
 .ed-ws :is(.nv-codebase .cpe, .ed-cw) .cpe-bub {

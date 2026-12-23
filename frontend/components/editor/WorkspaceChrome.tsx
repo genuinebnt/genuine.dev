@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import IconButton from "../ui/IconButton";
 import { useConfirm } from "../ui/ConfirmDialog";
 import { PageLine } from "../ui/ProgressLine";
+import FillBar from "../ui/FillBar";
 import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
@@ -369,9 +370,7 @@ export function StatusBar({ session, where, revisions }: { session: EditorSessio
       {goal ? (
         <span className="goal" data-tip={`${Math.round((stats.words / goal) * 100)}% of the ${goal.toLocaleString()}-word goal`}>
           <b>{stats.words.toLocaleString()}</b> / {goal.toLocaleString()} words
-          <span className="ed-prog" role="progressbar" aria-label="Word goal" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(stats.words, goal)}>
-            <u style={{ width: `${Math.min(100, (stats.words / goal) * 100)}%` }} className={stats.words >= goal ? "met" : undefined} />
-          </span>
+          <FillBar fraction={stats.words / goal} label="Word goal" color={stats.words >= goal ? "var(--grn)" : undefined} />
         </span>
       ) : (
         <b>{stats.words.toLocaleString()} words</b>

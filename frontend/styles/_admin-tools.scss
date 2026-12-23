@@ -51,7 +51,6 @@
 // How much of its month a thing in the Trash has left.
 .ad-left {
   display: grid; gap: 5px; font: 500 11.5px var(--mono); color: var(--mut);
-  i { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), var(--line2) 0); }
 }
 // Images: a grid of thumbnails, and the picked one beside it.
 .ad-med {

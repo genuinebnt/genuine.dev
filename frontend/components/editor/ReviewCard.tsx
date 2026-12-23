@@ -5,6 +5,7 @@ import { useEffect, useReducer, useRef, useState, type CSSProperties } from "rea
 import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewReader, type ReviewSection } from "../../lib/admin/client";
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
 import { postBrief } from "../../lib/editor/postBrief";
+import FillBar from "../ui/FillBar";
 import { acceptedBy, createRewrite } from "./extensions/aiSuggestion";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -198,9 +199,7 @@ export function ReviewCard({ session, reader }: { session: EditorSession; reader
           <p className="sub" role="status">
             {reading ? `Reading “${reading.heading || "the opening"}”` : "Splitting the draft"} · {open.length} finding{open.length === 1 ? "" : "s"} so far
           </p>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
       {!running && run && (

@@ -11,6 +11,7 @@ import { minutesLeft } from "../../lib/postOutline";
 import { READ_PERCENT, readProgress } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
 import { CoverArt } from "../cover/CoverArt";
+import FillBar from "../ui/FillBar";
 
 /** Long enough that a pointer which follows the words while someone reads opens nothing. */
 const OPEN_DELAY_MS = 500;
@@ -251,7 +252,7 @@ export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTM
   const { page } = shown;
   const percent = readProgress(page.slug);
   return createPortal(
-    <Link {...card} className={className} href={page.href} style={{ ...position, "--c": topicColor(page.topic ?? undefined), "--read": percent } as CSSProperties}>
+    <Link {...card} className={className} href={page.href} style={{ ...position, "--c": topicColor(page.topic ?? undefined) } as CSSProperties}>
       {page.cover && <CoverArt spec={page.cover} />}
       <span className="hc-b">
         <b>{page.title}</b>
@@ -263,7 +264,7 @@ export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTM
               {page.topic}
             </>
           )}
-          {percent > 0 && percent < READ_PERCENT && <span className="hc-bar" aria-hidden="true" />}
+          {percent > 0 && percent < READ_PERCENT && <FillBar fraction={percent / 100} />}
           <span>{timeWords(page, percent)}</span>
         </span>
       </span>

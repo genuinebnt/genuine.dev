@@ -3,6 +3,7 @@
 import { useDeferredValue } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Check } from "../../lib/editor/checks";
+import FillBar from "../ui/FillBar";
 import { Rendered } from "./Rendered";
 import { SheetRow } from "./SheetRow";
 import type { EditorSession } from "./useEditorSession";
@@ -67,9 +68,7 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
       {state.phase === "working" && (
         <>
           <Working label="Looking at the blocks the editor picked" />
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <div className="k-ai-acts">
             <button type="button" onClick={visualPass.reset}>
               Stop

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DiscoverPassage, DiscoverResult } from "../../lib/api";
 import { parseSnippet } from "../../lib/searchSnippet";
 import { topicColor } from "../../lib/topic";
+import FillBar from "../ui/FillBar";
 import { UnlessRead } from "./ReadFilter";
 import EmptyState from "../ui/EmptyState";
 import TopicPill from "../ui/TopicPill";
@@ -97,11 +98,9 @@ export function Passages({
                   </small>
                 </div>
               </div>
-              <div className="dsc-sim" style={{ "--w": `${sim}%` } as React.CSSProperties}>
+              <div className="dsc-sim">
                 <b>{sim}%</b>
-                <i>
-                  <u />
-                </i>
+                <FillBar kind="knob" fraction={sim / 100} color="var(--fnc)" />
                 <span className="k-cap">{measure(result, fromPage)}</span>
               </div>
             </Link>

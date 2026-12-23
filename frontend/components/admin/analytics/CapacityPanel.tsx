@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { SmoothFill } from "../../SmoothFill";
 import { formatTime } from "../../../lib/dates";
 import { getCapacity, fullness, millis, runsByClass, tone, type Capacity } from "../../../lib/agent/capacity";
 import { formatBytes } from "../../../lib/admin/media";
+import FillBar from "../../ui/FillBar";
 
 /** How often the figures are asked for while the page is open and visible: they are numbers kept in memory, so this is cheap. */
 const REFRESH_MS = 5_000;
@@ -131,11 +131,7 @@ function Bar({ label, percent, note }: { label: string; percent: number; note: s
   return (
     <div className="cap-bar">
       <span>{label}</span>
-      <div className="k-rdbar">
-        <i>
-          <SmoothFill percent={percent} />
-        </i>
-      </div>
+      <FillBar kind="knob" fraction={percent / 100} />
       <small>{note}</small>
     </div>
   );

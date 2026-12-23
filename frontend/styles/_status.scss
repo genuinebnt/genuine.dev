@@ -67,9 +67,6 @@ html[data-festival] .st-frame:has(.st-code) { padding-block-end: 158px; }
 .st-stack a.rail-row { text-decoration: none; }
 .st-note { font: 400 11px var(--mono); color: var(--dim); }
 
-// The kit's link card with a progress rule: the 404's near matches and the offline list.
-.k-itb { display: block; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--c, var(--acc)) var(--w, 30%), var(--line2) 0); }
-
 @media (max-width: $phone-max) {
   .st-frame { grid-template-columns: minmax(0, 1fr); padding: 28px 20px; min-height: 0; }
   // The card ends with its words and stands in the middle of the window; stretched to it, half the card was empty.
