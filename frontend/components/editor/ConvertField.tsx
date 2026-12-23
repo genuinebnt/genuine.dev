@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Node } from "@tiptap/pm/model";
+import { soleImage } from "../../lib/editor/blocks";
 import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
@@ -21,6 +22,7 @@ export function blockSource(session: EditorSession, node: Node): string {
 
 /** The shape a block converts from, or `null` when it has no conversions (nothing to offer). */
 export function convertibleFrom(session: EditorSession, node: Node): Shape | null {
+  if (soleImage(node)) return null;
   const source = blockSource(session, node);
   const from = shapeOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
   return from && (CONVERSION_MATRIX[from]?.length ?? 0) > 0 ? from : null;
