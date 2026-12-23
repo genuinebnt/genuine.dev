@@ -146,9 +146,9 @@ export function diagramHint(sections: { heading: string; markdown: string }[], h
   return null;
 }
 
-/** Whether the document already has a figure the visual pass need not suggest. */
+/** Whether the document already has a figure the visual pass need not suggest. `:::flow` is what the assistant draws boxes and arrows with. */
 export function hasFigure(markdown: string): boolean {
-  return /^:::(diagram|svg|diagram-sequence|mermaid)\b/m.test(markdown);
+  return /^:::(flow|diagram|svg|safe-svg|diagram-sequence|mermaid)\b/m.test(markdown);
 }
 
 /** How many "never suggest this" blocks the editor remembers; older ones fall off. */

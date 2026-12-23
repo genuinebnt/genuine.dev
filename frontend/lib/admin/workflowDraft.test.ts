@@ -37,4 +37,11 @@ describe("draftPrompt", () => {
     expect(prompt).toContain("post.published");
     expect(prompt).toContain("drafts.stale: finds count, oldest_days; arguments days (default 14); lists documents");
   });
+
+  it("gives a refused draft back with the server's reasons", () => {
+    const draft = parseDraft('{"name":"a","trigger":{"kind":"manual"},"steps":[{"kind":"notify","id":"n","title":"t","body":"{{look.documents}}"}]}')!;
+    const prompt = draftPrompt("Tell me about stale drafts", offered, { draft, problems: ["`{{look.documents}}` is not something a step can use"] });
+    expect(prompt).toContain("- `{{look.documents}}` is not something a step can use");
+    expect(prompt).toContain(JSON.stringify(draft));
+  });
 });

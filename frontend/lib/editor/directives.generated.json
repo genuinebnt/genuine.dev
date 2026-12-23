@@ -244,7 +244,7 @@
       "since": 32,
       "summary": "Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
       "syntax": "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. `@step queue, queue -> worker: A worker takes the next job.` is one step a reader can play through, up to 12: what it lights, then a sentence. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
-      "whenToUse": "What talks to what, in which order, and what happens when it fails. The first choice for any drawing of boxes and arrows: a later change is one line, not a new picture."
+      "whenToUse": "What talks to what, in which order, and what happens when it fails. The first choice for any drawing of boxes and arrows: a later change is one line, not a new picture. With `@step` lines it is an animation the reader plays, so write them whenever the parts act in an order."
     },
     {
       "a11y": "A figure needs a quoted caption or an SVG <title> that says what it shows; a <desc> carries the longer text.",

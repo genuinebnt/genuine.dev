@@ -1,7 +1,8 @@
 import { nameFrom, type CheckView, type Workflow, type WorkflowList } from "./workflows";
 
 /** What the assistant is told so it can answer with a definition the editor can open: the shapes, the limits and what this site offers. */
-export function draftPrompt(description: string, offered: Pick<WorkflowList, "events" | "checks" | "agents">): string {
+/** `refused` is an earlier answer the server would not take, with its reasons: the model is asked to put just those right. */
+export function draftPrompt(description: string, offered: Pick<WorkflowList, "events" | "checks" | "agents">, refused?: { draft: Workflow; problems: string[] }): string {
   const checks = offered.checks.map((check: CheckView) => `- ${check.name}: finds ${check.facts.join(", ")}${check.args.length ? `; arguments ${check.args.map((arg) => `${arg.name} (default ${arg.default})`).join(", ")}` : ""}${check.lists_items ? "; lists documents" : ""}`);
   return [
     "Draft a saved routine for this site as ONE JSON object and reply with only that JSON, in a ```json block. Nothing in it can publish, send or delete: routines only look, ask the assistant, and tell the owner. It will be opened for the owner to read and change before anything is saved, and it starts switched off.",
@@ -19,9 +20,11 @@ export function draftPrompt(description: string, offered: Pick<WorkflowList, "ev
     '- {"kind":"map","id":"each","over":"look","max":5,"body":{one agent or notify step}}  once per document a check listed',
     '- {"kind":"wait","id":"w","minutes":60}',
     '- {"kind":"retry","id":"again","attempts":2,"backoff_seconds":20,"body":{one agent or check step}}',
+    "The words of a step may hold only these placeholders: {{previous}} (after a check it is what the check found, its documents included), {{event}}, {{trigger}}, {{when}}, {{workflow}}, and in a map step {{item}}. Never {{look.count}} or any other name.",
     "Checks this site has:",
     ...(checks.length ? checks : ["- none"]),
     `Assistants you may name in "agent": ${offered.agents.join(", ") || "none (use null)"}.`,
+    ...(refused ? ["", "Your last answer was refused:", ...refused.problems.map((problem) => `- ${problem}`), "Put that right and change nothing else:", JSON.stringify(refused.draft)] : []),
   ].join("\n");
 }
 

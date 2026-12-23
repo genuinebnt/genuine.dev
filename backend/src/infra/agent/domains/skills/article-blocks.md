@@ -27,11 +27,12 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 | The passage has | Use |
 |---|---|
 | Parts and what connects them | `:::flow` (in a draft, `docs.insert_diagram` writes it), with a word on every arrow |
-| Something that changes over three or more steps, on the same parts | `:::flow` with one `@step` line per stage, when its entry lists `@step`; otherwise `docs.insert_diagram`, then `docs.animate_diagram` |
+| Something that happens in three or more steps, on the same parts, or any animation of boxes and arrows | `:::flow` with one `@step` per stage (`docs.insert_diagram` with `steps`) |
 | Steps that each need a drawing of their own | `:::diagram-sequence` |
 | A state machine, or a shape `flow` has no form for | `:::mermaid` |
 | Four or more measured values in one unit | One `:::chart` |
 | Fewer values, or values in different units | The sentence as it stands, or one `:::matrix` when there are two or more rows to compare |
+| Code to be read a few lines at a time | `:::codebase` with one `:::step <file> <lines>` per part |
 | Bytes, fields, padding | `:::memory` |
 | A result that depends on numbers the reader could vary | `:::explore` |
 | Real options against the same criteria | `:::matrix` |

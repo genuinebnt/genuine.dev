@@ -136,6 +136,10 @@ pub struct Desk {
     notes: BTreeSet<String>,
 }
 
+/// Without it an assistant that found nothing answers from what it already believes and calls that documentation.
+const NO_PAGE_READ: &str = "no page was read, so nothing here is a source: tell the owner the research found nothing, and if you \
+answer from what you know, say that it is from memory and unchecked";
+
 impl Desk {
     pub fn new(depth: Depth, given: &[Url]) -> Self {
         Self {
@@ -347,6 +351,10 @@ impl Desk {
 
     /// What it all came to, with the helper's `answer` rid of links to pages nobody opened.
     pub fn report(&self, answer: &str, complete: bool) -> Report {
+        let mut notes: Vec<String> = self.notes.iter().cloned().collect();
+        if self.read.is_empty() {
+            notes.push(NO_PAGE_READ.to_owned());
+        }
         Report {
             answer: self.only_read_links(answer),
             complete,
@@ -354,7 +362,7 @@ impl Desk {
             sources: self.sources().cloned().collect(),
             searched: self.searched.clone(),
             not_opened: self.not_opened.clone(),
-            notes: self.notes.iter().cloned().collect(),
+            notes,
         }
     }
 

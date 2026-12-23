@@ -5,13 +5,14 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction } from "../../lib/editor/codeActions";
 import { linePart } from "../../lib/editor/askCode";
+import { asksQuestion } from "../../lib/editor/asksQuestion";
 import { addColumnInstruction, BLOCK_ACTION_LABELS } from "../../lib/editor/blockActions";
 import { blockAiActions, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { describeBlock } from "../../lib/editor/blocks";
 import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { toolById, toolsFor, type CaretKind } from "../../lib/editor/tools";
 import { AI_ACTIONS, type AiAction } from "./FormatStrip";
-import { askAboutSelection } from "./askAbout";
+import { answerAboutSelection, askAboutSelection } from "./askAbout";
 import { requestEdit, requestRewrite } from "./aiTasks";
 import { captionImage, runnerErrorAt, sortTable, tableColumns } from "./blockAssist";
 import { errorDigest } from "../../lib/runnerReport";
@@ -108,9 +109,9 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
   const ask = () => {
     const asked = question.trim();
     if (!asked) return;
-    if (what === "image") {
+    if (what === "image" || asksQuestion(asked)) {
       close();
-      askAboutSelection(session, what, range, asked);
+      answerAboutSelection(session, what, range, asked, panelOn);
     } else if (what === "directive" || what === "table") rewriteBlock(`${asked}. Change only this block.`);
     else edit({ kind: "Ask", instruction: `${asked}. ${format}` });
   };

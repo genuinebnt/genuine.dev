@@ -131,6 +131,13 @@ struct Job {
     after: String,
 }
 
+/// The text at `pointer`, empty when there is none.
+fn text_at<'a>(doc: &'a Value, pointer: &str) -> &'a str {
+    doc.pointer(pointer)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+}
+
 fn char_floor(text: &str, mut index: usize) -> usize {
     while !text.is_char_boundary(index) {
         index -= 1;
@@ -270,11 +277,12 @@ impl RunTool {
             "document": body,
             "text_only": tool.is_text_only(),
             "meta": {
-                "title": doc.get("title"),
-                "summary": doc.get("summary"),
-                "kind": doc.get("kind"),
+                "title": text_at(&doc, "/title"),
+                "summary": text_at(&doc, "/summary"),
+                "kind": text_at(&doc, "/kind"),
                 "tags": doc.pointer("/metadata/tags").cloned().unwrap_or_else(|| json!([])),
-                "series": doc.pointer("/series/name"),
+                // A post in no series has none to name, and the editor reads these as text, never as null.
+                "series": text_at(&doc, "/series/name"),
             },
         });
         let (status, answer) = self

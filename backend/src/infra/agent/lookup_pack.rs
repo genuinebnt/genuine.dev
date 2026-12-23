@@ -726,7 +726,7 @@ pub fn tools<F: Fetch>(
                 ADVISORIES,
                 "Lists the known security advisories (OSV.dev) for one release of a Rust crate or npm package, each with its id, \
                  the releases that fix it and a link. Use it when a post recommends a version or shows a dependency line. An \
-                 empty list is not proof that a release is safe: say 'no advisory listed'. Never call a release vulnerable \
+                 empty list means no advisory is listed, which is not proof that a release is safe. Never call a release vulnerable \
                  without quoting an advisory id.",
                 json!({
                     "type": "object",

@@ -452,12 +452,8 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
                 run.state = RunState::Done;
                 return finish(run, vec![Effect::Finish]);
             }
-            if let Some(reason) =
-                check_limits(&config.limits, run.steps, &run.usage, run.elapsed(now_ms))
-            {
-                let effects = run.stop(reason);
-                return finish(run, effects);
-            }
+            // A limit passed by this step does not stop the run here: what the model already wrote is paid for, and a finished
+            // drawing would be thrown away. The calls run, and `next_model_call` stops the run before anything more is spent.
             if let Some(give_up) = calls.iter().find(|call| call.tool.as_str() == GIVE_UP_TOOL) {
                 // Any other calls in the same answer are dropped: the model has said it is done.
                 let reason = give_up_reason(&give_up.args);
@@ -466,7 +462,7 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
             }
             if let Some(pattern) = run
                 .detector
-                .observe_step(&config.detectors, usage.total_tokens())
+                .observe_step(&config.detectors, usage.output_tokens)
                 && let Some(effects) = run.on_pattern(pattern)
             {
                 return finish(run, effects);

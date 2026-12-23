@@ -17,7 +17,8 @@ boxes and arrows (`:::flow`) for what talks to what, runnable code for behaviour
 
 const HONEST: &str = "Write from well known public sources (official documentation, papers, RFCs) and from the author's notes. \
 Never invent the author's experiences, numbers or measurements: where one is wanted and the notes do not give it, write a line `TODO: you — <what to add>`. \
-Where you state something you are not sure a public source backs, add right after that paragraph a line `TODO: check this — <the claim>`.";
+Where you state something you are not sure a public source backs, add right after that paragraph a line `TODO: check this — <the claim>`. \
+A `:::chart` holds only numbers the notes or the web pages give; what a formula gives is a `:::explore`, which works it out in front of the reader.";
 
 /// One of the site's topics, as a plan may name it.
 #[derive(Debug, Clone, sqlx::FromRow)]

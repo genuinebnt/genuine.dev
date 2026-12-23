@@ -7,7 +7,7 @@
 use std::borrow::Cow;
 
 use agent_ports::ToolError;
-use render::diagram::{self, Severity};
+use render::diagram::{self, Severity, StepSpec};
 use render::svg::choreo;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -140,10 +140,18 @@ struct AnimationArgs {
     spec: choreo::Spec,
 }
 
-/// The drawing that holds `quote`, replaced by the `:::diagram-sequence` of its steps.
+/// The drawing that holds `quote`, told in steps. A `:::flow` whose steps only light its parts keeps its recipe and gets `@step`
+/// lines, so it stays a short list the owner can change; anything else becomes a `:::diagram-sequence`.
 pub(super) fn animation(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let args: AnimationArgs = parse(args)?;
     let (_, _, held) = block_ops::block_with(body, &args.quote).map_err(refusal)?;
+    if held.trim_start().starts_with(":::flow") && only_lights(&args.spec) {
+        let edit = Edit {
+            quote: held.to_owned(),
+            replacement: told_in_steps(held, &args.spec)?,
+        };
+        return Ok((edit, Vec::new()));
+    }
     let svg = drawn_svg(held)?;
     let compiled =
         choreo::compile(&svg, &args.spec).map_err(|error| invalid(error.problems.join("; ")))?;
@@ -152,6 +160,45 @@ pub(super) fn animation(body: &str, args: &Value) -> Result<Proposed, ToolError>
         replacement: compiled.block,
     };
     Ok((edit, compiled.warnings))
+}
+
+fn only_lights(spec: &choreo::Spec) -> bool {
+    spec.steps
+        .iter()
+        .all(|step| matches!(step.action, choreo::Action::Show | choreo::Action::Dim))
+}
+
+/// The `:::flow` in `block` with one `@step` for each step; a step that starts with the one before joins it.
+fn told_in_steps(block: &str, steps: &choreo::Spec) -> Result<String, ToolError> {
+    let mut spec =
+        diagram::recipe::from_markdown(block).map_err(|problems| invalid(problems.join("; ")))?;
+    let mut told: Vec<StepSpec> = Vec::new();
+    for step in &steps.steps {
+        // What is dimmed is what the step does not light.
+        let lights = step.action == choreo::Action::Show;
+        let parts = step
+            .targets
+            .iter()
+            .filter(|_| lights)
+            .map(|target| {
+                diagram::part_drawn_as(&spec, target)
+                    .ok_or_else(|| invalid(format!("`{target}` is not in the drawing")))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let text = step.caption.clone().unwrap_or_default();
+        match told.last_mut().filter(|_| step.with_previous || !lights) {
+            Some(before) => {
+                before.parts.extend(parts);
+                if before.text.is_empty() {
+                    before.text = text;
+                }
+            }
+            None => told.push(StepSpec { parts, text }),
+        }
+    }
+    spec.steps = told;
+    diagram::compile(&spec).map_err(|error| invalid(error.to_string()))?;
+    Ok(diagram::recipe::block(&spec))
 }
 
 /// The picture a `:::flow` or a `:::diagram` shows.
@@ -216,7 +263,11 @@ pub(super) fn diagram_properties(slug: &Value, after: &Value) -> Value {
         }, "required": ["id", "label"] } },
         "edges": { "type": "array", "items": { "type": "object", "properties": {
             "from": { "type": "string" }, "to": { "type": "string" }, "label": { "type": "string" }, "dashed": { "type": "boolean" }
-        }, "required": ["from", "to"] } }
+        }, "required": ["from", "to"] } },
+        "steps": { "type": "array", "description": "Makes it an animation the reader plays or steps through: give these whenever the drawing shows something happening in an order. Up to 12, in order", "items": { "type": "object", "properties": {
+            "parts": { "type": "array", "items": { "type": "string" }, "description": "What lights up: boxes by id (`queue`) and arrows by their ends (`api -> queue`)" },
+            "text": { "type": "string", "description": "What happens now, one sentence of up to 160 characters" }
+        }, "required": ["parts", "text"] } }
     })
 }
 

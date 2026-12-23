@@ -40,6 +40,26 @@ fn drawn_ids(spec: &Spec, part: &str) -> Vec<String> {
     }
 }
 
+/// How a step names the part drawn with `id` (`node-queue`, `edge-api-queue`), or a part already named that way.
+pub fn part_drawn_as(spec: &Spec, id: &str) -> Option<String> {
+    let id = id.trim();
+    if !drawn_ids(spec, id).is_empty() {
+        return Some(id.to_owned());
+    }
+    let node = spec
+        .nodes
+        .iter()
+        .find(|node| id.strip_prefix("node-") == Some(node.id.as_str()))
+        .map(|node| node.id.clone());
+    node.or_else(|| {
+        spec.edges
+            .iter()
+            .zip(edge_ids(spec))
+            .find(|(_, drawn)| drawn == id)
+            .map(|(edge, _)| format!("{} -> {}", edge.from, edge.to))
+    })
+}
+
 /// Everything step `step` lights, by the ids the parts are drawn with.
 pub(super) fn lit(spec: &Spec, step: &StepSpec) -> Vec<String> {
     step.parts
