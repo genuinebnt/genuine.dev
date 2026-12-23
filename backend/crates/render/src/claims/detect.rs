@@ -212,14 +212,18 @@ pub(super) fn detect(sentence: &str, quoted_paragraph: bool) -> Option<Detected>
 }
 
 /// The first of `phrases` that stands in `lowered` as whole words. The sentence is walked once, trying the phrases where a
-/// word starts: a search of its own for each phrase was a tenth of the time it takes to draw a post.
+/// word starts: a search of its own for each phrase was a tenth of the time it takes to draw a post. `initials` has a bit for
+/// each ASCII letter one of them starts with, which most words do not.
 fn first_phrase<'a>(lowered: &str, phrases: &[&'a str]) -> Option<&'a str> {
+    let initials = phrases.iter().fold(0_u128, |bits, phrase| {
+        bits | bit_of(phrase.as_bytes()[0].into())
+    });
     let mut found = phrases.len();
     let mut in_word = false;
     for (at, character) in lowered.char_indices() {
         let starts_word = !in_word;
         in_word = character.is_alphanumeric();
-        if !(starts_word && in_word) {
+        if !(starts_word && in_word) || initials & bit_of(character) == 0 {
             continue;
         }
         let here = &lowered[at..];
@@ -231,6 +235,11 @@ fn first_phrase<'a>(lowered: &str, phrases: &[&'a str]) -> Option<&'a str> {
         }
     }
     phrases.get(found).copied()
+}
+
+/// The bit that stands for `character` in a set of ASCII characters; none for any other.
+fn bit_of(character: char) -> u128 {
+    1_u128.checked_shl(character.into()).unwrap_or(0)
 }
 
 /// Words with their edge punctuation trimmed, the way the rules read them; `%` and unit suffixes stay attached.

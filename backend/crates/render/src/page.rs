@@ -6,7 +6,10 @@
 //! holds without knowing how the tags nest, because none on the list opens raw text a browser could read differently, but
 //! for `<style>`, whose text may not hold a `<` or a character reference.
 
+use std::sync::LazyLock;
+
 use crate::address::{as_an_address, decode};
+use crate::names::QuickSet;
 use crate::svg::{self, Loads};
 use crate::tag::{self, Tag};
 
@@ -207,7 +210,9 @@ pub(crate) fn make_safe(html: &str) -> (String, Vec<Stopped>) {
         rest = &text[length..];
         if closing {
             if is_known(&tag.name) {
-                out.push_str(&format!("</{}>", &written[..tag.name.len()]));
+                out.push_str("</");
+                out.push_str(&written[..tag.name.len()]);
+                out.push('>');
             } else {
                 show(&mut out, &format!("/{written}"));
             }
@@ -238,12 +243,32 @@ pub(crate) fn make_safe(html: &str) -> (String, Vec<Stopped>) {
     (out, stopped)
 }
 
+/// Every tag a page may hold, in lower case as [`tag::read`] gives them.
+static KNOWN: LazyLock<QuickSet<String>> = LazyLock::new(|| {
+    (ELEMENTS.iter().chain(&["wbr", "style"]))
+        .chain(svg::ALLOWED_ELEMENTS)
+        .map(|element| element.to_ascii_lowercase())
+        .collect()
+});
+
+/// The attributes that can neither load nor run anything, whatever their value.
+static HARMLESS: LazyLock<QuickSet<&str>> = LazyLock::new(|| {
+    (ATTRIBUTES.iter().chain(&["title", "value", "xmlns:xlink"]))
+        .chain(&svg::STYLED_BY)
+        .copied()
+        .collect()
+});
+
+/// The attributes of a drawing, which may name a paint or a filter; in lower case.
+static OF_DRAWINGS: LazyLock<QuickSet<String>> = LazyLock::new(|| {
+    svg::ALLOWED_ATTRIBUTES
+        .iter()
+        .map(|name| name.to_ascii_lowercase())
+        .collect()
+});
+
 fn is_known(element: &str) -> bool {
-    ELEMENTS.contains(&element)
-        || matches!(element, "wbr" | "style")
-        || svg::ALLOWED_ELEMENTS
-            .iter()
-            .any(|allowed| allowed.eq_ignore_ascii_case(element))
+    KNOWN.contains(element)
 }
 
 /// A tag as the text the author typed.
@@ -279,7 +304,7 @@ fn write_tag(
                 let found_by = if attribute.name.ends_with("href") || attribute.name == "src" {
                     decode(value).into_owned()
                 } else {
-                    attribute.name.clone()
+                    attribute.name.clone().into_owned()
                 };
                 stop(message, found_by);
             }
@@ -295,11 +320,16 @@ fn write_tag(
         out.push(' ');
         out.push_str(&attribute.name);
         if let Some(value) = attribute.value {
-            let value = value
-                .replace('"', "&quot;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;");
-            out.push_str(&format!("=\"{value}\""));
+            out.push_str("=\"");
+            for character in value.chars() {
+                match character {
+                    '"' => out.push_str("&quot;"),
+                    '<' => out.push_str("&lt;"),
+                    '>' => out.push_str("&gt;"),
+                    _ => out.push(character),
+                }
+            }
+            out.push('"');
         }
     }
     out.push_str(if tag.closes_itself { "/>" } else { ">" });
@@ -324,19 +354,8 @@ impl Verdict {
                 "checkbox" | "radio" | "range" | "search" | "text"
             ),
             "attributename" => svg::animatable(value),
-            _ if ATTRIBUTES.contains(&name)
-                || matches!(name, "title" | "value" | "xmlns:xlink")
-                || svg::is_a_label(name)
-                || svg::STYLED_BY.contains(&name) =>
-            {
-                true
-            }
-            _ if svg::ALLOWED_ATTRIBUTES
-                .iter()
-                .any(|allowed| allowed.eq_ignore_ascii_case(name)) =>
-            {
-                svg::safe_css_value(value, Loads::FromThisSite)
-            }
+            _ if HARMLESS.contains(name) || svg::is_a_label(name) => true,
+            _ if OF_DRAWINGS.contains(name) => svg::safe_css_value(value, Loads::FromThisSite),
             _ => return Self::Stop(format!("`{name}` was taken out of a `<{element}>`")),
         };
         if safe {

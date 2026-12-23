@@ -1,12 +1,19 @@
 //! A page's outline — its `h2`/`h3` headings — read from the rendered HTML, for the
 //! post page's contents rail and its section shortcuts.
 //!
-//! Read with an HTML parser rather than kept from the render: the outline is only
-//! needed when a page is served, and the stored HTML is its source of truth.
+//! Read with an HTML parser rather than kept from the render: the stored HTML is its
+//! source of truth. Reading a long post takes milliseconds, so what was read is kept
+//! for as long as the HTML stays the same ([`KeptOutlines`]).
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::Arc;
+
+use moka::future::Cache;
 use scraper::{Html, Selector};
 use serde::Serialize;
 
+use crate::cpu;
+use crate::error::AppError;
 use crate::infra::search_text::text_of;
 
 /// One heading a reader can jump to.
@@ -32,6 +39,35 @@ pub fn outline(html: &str) -> Outline {
     Outline {
         headings: headings_of(&page),
         words: text_of(&page).split_whitespace().count(),
+    }
+}
+
+/// The outlines of the pages read lately, each under the HTML it was read from, so a changed page is read again.
+#[derive(Clone)]
+pub struct KeptOutlines(Cache<u64, Arc<Outline>>);
+
+/// An outline is a few kilobytes, so this many cost less than one long post's HTML in the page cache.
+const KEPT_OUTLINES: u64 = 256;
+
+impl Default for KeptOutlines {
+    fn default() -> Self {
+        Self(Cache::new(KEPT_OUTLINES))
+    }
+}
+
+impl KeptOutlines {
+    /// The outline of `html`. Readers who ask for the same page while it is being read wait for that reading.
+    pub async fn of(&self, html: &str) -> Result<Arc<Outline>, AppError> {
+        let mut key = DefaultHasher::new();
+        html.hash(&mut key);
+        let read = async {
+            let html = html.to_owned();
+            Ok::<_, AppError>(Arc::new(cpu::run(move || outline(&html)).await?))
+        };
+        self.0
+            .try_get_with(key.finish(), read)
+            .await
+            .map_err(|error| AppError::Busy(error.to_string()))
     }
 }
 

@@ -67,13 +67,14 @@ export default function Sheet({
   const [present, setPresent] = useState(open);
   if (open && !present) setPresent(true);
   const titleId = useId();
+  const layer = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const pull = useRef<{ pointer: number; from: number; samples: DragSample[] } | null>(null);
 
   useLayer(open, onClose);
   useFocusTrap(sheet, open && modal);
-  useVisualViewport(open);
+  useVisualViewport(open, layer);
 
   // Unmounts once the slide out has really ended, whatever its length: nothing to wait for (Reduce motion, a hidden tab) ends at once.
   useEffect(() => {
@@ -173,7 +174,7 @@ export default function Sheet({
   }
 
   return createPortal(
-    <div className={className ? `k-sheet-layer ${className}` : "k-sheet-layer"} data-open={open ? "" : undefined} data-modal={modal ? "" : undefined} inert={!open}>
+    <div ref={layer} className={className ? `k-sheet-layer ${className}` : "k-sheet-layer"} data-open={open ? "" : undefined} data-modal={modal ? "" : undefined} inert={!open}>
       {modal && <div ref={scrim} className="k-sheet-scrim" onClick={onClose} aria-hidden="true" />}
       <div ref={sheet} className="k-sheet" role="dialog" aria-modal={modal || undefined} aria-labelledby={head ? undefined : titleId} aria-label={head ? title : undefined} tabIndex={-1} data-tile={tile} onKeyDown={onKeyDown}>
         <Held live={open}>

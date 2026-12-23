@@ -2,6 +2,8 @@
 //! migration 0083's table. Recall is by scope first, then by two rankings of what is left, fused: the words the question
 //! shares with a memory, and (when an embedding provider is configured) how close its meaning is (migration 0106).
 
+use std::time::Duration;
+
 use pgvector::Vector;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
@@ -18,6 +20,11 @@ use crate::infra::ai::embeddings;
 pub const MAX_BODY_CHARS: usize = 500;
 /// Memories at or under this many are all shown to the assistant; past it only the always-on ones and the best matches.
 const SHOW_ALL_UP_TO: usize = 6;
+
+/// How long a question waits for its vector. The owner is looking at an empty answer meanwhile, and recall by words is ready
+/// at once.
+const EMBED_WITHIN: Duration = Duration::from_millis(1_500);
+
 const RECALL_LIMIT: i64 = 8;
 /// How many nearest memories by meaning are put into the fusion.
 const NEAREST: i64 = 12;
@@ -520,9 +527,13 @@ pub async fn embed_question(pool: &PgPool, question: &str) -> Option<Question> {
     }
     let settings = embeddings::load_settings(pool).await;
     embeddings::resolve_api_key(&settings)?;
-    match embeddings::embed_query(&settings, question).await {
-        Ok(vector) => Some(Question::new(vector, settings.model)),
-        Err(error) => {
+    match tokio::time::timeout(EMBED_WITHIN, embeddings::embed_query(&settings, question)).await {
+        Ok(Ok(vector)) => Some(Question::new(vector, settings.model)),
+        Err(_) => {
+            tracing::warn!("the question's vector took too long; memories are recalled by words");
+            None
+        }
+        Ok(Err(error)) => {
             tracing::warn!(%error, "the question could not be embedded; memories are recalled by words");
             None
         }

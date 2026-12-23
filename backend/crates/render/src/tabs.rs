@@ -1,15 +1,15 @@
 //! `:::tabs`: versions of one thing, one at a time or next to each other.
 
-use std::collections::HashSet;
-
 use similar::{Algorithm, ChangeTag, capture_diff_slices, diff_ratio};
 
 use crate::claims;
 use crate::directive::{Args, Block, FencedCode, Node};
+use crate::escape::escape_html;
 use crate::html::{
-    CodeFence, DocumentFence, MarkdownRenderer, body_nodes, escape_html, inline_label,
-    parse_code_fence, render_concept_card, slug_id,
+    CodeFence, DocumentFence, MarkdownRenderer, body_nodes, inline_label, parse_code_fence,
+    render_concept_card, slug_id,
 };
+use crate::line_marks::LineSet;
 use crate::types::Diagnostic;
 
 /// The word on the opening line that lays the tabs next to each other.
@@ -152,7 +152,7 @@ fn label_of(tab: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
 
 /// A label as an attribute holds it: its words, without their formatting.
 fn spoken(label: &str) -> String {
-    escape_html(claims::plain_text(label).trim())
+    escape_html(claims::plain_text(label).trim()).into_owned()
 }
 
 /// The code of a tab that holds nothing else.
@@ -176,12 +176,12 @@ fn mark_changes(before: &mut CodeFence, old: &str, after: &mut CodeFence, new: &
     if diff_ratio(&steps, old.len(), new.len()) < LEAST_ALIKE {
         return;
     }
-    let mut removed = HashSet::new();
-    let mut added = HashSet::new();
+    let mut removed = LineSet::default();
+    let mut added = LineSet::default();
     for change in steps.iter().flat_map(|step| step.iter_changes(&old, &new)) {
         match (change.tag(), change.old_index(), change.new_index()) {
-            (ChangeTag::Delete, Some(line), _) => removed.insert(line + 1),
-            (ChangeTag::Insert, _, Some(line)) => added.insert(line + 1),
+            (ChangeTag::Delete, Some(line), _) => removed.push(line + 1),
+            (ChangeTag::Insert, _, Some(line)) => added.push(line + 1),
             _ => continue,
         };
     }

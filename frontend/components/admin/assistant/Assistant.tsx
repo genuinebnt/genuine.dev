@@ -20,7 +20,7 @@ const CONTEXT_WIDTH = 300;
  * starts open (the owner's choice is remembered); on a narrow one it opens over the chat from the title bar.
  */
 export default function Assistant() {
-  const { thread, historyOpen, setHistoryOpen, newChat, busy, turns, mode, rename } = useAssistantThread();
+  const { thread, historyOpen, setHistoryOpen, newChat, busy, restoring, turns, mode, rename } = useAssistantThread();
   const [renaming, setRenaming] = useState(false);
   const [refused, setRefused] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -115,7 +115,7 @@ export default function Assistant() {
                 newChat();
                 if (!wide) setHistoryOpen(false);
               }}
-              disabled={busy || turns.length === 0}
+              disabled={busy || (turns.length === 0 && !restoring)}
             >
               New chat
             </button>

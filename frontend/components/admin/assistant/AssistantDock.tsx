@@ -32,7 +32,8 @@ export default function AssistantDock() {
   const on = useAssistantOn();
   const open = useDockOpen();
   const phone = usePhone();
-  const { busy, historyOpen, setHistoryOpen, turns, thread, newChat } = useAssistantThread();
+  const { busy, restoring, historyOpen, setHistoryOpen, turns, thread, newChat } = useAssistantThread();
+  const atNewChat = turns.length === 0 && !restoring;
   const scope = pageKind(pathname);
   const box = useRef<HTMLElement>(null);
   const [rendered, setRendered] = useState(false);
@@ -110,7 +111,7 @@ export default function AssistantDock() {
           aside={
             <>
               <JobsChip />
-              <button type="button" className="ag-ibx" aria-label="New chat" disabled={busy || turns.length === 0} onClick={newChat}>
+              <button type="button" className="ag-ibx" aria-label="New chat" disabled={busy || atNewChat} onClick={newChat}>
                 <Icon name="plus" size={17} />
               </button>
               <button type="button" className="ag-ibx" aria-label="History" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
@@ -160,7 +161,7 @@ export default function AssistantDock() {
   );
   const tools = (
     <>
-      <button type="button" className="ag-ibx" aria-label="New chat" data-tip="New chat" disabled={busy || turns.length === 0} onClick={newChat}>
+      <button type="button" className="ag-ibx" aria-label="New chat" data-tip="New chat" disabled={busy || atNewChat} onClick={newChat}>
         <Icon name="plus" />
       </button>
       <button type="button" className="ag-ibx" aria-label="History" data-tip={thread ? `History · ${thread.title}` : "History"} aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>

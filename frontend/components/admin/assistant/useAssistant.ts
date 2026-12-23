@@ -393,6 +393,8 @@ export function useAssistant() {
     rememberThread(null);
     setThread(null);
     setTurns([]);
+    // The conversation left open may still be loading: it is no longer wanted, and nothing has to wait for it.
+    setRestoring(false);
     queue(null);
   }, [queue]);
 
@@ -433,7 +435,10 @@ export function useAssistant() {
     if (!id) return takeUp(queuedFor(null));
     setRestoring(true);
     void openThread(id)
-      .then(() => takeUp(queuedFor(id)))
+      .then(() => {
+        // A new chat may have been started meanwhile: what waited for this conversation must not be sent into that one.
+        if (threadId.current === id) takeUp(queuedFor(id));
+      })
       .catch((error: unknown) => {
         if (error instanceof AgentRefused && error.status === 404) rememberThread(null);
       })

@@ -17,7 +17,7 @@ export interface FontOption {
   family: string;
   /** Google Fonts `family=` query param, or `null` for a system/self-hosted-only face. */
   googleFont: string | null;
-  /** A local face tuned to this font's metrics (see `_tokens.scss`), shown until the web font arrives so text does not jump when it swaps in. */
+  /** A local face tuned to this font's metrics (see `_theme.scss`), shown until the web font arrives so text does not jump when it swaps in. */
   metricFallback?: string;
   /** Whether this face has real ligature substitutions worth toggling. */
   hasLigatures: boolean;

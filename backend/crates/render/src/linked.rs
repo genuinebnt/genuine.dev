@@ -2,7 +2,8 @@
 
 use crate::claims;
 use crate::directive::{Args, Block};
-use crate::html::{escape_html, inline_label};
+use crate::escape::escape_html;
+use crate::html::inline_label;
 use crate::types::Diagnostic;
 
 /// The arrow leaving a box: the link opens another site.

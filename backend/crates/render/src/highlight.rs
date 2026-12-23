@@ -7,99 +7,133 @@
 //! roughly 1 MB its grammars take.
 
 #[cfg(feature = "highlight")]
-pub(crate) use syntect_highlighter::Highlighter;
+pub(crate) use coloured::each_line;
 
 #[cfg(not(feature = "highlight"))]
-pub(crate) use plain::Highlighter;
+pub(crate) use plain::each_line;
+
+/// What an empty line holds, so that it is as tall as the others.
+const EMPTY_LINE: &str = "<span>&nbsp;</span>";
 
 #[cfg(feature = "highlight")]
-mod syntect_highlighter {
+mod coloured {
+    use std::sync::LazyLock;
+
     use syntect::easy::ScopeRegionIterator;
     use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxSet};
     use syntect::util::LinesWithEndings;
 
-    use crate::html::escape_html;
+    use super::EMPTY_LINE;
+    use crate::escape::push_escaped;
+    use crate::kept::Kept;
+    use crate::names::QuickMap;
 
-    pub(crate) struct Highlighter {
-        syntax_set: SyntaxSet,
+    /// `bat`'s grammars, from `two-face`: syntect's own set lacks common languages (PowerShell, Dockerfile), and a fence in one
+    /// it lacks would silently stay without colour. Unpacked when the first code is coloured, once for the whole process: it takes
+    /// longer than drawing most posts.
+    static GRAMMARS: LazyLock<SyntaxSet> = LazyLock::new(two_face::syntax::extra_newlines);
+
+    /// Hands over the HTML of each line of `code`, highlighted as `language` (a fence token), in turn. Spans are flat
+    /// (`<span class="k-kw">`), never nested, so each line's HTML is well-formed on its own and lines can be wrapped however the
+    /// page needs.
+    pub(crate) fn each_line(code: &str, language: &str, line: impl FnMut(&str)) {
+        if code.is_empty() {
+            return;
+        }
+        static KEPT: Kept<String> = Kept::new();
+        let html = KEPT.of(format!("{language}\n{code}"), |_| {
+            let html = highlighted(code, language);
+            let bytes = html.len();
+            (html, bytes)
+        });
+        html.split('\n').for_each(line);
     }
 
-    impl Highlighter {
-        pub(crate) fn new() -> Self {
-            Self {
-                // Syntect's own bundled defaults are missing common languages (notably
-                // PowerShell, Dockerfile) — an unrecognised fence language silently
-                // falls back to unhighlighted plain text, which reads as broken next
-                // to every other highlighted block on the same page. `two-face`
-                // bundles `bat`'s much larger, actively-maintained syntax collection
-                // as a drop-in extra `SyntaxSet` — real grammars, not a hand-rolled
-                // one, and it re-exports the same syntect version this crate uses.
-                syntax_set: two_face::syntax::extra_newlines(),
+    /// The HTML of the lines of `code`, one line each.
+    fn highlighted(code: &str, language: &str) -> String {
+        let grammars = &*GRAMMARS;
+        let syntax = grammars
+            .find_syntax_by_token(language)
+            .unwrap_or_else(|| grammars.find_syntax_plain_text());
+        let mut parse_state = ParseState::new(syntax);
+        let mut scope_stack = ScopeStack::new();
+        let mut colours = Colours::default();
+        let mut html = String::with_capacity(code.len() * 3);
+        for (index, raw_line) in LinesWithEndings::from(code).enumerate() {
+            let ops = parse_state
+                .parse_line(raw_line, grammars)
+                .unwrap_or_default();
+            if index > 0 {
+                html.push('\n');
             }
-        }
-
-        /// Highlight `code` as `language` (a fence token), one string of token spans per
-        /// line. Spans are flat (`<span class="k-kw">`), never nested, so each line's HTML is
-        /// well-formed on its own and lines can be wrapped however the page needs.
-        pub(crate) fn lines(&self, code: &str, language: &str) -> Vec<String> {
-            let syntax = self
-                .syntax_set
-                .find_syntax_by_token(language)
-                .unwrap_or_else(|| self.syntax_set.find_syntax_plain_text());
-            let mut parse_state = ParseState::new(syntax);
-            let mut scope_stack = ScopeStack::new();
-            let mut lines = Vec::new();
-            for raw_line in LinesWithEndings::from(code) {
-                let ops = parse_state
-                    .parse_line(raw_line, &self.syntax_set)
-                    .unwrap_or_default();
-                let mut tokens: Vec<(Option<&'static str>, String)> = Vec::new();
-                for (text, op) in ScopeRegionIterator::new(&ops, raw_line) {
-                    // A scope stack that cannot apply an op only loses colour for the rest
-                    // of the line; the text itself is still emitted.
-                    let _ = scope_stack.apply(op);
-                    let text = text.trim_end_matches(['\n', '\r']);
-                    if text.is_empty() {
-                        continue;
-                    }
-                    let class = token_class(scope_stack.as_slice(), text);
-                    match tokens.last_mut() {
-                        // A string's quotes and body are separate scopes but one token to the eye.
-                        Some((last, merged)) if *last == class => merged.push_str(text),
-                        _ => tokens.push((class, text.to_owned())),
-                    }
+            let start = html.len();
+            let mut open: Option<&'static str> = None;
+            for (text, op) in ScopeRegionIterator::new(&ops, raw_line) {
+                // A scope stack that cannot apply an op only loses colour for the rest
+                // of the line; the text itself is still emitted.
+                let _ = scope_stack.apply(op);
+                let text = text.trim_end_matches(['\n', '\r']);
+                if text.is_empty() {
+                    continue;
                 }
-                let line_html: String = tokens
-                    .iter()
-                    .map(|(class, text)| match class {
-                        Some(class) => {
-                            format!(r#"<span class="{class}">{}</span>"#, escape_html(text))
-                        }
-                        None => escape_html(text),
-                    })
-                    .collect();
-                lines.push(if line_html.trim().is_empty() {
-                    "<span>&nbsp;</span>".to_owned()
-                } else {
-                    line_html
-                });
+                let class = colours.of(scope_stack.as_slice(), text);
+                // A string's quotes and body are separate scopes but one token to the eye.
+                if class != open {
+                    if open.is_some() {
+                        html.push_str("</span>");
+                    }
+                    if let Some(class) = class {
+                        html.push_str(r#"<span class=""#);
+                        html.push_str(class);
+                        html.push_str(r#"">"#);
+                    }
+                    open = class;
+                }
+                push_escaped(&mut html, text);
             }
-            lines
+            if open.is_some() {
+                html.push_str("</span>");
+            }
+            if html[start..].trim().is_empty() {
+                html.truncate(start);
+                html.push_str(EMPTY_LINE);
+            }
         }
+        html
     }
 
-    /// The kit's token class for the innermost scope that has one (`k-kw`, `k-ty`, `k-fn`,
-    /// `k-str`, `k-num`, `k-mac`, `k-lt`, `k-com`); `None` leaves the text in the code colour.
-    fn token_class(stack: &[Scope], text: &str) -> Option<&'static str> {
-        stack.iter().rev().find_map(|scope| {
-            let scope = scope.build_string();
-            // Rust's grammar scopes `let` and `usize` alike as `storage.type.rust`, so the
-            // scope alone cannot tell a keyword from a type; the primitive's name can.
-            if is_bare_storage_type(&scope) && PRIMITIVE_TYPES.contains(&text) {
-                return Some("k-ty");
-            }
-            class_for_scope(&scope)
-        })
+    /// What a scope says about the text in it.
+    #[derive(Clone, Copy)]
+    struct Colour {
+        class: Option<&'static str>,
+        is_bare_storage_type: bool,
+    }
+
+    /// The colours of the scopes met so far. A scope is two numbers; its name, which decides its colour, has to be put together
+    /// from a table behind a lock, and a piece of code has thousands of tokens in a few dozen scopes.
+    #[derive(Default)]
+    struct Colours(QuickMap<Scope, Colour>);
+
+    impl Colours {
+        /// The kit's token class for the innermost scope that has one (`k-kw`, `k-ty`, `k-fn`,
+        /// `k-str`, `k-num`, `k-mac`, `k-lt`, `k-com`); `None` leaves the text in the code colour.
+        fn of(&mut self, stack: &[Scope], text: &str) -> Option<&'static str> {
+            stack.iter().rev().find_map(|&scope| {
+                let colour = self.0.entry(scope).or_insert_with(|| {
+                    let name = scope.build_string();
+                    Colour {
+                        class: class_for_scope(&name),
+                        is_bare_storage_type: is_bare_storage_type(&name),
+                    }
+                });
+                // Rust's grammar scopes `let` and `usize` alike as `storage.type.rust`, so the
+                // scope alone cannot tell a keyword from a type; the primitive's name can.
+                if colour.is_bare_storage_type && PRIMITIVE_TYPES.contains(&text) {
+                    return Some("k-ty");
+                }
+                colour.class
+            })
+        }
     }
 
     /// Built-in type names the grammars scope as plain storage, indistinguishable from keywords.
@@ -160,27 +194,18 @@ mod syntect_highlighter {
 
 #[cfg(not(feature = "highlight"))]
 mod plain {
-    use crate::html::escape_html;
+    use super::EMPTY_LINE;
+    use crate::escape::escape_html;
 
-    pub(crate) struct Highlighter;
-
-    impl Highlighter {
-        pub(crate) fn new() -> Self {
-            Self
-        }
-
-        /// Each line escaped; an empty line still gets a box, as highlighted ones do.
-        pub(crate) fn lines(&self, code: &str, _language: &str) -> Vec<String> {
-            code.split('\n')
-                .map(|line| {
-                    let line = line.trim_end_matches('\r');
-                    if line.trim().is_empty() {
-                        "<span>&nbsp;</span>".to_owned()
-                    } else {
-                        escape_html(line)
-                    }
-                })
-                .collect()
+    /// Each line escaped; an empty line still gets a box, as highlighted ones do.
+    pub(crate) fn each_line(code: &str, _language: &str, mut line: impl FnMut(&str)) {
+        for text in code.split('\n') {
+            let text = text.trim_end_matches('\r');
+            if text.trim().is_empty() {
+                line(EMPTY_LINE);
+            } else {
+                line(&escape_html(text));
+            }
         }
     }
 }

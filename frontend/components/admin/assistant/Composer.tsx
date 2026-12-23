@@ -104,8 +104,11 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const conversation = thread?.id;
   useEffect(() => setAim(null), [conversation]);
 
-  // A chat on screen will have replies to draw, so the renderer is fetched before the first one arrives.
-  useEffect(() => warmRenderer(), []);
+  // Fetched before the first reply arrives, but not as the panel opens: it is large, and would hold up what an empty chat shows.
+  const talking = draft !== "" || turns.length > 0;
+  useEffect(() => {
+    if (talking) warmRenderer();
+  }, [talking]);
 
   // The unsent message survives a reload or leaving the page.
   useEffect(() => {
