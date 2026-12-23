@@ -14,6 +14,12 @@ import { isLightTheme } from "../lib/theme";
 /** What a drawing is made from. When one of these changes on `html` the page is dressed again. */
 const LOOK = ["data-theme", "data-motion", "data-festival-motion", "data-slow-motion", "data-zoom"];
 
+/** Rules all over the page hang on these two, and each change of one restyles every element: they stay from page to page. */
+function undressRoot() {
+  delete document.documentElement.dataset.festival;
+  delete document.documentElement.dataset.festivalReady;
+}
+
 /**
  * Dresses the site for the festival that is on, by the reader's own calendar, or in the scenery they or the owner picked for
  * the rest of the year. Nothing is loaded or drawn on a plain day, and scenery stays off the admin's pages. The drawings lie over
@@ -35,11 +41,8 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     // Asked once for each page, so worlds that take turns never change under a reader.
     const outfit = previewedFestival() ?? outfitOn(settings, today(), pick, clockNow());
     if (sceneryOf(settings, pick) === "turns" && paceOf(settings, pick) === "visit") countVisit();
-    if (!outfit || outfit === "none" || (admin && isWorld(outfit)) || isSeriesPrintPath(path)) {
-      delete root.dataset.festival;
-      return;
-    }
-    root.dataset.festival = outfit;
+    if (!outfit || outfit === "none" || (admin && isWorld(outfit)) || isSeriesPrintPath(path)) return undressRoot();
+    if (root.dataset.festival !== outfit) root.dataset.festival = outfit;
 
     const home = path === "/";
     const days = !isWorld(outfit) && isMoving(outfit) ? daysOf(settings.seasons, outfit) : undefined;
@@ -89,9 +92,9 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       look.disconnect();
       device.removeEventListener("change", onDevice);
       stop();
-      delete root.dataset.festival;
     };
   }, [path, settings, picks]);
+  useEffect(() => undressRoot, []);
 
   return (
     <>

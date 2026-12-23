@@ -245,17 +245,17 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
   };
   const besideLibrary = (part: Part) =>
     onLawn(part, (g, put, place) => {
-      put(0.35, () => roseTree(g, 13, 4), 1.1);
+      put(0.325, () => roseTree(g, 13, 4), 1.1);
       put(0.445, () => cart(g), 1.14);
-      put(0.55, () => letterBox(g), 1.1);
-      bird(g, place(0.55).x + 1, place(0.55).y - 41, 0.9, 1, BLUE, 0);
+      put(0.575, () => letterBox(g), 1.1);
+      bird(g, place(0.575).x + 1, place(0.575).y - 41, 0.9, 1, BLUE, 0);
     });
   const besideCalendar = (part: Part) =>
     onLawn(part, (g, put, place) => {
-      if (!light) haze(g, place(0.565).x, place(0.565).y, 46, 5, 0, `rgb(${lamp})`, 0.34);
-      put(0.565, () => lampPost(g), 1.1);
-      hedge(g, place(0.55).x, place(0.64).x, place(0.6).y, 15, 5);
-      put(0.425, () => roseTree(g, 13, 4), 1.1);
+      if (!light) haze(g, place(0.59).x, place(0.59).y, 46, 5, 0, `rgb(${lamp})`, 0.34);
+      put(0.59, () => lampPost(g), 1.1);
+      hedge(g, place(0.58).x, place(0.67).x, place(0.62).y, 15, 5);
+      put(0.405, () => roseTree(g, 13, 4), 1.1);
       put(0.5, () => bench(g), 1.2);
       bird(g, place(0.5).x - 14, place(0.5).y - 24, 0.86, 1, RUST, 0);
     });

@@ -273,7 +273,8 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     }
     const present = new Set<Element>(found.map(({ element }) => element));
     for (const [element, wear] of worn) if (!present.has(element)) undress(element, wear);
-    root.dataset.festivalReady = "";
+    // Rules hang on it, so writing it again would restyle the whole page.
+    if (root.dataset.festivalReady === undefined) root.dataset.festivalReady = "";
   };
   const queue = () => {
     queued ||= requestAnimationFrame(dress);
@@ -357,7 +358,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       for (const [element, wear] of worn) undress(element, wear);
       [...pieces.values()].forEach(drop);
       header?.style.removeProperty("--fest-avatar");
-      delete root.dataset.festivalReady;
     },
   };
 }

@@ -113,7 +113,7 @@ const rowsOf = (list: HTMLElement, { top }: PagePlace) =>
 const BESIDE_WORDS = 22;
 const BESIDE_CONTROL = 6;
 /** A scene beside a title keeps together: on a wide row it takes this much of the room, at the end of it, as Home's does. */
-const TOGETHER = 480;
+const TOGETHER = 540;
 const rightOfWords = (element: Element) => {
   const words = document.createRange();
   words.selectNodeContents(element);

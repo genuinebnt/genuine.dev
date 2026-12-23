@@ -8,8 +8,8 @@
 The scenes beside the titles of Articles, the Library and the calendar used all the room the row left. On a wide screen a sledge, a tree and a letter box stood hundreds of pixels apart, each for no reason. The owner: "things closer and no need to spread out and sled is just sitting there random?". Light and dark also differed only in colour.
 
 ## Decision
-- `room` (`lib/festival/page.ts`) is at most `TOGETHER` = 480 px wide, at the end of the row, for every festival and every world.
-- What stands there is one group that tells one thing: a dog pulls the sledge to the letter box, a family sits at the new year's dinner, somebody sits by the fire next to the telescope. Two like things do not close both ends.
+- `room` (`lib/festival/page.ts`) is at most `TOGETHER` = 540 px wide, at the end of the row, for every festival and every world.
+- What stands there is one group that tells one thing, with air between its parts so that each is seen whole ("Dont cramp too much"): a dog pulls the sledge to the letter box, a family sits at the new year's dinner, somebody sits by the fire next to the telescope. Two like things do not close both ends.
 - `room.floor` is the top of the card under the row, so the group stands on that card and not in the air over it.
 - Festivals hang nothing from the header beside Home's headline: `Costume.fromHeader` is left to the worlds.
 - Snow, petals and leaves lie only on things with an edge. A button that is only a word is no longer one of the page's parts (`LAIN_ON`).

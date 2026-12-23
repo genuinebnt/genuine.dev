@@ -212,12 +212,12 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     const wide = w >= WIDE;
     const y = floor - 1;
     const put = (share: number) => x + w * share;
-    const sits = wide ? { x: put(0.615), y: y - 17, size: 0.94 } : { x: put(0.28), y: y - 1, size: 0.86 };
+    const sits = wide ? { x: put(0.645), y: y - 17, size: 0.94 } : { x: put(0.28), y: y - 1, size: 0.86 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
       movesIn: { x: wide ? put(0.48) : sits.x - 22, y: floor - 58, w: wide ? w * 0.36 : 44, h: 60 },
       still: (g) => {
-        if (wide) lowMoon(g, put(0.555), y - 38, 19);
+        if (wide) lowMoon(g, put(0.575), y - 38, 19);
         farWood(g, x, w, y - 1, wide ? 30 : 20, 7);
         g.fillStyle = thinningOut(g, x, w, turf, 0.95, 0.08);
         g.fillRect(x, y - 2, w, 2.6);
@@ -230,10 +230,10 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
         at(g, put(0.3), y - 1, 0, 1.08, () => appleTree(g, 701));
         at(g, put(0.39), y - 1, 0, 0.94, () => harvest(g));
         at(g, put(0.48), y - 1, 0, 0.96, () => raked(g));
-        tree(g, 703, put(0.69), y, 80, 2, light ? 0.8 : 0.64);
-        wall(g, put(0.585), put(0.72), y - 1, 5);
-        at(g, put(0.665), y - 17, 0, 1, () => lantern(g));
-        at(g, put(0.73), y - 1, 0, 0.9, () => mushrooms(g));
+        tree(g, 703, put(0.735), y, 80, 2, light ? 0.8 : 0.64);
+        wall(g, put(0.62), put(0.745), y - 1, 5);
+        at(g, put(0.695), y - 17, 0, 1, () => lantern(g));
+        at(g, put(0.77), y - 1, 0, 0.9, () => mushrooms(g));
         strewn(g, put(0.16), put(0.86), () => y, 1, 34, 6);
       },
       move: (g, t) => {
@@ -313,5 +313,5 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     };
   };
 
-  return { besideTitle, waysPart, harvest, raked, squirrel, wall, appleTree, fingerPost, mushrooms, lantern, lowMoon, farWood, strewn, turf };
+  return { besideTitle, waysPart, harvest, raked, squirrel, wall, appleTree, mushrooms, lantern, lowMoon, farWood, strewn, turf };
 }

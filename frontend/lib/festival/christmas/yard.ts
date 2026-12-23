@@ -9,13 +9,13 @@ import { DAY_LAMP, warmInk } from "./inks";
 const RED: Rgb = [198, 58, 62];
 /** Firs on the snow beside a title: how far along each stands, its height, and how near it is, from 0 to 1. The far ones come first. */
 const LIBRARY_FIRS = [[0.215, 42, 0.5], [0.305, 32, 0.45], [0.775, 62, 0.6], [0.155, 56, 0.9], [0.255, 72, 1], [0.83, 46, 1], [0.735, 34, 0.8]];
-const CALENDAR_FIRS = [[0.27, 58, 0.5], [0.385, 44, 0.5], [0.745, 48, 0.5], [0.325, 72, 1], [0.225, 36, 0.9], [0.795, 62, 0.9]];
+const CALENDAR_FIRS = [[0.225, 58, 0.5], [0.335, 44, 0.5], [0.8, 48, 0.5], [0.28, 72, 1], [0.18, 36, 0.9], [0.85, 62, 0.9]];
 /** The balls on the calendar's tree, one for each day up to Christmas Eve: how far down it each hangs, and how far out, from -1 to 1. */
 const BALLS = Array.from({ length: 24 }, (_, i) => [0.24 + 0.72 * Math.sqrt((i + 0.4) / 24), Math.sin(i * 2.4 + 0.6) * 0.84]);
 
 /**
  * What Christmas puts in the admin: a dog that brings a sledge of parcels to the letter box beside the library's title, a tree being trimmed
- * beside the calendar's, and a small tree on the 25th.
+ * by a bench under a lamp beside the calendar's, and a small tree on the 25th.
  */
 export function yard(look: Look) {
   const { light, tone } = look;
@@ -162,6 +162,13 @@ export function yard(look: Look) {
     line(g, tone(light ? 0.86 : 0.36, [150, 112, 74]), 0.5, "M-9 -8 H9 L8 1 H-8 Z M-8.8 -5.4 H8.8");
   }, 1);
 
+  const bench = standing((g) => {
+    line(g, iron, 1.3, "M-15 1 V-9 M-15 -8 L-16.6 -20 M15 1 V-9 M15 -8 L16.6 -20 M-15 -4 h-3 M15 -4 h3");
+    g.fillStyle = tone(light ? 0.62 : 0.54, wood);
+    for (const slat of [-19.4, -15.8, -9.6]) g.fillRect(-18, slat, 36, 2.3);
+    snowLies(g, 0, -9.4, 34, 5.2);
+    snowLies(g, 0, -19.2, 36, 3);
+  }, 1.1);
   const lamp = standing((g) => {
     if (!light) glow(g, 0, -34, 56, warm, 0.26);
     g.fillStyle = iron;
@@ -200,11 +207,12 @@ export function yard(look: Look) {
     });
   const besideCalendar = (part: Part) =>
     snowyGround(part, CALENDAR_FIRS, (g, at, top) => {
-      const [tree, post] = [at(0.54), at(0.675)];
+      const [tree, seat, post] = [at(0.48), at(0.645), at(0.72)];
       if (!light) haze(g, post, top(post) + 2, 44, 4, 0, `rgb(${warm})`, 0.4);
       trimmedFir(g, tree, top(tree) + 2, 80);
       steps(g, tree - 30, top(tree - 30) + 2);
       boxOfBalls(g, tree + 29, top(tree + 29) + 2);
+      bench(g, seat, top(seat) + 2);
       lamp(g, post, top(post) + 2);
     });
 

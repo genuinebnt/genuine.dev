@@ -18,7 +18,7 @@ type Drawn = { fallen: ReturnType<typeof litter>; trees: ReturnType<typeof wood>
 export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedgehog, tree, blade }, ground: site, lying }: Drawn) {
   const { light, tone, ground: page } = look;
   const { leaves, bark, berry } = autumnInks(look);
-  const { harvest, raked, squirrel, wall, appleTree, fingerPost, mushrooms, lantern, lowMoon, farWood, strewn, turf } = site;
+  const { harvest, raked, squirrel, wall, appleTree, mushrooms, lantern, lowMoon, farWood, strewn, turf } = site;
   const wood = tone(light ? 0.7 : 0.62, bark);
   const green: Rgb = light ? [122, 148, 76] : [142, 164, 96];
   /** A leaf's colour on its way from green through amber to red. */
@@ -232,9 +232,8 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     });
   const besideCalendar = (part: Part) =>
     inOrchard(part, 0.55, (g, put, place) => {
-      tree(g, 702, place(0.42).x, place(0.42).y + 1, 78, 0, light ? 0.84 : 0.68);
-      put(0.51, () => fingerPost(g));
-      put(0.49, () => mushrooms(g), 0.86);
+      tree(g, 702, place(0.4).x, place(0.4).y + 1, 78, 0, light ? 0.84 : 0.68);
+      put(0.465, () => mushrooms(g), 0.86);
       wall(g, place(0.53).x, place(0.65).x, place(0.59).y, 5);
       put(0.625, () => at(g, 0, -16, 0, 1, () => lantern(g)));
       put(0.58, () => at(g, 0, -16, 0, 1, () => squirrel(g)));
