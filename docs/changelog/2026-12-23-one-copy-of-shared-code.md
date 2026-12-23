@@ -11,7 +11,7 @@ The owner asked for a review of the CSS and the React code with repeats grouped.
   assistant makes. A save that fails now says why on every page; several said only that it failed.
 - **Copy buttons** share `useCopied`, `copyText` and `copyWithToast` (`lib/copyCheck.ts`). About ten of them did nothing at all when the
   browser refused; every one now says so.
-- **Values kept outside React** share `createListeners` (24 stores), the AI log and the speed log share `LogPanel`, and
+- **Values kept outside React** share `createListeners` (27 stores), the AI log and the speed log share `LogPanel`, and
   `plural`, `twoDigits`, `DAY_MS` and `storedRecord` exist once.
 - **Fixed:** two animations were both named `ag-ring`, so the ring around the working assistant's avatar played the header button's.
 - **Checks:** Stylelint `genuine/no-copied-block` fails a rule of seven or more declarations drawn a second time and an animation

@@ -3,6 +3,8 @@
  * `showToast`; `ToastHost` renders the stack. Ported from anneal's toast stack. The editor keeps
  * its own list until it moves over.
  */
+import { createListeners } from "./listeners";
+
 export type Toast = {
   id: number;
   tone: "ok" | "info" | "error";
@@ -24,8 +26,7 @@ export const TOAST_LIMIT = 4;
 
 let toasts: Toast[] = [];
 let nextId = 1;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((listener) => listener());
+const listeners = createListeners();
 
 /** How long each toast still has, so one being read can wait (M119). */
 const clocks = new Map<number, { left: number; since: number; timer: ReturnType<typeof setTimeout> | null }>();
@@ -46,10 +47,7 @@ export function releaseToast(id: number) {
   clock.timer = setTimeout(() => dismissToast(id), clock.left);
 }
 
-export function subscribeToasts(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribeToasts = listeners.subscribe;
 
 export const getToasts = () => toasts;
 
@@ -58,13 +56,13 @@ export function dismissToast(id: number) {
   clocks.delete(id);
   if (!toasts.some((toast) => toast.id === id)) return;
   toasts = toasts.filter((toast) => toast.id !== id);
-  emit();
+  listeners.tell();
 }
 
 export function showToast(input: ToastInput): number {
   const id = nextId++;
   toasts = [...toasts, { ...input, tone: input.tone ?? "ok", id }].slice(-TOAST_LIMIT);
-  emit();
+  listeners.tell();
   if (input.sticky) return id;
   clocks.set(id, { left: input.action ? TOAST_WITH_ACTION_MS : TOAST_MS, since: 0, timer: null });
   releaseToast(id);

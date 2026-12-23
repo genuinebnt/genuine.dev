@@ -10,7 +10,7 @@ export type PhonePages = { tabs: readonly PhoneTab[]; at: number; go: (index: nu
 
 let shown: PhonePages | null = null;
 const listeners = createListeners();
-const followers = new Set<(place: number, held: boolean) => void>();
+const followers = createListeners<[place: number, held: boolean]>();
 
 export const readPhonePages = () => shown;
 
@@ -29,13 +29,10 @@ export const onPhonePages = listeners.subscribe;
 
 /** Where the pages stand, in pages: 1.5 is halfway between the second and the third. `held` while a finger has them. */
 export function movePhonePages(place: number, held: boolean) {
-  for (const follow of followers) follow(place, held);
+  followers.tell(place, held);
 }
 
-export function followPhonePages(follow: (place: number, held: boolean) => void): () => void {
-  followers.add(follow);
-  return () => followers.delete(follow);
-}
+export const followPhonePages = followers.subscribe;
 
 /** The pill's left edge and width at `place`, between the two tabs it is passing. */
 export function pillAt(tabs: readonly { left: number; width: number }[], place: number): { left: number; width: number } | null {

@@ -5,12 +5,13 @@ import { authed, type AiFeature } from "../admin/client";
 import type { Reads } from "../agent/files";
 import { fetchCompanionState } from "../companion/client";
 import { budgetHint, reasonFor, settingsFor, stateOf, type AiAvailability, type AiState } from "./gate";
+import { createListeners } from "../listeners";
 
 const FRESH_FOR_MS = 30_000;
 
 let cached: { at: number; value: AiAvailability | null } | null = null;
 let inflight: Promise<AiAvailability | null> | null = null;
-const listeners = new Set<(value: AiAvailability | null) => void>();
+const listeners = createListeners<[AiAvailability | null]>();
 
 async function load(): Promise<AiAvailability | null> {
   try {
@@ -26,7 +27,7 @@ function fetchAvailability(force: boolean): Promise<AiAvailability | null> {
   inflight ??= load().then((value) => {
     cached = { at: Date.now(), value };
     inflight = null;
-    listeners.forEach((listener) => listener(value));
+    listeners.tell(value);
     return value;
   });
   return inflight;
@@ -71,14 +72,16 @@ export function useAiGate(feature: AiFeature, enabled = true): AiGate {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    const listener = (value: AiAvailability | null) => alive && setAnswer({ value });
-    listeners.add(listener);
+    const listener = (value: AiAvailability | null) => {
+      if (alive) setAnswer({ value });
+    };
+    const leave = listeners.subscribe(listener);
     void fetchAvailability(false).then(listener);
     const onFocus = () => void fetchAvailability(false);
     window.addEventListener("focus", onFocus);
     return () => {
       alive = false;
-      listeners.delete(listener);
+      leave();
       window.removeEventListener("focus", onFocus);
     };
   }, [enabled]);
