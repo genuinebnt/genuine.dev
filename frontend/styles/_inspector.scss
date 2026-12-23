@@ -70,7 +70,7 @@ $tile: 32px;
   small { display: block; margin-block-start: 2px; font: 400 12px/1.4 var(--sans); color: var(--mut); }
   button#{&} { cursor: pointer; transition: background var(--dur-fast) var(--ease); @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); .go { color: var(--fg); translate: 2px 0; } } }
 }
-.ed-sheet .go { flex: none; inline-size: 12px; block-size: 12px; color: var(--dim); transition: color var(--dur-fast) var(--ease), translate var(--dur) var(--ease), rotate var(--dur) var(--ease); }
+.ed-sheet svg.go { flex: none; inline-size: 12px; block-size: 12px; color: var(--dim); transition: color var(--dur-fast) var(--ease), translate var(--dur) var(--ease), rotate var(--dur) var(--ease); }
 .ed-ring {
   flex: none; inline-size: 36px; block-size: 36px; color: var(--c);
   circle { stroke: var(--line); stroke-width: 2.5; }
