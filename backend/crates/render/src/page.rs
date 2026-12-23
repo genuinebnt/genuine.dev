@@ -277,7 +277,7 @@ fn write_tag(
             Verdict::Keep => kept.push(attribute),
             Verdict::Stop(message) => {
                 let found_by = if attribute.name.ends_with("href") || attribute.name == "src" {
-                    decode(value)
+                    decode(value).into_owned()
                 } else {
                     attribute.name.clone()
                 };

@@ -148,10 +148,9 @@
   &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -4px; }
   // A finger needs a 44px target; the bar itself stays where it is.
   @media (pointer: coarse) { padding-block: 19px; margin-block: -15px; }
-  &[data-next]::before { box-shadow: 0 0 0 1.5px var(--c); animation: cr-next var(--dur-pulse) var(--ease) infinite; }
+  &[data-next]::before { box-shadow: 0 0 0 1.5px var(--c); }
   &.planned::before { background: none; border: 1px dashed var(--line); }
 }
-@keyframes cr-next { 50% { background-color: color-mix(in oklab, var(--c) 34%, transparent); } }
 .cr-cv {
   position: relative; overflow: hidden; border-inline-start: 1px solid var(--line2);
   background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--c) 18%, transparent), transparent 65%), var(--inset);
@@ -162,8 +161,6 @@
   .cr-cv { display: none; }
   .cr-no { min-width: 58px; b { font-size: 44px; } }
 }
-@media (prefers-reduced-motion: reduce) { .cr-stop::before { animation: none !important; } }
-html[data-motion="reduce"] .cr-stop::before { animation: none; }
 
 // Latest: filter bar and the grid / list of posts.
 .hm-latest {

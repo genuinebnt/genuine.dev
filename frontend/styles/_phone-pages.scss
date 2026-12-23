@@ -141,7 +141,7 @@
 }
 .pa-list > .k-empty { padding-block: 56px; h4 { font-size: 18px; } p { font: 400 16px/1.5 var(--sans); max-inline-size: 30ch; } .k-btn { margin-block-start: 14px; block-size: 46px; font-size: 16px; } }
 .pa-where {
-  position: sticky; z-index: 3; inset-block-start: var(--stick-top, var(--nav-h)); block-size: 0; margin-inline: -16px;
+  @include under-header; z-index: 3; block-size: 0; margin-inline: -16px;
   > button {
     display: flex; align-items: center; gap: 12px; box-sizing: border-box; inline-size: 100%; block-size: 46px; padding: 0 16px; border: 0; border-block-end: 1px solid var(--line2); background: var(--bg); color: var(--fg); text-align: start; cursor: pointer;
     opacity: 0; transform: translateY(-8px); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);

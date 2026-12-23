@@ -866,7 +866,7 @@ mod tests {
     use super::*;
     use render::{CodeBlock, NoLinkTargets, Rendered, WikiLinkRef};
 
-    use crate::app::ports::{DueScheduledPost, IndexedClaim, Revision};
+    use crate::app::ports::{DueScheduledPost, IndexedClaim, Listing, Revision};
 
     struct FakeContentRepo {
         docs: Mutex<Vec<Document>>,
@@ -952,8 +952,8 @@ mod tests {
             self.get_by_slug(slug).await
         }
 
-        async fn list_published_posts(&self) -> Result<Vec<Document>, AppError> {
-            self.list_all().await
+        async fn list_published_posts(&self) -> Result<Listing, AppError> {
+            Ok(self.list_all().await?.into())
         }
 
         async fn list_recent_published_posts(
@@ -963,8 +963,8 @@ mod tests {
             self.list_all().await
         }
 
-        async fn list_published_by_kind(&self, _kind: &str) -> Result<Vec<Document>, AppError> {
-            self.list_all().await
+        async fn list_published_by_kind(&self, _kind: &str) -> Result<Listing, AppError> {
+            Ok(self.list_all().await?.into())
         }
 
         async fn search_published(&self, _query: &str) -> Result<Vec<Document>, AppError> {

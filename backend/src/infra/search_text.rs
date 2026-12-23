@@ -92,10 +92,14 @@ fn collapsed(text: &str) -> String {
 
 /// The page's prose, whitespace collapsed to single spaces.
 pub fn reader_text(html: &str) -> String {
-    let fragment = Html::parse_fragment(html);
+    collapsed(&text_of(&Html::parse_fragment(html)))
+}
+
+/// The page's prose as it is spaced in the HTML.
+pub(crate) fn text_of(page: &Html) -> String {
     let mut text = String::new();
-    collect(fragment.root_element(), &mut text);
-    collapsed(&text)
+    collect(page.root_element(), &mut text);
+    text
 }
 
 /// The page's running text one paragraph or list item at a time, headings, tables and the fact

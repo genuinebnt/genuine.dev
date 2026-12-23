@@ -26,12 +26,10 @@
   input::placeholder { color: var(--dim); }
   // The footer's RGB line (same gradient and wave), drawn under the box while it has focus.
   &::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; opacity: 0; transition: opacity 0.2s;
-    background: linear-gradient(90deg, transparent, var(--acc), var(--vio), var(--fnc), var(--grn), transparent) 0 0 / 300% 100%;
-    animation: rgb-wave 12s linear infinite;
+    content: ""; position: absolute; inset: auto auto -1px 0; @include colour-line(2px); opacity: 0; transition: opacity var(--dur-fast);
   }
   &:focus-within::after { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { &::after { animation: none; background-position: 30% 0; } }
+  @media (prefers-reduced-motion: reduce) { &::after { animation: none; transform: translateX(-10%); } }
 }
 .sp-back {
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0; flex: none; border: 0; border-radius: 8px; background: color-mix(in oklab, var(--fg) 8%, transparent); color: var(--mut); cursor: pointer;

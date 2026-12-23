@@ -160,10 +160,11 @@
   .tbl-x[data-fade-start] { --fade-a: 0px; }
   // When the edge falls between two columns no word is cut, and the fade alone reads as the end of the table. An arrow in the
   // head says there is more. It shares the table's grid cell, which is as wide as the table, so it can stay at the edge.
+  :is(.comm-matrix-wrap, .tbl-x):not(.stack) > table { grid-area: 1 / 1; }
   :is(.comm-matrix-wrap, .tbl-x):not(.stack):has(:is(th, td):nth-child(3)) {
     display: grid; grid-template-columns: minmax(100%, max-content);
-    > table, &::before { grid-area: 1 / 1; }
     &::before {
+      grid-area: 1 / 1;
       content: "›" / ""; position: sticky; inset-inline-end: 0; z-index: 2; align-self: start; justify-self: end; inline-size: 28px; block-size: 34px;
       display: grid; place-items: center end; padding-inline-end: 8px; background: linear-gradient(var(--fade-to), transparent, var(--panel) 50%);
       font: 600 17px/1 var(--mono); color: var(--fg); pointer-events: none; opacity: 0; transition: opacity var(--dur-fast);

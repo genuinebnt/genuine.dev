@@ -3,8 +3,8 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { Heading } from "../../lib/api";
 import { scrubSections, sectionAt, type ScrubSection } from "../../lib/readerSections";
-import { pageProgress, scrollPlaceAt, shareAt } from "../../lib/scrollProgress";
-import { useReadingFrame } from "../../lib/useReadingPosition";
+import { scrollPlaceAt, shareAt } from "../../lib/scrollProgress";
+import { usePageFrame } from "../../lib/useReadingPosition";
 
 /** A heading counts as reached a little below the top of the screen, where its section starts to be read. */
 const HEADING_LINE_PX = 72;
@@ -34,11 +34,12 @@ export function ReaderScrub({
   const track = useRef<HTMLDivElement>(null);
   const from = useRef(0);
 
-  useReadingFrame(() => {
+  usePageFrame(() => {
     const tops = headings.map((heading) => ({ heading, top: document.getElementById(heading.id)?.getBoundingClientRect().top }));
-    const next = scrubSections(tops.flatMap(({ heading, top }) => (top === undefined ? [] : [{ name: heading.text, level: heading.level, at: shareAt(top, HEADING_LINE_PX) }])));
+    return scrubSections(tops.flatMap(({ heading, top }) => (top === undefined ? [] : [{ name: heading.text, level: heading.level, at: shareAt(top, HEADING_LINE_PX) }])));
+  }, (next, { percent }) => {
     setSections((was) => (sameSections(was, next) ? was : next));
-    const read = pageProgress() / 100;
+    const read = percent / 100;
     track.current?.style.setProperty("--read", String(read));
     setShare(Math.round(read * 200) / 200);
   }, headings);

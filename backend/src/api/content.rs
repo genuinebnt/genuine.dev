@@ -24,6 +24,7 @@ use crate::domain::{
 };
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::changes::PgDocumentChanges;
+use crate::infra::outline::Outline;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
     PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository, REVISION_RETENTION,
@@ -167,35 +168,31 @@ pub struct PostDetail {
     changes: Vec<ChangeOut>,
 }
 
-fn item(d: Document) -> PostItem {
+fn item(d: &Document) -> PostItem {
     PostItem {
-        slug: d.slug,
-        title: d.title,
-        summary: d.summary.map(plain_summary),
+        slug: d.slug.clone(),
+        title: d.title.clone(),
+        summary: d.summary.clone().map(plain_summary),
         reading_min: d.reading_min,
         date: d.lifecycle.published_at().map(|t| t.date().to_string()),
-        series: d.series.map(SeriesPlacementOut::from),
+        series: d.series.clone().map(SeriesPlacementOut::from),
         updated: d.updated_at.date().to_string(),
         changed: None,
-        metadata: for_readers(d.metadata),
+        metadata: for_readers(d.metadata.clone()),
     }
 }
 
 impl From<DocumentDetail> for PostDetail {
     fn from(d: DocumentDetail) -> Self {
         let doc = d.doc;
-        // Prose words only: markup, directive syntax and code don't count.
-        let word_count = crate::infra::search_text::reader_text(&doc.body_html)
-            .split_whitespace()
-            .count();
-        let headings = crate::infra::outline::headings(&doc.body_html);
+        let Outline { headings, words } = crate::infra::outline::outline(&doc.body_html);
         PostDetail {
             slug: doc.slug,
             title: doc.title,
             summary: doc.summary,
             body_html: doc.body_html,
             reading_min: doc.reading_min,
-            word_count,
+            word_count: words,
             headings,
             date: doc.lifecycle.published_at().map(|t| t.date().to_string()),
             updated: doc.updated_at.date().to_string(),
@@ -222,7 +219,7 @@ pub async fn list_posts(
     let docs = content_repo.list_published_posts().await?;
     let changed = PgDocumentChanges::new(pool).latest_by_document().await?;
     Ok(Json(
-        docs.into_iter()
+        docs.iter()
             .map(|d| PostItem {
                 changed: changed.get(&d.id).copied(),
                 ..item(d)
@@ -247,9 +244,10 @@ pub async fn list_til(
     State(content_repo): State<SharedContentRepo>,
     State(pool): State<PgPool>,
 ) -> Result<Json<Vec<TilItem>>, ApiError> {
-    let mut notes = content_repo
+    let listed = content_repo
         .list_published_by_kind(Kind::Til.as_str())
         .await?;
+    let mut notes: Vec<&Document> = listed.iter().collect();
     notes.sort_by_key(|note| std::cmp::Reverse(note.published_at()));
     let slugs: Vec<String> = notes.iter().map(|note| note.slug.to_string()).collect();
     let mut grown = crate::infra::repo::first_post_linking_to(&pool, &slugs).await?;
@@ -283,11 +281,15 @@ pub async fn footer_summary(
     State(content_repo): State<SharedContentRepo>,
 ) -> Result<Json<FooterSummary>, ApiError> {
     let now = time::OffsetDateTime::now_utc();
-    let mut posts = content_repo.list_published_posts().await?;
-    posts.retain(|d| d.published_at().is_some_and(|at| at <= now));
-    posts.sort_by_key(Document::published_at);
-    let posts_last_90_days = crate::domain::published_within(&posts, now, time::Duration::days(90));
-    let latest = posts.last().cloned().map(item);
+    let published = content_repo.list_published_posts().await?;
+    let posts_last_90_days =
+        crate::domain::published_within(&published, now, time::Duration::days(90));
+    let mut posts: Vec<&Document> = published
+        .iter()
+        .filter(|d| d.published_at().is_some_and(|at| at <= now))
+        .collect();
+    posts.sort_by_key(|d| d.published_at());
+    let latest = posts.last().map(|d| item(d));
     let year_ago = now - time::Duration::days(365);
     posts.retain(|d| d.published_at().is_some_and(|at| at > year_ago));
     Ok(Json(FooterSummary {
@@ -339,7 +341,7 @@ impl From<Book<'_>> for WikiBookItem {
                 .map(|p| p.updated_at)
                 .max()
                 .map(|at| at.date().to_string()),
-            pages: book.pages.into_iter().cloned().map(item).collect(),
+            pages: book.pages.into_iter().map(item).collect(),
             slug: book.slug,
         }
     }

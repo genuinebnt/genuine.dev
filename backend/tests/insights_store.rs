@@ -6,7 +6,7 @@
 mod support;
 
 use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
-use genuine_dev::infra::insights::owner_clock::{self, OwnerClock};
+use genuine_dev::infra::insights::owner_clock::{self, KeptClock, OwnerClock};
 use genuine_dev::infra::insights::store::PgInsightStore;
 use genuine_dev::infra::insights::{
     assistant, calendar, community, contradictions, gather_analytics, graph, operations,
@@ -188,15 +188,19 @@ async fn a_newly_reported_zone_marks_the_stored_findings_as_outdated() {
     owner_clock::record_written(&pool, &clock)
         .await
         .expect("written");
-    owner_clock::remember_browser_zone(&pool, "not a zone")
+    let mut kept = KeptClock::read(&pool).await.expect("kept");
+    kept.hear_browser(&pool, "not a zone")
         .await
         .expect("ignored");
-    assert!(!owner_clock::is_outdated(&pool).await.expect("same"));
+    assert!(!kept.is_outdated());
 
-    owner_clock::remember_browser_zone(&pool, "Asia/Kolkata")
+    kept.hear_browser(&pool, "Asia/Kolkata")
         .await
         .expect("remembered");
-    assert!(owner_clock::is_outdated(&pool).await.expect("changed"));
+    assert!(kept.is_outdated());
+    let read_again = KeptClock::read(&pool).await.expect("kept");
+    assert!(read_again.is_outdated());
+    assert_eq!(read_again.browser_zone_in_use(), Some("Asia/Kolkata"));
     let clock = owner_clock::load(&pool).await.expect("clock");
     assert_eq!(clock.zone_name(), "Asia/Kolkata");
 }

@@ -195,14 +195,22 @@ fn parse_block(
         .collect::<Vec<_>>()
         .join("\n");
 
-    let loose_text = inner
-        .iter()
-        .filter_map(|n| match n {
-            Node::Text(text) if !text.trim().is_empty() => Some(text.trim()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
+    let mut children = Vec::new();
+    let mut code = Vec::new();
+    let mut loose_text = String::new();
+    for node in inner {
+        match node {
+            Node::Directive(block) => children.push(block),
+            Node::Code(fence) => code.push(fence),
+            Node::Text(text) if text.trim().is_empty() => {}
+            Node::Text(text) => {
+                if !loose_text.is_empty() {
+                    loose_text.push('\n');
+                }
+                loose_text.push_str(text.trim());
+            }
+        }
+    }
 
     Block {
         name: name.to_owned(),
@@ -212,20 +220,8 @@ fn parse_block(
             .get(cursor.saturating_sub(1))
             .map_or(line, |(n, _)| *n),
         body,
-        children: inner
-            .iter()
-            .filter_map(|n| match n {
-                Node::Directive(block) => Some(block.clone()),
-                Node::Text(_) | Node::Code(_) => None,
-            })
-            .collect(),
-        code: inner
-            .into_iter()
-            .filter_map(|n| match n {
-                Node::Code(fence) => Some(fence),
-                Node::Text(_) | Node::Directive(_) => None,
-            })
-            .collect(),
+        children,
+        code,
         loose_text,
     }
 }

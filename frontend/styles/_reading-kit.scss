@@ -48,7 +48,7 @@
 }
 a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 16px 26px -20px var(--shadow); }
 .ly-lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
-.ly-dotp { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--vio)); animation: ly-pulse 2s infinite; }
+.ly-dotp { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--vio)); @include dot-breath(7px); }
 .ly-bigring {
   --p: 0; width: 54px; height: 54px; border-radius: 50%; flex: none; display: grid; place-items: center;
   @extend %bar-grows;
@@ -187,7 +187,6 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   .ly-tiles > *:nth-child(n+4), .ly-lp > *:nth-child(n+4), .ly-cp > *:nth-child(n+4), .ly-rp > *:nth-child(n+4) { animation-delay: 200ms; }
 }
 @keyframes ly-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes ly-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--c, var(--vio)) 18%, transparent); } }
 
 // ── left rail (genuine.dev's Discover picker) ───────────────────────────────
 // Head (label + filter), a list that fades at both ends instead of a scrollbar, groups with counts,
@@ -560,7 +559,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 // Shared by the reading pages; the Home page is the first user.
 // Plain frame (M106): no panels, as wide as "Index pages" says.
 .k-wrap { max-width: var(--page-w-index); margin-inline: auto; padding-inline: var(--frame-gutter); }
-.k-ping { animation: k-ping 2s var(--ease) infinite; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c, var(--grn)) 60%, transparent); }
+.k-ping { @include dot-ping(7px); }
 .k-h1 {
   margin: 22px 0 0; font-size: clamp(42px, calc(var(--room-w) * 0.06), 84px); line-height: 0.98; font-weight: 800; letter-spacing: -0.04em;
   &.md { font-size: clamp(38px, calc(var(--room-w) * 0.046), 60px); line-height: 1.02; }
@@ -606,11 +605,10 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   }
 }
 @keyframes k-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes k-ping { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 // The track holds the items twice, so moving by half its width loops seamlessly.
 @keyframes k-marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
-  .k-ping, .k-rv, .k-marq > div { animation: none; }
+  .k-ping::after, .k-rv, .k-marq > div { animation: none; }
 }
 
 // ── code project (:::codebase) ──────────────────────────────────────────────
