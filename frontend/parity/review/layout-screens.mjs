@@ -9,6 +9,7 @@
  */
 import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
+import { api } from "./site.mjs";
 import { SPEED_USE } from "./speedUse.mjs";
 
 const DESKTOP = 1440;
@@ -92,6 +93,11 @@ const reading = (event, dialog) => async (p) => {
   await p.locator(".rdr-bar").waitFor();
   await p.evaluate((name) => window.dispatchEvent(new Event(name)), event);
   await p.getByRole("dialog", { name: dialog }).waitFor();
+};
+/** As if the owner had let readers choose the scenery, which is off to start with; the site hands its menu the settings only then. */
+const letReadersChoose = async (p) => {
+  const settings = await (await fetch(`${api}/api/festivals`)).json();
+  await p.evaluate((site) => (window.__siteFestivals = site), { ...settings, between: "turns", readers_choose: true });
 };
 /** Opens the sheet behind the header's button on a phone, and a row of it. */
 const openYou = (row, next) => async (p) => {
@@ -563,6 +569,10 @@ export const SCREENS = [
     widths: [DESKTOP, PHONE],
     open: (p) => p.locator("#set-festival-between .thc", { hasText: "Space opera" }).click(),
   }),
+  admin("settings-festivals-turns", "/admin/settings/festivals", {
+    widths: [DESKTOP, PHONE],
+    open: (p) => p.locator(".thc-turns > button").click(),
+  }),
   // The festivals whose dates are not two days of the year.
   ...["Easter", "Night sky", "Chinese New Year"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {
@@ -640,6 +650,7 @@ export const SCREENS = [
   page("appearance-scenery", "/", {
     widths: WIDE,
     open: async (p) => {
+      await letReadersChoose(p);
       await p.keyboard.press("Control+Shift+L");
       await p.locator(".thp-now").click();
       await p.getByRole("dialog", { name: "Scenery" }).waitFor();
@@ -651,6 +662,7 @@ export const SCREENS = [
   page("you-scenery", "/", {
     widths: [PHONE],
     open: async (p) => {
+      await letReadersChoose(p);
       await openYou("Theme, motion and comfort", "Theme and accent")(p);
       await p.locator(".thp-now").click();
       await p.getByRole("dialog", { name: "Scenery" }).waitFor();

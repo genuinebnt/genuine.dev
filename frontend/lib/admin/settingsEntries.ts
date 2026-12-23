@@ -35,6 +35,7 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     festivals: "Festival touches",
     "festival-animation": "Animation",
     "festival-between": "Between holidays",
+    "festival-readers": "Readers choose their own",
     "festival-year": "The year ahead",
     "festival-dates": "Dates",
   },

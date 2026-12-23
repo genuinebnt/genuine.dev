@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_FESTIVALS, FESTIVALS, SCENERY, daysOf, easterSunday, festivalBootScript, isWorld, outfitOn, sceneryBack, nextSpan, partsOf, spanLength, yearAhead, withEveryFestival, type FestivalSettings, type SceneryPick, type Seasons } from "./festivals";
-import { parseSceneryPick } from "./scenery";
+import { DEFAULT_FESTIVALS, FESTIVALS, NO_PICK, PACES, SCENERY, VISIT_KEY, WORLDS, daysOf, easterSunday, festivalBootScript, isWorld, outfitOn, sceneryBack, nextSpan, partsOf, spanLength, turnAt, yearAhead, withEveryFestival, type FestivalSettings, type Pace, type SceneryPick, type Seasons } from "./festivals";
+import { clockNow, countVisit, parseSceneryPick } from "./scenery";
 
 const having = (change: Partial<Seasons>): FestivalSettings => ({ ...DEFAULT_FESTIVALS, seasons: { ...DEFAULT_FESTIVALS.seasons, ...change } });
 const on = (iso: string) => Date.parse(iso) / 86_400_000;
@@ -66,7 +66,7 @@ describe("the festival that shows", () => {
 
 describe("scenery for the time between the holidays", () => {
   const days = ["2027-01-20", "2027-02-14", "2027-04-22", "2027-07-01", "2027-12-24"].map(on);
-  const shown = (between: FestivalSettings["between"], pick?: SceneryPick) => days.map((day) => outfitOn({ ...DEFAULT_FESTIVALS, between }, day, pick));
+  const shown = (between: FestivalSettings["between"], pick?: Partial<SceneryPick>, readers_choose = true) => days.map((day) => outfitOn({ ...DEFAULT_FESTIVALS, between, readers_choose }, day, { ...NO_PICK, ...pick }));
 
   it("takes the place of the long seasons and of the plain days, and gives way to a holiday", () => {
     expect(shown("space")).toEqual(["space", "valentine", "night_sky", "space", "christmas"]);
@@ -74,13 +74,17 @@ describe("scenery for the time between the holidays", () => {
   });
 
   it("is the reader's own once they pick, whatever the owner set", () => {
-    expect(shown("space", { scenery: "quest", holidays: true })).toEqual(["quest", "valentine", "night_sky", "quest", "christmas"]);
-    expect(shown("space", { scenery: "seasons", holidays: true })).toEqual(["winter", "valentine", "night_sky", null, "christmas"]);
+    expect(shown("space", { scenery: "quest" })).toEqual(["quest", "valentine", "night_sky", "quest", "christmas"]);
+    expect(shown("space", { scenery: "seasons" })).toEqual(["winter", "valentine", "night_sky", null, "christmas"]);
+  });
+
+  it("is the owner's where readers do not choose, whatever a browser kept from before", () => {
+    expect(shown("space", { scenery: "quest", holidays: false }, false)).toEqual(shown("space"));
   });
 
   it("stays through the holidays for a reader who switched them off", () => {
     expect(shown("seasons", { scenery: "arcade", holidays: false })).toEqual(Array(5).fill("arcade"));
-    expect(shown("seasons", { scenery: null, holidays: false })).toEqual(["winter", "winter", "spring", null, null]);
+    expect(shown("seasons", { holidays: false })).toEqual(["winter", "winter", "spring", null, null]);
   });
 
   it("shows also where the owner switched the festivals off", () => {
@@ -88,8 +92,9 @@ describe("scenery for the time between the holidays", () => {
   });
 
   it("comes back on the first day after holidays that follow each other", () => {
-    expect(iso(sceneryBack(DEFAULT_FESTIVALS, on("2026-12-10"), { scenery: "space", holidays: true })!)).toBe("2027-01-04");
-    expect(iso(sceneryBack(DEFAULT_FESTIVALS, on("2027-02-13"), { scenery: "space", holidays: true })!)).toBe("2027-02-21");
+    const choosing = { ...DEFAULT_FESTIVALS, readers_choose: true };
+    expect(iso(sceneryBack(choosing, on("2026-12-10"), { ...NO_PICK, scenery: "space" })!)).toBe("2027-01-04");
+    expect(iso(sceneryBack(choosing, on("2027-02-13"), { ...NO_PICK, scenery: "space" })!)).toBe("2027-02-21");
   });
 
   it("fills every gap of the year ahead", () => {
@@ -99,13 +104,72 @@ describe("scenery for the time between the holidays", () => {
   });
 });
 
+describe("worlds that take turns", () => {
+  const taking = (turns: Pace): FestivalSettings => ({ ...DEFAULT_FESTIVALS, between: "turns", turns });
+  const summer = on("2027-07-01");
+  const at = (turns: Pace, day: number, hour = 0, visit = 0) => outfitOn(taking(turns), day, NO_PICK, { hour, visit });
+
+  it("have all had one after eight days, visits or hours, each a different one", () => {
+    const eight = [...WORLDS.keys()];
+    for (const seen of [eight.map((n) => at("day", summer + n)), eight.map((n) => at("visit", summer, 0, n)), eight.map((n) => at("hour", summer, n))]) expect(new Set(seen)).toEqual(new Set(WORLDS));
+  });
+
+  it("change only with what they go by", () => {
+    expect(at("day", summer, 9, 3)).toBe(at("day", summer, 22, 8));
+    expect(at("visit", summer, 9, 3)).toBe(at("visit", summer + 1, 22, 3));
+  });
+
+  it("do not give the same hour the same world every day", () => {
+    expect(new Set([...WORLDS.keys()].map((n) => at("hour", summer + n, 20)))).toEqual(new Set(WORLDS));
+  });
+
+  it("say which is next, also over midnight", () => {
+    for (const hour of [9, 23]) {
+      const next = hour === 23 ? at("hour", summer + 1, 0) : at("hour", summer, hour + 1);
+      expect(turnAt(taking("hour"), summer, NO_PICK, { hour, visit: 0 }).world).toEqual({ now: at("hour", summer, hour), next });
+    }
+    expect(turnAt(taking("day"), summer, NO_PICK, { hour: 23, visit: 0 }).world?.next).toBe(at("day", summer + 1));
+  });
+
+  it("give way to a holiday, and are one part of the year ahead", () => {
+    expect(at("day", on("2027-12-24"))).toBe("christmas");
+    expect(turnAt(taking("day"), on("2027-12-24"), NO_PICK, { hour: 0, visit: 0 })).toEqual({ pace: "day", world: null, from: on("2028-01-04") });
+    const { parts } = yearAhead(taking("day"), on("2027-06-10"));
+    expect(parts.slice(0, 2).map(({ outfit, days }) => [outfit, days])).toEqual([
+      ["turns", 72],
+      ["night_sky", 2],
+    ]);
+  });
+
+  it("follow the pace a reader picked, where they may", () => {
+    const pick: SceneryPick = { ...NO_PICK, turns: "visit" };
+    const clock = { hour: 0, visit: 5 };
+    expect(outfitOn({ ...taking("day"), readers_choose: true }, summer, pick, clock)).toBe(WORLDS[5]);
+    expect(outfitOn(taking("day"), summer, pick, clock)).toBe(at("day", summer));
+  });
+
+  it("count a visit once the last page is half an hour old", () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) });
+    vi.useFakeTimers({ now: new Date("2027-07-01T09:00:00") });
+    const visits = [0, 20, 20, 31, 5].map((minutes) => {
+      vi.advanceTimersByTime(minutes * 60_000);
+      countVisit();
+      return clockNow().visit;
+    });
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    expect(visits).toEqual([0, 0, 0, 1, 1]);
+  });
+});
+
 describe("settings from a server that is older than the site", () => {
   it("keep what it sent and have the festivals it does not know yet", () => {
     const christmas = { on: false, from: "12-10", to: "12-25" };
     const settings = withEveryFestival({ on: true, animation: false, seasons: { christmas } });
     expect([settings.animation, settings.seasons.christmas]).toEqual([false, christmas]);
     expect(outfitOn(settings, on("2027-10-31"))).toBe("halloween");
-    expect(settings.between).toBe("seasons");
+    expect([settings.between, settings.turns, settings.readers_choose]).toEqual(["seasons", "day", false]);
   });
 });
 
@@ -138,42 +202,58 @@ describe("the year ahead", () => {
 });
 
 describe("the script that names the festival before the first paint", () => {
+  type Kept = { preview?: string; pick?: string | null; visit?: string };
   /** What the page is named by a server on one day for a reader whose own clock shows another. */
-  const named = (serverDay: string, readerNow: string, address = "/", kept: string | null = null, { between = "seasons", pick = null }: { between?: FestivalSettings["between"]; pick?: string | null } = {}) => {
+  const named = (serverDay: string, readerNow: string, address = "/", { preview, pick, visit }: Kept = {}, change: Partial<FestivalSettings> = {}) => {
     vi.useFakeTimers({ now: new Date(readerNow) });
     const document = { documentElement: { dataset: {} as Record<string, string> } };
-    const script = festivalBootScript({ ...DEFAULT_FESTIVALS, between }, on(serverDay));
-    new Function("window", "document", "location", "sessionStorage", "localStorage", script)({}, document, new URL(address, "https://blog.test"), { getItem: () => kept }, { getItem: () => pick });
-    return document.documentElement.dataset.festival;
+    const window: { __siteFestivals?: FestivalSettings } = {};
+    const local = { getItem: (key: string) => (key === VISIT_KEY ? visit : pick) ?? null };
+    const script = festivalBootScript({ ...DEFAULT_FESTIVALS, ...change }, on(serverDay));
+    new Function("window", "document", "location", "sessionStorage", "localStorage", script)(window, document, new URL(address, "https://blog.test"), { getItem: () => preview ?? null }, local);
+    return { outfit: document.documentElement.dataset.festival, window };
   };
   afterEach(() => vi.useRealTimers());
 
   it("goes by the reader's date, a day before or after the server's", () => {
-    expect(named("2026-12-26", "2026-12-27T01:00:00")).toBe("new_year");
-    expect(named("2026-12-27", "2026-12-26T23:00:00")).toBe("christmas");
+    expect(named("2026-12-26", "2026-12-27T01:00:00").outfit).toBe("new_year");
+    expect(named("2026-12-27", "2026-12-26T23:00:00").outfit).toBe("christmas");
   });
 
   it("names none for a page that was kept for longer, or on a plain day", () => {
-    expect(named("2026-12-20", "2026-12-24T12:00:00")).toBeUndefined();
-    expect(named("2027-06-20", "2027-06-20T12:00:00")).toBeUndefined();
+    expect(named("2026-12-20", "2026-12-24T12:00:00").outfit).toBeUndefined();
+    expect(named("2027-06-20", "2027-06-20T12:00:00").outfit).toBeUndefined();
   });
 
   it("follows a preview before the date", () => {
-    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=halloween")).toBe("halloween");
-    expect(named("2026-12-24", "2026-12-24T12:00:00", "/", "easter")).toBe("easter");
-    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=none")).toBeUndefined();
-    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=midsummer")).toBe("christmas");
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=halloween").outfit).toBe("halloween");
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/", { preview: "easter" }).outfit).toBe("easter");
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=none").outfit).toBeUndefined();
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=midsummer").outfit).toBe("christmas");
   });
 
-  it("chooses as the page does, for every pick and setting", () => {
-    const picks = [null, "{", ...[...SCENERY, null, "swamp"].flatMap((scenery) => [true, false].map((holidays) => JSON.stringify({ scenery, holidays })))];
-    for (const between of SCENERY)
-      for (const pick of picks)
-        for (const day of ["2026-12-24", "2027-01-20", "2027-02-14", "2027-07-01"])
-          expect(named(day, `${day}T12:00:00`, "/", null, { between, pick }) ?? null, `${between} ${pick} ${day}`).toBe(outfitOn({ ...DEFAULT_FESTIVALS, between }, on(day), parseSceneryPick(pick)));
+  it("chooses as the page does, for every setting and pick", () => {
+    const picks = [null, "{", ...[...SCENERY, null, "swamp"].flatMap((scenery) => [true, false].map((holidays) => JSON.stringify({ scenery, holidays }))), JSON.stringify({ scenery: "turns", turns: "hour" }), JSON.stringify({ turns: "visit" })];
+    for (const readers_choose of [false, true])
+      for (const between of SCENERY)
+        for (const turns of between === "turns" ? PACES : PACES.slice(0, 1))
+          for (const pick of picks)
+            for (const day of ["2026-12-24", "2027-01-20", "2027-02-14", "2027-07-01"]) {
+              const settings = { ...DEFAULT_FESTIVALS, readers_choose, between, turns };
+              const clock = { hour: 21, visit: 4 };
+              const visit = JSON.stringify({ count: 3, last: new Date(`${day}T20:15:00`).getTime() });
+              expect(named(day, `${day}T21:00:00`, "/", { pick, visit }, settings).outfit ?? null, `${readers_choose} ${between} ${turns} ${pick} ${day}`).toBe(outfitOn(settings, on(day), parseSceneryPick(pick), clock));
+            }
   });
 
   it("still shows scenery on a page that was kept for longer than its three days", () => {
-    expect(named("2026-12-20", "2027-01-24T12:00:00", "/", null, { between: "space" })).toBe("space");
+    expect(named("2026-12-20", "2027-01-24T12:00:00", "/", {}, { between: "space" }).outfit).toBe("space");
+    const later = named("2026-12-20", "2027-01-24T12:00:00", "/", {}, { between: "turns" }).outfit;
+    expect(later).toBe(outfitOn({ ...DEFAULT_FESTIVALS, between: "turns" }, on("2027-01-24")));
+  });
+
+  it("hands the settings to the Appearance menu only where readers choose", () => {
+    expect(named("2027-07-01", "2027-07-01T12:00:00").window.__siteFestivals).toBeUndefined();
+    expect(named("2027-07-01", "2027-07-01T12:00:00", "/", {}, { readers_choose: true }).window.__siteFestivals?.between).toBe("seasons");
   });
 });
