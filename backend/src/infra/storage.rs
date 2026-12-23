@@ -69,6 +69,15 @@ impl LocalDiskStorage {
         Ok(tokio::fs::try_exists(self.path_of(name)?).await?)
     }
 
+    /// Whether `url` names an upload whose file is gone, so a page showing it shows a broken picture. A picture hosted
+    /// elsewhere is not ours to judge and counts as there.
+    pub async fn lost(&self, url: &str) -> Result<bool, AppError> {
+        match upload_file_name(url) {
+            Some(name) => Ok(!self.holds(name).await?),
+            None => Ok(false),
+        }
+    }
+
     /// Where the file named `name` is, for a caller that reads it itself.
     pub fn path_of(&self, name: &str) -> Result<PathBuf, AppError> {
         let url = format!("/uploads/{name}");
@@ -201,6 +210,18 @@ mod tests {
         ] {
             assert_eq!(upload_file_name(hostile), None, "should reject {hostile}");
         }
+    }
+
+    #[tokio::test]
+    async fn only_an_upload_whose_file_is_gone_is_lost() {
+        let root = std::env::temp_dir().join(format!("storage-test-{}", uuid::Uuid::now_v7()));
+        let storage = LocalDiskStorage::new(&root);
+        let kept = storage.put_as("kept.png", b"k").await.unwrap();
+
+        assert!(!storage.lost(&kept).await.unwrap());
+        assert!(storage.lost("/uploads/gone.png").await.unwrap());
+        assert!(!storage.lost("https://example.com/a.png").await.unwrap());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[tokio::test]

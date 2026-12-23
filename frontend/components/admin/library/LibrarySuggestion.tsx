@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import IconButton from "../../ui/IconButton";
-import { detectorLabel, seenInsight, type AgentInsight } from "../../../lib/admin/insights";
+import { detectorLabel, leadsHere, seenInsight, type AgentInsight } from "../../../lib/admin/insights";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
 
 /** How long the old suggestion fades out before the next one fades in (board 23: swap at the same height). */
@@ -18,6 +18,7 @@ const SEVERITY_COLOR: Record<AgentInsight["severity"], string> = { note: "var(--
  */
 export default function LibrarySuggestion() {
   const router = useRouter();
+  const pathname = usePathname();
   const { state, answer } = useAgentInsights("library");
   const [position, setPosition] = useState(0);
   const [turns, setTurns] = useState(0);
@@ -55,9 +56,9 @@ export default function LibrarySuggestion() {
   }
 
   function open() {
-    if (!card) return;
+    if (!card?.action) return;
     void answer(card, "acted");
-    router.push(card.action?.href ?? "/admin/new");
+    router.push(card.action.href);
   }
 
   function notNow() {
@@ -103,7 +104,7 @@ export default function LibrarySuggestion() {
       </div>
       {card && (
         <div className="lb-sug-acts">
-          {card.action && (
+          {card.action && !leadsHere(card.action.href, pathname) && (
             <button type="button" className="lb-sug-btn go" onClick={open}>
               {card.action.label}
             </button>

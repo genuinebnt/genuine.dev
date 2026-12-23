@@ -1262,7 +1262,7 @@ mod tests {
             updated_at: at,
             published_at: Some(at),
             words: 800,
-            has_cover: true,
+            cover_lost: false,
             has_summary: true,
             images_without_alt: 0,
             scheduled_at: None,
