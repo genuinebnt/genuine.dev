@@ -55,6 +55,8 @@ export type Part = {
   isEmpty: (area: Area) => boolean;
   /** Whether it holds nothing at all there: no words, no card in it and no part of a drawing. */
   isBare: (area: Area) => boolean;
+  /** Whether a stretch over it holds no words, for something tall that stands on its top edge. */
+  isClearOver: (area: Area) => boolean;
 };
 
 export type Area = { x: number; y: number; w: number; h: number };
@@ -125,6 +127,11 @@ export type Costume = {
 };
 
 export type MakeCostume = (look: Look, moving: boolean) => Costume;
+
+/** Where something `half` to each side and `tall` can stand on a card without reaching into words: at x, at the card's other end, or nowhere. */
+export function standingRoom({ box, isClearOver }: Part, x: number, half: number, tall: number): number | null {
+  return [x, box.w - x].find((at) => isClearOver({ x: at - half, y: -tall, w: half * 2, h: tall })) ?? null;
+}
 
 /** A strip along the top edge of a part: `above` over it and `below` down its front. */
 export const edge = (box: Box, above: number, below: number): Area => ({ x: 0, y: -above, w: box.w, h: above + below });

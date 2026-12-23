@@ -1,18 +1,22 @@
 //! An attribute value as a browser reads it, for the checks that must not be fooled by how an address is spelled.
 
+use std::borrow::Cow;
+
 /// `value` with its character references decoded, the way HTML decodes an attribute before anything reads it.
-pub(crate) fn decode(value: &str) -> String {
+pub(crate) fn decode(value: &str) -> Cow<'_, str> {
+    if !value.contains('&') {
+        return Cow::Borrowed(value);
+    }
     let mut out = String::with_capacity(value.len());
     let mut rest = value;
-    while let Some(ch) = rest.chars().next() {
-        let (decoded, length) = match ch {
-            '&' => reference(rest).unwrap_or(('&', 1)),
-            other => (other, other.len_utf8()),
-        };
-        rest = &rest[length..];
+    while let Some(at) = rest.find('&') {
+        out.push_str(&rest[..at]);
+        let (decoded, length) = reference(&rest[at..]).unwrap_or(('&', 1));
         out.push(decoded);
+        rest = &rest[at + length..];
     }
-    out
+    out.push_str(rest);
+    Cow::Owned(out)
 }
 
 /// [`decode`]d, then with spaces and control characters gone, lower case, and backslashes as slashes: how a browser

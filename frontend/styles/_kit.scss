@@ -872,11 +872,14 @@ textarea.k-inp {
 // Live breathes slowly; Reduce motion stills it.
 .k-status {
   --sc: var(--dim);
-  display: inline-flex; align-items: center; justify-self: start; gap: 7px; padding-block: 4px; padding-inline: 10px 12px; border-radius: 999px;
+  position: relative; display: inline-flex; align-items: center; justify-self: start; gap: 7px; padding-block: 4px; padding-inline: 10px 12px; border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--sc) 38%, var(--line2)); background: color-mix(in oklab, var(--sc) 12%, transparent);
   font: 700 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--sc);
   &::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--sc); }
-  &[data-kind="live"]::before { animation: k-status-pulse var(--dur-pulse) ease-in-out infinite; }
+  &[data-kind="live"]::after {
+    content: ""; position: absolute; inset-block: 0; inset-inline-start: 10px; margin-block: auto; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--sc);
+    --ring: 2.33; opacity: 0.22; animation: dot-breath var(--dur-pulse) ease-in-out infinite;
+  }
   &[data-tone="good"] { --sc: var(--grn); }
   &[data-tone="active"] { --sc: var(--vio); }
   &[data-tone="fresh"] { --sc: var(--fnc); }
@@ -884,8 +887,7 @@ textarea.k-inp {
   &[data-tone="warn"] { --sc: var(--warn); }
   &[data-tone="bad"] { --sc: var(--bad); }
 }
-@keyframes k-status-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--sc) 22%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .k-status[data-kind="live"]::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .k-status[data-kind="live"]::after { animation: none; } }
 
 // Rank number (M259, M260; board 1): only on lists that are a ranking, in the topic colour.
 .k-rank {
@@ -911,16 +913,15 @@ textarea.k-inp {
   .k-mark-ring .k-mark-arc { transition: stroke-dashoffset var(--dur-slow) var(--ease); }
   .k-mark-ring text { font: 700 9px var(--mono); fill: var(--fg); }
   .k-mark-dot {
-    position: absolute; right: 1px; top: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn);
-    animation: k-mark-pulse 1.4s infinite;
+    @include dot-ping(9px);
+    position: absolute; inset-block-start: 1px; inset-inline-end: 1px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--warn);
   }
   .k-mark-word { display: none; position: absolute; top: 100%; margin-top: 4px; font: 600 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
 }
 @keyframes k-mark-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@keyframes k-mark-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--warn) 70%, transparent); } 60%, 100% { box-shadow: 0 0 0 8px transparent; } }
 @keyframes k-mark-done { 0%, 10% { opacity: 0; transform: scale(0.6); } 25%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @mixin mark-still {
-  .k-mark { .k-mark-glyph { animation: none !important; background: none; color: var(--acc); } &[data-state="done"] .k-mark-glyph { color: var(--grn); opacity: 1; transform: none; } .k-mark-dot { animation: none; } .k-mark-ring .k-mark-arc { transition: none; } .k-mark-word { display: block; } }
+  .k-mark { .k-mark-glyph { animation: none !important; background: none; color: var(--acc); } &[data-state="done"] .k-mark-glyph { color: var(--grn); opacity: 1; transform: none; } .k-mark-dot::after { animation: none; } .k-mark-ring .k-mark-arc { transition: none; } .k-mark-word { display: block; } }
 }
 html[data-motion="reduce"] { @include mark-still; }
 @media (prefers-reduced-motion: reduce) { :root { @include mark-still; } }

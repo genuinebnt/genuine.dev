@@ -86,18 +86,26 @@ pub async fn stats(
     let now = OffsetDateTime::now_utc();
     let today = now.date();
     let record = PgWritingRecord::new(pool.clone());
-    let published = record
-        .published_days(now - Duration::days(STREAK_LOOKBACK_DAYS))
-        .await?;
-    let drafted = record
-        .drafted_days(now - Duration::weeks(WEEKS_SHOWN as i64))
-        .await?;
+    let (published, drafted, words_30d, next_slot) = tokio::try_join!(
+        async {
+            Ok(record
+                .published_days(now - Duration::days(STREAK_LOOKBACK_DAYS))
+                .await?)
+        },
+        async {
+            Ok(record
+                .drafted_days(now - Duration::weeks(WEEKS_SHOWN as i64))
+                .await?)
+        },
+        async { Ok(record.words_published(now - Duration::days(30)).await?) },
+        next_slot(pool, now),
+    )?;
     Ok(Json(WritingStats {
         posts_per_month: goal.posts_per_month,
         published_this_month: published_this_month(today, &published),
         streak_months: streak_months(today, goal, &published),
-        words_30d: record.words_published(now - Duration::days(30)).await?,
-        next_slot: next_slot(pool, now).await?,
+        words_30d,
+        next_slot,
         weeks: weekly_marks(today, &published, &drafted),
     }))
 }

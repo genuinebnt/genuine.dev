@@ -2,7 +2,8 @@
 # The recipe lists only the dependency graph, so the `cook` layer is reused (from the CI layer
 # cache) until Cargo.toml or Cargo.lock change; a code-only change compiles just this crate.
 FROM rust:1-bookworm AS chef
-RUN cargo install cargo-chef --locked --quiet && rustup target add wasm32-unknown-unknown
+RUN cargo install cargo-chef --locked --quiet && rustup target add wasm32-unknown-unknown \
+ && apt-get update && apt-get install -y --no-install-recommends brotli && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 FROM chef AS plan
@@ -22,9 +23,11 @@ COPY . .
 RUN cargo build --release --locked --bin genuine-dev --bin seed --bin reset-password --bin healthcheck
 # The admin editor's renderer: the same crate, as WASM, served by the API (/api/editor/render.wasm).
 # `gzip -c` because cargo hard-links the artifact into deps/, and gzip refuses to compress a file with links.
+# Brotli takes seconds at its best level, so it is done here and not per request: it is a quarter smaller than gzip.
 RUN cargo build --profile wasm --locked -p genuine-render-wasm --target wasm32-unknown-unknown \
- && gzip -9 -c target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm \
-    > target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm.gz
+ && cd target/wasm32-unknown-unknown/wasm \
+ && gzip -9 -c genuine_render_wasm.wasm > genuine_render_wasm.wasm.gz \
+ && brotli --best --lgwin=24 -c genuine_render_wasm.wasm > genuine_render_wasm.wasm.br
 
 # ---- runtime ----
 # Distroless: glibc + ca-certificates, no shell or package manager — tiny (~25 MB
@@ -38,6 +41,7 @@ COPY --from=builder /app/target/release/reset-password /app/reset-password
 COPY --from=builder /app/target/release/healthcheck /app/healthcheck
 COPY --from=builder /app/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm /app/render.wasm
 COPY --from=builder /app/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm.gz /app/render.wasm.gz
+COPY --from=builder /app/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm.br /app/render.wasm.br
 # The commit this image was built from, reported by /api/status (CI passes it).
 ARG BUILD_SHA=""
 ENV BUILD_SHA=$BUILD_SHA \

@@ -731,22 +731,30 @@ fn safe_value(value: &str) -> bool {
 }
 
 pub(crate) fn safe_css_value(value: &str, loads: Loads) -> bool {
+    // A drawing holds thousands of values, nearly all of them numbers and colours. Everything refused below needs one of
+    // these characters, or a character reference or an escape that spells one.
+    if !value.contains(['&', '\\', ':', '(', '@', '<']) {
+        return true;
+    }
     if decode(value).contains('\\') {
         return false;
     }
     let read = as_an_address(value);
-    if ["javascript:", "expression(", "@import", "data:", "<script"]
-        .iter()
-        .any(|bad| read.contains(bad))
-    {
-        return false;
-    }
-    read.split("url(").skip(1).all(|inside| {
-        let address = inside.trim_start_matches(['"', '\'']);
-        address.starts_with('#')
-            || loads == Loads::FromThisSite
-                && address.starts_with('/')
-                && !address.starts_with("//")
+    read.match_indices([':', '(', '@', '<']).all(|(at, mark)| {
+        let (before, from) = read.split_at(at);
+        match mark {
+            ":" => !before.ends_with("javascript") && !before.ends_with("data"),
+            "@" => !from.starts_with("@import"),
+            "<" => !from.starts_with("<script"),
+            _ if before.ends_with("url") => {
+                let address = from[1..].trim_start_matches(['"', '\'']);
+                address.starts_with('#')
+                    || loads == Loads::FromThisSite
+                        && address.starts_with('/')
+                        && !address.starts_with("//")
+            }
+            _ => !before.ends_with("expression"),
+        }
     })
 }
 

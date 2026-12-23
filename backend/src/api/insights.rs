@@ -16,9 +16,10 @@ use time::{Duration, OffsetDateTime};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::infra::cache::SharedContentRepo;
+use crate::infra::insights::owner_clock::KeptClock;
 use crate::infra::insights::pack::{RHYTHM_MIN_POSTS, detectors};
+use crate::infra::insights::run;
 use crate::infra::insights::store::{InsightRow, PgInsightStore};
-use crate::infra::insights::{owner_clock, run};
 use crate::infra::system_metrics::SystemMetrics;
 
 /// Cards one surface shows at once: quiet by design.
@@ -108,6 +109,9 @@ pub struct InsightsOut {
     insights: Vec<InsightOut>,
     /// Why the list is empty, when it is: `not_enough_data` or `nothing`.
     quiet: Option<&'static str>,
+    /// The browser's zone the times are written in, so a page drawn on the server can tell whether it is still this
+    /// browser's; null while Settings names a zone.
+    browser_zone: Option<String>,
 }
 
 fn out(row: &InsightRow) -> InsightOut {
@@ -193,6 +197,28 @@ fn pick(
     top(chosen, limit)
 }
 
+/// The cards `query` asks for, best first. What the owner dismisses and what is live are read side by side.
+async fn shown_for(
+    store: &PgInsightStore,
+    query: &SurfaceQuery,
+) -> Result<Vec<InsightRow>, ApiError> {
+    let now = OffsetDateTime::now_utc();
+    let subject = query.subject();
+    let (weights, live) = tokio::try_join!(learned_weights(store, now), async {
+        Ok(store.live(&query.surface, subject.as_ref(), now).await?)
+    })?;
+    Ok(pick(live, shown_on(&query.surface), now, &weights))
+}
+
+/// What is stored about the owner's clock, with the zone this request's browser reports taken in.
+async fn clock_for(pool: &PgPool, query: &SurfaceQuery) -> Result<KeptClock, ApiError> {
+    let mut clock = KeptClock::read(pool).await?;
+    if let Some(zone) = &query.tz {
+        clock.hear_browser(pool, zone).await?;
+    }
+    Ok(clock)
+}
+
 pub async fn list(
     _user: AuthUser,
     AxumState(pool): AxumState<PgPool>,
@@ -200,23 +226,11 @@ pub async fn list(
     AxumState(metrics): AxumState<SystemMetrics>,
     Query(query): Query<SurfaceQuery>,
 ) -> Result<Json<InsightsOut>, ApiError> {
-    if let Some(zone) = &query.tz {
-        owner_clock::remember_browser_zone(&pool, zone).await?;
-    }
-    if owner_clock::is_outdated(&pool).await? {
+    let clock = clock_for(&pool, &query).await?;
+    if clock.is_outdated() {
         run::refresh(&pool, &content, &metrics).await?;
     }
-    let store = PgInsightStore::new(pool);
-    let now = OffsetDateTime::now_utc();
-    let weights = learned_weights(&store, now).await?;
-    let shown = pick(
-        store
-            .live(&query.surface, query.subject().as_ref(), now)
-            .await?,
-        shown_on(&query.surface),
-        now,
-        &weights,
-    );
+    let shown = shown_for(&PgInsightStore::new(pool), &query).await?;
     let quiet = if shown.is_empty() {
         Some("nothing")
     } else {
@@ -225,6 +239,7 @@ pub async fn list(
     Ok(Json(InsightsOut {
         insights: shown.iter().map(out).collect(),
         quiet,
+        browser_zone: clock.browser_zone_in_use().map(str::to_owned),
     }))
 }
 
@@ -236,22 +251,11 @@ pub async fn refresh(
     AxumState(metrics): AxumState<SystemMetrics>,
     Query(query): Query<SurfaceQuery>,
 ) -> Result<Json<InsightsOut>, ApiError> {
-    if let Some(zone) = &query.tz {
-        owner_clock::remember_browser_zone(&pool, zone).await?;
-    }
+    let clock = clock_for(&pool, &query).await?;
     let input = run::gather(&pool, &content, &metrics).await?;
     let store = PgInsightStore::new(pool.clone());
-    let now = OffsetDateTime::now_utc();
-    run::detect_and_store(&store, &input, now).await?;
-    let weights = learned_weights(&store, now).await?;
-    let shown = pick(
-        store
-            .live(&query.surface, query.subject().as_ref(), now)
-            .await?,
-        shown_on(&query.surface),
-        now,
-        &weights,
-    );
+    run::detect_and_store(&store, &input, OffsetDateTime::now_utc()).await?;
+    let shown = shown_for(&store, &query).await?;
     let published = input
         .documents
         .iter()
@@ -269,6 +273,7 @@ pub async fn refresh(
     Ok(Json(InsightsOut {
         insights: shown.iter().map(out).collect(),
         quiet,
+        browser_zone: clock.browser_zone_in_use().map(str::to_owned),
     }))
 }
 

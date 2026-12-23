@@ -246,7 +246,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
         <i className="vr" />
         <button type="button" className="k-btn xs ghost del" aria-label="Delete block" data-tip="Delete block" onClick={() => void runAction("editor.deleteBlock")}>
           <TrashIcon />
-          <span>Delete</span>
+          <span className="word">Delete</span>
         </button>
         {menu === "turn" && <TurnMenu session={session} pos={pos} node={node} close={() => setMenu(null)} />}
         {menu === "ask" && !phone && (

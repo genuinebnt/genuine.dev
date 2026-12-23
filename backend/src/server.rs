@@ -190,7 +190,11 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-cache"),
         ))
-        .service(ServeFile::new(crate::config::render_wasm_path()).precompressed_gzip());
+        .service(
+            ServeFile::new(crate::config::render_wasm_path())
+                .precompressed_br()
+                .precompressed_gzip(),
+        );
 
     crate::api::router()
         .route_layer(axum::middleware::from_fn_with_state(

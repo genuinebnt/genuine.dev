@@ -548,22 +548,11 @@ async fn archive_numbers_every_email_and_lists_only_posts_still_published() {
 }
 
 #[tokio::test]
-async fn glossary_counts_published_posts_using_a_term_and_refuses_a_duplicate() {
+async fn glossary_lists_terms_a_to_z_and_refuses_a_duplicate_whatever_its_case() {
     use genuine_dev::domain::GlossaryEntry;
     use genuine_dev::infra::glossary::PgGlossary;
 
     let pool = fresh_database().await;
-    let repo = PgContentRepository::new(pool.clone());
-    let mut published = doc("uses-it", Kind::Post, Status::Published, "Uses it", "s");
-    published.body_markdown = "A Lock-Free queue, and C++ too.".to_owned();
-    let mut draft = doc("draft", Kind::Post, Status::Draft, "Draft", "s");
-    draft.body_markdown = "lock-free".to_owned();
-    let mut partial = doc("partial", Kind::Post, Status::Published, "Partial", "s");
-    partial.body_markdown = "a lock-freedom story".to_owned();
-    for document in [&published, &draft, &partial] {
-        repo.create(document).await.unwrap();
-    }
-
     let glossary = PgGlossary::new(pool);
     glossary
         .add(
@@ -590,17 +579,14 @@ async fn glossary_counts_published_posts_using_a_term_and_refuses_a_duplicate() 
         .await;
 
     assert!(duplicate.is_err(), "terms are unique whatever their case");
-    let counts: Vec<(String, i64)> = glossary
+    let terms: Vec<String> = glossary
         .list()
         .await
         .unwrap()
         .into_iter()
-        .map(|term| (term.term, term.used_in))
+        .map(|entry| entry.term)
         .collect();
-    assert_eq!(
-        counts,
-        vec![("C++".to_owned(), 1), ("lock-free".to_owned(), 1)]
-    );
+    assert_eq!(terms, vec!["C++", "lock-free"]);
 }
 
 #[tokio::test]

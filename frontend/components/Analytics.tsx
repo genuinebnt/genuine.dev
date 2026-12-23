@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { hasSession } from "../lib/auth/session";
 import { closePageView, openPageView } from "../lib/analytics";
-import { pageProgress, READING_TARGET_ID } from "../lib/scrollProgress";
+import { followPage } from "../lib/pageFrame";
+import { READING_TARGET_ID } from "../lib/scrollProgress";
 import { mapArticle, RereadTracker } from "../lib/rereads";
 
 /**
@@ -27,13 +28,9 @@ export default function Analytics({ skipOwnerVisits = false }: { skipOwnerVisits
     let closed = false;
     const rereads = new RereadTracker();
     let article = { sectionOf: (_paragraph: number): string | null => null };
-    const track = () => {
-      deepest = Math.max(deepest, pageProgress());
-    };
     const close = () => {
       if (closed) return;
       closed = true;
-      track();
       const paragraph = rereads.mostReread();
       closePageView(viewId, Date.now() - startedAt, deepest, paragraph ? { paragraph, section: article.sectionOf(paragraph) } : null);
     };
@@ -63,15 +60,16 @@ export default function Analytics({ skipOwnerVisits = false }: { skipOwnerVisits
     // An article that renders after the route changed is found a moment later.
     const retry = observer ? 0 : window.setTimeout(watchArticle, 1200);
 
-    // Capture, because an article can scroll inside its own panel rather than the window.
-    document.addEventListener("scroll", track, { capture: true, passive: true });
+    const stopFollowing = followPage(() => null, (_, { percent }) => {
+      deepest = Math.max(deepest, percent);
+    });
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", close);
     return () => {
       close();
       window.clearTimeout(retry);
       (observer as IntersectionObserver | null)?.disconnect();
-      document.removeEventListener("scroll", track, { capture: true });
+      stopFollowing();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", close);
     };

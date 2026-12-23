@@ -264,7 +264,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
   const assistantOn = useAssistantOn();
-  const nextUp = useAgentInsights("palette", undefined, signedIn && state.open && asking);
+  const nextUp = useAgentInsights("palette", { enabled: signedIn && state.open && asking });
   const { navigation, summary } = useSiteShape(state.open);
   const { cards, hidden: hiddenCards, toggle: toggleCard } = usePaletteCards(state.open, signedIn, documents);
   const settingsFacts = useSettingsFacts(state.open, signedIn);

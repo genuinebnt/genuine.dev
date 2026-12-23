@@ -1,3 +1,13 @@
+/** The build's own scripts and stylesheets, asked for by something that reads brotli: `scripts/precompress.mjs` has made a copy of each. */
+const PRECOMPRESSED = [
+  ["css", "text/css; charset=UTF-8"],
+  ["js", "application/javascript; charset=UTF-8"],
+].map(([extension, type]) => ({
+  source: `/_next/static/:file(.*\\.${extension})`,
+  has: [{ type: "header", key: "accept-encoding", value: "(.*\\bbr\\b.*)" }],
+  type,
+}));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
@@ -36,7 +46,7 @@ const nextConfig = {
   },
   async rewrites() {
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";
-    return [
+    const pages = [
       { source: "/uploads/:path*", destination: `${api}/uploads/:path*` },
       // Comments carry the reader's GitHub sign-in in a cookie, so the browser calls them on its own origin.
       { source: "/api/discussions/:path*", destination: `${api}/api/discussions/:path*` },
@@ -56,10 +66,22 @@ const nextConfig = {
       { source: "/feed.atom", destination: `${api}/feed.atom` },
       { source: "/changelog.xml", destination: `${api}/changelog.xml` },
     ];
+    return {
+      // Only a build has the copies; the dev server makes its files as it goes.
+      beforeFiles: process.env.NODE_ENV === "production"
+        ? PRECOMPRESSED.map(({ source, has }) => ({ source, has, destination: "/_next/static/:file.br" }))
+        : [],
+      afterFiles: pages,
+    };
   },
   // The Content-Security-Policy is not here: it carries a new nonce for every page, so `proxy.ts` sets it.
   async headers() {
     return [
+      ...(process.env.NODE_ENV === "production" ? PRECOMPRESSED : []).map(({ source, has, type }) => ({
+        source,
+        has,
+        headers: [{ key: "Content-Encoding", value: "br" }, { key: "Content-Type", value: type }, { key: "Vary", value: "Accept-Encoding" }],
+      })),
       // A review link is a bearer secret: no cache may keep the page.
       { source: "/r/:token", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       {
