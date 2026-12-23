@@ -55,7 +55,7 @@
 .k-select {
   height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
   display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
-  font: 400 13.5px var(--sans); color: var(--fg); cursor: pointer; transition: border-color 0.15s;
+  font: 400 13.5px var(--sans); color: var(--fg); cursor: pointer; transition: border-color var(--dur-fast);
   &.mono { font-family: var(--mono); }
   &:hover:not(:disabled) { border-color: var(--dim); }
   &[aria-expanded="true"] { border-color: var(--acc); }
@@ -202,7 +202,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 // trailing actions (`.suf`) inside the field; `--pl` makes room for a longer prefix.
 .k-inp {
   height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
-  font: 400 13.5px var(--sans); color: var(--fg); outline: 0; transition: border-color 0.15s;
+  font: 400 13.5px var(--sans); color: var(--fg); outline: 0; transition: border-color var(--dur-fast);
   &:hover { border-color: var(--dim); }
   &:focus { border-color: var(--acc); }
   &.err { border-color: var(--bad); }
