@@ -12,6 +12,7 @@ import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { plainSite } from "../parity/plainSite.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -41,6 +42,7 @@ const observeVitals = () => {
 
 async function measure(browser, path) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await plainSite(context);
   const page = await context.newPage();
   await page.addInitScript(observeVitals);
   let scriptBytes = 0;

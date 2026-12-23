@@ -12,6 +12,7 @@ use crate::api::auth::AuthUser;
 use crate::api::site_blob;
 use crate::domain::SiteReading;
 use crate::domain::feed_settings::FeedSettings;
+use crate::domain::festivals::FestivalSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
@@ -26,6 +27,7 @@ use crate::infra::cache::SharedSiteSettingsRepo;
 #[serde(rename_all = "kebab-case")]
 pub enum ResettableSection {
     Reading,
+    Festivals,
     Home,
     Feeds,
     Notifications,
@@ -50,6 +52,7 @@ pub async fn reset(
 ) -> Result<StatusCode, ApiError> {
     match request.section {
         ResettableSection::Reading => site_blob::reset::<SiteReading>(&settings).await?,
+        ResettableSection::Festivals => site_blob::reset::<FestivalSettings>(&settings).await?,
         ResettableSection::Home => site_blob::reset::<HomeLayout>(&settings).await?,
         ResettableSection::Feeds => site_blob::reset::<FeedSettings>(&settings).await?,
         ResettableSection::Notifications => site_blob::reset::<OwnerAlerts>(&settings).await?,

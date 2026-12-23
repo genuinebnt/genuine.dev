@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
-import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
+import { festivalMoves, readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
   currentTheme,
   familyOfVariant,
@@ -25,7 +25,7 @@ const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Light" },
 ];
 
-type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs };
+type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs; festival: boolean };
 
 function readLook(): Look {
   return {
@@ -35,6 +35,7 @@ function readLook(): Look {
     accent: readerAccent(),
     motion: readMotionPrefs(),
     comfort: readComfortPrefs(),
+    festival: document.documentElement.dataset.festival !== undefined,
   };
 }
 
@@ -50,7 +51,7 @@ export function AppearancePanel() {
     const observer = new MutationObserver(() => setLook(readLook()));
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-accent", "data-accent-default", "data-accent-words", "data-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
+      attributeFilter: ["data-theme", "data-accent", "data-accent-default", "data-accent-words", "data-motion", "data-festival", "data-festival-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
     });
     return () => observer.disconnect();
   }, []);
@@ -95,6 +96,18 @@ export function AppearancePanel() {
           <span className="k-track" />
           Animated accent words
         </button>
+        {look.festival && (
+          <button
+            type="button"
+            className="k-switch"
+            role="switch"
+            aria-checked={festivalMoves(look.motion)}
+            onClick={() => writeMotionPrefs({ festivalAnimation: !festivalMoves(look.motion) }, siteAccentWords())}
+          >
+            <span className="k-track" />
+            Festival animation
+          </button>
+        )}
         <button
           type="button"
           className="k-switch"

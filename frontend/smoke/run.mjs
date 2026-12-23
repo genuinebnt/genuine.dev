@@ -9,6 +9,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
+import { plainSite } from "../parity/plainSite.mjs";
 
 const baseFlag = process.argv.indexOf("--base");
 const base = baseFlag > 0 ? process.argv[baseFlag + 1] : "http://localhost:3107";
@@ -343,6 +344,7 @@ for (const [name, run, severity] of checks) {
   // Phone checks run as a touch phone so `(pointer: coarse)` rules, such as the invisible hit areas, apply.
   const phone = name.includes("390px");
   const context = await browser.newContext(phone ? { viewport: PHONE, hasTouch: true, isMobile: true } : {});
+  await plainSite(context);
   const page = await context.newPage();
   try {
     await run(page);

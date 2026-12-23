@@ -5,7 +5,8 @@
 
 import { adminGetAiSettings, adminGetEmbeddingSettings, adminNewsletterStats, type AiProviderKind } from "./client";
 import { getBackup, getSampleContent, type BackupSettings } from "./contentSafety";
-import { fetchSiteTheme } from "../siteTheme";
+import { fetchFestivals, fetchSiteTheme } from "../siteTheme";
+import { FESTIVALS } from "../festivals";
 import { fetchFeatured } from "../featured";
 import { fetchSiteProfile } from "../siteProfile";
 import { fetchTopics } from "../topic";
@@ -36,8 +37,9 @@ function backupProblem({ repo, runs }: BackupSettings): string | null {
 }
 
 export async function loadRailFacts(): Promise<RailFacts> {
-  const [theme, topics, profile, featured, ai, embeddings, subscribers, sample, backup] = await Promise.all([
+  const [theme, festivals, topics, profile, featured, ai, embeddings, subscribers, sample, backup] = await Promise.all([
     fetchSiteTheme(),
+    fetchFestivals(),
     fetchTopics(),
     fetchSiteProfile(),
     fetchFeatured(),
@@ -53,6 +55,7 @@ export async function loadRailFacts(): Promise<RailFacts> {
     meta: {
       site: "site",
       appearance: `${theme.reader_families.length} themes`,
+      festivals: festivals.on ? `${FESTIVALS.filter((festival) => festivals.seasons[festival].on).length} on` : "off",
       navigation: "header",
       featured: String(featured.length),
       topics: String(topics.length),
