@@ -16,7 +16,8 @@
 .set-f:has(> .c > .set-look) {
   position: relative;
   > b { min-block-size: 28px; }
-  > .c > .set-btn { position: absolute; inset-block-start: 4px; inset-inline-end: 0; }
+  > .c > .set-btn { position: absolute; inset-block-start: 22px; inset-inline-end: 0; margin: 0; translate: 0 -50%; }
+  @media (max-width: $phone-max) { > .c > .set-btn { inset-block-start: 14px; } }
 }
 
 // A topic colour and how it reads against every theme.

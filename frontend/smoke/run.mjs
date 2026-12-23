@@ -68,9 +68,8 @@ const checks = [
   }],
   ["page size and high contrast persist across a reload", async (page) => {
     await page.goto(base + "/");
-    await page.keyboard.press("Control+Shift+L");
     const popover = page.getByRole("dialog", { name: "Appearance" });
-    await popover.waitFor({ timeout: 5000 });
+    await repeatUntil(() => page.keyboard.press("Control+Shift+L"), popover);
     await popover.getByRole("button", { name: "110%" }).click();
     await popover.getByRole("switch", { name: "High contrast" }).click();
     await page.reload();
