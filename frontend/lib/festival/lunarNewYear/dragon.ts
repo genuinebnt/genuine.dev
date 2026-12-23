@@ -82,8 +82,11 @@ export function dragons(look: Look) {
       line(g, near ? gilt : shade, 1.250, "M3 12.500 C5.500 12 7.500 12.600 8.500 14.500 M3 12.700 C4.800 13.600 6 15 6 17 M3 12.700 C3 14.600 2.700 16 1.500 17.500 M2.600 12.500 C.6 12.700 -.7 13.700 -1.300 15.300");
     });
 
-  /** The whole dragon: `spine` says where it is, `long` how long, `R` half its thickness, `wave` how far its mane and whiskers have waved. */
-  const dragon = (g: Pen, spine: Spine, long: number, R: number, wave: number) => {
+  /**
+   * The whole dragon: `spine` says where it is, `long` how long, `R` half its thickness, `wave` how far its mane and whiskers have waved. One of
+   * cloth, which people carry, has no legs.
+   */
+  const dragon = (g: Pen, spine: Spine, long: number, R: number, wave: number, { ofCloth = false } = {}) => {
     const steps = Math.max(24, Math.round(long / 4));
     const points = Array.from({ length: steps + 1 }, (_, i) => {
       const u = i / steps;
@@ -98,7 +101,7 @@ export function dragons(look: Look) {
     const side = ({ x, y, turn, w }: (typeof points)[number], across: number) => [x - Math.sin(turn) * w * across, y + Math.cos(turn) * w * across] as const;
     const place = (u: number) => points[Math.round(u * steps)];
     const size = R / 8.5;
-    const legs = [[0.2, 0.5], [0.58, 0.1]] as const;
+    const legs = ofCloth ? [] : ([[0.2, 0.5], [0.58, 0.1]] as const);
     for (const [u, reach] of legs) {
       const p = place(u + 0.035);
       const [x, y] = side(p, 0.4);

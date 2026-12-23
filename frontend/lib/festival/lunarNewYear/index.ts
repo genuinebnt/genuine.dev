@@ -59,7 +59,8 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
       case "empty":
         return place.lost(each);
       case "shelf":
-        return withFallingBeside(each, place.besideArticles(each), moving, smaller(petals, 7, 0.75));
+        // No petal starts over the dragon: up there it would hang alone in an empty sky.
+        return withFallingBeside({ ...each, room: each.room && { ...each.room, tall: Math.min(each.room.tall, 62) } }, place.besideArticles(each), moving, smaller(petals, 7, 0.75));
       case "heading":
         return place.besideLibrary(each);
       case "calendar":
