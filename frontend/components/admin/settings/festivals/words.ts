@@ -41,6 +41,7 @@ export const OUTFIT_COLOR: Record<Outfit, string> = {
   quest: "color-mix(in oklab, var(--warn) 45%, var(--dim))",
   space: "color-mix(in oklab, var(--fnc) 45%, var(--dim))",
   arcade: "color-mix(in oklab, var(--grn) 40%, var(--dim))",
+  neon: "color-mix(in oklab, var(--red) 40%, var(--dim))",
   christmas: "var(--grn)",
   new_year: "var(--warn)",
   winter: "var(--fnc)",

@@ -135,6 +135,12 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
     { where: "Progress ring", what: "Pixel blocks that fill as you read" },
     { where: "Footer", what: "The end of the level, with the fox at the flag" },
   ],
+  neon: [
+    { where: "Home", what: "A city in the rain; each post read lights a sign" },
+    { where: "Cards", what: "A food stall, a drone; they wake when you point" },
+    { where: "Progress ring", what: "A neon tube, lit as far as you have read" },
+    { where: "Footer", what: "Roofs with small signs, and a noodle stall" },
+  ],
 };
 
 /** One festival, or scenery for the whole year, up close: how it looks on three pages, what it does, and a festival's dates (`children`). */
