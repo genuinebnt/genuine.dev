@@ -26,12 +26,13 @@ export const halloween: MakeCostume = (look, moving) => {
   const scene: Costume["scene"] = [
     {
       still: far,
+      movesIn: { x: 845, y: 0, w: 540, h: 245 },
       move: (g, t) => {
         passing(g, t, moving);
         lightOnGround(g, (t / PERIOD) * TAU);
       },
     },
-    { still: patch, move: (g, t) => smiling(g, (t / PERIOD) * TAU) },
+    { still: patch, movesIn: { x: 1250, y: 120, w: 95, h: 90 }, move: (g, t) => smiling(g, (t / PERIOD) * TAU) },
   ];
   /** A large web in the page's top left corner, with dew on it and the spider at home. */
   const corner: Drawing = {
@@ -298,6 +299,7 @@ export const halloween: MakeCostume = (look, moving) => {
       case "tools":
         return pumpkinButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

@@ -74,6 +74,8 @@ export function HomePhone({
   const drawn: Partial<Record<HomeSectionKey, ReactNode>> = {
     hero: (
       <>
+        {/* Empty, and open only while a festival is on, whose scene stands in it (lib/festival). */}
+        <div className="hp-scene" aria-hidden="true" />
         <div className="hp-hero">
           {since && <p>{since}</p>}
           <h1>

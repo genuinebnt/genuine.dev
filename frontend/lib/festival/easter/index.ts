@@ -20,7 +20,7 @@ export const easter: MakeCostume = (look, moving) => {
   const { far, near, hung } = hills(look);
 
   // ── Home ──
-  const scene: Costume["scene"] = [{ still: far, move: (g, t) => near(g, t, moving) }];
+  const scene: Costume["scene"] = [{ still: far, movesIn: { x: 900, y: 0, w: 540, h: 210 }, move: (g, t) => near(g, t, moving) }];
   const fromHeader: Drawing = {
     area: { x: 604, y: -2, w: 64, h: 42 },
     move: (g, t) => {
@@ -308,6 +308,7 @@ export const easter: MakeCostume = (look, moving) => {
       case "tools":
         return eggButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

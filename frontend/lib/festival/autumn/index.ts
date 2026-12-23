@@ -22,7 +22,7 @@ export const autumn: MakeCostume = (look, moving) => {
   const [rust, amber, red] = leaves;
 
   // ── Home ──
-  const scene: Costume["scene"] = [{ still: far, move: (g, t) => near(g, t, moving) }];
+  const scene: Costume["scene"] = [{ still: far, movesIn: { x: 990, y: 0, w: 450, h: 195 }, move: (g, t) => near(g, t, moving) }];
 
   const onThread = (g: Pen, x: number, length: number, swing: number, draw: () => void) => {
     g.save();
@@ -266,6 +266,7 @@ export const autumn: MakeCostume = (look, moving) => {
       case "tools":
         return acornButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

@@ -1,15 +1,42 @@
 import { TAU, seeded, type Look, type Pen } from "../look";
 
-/** Santa's sleigh, small and far away: it rises past the moon and fades before the big tree. One crossing takes twelve seconds. */
+/** Seconds from one ride to the next, and how much of them it is in sight. */
+const EVERY = 12;
+const RIDES = 0.8;
+/** Its way over the sheet: low and close over the railway, up past the moon, then away behind the big tree. */
+const WAY = [[752, 134], [842, 132], [866, 44], [1140, 20]];
+/** Its size where it begins, and how many times smaller distance has made it at the end. */
+const CLOSE = 1.7;
+const SHRINKS = 4;
+/** Where on its way it is past the front trees. */
+const BEYOND = 0.5;
+
+/** A point of the way. `s` is how far along it is, from 0 to 1. */
+function wayAt(s: number): [number, number] {
+  const n = 1 - s;
+  const [x, y] = [0, 1].map((i) => n * n * n * WAY[0][i] + 3 * n * n * s * WAY[1][i] + 3 * n * s * s * WAY[2][i] + s * s * s * WAY[3][i]);
+  return [x, y];
+}
+const sizeAt = (s: number) => CLOSE / (1 + (SHRINKS - 1) * s);
+/** It flies at one speed, so the further off it is the slower it moves over the sky: where it is after a share `u` of the ride. */
+function alongAt(u: number): number {
+  const k = SHRINKS - 1;
+  return (Math.sqrt(1 + 2 * k * (1 + k / 2) * Math.max(0, u)) - 1) / k;
+}
+
+/**
+ * Santa's sleigh. It comes by close to the ground, climbs in a curve and flies off, smaller, slower and fainter all the way.
+ * `where` is the layer it is drawn in: in front of the trees at first, behind them once it is beyond them.
+ */
 export function sleighRide(look: Look) {
   const { light, tone } = look;
 
-  /** `rot` is the way it climbs, `S` its size, `a` how clearly it shows and `q` where the gallop is. */
-  const sleigh = (g: Pen, x: number, y: number, rot: number, S: number, a: number, q: number) => {
+  /** `rot` is the way it climbs, `S` its size, `a` how clearly it shows, `q` where the gallop is, and `turned` how long it looks from behind. */
+  const sleigh = (g: Pen, x: number, y: number, rot: number, S: number, a: number, q: number, turned: number) => {
     g.save();
     g.translate(x, y);
     g.rotate(rot);
-    g.scale(S, S);
+    g.scale(S * turned, S);
     g.globalAlpha = a;
     g.lineCap = g.lineJoin = "round";
     const D = light ? tone(0.74, [112, 80, 60]) : tone(0.4, [150, 112, 86]),
@@ -280,28 +307,33 @@ export function sleighRide(look: Look) {
     g.restore();
   };
 
-  return (c: Pen, t: number, q: number) => {
-    const at = (u: number) => [776 + u * 250 - u * u * 30, 98 - Math.sin(u * 1.5) * 82],
-      u = ((t / 12 + 0.3) % 1) / 0.6,
-      [x, y] = at(u),
-      [x2, y2] = at(u + 0.01),
-      fade = Math.max(0, Math.min(1, u * 6, (1 - u) * 6)),
-      rot = Math.atan2(y2 - y, x2 - x);
-    const e = seeded(77);
-    for (let i = 0; i < 110; i++) {
-      const v = e() ** 1.5 * 0.46,
-        U = u - 0.07 - v;
-      if (U < 0) continue;
-      const [X, Y] = at(U),
-        tw = 0.5 + 0.5 * Math.sin(q * 8 + i * 2.4);
-      c.globalAlpha = fade * (1 - v / 0.46) * tw * 0.9;
+  return (c: Pen, t: number, q: number, where: "near" | "beyond") => {
+    const u = ((t / EVERY + 0.3) % 1) / RIDES;
+    const s = alongAt(u);
+    if (u < 1 && s < BEYOND === (where === "near")) {
+      const [x, y] = wayAt(s);
+      const [x2, y2] = wayAt(s + 0.01);
+      const size = sizeAt(s);
+      const shown = Math.min(1, u * 9, (1 - u) * 5) * (1 - 0.45 * s);
+      // Gold dust stays where it was let go, sinks a little and goes out.
+      const e = seeded(77);
       c.fillStyle = light ? "#c79a44" : "rgb(250,216,140)";
-      c.beginPath();
-      c.arc(X - 4 + (e() - 0.5) * 7, Y + 4 + (e() - 0.4) * 6 * (0.3 + v * 2.6), (0.25 + e() * 0.42) * (1 - 0.5 * U), 0, TAU);
-      c.fill();
+      for (let i = 0; i < 110; i++) {
+        const age = e() ** 1.5 * 0.2;
+        const [across, down, R] = [e() - 0.5, e() - 0.4, e()];
+        if (u - age < 0.015) continue;
+        const from = alongAt(u - age - 0.012);
+        const [X, Y] = wayAt(from);
+        const scale = sizeAt(from);
+        c.globalAlpha = shown * (1 - age / 0.2) * (0.5 + 0.5 * Math.sin(q * 8 + i * 2.4)) * 0.9;
+        c.beginPath();
+        c.arc(X + (across * 7 - 9) * scale, Y + (4 + down * 6 * (0.3 + age * 6) + age * 40) * scale, (0.3 + R * 0.45) * scale, 0, TAU);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+      sleigh(c, x, y, Math.atan2(y2 - y, x2 - x), size, shown * (light ? 0.9 : 1), q, 1 - 0.3 * s);
     }
-    c.globalAlpha = 1;
-    sleigh(c, x, y, rot, 1 - 0.62 * u, fade * (light ? 0.9 : 1), q);
+    if (where === "beyond") return;
     for (const [i, [X, Y, w, a]] of [
       [846, 84, 64, 0.5],
       [912, 52, 54, 0.42],

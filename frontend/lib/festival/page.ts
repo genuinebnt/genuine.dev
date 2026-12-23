@@ -5,25 +5,21 @@ import type { Box } from "./look";
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .cr-card, .svc-card, .cb, .aside)"],
+  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .svc-card, .cb, .aside)"],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
-  ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book)"],
+  ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts, .xt-panel, .fo-email, .fo-form, .fo-past)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
-  ["numeral", "main .ft-num"],
-  ["rule", "main .k-sech .rule"],
-  ["ring", "main .ly-bigring"],
+  ["numeral", "main :is(.ft-num, .hp-no)"],
+  ["rule", "main :is(.k-sech .rule, .pa-part > i, .post-rule)"],
+  ["ring", "main :is(.ly-bigring, .pa-ring)"],
   ["tools", ".rdl-fab"],
+  ["bar", ".dock, .rdr-bar, .post-rail .rdbar > i"],
 ];
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hd-ag, .hd-srch, .hd-cta, .hd-chip"],
   ["avatar", ".k-av"],
+  ["mark", ".k-logo .k-mk"],
 ];
-
-/** Whether a box is drawn at all: a phone's header has the bare icon, and snow on an edge nobody sees hangs in the air. */
-function isDrawn(element: Element): boolean {
-  const { borderTopWidth, borderTopStyle, backgroundColor } = getComputedStyle(element);
-  return (parseFloat(borderTopWidth) > 0 && borderTopStyle !== "none") || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(backgroundColor);
-}
 
 /** `html[data-zoom]` zooms the page: the browser reports boxes on the glass, and a style is written in the page's own pixels. */
 const zoom = () => (document.documentElement as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
@@ -57,26 +53,38 @@ function holdsNothing(element: Element, area: Area): boolean {
   return !Array.from(element.querySelectorAll("a, button, input")).some((control) => reaches(control.getBoundingClientRect()));
 }
 
+/** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
+const shareOf = (ring: HTMLElement) => (Number(ring.style.getPropertyValue("--p")) || 0) / (ring.matches(".ly-bigring") ? 100 : 1);
+
+/** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them: snow there would hang in the air. */
+const LAIN_ON = new Set<PartKind>(["card", "tile", "bar"]);
+const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
+
 function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
   return kinds.flatMap(([kind, selector]) =>
     Array.from(root.querySelectorAll<HTMLElement>(selector), (element, index) => {
       const place = placeOf(element);
       const { width: w, height: h } = place;
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
-      const share = kind === "ring" ? (Number(element.style.getPropertyValue("--p")) || 0) / 100 : 0;
+      const share = kind === "ring" ? shareOf(element) : 0;
       return { kind, element, index, share, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => box.w > 20 && box.h > 6 && (kind !== "bar" || isDrawn(element)) && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
+    }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
 export const pageParts = () => find(document, PARTS);
 export const headerParts = (header: Element) => find(header, HEADER_PARTS);
 
-/** The nearest ancestor that does not scroll with the page, or `null` when the part does. A part in a list that scrolls by itself is left alone. */
-export function holderOf(element: HTMLElement): HTMLElement | "leave" | null {
+/**
+ * The layer a part's drawing lies in: that of the nearest box that moves by itself (`components/FestivalLayer.tsx`), or `null` when the
+ * part only scrolls with the page. A part in a box that moves and has no layer would leave its drawing behind, so it is left alone.
+ */
+export function layerOf(element: HTMLElement): HTMLElement | "leave" | null {
   for (let up: HTMLElement | null = element; up && up !== document.body; up = up.parentElement) {
+    const layer = up.querySelector<HTMLElement>(":scope > .fest-layer");
+    if (layer) return layer;
     const style = getComputedStyle(up);
-    if (style.position === "sticky" || style.position === "fixed") return up;
+    if (style.position === "sticky" || style.position === "fixed") return "leave";
     if (up !== element && /auto|scroll/.test(style.overflowX + style.overflowY)) return "leave";
   }
   return null;
@@ -114,10 +122,25 @@ export function measureFooter(footer: Element): Footer {
   return { w: from.width, field: box(footer.querySelector(".ft2-nl"), from), bars, ground: Math.max(0, ...bars.map((bar) => bar.y + bar.h)) };
 }
 
+/** The strip Home keeps free for the scene on a phone, or `null` where the scene stands beside the headline. */
+export function sceneStrip(main: Element): PagePlace | null {
+  const strip = main.querySelector(".hp-scene");
+  const at = strip && placeOf(strip);
+  return at?.width ? at : null;
+}
+
+/** How far something drifting in a margin may reach out of it. */
+const OVERHANG = 14;
+export type PageAir = Air & {
+  /** The columns something can drift in while Home's scene is out of sight. */
+  columns: { x: number; w: number }[];
+  /** Tells it that the page was scrolled. `clear` is asked about hundreds of flakes in each frame, so it does not look by itself. */
+  follow: () => void;
+};
 /** Finds the page's empty places: its margins, the gaps beside an article, and the ground behind Home's cards. */
-export function measureAir(main: Element, home: boolean): Air {
+export function measureAir(main: Element, home: boolean): PageAir {
   const { w, h } = windowSize();
-  const page = main.querySelector(".ly-page") ?? main;
+  const page = [...main.querySelectorAll(".ly-page, .php-page:not([data-side]), .hp")].find((each) => each.checkVisibility()) ?? main;
   const at = placeOf(page);
   const style = getComputedStyle(page);
   const left = at.left + parseFloat(style.paddingLeft);
@@ -129,7 +152,21 @@ export function measureAir(main: Element, home: boolean): Air {
   const headline = words && placeOf(words);
   const scroll = pageScroll();
   const sceneTop = placeOf(main).top + scroll;
-  return {
+  const strip = home ? sceneStrip(main) : null;
+  const stripTop = strip && strip.top + scroll;
+  /** How far down the page the scene goes, with the ground under it. */
+  const sceneEnds = strip && stripTop !== null ? stripTop + strip.height : headline ? sceneTop + SCENE.height * 2.7 : 0;
+  let scrolled = scroll;
+  const air: PageAir = {
+    overScene: scroll < sceneEnds,
+    columns: [[0, left - 10], ...gaps, [w - right + 10, w]].flatMap(([from, to]) => {
+      const x = Math.max(0, Math.floor(from - OVERHANG));
+      return to > from ? [{ x, w: Math.min(w, Math.ceil(to + OVERHANG)) - x }] : [];
+    }),
+    follow: () => {
+      scrolled = pageScroll();
+      air.overScene = scrolled < sceneEnds;
+    },
     w,
     h,
     left,
@@ -137,11 +174,16 @@ export function measureAir(main: Element, home: boolean): Air {
     clear: (x, y) => {
       if (x < left - 10 || x > w - right + 10) return "margin";
       if (gaps.some(([from, to]) => x > from && x < to)) return "margin";
+      if (strip && stripTop !== null) {
+        const down = y + scrolled - stripTop;
+        return down > 0 && down < strip.height ? "scene" : false;
+      }
       if (!headline) return false;
-      const down = y + pageScroll() - sceneTop;
+      const down = y + scrolled - sceneTop;
       if (down < 0 || down > SCENE.height * 2.7) return false;
       const inWords = x < headline.left + headline.width + 10 && down > headline.top + scroll - sceneTop - 10 && down < headline.top + headline.height + scroll - sceneTop + 10;
       return inWords ? false : "scene";
     },
   };
+  return air;
 }

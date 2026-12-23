@@ -1,7 +1,7 @@
 import type { Box, Look, Pen } from "./look";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
-export type PartKind = "card" | "tile" | "button" | "numeral" | "rule" | "ring" | "tools" | "bar" | "avatar";
+export type PartKind = "card" | "tile" | "button" | "numeral" | "rule" | "ring" | "tools" | "bar" | "avatar" | "mark";
 
 export type Part = {
   kind: PartKind;
@@ -26,6 +26,8 @@ export type Drawing = {
   still?: (g: Pen) => void;
   /** `t` is seconds into the costume's loop. */
   move?: (g: Pen, t: number) => void;
+  /** The part of `area` that `move` stays in, where that is much less: the browser puts together every pixel of a canvas that changes. */
+  movesIn?: Area;
   /**
    * What happens when a reader points at the part. `away` goes from 0 to 1 while they do and back again after; `since`
    * is the seconds since they first did. It is drawn in place of `still` until both have run out.
@@ -40,6 +42,8 @@ export type Air = {
   /** The width of the page's own margins. */
   left: number;
   right: number;
+  /** Whether Home's scene is in sight, so that anything may drift in front of it. */
+  overScene: boolean;
   /** Whether a point is clear. `nearScene` says whether that is because the scene is behind it, not a margin. */
   clear: (x: number, y: number) => false | "margin" | "scene";
 };
@@ -75,3 +79,48 @@ export type MakeCostume = (look: Look, moving: boolean) => Costume;
 export const edge = (box: Box, above: number, below: number): Area => ({ x: 0, y: -above, w: box.w, h: above + below });
 /** The whole part, and `by` around it. */
 export const around = (box: Box, by: number): Area => ({ x: -by, y: -by, w: box.w + by * 2, h: box.h + by * 2 });
+/** The same drawing at another size, still measured from the same corner. */
+export function scaled({ area, still, move, movesIn }: Drawing, scale: number): Drawing {
+  const at = <T extends unknown[]>(draw: (g: Pen, ...rest: T) => void) => (g: Pen, ...rest: T) => {
+    g.save();
+    g.scale(scale, scale);
+    draw(g, ...rest);
+    g.restore();
+  };
+  const sized = ({ x, y, w, h }: Area): Area => ({ x: x * scale, y: y * scale, w: w * scale, h: h * scale });
+  return { area: sized(area), still: still && at(still), move: move && at(move), movesIn: movesIn && sized(movesIn) };
+}
+/** What two areas share. */
+export function shared(a: Area, b: Area): Area {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
+}
+/** The same drawing, gone below `to` and fading from `from` on. Drawn into it: as a CSS mask the browser would make it again for every frame. */
+export function fadedBelow(drawing: Drawing, from: number, to: number): Drawing {
+  const { area, still, move, movesIn = area } = drawing;
+  const fade = (g: Pen, { x, y, w, h }: Area) => {
+    const G = g.createLinearGradient(0, from, 0, to);
+    G.addColorStop(0, "#000");
+    G.addColorStop(1, "transparent");
+    g.globalCompositeOperation = "destination-in";
+    g.fillStyle = G;
+    g.fillRect(x, y, w, h);
+    g.globalCompositeOperation = "source-over";
+  };
+  return {
+    ...drawing,
+    still:
+      still &&
+      ((g) => {
+        still(g);
+        fade(g, area);
+      }),
+    move:
+      move &&
+      ((g, t) => {
+        move(g, t);
+        if (movesIn.y + movesIn.h > from) fade(g, movesIn);
+      }),
+  };
+}

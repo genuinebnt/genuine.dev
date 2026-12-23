@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { FestivalLayer } from "../FestivalLayer";
 import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import { HeaderPlace } from "../header/HeaderPlace";
@@ -259,6 +260,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
               )}
             </div>
           </section>
+          <FestivalLayer />
         </aside>
       </div>
     </div>

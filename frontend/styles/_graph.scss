@@ -101,7 +101,7 @@
 .gr-sec { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .gr-intro { margin: 0; font: 400 13.5px/1.5 var(--sans); color: var(--mut); }
 .gr-how { padding: 0; border: 0; background: none; color: var(--fnc); font: inherit; cursor: pointer; &:hover { text-decoration: underline; } }
-.gr-picks { display: grid; gap: 0; }
+.gr-picks { display: grid; gap: 0; html[data-festival] & { padding-block-start: 8px; } } // Room for what lies on the first card.
 // A panel is as wide as its column and no wider: nothing in it may push past the canvas beside it.
 .gr-lay > .ly-lp { min-width: 0; overflow-wrap: anywhere; }
 .gr-lay > .ly-lp > * { min-width: 0; max-width: 100%; }

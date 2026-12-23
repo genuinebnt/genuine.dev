@@ -2,6 +2,7 @@
 
 import { useServerInsertedHTML } from "next/navigation";
 import { useRef } from "react";
+import { DEFAULT_FESTIVALS, festivalBootScript, today, type FestivalSettings } from "../lib/festivals";
 import { themeBootScript, type SiteTheme } from "../lib/theme";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "../lib/fonts";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "../lib/siteLayout";
@@ -30,12 +31,14 @@ export default function ThemeBootScript({
   fonts = DEFAULT_FONT_SETTINGS,
   layout = DEFAULT_SITE_LAYOUT,
   reading = DEFAULT_SITE_READING,
+  festivals = DEFAULT_FESTIVALS,
   nonce,
 }: {
   siteTheme: SiteTheme;
   fonts?: FontSettings;
   layout?: SiteLayout;
   reading?: SiteReading;
+  festivals?: FestivalSettings;
   /** The page's nonce, without which the browser refuses an inline script (`lib/contentPolicy.ts`). */
   nonce?: string;
 }) {
@@ -48,7 +51,7 @@ export default function ThemeBootScript({
         id="theme-boot"
         nonce={nonce}
         dangerouslySetInnerHTML={{
-          __html: themeBootScript(siteTheme, fonts, layout, reading),
+          __html: themeBootScript(siteTheme, fonts, layout, reading) + festivalBootScript(festivals, today()),
         }}
       />
     );

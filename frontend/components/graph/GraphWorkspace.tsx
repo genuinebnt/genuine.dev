@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FestivalLayer } from "../FestivalLayer";
 import { useLayer } from "../../hooks/useLayer";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import Sheet from "../ui/Sheet";
@@ -659,6 +660,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             </>
           )}
         </section>
+          <FestivalLayer />
         </aside>
         <div className="ly-scrim" onClick={() => setPanelOpen(false)} />
 
@@ -796,6 +798,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         {!overlays && (
           <aside ref={rightRef} className="ly-rp gr-insp-card" data-panel="right" aria-label="Selected page">
             {inspector}
+            <FestivalLayer />
           </aside>
         )}
       </div>

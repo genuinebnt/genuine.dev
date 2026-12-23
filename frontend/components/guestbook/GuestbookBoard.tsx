@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 import { avatarColor, initials } from "../../lib/avatar";
 import { formatDay, formatMonth } from "../../lib/dates";
 import { notesByMonth, readPending, stillWaiting, writePending, type GuestbookNote, type PendingNote } from "../../lib/guestbook";
@@ -62,7 +63,12 @@ export function GuestbookBoard({ notes }: { notes: GuestbookNote[] }) {
 
   return (
     <div className="gb-grid">
-      {!phone && <div className="xt-panel gb-pad">{composer}</div>}
+      {!phone && (
+        <div className="xt-panel gb-pad">
+          {composer}
+          <FestivalLayer />
+        </div>
+      )}
       <div className="xt-panel gb-book">
         {months.length === 0 && (
           <div className="gb-blank">

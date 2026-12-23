@@ -12,6 +12,7 @@ import ReadPips from "../ui/ReadPips";
 import { Typeahead } from "../ui/Typeahead";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { filterShelf, wikiPagePath } from "../../lib/wiki";
+import { FestivalLayer } from "../FestivalLayer";
 
 /** The Wiki board's left rail: every book, the open one showing its pages in reading order. */
 export default function WikiRail({
@@ -106,6 +107,7 @@ export default function WikiRail({
             );
           })}
         </div>
+        <FestivalLayer />
       </div>
     </aside>
   );

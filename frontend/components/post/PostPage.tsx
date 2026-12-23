@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FestivalLayer } from "../FestivalLayer";
 import { PersonalReadingTime } from "./PersonalReadingTime";
 import { displayTitle } from "../../lib/displayTitle";
 import type { Backlink, PostDetail, PostItem } from "../../lib/api";
@@ -286,6 +287,7 @@ export function PostPage({
           </div>
           {commentsEnabled && <PostDiscussion key={doc.slug} slug={doc.slug} />}
           {next && <ReadNext next={next} />}
+          <FestivalLayer />
         </article>
         <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} series={series ? { name: series.name, href: `/series/${series.slug}`, position, total: series.parts.length } : null} />
       </PostFrame>

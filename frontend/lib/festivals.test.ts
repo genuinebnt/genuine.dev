@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { DEFAULT_FESTIVALS, FESTIVALS, easterSunday, festivalOn, nextSpan, partsOf, spanLength, yearAhead, type FestivalSettings, type Seasons } from "./festivals";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_FESTIVALS, FESTIVALS, easterSunday, festivalBootScript, festivalOn, nextSpan, partsOf, spanLength, yearAhead, withEveryFestival, type FestivalSettings, type Seasons } from "./festivals";
 
 const having = (change: Partial<Seasons>): FestivalSettings => ({ ...DEFAULT_FESTIVALS, seasons: { ...DEFAULT_FESTIVALS.seasons, ...change } });
 const on = (iso: string) => Date.parse(iso) / 86_400_000;
@@ -46,6 +46,15 @@ describe("the festival that shows", () => {
   });
 });
 
+describe("settings from a server that is older than the site", () => {
+  it("keep what it sent and have the festivals it does not know yet", () => {
+    const christmas = { on: false, from: "12-10", to: "12-25" };
+    const settings = withEveryFestival({ on: true, animation: false, seasons: { christmas } });
+    expect([settings.animation, settings.seasons.christmas]).toEqual([false, christmas]);
+    expect(festivalOn(settings, on("2027-10-31"))).toBe("halloween");
+  });
+});
+
 describe("the year ahead", () => {
   it("starts with this month and cuts a season where a shorter one shows", () => {
     const { first, days, parts } = yearAhead(having({}), on("2026-12-23"));
@@ -68,5 +77,33 @@ describe("the year ahead", () => {
 
   it("splits a day into its parts", () => {
     expect(partsOf(on("2027-02-28"))).toEqual({ year: 2027, month: 2, day: 28 });
+  });
+});
+
+describe("the script that names the festival before the first paint", () => {
+  /** What the page is named by a server on one day for a reader whose own clock shows another. */
+  const named = (serverDay: string, readerNow: string, address = "/", kept: string | null = null) => {
+    vi.useFakeTimers({ now: new Date(readerNow) });
+    const document = { documentElement: { dataset: {} as Record<string, string> } };
+    new Function("document", "location", "sessionStorage", festivalBootScript(having({}), on(serverDay)))(document, new URL(address, "https://blog.test"), { getItem: () => kept });
+    return document.documentElement.dataset.festival;
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("goes by the reader's date, a day before or after the server's", () => {
+    expect(named("2026-12-26", "2026-12-27T01:00:00")).toBe("new_year");
+    expect(named("2026-12-27", "2026-12-26T23:00:00")).toBe("christmas");
+  });
+
+  it("names none for a page that was kept for longer, or on a plain day", () => {
+    expect(named("2026-12-20", "2026-12-24T12:00:00")).toBeUndefined();
+    expect(named("2027-06-20", "2027-06-20T12:00:00")).toBeUndefined();
+  });
+
+  it("follows a preview before the date", () => {
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=halloween")).toBe("halloween");
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/", "easter")).toBe("easter");
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=none")).toBeUndefined();
+    expect(named("2026-12-24", "2026-12-24T12:00:00", "/?festival=midsummer")).toBe("christmas");
   });
 });

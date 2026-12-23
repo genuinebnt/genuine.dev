@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
 import type { LinkedPage } from "../../lib/linkPreview";
 import { WhereRead } from "../reader/WhereRead";
@@ -112,6 +113,7 @@ export default function WikiPage({
             </nav>
           )}
           {next && <ReadNext next={{ href: next.href, title: next.title, kicker: next.label === "Next book" ? next.label : "Next page", detail: book.title, color: "var(--grn)" }} />}
+          <FestivalLayer />
         </article>
 
         <aside className="ly-rp" data-panel="right">
@@ -145,6 +147,7 @@ export default function WikiPage({
           )}
           <WikiHistory entries={shownHistory} />
           <PhoneAsides slug={doc.slug} />
+          <FestivalLayer />
         </aside>
         <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
       </div>

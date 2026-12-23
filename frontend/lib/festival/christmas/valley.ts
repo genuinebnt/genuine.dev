@@ -2,6 +2,7 @@ import { SCENE, backdrop } from "../backdrop";
 import { firs, pineInk } from "../firs";
 import { TAU, seeded, type Look, type Pen } from "../look";
 import { snowInks } from "../snow";
+import { putSprite, spriteOf } from "../sprite";
 import { warmInk } from "./inks";
 
 type Slope = (x: number) => number;
@@ -724,68 +725,52 @@ export function valley(look: Look) {
     [1404, 78],
   ].map(([x, h]) => [x, h, nearSlope(x) + 4]);
   /** The big tree's lights and star, and at night the lights of the trees around it. `q` is where the loop is, as an angle. */
-  const treeLights = (c: Pen, q: number) => {
-    const gl = c.createRadialGradient(tx, tb - th * 0.45, 4, tx, tb - th * 0.45, 90);
-    gl.addColorStop(0, `rgba(${warm},${light ? 0 : 0.12})`);
-    gl.addColorStop(1, `rgba(${warm},0)`);
-    c.fillStyle = gl;
-    c.fillRect(tx - 92, tb - th * 0.45 - 92, 184, 184);
-    for (let i = 0; i < 23; i++) {
-      const u = 0.15 + (i / 23) * 0.8,
-        s = Math.sin(i * 2.4),
-        X = tx + s * th * 0.245 * u ** 0.84,
-        Y = tb - th + 3 + u * (th * 0.93),
-        a = 0.5 + 0.5 * Math.sin(q * 2 + i * 1.9);
-      c.fillStyle = `rgba(${warm},${0.12 + 0.1 * a})`;
-      c.beginPath();
-      c.arc(X, Y, 3.4, 0, TAU);
-      c.fill();
-      c.fillStyle = light ? tone(0.8 + 0.2 * a, warm) : `rgb(${warm.map((v) => Math.round(v * (0.8 + 0.2 * a)))})`;
-      c.beginPath();
-      c.arc(X, Y, 1.15, 0, TAU);
-      c.fill();
-      if (!light) {
-        c.fillStyle = "#fff";
-        c.globalAlpha = 0.8 * a;
-        c.beginPath();
-        c.arc(X, Y, 0.5, 0, TAU);
-        c.fill();
-        c.globalAlpha = 1;
+  /** Every bulb on the trees: where it hangs, when in the round it is brightest, and its size. The big tree's are larger. */
+  const bulbs = Array.from({ length: 23 }, (_, i) => {
+    const u = 0.15 + (i / 23) * 0.8;
+    return { x: tx + Math.sin(i * 2.4) * th * 0.245 * u ** 0.84, y: tb - th + 3 + u * (th * 0.93), phase: i * 1.9, size: 1 };
+  });
+  if (!light)
+    for (const [x, h, b] of lit)
+      for (let i = 0; i < h / 3.4; i++) {
+        const u = 0.16 + (i / (h / 3.4)) * 0.78;
+        bulbs.push({ x: x + Math.sin(i * 2.4 + x) * h * 0.23 * u ** 0.84, y: b - h + 2 + u * h * 0.93, phase: i * 1.9 + x, size: 0.75 });
       }
+  const bulbAt = (share: number, halo: number) => (g: Pen) => {
+    g.fillStyle = `rgba(${warm},${halo})`;
+    g.beginPath();
+    g.arc(0, 0, 3.4, 0, TAU);
+    g.fill();
+    g.fillStyle = light ? tone(share, warm) : `rgb(${warm.map((v) => Math.round(v * share))})`;
+    g.beginPath();
+    g.arc(0, 0, 1.15, 0, TAU);
+    g.fill();
+  };
+  const dimBulb = spriteOf(4, look.dpr * 2, bulbAt(0.8, 0.12));
+  const brightBulb = spriteOf(4, look.dpr * 2, (g) => {
+    bulbAt(1, 0.11)(g);
+    if (light) return;
+    g.fillStyle = "rgba(255,255,255,.8)";
+    g.beginPath();
+    g.arc(0, 0, 0.5, 0, TAU);
+    g.fill();
+  });
+
+  /** The trees' lights as they are at their dimmest, the glow around them and the star: all that stays the same. */
+  const lightTrees = (c: Pen) => {
+    const pool = (x: number, y: number, from: number, R: number, alpha: number) => {
+      const G = c.createRadialGradient(x, y, from, x, y, R);
+      G.addColorStop(0, `rgba(${warm},${alpha})`);
+      G.addColorStop(1, `rgba(${warm},0)`);
+      c.fillStyle = G;
+      c.fillRect(x - R, y - R, R * 2, R * 2);
+    };
+    if (!light) {
+      pool(tx, tb - th * 0.45, 4, 90, 0.12);
+      for (const [x, h, b] of lit) pool(x, b - h * 0.4, 2, h * 0.7, 0.07);
     }
-    if (!light)
-      for (const [x, h, b] of lit) {
-        for (let i = 0; i < h / 3.4; i++) {
-          const u = 0.16 + (i / (h / 3.4)) * 0.78,
-            X = x + Math.sin(i * 2.4 + x) * h * 0.23 * u ** 0.84,
-            Y = b - h + 2 + u * h * 0.93,
-            a = 0.5 + 0.5 * Math.sin(q * 2 + i * 1.9 + x);
-          c.fillStyle = `rgba(${warm},${0.1 + 0.1 * a})`;
-          c.beginPath();
-          c.arc(X, Y, 2.6, 0, TAU);
-          c.fill();
-          c.fillStyle = `rgb(${warm.map((v) => Math.round(v * (0.76 + 0.22 * a)))})`;
-          c.beginPath();
-          c.arc(X, Y, 0.85, 0, TAU);
-          c.fill();
-        }
-        const g2 = c.createRadialGradient(x, b - h * 0.4, 2, x, b - h * 0.4, h * 0.7);
-        g2.addColorStop(0, `rgba(${warm},.07)`);
-        g2.addColorStop(1, `rgba(${warm},0)`);
-        c.fillStyle = g2;
-        c.fillRect(x - h, b - h * 1.2, h * 2, h * 1.6);
-      }
+    for (const { x, y, size } of bulbs) putSprite(c, dimBulb, x, y, size);
     const sy = tb - th - 3;
-    c.strokeStyle = `rgba(${warm},${0.34 + 0.14 * Math.sin(q * 2)})`;
-    c.lineWidth = 0.5;
-    c.beginPath();
-    for (let j = 0; j < 8; j++) {
-      const a = (j * TAU) / 8,
-        R = j % 2 ? 8 : 12.5;
-      c.moveTo(tx + Math.cos(a) * 6, sy + Math.sin(a) * 6);
-      c.lineTo(tx + Math.cos(a) * R, sy + Math.sin(a) * R);
-    }
-    c.stroke();
     for (let j = 0; j < 10; j++) {
       const a = (j * TAU) / 10 - Math.PI / 2,
         b = ((j + 1) * TAU) / 10 - Math.PI / 2,
@@ -798,6 +783,25 @@ export function valley(look: Look) {
       c.lineTo(tx + Math.cos(b) * Q, sy + Math.sin(b) * Q);
       c.fill();
     }
+  };
+  /** What changes: each bulb brightens in its own time, and the star's rays with them. */
+  const twinkle = (c: Pen, q: number) => {
+    for (const { x, y, phase, size } of bulbs) {
+      c.globalAlpha = 0.5 + 0.5 * Math.sin(q * 2 + phase);
+      putSprite(c, brightBulb, x, y, size);
+    }
+    c.globalAlpha = 1;
+    const sy = tb - th - 3;
+    c.strokeStyle = `rgba(${warm},${0.34 + 0.14 * Math.sin(q * 2)})`;
+    c.lineWidth = 0.5;
+    c.beginPath();
+    for (let j = 0; j < 8; j++) {
+      const a = (j * TAU) / 8,
+        R = j % 2 ? 8 : 12.5;
+      c.moveTo(tx + Math.cos(a) * 6, sy + Math.sin(a) * 6);
+      c.lineTo(tx + Math.cos(a) * R, sy + Math.sin(a) * R);
+    }
+    c.stroke();
   };
 
   const chimneySmoke = (c: Pen, t: number, q: number) => {
@@ -820,5 +824,5 @@ export function valley(look: Look) {
     c.globalAlpha = 1;
   };
 
-  return { far, near, treeLights, chimneySmoke, track: { rail, scaleAt, trackX, trackEnd, mouth: TUNNEL_X } };
+  return { far, near, lightTrees, twinkle, chimneySmoke, track: { rail, scaleAt, trackX, trackEnd, mouth: TUNNEL_X } };
 }

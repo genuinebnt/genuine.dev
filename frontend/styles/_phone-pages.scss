@@ -86,10 +86,12 @@
 
 // ── cards with a drawing on top, alone or in a deck ─────────────────────────
 .pa-deck {
-  display: flex; gap: 12px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px;
+  position: relative; display: flex; gap: 12px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px;
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
-  > * { box-sizing: border-box; flex: 0 0 calc(100% - 34px); scroll-snap-align: start; scroll-snap-stop: always; }
+  > :not(.fest-layer) { box-sizing: border-box; flex: 0 0 calc(100% - 34px); scroll-snap-align: start; scroll-snap-stop: always; }
+  // Room for what lies on the cards, which the deck would cut off at its edge.
+  html[data-festival] & { padding-block-start: 14px; margin-block-start: -14px; }
 }
 // What stands under the drawing.
 .pa-under { flex: 1; display: flex; flex-direction: column; align-items: stretch; padding: 16px 18px 18px; }
