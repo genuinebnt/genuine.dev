@@ -69,8 +69,13 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
     const touch = !window.matchMedia("(hover: hover)").matches;
 
     let rested: { link: HTMLAnchorElement; top: number } | null = null;
+    let opening = false;
+    // The link whose card is wanted now: the reader may leave it while the list of posts is still on its way.
+    let wanted: HTMLAnchorElement | null = null;
 
     const cancel = () => {
+      opening = false;
+      wanted = null;
       window.clearTimeout(openTimer.current);
       window.clearTimeout(closeTimer.current);
     };
@@ -80,8 +85,9 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
       if (link.origin === origin && link.pathname !== pathname) void publishedPages();
     };
     const show = async (link: HTMLAnchorElement) => {
+      wanted = link;
       const target = await targetOf(link);
-      if (!target || !link.isConnected) return false;
+      if (!target || !link.isConnected || wanted !== link) return false;
       // The card says it all; the browser's own tooltip would sit on top of it.
       link.removeAttribute("title");
       setPlace(null);
@@ -92,7 +98,11 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
       cancel();
       askAhead(link);
       rested = { link, top: link.getBoundingClientRect().top };
-      openTimer.current = window.setTimeout(() => void show(link), OPEN_DELAY_MS);
+      opening = true;
+      openTimer.current = window.setTimeout(() => {
+        opening = false;
+        void show(link);
+      }, OPEN_DELAY_MS);
     };
     const close = () => {
       cancel();
@@ -100,7 +110,10 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
     };
     // A block above that grows is made up for by the browser, which is a scroll too, though nothing moved for the reader.
     const onScroll = () => {
-      if (rested && Math.abs(rested.link.getBoundingClientRect().top - rested.top) > LEFT_PX) close();
+      if (!rested || Math.abs(rested.link.getBoundingClientRect().top - rested.top) <= LEFT_PX) return;
+      // Tab brings a far link into view with a scroll of its own: its card waits for the end of that.
+      if (opening && rested.link.matches(":focus-visible")) open(rested.link);
+      else close();
     };
     const linkOf = (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
@@ -125,6 +138,7 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
     const endPress = () => {
       window.clearTimeout(openTimer.current);
       press = null;
+      wanted = null;
     };
     const onPressStart = (e: PointerEvent) => {
       pressed = null;

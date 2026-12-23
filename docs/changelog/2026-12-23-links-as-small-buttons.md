@@ -6,3 +6,4 @@
 - A link of 24 characters or fewer stays on one line. The renderer marks it, so `RENDERER_VERSION` is 39 and stored pages are rendered again once.
 - The card stays when a block further up changes its height: only a link that moves on the screen closes its card. On a phone the list of posts is there before a finger rests on a link, because Chrome holds back loading during a touch.
 - In an assistant answer, a link to one of the site's own pages has the card and no longer the tip with its address. A link to another site keeps the tip and gets no card, because the tip shows all that the address carries.
+- The card also opens for a link that Tab brings into view from further down, and it no longer opens for a link the pointer has already left.
