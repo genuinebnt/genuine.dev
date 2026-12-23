@@ -241,12 +241,6 @@ const attachFiles = async (p) => {
   await p.locator(".cz-file").first().waitFor();
 };
 
-/** The post that the first link of "Memory ordering in practice" leads to, as the site's list of posts has it. */
-const LINKED_POST = {
-  code_blocks: 0,
-  documents: [{ slug: "writing-a-lock-free-queue-from-scratch", kind: "post", href: "/writing/writing-a-lock-free-queue-from-scratch", title: "Writing a lock-free queue from scratch", summary: "The ABA problem, pointer tagging, and CAS — by building it in Rust.", reading_min: 13, date: null, topic: "systems", tags: [] }],
-};
-
 export const SCREENS = [
   page("home", "/"),
   page("writing", "/writing"),
@@ -260,8 +254,6 @@ export const SCREENS = [
   }),
   // The card of a link, which only resting on the link opens (holding it, without a mouse).
   page("post-link-card", "/writing/memory-ordering-in-practice", {
-    // The list of posts is a slow answer from a debug build with many pages asking at once.
-    mock: { "/api/search/index": LINKED_POST },
     open: async (p) => {
       const link = p.locator('.px a[href^="/writing/"]').first();
       await link.focus();

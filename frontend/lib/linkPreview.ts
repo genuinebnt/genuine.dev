@@ -8,11 +8,7 @@ import { parseCoverSpec, type CoverSpec } from "./cover/spec";
  */
 
 /** The page an internal link opens, or null for anything else (external, an anchor, a file). */
-export function previewTarget(
-  href: string,
-  origin: string,
-  byPath: ReadonlyMap<string, IndexDocument>,
-): IndexDocument | null {
+export function previewTarget<Page>(href: string, origin: string, byPath: ReadonlyMap<string, Page>): Page | null {
   let url: URL;
   try {
     url = new URL(href, origin);
@@ -45,15 +41,21 @@ function decoded(path: string): string {
   }
 }
 
-/** The drawings of the posts that `html` links to, by path. Picked on the server, where the posts' covers are known. */
-export function coversOfLinks(html: string, posts: PostItem[]): Record<string, CoverSpec> {
-  return Object.fromEntries(
-    posts.flatMap((post) => {
-      const path = postPath(post.slug);
-      const cover = html.includes(`href="${path}`) ? parseCoverSpec(post.metadata?.cover) : undefined;
-      return cover ? [[path, cover]] : [];
-    }),
-  );
+/** What the card of a link shows of a page of this site. */
+export type LinkedPage = Pick<IndexDocument, "slug" | "href" | "title" | "summary" | "reading_min" | "date" | "topic"> & { cover?: CoverSpec };
+
+/**
+ * The posts that `html` links to, as their cards show them. Picked on the server, which has every post at hand: asking for
+ * them from the page would be a request for the whole site's list, late for the first card.
+ */
+export function linkedPosts(html: string, posts: PostItem[]): LinkedPage[] {
+  const linked = new Set(Array.from(html.matchAll(/href="(\/writing\/[^"#?]+)/g), ([, path]) => path.replace(/\/$/, "")));
+  return posts.flatMap(({ slug, title, summary, reading_min, date, metadata }) => {
+    const href = postPath(slug);
+    if (!linked.has(href)) return [];
+    const topic = typeof metadata?.topic === "string" ? metadata.topic : null;
+    return [{ slug, href, title, summary, reading_min, date, topic, cover: parseCoverSpec(metadata?.cover) }];
+  });
 }
 
 /** The wiki page whose title is the glossary term, so its card can say "Open in wiki" (M144). */

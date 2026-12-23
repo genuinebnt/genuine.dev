@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { IndexDocument } from "../../lib/api";
 import { isNewPost } from "../../lib/home";
-import type { CoverSpec } from "../../lib/cover/spec";
 import { withoutBackticks } from "../../lib/inlineCode";
-import { otherSite, previewTarget, publishedPages } from "../../lib/linkPreview";
+import { otherSite, previewTarget, publishedPages, type LinkedPage } from "../../lib/linkPreview";
 import { placeLinkCard, type LinkCardPlace } from "../../lib/placement";
 import { minutesLeft } from "../../lib/postOutline";
 import { READ_PERCENT, readProgress } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
-import { whenIdle } from "../../lib/whenIdle";
 import { CoverArt } from "../cover/CoverArt";
 
 /** Long enough that a pointer which follows the words while someone reads opens nothing. */
@@ -26,25 +23,25 @@ const PRESS_SLOP_PX = 8;
 /** Time to cross the gap from the link into the card. */
 const CLOSE_DELAY_MS = 160;
 
-type Target = { page: IndexDocument } | { site: { host: string; page: string } };
+type Target = { page: LinkedPage } | { site: { host: string; page: string } };
 type Shown = Target & { link: HTMLAnchorElement };
 
-const NO_COVERS: Record<string, CoverSpec> = {};
+const NONE: LinkedPage[] = [];
 
 /**
  * What a link leads to, or null when it has no card: a place on this page, a block that draws its own link, or another
  * site in the assistant's words, where a tip already shows the whole address with all that it carries.
  */
-async function targetOf(link: HTMLAnchorElement): Promise<Target | null> {
+async function targetOf(link: HTMLAnchorElement, known: ReadonlyMap<string, LinkedPage>): Promise<Target | null> {
   const { origin, pathname } = window.location;
   const site = otherSite(link.href, origin);
   if (site) return link.className || link.dataset.tip ? null : { site };
-  const page = previewTarget(link.href, origin, await publishedPages());
+  const page = previewTarget(link.href, origin, known) ?? previewTarget(link.href, origin, await publishedPages());
   return page && page.href !== pathname ? { page } : null;
 }
 
 /** "12 min", "6 min left" once it is started, "Read" at its end; a post of the last days says that it is new. */
-function timeWords(page: IndexDocument, percent: number): string {
+function timeWords(page: LinkedPage, percent: number): string {
   if (percent >= READ_PERCENT) return "Read";
   if (percent > 0) return `${minutesLeft(page.reading_min, percent)} min left`;
   return isNewPost(page.date, new Date()) ? `New · ${page.reading_min} min` : `${page.reading_min} min`;
@@ -52,14 +49,15 @@ function timeWords(page: IndexDocument, percent: number): string {
 
 /**
  * Link previews (Refresh board 55): resting on a link unfolds a card from it. A page of this site shows its
- * drawing (from `covers`, by path), title, summary and how much is left to read; another site shows its name and the
- * page's address, and asks it for nothing. Keyboard focus opens the card too; on a phone, press and hold. The card is
+ * drawing, title, summary and how much is left to read; another site shows its name and the page's address, and asks it
+ * for nothing. `linked` holds the pages known when this one was built; any other is looked up in the site's list. Keyboard focus opens the card too; on a phone, press and hold. The card is
  * itself a link to the page.
  */
-export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObject<HTMLElement | null>; covers?: Record<string, CoverSpec> }) {
+export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTMLElement | null>; linked?: LinkedPage[] }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [place, setPlace] = useState<LinkCardPlace | null>(null);
   const cardRef = useRef<HTMLAnchorElement>(null);
+  const known = useMemo(() => new Map(linked.map((page) => [page.href, page])), [linked]);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
 
@@ -70,7 +68,7 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
 
     let rested: { link: HTMLAnchorElement; top: number } | null = null;
     let opening = false;
-    // The link whose card is wanted now: the reader may leave it while the list of posts is still on its way.
+    // The link whose card is wanted now: the reader may leave it while the site's list is still on its way.
     let wanted: HTMLAnchorElement | null = null;
 
     const cancel = () => {
@@ -79,14 +77,14 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
       window.clearTimeout(openTimer.current);
       window.clearTimeout(closeTimer.current);
     };
-    // The list of posts comes while the reader still rests, so the first card is not later than the others.
+    // The site's list comes while the reader still rests, so the first card is not later than the others.
     const askAhead = (link: HTMLAnchorElement) => {
       const { origin, pathname } = window.location;
-      if (link.origin === origin && link.pathname !== pathname) void publishedPages();
+      if (link.origin === origin && link.pathname !== pathname && !previewTarget(link.href, origin, known)) void publishedPages();
     };
     const show = async (link: HTMLAnchorElement) => {
       wanted = link;
-      const target = await targetOf(link);
+      const target = await targetOf(link, known);
       if (!target || !link.isConnected || wanted !== link) return false;
       // The card says it all; the browser's own tooltip would sit on top of it.
       link.removeAttribute("title");
@@ -167,9 +165,6 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
       if (press || pressed) e.preventDefault();
     };
 
-    // Chrome holds back what a page loads while a finger is down, so on a phone the list is there before the press.
-    const callOff = touch ? whenIdle(() => root.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(askAhead)) : undefined;
-
     if (touch) {
       document.addEventListener("pointerdown", onPressStart);
       root.addEventListener("pointermove", onPressMove);
@@ -187,7 +182,6 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
     window.addEventListener("keydown", onKey);
     return () => {
       cancel();
-      callOff?.();
       document.removeEventListener("pointerdown", onPressStart);
       root.removeEventListener("pointermove", onPressMove);
       root.removeEventListener("pointerup", endPress);
@@ -201,7 +195,7 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [rootRef]);
+  }, [rootRef, known]);
 
   // Placed once the card has its size, so a long summary can still flip above the link.
   useLayoutEffect(() => {
@@ -255,11 +249,10 @@ export function LinkPreview({ rootRef, covers = NO_COVERS }: { rootRef: RefObjec
   }
 
   const { page } = shown;
-  const cover = covers[page.href];
   const percent = readProgress(page.slug);
   return createPortal(
     <Link {...card} className={className} href={page.href} style={{ ...position, "--c": topicColor(page.topic ?? undefined), "--read": percent } as CSSProperties}>
-      {cover && <CoverArt spec={cover} />}
+      {page.cover && <CoverArt spec={page.cover} />}
       <span className="hc-b">
         <b>{page.title}</b>
         {page.summary && <span className="hc-sum">{withoutBackticks(page.summary)}</span>}

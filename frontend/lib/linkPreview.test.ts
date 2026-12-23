@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IndexDocument, PostItem } from "./api";
-import { coversOfLinks, otherSite, previewTarget, wikiPageFor } from "./linkPreview";
+import { linkedPosts, otherSite, previewTarget, wikiPageFor } from "./linkPreview";
 
 const ORIGIN = "https://genuine.dev";
 const queue: IndexDocument = {
@@ -60,12 +60,16 @@ describe("otherSite", () => {
   });
 });
 
-describe("coversOfLinks", () => {
+describe("linkedPosts", () => {
   const post = (slug: string, metadata: PostItem["metadata"]): PostItem => ({ slug, title: slug, summary: null, reading_min: 1, date: null, updated: "", metadata });
   const cover = { motif: "cache-cdn", seed: 7 };
 
-  it("keeps the drawings of linked posts only", () => {
+  it("keeps the linked posts only, with their drawing where they have one", () => {
     const html = '<p><a href="/writing/a#part">a</a> <a href="/writing/plain">b</a></p>';
-    expect(coversOfLinks(html, [post("a", { cover }), post("other", { cover }), post("plain", {})])).toEqual({ "/writing/a": cover });
+    const linked = linkedPosts(html, [post("a", { cover, topic: "rust" }), post("other", { cover }), post("plain", {}), post("pla", {})]);
+    expect(linked).toMatchObject([
+      { href: "/writing/a", topic: "rust", cover },
+      { href: "/writing/plain", topic: null },
+    ]);
   });
 });

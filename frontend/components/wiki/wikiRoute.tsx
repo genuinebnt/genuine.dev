@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getDoc, getPosts, getWikiBooks, getWikiHistory } from "../../lib/api";
 import { withDefaultCovers } from "../../lib/cover/defaults";
 import { withoutBackticks } from "../../lib/inlineCode";
-import { coversOfLinks } from "../../lib/linkPreview";
+import { linkedPosts } from "../../lib/linkPreview";
 import { fetchTopics } from "../../lib/topic";
 import { locatePage } from "../../lib/wiki";
 import WikiPage from "./WikiPage";
@@ -27,7 +27,7 @@ export async function renderWikiPage(slug: string) {
       book={place.book}
       index={place.index}
       history={history}
-      covers={coversOfLinks(doc.body_html, withDefaultCovers(posts, topics))}
+      linked={linkedPosts(doc.body_html, withDefaultCovers(posts, topics))}
     />
   );
 }

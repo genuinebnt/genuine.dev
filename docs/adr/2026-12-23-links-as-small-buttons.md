@@ -14,7 +14,7 @@ A link to another site ends in a small arrow. Under more contrast, forced colour
 
 The renderer marks the words of a link of 24 characters or fewer (`<span class="whole">`), and the page keeps those on one line. A longer link runs over with its cut ends open.
 
-The card (`components/post/LinkPreview.tsx`) opens after half a second, unfolds from the link's edge, and shows the post's cover drawing, title, summary and the minutes left. The server picks the drawings of the linked posts (`coversOfLinks`), since the browser does not hold the cover catalogue. A link to another site shows its name and address, from the link alone: nothing is asked of that site.
+The card (`components/post/LinkPreview.tsx`) opens after half a second, unfolds from the link's edge, and shows the post's cover drawing, title, summary and the minutes left. The server sends what the cards of the linked posts show along with the page (`linkedPosts`), so a card needs no request. A link it does not know (a wiki page, a link in an answer) is looked up in the site's list when a reader rests on it. A link to another site shows its name and address, from the link alone: nothing is asked of that site.
 
 In an assistant answer another site has no card. The tip with the whole address stays there (`lib/agent/answer.ts`), since a fooled model could have put something in it that the name and path would not show.
 
@@ -23,3 +23,4 @@ In an assistant answer another site has no card. The tip with the whole address 
 - The lower edge is a border and not a shadow. With a shadow, a pointer on the link's last pixel would leave the link as it rises, and it would jump up and down.
 - Half a second: Wikipedia settled on 650 ms for its previews because people move the pointer along the words they read.
 - Rejected: a coloured edge or face (too loud with several links in a paragraph), a ring that shows how much is read (the card says it), and fetching another site's title and picture (it would tell that site who reads what).
+- No request for the site's list from every article: `/api/search/index` parses the HTML of every page each time it is asked, and Chrome holds back loading while a finger is down, so on a phone it came seconds late.
