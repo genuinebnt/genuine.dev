@@ -5,12 +5,14 @@ mod support;
 
 use genuine_dev::app::ports::{AiUsage, SiteSettingsRepository};
 use genuine_dev::domain::{AiFeature, AiProviderKind};
+use genuine_dev::infra::ai_outcomes;
 use genuine_dev::infra::ai_usage::log::{self, Filter, Went};
 use genuine_dev::infra::ai_usage::report::{self, Asked, Range, Useful};
 use genuine_dev::infra::ai_usage::{Call, CallKind, Outcome, StartedBy, keep};
 use genuine_dev::infra::repo::PgSiteSettingsRepository;
 use serde_json::json;
 use sqlx::PgPool;
+use time::macros::{date, datetime};
 use uuid::Uuid;
 
 use support::fresh_database;
@@ -280,4 +282,61 @@ async fn a_request_nobody_waits_for_any_more_is_still_written_down() {
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
     assert_eq!(outcome.as_deref(), Some("stopped"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_day_of_the_log_starts_at_the_owners_midnight() {
+    let pool = fresh_database().await;
+    // 22 December, 19:00 UTC is already the 23rd in Kolkata.
+    for at in [
+        "2026-12-22 18:00+00",
+        "2026-12-22 19:00+00",
+        "2026-12-23 19:00+00",
+    ] {
+        Call::owners(&pool, AiFeature::Rewrite, "Rewrite")
+            .sent("gemini", MODEL)
+            .ended(Outcome::Ok, &tokens(10, 10), &[])
+            .await;
+        sqlx::query("update ai_calls set created_at = $1::timestamptz where id = (select max(id) from ai_calls)")
+            .bind(at)
+            .execute(&pool)
+            .await
+            .expect("dated");
+    }
+    let filter = Filter {
+        zone: "Asia/Kolkata".to_owned(),
+        day: Some(date!(2026 - 12 - 23)),
+        ..everything(Range::Quarter)
+    };
+    let lines = log::page(&pool, &filter).await.expect("log").lines;
+    let times: Vec<_> = lines.iter().map(|line| line.at).collect();
+    assert_eq!(times, [datetime!(2026-12-22 19:00 UTC)]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_glossary_term_the_job_found_counts_once_it_is_answered() {
+    let pool = fresh_database().await;
+    for (run, state) in [
+        (None, "accepted"),
+        (None, "rejected"),
+        (None, "pending"),
+        (Some(Uuid::now_v7()), "accepted"),
+    ] {
+        sqlx::query(
+            "insert into agent_proposals (id, run_id, source, kind, slug, payload, state, decided_at) \
+             values ($1, $2, 'publishing', 'glossary_term', 'raft', '{}', $3, now())",
+        )
+        .bind(Uuid::now_v7())
+        .bind(run)
+        .bind(state)
+        .execute(&pool)
+        .await
+        .expect("proposed");
+    }
+    let kinds = ai_outcomes::summary(&pool, 30).await.expect("summary");
+    let counted: Vec<_> = kinds
+        .iter()
+        .map(|kind| (kind.kind.as_str(), kind.accepted, kind.rejected))
+        .collect();
+    assert_eq!(counted, [("Glossary term", 1, 1)]);
 }

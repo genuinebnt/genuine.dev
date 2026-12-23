@@ -16,6 +16,7 @@ const features = (over: Partial<AiFeaturesView> = {}): AiFeaturesView => ({
   settings_without_card: false,
   reference_searches_per_day: 20,
   web_searches_per_day: 40,
+  glossary_weekly: false,
   ...over,
 });
 

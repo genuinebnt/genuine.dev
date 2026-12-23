@@ -6,7 +6,8 @@ use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
-use time::OffsetDateTime;
+use time::macros::format_description;
+use time::{Date, OffsetDateTime};
 
 use super::load;
 use crate::api::ApiError;
@@ -51,6 +52,14 @@ async fn zone_of(pool: &PgPool, browser: Option<&str>) -> Result<String, ApiErro
     Ok(owner_clock::load(pool).await?.zone_name().to_owned())
 }
 
+fn day_of(day: Option<&str>) -> Result<Option<Date>, ApiError> {
+    day.map(|day| {
+        Date::parse(day, format_description!("[year]-[month]-[day]"))
+            .map_err(|_| ApiError::BadRequest("day is written 2026-12-23".to_owned()))
+    })
+    .transpose()
+}
+
 /// `GET /admin/ai/report`
 pub async fn report(
     _user: AuthUser,
@@ -76,6 +85,8 @@ pub struct LogQuery {
     #[serde(default)]
     features: String,
     model: Option<String>,
+    /// `2026-12-23`, a day in the owner's zone.
+    day: Option<String>,
     #[serde(default, with = "time::serde::rfc3339::option")]
     from: Option<OffsetDateTime>,
     #[serde(default, with = "time::serde::rfc3339::option")]
@@ -104,6 +115,7 @@ pub async fn log(
             .map(str::to_owned)
             .collect(),
         model: query.model,
+        day: day_of(query.day.as_deref())?,
         from: query.from,
         until: query.until,
         words: query.q,

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
 
 use crate::error::AppError;
+use crate::infra::agent::proposals::GLOSSARY_TERM;
 
 const MAX_KIND_CHARS: usize = 60;
 
@@ -53,16 +54,25 @@ pub struct KindOutcomes {
     pub rejected: i64,
 }
 
-/// Decisions of the last `days` days by kind, most decided first.
+/// What the page calls the terms the glossary job suggests. They wait in the inbox as proposals, not in this table.
+const GLOSSARY_TERMS: &str = "Glossary term";
+
+/// Decisions of the last `days` days by kind, most decided first. A term the assistant proposed in a chat counts for its agent.
 pub async fn summary(pool: &PgPool, days: i32) -> Result<Vec<KindOutcomes>, AppError> {
     Ok(sqlx::query_as::<_, KindOutcomes>(
-        "select kind, \
+        "with decided as ( \
+             select kind, outcome from ai_outcomes where created_at >= now() - make_interval(days => $1) \
+             union all \
+             select $2, state from agent_proposals where kind = $3 and run_id is null \
+                    and state in ('accepted', 'rejected') and decided_at >= now() - make_interval(days => $1)) \
+         select kind, \
                 count(*) filter (where outcome = 'accepted') as accepted, \
                 count(*) filter (where outcome = 'rejected') as rejected \
-         from ai_outcomes where created_at >= now() - make_interval(days => $1) \
-         group by kind order by count(*) desc, kind",
+         from decided group by kind order by count(*) desc, kind",
     )
     .bind(days)
+    .bind(GLOSSARY_TERMS)
+    .bind(GLOSSARY_TERM)
     .fetch_all(pool)
     .await?)
 }

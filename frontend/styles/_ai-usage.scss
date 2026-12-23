@@ -1,0 +1,234 @@
+@use "tokens" as *;
+
+// Analytics → AI (docs/redesign/AiUsage.html): what used the model, how close the key is to its limits, and the log. The page frame,
+// panels and controls are the kit's, the figures and their sparklines the other two views' (`ax-*`).
+
+// The pill that slides between the segments takes its colour from the group.
+.aiu .k-seg { --c: var(--fnc); }
+.aiu-lay { grid-template-columns: 246px minmax(0, 1fr) 300px; }
+.aiu .aiu-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
+.aiu-who { display: grid; gap: 1px; }
+.aiu-lk {
+  justify-self: start; padding: 0; border: 0; background: none; cursor: pointer; font: 600 13px var(--sans); color: var(--acc); text-decoration: none; text-align: start;
+  &:hover { text-decoration: underline; }
+  &:disabled { color: var(--dim); cursor: default; }
+}
+.aiu-dot { flex: none; display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 3px; background: var(--c, var(--dim)); }
+.aiu-delta { margin-inline-start: auto; font: 500 12.5px var(--mono); color: var(--mut); }
+.aiu .ax-kpi strong { display: flex; align-items: baseline; gap: 8px; }
+.aiu .ax-kpi small { white-space: normal; line-height: 1.4; }
+.aiu .ins-lines { margin: 0; }
+.aiu .ins-line .what { align-items: flex-start; font-size: 14px; line-height: 1.5; i { align-self: flex-start; margin-block-start: 0.5em; } }
+// The button does it here, so it has no arrow to somewhere else.
+.ins-acts .ins-go.here { cursor: pointer; &::after { content: none; } &:disabled { opacity: 0.6; cursor: default; } }
+
+// ── the key's day is used up ────────────────────────────────────────────────
+.aiu-out {
+  display: flex; gap: 12px; padding: 13px 16px; border: 1px solid color-mix(in oklab, var(--bad) 50%, var(--line)); border-radius: 14px;
+  background: color-mix(in oklab, var(--bad) 9%, transparent); font-size: 14.5px; line-height: 1.5; color: var(--mut);
+  svg { flex: none; inline-size: 20px; block-size: 20px; margin-block-start: 1px; color: var(--bad); }
+  b { color: var(--fg); }
+}
+
+// ── the chart ───────────────────────────────────────────────────────────────
+.aiu-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.aiu-read {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-block-size: 44px; font: 500 13px/1.5 var(--mono); color: var(--mut);
+  b { display: block; color: var(--fg); }
+}
+.aiu-ch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; font: 500 12px var(--mono); color: var(--dim); }
+.aiu-y { display: flex; flex-direction: column; justify-content: space-between; margin-block: -9px; text-align: end; }
+.aiu-x { grid-column: 2; display: flex; justify-content: space-between; }
+.aiu-pl {
+  display: flex; align-items: flex-end; block-size: 190px; border-block-end: 1px solid var(--line);
+  background: linear-gradient(var(--line2) 0 0) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line2) 0 0) 0 50% / 100% 1px no-repeat;
+  > button {
+    position: relative; flex: 1; min-inline-size: 0; block-size: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; border-radius: 4px 4px 0 0;
+    background: none; cursor: pointer;
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
+    &[aria-pressed="true"] { background: color-mix(in oklab, var(--fg) 6%, transparent); }
+    @media (hover: hover) { &:hover { background: color-mix(in oklab, var(--fg) 6%, transparent); } }
+    &:is(:hover, :focus-visible) .aiu-tip { display: grid; }
+    &.start .aiu-tip { inset-inline-start: 0; translate: 0; }
+    &.end .aiu-tip { inset-inline: auto 0; translate: 0; }
+  }
+}
+.aiu-st {
+  inline-size: calc(100% - 3px); max-inline-size: 22px; block-size: 100%; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden;
+  transform-origin: bottom; animation: ax-rise var(--dur-slow) var(--ease) both;
+  // A share too small to draw still shows as a line, not only as the gap over the one below.
+  i { flex: none; min-block-size: 2.5px; background: var(--c); transition: block-size var(--dur-slow) var(--ease); + i { border-block-start: 1.5px solid var(--panel); } }
+}
+.aiu-tip {
+  display: none; position: absolute; z-index: 3; inset-block-end: calc(100% - 40px); inset-inline-start: 50%; translate: -50%; inline-size: max-content;
+  padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: 0 12px 28px var(--shadow);
+  font: 500 12px/1.6 var(--mono); color: var(--mut); text-align: start; pointer-events: none;
+  b { color: var(--fg); }
+  > span { display: flex; align-items: center; gap: 8px; }
+  u { margin-inline-start: auto; padding-inline-start: 16px; text-decoration: none; color: var(--fg); }
+}
+
+// ── the tables: what used it, and what runs by itself ───────────────────────
+.aiu-tb { display: grid; }
+.aiu-tr {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) 74px minmax(0, 1.3fr) 58px 66px 54px; gap: 18px; align-items: center; inline-size: 100%; padding: 10px 0;
+  border: 0; border-block-start: 1px solid var(--line2); background: none; font: 500 13px var(--mono); color: var(--mut); text-align: start;
+  > span { min-inline-size: 0; }
+  > span:nth-child(n + 2) { text-align: end; }
+  b { display: flex; align-items: center; gap: 9px; min-inline-size: 0; font: 600 14px var(--sans); color: var(--fg); }
+  &.head { border: 0; padding-block-start: 0; font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--dim); }
+  &.job {
+    grid-template-columns: minmax(0, 1.5fr) 74px 62px minmax(0, 1.3fr) 40px;
+    > span:nth-child(4) { text-align: start; }
+    > :last-child { justify-self: end; }
+  }
+}
+button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 6px; } }
+.aiu-job { display: grid; gap: 1px; small { font: 400 13px/1.4 var(--sans); color: var(--dim); } }
+.aiu-br {
+  display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; align-items: center;
+  s { block-size: 5px; border-radius: 3px; background: var(--line2); overflow: hidden; }
+  i { display: block; block-size: 100%; border-radius: 3px; background: var(--c); transition: inline-size var(--dur-slow) var(--ease); }
+  u { text-decoration: none; text-align: end; }
+}
+
+// ── the right column ────────────────────────────────────────────────────────
+.aiu-mt {
+  display: grid; gap: 5px; font-size: 13.5px;
+  div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--mut); }
+  b { font: 600 13px var(--mono); color: var(--fg); white-space: nowrap; }
+  s { block-size: 7px; border-radius: 4px; background: var(--line2); overflow: hidden; }
+  i { display: block; block-size: 100%; border-radius: 4px; background: var(--c); transition: inline-size var(--dur-slow) var(--ease); }
+}
+.aiu .k-kv {
+  > div { align-items: baseline; font-size: 13.5px; &:first-child { padding-block-start: 0; } }
+  b { font-size: 13px; }
+  small { display: block; font-size: 12.5px; color: var(--warn); }
+}
+.aiu-rows {
+  display: grid;
+  button {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border: 0; border-block-start: 1px solid var(--line2); background: none; cursor: pointer;
+    font-size: 13.5px; color: var(--mut); text-align: start;
+    &:first-child { border: 0; padding-block-start: 0; }
+    &:hover span { color: var(--fg); text-decoration: underline; }
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 4px; }
+  }
+  b { font: 600 13px var(--mono); color: var(--fg); }
+}
+
+// ── the log ─────────────────────────────────────────────────────────────────
+// Its lines follow the room the panel has: beside the assistant it is as narrow as on a tablet.
+.aiu-log { container: aiu-log / inline-size; .k-inp { inline-size: 100%; } }
+.aiu-lines { display: grid; }
+.aiu-day { margin: 0; padding: 14px 0 6px; font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--dim); &:first-child { padding-block-start: 0; } }
+.aiu-lr {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) 118px 62px 112px; gap: 12px; align-items: center; inline-size: calc(100% + 20px); margin-inline: -10px; padding: 10px;
+  border: 0; border-block-start: 1px solid var(--line2); background: none; cursor: pointer; font: 500 13px var(--mono); color: var(--mut); text-align: start;
+  &:hover { background: var(--raise); }
+  &[aria-pressed="true"] { background: color-mix(in oklab, var(--fnc) 10%, transparent); border-radius: 8px; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; border-radius: 8px; }
+}
+.aiu-what {
+  min-inline-size: 0;
+  b { display: block; font: 600 14px/1.4 var(--sans); color: var(--fg); overflow-wrap: anywhere; }
+  small { display: flex; align-items: center; gap: 7px; font: 400 13px/1.45 var(--sans); color: var(--dim); }
+}
+.aiu-res {
+  justify-self: start; padding: 2px 8px; border-radius: 6px; font: 600 12px/1.5 var(--sans); white-space: nowrap; color: var(--dim); background: var(--raise);
+  &[data-tone="good"] { color: var(--grn); background: color-mix(in oklab, var(--grn) 11%, transparent); }
+  &[data-tone="soft"] { color: var(--warn); background: color-mix(in oklab, var(--warn) 10%, transparent); }
+  &[data-tone="bad"] { color: var(--bad); background: color-mix(in oklab, var(--bad) 9%, transparent); }
+}
+.aiu-older { justify-self: center; padding: 8px 12px; }
+@container aiu-log (max-width: 560px) {
+  .aiu-lr { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding-block: 13px; }
+  .aiu-lr > time { grid-area: 1 / 2; justify-self: end; align-self: start; padding-block-start: 2px; }
+  .aiu-lr > .aiu-what { grid-area: 1 / 1; }
+  .aiu-lr > .aiu-tk { grid-area: 2 / 1; }
+  .aiu-lr > .aiu-wt { display: none; }
+  .aiu-lr > .aiu-res { grid-area: 2 / 2; justify-self: end; }
+}
+
+// The picked line: its own scroll, since an answer of many steps is taller than the window.
+.aiu-detail { max-block-size: calc(100dvh - var(--nav-h) - 28px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.aiu-dt {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  h4 { margin: 0; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+  p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--mut); }
+  .k-kv > div { font-size: 13.5px; &:first-child { padding-block-start: 0; } }
+  .k-kv b { font-size: 13px; min-inline-size: 0; }
+  .k-kv span { flex: none; }
+  .aiu-note { font-size: 13px; color: var(--dim); }
+}
+.aiu-prt { display: flex; gap: 2px; block-size: 12px; border-radius: 5px; overflow: hidden; i { flex: 1 1 0; background: var(--c); } }
+.aiu-leg {
+  display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--mut);
+  li { display: flex; align-items: center; gap: 9px; }
+  b { margin-inline-start: auto; font: 600 13px var(--mono); color: var(--fg); }
+}
+.aiu-stp {
+  display: grid; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.45; color: var(--mut);
+  li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; border-block-start: 1px solid var(--line2); }
+  b { font: 600 12.5px/1.6 var(--mono); color: var(--fg); }
+}
+.aiu-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+// ── less room ───────────────────────────────────────────────────────────────
+@container room (max-width: 1100px) {
+  .aiu-lay { grid-template-columns: minmax(0, 1fr); }
+  // The picked line stays beside the lines, under what narrows them.
+  .aiu-lay[data-view="log"] { grid-template-columns: minmax(0, 1fr) 280px; .k-ly-lp { grid-column: 1 / -1; } .k-ly-rp { position: sticky; grid-template-columns: minmax(0, 1fr); } }
+}
+@media (max-width: $phone-max) {
+  .ax-head > .aiu-view { display: inline-grid; inline-size: 100%; margin: 0; }
+  .aiu .k-seg button { block-size: 44px; font-size: 14px; }
+  // One column, in the order a phone is read in: what to do, the figures, the key, then what is behind them.
+  .aiu-lay, .aiu-lay[data-view="log"] {
+    display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+    .k-ly-lp, .k-ly-cp, .k-ly-rp { display: contents; }
+  }
+  .aiu-do, .aiu-out { order: 1; }
+  .aiu-narrow { order: 2; }
+  .aiu-figures { order: 3; }
+  .aiu-key { order: 4; }
+  .aiu-used { order: 5; }
+  .aiu-jobs { order: 6; }
+  .aiu-bad { order: 7; }
+  .aiu-cost, .aiu-kept { order: 8; }
+  .aiu-last { order: 9; }
+  .aiu-lay[data-view="log"] :is(.aiu-narrow) { order: 0; }
+  .aiu-log { order: 1; }
+  .aiu .ins-line .what { font-size: 15px; }
+  // The three small buttons stay together, on a line of their own.
+  .aiu .ins-go ~ .sp { flex-basis: 100%; margin-block-end: -8px; }
+  .aiu-lk { min-block-size: 44px; display: inline-flex; align-items: center; }
+  .aiu-ctl > .k-seg { inline-size: 100%; }
+  .aiu-ctl > .k-chip { block-size: 44px; }
+  .aiu-pl { block-size: 150px; }
+  .aiu-jobs .k-pnh { flex-wrap: wrap; }
+  .aiu-tr {
+    grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding-block: 13px;
+    &.head { display: none; }
+    > [data-after]::after { content: attr(data-after); }
+    > [data-before]::before { content: attr(data-before); }
+    > .aiu-br { grid-row: 2; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; }
+    &:not(.job) > span:nth-child(4) { grid-area: 3 / 1; text-align: start; }
+    &:not(.job) > span:nth-child(5) { grid-area: 3 / 2; }
+    &:not(.job) > span:nth-child(6) { display: none; }
+    &.job {
+      grid-template-columns: minmax(0, 1fr) auto;
+      > span:is(:nth-child(2), :nth-child(3)) { display: none; }
+      > span:nth-child(4) { grid-area: 2 / 1 / auto / -1; }
+      > :last-child { grid-area: 1 / 2; min-block-size: 44px; }
+    }
+  }
+  .aiu .k-kv > div, .aiu-dt .k-kv > div { padding-block: 12px; }
+  .aiu-rows button { min-block-size: 44px; align-items: center; padding-block: 10px; }
+  .aiu-what b { font-size: 15px; }
+  .aiu-log .k-inp { block-size: 46px; font-size: 16px; }
+  .aiu-acts .k-btn { block-size: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aiu-st { animation: none; }
+}

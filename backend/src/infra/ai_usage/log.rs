@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
 use sqlx::{FromRow, PgPool};
-use time::OffsetDateTime;
+use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 use super::report::{Range, steps};
@@ -43,7 +43,9 @@ pub struct Filter {
     pub groups: Vec<String>,
     /// One model, as the table names it (empty: requests from before models were written down).
     pub model: Option<String>,
-    /// Only what happened from here up to `until`, for a bar of the chart.
+    /// Only what happened on this day of `zone`, for a bar of the chart that is a day.
+    pub day: Option<Date>,
+    /// Only what happened from here up to `until`, for a bar that is an hour.
     pub from: Option<OffsetDateTime>,
     pub until: Option<OffsetDateTime>,
     /// Part of a post's title or of a feature's name.
@@ -115,8 +117,27 @@ fn escaped(words: &str) -> String {
         .replace('_', "\\_")
 }
 
+/// When a day of the owner's starts and ends. Not always 24 hours apart: clocks change.
+async fn day_in(
+    pool: &PgPool,
+    day: Date,
+    zone: &str,
+) -> Result<(Option<OffsetDateTime>, Option<OffsetDateTime>), AppError> {
+    Ok(sqlx::query_as(
+        "select $1::date::timestamp at time zone $2, ($1::date + 1)::timestamp at time zone $2",
+    )
+    .bind(day)
+    .bind(zone)
+    .fetch_one(pool)
+    .await?)
+}
+
 pub async fn page(pool: &PgPool, filter: &Filter) -> Result<Log, AppError> {
-    let since = match filter.from {
+    let (from, until) = match filter.day {
+        Some(day) => day_in(pool, day, &filter.zone).await?,
+        None => (filter.from, filter.until),
+    };
+    let since = match from {
         Some(from) => from,
         None => steps(pool, filter.range, &filter.zone)
             .await?
@@ -175,7 +196,7 @@ pub async fn page(pool: &PgPool, filter: &Filter) -> Result<Log, AppError> {
     .bind(&features)
     .bind(&groups)
     .bind(since)
-    .bind(filter.until)
+    .bind(until)
     .bind(filter.who.map(StartedBy::key))
     .bind(&filter.groups)
     .bind(&filter.model)

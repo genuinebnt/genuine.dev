@@ -473,15 +473,38 @@ erDiagram
     }
     ai_calls {
         bigint id PK
-        text feature "rewrite | continue | ask | passages | embeddings | connection-test"
-        text label "what the call was for, 80 chars"
+        text feature "rewrite | continue | passages | companion | agent | glossary | brief | embeddings | test | ..."
+        text label "what ran, in fixed words of the app; never what was asked"
         bigint input_tokens
         bigint output_tokens
         double cost_usd "null when the provider reports no price"
         bigint cache_read_tokens "part of input read from the prompt cache"
         bigint cache_write_tokens "part of input written to it"
         text agent "the assistant's agent the call was made for; null for other calls"
-        timestamptz created_at
+        text provider
+        text model "null in rows from before 2026-12-23"
+        bigint took_ms
+        text outcome "ok | cut_off | rate_limited | day_used_up | no_answer | stopped | failed"
+        text started_by "owner | reader | itself"
+        uuid action_id "shared by the requests of one thing that happened"
+        uuid run_id "the assistant's run; not a reference, the row outlives it"
+        uuid document_id "the post it was about; not a reference"
+        text sent_hash "shows the same words going out twice; the words are not kept"
+        text_array asked_for "tools a step asked for, by name"
+        jsonb held "characters of tools, instructions, earlier, read and question"
+        boolean useful "whether a background job got anything out of it"
+        timestamptz created_at "kept 90 days (ADR 2026-12-23-ai-requests-are-kept-one-by-one)"
+    }
+    ai_call_days {
+        date day PK
+        text feature PK
+        text model PK
+        text started_by PK
+        bigint requests "kept for good"
+        bigint failed
+        bigint input_tokens
+        bigint output_tokens
+        double cost_usd
     }
     agent_guest_answers {
         text key PK "hash of all the answer depends on; the question is not stored (ADR 2026-12-22-readers-share-and-kept-answers)"
@@ -729,8 +752,9 @@ logo/favicon URLs, toggleable social links, the comments feature flag), and
 both directions, unlike the others, since nothing here is needed to render a
 public page) (migration `0010`), and `ai_features` (which AI features are on, the
 monthly spend cap, whether the editor sends only the selection; ADR-056). `ai_calls`
-logs every AI call's tokens and cost, which is what the cap is checked against
-(migration `0024`). Every key above is read through
+logs every request to a model, also the refused ones, which is what the cap is checked against and what
+Analytics → AI reads (migrations `0024`, `20261223112449`); `ai_key_limits` holds the limits of the key and
+`ai_background_hold` until when the jobs that run by themselves wait. Every key above is read through
 `CachedSiteSettingsRepository` (in-process moka cache in front of the Postgres
 repo, invalidated on write) rather than hitting Postgres per request.
 `ai_conversations`/`ai_messages` held

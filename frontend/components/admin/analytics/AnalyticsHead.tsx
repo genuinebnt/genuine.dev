@@ -1,15 +1,44 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
-export type AnalyticsView = "readers" | "server";
+export type AnalyticsView = "readers" | "server" | "ai";
 
-export const VIEW_HREF: Record<AnalyticsView, string> = {
-  readers: "/admin/analytics",
-  server: "/admin/analytics/server",
+const VIEWS: Record<AnalyticsView, { label: string; href: string; title: ReactNode }> = {
+  readers: {
+    label: "Readers",
+    href: "/admin/analytics",
+    title: (
+      <>
+        Readers, <em className="rgb">live.</em>
+      </>
+    ),
+  },
+  server: {
+    label: "Server",
+    href: "/admin/analytics/server",
+    title: (
+      <>
+        The <em className="rgb">server.</em>
+      </>
+    ),
+  },
+  ai: {
+    label: "AI",
+    href: "/admin/analytics/ai",
+    title: (
+      <>
+        AI, <em className="rgb">counted.</em>
+      </>
+    ),
+  },
 };
 
-/** The board's head: crumb, title, the Readers / Server switch and the view's tiles. A phone has the switch in the header's tabs, and the tiles' figures in the view. */
-export default function AnalyticsHead({ view, tiles }: { view: AnalyticsView; tiles?: ReactNode }) {
+/**
+ * The board's head: crumb, title, the switch between the views and the view's tiles. The AI view has a switch of its own (`aside`)
+ * in that place; the header's row still leads to the others. A phone has the switch in the header's tabs, and the tiles' figures
+ * in the view.
+ */
+export default function AnalyticsHead({ view, aside, tiles }: { view: AnalyticsView; aside?: ReactNode; tiles?: ReactNode }) {
   const fnc = { "--c": "var(--fnc)" } as CSSProperties;
   return (
     <div className="k-ly-head ax-head">
@@ -17,32 +46,20 @@ export default function AnalyticsHead({ view, tiles }: { view: AnalyticsView; ti
         <div className="k-ly-crumb" style={fnc}>
           <span>Analytics</span>
           <i>/</i>
-          <span>{view === "readers" ? "Readers" : "Server"}</span>
+          <span>{VIEWS[view].label}</span>
         </div>
-        {view === "readers" ? (
-          <h1 className="k-ly-h1">
-            Readers, <em className="rgb">live.</em>
-          </h1>
-        ) : (
-          <h1 className="k-ly-h1">
-            The <em className="rgb">server.</em>
-          </h1>
-        )}
+        <h1 className="k-ly-h1">{VIEWS[view].title}</h1>
       </div>
-      <nav className="k-seg" aria-label="View">
-        {(["readers", "server"] as const).map((v) => (
-          <Link
-            key={v}
-            href={VIEW_HREF[v]}
-            className={v === view ? "on" : ""}
-            aria-current={v === view ? "page" : undefined}
-            style={fnc}
-          >
-            {v === "readers" ? "Readers" : "Server"}
-          </Link>
-        ))}
-      </nav>
-      <div className="k-ly-tiles">{tiles}</div>
+      {aside ?? (
+        <nav className="k-seg" aria-label="View">
+          {(Object.keys(VIEWS) as AnalyticsView[]).map((v) => (
+            <Link key={v} href={VIEWS[v].href} className={v === view ? "on" : ""} aria-current={v === view ? "page" : undefined} style={fnc}>
+              {VIEWS[v].label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {tiles && <div className="k-ly-tiles">{tiles}</div>}
     </div>
   );
 }

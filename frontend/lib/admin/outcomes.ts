@@ -42,46 +42,52 @@ export const ACCEPT_BAR = 0.3;
 /** Fewer decisions than this say nothing yet: three rejections are not a verdict. */
 export const MIN_DECIDED = 10;
 
-export type Verdict = "keep" | "below" | "too-early";
-
-export interface Judged extends KindOutcomes {
+/** One thing a model offers, and how much of it the owner kept. */
+export interface KeptRow {
+  label: string;
+  kept: number;
   decided: number;
-  rate: number | null;
-  verdict: Verdict;
+  /** Why it may not be worth it, once there are enough decisions to say so. */
+  doubt: string | null;
 }
 
+/** Kinds the editor names itself; every other kind is a preset that rewrites what is there ("Shorten", "Fix tone"). */
+const KIND_LABELS: Record<string, string> = {
+  "Continue writing": "Text it continued",
+  Suggest: "Suggestions while you write",
+  "Write a block": "Blocks and drawings",
+  "Glossary term": "Glossary terms",
+};
+const REWRITES = "Rewrites";
+
+/** The assistant's own agents by name; the one the owner chats with is just the assistant. */
+const agentLabel = (agent: string) => (agent === "assistant" ? "Changes by the assistant" : `Changes by ${agent}`);
+
+/** What one accepted change cost, or null when that cannot be said. */
 const costEach = (cost: number | null, accepted: number) => (cost === null || accepted === 0 ? null : cost / accepted);
 
-export interface JudgedAgent {
-  agent: string;
-  decided: number;
-  rate: number;
-  /** What one accepted proposal cost, or null when that cannot be said. */
-  each: number | null;
-  verdict: Verdict | "dearer";
+/** The plan's second bar, for the assistant's agents: not twice as dear as the month before. */
+function isDearer(agent: AgentOutcomes): boolean {
+  const each = costEach(agent.cost_usd, agent.accepted);
+  const before = costEach(agent.cost_before_usd, agent.accepted_before);
+  return each !== null && before !== null && before > 0 && each >= before * 2;
 }
 
-/** The plan's two bars for the assistant's own agents: accepted at least 30% of the time, and not twice as dear as the month before. */
-export function judgeAgents(agents: AgentOutcomes[]): JudgedAgent[] {
-  return agents.map((row) => {
-    const decided = row.accepted + row.rejected;
-    const rate = decided === 0 ? 0 : row.accepted / decided;
-    const each = costEach(row.cost_usd, row.accepted);
-    const before = costEach(row.cost_before_usd, row.accepted_before);
-    const dearer = each !== null && before !== null && before > 0 && each >= before * 2;
-    const verdict = decided < MIN_DECIDED ? "too-early" : rate < ACCEPT_BAR ? "below" : dearer ? "dearer" : "keep";
-    return { agent: row.agent, decided, rate, each, verdict };
-  });
-}
-
-/** Each kind with its accepted rate and verdict; kinds the owner has decided most come first. */
-export function judge(kinds: KindOutcomes[]): Judged[] {
-  return kinds
-    .map((row) => {
-      const decided = row.accepted + row.rejected;
-      const rate = decided === 0 ? null : row.accepted / decided;
-      const verdict: Verdict = decided < MIN_DECIDED || rate === null ? "too-early" : rate < ACCEPT_BAR ? "below" : "keep";
-      return { ...row, decided, rate, verdict };
+/** What was kept of each thing a model offers, most decided first: the rows of "Was it worth it" in Analytics. */
+export function keptRows({ kinds, agents }: Outcomes): KeptRow[] {
+  const counts = new Map<string, { kept: number; decided: number }>();
+  const dearer = new Set(agents.filter(isDearer).map((row) => agentLabel(row.agent)));
+  const add = (label: string, accepted: number, rejected: number) => {
+    const row = counts.get(label) ?? { kept: 0, decided: 0 };
+    counts.set(label, { kept: row.kept + accepted, decided: row.decided + accepted + rejected });
+  };
+  for (const row of kinds) add(KIND_LABELS[row.kind] ?? REWRITES, row.accepted, row.rejected);
+  for (const row of agents) add(agentLabel(row.agent), row.accepted, row.rejected);
+  return [...counts]
+    .filter(([, row]) => row.decided > 0)
+    .map(([label, row]) => {
+      const doubt = row.decided < MIN_DECIDED ? null : row.kept / row.decided < ACCEPT_BAR ? "Few were worth keeping" : dearer.has(label) ? "Each cost twice last month’s" : null;
+      return { label, ...row, doubt };
     })
-    .sort((a, b) => b.decided - a.decided || a.kind.localeCompare(b.kind));
+    .sort((a, b) => b.decided - a.decided || a.label.localeCompare(b.label));
 }

@@ -399,6 +399,8 @@ export interface AiFeaturesView {
   reference_searches_per_day: number;
   /** The most searches of the web the assistant's research makes in a day. */
   web_searches_per_day: number;
+  /** The glossary job reads changed pages on Mondays instead of as soon as they change. */
+  glossary_weekly: boolean;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>
@@ -407,10 +409,9 @@ export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>
 export const adminPutAiFeatures = (features: AiFeaturesView) =>
   authed("/api/admin/ai/features", { method: "PUT", body: JSON.stringify(features) });
 
+/** What this month has spent. Everything else about AI use is in `lib/admin/aiUsage.ts`. */
 export interface AiUsageSummary {
   month_spend_usd: number;
-  by_feature: { feature: string; calls: number; tokens: number; cost_usd: number }[];
-  recent: { at: string; feature: string; label: string; cost_usd: number | null }[];
 }
 
 export const adminGetAiUsage = async (): Promise<AiUsageSummary> =>
@@ -484,6 +485,8 @@ export interface AiVisualReq {
   section: string;
   title: string;
   outline: string;
+  /** The post it is for, so the log of requests can name it. */
+  slug?: string;
 }
 
 /** The layouts that passed the renderer and the catalogue, and the ones left out with the reason. */
@@ -502,6 +505,7 @@ export interface AiVisualPassReq {
   title: string;
   outline: string;
   candidates: { id: number; markdown: string }[];
+  slug?: string;
 }
 
 export async function adminAiVisualPass(req: AiVisualPassReq): Promise<{ places: VisualPlace[] }> {
@@ -513,6 +517,7 @@ export async function adminAiVisualPass(req: AiVisualPassReq): Promise<{ places:
 export interface AiSplitReq {
   title: string;
   parts: { heading: string; markdown: string }[];
+  slug?: string;
 }
 
 export async function adminAiSplitNames(req: AiSplitReq): Promise<{ parts: { title: string; recap: string }[] }> {

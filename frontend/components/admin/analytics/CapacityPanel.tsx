@@ -12,7 +12,7 @@ const REFRESH_MS = 5_000;
 const TONE_COLOR = { ok: "var(--grn)", warn: "var(--warn)", bad: "var(--bad)" } as const;
 
 /**
- * What the assistant is doing to the server right now (board: Agent, "Settings · AI · Capacity"): runs by class, how long a
+ * What the assistant is doing to the server right now (board: Agent, "Settings · AI · Capacity"; it moved here with docs/redesign/AiUsage.html): runs by class, how long a
  * question waits before its request leaves, the memory the runs hold, whether the async workers ever stall, the limit on model
  * calls, and what was refused or held back on purpose.
  */
@@ -49,12 +49,12 @@ export function CapacityPanel() {
   }, []);
 
   return (
-    <section className="ly-pn set-pn" aria-label="Capacity">
-      <h5 className="ly-pnh">
-        <span>Capacity</span>
+    <section className="k-pn cap" aria-label="The assistant on this server">
+      <h5 className="k-pnh">
+        <span>The assistant on this server</span>
         {failed && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>out of date</span>}
       </h5>
-      <p className="set-note">What the assistant is doing to the server right now: the part we control, not the model&apos;s seconds.</p>
+      <p>What it is using right now, apart from the time the model takes to answer.</p>
       {capacity && <Figures capacity={capacity} />}
     </section>
   );
@@ -67,37 +67,37 @@ function Figures({ capacity }: { capacity: Capacity }) {
   const calls = capacity.model_calls;
   return (
     <>
-      <div className="ly-kv">
+      <div className="k-kv ax-kv">
         <div>
           <span>Runs now</span>
           <b>
             {capacity.runs_now}
-            <small className="set-sub"> {runsByClass(capacity.classes)}{capacity.visitor_runs > 0 ? ` · ${capacity.visitor_runs} from visitors` : ""}</small>
+            <small className="cap-of"> {runsByClass(capacity.classes)}{capacity.visitor_runs > 0 ? ` · ${capacity.visitor_runs} from visitors` : ""}</small>
           </b>
         </div>
         <div>
           <span>Start delay p99</span>
           <b style={{ color: TONE_COLOR[startTone] }}>
             {millis(capacity.start_delay_p99_ms)}
-            <small className="set-sub"> budget {millis(capacity.start_delay_budget_ms)}</small>
+            <small className="cap-of"> budget {millis(capacity.start_delay_budget_ms)}</small>
           </b>
         </div>
         <div>
           <span>Memory for runs</span>
           <b>
             {formatBytes(capacity.memory_used_bytes)}
-            <small className="set-sub"> of {formatBytes(capacity.memory_budget_bytes)}</small>
+            <small className="cap-of"> of {formatBytes(capacity.memory_budget_bytes)}</small>
           </b>
         </div>
         <div>
           <span>Event-loop stall</span>
           <b style={{ color: TONE_COLOR[stallTone] }}>
             {millis(capacity.event_loop_stall_ms)}
-            <small className="set-sub"> worst in 1 h · limit {millis(capacity.event_loop_limit_ms)}</small>
+            <small className="cap-of"> worst in 1 h · limit {millis(capacity.event_loop_limit_ms)}</small>
           </b>
         </div>
       </div>
-      <div className="set-bars">
+      <div className="cap-bars">
         {capacity.classes.map((row) => (
           <Bar
             key={row.class}
@@ -109,9 +109,9 @@ function Figures({ capacity }: { capacity: Capacity }) {
         <Bar label="memory" percent={memory} note={`${memory}%`} />
         <Bar label="model limit" percent={fullness(calls.in_flight, calls.limit)} note={`${calls.in_flight} of ${calls.limit} · adaptive, up to ${calls.max}`} />
       </div>
-      <h6 className="set-sub-h">Recent decisions</h6>
+      <h6 className="cap-h">Recent decisions</h6>
       {capacity.decisions.length === 0 ? (
-        <p className="set-note">Nothing has been refused or held back.</p>
+        <p>Nothing has been refused or held back.</p>
       ) : (
         <div className="cap-log">
           {capacity.decisions.map((decision) => (

@@ -406,6 +406,8 @@ export const SCREENS = [
     ["calendar", "/admin/calendar"],
     ["analytics", "/admin/analytics"],
     ["analytics-server", "/admin/analytics/server"],
+    ["analytics-ai", "/admin/analytics/ai"],
+    ["analytics-ai-log", "/admin/analytics/ai?view=log"],
     ["guestbook-admin", "/admin/guestbook"],
     ["glossary-admin", "/admin/glossary"],
     ["images", "/admin/images"],
@@ -455,6 +457,8 @@ export const SCREENS = [
   ...beside("graph", "/graph"),
   ...beside("library", "/admin"),
   ...beside("analytics", "/admin/analytics"),
+  ...beside("analytics-ai", "/admin/analytics/ai"),
+  ...beside("analytics-ai-log", "/admin/analytics/ai?view=log"),
   ...beside("calendar", "/admin/calendar"),
   ...beside("editor", EDITOR),
 

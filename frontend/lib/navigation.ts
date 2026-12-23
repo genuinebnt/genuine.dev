@@ -223,6 +223,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
       return [
         { label: "Readers", href: "/admin/analytics" },
         { label: "Server", href: "/admin/analytics/server" },
+        { label: "AI", href: "/admin/analytics/ai" },
       ];
     case "settings":
       return [

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { detectorLabel, factValue, updatedAgo, type AgentInsight, type AgentInsights } from "../../lib/admin/insights";
-import type { PendingAnswer } from "../../lib/admin/useAgentInsights";
+import type { FoldedCard, PendingAnswer } from "../../lib/admin/useAgentInsights";
 import { InsightActions, InsightFolded } from "../admin/InsightActions";
 
 const QUIET_COPY = {
@@ -20,7 +20,7 @@ export function AgentInsightCards({
 }: {
   data: AgentInsights;
   /** Answers given but not sent yet; their cards are folded to one line with Undo. */
-  pending: Record<string, PendingAnswer>;
+  pending: Record<string, FoldedCard>;
   onAct: (insight: AgentInsight) => void;
   onDefer: (insight: AgentInsight, what: PendingAnswer["what"], days?: number) => void;
   onUndo: (key: string) => void;
@@ -39,7 +39,7 @@ export function AgentInsightCards({
       {data.insights.map((insight) => {
         const showingWhy = flipped === insight.key;
         const folded = pending[insight.key];
-        if (folded) return <InsightFolded key={insight.key} what={folded.what} days={folded.days} onUndo={() => onUndo(insight.key)} />;
+        if (folded) return <InsightFolded key={insight.key} folded={folded} onUndo={() => onUndo(insight.key)} />;
         return (
           <article key={insight.key} className={`wri-ins-card ${insight.severity}`}>
             <span className="kind">

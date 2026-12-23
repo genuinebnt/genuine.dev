@@ -38,13 +38,13 @@ export default function InsightStrip({ folded = false }: { folded?: boolean }) {
   );
 }
 
-function InsightItems({ list, insights: { answer, pending, defer, undo } }: { list: AgentInsight[]; insights: ReturnType<typeof useAgentInsights> }) {
+function InsightItems({ list, insights: { answer, act, pending, defer, undo } }: { list: AgentInsight[]; insights: ReturnType<typeof useAgentInsights> }) {
   return (
     <ul>
       {list.map((insight) => (
         <li key={insight.key} style={{ "--c": SEVERITY_COLOR[insight.severity] } as CSSProperties}>
           {pending[insight.key] ? (
-            <InsightFolded what={pending[insight.key].what} days={pending[insight.key].days} onUndo={() => undo(insight.key)} />
+            <InsightFolded folded={pending[insight.key]} onUndo={() => undo(insight.key)} />
           ) : (
             <>
               <i aria-hidden="true" />
@@ -52,6 +52,7 @@ function InsightItems({ list, insights: { answer, pending, defer, undo } }: { li
               <InsightActions
                 insight={insight}
                 onAct={() => void answer(insight, "acted")}
+                onDo={(does) => act(insight, does)}
                 onSnooze={(days) => defer(insight, "snooze", days)}
                 onDismiss={() => defer(insight, "dismiss")}
               />

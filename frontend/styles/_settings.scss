@@ -68,35 +68,7 @@
   font: 800 15px/1.1 var(--sans); color: var(--fg);
 }
 
-// Recent AI calls: time, what, cost.
-.set-bars { display: grid; gap: 10px; margin-top: 16px; }
-.cap-bar {
-  display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: center;
-  font: 500 11.5px var(--mono); color: var(--mut);
-  span { text-transform: capitalize; color: var(--fg); }
-  small { color: var(--dim); font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}
 .set-sub-h { margin: 18px 0 6px; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
-.cap-log {
-  display: grid; font: 400 11px/1 var(--mono-code);
-  div {
-    display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; align-items: center;
-    height: 28px; padding: 0 6px; border-radius: 5px; color: var(--mut); white-space: nowrap;
-    &:hover { background: var(--raise); }
-  }
-  span { overflow: hidden; text-overflow: ellipsis; }
-  span:nth-child(2) { color: var(--fg); }
-}
-.set-log {
-  display: grid; font: 400 11px/1 var(--mono-code);
-  div {
-    display: grid; grid-template-columns: 52px minmax(0, 1fr) 46px; gap: 10px; align-items: center;
-    height: 28px; padding: 0 6px; border-radius: 5px; color: var(--mut); white-space: nowrap;
-    &:hover { background: var(--raise); }
-  }
-  span { overflow: hidden; text-overflow: ellipsis; }
-  .cost { color: var(--grn); text-align: right; }
-}
 
 @media (max-width: 720px) {
   .set-colour { grid-template-columns: 16px 20px minmax(0, 1fr) auto auto; .cap { display: none; } }

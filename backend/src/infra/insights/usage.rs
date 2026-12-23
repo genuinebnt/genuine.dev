@@ -158,12 +158,12 @@ impl Detector<InsightInput> for DayRunsOut {
             subject: Subject::new("ai-day", key.started.date().to_string()),
             severity: Severity::Warn,
             facts,
-            headline: format!("Today’s requests run out around {}.", at(runs_out)),
+            headline: format!("Today’s requests run out around {}", at(runs_out)),
             body,
             action: Some(if holds {
                 Action {
                     label: format!("Hold background work until {}", at(key.ends)),
-                    href: PAGE.to_owned(),
+                    href: format!("{PAGE}#jobs"),
                 }
             } else {
                 Action {
@@ -235,7 +235,7 @@ impl Detector<InsightInput> for SameTextAgain {
                     "its tokens × the share of repeats",
                 ),
             ],
-            headline: format!("One post was sent {} times on {day}.", same.requests),
+            headline: format!("One post was sent {} times on {day}", same.requests),
             body: format!(
                 "“{}” had changed {} times. The other {} requests sent the same words again.",
                 same.title, same.texts, repeats
@@ -292,7 +292,7 @@ impl Detector<InsightInput> for IdleGlossary {
                     "of those, the ones that left a suggestion",
                 ),
             ],
-            headline: "Glossary drafts mostly find nothing new.".to_owned(),
+            headline: "Glossary drafts mostly find nothing new".to_owned(),
             body: format!(
                 "Of the last {} pages it read, {} had a term to suggest. Once a week, it reads a page you keep editing once.",
                 job.asked, job.found
@@ -441,7 +441,7 @@ mod tests {
         let found = day_card(key());
         assert_eq!(
             found[0].headline,
-            "Today’s requests run out around 13:00 UTC."
+            "Today’s requests run out around 13:00 UTC"
         );
         assert!(
             found[0].body.ends_with("until about 13:35 UTC."),
@@ -502,7 +502,7 @@ mod tests {
         let found = same(214, 23);
         assert_eq!(
             found[0].headline,
-            "One post was sent 214 times on Mon 21 Dec."
+            "One post was sent 214 times on Mon 21 Dec"
         );
         honest(&found[0]);
         assert!(same(214, 180).is_empty());

@@ -108,6 +108,9 @@ export const DETECTOR_LABELS: Record<string, string> = {
   reader_questions: "Reader questions",
   subscriber_growth: "Subscribers",
   ai_cost_focus: "AI cost",
+  ai_day_runs_out: "AI limit",
+  ai_same_text: "Repeated AI request",
+  ai_idle_job: "Idle AI job",
   memories_waiting: "Memories waiting",
   run_failures: "Assistant failures",
   failure_clusters: "Runs that fail the same way",
@@ -129,7 +132,7 @@ const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
   },
   { title: "Links between pages", ids: ["orphan_post", "isolated_pages", "dead_end_hub", "unbridged_clusters", "missing_pages"] },
   { title: "Site and server", ids: ["backup_age", "restore_drill", "disk_space", "failed_deploy", "error_spike", "pending_migration"] },
-  { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "memories_waiting", "run_failures", "failure_clusters"] },
+  { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "ai_day_runs_out", "ai_same_text", "ai_idle_job", "memories_waiting", "run_failures", "failure_clusters"] },
 ];
 
 /** The checks by what they watch, each group in its own order; one the page has no group for yet comes last, under "Other". */
@@ -222,3 +225,6 @@ export function ringsOf(insights: AgentInsight[]): Map<string, string> {
   }
   return new Map([...worst].map(([slug, severity]) => [slug, RING_COLOUR[severity]]));
 }
+
+/** A headline as the first sentence of a line: headlines stand alone on a card, so they carry no full stop of their own. */
+export const headlineSentence = (headline: string) => (/[.?!…]$/.test(headline) ? headline : `${headline}.`);

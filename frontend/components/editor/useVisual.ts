@@ -77,7 +77,7 @@ export function useVisual(deps: {
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       try {
-        const answer = await adminAiVisualLayouts({ section: asked.original, title: fields().title, outline: outlineOf(editor.state.doc) });
+        const answer = await adminAiVisualLayouts({ section: asked.original, title: fields().title, slug: fields().slug, outline: outlineOf(editor.state.doc) });
         if (ticket !== latest.current) return;
         const drawn = { render: (text: string) => renderer.render(text).html, lint: lintMermaid };
         const reasons = await Promise.all(answer.layouts.map(async (layout) => invalidReason(layout.markdown) ?? (await diagramProblem(layout.markdown, asked.original, drawn)).problem));

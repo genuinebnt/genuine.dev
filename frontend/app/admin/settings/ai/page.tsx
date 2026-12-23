@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { SmoothFill } from "../../../../components/SmoothFill";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsTabs from "../../../../components/admin/settings/SettingsTabs";
@@ -15,12 +16,10 @@ import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesP
 import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
-import { QualityPanel } from "../../../../components/admin/settings/QualityPanel";
 import { TestCasesPanel } from "../../../../components/admin/settings/TestCasesPanel";
 import { ImagesPanel } from "../../../../components/admin/settings/ImagesPanel";
-import { spendBars } from "../../../../lib/admin/aiSpend";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
-import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
+import { KeyLimitsPanel } from "../../../../components/admin/settings/KeyLimitsPanel";
 import { ModelsPanel } from "../../../../components/admin/settings/ModelsPanel";
 import { RunLimitsPanel } from "../../../../components/admin/settings/RunLimitsPanel";
 import { McpPanel } from "../../../../components/admin/settings/McpPanel";
@@ -53,7 +52,7 @@ import {
 } from "../../../../lib/admin/client";
 import { refreshAssistantOn } from "../../../../lib/agent/available";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
-import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
+import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { formatTime } from "../../../../lib/dates";
 
@@ -131,10 +130,7 @@ export default function AiSettingsPage() {
             label: "Overview",
             panel: (
               <>
-                <UsagePanels usage={usage} cap={cap} />
-                {features && <BudgetPanel features={features} onChange={setFeatures} />}
-                <CapacityPanel />
-                <QualityPanel />
+                {features && <BudgetPanel features={features} spent={spent} onChange={setFeatures} />}
                 <TestCasesPanel />
               </>
             ),
@@ -147,6 +143,7 @@ export default function AiSettingsPage() {
                 <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
                 <ModelsPanel />
                 <EmbeddingsPanel onCall={refreshUsage} />
+                <KeyLimitsPanel />
                 <ReferenceSearchPanel />
                 <ImagesPanel />
               </>
@@ -614,7 +611,7 @@ function FeaturesPanel({ title, readers, features, onChange }: { title: string; 
       </h5>
       {here.map(({ feature, on }) => {
         const copy = FEATURE_COPY[feature];
-        return (
+        return [
           <SettingField
             key={feature}
             id={`ai-feature-${feature}`}
@@ -629,17 +626,24 @@ function FeaturesPanel({ title, readers, features, onChange }: { title: string; 
             }
           >
             <Switch on={on} label={copy.title} onChange={(next) => set(feature, next)} />
-          </SettingField>
-        );
+          </SettingField>,
+          feature === "glossary" && on && (
+            <SettingField key="glossary-weekly" id="ai-glossary-weekly" label="Glossary suggestions once a week" help="Read changed pages on Mondays in one go, instead of after each save.">
+              <Switch on={features.glossary_weekly} label="Look for glossary terms once a week" onChange={(weekly) => void save({ ...features, glossary_weekly: weekly })} />
+            </SettingField>
+          ),
+        ];
       })}
     </section>
   );
 }
 
-function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChange: (next: AiFeaturesView) => void }) {
+function BudgetPanel({ features, spent, onChange }: { features: AiFeaturesView; /** Dollars since the month began. */ spent: number; onChange: (next: AiFeaturesView) => void }) {
   const { save, error } = useFeatureSaver(onChange);
   const [cap, setCap] = useState(String(features.monthly_cap_cents / 100));
   const capCents = Math.round(Number(cap) * 100);
+  const savedCap = features.monthly_cap_cents / 100;
+  const usedPercent = savedCap > 0 ? Math.min(100, Math.round((spent / savedCap) * 100)) : 100;
   const capValid = cap.trim() !== "" && Number.isFinite(capCents) && capCents >= 0 && capCents <= 100_000;
 
   function commitCap() {
@@ -664,6 +668,20 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
         <span>Budget and privacy</span>
         {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
       </h5>
+      <div className="k-rdbar" style={VIOLET}>
+        <div className="t">
+          <span>
+            {formatCost(spent)} of {formatCost(savedCap)} this month
+          </span>
+          <b>{usedPercent}%</b>
+        </div>
+        <i>
+          <SmoothFill percent={usedPercent} />
+        </i>
+      </div>
+      <p className="set-note">
+        What used it, and every request, is in <Link href="/admin/analytics/ai">Analytics → AI</Link>.
+      </p>
       <SettingField
         id="ai-cap"
         label="Monthly cap"
@@ -728,68 +746,4 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
       )}
     </section>
   );
-}
-
-function UsagePanels({ usage, cap }: { usage: AiUsageSummary | null; cap: number }) {
-  const spent = usage?.month_spend_usd ?? 0;
-  const percent = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 100;
-  return (
-    <>
-      <section className="ly-pn set-pn">
-        <h5 className="ly-pnh">
-          <span>Usage · {monthName(new Date())}</span>
-        </h5>
-        <div className="k-rdbar" style={VIOLET}>
-          <div className="t">
-            <span>
-              {formatCost(spent)} of {formatCost(cap)}
-            </span>
-            <b>{percent}%</b>
-          </div>
-          <i>
-            <SmoothFill percent={percent} />
-          </i>
-        </div>
-        <div className="ly-kv" style={{ fontSize: 12.5 }}>
-          {spendBars(usage?.by_feature ?? []).map((row) => (
-            <div key={row.feature} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "4px 10px" }}>
-              <span>{FEATURE_COPY[row.feature as AiFeature]?.usageLabel ?? usageLabel(row.feature)}</span>
-              <b>
-                {row.cost_usd > 0 ? formatCost(row.cost_usd) : "—"} <span className="ab-m">· {row.calls.toLocaleString()} {row.calls === 1 ? "call" : "calls"}</span>
-              </b>
-              <div className="ab-bar a" style={{ gridColumn: "1 / -1" }} aria-hidden="true">
-                <i style={{ width: `${row.percent}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-        {usage && usage.by_feature.length > 0 && <span className="k-cap">Spend by feature, this month. Totals match the cap above.</span>}
-        {usage && usage.by_feature.length === 0 && <EmptyState title="No calls yet this month" text="Each feature's calls are counted here." />}
-      </section>
-      <section className="ly-pn set-pn">
-        <h5 className="ly-pnh">
-          <span>Recent calls</span>
-        </h5>
-        <div className="set-log">
-          {(usage?.recent ?? []).map((call) => (
-            <div key={`${call.at}-${call.label}`}>
-              <span>{formatTime(call.at, { local: true })}</span>
-              <span data-tip={call.label}>{call.label}</span>
-              <span className="cost">{call.cost_usd === null ? "—" : formatCost(call.cost_usd)}</span>
-            </div>
-          ))}
-        </div>
-        {usage && usage.recent.length === 0 && <EmptyState title="No recent calls" text="The last calls to the model are listed here." />}
-      </section>
-    </>
-  );
-}
-
-function usageLabel(kind: string): string {
-  if (kind === "embeddings") return "Embeddings";
-  if (kind === "test") return "Connection tests";
-  if (kind === "ask") return "Ask (older chat)";
-  if (kind === "reference-search") return "Reference searches";
-  if (kind === "web-search") return "Web searches";
-  return kind;
 }
