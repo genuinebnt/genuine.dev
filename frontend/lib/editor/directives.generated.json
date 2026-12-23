@@ -645,7 +645,7 @@
       "since": 1,
       "summary": "A small program as files in tabs, with an optional walkthrough.",
       "syntax": "`:::codebase \"Title\" [repo=owner/name] [path=folder]` containing one code fence per file, each with `filename=\"path\"` (and `run=\"true\"` on the entry), then optional `:::step <file> <lines>` children whose text narrates those lines.",
-      "whenToUse": "Code that only makes sense across several files. One file is a plain code fence."
+      "whenToUse": "Code that only makes sense across several files, or a listing the reader is walked through a few lines at a time (one file is enough when it has steps). A listing with nothing to say about its parts is a plain code fence."
     },
     {
       "a11y": "",

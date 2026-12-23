@@ -21,6 +21,8 @@ pub enum BlockError {
     EmptyQuote,
     #[error("`{0}` is not in the document exactly as written; read it again and copy the words")]
     NotFound(String),
+    #[error("{OVER_ESCAPED}")]
+    OverEscaped,
     #[error("`{0}` appears {1} times; add neighbouring words so it matches one block")]
     Ambiguous(String, usize),
     #[error("`{0}` runs across more than one block; quote words from inside a single block")]
@@ -37,6 +39,16 @@ pub enum BlockError {
     BadTitle,
     #[error("`{0}` is already in the document")]
     NothingChanges(String),
+}
+
+/// What a model is told when its words are in the document but for a backslash before each quotation mark. Small models copy
+/// `:::flow "Write path"` that way out of a JSON answer, and told only that the words are not there they send the same again.
+pub const OVER_ESCAPED: &str = "the document has these words, but with plain quotation marks: leave out the backslash \
+    before each quotation mark, and do the same in the text you want in their place";
+
+/// Whether `quote` is in `body` once the backslashes before its quotation marks are gone.
+pub fn is_over_escaped(body: &str, quote: &str) -> bool {
+    quote.contains("\\\"") && body.contains(&quote.replace("\\\"", "\""))
 }
 
 /// The most text one edit may span, matching what a single `docs.replace_text` takes.
@@ -158,9 +170,13 @@ pub fn block_with<'a>(body: &'a str, quote: &str) -> Result<(usize, Span, &'a st
         return Err(BlockError::EmptyQuote);
     }
     let mut hits = body.match_indices(quote);
-    let first = hits
-        .next()
-        .ok_or_else(|| BlockError::NotFound(shorten(quote)))?;
+    let first = hits.next().ok_or_else(|| {
+        if is_over_escaped(body, quote) {
+            BlockError::OverEscaped
+        } else {
+            BlockError::NotFound(shorten(quote))
+        }
+    })?;
     let count = 1 + hits.count();
     if count > 1 {
         return Err(BlockError::Ambiguous(shorten(quote), count));
@@ -423,6 +439,14 @@ mod tests {
         assert_eq!(
             block_with(DOC, "no such words").unwrap_err(),
             BlockError::NotFound("no such words".to_owned())
+        );
+        assert_eq!(
+            block_with(
+                ":::flow \"Write path\"\na -> b\n:::",
+                r#":::flow \"Write path\""#
+            )
+            .unwrap_err(),
+            BlockError::OverEscaped
         );
         assert!(matches!(
             block_with(DOC, "paragraph").unwrap_err(),

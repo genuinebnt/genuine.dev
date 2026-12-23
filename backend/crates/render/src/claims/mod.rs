@@ -220,13 +220,13 @@ mod tests {
     #[test]
     fn rows_of_cards_are_read_one_by_one_and_never_as_one_sentence() {
         let post = ":::icon-cards\nlayers | The page | One insert touches 8 KB of the page.\n\
-                    book | The log | Replayed after a crash.\n:::\n\nRun `cat log | wc -l` and it prints 40 lines.";
+                    book | The log | Replayed after a crash.\n:::\n\nRun `cat log | wc -l` and it takes 40 ms.";
         let texts: Vec<String> = extract(post).into_iter().map(|claim| claim.text).collect();
         assert_eq!(
             texts,
             [
                 "One insert touches 8 KB of the page.",
-                "Run cat log | wc -l and it prints 40 lines."
+                "Run cat log | wc -l and it takes 40 ms."
             ]
         );
     }

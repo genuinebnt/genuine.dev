@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, fit};
 use crate::cpu;
+use crate::domain::block_ops::{OVER_ESCAPED, is_over_escaped};
 
 pub const TOOL_NAME: &str = "editor.run_tool";
 pub const DESCRIBE_TOOL_NAME: &str = "editor.describe_directive";
@@ -172,6 +173,7 @@ fn plan_job(tool: &EditorTool, body: &str, quote: &str) -> Result<Job, ToolError
         )));
     }
     let at = match body.matches(quote).count() {
+        0 if is_over_escaped(body, quote) => return Err(invalid(OVER_ESCAPED)),
         0 => {
             return Err(invalid(
                 "`quote` is not in the draft exactly as written; read the draft again and copy the words exactly",
