@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import { API } from "../../lib/api";
+import { BROWSER_API } from "../../lib/apiBase";
 import { formatDay } from "../../lib/dates";
 import { opml, type FeedRow } from "../../lib/feeds";
 import { CopyLink } from "../extras/CopyLink";
@@ -64,10 +64,10 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
                       <button type="button" className="fe-name" aria-expanded={isOpen} onClick={(event) => toggle(row.path, event.currentTarget)}>
                         {row.label}
                       </button>
-                      <a className="fe-path" href={`${API}${row.path}`}>
+                      <a className="fe-path" href={`${BROWSER_API}${row.path}`}>
                         {row.path}
                       </a>
-                      <CopyLink href={`${API}${row.path}`} name={`the ${row.label} feed address`} />
+                      <CopyLink href={`${BROWSER_API}${row.path}`} name={`the ${row.label} feed address`} />
                     </div>
                     <Fold open={isOpen}>
                       {row.latest.length === 0 ? (
@@ -97,9 +97,9 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
           {chosen.length === 0 ? "Tick the feeds you want" : `${chosen.length} picked`}
         </p>
         <p className="xt-meta fe-also">
-          Also: <a href={`${API}/feed.xml`}>RSS</a>
-          <a href={`${API}/feed.atom`}>Atom</a>
-          <a href={`${API}/feed.json`}>JSON of everything</a>
+          Also: <a href={`${BROWSER_API}/feed.xml`}>RSS</a>
+          <a href={`${BROWSER_API}/feed.atom`}>Atom</a>
+          <a href={`${BROWSER_API}/feed.json`}>JSON of everything</a>
         </p>
         <button className="k-btn go" type="button" disabled={chosen.length === 0} onClick={() => download("feeds.opml", opml(chosen, window.location.origin))}>
           {/* One child, so the button's gap does not open holes between the words. */}

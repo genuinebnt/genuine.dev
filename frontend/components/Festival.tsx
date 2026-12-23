@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { festivalOn, loadCostume, monthDay, previewedFestival, type FestivalSettings } from "../lib/festivals";
+import { festivalOn, loadCostume, previewedFestival, today, type FestivalSettings } from "../lib/festivals";
 import { festivalMoves, motionIsReduced, motionScale, readMotionPrefs } from "../lib/motion";
 import { isAdminPath, isSeriesPrintPath } from "../lib/navigation";
 import { isLightTheme } from "../lib/theme";
@@ -22,7 +22,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
 
   useEffect(() => {
     const root = document.documentElement;
-    const festival = previewedFestival() ?? festivalOn(settings, monthDay(new Date()));
+    const festival = previewedFestival() ?? festivalOn(settings, today());
     if (!festival || festival === "none" || isAdminPath(path) || isSeriesPrintPath(path)) return;
     root.dataset.festival = festival;
 

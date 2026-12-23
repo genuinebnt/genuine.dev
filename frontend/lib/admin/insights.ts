@@ -65,6 +65,12 @@ export const dismissInsight = (key: string) =>
 export const actedOnInsight = (key: string) =>
   authed(`/api/admin/insights/${key}/state`, { method: "POST", body: JSON.stringify({ state: "acted" }) });
 
+/**
+ * Whether a card's link only leads to the page at `pathname`, where the card is already shown. A link that also picks
+ * something on that page (a day, an open row) still does something, so it stays.
+ */
+export const leadsHere = (href: string, pathname: string | null) => href === pathname;
+
 /** The label a detector's card carries above its headline. */
 export const DETECTOR_LABELS: Record<string, string> = {
   stale_draft: "Stale draft",

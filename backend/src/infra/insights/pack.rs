@@ -25,7 +25,8 @@ pub struct DocFact {
     pub updated_at: OffsetDateTime,
     pub published_at: Option<OffsetDateTime>,
     pub words: usize,
-    pub has_cover: bool,
+    /// Its cover picture is gone from the server; a post that never had one draws its own cover.
+    pub cover_lost: bool,
     pub has_summary: bool,
     pub images_without_alt: usize,
     /// When a scheduled post goes out.
@@ -90,6 +91,27 @@ pub(super) fn posts(input: &InsightInput, status: Status) -> impl Iterator<Item 
         .documents
         .iter()
         .filter(move |doc| doc.is_post && doc.status == status)
+}
+
+/// The post published last, which a card about several posts names so the owner knows where to start.
+fn newest<'a>(posts: &[&'a DocFact]) -> Option<&'a DocFact> {
+    posts.iter().copied().max_by_key(|doc| doc.published_at)
+}
+
+/// "1 of 41 published posts has no …": the headline of a card that counts posts lacking something.
+fn posts_without(missing: usize, published: usize, what: &str) -> String {
+    let verb = if missing == 1 { "has" } else { "have" };
+    format!("{missing} of {published} published posts {verb} no {what}")
+}
+
+/// Names the post to start with: the only one, or the newest of several.
+fn start_with(missing: usize, first: &DocFact) -> String {
+    let which = if missing == 1 {
+        "It is"
+    } else {
+        "The newest is"
+    };
+    format!("{which} “{}”.", first.title)
 }
 
 pub(super) fn open_post(slug: &str) -> Action {
@@ -232,10 +254,15 @@ impl Detector<InsightInput> for MissingSummary {
 
     fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
         let published: Vec<&DocFact> = posts(input, Status::Published).collect();
-        let missing = published.iter().filter(|doc| !doc.has_summary).count();
-        if missing == 0 {
+        let bare: Vec<&DocFact> = published
+            .iter()
+            .copied()
+            .filter(|doc| !doc.has_summary)
+            .collect();
+        let missing = bare.len();
+        let Some(first) = newest(&bare) else {
             return Vec::new();
-        }
+        };
         vec![Finding {
             detector: self.id().to_owned(),
             subject: Subject::new("site", "summaries"),
@@ -247,16 +274,16 @@ impl Detector<InsightInput> for MissingSummary {
                     "published posts where summary is empty",
                 ),
                 Fact::new("published posts", published.len() as u64, "published posts"),
+                Fact::new("newest of them", first.title.clone(), "documents.title"),
             ],
-            headline: format!(
-                "{missing} of {} published posts have no summary",
-                published.len()
+            headline: posts_without(missing, published.len(), "summary"),
+            body: format!(
+                "Cards, search results and link previews show a cut of the body instead. {}",
+                start_with(missing, first)
             ),
-            body: "Cards, search results and link previews show a cut of the body instead."
-                .to_owned(),
             action: Some(Action {
-                label: "Open the Library".to_owned(),
-                href: "/admin".to_owned(),
+                label: "Open the post".to_owned(),
+                ..open_post(&first.slug)
             }),
             surfaces: on(&WRITING),
             value: (missing as f32 / published.len() as f32).clamp(0.2, 0.7),
@@ -267,7 +294,7 @@ impl Detector<InsightInput> for MissingSummary {
     }
 }
 
-/// Published posts with no cover, on a site where most have one.
+/// Published posts whose cover a reader does not see. A post with no picture of its own draws a cover, so that is not one.
 pub struct MissingCover;
 
 impl Detector<InsightInput> for MissingCover {
@@ -276,39 +303,41 @@ impl Detector<InsightInput> for MissingCover {
     }
 
     fn describes(&self) -> &'static str {
-        "Published posts that have no cover for cards and social images."
+        "Published posts whose cover picture is gone, so readers see no cover. Covers the site draws itself are fine."
     }
 
     fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
-        let published: Vec<&DocFact> = posts(input, Status::Published).collect();
-        let missing = published.iter().filter(|doc| !doc.has_cover).count();
-        // A site that never uses covers has chosen the topic animation; only an uneven set is worth pointing out.
-        if missing == 0 || missing == published.len() {
+        let published = posts(input, Status::Published).count();
+        let bare: Vec<&DocFact> = posts(input, Status::Published)
+            .filter(|doc| doc.cover_lost)
+            .collect();
+        let Some(first) = newest(&bare) else {
             return Vec::new();
-        }
+        };
         vec![Finding {
             detector: self.id().to_owned(),
             subject: Subject::new("site", "covers"),
             severity: Severity::Note,
             facts: vec![
                 Fact::new(
-                    "posts without a cover",
-                    missing as u64,
-                    "published posts where cover is empty",
+                    "posts whose cover is gone",
+                    bare.len() as u64,
+                    "published posts whose cover_image is not in the uploads folder",
                 ),
-                Fact::new("published posts", published.len() as u64, "published posts"),
+                Fact::new("published posts", published as u64, "published posts"),
+                Fact::new("newest of them", first.title.clone(), "documents.title"),
             ],
-            headline: format!(
-                "{missing} of {} published posts have no cover",
-                published.len()
+            headline: posts_without(bare.len(), published, "cover"),
+            body: format!(
+                "The picture is gone from the server, so readers see a broken image. {}",
+                start_with(bare.len(), first)
             ),
-            body: "They show a plain card in lists and a generic image when shared.".to_owned(),
             action: Some(Action {
-                label: "Open the Library".to_owned(),
-                href: "/admin".to_owned(),
+                label: "Open site health".to_owned(),
+                href: "/admin/health?open=no_cover".to_owned(),
             }),
             surfaces: on(&WRITING),
-            value: (missing as f32 / published.len() as f32).clamp(0.2, 0.7),
+            value: 0.6,
             confidence: 1.0,
             valid_until: None,
             ask: None,
@@ -697,7 +726,7 @@ mod tests {
             updated_at: NOW,
             published_at: (status == Status::Published).then_some(NOW),
             words: 800,
-            has_cover: true,
+            cover_lost: false,
             has_summary: true,
             images_without_alt: 0,
             scheduled_at: None,
@@ -757,14 +786,44 @@ mod tests {
     }
 
     #[test]
-    fn missing_covers_count_published_posts_only() {
-        let mut bare = doc("bare", Status::Published);
-        bare.has_cover = false;
+    fn a_cover_counts_as_missing_only_when_a_published_posts_picture_is_gone() {
+        let drawn = doc("drawn", Status::Published);
+        assert!(
+            MissingCover
+                .detect(&input(vec![drawn.clone()]), NOW)
+                .is_empty()
+        );
+
+        let mut gone = doc("gone", Status::Published);
+        gone.cover_lost = true;
         let mut draft = doc("draft", Status::Draft);
-        draft.has_cover = false;
-        let found =
-            MissingCover.detect(&input(vec![bare, doc("ok", Status::Published), draft]), NOW);
-        assert_eq!(found[0].headline, "1 of 2 published posts have no cover");
+        draft.cover_lost = true;
+        let found = MissingCover.detect(&input(vec![gone, drawn, draft]), NOW);
+        assert_eq!(found[0].headline, "1 of 2 published posts has no cover");
+        assert!(found[0].body.ends_with("It is “Title of gone”."));
+    }
+
+    #[test]
+    fn missing_summaries_open_the_newest_post_without_one() {
+        let bare = |slug: &str, days: i64| {
+            let mut post = doc(slug, Status::Published);
+            post.has_summary = false;
+            post.published_at = Some(NOW - Duration::days(days));
+            post
+        };
+        let found = MissingSummary.detect(
+            &input(vec![
+                bare("old", 9),
+                bare("new", 2),
+                doc("ok", Status::Published),
+            ]),
+            NOW,
+        );
+        assert_eq!(found[0].headline, "2 of 3 published posts have no summary");
+        assert_eq!(
+            found[0].action.as_ref().map(|action| action.href.as_str()),
+            Some("/admin/edit/new")
+        );
     }
 
     #[test]
@@ -833,7 +892,7 @@ mod tests {
         let mut stale = doc("raft", Status::Draft);
         stale.updated_at = NOW - Duration::days(41);
         let mut bare = doc("bare", Status::Published);
-        bare.has_cover = false;
+        bare.cover_lost = true;
         bare.has_summary = false;
         bare.images_without_alt = 2;
         let mut data = input(vec![stale, bare]);
