@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import { listStaged } from "../../../lib/agent/staged";
 import { listInbox, rowsOf, sourceWords, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import { ago } from "../../../lib/agent/time";
 import { openAssistant } from "../../../lib/agent/dock";
-import { answerWaiting, useJobs } from "../../../lib/agent/jobsStore";
+import { answerWaiting, onAnswered, useJobs } from "../../../lib/agent/jobsStore";
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
 import AnswerAll from "./AnswerAll";
+import { ReadTogether } from "./WaitingCards";
+import { groupByPost } from "../../../lib/agent/finished/read";
 import Changes from "./Changes";
 import PullToRefresh from "../../ui/PullToRefresh";
 import RefreshButton from "../../ui/RefreshButton";
@@ -73,13 +75,23 @@ export default function Inbox() {
         restored.splice(Math.min(index, restored.length), 0, row);
         return restored;
       }),
-    // The run carries on; give it a moment to record the answer before the list is read again.
-    settle: (_, { row, approve }) => {
-      window.setTimeout(() => void load(), 600);
-      if (approve && !row.stages) setAccepted((runs) => (runs.includes(row.run) ? runs : [...runs, row.run]));
-    },
     reasonOf: (error) => failureWords(error, null),
   });
+  // An answer from this list or from a post read finished over it: the run carries on, so it gets a moment to record the
+  // answer before the list is read again, and what was changed is listed with its Undo.
+  const known = useRef<Waiting[]>([]);
+  useEffect(() => {
+    if (items) known.current = [...known.current.filter((old) => !items.some((item) => item.call === old.call)), ...items];
+  }, [items]);
+  useEffect(
+    () =>
+      onAnswered(({ run, call, approve }) => {
+        window.setTimeout(() => void load(), 600);
+        const row = known.current.find((item) => item.run === run && item.call === call);
+        if (approve && row && !row.stages) setAccepted((runs) => (runs.includes(run) ? runs : [...runs, run]));
+      }),
+    [load],
+  );
   // On a live post "Stage in editor" is Accept: the assistant saves nothing, it leaves the edit for the editor, so the editor is
   // opened once the edit is there (the run records the answer a moment after it is sent).
   const stage = async (row: InboxRow) => {
@@ -139,6 +151,7 @@ export default function Inbox() {
           decision.refusals.map(([call, refusal]) => (
             <RefusedNote key={call} reason={refusal.reason} onRetry={() => void decision.retry(call)} />
           ))}
+        {!deckOn && groupByPost(rows.filter((row) => !row.out_of_date)).posts.map((post) => <ReadTogether key={post.slug} slug={post.slug} asked={post.calls} />)}
         {/* One that is refused keeps its place with the reason, and the rest still go. */}
         {!deckOn && <AnswerAll calls={together} onAnswer={async (call, approve) => (await answer(call.row, approve), true)} />}
         {accepted.length > 0 && <Changes runs={accepted} live />}

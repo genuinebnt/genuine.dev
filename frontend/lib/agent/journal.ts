@@ -62,6 +62,8 @@ export type IdeaFields = { title: string; topic: string | null; target_date: str
 export type JournalEntry = {
   id: string;
   run_id: string | null;
+  /** The call that made it, as the list of waiting changes names it; absent where the owner was not asked. */
+  call_id?: string | null;
   actor: string;
   tool: string;
   target_kind: string;
@@ -84,6 +86,8 @@ export type Change = {
   label: string;
   slug: string;
   at: string;
+  /** The call it was made for, when one waited for the owner. */
+  call?: string;
 };
 
 const SHOWN_CHARS = 48;
@@ -330,6 +334,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
       label: labelFor(root),
       slug: root.target_id,
       at: root.created_at,
+      ...(root.call_id ? { call: root.call_id } : {}),
     });
   }
   return changes;

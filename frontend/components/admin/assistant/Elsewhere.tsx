@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AgentRefused, wasAnswered } from "../../../lib/agent/client";
 import type { NeedsYouJob } from "../../../lib/agent/jobs";
-import { answerWaiting } from "../../../lib/agent/jobsStore";
+import { answerWaiting, onAnswered as onAnswerSent } from "../../../lib/agent/jobsStore";
 import type { Problem } from "../../../lib/agent/messages";
-import AnswerAll from "./AnswerAll";
+import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
 import Notice from "./Notice";
 import ProposalCard from "./ProposalCard";
@@ -35,6 +35,27 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
   /** The live posts whose accepted edits now wait in the editor. */
   const [staged, setStaged] = useState<string[]>([]);
 
+  // Told by the store rather than by the buttons here, so that what was accepted while reading the post finished has its Undo here too.
+  const seen = useRef(new Map<string, NeedsYouJob>());
+  useEffect(() => jobs.forEach((job) => seen.current.set(`${job.run} ${job.call}`, job)), [jobs]);
+  const tell = useRef(onAnswered);
+  useEffect(() => {
+    tell.current = onAnswered;
+  });
+  useEffect(
+    () =>
+      onAnswerSent(({ run, call, approve }) => {
+        const job = seen.current.get(`${run} ${call}`);
+        if (!job) return;
+        tell.current();
+        if (!approve) return;
+        const add = (one: string) => (all: string[]) => (all.includes(one) ? all : [...all, one]);
+        if (job.stages) setStaged(add(slugOf(job)));
+        else setAccepted(add(run));
+      }),
+    [],
+  );
+
   /** False when the answer did not arrive. One that came too late did, so the rest of "Accept all" still goes. */
   const answer = async (job: NeedsYouJob, approve: boolean, words?: string): Promise<boolean> => {
     onAnswered();
@@ -48,9 +69,6 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
       setFailed((all) => ({ ...all, [job.call]: { answer: approve ? "accept" : "reject", reason: reasonOf(error) } }));
       return false;
     }
-    const add = (one: string) => (all: string[]) => (all.includes(one) ? all : [...all, one]);
-    if (approve && job.stages) setStaged(add(slugOf(job)));
-    else if (approve) setAccepted(add(job.run));
     return true;
   };
   const answerOne = (job: NeedsYouJob, approve: boolean, words?: string) => {
@@ -63,18 +81,21 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
   return (
     <div className="ag-tr">
       {beside && calls.length > 0 && <p className="note">Also waiting for you, from other conversations and routines</p>}
-      {calls.map((call) => (
-        <ProposalCard
-          key={`${call.job.run} ${call.id}`}
-          call={call}
-          unsent={failed[call.id]}
-          stages={call.job.stages}
-          editable={!call.job.proposal}
-          onAllow={(words) => answerOne(call.job, true, words)}
-          onRefuse={() => answerOne(call.job, false)}
-        />
-      ))}
-      <AnswerAll calls={calls} onAnswer={(call, approve, words) => answer(call.job, approve, words)} />
+      <WaitingCards
+        calls={calls}
+        askedOf={(call) => call.job}
+        card={(call) => (
+          <ProposalCard
+            call={call}
+            unsent={failed[call.id]}
+            stages={call.job.stages}
+            editable={!call.job.proposal}
+            onAllow={(words) => answerOne(call.job, true, words)}
+            onRefuse={() => answerOne(call.job, false)}
+          />
+        )}
+        onAnswer={(call, approve, words) => answer(call.job, approve, words)}
+      />
       {late && <Notice problem={late} />}
       {staged.map((slug) => (
         <p className="note" role="status" key={slug}>

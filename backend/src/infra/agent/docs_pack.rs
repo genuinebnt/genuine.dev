@@ -356,7 +356,7 @@ pub enum Applied {
 
 /// What appending `markdown` to `body` makes, and the exact text that was added (the separator included), so that taking
 /// the added text away gives the body back. A draft that holds only blank lines becomes the new text.
-fn appended(body: &str, markdown: &str) -> (String, String) {
+pub(super) fn appended(body: &str, markdown: &str) -> (String, String) {
     let text = markdown.trim();
     if body.trim().is_empty() {
         return (text.to_owned(), text.to_owned());
@@ -533,6 +533,8 @@ pub struct Addition<'a> {
     pub markdown: &'a str,
     /// Joins the draft's list unless it has them.
     pub references: Vec<Reference>,
+    /// The call that asked for it, when one did.
+    pub call: Option<&'a str>,
     /// Whether it was written from pages strangers wrote and no one has read it yet. The draft then counts as imported.
     pub from_outside: bool,
 }
@@ -556,6 +558,7 @@ pub async fn append_to_draft(
             metadata[IMPORTED] = true.into();
         }
         let note = json!({ "made": {
+            "call": addition.call,
             "tool": APPEND_TOOL_NAME,
             "target_kind": "document",
             "target_id": slug,
@@ -777,6 +780,7 @@ impl Tool for AppendText {
                 &args.slug,
                 Addition {
                     markdown: &args.markdown,
+                    call: Some(context.call.as_str()),
                     ..Addition::default()
                 },
                 context.run.0.to_string(),
@@ -840,6 +844,7 @@ impl Tool for ReplaceText {
         Box::pin(async move {
             let args = Args::parse(args)?;
             let note = json!({ "made": {
+                "call": context.call.as_str(),
                 "tool": TOOL_NAME,
                 "target_kind": "document",
                 "target_id": args.slug,
@@ -873,6 +878,11 @@ impl Tool for ReplaceText {
             ))
         })
     }
+}
+
+/// The reason a change of a draft carries for the owner, who reads it beside the change (`docs/redesign/ReadFinished.html`).
+pub(super) fn why_property() -> Value {
+    json!({ "type": "string", "description": "One short sentence for the owner on why the change is better, with its source when it corrects a fact" })
 }
 
 /// The tool that leaves the same change as a stored proposal instead of asking for a card.
@@ -985,7 +995,8 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
                 "properties": {
                     "slug": { "type": "string", "description": "The draft's slug" },
                     "quote": { "type": "string", "description": "The exact words in the draft to replace, copied character for character" },
-                    "replacement": { "type": "string", "description": "What to put in their place (empty to delete the passage)" }
+                    "replacement": { "type": "string", "description": "What to put in their place (empty to delete the passage)" },
+                    "why": why_property()
                 },
                 "required": ["slug", "quote", "replacement"]
             }),
@@ -1014,7 +1025,8 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
                 "type": "object",
                 "properties": {
                     "slug": { "type": "string", "description": "The draft's slug" },
-                    "markdown": { "type": "string", "description": "The Markdown to add at the end" }
+                    "markdown": { "type": "string", "description": "The Markdown to add at the end" },
+                    "why": why_property()
                 },
                 "required": ["slug", "markdown"]
             }),
@@ -1192,6 +1204,7 @@ mod tests {
         let entry = journal::Entry {
             id: uuid::Uuid::nil(),
             run_id: None,
+            call_id: None,
             actor: "assistant".to_owned(),
             tool: TOOL_NAME.to_owned(),
             target_kind: "document".to_owned(),
@@ -1232,6 +1245,7 @@ mod tests {
             saved[0].1["journal"],
             json!({ "made": {
                 "tool": "docs.replace_text",
+                "call": "c1",
                 "target_kind": "document",
                 "target_id": "wal",
                 "before": { "text": "Then the page." },

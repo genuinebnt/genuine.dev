@@ -203,7 +203,7 @@ erDiagram
     agent_runs ||--o{ domain_events : "the run index appends agent.run_started, run_needs_owner, run_finished and run_failed (ADR-153, migration 0092)"
     event_cursors }o--o{ domain_events : "one row per consumer: the last event it handled"
     agent_runs ||--o{ agent_runs : "a child run names its parent in parent_run_id (ADR-163, migration 0093)"
-    agent_runs ||--o{ action_journal : "one row per change the assistant made, and per undo or redo of it, chained by parent_id (migration 0087; undo_key, migration 0095)"
+    agent_runs ||--o{ action_journal : "one row per change the assistant made, and per undo or redo of it, chained by parent_id (migration 0087; undo_key, migration 0095); call_id is the suggestion it was made for (ADR 2026-12-22-read-finished)"
     agent_runs ||--o{ agent_artifacts : "a result too long to show the model, kept for the run that made it and read back in pieces (migration 20261221115139)"
     drafting_jobs ||--o{ drafting_parts : "one piece being written from an idea, a part for each draft (slug once made, and what was found on the web for it; ADR 2026-12-22-drafting-from-an-idea)"
     drafting_parts ||--o{ drafting_sections : "waiting | writing | done | failed, written one at a time"

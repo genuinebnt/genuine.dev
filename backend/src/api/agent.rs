@@ -26,13 +26,16 @@ use super::ai::{check_ai_rate_limit, load};
 use super::auth::AuthUser;
 use super::state::RunPool;
 use super::{ApiError, AppState};
+use crate::cpu;
 use crate::domain::AiFeature;
+use crate::error::AppError;
 use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::files;
 use crate::infra::agent::findings::{self, TookIn};
+use crate::infra::agent::finished;
 use crate::infra::agent::given::{self, Given, GivenKind, LeftOut};
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::interview_pack;
@@ -93,6 +96,8 @@ const PREFERENCE_CHANGES: &str = "/admin/agent/journal/preferences";
 const JOURNAL_RUNS: &str = "/admin/agent/journal/runs";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
+/// A draft as it would read with the waiting changes in it; saves nothing.
+const FINISHED: &str = "/admin/agent/finished";
 const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
@@ -150,6 +155,7 @@ pub fn routes() -> Router<AppState> {
         .route(EDITED, get(edited))
         .route(FLAG, axum::routing::put(flag_answer).delete(unflag_answer))
         .route(JOURNAL_UNDO, post(undo_change))
+        .route(FINISHED, post(finished_draft))
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
@@ -1374,6 +1380,34 @@ pub async fn inbox(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<Waiting>>, ApiError> {
     Ok(Json(waiting_for_owner(&pool, &state, &user, true).await?))
+}
+
+/// The most changes one reading holds.
+const MAX_FINISHED_CHANGES: usize = 100;
+
+#[derive(Deserialize)]
+pub struct FinishedReq {
+    /// The document the changes are about, as the owner's screen has it.
+    document: finished::Words,
+    changes: Vec<finished::Suggested>,
+}
+
+/// The document with the kept changes in it, and where each one stands. Nothing is read or saved: the owner's screen asks
+/// again whenever a change is left out or taken back in.
+pub async fn finished_draft(
+    _user: AuthUser,
+    Json(req): Json<FinishedReq>,
+) -> Result<Json<finished::Finished>, ApiError> {
+    if req.changes.len() > MAX_FINISHED_CHANGES {
+        return Err(ApiError::BadRequest(format!(
+            "at most {MAX_FINISHED_CHANGES} changes are read at once"
+        )));
+    }
+    // Each change of a block reads the whole post again.
+    let finished = cpu::run(move || finished::finish(&req.document, &req.changes))
+        .await
+        .map_err(AppError::from)?;
+    Ok(Json(finished))
 }
 
 /// `check_current` asks each tool whether its change can still be made and marks the ones that cannot as out of date.

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use harper_core::linting::{LintGroup, LintKind, Suggestion};
 use harper_core::parsers::{Markdown, Parser, PlainEnglish};
-use harper_core::spell::{FstDictionary, MergedDictionary, MutableDictionary};
+use harper_core::spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary};
 use harper_core::{Dialect, DictWordMetadata, Document, NounData};
 use render::prose_only::blank_directives;
 
@@ -73,6 +73,11 @@ fn build_dictionary(extra_words: &[String]) -> Arc<MergedDictionary> {
 fn shared_group() -> &'static Mutex<Option<CachedGroup>> {
     static GROUP: OnceLock<Mutex<Option<CachedGroup>>> = OnceLock::new();
     GROUP.get_or_init(|| Mutex::new(None))
+}
+
+/// Whether the English dictionary has `word`.
+pub fn knows_word(word: &str) -> bool {
+    FstDictionary::curated().contains_word_str(word)
 }
 
 /// Every rule harper ships, name to one-line description, for the "Checks" list.
