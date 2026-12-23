@@ -87,6 +87,9 @@ export function parseIntent(raw: string, now: Date = new Date(), owner = true): 
   const verb = words[0];
   const lifecycle = owner && LIFECYCLE_VERBS.includes(verb) ? { verb: verb as LifecycleVerb, text: raw.trim().slice(verb.length).trim() } : null;
 
+  // "schedule a post" names what to do, not which kind of page to look for.
+  if (lifecycle) return { ...base, lifecycle };
+
   const taken = new Set<number>();
   const found = { ...base };
   for (let i = 0; i < words.length; i++) {
@@ -104,8 +107,8 @@ export function parseIntent(raw: string, now: Date = new Date(), owner = true): 
       taken.add(i);
     }
   }
-  if (found.reading.length === 0) return { ...base, lifecycle, run };
+  if (found.reading.length === 0) return { ...base, run };
 
   const rest = words.filter((word, i) => !taken.has(i) && !FILLER.has(word));
-  return { ...found, lifecycle, run, text: rest.join(" ") };
+  return { ...found, run, text: rest.join(" ") };
 }

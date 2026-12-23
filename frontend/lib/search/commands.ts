@@ -38,8 +38,10 @@ export type CommandContext = {
   settingsFacts?: RailFacts | null;
   /** Slugs of the posts this reader saved. */
   saved?: ReadonlySet<string>;
-  /** What the assistant can be asked to do here, when it is switched on for the owner; `open` hands it to the assistant panel. */
-  agent?: { actions: AgentAction[]; open: (action: AgentAction) => void } | null;
+  /** What the assistant can be asked to do here, when it is switched on for the owner. `ask` answers in the palette, `open` hands a long run to the panel. */
+  agent?: { actions: AgentAction[]; ask: (action: AgentAction) => void; open: (action: AgentAction) => void } | null;
+  /** Asks in the palette for a post and the time to publish it at. */
+  schedule?: () => void;
 };
 
 /** Words a settings section is also called, beyond its title and description. */
@@ -129,7 +131,7 @@ function timerCommands(navigation: NavigationSettings): Command[] {
   ];
 }
 
-export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set(), settingsFacts = null }: CommandContext): Command[] {
+export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set(), settingsFacts = null, schedule }: CommandContext): Command[] {
   const go = (id: string, label: string, href: string, keys?: string, keywords?: string[]): Command => ({
     id,
     section: "go",
@@ -153,9 +155,10 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
         section: "agent",
         sectionLabel,
         label: action.label,
-        sub: action.tray ? "runs in the tray" : undefined,
+        sub: action.tray ? "runs in the tray" : action.hint,
         keywords: ["assistant", "ai", "agent", "ask"],
-        run: () => agent.open(action),
+        stays: !action.tray,
+        run: () => (action.tray ? agent.open(action) : agent.ask(action)),
       });
     }
   }
@@ -227,6 +230,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
 
   if (signedIn) {
     commands.push({ id: "new-post", section: "author", label: "New post", sub: "start writing", keys: "N", keywords: ["write", "create", "draft", "compose"], run: () => run({ kind: "new-post" }) });
+    if (schedule) commands.push({ id: "schedule-post", section: "change", label: "Schedule a post", sub: "pick a draft and a time", keywords: ["publish later", "queue", "reschedule", "calendar"], typedOnly: true, stays: true, run: schedule });
     for (const [label, href, keywords, keys] of AUTHOR_PAGES) {
       commands.push({ ...go(`go-${href}`, label, href, keys, keywords), section: "author", label });
     }

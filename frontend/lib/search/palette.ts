@@ -4,7 +4,9 @@
  */
 
 import type { CodeHit, IndexDocument, SearchResponse } from "../api";
+import type { ThreadSummary } from "../agent/threads";
 import type { ToolResult } from "../tools";
+import type { PaletteCard } from "./cards";
 import type { TypeaheadHit } from "./typeahead";
 
 export type Scope = "all" | "post" | "wiki" | "code" | "cmd" | "ask";
@@ -19,32 +21,45 @@ export type MatchKind = "title" | "tag" | "text" | "meaning";
 /** The results the assistant was opened over: their tab and the words searched for, which leaving it returns to. */
 type Behind = { scope: ResultScope; query: string };
 
-export type PaletteState = { open: boolean; query: string; scope: Scope; behind: Behind; selected: number };
+/** The list of what can be done with the selected row, over the results: its own box and its own selected row. */
+type ActionsList = { query: string; selected: number };
+
+export type PaletteState = { open: boolean; query: string; scope: Scope; behind: Behind; selected: number; actions: ActionsList | null; /** A command is asking for its post and time in the search bar. */ scheduling: boolean };
 
 export type PaletteEvent =
   | { type: "open"; scope?: Scope }
   | { type: "close" }
+  /** ⌘K: opens the palette, then the selected row's actions, then puts them away. */
   | { type: "toggle" }
+  /** Esc: one step back, and out once there is nothing to go back from. */
+  | { type: "back" }
+  /** Typing, moving and selecting act on the actions while they are listed, else on the results. */
   | { type: "type"; query: string }
   | { type: "scope"; scope: Scope }
   /** The next or previous of the results tabs, wrapping round. */
   | { type: "cycle"; scopes: ResultScope[]; by: 1 | -1 }
+  /** The post and the time to publish it at are asked for in the search bar. */
+  | { type: "schedule" }
   /** From the results to the assistant, or back. */
   | { type: "toggleAssistant" }
   | { type: "move"; by: number; count: number }
   | { type: "select"; index: number };
 
-export const CLOSED: PaletteState = { open: false, query: "", scope: "all", behind: { scope: "all", query: "" }, selected: 0 };
+export const CLOSED: PaletteState = { open: false, query: "", scope: "all", behind: { scope: "all", query: "" }, selected: 0, actions: null, scheduling: false };
 
 /** The state with `scope` showing. The assistant starts with an empty box; the search it covered comes back with the results. */
-function shown(state: PaletteState, scope: Scope): PaletteState {
-  if (scope === state.scope) return { ...state, selected: 0 };
-  if (scope === "ask") return { ...state, scope, query: "", behind: { scope: state.scope as ResultScope, query: state.query }, selected: 0 };
-  return { ...state, scope, query: state.scope === "ask" ? state.behind.query : state.query, selected: 0 };
+function shown(before: PaletteState, scope: Scope): PaletteState {
+  const state = { ...before, selected: 0, actions: null };
+  if (scope === state.scope) return state;
+  if (scope === "ask") return { ...state, scope, query: "", behind: { scope: state.scope as ResultScope, query: state.query } };
+  return { ...state, scope, query: state.scope === "ask" ? state.behind.query : state.query };
 }
 
 /** The results tab that is showing, or the one behind the assistant. */
 const resultScope = (state: PaletteState): ResultScope => (state.scope === "ask" ? state.behind.scope : state.scope);
+
+/** Row `by` further on in a list of `count`, stopping at either end. */
+const moved = (from: number, by: number, count: number) => Math.max(0, Math.min(from + by, count - 1));
 
 export function paletteReducer(state: PaletteState, event: PaletteEvent): PaletteState {
   switch (event.type) {
@@ -53,21 +68,32 @@ export function paletteReducer(state: PaletteState, event: PaletteEvent): Palett
     case "close":
       return CLOSED;
     case "toggle":
-      return state.open ? CLOSED : { ...CLOSED, open: true };
+      if (!state.open) return { ...CLOSED, open: true };
+      if (state.scheduling) return state;
+      return { ...state, actions: state.actions ? null : { query: "", selected: 0 } };
+    case "back":
+      if (state.actions) return { ...state, actions: null };
+      if (state.scheduling) return { ...state, scheduling: false };
+      if (state.scope === "ask") return shown(state, state.behind.scope);
+      return state.query ? { ...state, query: "", selected: 0 } : CLOSED;
     case "type":
-      return { ...state, query: event.query, selected: 0 };
+      return state.actions ? { ...state, actions: { query: event.query, selected: 0 } } : { ...state, query: event.query, selected: 0 };
     case "scope":
       return shown(state, event.scope);
     case "cycle": {
       const at = event.scopes.indexOf(resultScope(state));
       return shown(state, event.scopes[(at + event.by + event.scopes.length) % event.scopes.length]);
     }
+    case "schedule":
+      return { ...state, scheduling: true, actions: null };
     case "toggleAssistant":
       return shown(state, state.scope === "ask" ? state.behind.scope : "ask");
     case "move":
-      return { ...state, selected: Math.max(0, Math.min(state.selected + event.by, event.count - 1)) };
+      return state.actions
+        ? { ...state, actions: { ...state.actions, selected: moved(state.actions.selected, event.by, event.count) } }
+        : { ...state, selected: moved(state.selected, event.by, event.count) };
     case "select":
-      return { ...state, selected: event.index };
+      return state.actions ? { ...state, actions: { ...state.actions, selected: event.index } } : { ...state, selected: event.index };
   }
 }
 
@@ -135,6 +161,8 @@ export type Command = {
   keys?: string;
   /** Offered only once a search finds it, not in the list before anything is typed. */
   typedOnly?: boolean;
+  /** Works inside the palette, which stays open for it. */
+  stays?: boolean;
   run: () => void;
 };
 
@@ -143,7 +171,9 @@ export type PaletteItem =
   | { type: "code"; hit: CodeHit; doc: IndexDocument | undefined }
   | { type: "tag"; tag: string; count: number }
   | { type: "command"; command: Command }
-  | { type: "tool"; tool: ToolResult };
+  | { type: "tool"; tool: ToolResult }
+  | { type: "chat"; chat: ThreadSummary }
+  | { type: "card"; card: PaletteCard };
 
 /** `found` is set where the group shows only the first few of what was found. */
 export type PaletteGroup = { key: string; label: string; items: PaletteItem[]; found?: number };
@@ -159,6 +189,8 @@ const CAP_IN_ALL = 5;
 const CAP_IN_SCOPE = 12;
 /** Before anything is typed, each kind shows its latest few. */
 const LATEST_IN_ALL = 3;
+/** As many as ⌥1 to ⌥9 reach. */
+const EARLIER_CHATS = 9;
 
 export type DocFilter = { kind: string | null; tag: string | null; since: string | null };
 
@@ -185,6 +217,8 @@ export type GroupInput = {
   server: SearchResponse | null;
   /** Already filtered to the query. */
   commands: Command[];
+  /** The owner's earlier conversations, listed in the assistant. */
+  chats?: ThreadSummary[];
   /** What the utilities made of the text: answers above the results, or below the documents for command-like text. */
   tools?: { results: ToolResult[]; forced: boolean; commandLike: boolean } | null;
 };
@@ -215,7 +249,10 @@ function commandGroups(sections: typeof ASSISTANT_SECTIONS | typeof RESULT_SECTI
 /** The palette's result groups, in display order, empty groups left out. */
 export function buildGroups(input: GroupInput): PaletteGroup[] {
   const { scope, server } = input;
-  if (scope === "ask") return commandGroups(ASSISTANT_SECTIONS, input.commands);
+  if (scope === "ask") {
+    const earlier = (input.chats ?? []).slice(0, EARLIER_CHATS).map((chat): PaletteItem => ({ type: "chat", chat }));
+    return [...commandGroups(ASSISTANT_SECTIONS, input.commands), ...(earlier.length > 0 ? [{ key: "earlier", label: "Earlier", items: earlier }] : [])];
+  }
   const commands = input.commands.filter((command) => !isAssistants(command));
   const filter = input.filter ?? NO_FILTER;
   const filtered = filter.kind !== null || filter.tag !== null || filter.since !== null;

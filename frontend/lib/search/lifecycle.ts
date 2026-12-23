@@ -6,6 +6,7 @@
 
 import type { AdminItem } from "../admin/types";
 import { adminChangeLifecycle, adminRestoreLifecycle, failureReason } from "../admin/client";
+import { formatDateTime } from "../dates";
 import type { DocStatus } from "../lifecycle";
 import { relativeTime } from "../library";
 import { showToast, showUndoToast } from "../toast";
@@ -81,13 +82,27 @@ export function parseWhen(text: string, now: Date): { title: string; at: Date } 
 }
 
 const PAST: Record<LifecycleVerb, string> = { publish: "Published", unpublish: "Moved to draft:", schedule: "Scheduled" };
+/** "Fri 25 Dec · 09:00": when something will go live, as it is read back. */
+export const whenText = (at: Date | string): string => formatDateTime(at, { weekday: "short", local: true });
+
+/** The documents that can be given a time and whose title `words` finds, best match first; all of them for no words, last edited first. */
+export function schedulable(items: AdminItem[], words: string): AdminItem[] {
+  const open = items.filter((item) => appliesTo("schedule", item.status));
+  if (!words.trim()) return open.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  return open
+    .flatMap((item) => {
+      const match = fuzzyMatch(words, item.title);
+      return match ? [{ item, score: match.score }] : [];
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ item }) => item);
+}
+
 const LABEL: Record<LifecycleVerb, string> = { publish: "Publish", unpublish: "Unpublish", schedule: "Schedule" };
 
-/** What a verb may be applied to: a draft or scheduled document is published, a live one unpublished, a draft scheduled. */
+/** What a verb may be applied to: a draft or scheduled document is published or given a time, a live one unpublished. */
 function appliesTo(verb: LifecycleVerb, status: DocStatus): boolean {
-  if (verb === "publish") return status !== "published";
-  if (verb === "unpublish") return status === "published";
-  return status === "draft";
+  return verb === "unpublish" ? status === "published" : status !== "published";
 }
 
 export type ApplyLifecycle = (item: AdminItem, next: DocStatus, at: string | null) => void;
@@ -114,7 +129,7 @@ export function lifecycleCommands(request: { verb: LifecycleVerb; text: string }
         id: `change-${request.verb}-${item.slug}`,
         section: "change",
         label: `${LABEL[request.verb]} “${item.title}”`,
-        sub: when ? when.at.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : `${item.status} · edited ${relativeTime(item.updated_at, now)}`,
+        sub: when ? whenText(when.at) : `${item.status} · edited ${relativeTime(item.updated_at, now)}`,
         run: () => apply(item, next, at),
       };
     });

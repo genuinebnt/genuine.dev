@@ -123,10 +123,11 @@ await step("AI tab: Check metadata", async () => {
 
 await step("⌘K Ask: answered by the assistant, follow-up keeps the draft in view", async () => {
   await owner.keyboard.press("Control+k");
-  await owner.getByRole("tab", { name: /✦ Ask/ }).click();
+  await owner.locator(".sp-ask").click();
   await owner.getByLabel("Ask a question").fill("Which of my posts are about databases?");
   await owner.keyboard.press("Enter");
-  await owner.locator(".sp-ans .k-ai-card .k-ai-acts").first().waitFor({ timeout: 120_000 });
+  await owner.locator(".sp-foot").getByRole("button", { name: /Copy answer/ }).waitFor({ timeout: 120_000 });
+  await owner.keyboard.press("Escape");
   await owner.keyboard.press("Escape");
 });
 
