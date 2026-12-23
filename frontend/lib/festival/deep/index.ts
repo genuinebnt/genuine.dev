@@ -22,19 +22,6 @@ export const deep: MakeCostume = (look, moving) => {
     beyond: deepTools(look, sea, town),
     avatarMargin: "0 14px 0 12px",
     scene: { still: town.still, movesIn: { x: 900, y: 0, w: 540, h: 172 }, move: (g, t) => town.move(g, t, PERIOD, moving) },
-    fromHeader: {
-      area: { x: 578, y: 0, w: 96, h: 50 },
-      still: (g) => {
-        // Net floats on their lines.
-        for (const [x, y, r, colour] of [[596, 20, 6, ink.glow], [622, 32, 7.4, ink.coral], [648, 17, 5.4, ink.violet]] as const) {
-          draw(g, `M${x} 0L${x} ${y - r}`, 0.7, wash(ink.brass, 0.9));
-          if (!light) glow(g, x, y, r * 2.4, colour, 0.36);
-          disc(g, x, y, r, tone(light ? 0.34 : 0.46, colour), 0.6);
-          draw(g, `M${x - r} ${y}C${x - r * 0.4} ${y + r * 0.5} ${x + r * 0.4} ${y + r * 0.5} ${x + r} ${y}M${x} ${y - r}C${x - r * 0.6} ${y - r * 0.4} ${x - r * 0.6} ${y + r * 0.4} ${x} ${y + r}M${x} ${y - r}C${x + r * 0.6} ${y - r * 0.4} ${x + r * 0.6} ${y + r * 0.4} ${x} ${y + r}`, 0.5, wash(ink.brass, 0.9));
-          disc(g, x - r * 0.4, y - r * 0.44, r * 0.2, "rgba(255,255,255,.85)", 0);
-        }
-      },
-    },
     cards: {
       half: 22,
       tall: 31,

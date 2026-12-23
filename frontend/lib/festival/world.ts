@@ -11,13 +11,12 @@ export type WorldParts = {
   period: number;
   avatarMargin?: string;
   scene: Costume["scene"][number];
-  fromHeader?: Drawing;
   cards: {
     things: Standing[];
     /** The room one of them needs. */
     half: number;
     tall: number;
-    /** What lies along the edge on every card, whether or not anything stands there. */
+    /** What lies along the edge beside it. */
     edge?: (g: Pen, box: Box, x: number, index: number, on: number) => void;
   };
   tile: (g: Pen, box: Box, index: number) => void;
@@ -60,14 +59,14 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     },
   });
 
-  const card = (part: Part): Drawing => {
+  const card = (part: Part): Drawing | null => {
     const { box, index } = part;
     const { things, half, tall, edge: along } = parts.cards;
-    const free = standingRoom(part, spot(box, index + 3), half, tall);
-    const x = free ?? spot(box, index + 3);
+    const x = standingRoom(part, spot(box, index + 3), half, tall);
+    if (x === null) return null;
     const draw = (g: Pen, on: number, since: number) => {
       along?.(g, box, x, index, on);
-      if (free !== null) things[index % things.length](g, x, on, since);
+      things[index % things.length](g, x, on, since);
     };
     const area = edge(box, tall + 14, 9);
     return { area, still: (g) => draw(g, 0, 0), touched: { area, lasts: 0, draw } };
@@ -138,7 +137,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     }
   };
 
-  return { period: parts.period, avatarMargin: parts.avatarMargin, scene: [parts.scene], fromHeader: parts.fromHeader, dress, footer, air };
+  return { period: parts.period, avatarMargin: parts.avatarMargin, scene: [parts.scene], dress, footer, air };
 }
 
 /** A scene fades out under the tiles and towards the headline. */

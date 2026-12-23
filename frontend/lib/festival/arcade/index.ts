@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
 import { level } from "./level";
@@ -26,49 +26,26 @@ export const arcade: MakeCostume = (look, moving) => {
   };
   const cells = (px: number) => Math.round(px / CELL);
 
-  /** A few vines over the header's edge. */
-  const fromHeader: Drawing = {
-    area: { x: 560, y: 0, w: 116, h: 44 },
-    move: (g, t) =>
-      inCells(g, () => {
-        const q = seeded(14);
-        g.translate(280, 0);
-        for (let i = 0; i < 58; i++) {
-          const near = Math.min(1, i / 9, (57 - i) / 9);
-          if (q() < near) cell(g, i, 0, 1, q() < 0.6 ? 2 : 1, ink.leaf);
-          if (q() < near * 0.5) cell(g, i, 0, 1, 1, ink.leafLit);
-        }
-        for (const [x, long, bloom] of [[12, 9, 0], [23, 17, 1], [33, 7, 0], [43, 12, 1]] as const) {
-          for (let y = 0; y < long; y++) {
-            const sway = moving ? Math.round(Math.sin((t / 6) * TAU + x) * (y / long) * 1.3) : 0;
-            cell(g, x + sway, y + 1, 1, 1, ink.leafDark);
-            if (y % 3 === 1) cell(g, x + sway + (y % 2 ? 1 : -2), y + 1, 2, 1, y % 2 ? ink.leaf : ink.leafLit);
-            if (bloom && y === long - 1) {
-              cell(g, x + sway - 1, y + 2, 3, 2, ink.rose);
-              cell(g, x + sway, y + 2, 1, 1, ink.goldLit);
-            }
-          }
-        }
-      }),
-  };
-
   // ── The parts of the page ──
   const spot = (box: Box, seed: number) => {
     const q = seeded(seed * 41 + 7);
     const inset = box.r + 34 + q() * Math.min(40, box.w * 0.09);
-    return cells(q() < 0.7 ? box.w - inset : inset);
+    return q() < 0.7 ? box.w - inset : inset;
   };
-  const card = ({ box, index }: Part): Drawing => {
-    const x = spot(box, index + 3);
-    // A low bar has words close above it: nothing tall stands there.
-    const kind = index % 4 === 2 && box.h < 90 ? 0 : index % 4;
+  const card = (part: Part): Drawing | null => {
+    const { box, index } = part;
+    // Gems are for the first card only: a page full of them is not worth a jump.
+    const kind = index && ((index - 1) % 3) + 1;
+    const free = standingRoom(part, spot(box, index + 3), kind === 1 ? 52 : 40, kind === 0 ? 34 : 28);
+    if (free === null) return null;
+    const x = cells(free);
     const reach = kind === 1 ? 26 : 20;
     const from = Math.max(cells(box.r), x - reach);
     const wide = Math.min(cells(box.w - box.r), x + reach) - from;
     const draw = (g: Pen, away: number, since: number) =>
       inCells(g, () => {
         const hop = (delay: number) => (away > 0 ? Math.round(Math.abs(Math.sin(Math.max(0, since - delay) * 4)) * 5 * away) : 0);
-        if (kind === 0) [-10, 0, 10].forEach((dx, i) => sprite(g, gems[i === 1 ? 1 : 0], x + dx - 4, -1 - hop(i * 0.12)));
+        if (kind === 0) [[-9, -1], [2, -6]].forEach(([dx, y], i) => sprite(g, gems[i], x + dx, y - hop(i * 0.12)));
         else if (kind === 1) {
           sprite(g, flower(ink.white), x - 16, -1);
           sprite(g, flower(ink.rose), x + 14, -1);
@@ -297,5 +274,5 @@ export const arcade: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], dress, footer, air };
 };

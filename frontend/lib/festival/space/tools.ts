@@ -96,19 +96,17 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
   // ── A page that has drifted off ──
   const adrift: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
-    headroom: { phone: 26, empty: 44, lost: 96 },
+    headroom: { phone: 40, empty: 84, lost: 96 },
     draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
       const middle = (top + h) / 2 - (phone ? 8 : 16);
       const from = phone ? 0 : w * 0.1;
-      const homeAt = phone ? w - 40 : besideNumber > w - 60 ? w - 84 : besideNumber + (w - besideNumber) * 0.62;
+      const homeAt = phone ? w - 28 : besideNumber > w - 60 ? w - 84 : besideNumber + (w - besideNumber) * 0.62;
       world(g, "ocean", homeAt, middle - 16 * s, 15 * s, true, 3);
       ridge(g, from, w * 1.2, middle + 2, 34 * s, 3, tone(light ? 0.12 : 0.12, ink.violet));
       ridge(g, from, w * 1.2, middle + 4, 20 * s, 9, tone(light ? 0.22 : 0.18, ink.hull));
       const topAt = (x: number) => middle + rise(x) * s * 1.2 + 6 - 8 * smooth(x / w);
       const G = g.createLinearGradient(0, 0, w, 0);
-      G.addColorStop(0, tone(light ? 0.16 : 0.12, dust));
-      G.addColorStop(0.5, tone(light ? 0.42 : 0.3, dust));
-      G.addColorStop(1, tone(light ? 0.5 : 0.34, dust));
+      for (const [share, alpha] of [[0.06, 0], [0.4, light ? 0.42 : 0.3], [1, light ? 0.5 : 0.34]]) G.addColorStop(share, `rgba(${dust},${alpha})`);
       g.fillStyle = G;
       g.beginPath();
       g.moveTo(0, h);
@@ -117,22 +115,22 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
       g.fill();
       const q = seeded(15);
       for (let i = 0; i < w / 46; i++) {
-        const [x, u] = [q() * w, q()];
+        const [x, u] = [w * (0.24 + q() * 0.76), q()];
         crater(g, x, topAt(x) + 7 + u * (h - middle - 14), (4 + u * 13) * (phone ? 0.7 : 1));
       }
       // The rover has been round and round: its tracks come back to where they began.
-      const postAt = phone ? w - 128 : Math.min(w - 330, besideNumber - 80);
+      const postAt = phone ? w - 96 : Math.min(w - 250, besideNumber - 10);
       const trackY = topAt(postAt) + (phone ? 13 : 24);
       for (const r of [1, 0.9]) {
         g.strokeStyle = tone(light ? 0.6 : 0.62, dust);
         g.lineWidth = 1.3 * s;
         g.setLineDash([1.6 * s, 1.6 * s]);
         g.beginPath();
-        g.ellipse(postAt - 72 * s, trackY, 52 * s * r, 9 * s * r, 0, 0, TAU);
+        g.ellipse(postAt - 44 * s, trackY, 40 * s * r, 8 * s * r, 0, 0, TAU);
         g.stroke();
         g.setLineDash([]);
       }
-      rover(g, postAt - 112 * s, trackY - 2 * s, s * 1.1, -0.3);
+      rover(g, postAt - 66 * s, trackY - 5 * s, s * 1.3, -0.3);
       at(g, postAt, topAt(postAt) + 8, 0, s, () => {
         stroke(g, [[0, 0], [0, -26]], 1.2);
         g.beginPath();
@@ -142,8 +140,8 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
         g.font = "600 6.4px ui-monospace, monospace";
         g.textAlign = "center";
         g.fillText("404 ly", 0, -26.8);
-        astronaut(g, 22, 2, 1.25, ink.coral, 0.3);
-        dish(g, 58, 0, 1.3, 1.1);
+        astronaut(g, 19, 2, 1.36, ink.coral, 0.3);
+        dish(g, 42, -3, 1.5, 1.1);
       });
     },
   };
@@ -277,7 +275,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
   };
   /** A crew's patch, sewn round the medal, with a ship that has come all the way round. */
   const medal: WorldTools["medal"] = (g, R, p) => {
-    const edge = R + 9;
+    const edge = R + 7.4;
     g.beginPath();
     g.arc(0, 0, edge, 0, TAU);
     g.arc(0, 0, R - 2.6, 0, TAU, true);
@@ -310,14 +308,15 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
   return {
     land,
     shelf: {
-      stands: [[0.1, (g) => dome(g, 0, 0), 2], [0.37, (g) => world(g, "ringed", 0, -70, 11, true, 4)], [0.47, launch, 1.66], [0.84, (g) => shuttle(g, 0, 0), 1.9], [0.95, (g) => boulder(g, 0, 0, 4)]],
-      few: [[0.26, (g) => dome(g, 0, 0), 1.2], [0.8, (g) => rocket(g, 0, 0), 0.9]],
+      // A base and its rocket, and the way between them.
+      stands: [[-6, (g) => world(g, "ringed", 0, -78, 11, true, 4)], [-112, (g) => dome(g, 0, 0), 2.2], [98, launch, 1.66]],
+      few: [[-34, (g) => dome(g, 0, 0), 1.3], [34, (g) => rocket(g, 0, 0), 1]],
       moves: (g, put, t, wide) => {
-        if (!wide) return put(0.52, (g) => astronaut(g, 0, 0, 1, ink.coral, Math.sin(t * 2) * 0.3), 0.9);
-        put(0.22, (g) => dish(g, 0, 0, 1, Math.sin((t / 12) * TAU) * 0.4, (t / 3) % 1), 2);
-        put(0.62 + Math.sin((t / 24) * TAU) * 0.035, (g) => rover(g, 0, 0, 1, Math.sin((t / 8) * TAU) * 0.4), 1.6);
-        put(0.715, (g) => {
-          flag(g, 1.2);
+        if (!wide) return put(4, (g) => astronaut(g, 0, 0, 1, ink.coral, Math.sin(t * 2) * 0.3), 0.9);
+        put(-66, (g) => dish(g, 0, 0, 1, Math.sin((t / 12) * TAU) * 0.4, (t / 3) % 1), 1.8);
+        put(-6 + Math.sin((t / 24) * TAU) * 9, (g) => rover(g, 0, 0, 1, Math.sin((t / 8) * TAU) * 0.4), 1.5);
+        put(56, (g) => {
+          flag(g, 1.1);
           astronaut(g, -8, 0, 1, ink.coral, Math.sin((t / 1.5) * TAU) * 0.24 * smooth(Math.sin((t / 12) * TAU) * 3));
         }, 1.3);
       },

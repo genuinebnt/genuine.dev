@@ -42,16 +42,23 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     shape(g, [[-3.6, -15.4], [-1.4, -16.8], [-1.6, -21.4], [2.2, -17.2], [4.6, -16.6]], true, ink.slate, 0.9, 0.5);
   };
 
+  /** Mountains as one range: the high peaks stand together, with the low ones at their feet. */
+  const range = (g: Pen, x: number, w: number, y: number, high: number) => {
+    const q = seeded(17);
+    const peaks = [];
+    for (let far = x + 20; far < x + w - 16; far += high * (0.6 + q() * 1.5)) {
+      const h = high * (0.45 + (0.5 + 0.5 * Math.sin((far - x) * 0.031 + 5)) * 0.8 + q() * 0.4) * smooth(((far - x) / w) * 6) * smooth(((x + w - far) / w) * 6);
+      if (h > high * 0.3) peaks.push({ far, h, across: h * (1.5 + q() * 0.7) });
+    }
+    for (const [i, { far, h, across }] of peaks.sort((a, b) => b.h - a.h).entries()) drawn.mountain(g, far, y, across, h, false, 30 + i);
+  };
   const land: WorldTools["land"] = (g, x, w, y, high) => {
     const tall = (at: number) => smooth(((at - x) / w) * 6) * smooth(((x + w - at) / w) * 6);
     const q = seeded(17);
     g.save();
     // Far off the map is still only a line.
     g.globalAlpha = 0.6;
-    for (let i = 0, far = x + 24; far < x + w - 20; i++, far += 30 + q() * 26) {
-      const k = tall(far);
-      if (k > 0.25) drawn.mountain(g, far, y, (46 + q() * 26) * k, high * (0.72 + q() * 0.4) * k, false, 30 + i);
-    }
+    range(g, x, w, y, high);
     g.globalAlpha = 0.85;
     for (let near = x + 12; near < x + w - 8; near += 11 + q() * 34) {
       const k = tall(near);
@@ -86,53 +93,56 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     g.textAlign = "center";
     g.fillText("404", 6.4, -31.6);
   };
+  /** A clearing at the edge of the wood, where the road ends. */
   const offTheMap: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
-    headroom: { phone: 26, empty: 44, lost: 96 },
+    headroom: { phone: 54, empty: 100, lost: 124 },
     draw: (g, { w, h, ground, phone, besideNumber }, s) => {
-      const hills = (y: number, by: number, wave: number, ink: string) => {
-        g.fillStyle = ink;
+      const from = phone ? 0 : w * 0.12;
+      const mid = phone ? w - 92 : Math.min(w - 250, besideNumber + 6);
+      const y = (ground + h) / 2 - (phone ? 6 : 10);
+      const meadow = (top: (x: number) => number, alpha: number) => {
+        const G = g.createLinearGradient(from, 0, from + w * 0.3, 0);
+        G.addColorStop(0, `rgba(${ink.leaf},0)`);
+        G.addColorStop(1, `rgba(${ink.leaf},${alpha})`);
+        g.fillStyle = G;
         g.beginPath();
-        g.moveTo(0, h);
-        for (let x = 0; x <= w; x += 6) g.lineTo(x, y - by * Math.sin((x / w) * Math.PI * 0.7 + 0.2) - Math.sin(x * wave) * by * 0.12);
-        g.lineTo(w, h);
+        g.moveTo(from, h);
+        for (let x = from; x <= w + 6; x += 6) g.lineTo(x, top(x));
+        g.lineTo(w + 6, h);
         g.fill();
       };
-      const middle = (ground + h) / 2 - (phone ? 6 : 12);
-      const q = seeded(7);
+      const far = (x: number) => y - 6 * s * Math.exp(-(((x - mid - 130 * s) / (90 * s)) ** 2)) + Math.sin(x * 0.012) * 1.6 * s;
+      const near = (x: number) => y + (9 + Math.sin(x * 0.009 + 1) * 3) * s;
       g.globalAlpha = 0.5;
-      for (let i = 0; i < w / 70; i++) {
-        const u = (i + 0.4 + q() * 0.3) / (w / 70);
-        if (u > 0.16) drawn.mountain(g, u * w, middle, (90 + q() * 50) * s * 0.8, (30 + q() * 20) * s * 0.8 * (0.5 + u * 0.6), false, i + 3);
+      range(g, mid - 190 * s, 420 * s, y + 4, 40 * s);
+      g.globalAlpha = 1;
+      at(g, mid + 118 * s, far(mid + 118 * s) + 1, 0, s * 0.86, () => castleHere(g));
+      meadow(far, light ? 0.3 : 0.26);
+      // The wood stands round the clearing, its tallest trees at the back.
+      const wood = [[-150, 20, 0], [-132, 27, 1], [-112, 24, 2], [-101, 37, 0], [-86, 46, 1], [-68, 38, 2], [58, 34, 1], [70, 47, 0], [84, 30, 3]];
+      for (const [dx, tall, back] of phone ? wood.filter(([dx]) => dx > -100 && dx < 80) : wood) drawn.pineTree(g, mid + dx * s, near(mid + dx * s) - (3 - back) * 1.4 * s, tall * s, true, 0.56 + (back % 3) * 0.1);
+      meadow(near, light ? 0.5 : 0.4);
+      // The road comes in out of nothing and stops at the traveller's feet.
+      const ends = mid - 30 * s;
+      for (let x = from + w * 0.08; x < ends; x += 9 * s) {
+        g.globalAlpha = Math.min(1, ((x - from) / (ends - from)) * 1.5);
+        g.strokeStyle = trailInk;
+        g.lineWidth = 1.5 * s;
+        g.beginPath();
+        g.moveTo(x, near(x) + 9 * s + Math.sin(x * 0.02) * 2 * s);
+        g.lineTo(x + 5 * s, near(x + 5 * s) + 9 * s + Math.sin((x + 5 * s) * 0.02) * 2 * s);
+        g.stroke();
       }
       g.globalAlpha = 1;
-      const castleAt = phone ? w - 44 : besideNumber > w - 60 ? w - 90 : besideNumber + (w - besideNumber) * 0.5;
-      at(g, castleAt, middle + 4, 0, s * 0.8, () => castleHere(g));
-      hills(middle + 4, phone ? 4 : 8, 0.013, wash(ink.leaf, light ? 0.34 : 0.3));
-      for (let i = 0; i < w / 26; i++) {
-        const u = 0.12 + q() * 0.88;
-        if (Math.abs(u * w - castleAt) < 40 * s) continue;
-        drawn.pineTree(g, u * w, middle + 6 + q() * 8, (10 + q() * 9) * s, true, 0.4 + q() * 0.3);
-      }
-      const front = h - (h - ground) * 0.34;
-      hills(front, phone ? 4 : 7, 0.02, wash(ink.leaf, light ? 0.56 : 0.44));
-      const postAt = phone ? w - 124 : Math.min(w - 330, besideNumber - 80);
-      const groundAt = (x: number) => front - (phone ? 4 : 7) * Math.sin((x / w) * Math.PI * 0.7 + 0.2) - Math.sin(x * 0.02) * (phone ? 0.5 : 0.8);
-      // The trail comes in from the left and stops here.
-      g.strokeStyle = trailInk;
-      g.lineWidth = 1.5 * s;
-      g.setLineDash([5 * s, 4 * s]);
-      g.beginPath();
-      for (let x = w * 0.08; x < postAt - 26 * s; x += 8) g.lineTo(x, groundAt(x) + (phone ? 8 : 16) + Math.sin(x * 0.03) * 3);
-      g.stroke();
-      g.setLineDash([]);
-      at(g, postAt, groundAt(postAt) + 3, 0, s, () => {
+      at(g, mid, near(mid) + 4 * s, 0, s, () => {
+        if (!light) glow(g, 12, -8, 70, ink.lamp, 0.3);
         crossroads(g);
-        at(g, -17, 0, 0, 1.15, () => walker(g));
-        grass(g, 4, 0.6, 14, 6);
+        at(g, -21, 1, 0, 1.36, () => walker(g));
+        lantern(g, 19, 2, 1.3, 1);
+        for (const [x, wide, seed] of [[-14, 14, 6], [4, 12, 9], [28, 18, 4], [-52, 16, 12]]) grass(g, x, 1.6, wide, seed);
       });
-      for (let i = 0; i < w / 60; i++) grass(g, q() * w, h - 3 - q() * (h - front) * 0.6, 14 + q() * 18, i + 21);
-      if (!phone) at(g, postAt + 120, groundAt(postAt + 120) + 8, 0, 1.7, () => lantern(g, 0, 0, 0.9));
+      for (const [dx, dy, wide, seed] of [[-96, 14, 22, 21], [62, 12, 26, 22], [110, 18, 20, 23], [-150, 19, 16, 24]]) grass(g, mid + dx * s, Math.min(h - 3, near(mid + dx * s) + dy * s), wide * s * 0.8, seed);
     },
   };
 
@@ -267,7 +277,7 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
         });
     }
     const q = seeded(5);
-    const rim = Array.from({ length: 13 }, (_, i) => [(i / 13) * TAU, R + 5.4 + q() * 3.6] as const);
+    const rim = Array.from({ length: 13 }, (_, i) => [(i / 13) * TAU, R + 4.8 + q() * 3] as const);
     const spot = (i: number, more = 0) => {
       const [a, r] = rim[i % 13];
       return [Math.cos(a) * (r + more), Math.sin(a) * (r + more)] as const;
@@ -345,13 +355,13 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
   return {
     land,
     shelf: {
-      stands: [[0.12, (g) => village(g, true), 1.5], [0.7, (g) => inn(g, true), 1.4], [0.5, byTheFire, 1.1], [0.9, castleHere, 1.5]],
-      few: [[0.3, (g) => watchtower(g, true), 1.3]],
+      // The village under its castle, the mill on its edge, and two who will go up in the morning.
+      stands: [[112, castleHere, 1.6], [-78, (g) => village(g, true), 1.6], [6, byTheFire, 1.1]],
+      few: [[24, castleHere, 1], [-34, (g) => village(g, true), 0.9]],
       moves: (g, put, t, wide) => {
-        const turn = 0.3 + (t / 12) * (TAU / 2);
-        if (!wide) return put(0.78, mill(turn), 1.1);
-        put(0.3, mill(turn), 1.7);
-        put(0.5, flames(t), 1.1);
+        if (!wide) return;
+        put(-160, mill(0.3 + (t / 12) * (TAU / 2)), 1.6);
+        put(6, flames(t), 1.1);
       },
     },
     facts: [

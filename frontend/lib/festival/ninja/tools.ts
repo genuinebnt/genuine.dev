@@ -109,7 +109,7 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
       const rise = (x: number) => y - (Math.sin(x * 0.009 + 1) * 5 + Math.sin(x * 0.027) * 1.4) * s;
       peaks(g, from, wide, y, 56 * s, 5, light ? 0.16 : 0.24);
       peaks(g, from, wide, y, 34 * s, 19, light ? 0.24 : 0.32);
-      const moss: Rgb = light ? [196, 212, 196] : [38, 56, 66];
+      const moss: Rgb = light ? [196, 212, 196] : [50, 74, 82];
       const G = g.createLinearGradient(from, 0, from + w * 0.24, 0);
       G.addColorStop(0, `rgba(${moss},0)`);
       G.addColorStop(1, `rgb(${moss})`);
@@ -136,20 +136,18 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
         g.fill();
       }
       const stand = (dx: number, size: number, thing: () => void) => at(g, mid + dx * s, rise(mid + dx * s) + 1.4, size * s, thing);
+      if (!phone) stand(-84, 1.2, () => pine(g, 0, 0, 1));
+      stand(phone ? -40 : -44, 1, () => fork(g));
+      // Whoever was here has not gone far.
+      stand(24, 1.06, () => (cane(g, -20, 0.6, 46, 4, 0.5), grove(g), eyes(g, 3, -40)));
+      if (!light) glow(g, mid + 58 * s, rise(mid) - 20 * s, 60 * s, ink.lamp, 0.26);
+      stand(58, 1, () => stoneLantern(g));
       stand(0, 1.24, () => {
         log(g);
         puff(g, -13, -5, 6, 0.9);
         puff(g, 12, -4, 4.6, 0.8);
         puff(g, 7, -25, 4, 0.7);
       });
-      stand(phone ? -44 : -52, 1, () => fork(g));
-      if (phone) {
-        stand(40, 0.7, () => (grove(g), eyes(g, 3, -26)));
-        return;
-      }
-      stand(62, 1, () => (grove(g), eyes(g, 3, -38), cane(g, -20, 0.6, 40, 4, 0.5)));
-      stand(-116, 1.2, () => pine(g, 0, 0, 1));
-      if (mid + 126 * s < w) stand(112, 1, () => stoneLantern(g));
     },
   };
 
@@ -274,11 +272,11 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     if (!light) glow(g, 0, 0, R + 22, ink.lamp, 0.26 * p);
     const path = (u: number) => {
       const a = u * TAU - Math.PI / 2 + 0.3;
-      const r = R + 4.6 + Math.sin(u * 8) * 0.7;
+      const r = R + 3.4 + Math.sin(u * 8) * 0.6;
       return [Math.cos(a) * r, Math.sin(a) * r] as const;
     };
     const drawn = Math.min(1, p * 1.5);
-    if (drawn > 0.02) brush(g, path, 11, brushInk, 0, 0.98 * drawn);
+    if (drawn > 0.02) brush(g, path, 9, brushInk, 0, 0.98 * drawn);
     const hits = smooth((p - 0.55) / 0.3);
     if (!hits) return;
     for (const [a, r] of [[-2.3, 7], [-0.62, 5.6]]) {
@@ -294,17 +292,16 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
   return {
     land,
     shelf: {
+      // One yard: the house against the bamboo, the old pine over its roof, and somebody very quiet under it.
       stands: [
-        [0.075, grove, 1.1],
-        [0.2, home, 1.36],
-        [0.335, fork, 1.4],
-        [0.45, (g) => calm(g, 0, 0, 0), 1.7],
-        [0.57, (g) => pine(g, 0, 0, 1), 2],
-        [0.7, (g) => tanuki(g, 0, 0, 0), 1.7],
-        [0.8, stoneLantern, 1.34],
-        [0.91, (g) => target(g, 0, 0, 0), 1.6],
+        [-142, grove, 1.16],
+        [-84, home, 1.36],
+        [78, (g) => pine(g, 0, 0, 1), 2],
+        [-16, stoneLantern, 1.1],
+        [44, (g) => calm(g, 0, 0, 0), 1.5],
+        [126, (g) => target(g, 0, 0, 0), 1.4],
       ],
-      few: [[0.16, grove, 0.7], [0.5, (g) => calm(g, 0, 0, 0), 1.2], [0.83, (g) => tanuki(g, 0, 0, 0), 1.16]],
+      few: [[-46, grove, 0.7], [-8, (g) => calm(g, 0, 0, 0), 1.2], [38, (g) => tanuki(g, 0, 0, 0), 1.16]],
     },
     facts: [
       (g) => (at(g, 6, 0, 1, () => house(g, 0, 0, 34, 2, ink.roof, 1)), at(g, -24, 0, 0.62, () => pine(g, 0, 0, 1))),
