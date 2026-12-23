@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 const stylesDir = join(__dirname, "../styles");
 
 /** Files that may set balance or pretty themselves: the one global rule, and the editor's own title field. */
-const ALLOWED = new Set(["_base.scss", "_editor.scss"]);
+const ALLOWED = new Set(["_theme.scss", "_editor.scss"]);
 
 describe("line breaking (M349)", () => {
-  it("is set by the global rule in _base.scss, not page by page", () => {
+  it("is set by the global rule in _theme.scss, not page by page", () => {
     const offenders = readdirSync(stylesDir)
       .filter((file) => file.endsWith(".scss") && !ALLOWED.has(file))
       .filter((file) => /text-wrap:\s*(balance|pretty)/.test(readFileSync(join(stylesDir, file), "utf8")));
@@ -16,8 +16,8 @@ describe("line breaking (M349)", () => {
   });
 
   it("balances headings and pretty-wraps summaries in the global rule", () => {
-    const base = readFileSync(join(stylesDir, "_base.scss"), "utf8");
-    expect(base).toMatch(/:where\(h1, h2, h3, h4[^)]*\) \{ text-wrap: balance; \}/);
-    expect(base).toMatch(/:where\(p, li[^)]*\) \{ text-wrap: pretty; \}/);
+    const theme = readFileSync(join(stylesDir, "_theme.scss"), "utf8");
+    expect(theme).toMatch(/:where\(h1, h2, h3, h4[^)]*\) \{ text-wrap: balance; \}/);
+    expect(theme).toMatch(/:where\(p, li[^)]*\) \{ text-wrap: pretty; \}/);
   });
 });

@@ -1,0 +1,39 @@
+// What opens over a page, the owner's or a reader's: the small card at a selection or a button (`.ed-pop`), and the dialog with what it
+// dims (`.ed-dialog`, `.ed-scrim`). What only the editor puts in them is in `_editor.scss`.
+.ed-pop {
+  position: fixed; z-index: 60; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--panel) 82%, transparent); color: var(--fg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
+  animation: nt-in var(--dur) var(--ease) both;
+  max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+  .gh { display: block; padding: 8px 10px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+}
+.ed-pop [role="listbox"] { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
+
+.ed-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in oklab, var(--bg) 55%, transparent); backdrop-filter: blur(3px); }
+// Dialogs are drawn on the body, outside the workspace's button reset: without this the browser's grey button shows.
+:where(.ed-dialog) button { color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ed-dialog {
+  width: min(720px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--panel); color: var(--fg); box-shadow: 0 30px 70px -30px var(--shadow); overflow: hidden;
+  &.narrow { width: min(460px, 100%); }
+  // A third button, to look before answering: a dialog wide enough for the row, and on a phone a row of its own above the two answers.
+  &.narrow:has(.mf .look) { width: min(540px, 100%); }
+  @media (max-width: 560px) { .mf:has(.look) { flex-wrap: wrap; } .mf .look { flex: 1 1 100%; } }
+  button { font: inherit; }
+  // The dialog takes the focus itself when it has no field; its edge already says where you are.
+  &:focus-visible { outline: none; }
+  .mh { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line2); b { font-size: 16px; } }
+  .mb { padding: 16px 18px; display: grid; gap: 14px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .mf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line2); background: var(--inset); }
+  .err { color: var(--bad); font-size: 13px; }
+}
+.ed-dialog .k-btn.bad { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
+@media (max-width: 560px) {
+  // A dialog with a field stays in what the keyboard leaves.
+  .ed-scrim { inset-block: var(--vv-top, 0px) auto; block-size: var(--vv-height, 100dvh); }
+  .ed-dialog { max-height: calc(var(--vv-height, 100dvh) - 32px); }
+}

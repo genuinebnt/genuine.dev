@@ -86,7 +86,12 @@ pub enum Node {
 
 /// Parse `src` into nodes, collecting problems rather than failing.
 pub fn parse(src: &str) -> (Vec<Node>, Vec<Diagnostic>) {
-    let lines: Vec<(usize, &str)> = src.lines().enumerate().map(|(i, l)| (i + 1, l)).collect();
+    parse_from(1, src)
+}
+
+/// [`parse`] for a part of a document whose first line is line `first` of the whole.
+pub(crate) fn parse_from(first: usize, src: &str) -> (Vec<Node>, Vec<Diagnostic>) {
+    let lines: Vec<(usize, &str)> = (first..).zip(src.lines()).collect();
     let mut cursor = 0;
     let mut diagnostics = Vec::new();
     let nodes = parse_nodes(&lines, &mut cursor, None, &mut diagnostics);

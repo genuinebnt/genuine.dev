@@ -144,9 +144,6 @@
 }
 @keyframes pr-row { 0% { opacity: 0; } 25% { opacity: 0.34; } 100% { opacity: 0; } }
 
-// ── the two switches under the conversation ──
-.pr-set { display: grid; justify-items: start; gap: 10px; padding-block: 4px; }
-@media (pointer: coarse) { .pr-set .k-switch { min-height: 44px; } .pr-set .pr-pointer { display: none; } }
 
 // ── phone: the banner docks at the bottom, above the bars and the keyboard ──
 @media (max-width: 560px) {

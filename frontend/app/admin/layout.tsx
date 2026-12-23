@@ -1,5 +1,6 @@
 "use client";
 
+import "../../styles/owner.scss";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";

@@ -21,6 +21,7 @@
 //! …) gets its SGR escape codes converted to theme-aware colors/weights
 //! instead of being tokenized as a language — see `render_ansi_block`.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -29,8 +30,11 @@ use comrak::{Arena, Options, format_html};
 
 use crate::catalogue;
 use crate::directive::{self, Args, Block, FencedCode, Node};
+use crate::escape::{encode_attr_value, escape_html, push_escaped};
 use crate::formula;
-use crate::highlight::Highlighter;
+use crate::highlight;
+use crate::kept::Kept;
+use crate::line_marks::{LineMarks, LineSet};
 use crate::page;
 use crate::svg::figure::{self, Measure};
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
@@ -40,27 +44,21 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// corpus once when it changes (`infra::rerender`).
 pub const RENDERER_VERSION: i64 = 40;
 
+/// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {
-    highlighter: Arc<Highlighter>,
     /// Off only for [`MarkdownRenderer::as_written`].
     makes_safe: bool,
 }
 
 impl MarkdownRenderer {
     pub fn new() -> Self {
-        Self {
-            highlighter: Arc::new(Highlighter::new()),
-            makes_safe: true,
-        }
+        Self { makes_safe: true }
     }
 
     /// The same renderer with nothing taken out, for judging what a text would have put on the page
     /// ([`crate::proposal`]). Its HTML is never shown.
     pub(crate) fn as_written(&self) -> Self {
-        Self {
-            highlighter: Arc::clone(&self.highlighter),
-            makes_safe: false,
-        }
+        Self { makes_safe: false }
     }
 }
 
@@ -112,7 +110,7 @@ impl Renderer for MarkdownRenderer {
         let mut html = String::new();
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
-        let mut html = name_task_boxes(&crate::uploads::enhance_upload_images(&html));
+        let mut html = name_task_boxes(crate::uploads::enhance_upload_images(&html));
         if self.makes_safe {
             let (safe, stopped) = page::make_safe(&html);
             html = safe;
@@ -142,7 +140,11 @@ fn line_of(markdown: &str, what: &str) -> usize {
 }
 
 /// A task's box says whether the task is done: comrak writes it with nothing a screen reader could name it by.
-fn name_task_boxes(html: &str) -> String {
+fn name_task_boxes(html: String) -> String {
+    // Few pages have a task list, and looking for the boxes copies the page.
+    if !html.contains(r#"<input type="checkbox" "#) {
+        return html;
+    }
     html.replace(
         r#"<input type="checkbox" checked="" disabled="" />"#,
         r#"<input type="checkbox" checked="" disabled="" aria-label="done" />"#,
@@ -306,11 +308,12 @@ const BREAKABLE_CODE_SPAN_CHARS: usize = 16;
 /// name is one unbreakable word that either overflows a phone's column or leaves a ragged right edge. A number keeps its
 /// decimals.
 fn code_span_with_break_points(literal: &str) -> String {
-    let mut html = String::from("<code>");
+    let mut html = String::with_capacity(literal.len() * 2);
+    html.push_str("<code>");
     let mut chars = literal.chars().peekable();
     let mut digit_before = false;
     while let Some(c) = chars.next() {
-        html.push_str(&escape_html(&c.to_string()));
+        push_escaped(&mut html, c.encode_utf8(&mut [0; 4]));
         let colon_pair = c == ':' && chars.peek() == Some(&':');
         let decimal_point =
             c == '.' && digit_before && chars.peek().is_some_and(char::is_ascii_digit);
@@ -451,7 +454,7 @@ fn resolve_wikilinks<'a>(
                 let shown = if is_short_link(words) {
                     format!(r#"<span class="whole">{}</span>"#, escape_html(words))
                 } else {
-                    escape_html(words)
+                    escape_html(words).into_owned()
                 };
                 format!(
                     r#"<a class="wikilink" href="{}" data-wikilink="{}" title="{}">{shown}</a>"#,
@@ -568,11 +571,9 @@ impl MarkdownRenderer {
     }
 }
 
-/// What a block holds, in order. The body is padded with the lines above it so every line number the
-/// parser reports is the line the author wrote, not a position inside the body.
+/// What a block holds, in order, with every line number the one the author wrote and not a position inside the body.
 pub(crate) fn body_nodes(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Vec<Node> {
-    let padded = format!("{}{}", "\n".repeat(block.line), block.body);
-    let (nodes, problems) = directive::parse(&padded);
+    let (nodes, problems) = directive::parse_from(block.line + 1, &block.body);
     diagnostics.extend(problems);
     nodes
 }
@@ -855,26 +856,24 @@ impl MarkdownRenderer {
         &self,
         block: &Block,
         diagnostics: &mut Vec<Diagnostic>,
-    ) -> Option<String> {
+    ) -> Arc<Published> {
+        static KEPT: Kept<Published> = Kept::new();
         if !self.makes_safe {
-            return Some(without_blank_lines(&block.body));
-        }
-        let mut report = |message: String| {
-            diagnostics.push(Diagnostic {
-                line: block.line,
-                message: format!("`:::{}`: {message}", block.name),
+            return Arc::new(Published {
+                drawing: Some(Drawing::of(&block.body)),
+                problems: Vec::new(),
             });
-        };
-        match crate::svg::publishable(&block.body) {
-            Ok(drawing) => {
-                drawing.problems.into_iter().for_each(&mut report);
-                Some(without_blank_lines(&drawing.svg))
-            }
-            Err(error) => {
-                report(error.to_string());
-                None
-            }
         }
+        let published = KEPT.of(block.body.clone(), |body| {
+            let published = Published::of(body);
+            let bytes = published.drawing.as_ref().map_or(0, |d| d.svg.len());
+            (published, bytes)
+        });
+        diagnostics.extend(published.problems.iter().map(|problem| Diagnostic {
+            line: block.line,
+            message: format!("`:::{}`: {problem}", block.name),
+        }));
+        published
     }
 
     /// `:::diagram` / `:::svg` — hand-authored inline SVG, framed like the other block figures. Authors use CSS
@@ -888,8 +887,9 @@ impl MarkdownRenderer {
         block: &Block,
         diagnostics: &mut Vec<Diagnostic>,
     ) -> String {
-        self.published_drawing(block, diagnostics)
-            .map(|drawing| frame_drawing(&block.arg, &drawing))
+        let published = self.published_drawing(block, diagnostics);
+        (published.drawing.as_ref())
+            .map(|drawing| frame_drawing(&block.arg, drawing))
             .unwrap_or_default()
     }
 
@@ -921,15 +921,15 @@ impl MarkdownRenderer {
             let args = Args::parse(&step.arg, step.line, diagnostics);
             let on_class = if i == 0 { " on" } else { "" };
             let n = i + 1;
-            let drawing = self
-                .published_drawing(step, diagnostics)
-                .unwrap_or_default();
-            sizes.extend(figure::measure(&drawing));
+            let published = self.published_drawing(step, diagnostics);
+            let unreadable = Drawing::default();
+            let drawing = published.drawing.as_ref().unwrap_or(&unreadable);
+            sizes.extend(drawing.size);
             // Named after what is drawn, not after its line: the editor re-wraps the text above, and the page must not change with it.
-            let scope = format!("s{n}-{:08x}-", figure::fingerprint(&drawing));
+            let scope = format!("s{n}-{:08x}-", figure::fingerprint(&drawing.svg));
             stage.push_str(&format!(
                 r#"<div class="pl-step{on_class}" data-index="{i}">{}</div>"#,
-                figure::scope_ids(&drawing, &scope),
+                figure::scope_ids(&drawing.svg, &scope),
             ));
             told.push(PlayerStep {
                 caption: inline_label(args.text(0)),
@@ -937,6 +937,44 @@ impl MarkdownRenderer {
             });
         }
         player(&figure_strip(&sizes, &stage), &told, None)
+    }
+}
+
+/// A drawing as the page holds it.
+#[derive(Default)]
+struct Drawing {
+    svg: String,
+    size: Option<Measure>,
+}
+
+impl Drawing {
+    fn of(svg: &str) -> Self {
+        let svg = without_blank_lines(svg);
+        Self {
+            size: figure::measure(&svg),
+            svg,
+        }
+    }
+}
+
+/// The drawing of a block made safe, with what was taken out of it; without one when it cannot be read.
+struct Published {
+    drawing: Option<Drawing>,
+    problems: Vec<String>,
+}
+
+impl Published {
+    fn of(source: &str) -> Self {
+        match crate::svg::publishable(source) {
+            Ok(made) => Self {
+                drawing: Some(Drawing::of(&made.svg)),
+                problems: made.problems,
+            },
+            Err(error) => Self {
+                drawing: None,
+                problems: vec![error.to_string()],
+            },
+        }
     }
 }
 
@@ -988,12 +1026,9 @@ pub(crate) fn player(stage: &str, steps: &[PlayerStep], caption: Option<&str>) -
     )
 }
 
-fn frame_drawing(arg: &str, drawing: &str) -> String {
+fn frame_drawing(arg: &str, drawing: &Drawing) -> String {
     let caption = arg.trim().trim_matches('"').trim();
-    let strip = figure_strip(
-        &figure::measure(drawing).into_iter().collect::<Vec<_>>(),
-        drawing,
-    );
+    let strip = figure_strip(drawing.size.as_slice(), &drawing.svg);
     if caption.is_empty() {
         return format!(r#"<div class="diagram-wrap">{strip}{OPEN_FIGURE}</div>"#);
     }
@@ -1015,7 +1050,7 @@ pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) 
     match crate::svg::sanitize(&block.body) {
         Ok(drawing) => {
             drawing.problems.into_iter().for_each(&mut report);
-            frame_drawing(&block.arg, &without_blank_lines(&drawing.svg))
+            frame_drawing(&block.arg, &Drawing::of(&drawing.svg))
         }
         Err(error) => {
             report(error.to_string());
@@ -1533,7 +1568,11 @@ pub(crate) fn inline_label(text: &str) -> String {
     let is_block = ["<blockquote", "<ol", "<ul", "<h", "<pre"]
         .iter()
         .any(|tag| html.starts_with(tag));
-    if is_block { escape_html(text) } else { html }
+    if is_block {
+        escape_html(text).into_owned()
+    } else {
+        html
+    }
 }
 
 /// `:::uses-section #f0703c Languages` — gear list for `/uses`.
@@ -1710,7 +1749,7 @@ pub(crate) fn render_now_reading(body: &str) -> String {
         if parts.len() < 4 {
             continue;
         }
-        let color = named_hue(parts[0]).map_or_else(|| escape_html(parts[0]), str::to_owned);
+        let color = named_hue(parts[0]).map_or_else(|| escape_html(parts[0]), Cow::Borrowed);
         let progress = match parts[3].trim_end_matches('%').parse::<u32>() {
             Ok(share) if share <= 100 => share_bar(share, &color),
             _ => inline_label(parts[3]),
@@ -1762,12 +1801,14 @@ impl MarkdownRenderer {
         language: &str,
         marks: &LineMarks,
     ) -> String {
-        self.highlighter
-            .lines(code, language)
-            .into_iter()
-            .enumerate()
-            .map(|(i, classed)| marks.line(i + 1, &classed))
-            .collect()
+        // A line's frame is about 90 bytes, and its colours come to about as much again as its text.
+        let mut out = String::with_capacity(code.len() * 4);
+        let mut line_no = 0;
+        highlight::each_line(code, language, |html| {
+            line_no += 1;
+            marks.push_line(&mut out, line_no, html);
+        });
+        out
     }
 
     pub(crate) fn render_code_block(
@@ -1849,13 +1890,14 @@ fn render_ansi_block(
         // A malformed/unsupported escape sequence degrades to plain escaped
         // text for that line rather than failing the whole block — consistent
         // with every other directive here: a rendering hiccup is never fatal.
-        let converted = ansi_to_html::convert(raw_line).unwrap_or_else(|_| escape_html(raw_line));
+        let converted =
+            ansi_to_html::convert(raw_line).unwrap_or_else(|_| escape_html(raw_line).into_owned());
         let body = if converted.trim().is_empty() {
             "<span>&nbsp;</span>".to_owned()
         } else {
             converted
         };
-        pre.push_str(&marks.line(i + 1, &body));
+        marks.push_line(&mut pre, i + 1, &body);
     }
 
     // Copy button grabs the plain text a reader would actually want to paste
@@ -1928,52 +1970,6 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
         copy = encode_attr_value(copy_text),
         ln_width = shell.ln_width,
     )
-}
-
-/// Which lines of a fence the author marked: lit (`highlight=`), added (`ins=`), removed (`del=`),
-/// and, inside a code project, the lines the opening walkthrough step points at (`focused`).
-#[derive(Default)]
-pub(crate) struct LineMarks {
-    pub(crate) highlighted: HashSet<usize>,
-    pub(crate) inserted: HashSet<usize>,
-    pub(crate) deleted: HashSet<usize>,
-    pub(crate) focused: HashSet<usize>,
-}
-
-impl LineMarks {
-    /// Whether the author marked any line.
-    pub(crate) fn any(&self) -> bool {
-        !(self.highlighted.is_empty() && self.inserted.is_empty() && self.deleted.is_empty())
-    }
-
-    /// One source line as the page draws it. Added and removed lines carry a `+` or `−` in the
-    /// gutter and hidden text for screen readers, so colour is never the only cue.
-    fn line(&self, line_no: usize, text_html: &str) -> String {
-        let (mark, sign, spoken) = if self.inserted.contains(&line_no) {
-            (" add", "+", "added, ")
-        } else if self.deleted.contains(&line_no) {
-            (" del", "\u{2212}", "removed, ")
-        } else if self.highlighted.contains(&line_no) {
-            (" hl", "", "")
-        } else {
-            ("", "", "")
-        };
-        let focus = if self.focused.contains(&line_no) {
-            " foc"
-        } else {
-            ""
-        };
-        let gutter = if spoken.is_empty() {
-            line_no.to_string()
-        } else {
-            format!(
-                r#"<span class="sr">{spoken}</span>{line_no}<span class="sg" aria-hidden="true">{sign}</span>"#
-            )
-        };
-        format!(
-            r#"<span class="ln{focus}{mark}" data-line="{line_no}"><span class="g">{gutter}</span><span class="tx">{text_html}</span></span>"#
-        )
-    }
 }
 
 pub(crate) struct CodeFence {
@@ -2132,9 +2128,9 @@ pub fn code_entries(markdown: &str) -> Vec<CodeEntry> {
         .collect()
 }
 
-fn line_range_attr(info: &str, key: &str) -> HashSet<usize> {
+fn line_range_attr(info: &str, key: &str) -> LineSet {
     fence_attr(info, key)
-        .map(|spec| parse_line_ranges(&spec))
+        .map(|spec| LineSet::parse(&spec))
         .unwrap_or_default()
 }
 
@@ -2151,40 +2147,7 @@ pub(crate) fn fence_attr(info: &str, key: &str) -> Option<String> {
     Some(info[start..start + len].to_owned())
 }
 
-/// `"1,3-5"` → {1, 3, 4, 5}.
-fn parse_line_ranges(spec: &str) -> HashSet<usize> {
-    let mut lines = HashSet::new();
-    for part in spec.split(',') {
-        let part = part.trim();
-        match part.split_once('-') {
-            Some((a, b)) => {
-                if let (Ok(a), Ok(b)) = (a.trim().parse(), b.trim().parse::<usize>()) {
-                    lines.extend(a..=b);
-                }
-            }
-            None => {
-                if let Ok(n) = part.parse() {
-                    lines.insert(n);
-                }
-            }
-        }
-    }
-    lines
-}
-
 // ── Utilities ─────────────────────────────────────────────────────────────────
-
-pub(crate) fn escape_html(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
-
-/// HTML attribute value: escape + keep newlines off the wire as `&#10;`.
-pub(crate) fn encode_attr_value(s: &str) -> String {
-    escape_html(s).replace('\r', "").replace('\n', "&#10;")
-}
 
 pub(crate) fn slug_id(s: &str) -> String {
     s.to_lowercase()
@@ -2825,12 +2788,6 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
             .collect();
         assert_eq!(unknown.len(), 1, "{diagnostics:?}");
         assert_eq!(unknown[0].line, 5);
-    }
-
-    #[test]
-    fn parse_line_ranges_expands_spans() {
-        let lines = parse_line_ranges("1,3-5");
-        assert_eq!(lines, HashSet::from([1, 3, 4, 5]));
     }
 
     #[test]

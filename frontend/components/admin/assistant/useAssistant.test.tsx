@@ -113,6 +113,20 @@ describe("the assistant's conversations", () => {
     expect(chat.restoring).toBe(false);
   });
 
+  it("starts a new chat at once while the conversation left open is still loading", async () => {
+    getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
+    await act(async () => void chat.openThread("kept"));
+    let arrive = (_: unknown) => {};
+    getThread.mockImplementation(() => new Promise((resolve) => (arrive = resolve)));
+    await reload();
+    expect(chat.restoring).toBe(true);
+    await act(async () => chat.newChat());
+    expect(chat.restoring).toBe(false);
+    await act(async () => arrive(answered("kept")));
+    expect(chat.thread).toBeNull();
+    expect(chat.turns).toEqual([]);
+  });
+
   it("starts fresh after a reload once New chat was pressed", async () => {
     getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
     await act(async () => void chat.openThread("kept"));

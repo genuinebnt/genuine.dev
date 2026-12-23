@@ -3,7 +3,8 @@
 use std::fmt::Write as _;
 
 use super::{Layout, Repr};
-use crate::html::{escape_html, inline_label};
+use crate::escape::escape_html;
+use crate::html::inline_label;
 
 const ROW: u64 = 8;
 const CACHE_LINE: u64 = 64;

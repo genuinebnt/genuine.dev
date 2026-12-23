@@ -864,6 +864,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 @media (prefers-reduced-motion: reduce) { .hd-ib.ag-ask.ring-working::after { animation: none; opacity: 0.6; } }
 
 // The empty pane (option A, chosen 2026-12-22): greeting, starters for the page beside it, recent conversations.
+.ag-restoring { display: grid; gap: 10px; padding-block: 6px; animation: ag-msg-in var(--dur-slow) var(--ease) both; animation-delay: var(--stagger); > .k-sk:first-child { justify-self: end; margin-block-end: 8px; } }
 .ag-wl { position: relative; margin-block: auto; display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
 .ag-wl > * { animation: ag-msg-in var(--dur-slow) var(--ease) both; }
 .ag-wl > h4 { animation-delay: var(--stagger); margin: 0; font: 800 21px/1.25 var(--sans); letter-spacing: -0.02em; color: var(--fg); overflow-wrap: anywhere; }
@@ -997,3 +998,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   b { font: 600 13px var(--sans); color: var(--fg); }
   small { font: 500 11.5px/1.5 var(--mono); color: var(--dim); }
 }
+
+// ── the two switches under the conversation ──
+.pr-set { display: grid; justify-items: start; gap: 10px; padding-block: 4px; }
+@media (pointer: coarse) { .pr-set .k-switch { min-height: 44px; } .pr-set .pr-pointer { display: none; } }

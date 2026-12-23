@@ -45,7 +45,7 @@ export const aboutWord = (scope: ThreadSummary["about_scope"]) => (scope === "do
 export type ThreadView = "chats" | "archived" | "deleted";
 
 /** One question and its answer, as the server stored them. */
-export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[] };
+export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** Its run changed something, so there are changes to list under the answer. */ changed?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[] };
 
 export type ThreadDetail = ThreadSummary & {
   /** The turns of the way the conversation now goes. */
@@ -181,6 +181,7 @@ export function viewFromStored(turn: StoredTurn): RunView {
     steps: [],
     pending: [],
     denied: [],
+    changedNothing: turn.changed === false,
     // A turn the server still lists as running, in a thread being reopened, was cut off with the page.
     problem: turn.status === "failed" ? { id: "answer_unfinished" } : undefined,
     flag: turn.flagged ? (turn.flag_note ?? "") : undefined,

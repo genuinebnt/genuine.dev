@@ -11,10 +11,11 @@ use std::collections::{BTreeMap, HashSet};
 use comrak::{Options, markdown_to_html};
 
 use crate::directive::{Args, Block};
+use crate::escape::{encode_attr_value, escape_html};
 use crate::html::{
-    LineMarks, MarkdownRenderer, STEP_BACK, STEP_NEXT, STEP_RESTART, encode_attr_value,
-    escape_html, parse_code_fence, slug_id,
+    MarkdownRenderer, STEP_BACK, STEP_NEXT, STEP_RESTART, parse_code_fence, slug_id,
 };
+use crate::line_marks::LineMarks;
 use crate::types::Diagnostic;
 
 /// At most this many files in one project; the rest are dropped and reported.
@@ -225,11 +226,8 @@ impl MarkdownRenderer {
         // Step 1 is lit in the markup the server sends, so nothing shifts when scripts arrive.
         let mut files = files;
         if let Some(step) = first_step {
-            files[step.file].marks.focused = step
-                .ranges
-                .iter()
-                .flat_map(|&(from, to)| from..=to)
-                .collect();
+            files[step.file].marks.focused =
+                step.ranges.iter().map(|&(from, to)| from..=to).collect();
         }
 
         let mut open: Vec<usize> = vec![current];
@@ -263,7 +261,8 @@ impl MarkdownRenderer {
                 n => format!(", {n} step{}", if n == 1 { "" } else { "s" }),
             }
         );
-        let current_name = escape_html(&language_name(&files[current]));
+        let current_name = language_name(&files[current]);
+        let current_name = escape_html(&current_name);
         let current_lines = lines_label(files[current].line_count);
         // The project runs as a whole, so its one Run button names the project's place among the runnable blocks.
         let run_button = project_run(block)
