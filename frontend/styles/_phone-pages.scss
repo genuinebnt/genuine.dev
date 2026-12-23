@@ -38,7 +38,6 @@
   b { font-weight: 600; &.read { color: var(--grn); } &.new { color: var(--fnc); } }
   svg { inline-size: 15px; block-size: 15px; color: var(--acc); }
 }
-.pa-bar { display: block; block-size: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--c) calc(var(--p) * 100%), var(--line) 0); }
 // The drawing fits whole in its frame, between the topic above it and the line of code below.
 .pa-cv {
   position: relative; display: block; overflow: hidden; border: 1px solid var(--line2); border-radius: 12px; background: radial-gradient(120% 120% at 0% 100%, color-mix(in oklab, var(--c) 24%, transparent), transparent 62%), var(--inset);
@@ -46,7 +45,7 @@
   .cva svg { inset-block: var(--ct, 10px) var(--cb, 10px); block-size: calc(100% - var(--ct, 10px) - var(--cb, 10px)); }
   .cva em { position: absolute; inset: auto 12px 11px auto; max-inline-size: 60%; padding: 6px 9px; border-radius: 7px; font: 500 12px/1 var(--mono); color: var(--c); }
   .topic-pill { position: absolute; z-index: 2; inset: 12px auto auto 12px; background: color-mix(in oklab, var(--c) 15%, var(--bg)); }
-  .pa-bar { position: absolute; inset: auto 8px 8px; }
+  .k-fill { position: absolute; inset: auto 8px 8px; background: var(--line); }
 }
 .pa-post, .pa-lead, .pa-card { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; &:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 12px; } }
 .pa-post {
@@ -73,7 +72,7 @@
   .pa-cv { --ct: 44px; --cb: 30px; block-size: 190px; margin-block-end: 14px; border-radius: 10px; }
   > b { display: block; padding-inline: 8px; font: 700 20px/1.2 var(--sans); letter-spacing: -0.022em; color: var(--fg); overflow-wrap: anywhere; }
   .pa-sum { margin-block-start: 7px; padding-inline: 8px; font: 400 16px/1.5 var(--sans); }
-  .pa-bar { margin: 14px 8px 0; }
+  > .k-fill { margin: 14px 8px 0; }
   .pa-facts { margin-block-start: 13px; padding: 0 8px 8px; }
 }
 .pa-tick {

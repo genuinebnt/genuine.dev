@@ -29,11 +29,6 @@
 .ea-sub { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
 .ea-err { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--bad); }
 .ea-cap { font: 500 10.5px var(--mono); color: var(--dim); }
-.ea-bar {
-  height: 3px; border-radius: 3px; background: var(--line2); overflow: hidden;
-  u { display: block; height: 100%; width: 38%; background: var(--vio); border-radius: 3px; animation: ag-sweep 1.4s ease-in-out infinite; }
-}
-@media (prefers-reduced-motion: reduce) { .ea-bar u { animation: none; width: 100%; opacity: 0.5; } }
 
 .ea-fd {
   display: grid; gap: 6px; min-width: 0;
@@ -70,7 +65,7 @@
   display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); min-width: 0;
   &.done, &.skipped { opacity: 0.55; }
   .ea-ch { padding: 0; border: 0; background: none; }
-  .ea-bar { margin-block-start: 2px; }
+  .k-fill { margin-block-start: 2px; }
 }
 .ea-acts {
   display: flex; gap: 6px; align-items: center; flex-wrap: wrap;

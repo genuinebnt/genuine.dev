@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import type { CodeTarget } from "../../lib/editor/codeBlocks";
 import { MAX_FIX_ROUNDS, canFix, describeOutcome, diffLines, runsToShow, type CodeOutcome, type LineChange } from "../../lib/editor/codeResults";
+import FillBar from "../ui/FillBar";
 import type { CodeBlocks, CodeEntry, CodeFix } from "./useCodeBlocks";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -147,9 +148,7 @@ function FixCard({ fix, codeBlocks, target }: { fix: CodeFix; codeBlocks: CodeBl
       {fix.phase === "working" && (
         <>
           <Working label={`${fix.last?.failure ? `Round ${fix.round - 1} still failed. ` : ""}Asking for a corrected block and running it in the sandbox`} />
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
       {fix.phase === "failed" && (

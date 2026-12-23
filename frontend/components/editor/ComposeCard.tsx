@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { keepEverySentenceInstruction } from "../../lib/editor/convert";
 import type { Checking } from "../../lib/editor/proposalChecks";
+import FillBar from "../ui/FillBar";
 import type { EditorSession } from "./useEditorSession";
 import { mayAccept, targetNow } from "./useComposer";
 import { Rendered } from "./Rendered";
@@ -94,9 +95,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
                 : `Writing “${instruction.length > 80 ? `${instruction.slice(0, 79)}…` : instruction}”`
             }
           />
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <div className="k-ai-acts">
             <button type="button" onClick={composer.discard}>
               Stop <kbd>esc</kbd>

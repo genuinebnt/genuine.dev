@@ -5,6 +5,7 @@ import { slugMayChange } from "../../lib/editor/metadata";
 import { toList } from "../../lib/editor/formState";
 import { LAB_INSTRUCTION, labHasMaterial, labMaterial, measureOpening, measureTitle, parseLab, rankTitles, slugFollowing, type LabIdeas, type Measured } from "../../lib/editor/titleLab";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
+import FillBar from "../ui/FillBar";
 import { SearchResultPreview } from "./ReaderPreviews";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -110,9 +111,7 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
 
       {phase.name === "loading" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <Working label="Writing titles and openings from the draft" />
         </>
       )}

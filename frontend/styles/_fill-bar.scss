@@ -1,0 +1,42 @@
+@use "tokens" as *;
+
+// The one small bar (`components/ui/FillBar.tsx`): the share of something read, sent, used or done. `--filled` is that share, 0 to 1.
+// It is registered, so the browser can ease it, and inherited, so the fill and the knob (its pseudo-elements) follow one value. A place only says how wide its bar is.
+@property --filled { syntax: "<number>"; inherits: true; initial-value: 0; }
+.k-fill {
+  --fill-h: 4px;
+  position: relative; display: block; block-size: var(--fill-h); border-radius: 999px; background: var(--line2);
+  transition: --filled var(--dur-slow) var(--ease); animation: k-fill-in calc(var(--dur-slow) * 2.5) var(--ease) backwards;
+  &::before { content: ""; display: block; block-size: 100%; inline-size: calc(var(--filled) * 100%); border-radius: inherit; background: var(--fill-c, var(--c, var(--acc))); }
+  &.knob {
+    --fill-h: 8px;
+    background: var(--raise); box-shadow: inset 0 0 0 1px var(--line2);
+    &::before { border-radius: 999px 0 0 999px; }
+    &::after {
+      content: ""; position: absolute; inset-inline-start: calc(var(--filled) * 100%); inset-block-start: 50%; translate: -50% -50%;
+      inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--fill-c, var(--c, var(--acc))); box-shadow: 0 0 0 3px var(--panel);
+    }
+  }
+  // The card's own edge is its track.
+  &.edge { --fill-h: 3px; position: absolute; inset: auto 0 0; border-radius: 0; background: none; }
+  // What keeps someone waiting without saying how long is the assistant, in its colour.
+  &.busy {
+    --fill-c: var(--vio);
+    overflow: hidden; animation: none;
+    &::before { inline-size: 38%; animation: k-fill-slide calc(1400ms * var(--motion-scale)) ease-in-out infinite; } // motion: shows that the work goes on
+  }
+}
+@keyframes k-fill-in { from { --filled: 0; } }
+@keyframes k-fill-slide { from { transform: translateX(-100%); } to { transform: translateX(265%); } }
+@mixin still { .k-fill.busy::before { inline-size: 100%; opacity: 0.5; animation: none; } }
+html[data-motion="reduce"] { @include still; }
+@media (prefers-reduced-motion: reduce) { @include still; }
+// A phone is held further away than a desk's screen is.
+@media (max-width: $phone-max) { .k-fill:not(.knob, .edge) { --fill-h: 5px; } }
+
+// A bar with its name and its value above it (`components/ui/Meter.tsx`).
+.k-rdbar {
+  display: grid; gap: 8px;
+  // A long count goes under its label as a whole.
+  .t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
+}

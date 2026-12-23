@@ -15,6 +15,7 @@ import {
   type Piece,
 } from "../../lib/editor/repurpose";
 import { toList } from "../../lib/editor/formState";
+import FillBar from "../ui/FillBar";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -104,9 +105,7 @@ export function RepurposeCard({ session }: { session: EditorSession }) {
       </div>
       {state.name === "loading" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <Working label={`Writing the ${label} version from the post`} />
         </>
       )}

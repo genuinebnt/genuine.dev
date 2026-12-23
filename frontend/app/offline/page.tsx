@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { StatusFrame } from "../../components/status/StatusFrame";
 import { listSavedPosts, type SavedPage } from "../../lib/offlinePages";
 import { readSlugs } from "../../lib/readHistory";
+import FillBar from "../../components/ui/FillBar";
 
 /** Shown by the service worker when a navigation fails and nothing is cached. */
 export default function OfflinePage() {
@@ -40,12 +41,12 @@ export default function OfflinePage() {
           {saved.map((page) => {
             const finished = read.has(page.href.replace("/writing/", ""));
             return (
-              <Link key={page.href} href={page.href} className="ly-it" style={{ "--c": finished ? "var(--fnc)" : "var(--grn)", "--w": finished ? "100%" : "0%" } as React.CSSProperties}>
+              <Link key={page.href} href={page.href} className="ly-it" style={{ "--c": finished ? "var(--fnc)" : "var(--grn)" } as React.CSSProperties}>
                 <div className="ly-itt">
                   <h5>{page.title}</h5>
                   <span>{finished ? "read" : "saved"}</span>
                 </div>
-                <span className="k-itb" />
+                <FillBar fraction={finished ? 1 : 0} />
               </Link>
             );
           })}

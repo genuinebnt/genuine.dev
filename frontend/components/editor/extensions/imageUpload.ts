@@ -19,16 +19,16 @@ function progressBar(file: File): { element: HTMLElement; setFraction: (fraction
   element.contentEditable = "false";
   const label = document.createElement("span");
   const track = document.createElement("span");
-  track.className = "ed-prog";
+  track.className = "k-fill";
   track.setAttribute("role", "progressbar");
   track.setAttribute("aria-label", `Uploading ${file.name}`);
-  const fill = document.createElement("u");
-  track.append(fill);
+  track.setAttribute("aria-valuemin", "0");
+  track.setAttribute("aria-valuemax", "100");
   element.append(label, track);
   const setFraction = (fraction: number) => {
     const percent = Math.round(fraction * 100);
     label.textContent = `Uploading ${file.name} · ${percent}%`;
-    fill.style.width = `${percent}%`;
+    track.style.setProperty("--filled", String(fraction));
     track.setAttribute("aria-valuenow", String(percent));
   };
   setFraction(0);

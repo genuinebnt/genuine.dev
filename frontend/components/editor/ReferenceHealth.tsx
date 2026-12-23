@@ -5,6 +5,7 @@ import { adminCheckReferences } from "../../lib/admin/client";
 import { tieState } from "../../lib/editor/referenceTies";
 import { addressesToCheck, healthItems, kindLine, mergeRows, type HealthAnswer, type HealthItem } from "../../lib/referenceHealth";
 import { KIND_LABEL, type ReferenceDraft } from "../../lib/references";
+import FillBar from "../ui/FillBar";
 
 /** The list is checked this long after the last change to its addresses, so typing an address is not a request per key. */
 const CHECK_AFTER_EDIT_MS = 900;
@@ -67,9 +68,7 @@ export function ReferenceHealth({ rows, blocks, onChange }: { rows: ReferenceDra
         )}
       </div>
       {state.phase === "checking" && items.length === 0 && (
-        <div className="bar" aria-hidden="true">
-          <u />
-        </div>
+        <FillBar fraction={null} />
       )}
       {state.phase === "error" && items.length === 0 && <p className="sub">The links could not be checked just now; they are checked again when the list changes.</p>}
       {items.length > 0 && (

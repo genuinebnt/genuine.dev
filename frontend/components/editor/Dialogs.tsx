@@ -2,7 +2,6 @@
 
 import { handDraft, HANDED_DRAFT_HREF } from "../../lib/editor/draftHandoff";
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { SmoothFill } from "../SmoothFill";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
@@ -15,6 +14,7 @@ import { showTrashedToast } from "../../lib/admin/trash";
 import { deleteMedia, formatBytes, IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem, listMedia, type MediaAsset } from "../../lib/admin/media";
 import type { RevisionDetail } from "../../lib/admin/types";
 import { INSERT_COLUMNS, insertMatches, type InsertItem } from "../../lib/editor/blocks";
+import FillBar from "../ui/FillBar";
 import { Marked } from "./CanvasMenus";
 import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
@@ -289,9 +289,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
               <span>
                 Uploading {progress.name} · {Math.round(progress.fraction * 100)}%
               </span>
-              <span className="ed-prog" role="progressbar" aria-label={`Uploading ${progress.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
-                <SmoothFill percent={Math.round(progress.fraction * 100)} />
-              </span>
+              <FillBar fraction={progress.fraction} label={`Uploading ${progress.name}`} />
               <button type="button" className="k-btn xs" onClick={() => cancelUpload.current?.abort()}>
                 Cancel upload
               </button>

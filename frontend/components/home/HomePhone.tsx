@@ -29,6 +29,7 @@ import TopicChip from "../ui/TopicChip";
 import TopicPill from "../ui/TopicPill";
 import { plural } from "../../lib/plural";
 import { twoDigits } from "../../lib/dates";
+import FillBar from "../ui/FillBar";
 
 const LATEST_SHOWN = 6;
 
@@ -144,7 +145,7 @@ function Resume({ posts, series }: { posts: PostItem[]; series: SeriesRecord[] }
   const isPost = item.kind === "post";
   const said = isPost ? `${target}% read` : `Part ${item.part} of ${item.total} in ${item.seriesName}`;
   return (
-    <Link className="hp-resume" href={postPath(post.slug)} style={{ ...colour(post), "--p": isPost ? item.percent / 100 : (item.part - 1) / item.total } as CSSProperties} aria-label={`Go on reading ${displayTitle(post.title)}, ${said}`}>
+    <Link className="hp-resume" href={postPath(post.slug)} style={colour(post)} aria-label={`Go on reading ${displayTitle(post.title)}, ${said}`}>
       <span className="pa-cv">
         <PostCover metadata={post.metadata} />
         <span className="hp-far">
@@ -155,7 +156,7 @@ function Resume({ posts, series }: { posts: PostItem[]; series: SeriesRecord[] }
       <span className="pa-under">
         {!isPost && <span className="pa-topic">Next in {item.seriesName}</span>}
         <b data-vt-title>{displayTitle(post.title)}</b>
-        <span className="pa-bar" />
+        <FillBar fraction={isPost ? item.percent / 100 : (item.part - 1) / item.total} />
         <span className="pa-foot">
           <span>{isPost ? `${minutesLeft(post.reading_min, item.percent)} min left` : `${post.reading_min} min`}</span>
           <b>{isPost ? "Resume" : "Start"} →</b>
