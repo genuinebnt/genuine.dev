@@ -19,8 +19,8 @@
     display: block; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; block-size: 36px; padding: 0 9px; border: 0; border-radius: 0; outline: 0; background: none;
     font: 500 12px var(--mono); color: var(--fg); text-overflow: ellipsis;
     &:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
-    &:focus { background: color-mix(in oklab, var(--acc) 7%, transparent); box-shadow: inset 0 0 0 2px var(--acc); }
-    &.err { background: var(--bad-bg); box-shadow: inset 0 0 0 2px var(--bad); }
+    &:focus { background: color-mix(in oklab, var(--acc) 7%, transparent); box-shadow: inset 0 0 0 1px var(--acc); }
+    &.err { background: var(--bad-bg); box-shadow: inset 0 0 0 1px var(--bad); }
   }
   thead input { color: var(--mut); }
   :is(th, td):not(:first-child) input { text-align: end; }

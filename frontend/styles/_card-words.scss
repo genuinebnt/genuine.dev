@@ -1,13 +1,13 @@
 @use "tokens" as *;
 
-// Typing on a block's own cards (`components/editor/CardWords.tsx`): the word in use is ringed, the card in use has its two
+// Typing on a block's own cards (`components/editor/CardWords.tsx`): the word in use is tinted, the card in use has its two
 // buttons, and the selected block ends with a place to add one more.
 .cw { position: relative; }
 .cw [data-word] {
   display: block; inline-size: fit-content; max-inline-size: 100%; min-inline-size: 2px; border-radius: 5px; outline: 0; cursor: text; overflow-wrap: anywhere;
   transition: box-shadow var(--dur-fast), background var(--dur-fast);
   @media (hover: hover) { &:hover:not(:focus) { background: color-mix(in oklab, var(--acc) 7%, transparent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--acc) 7%, transparent); } }
-  &:focus { --lit: color-mix(in oklab, var(--acc) 7%, var(--panel)); position: relative; z-index: 1; background: var(--lit); box-shadow: 0 0 0 var(--ring, 5px) var(--lit), 0 0 0 calc(var(--ring, 5px) + 2px) var(--acc); caret-color: var(--acc); }
+  &:focus { --lit: color-mix(in oklab, var(--acc) 14%, var(--panel)); position: relative; z-index: 1; background: var(--lit); box-shadow: 0 0 0 var(--ring, 5px) var(--lit); caret-color: var(--acc); }
 }
 // Words that are not there yet show what they are for, and only while the block is being worked on.
 .cw [data-made]:not(:focus-within):has(> [data-word]:empty) { display: none; }
