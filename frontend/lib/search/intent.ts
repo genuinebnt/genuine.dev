@@ -61,15 +61,20 @@ function timeAt(words: string[], i: number, now: Date): { since: string; reading
   return null;
 }
 
+/** The text taken as it stands, for a question: "posts about rust this month" is then a sentence, not a filter. */
+export function plainIntent(raw: string): Intent {
+  return { text: raw.trim(), commandsOnly: false, commandFilter: null, ask: false, lifecycle: null, run: null, kind: null, tag: null, since: null, reading: [] };
+}
+
 /** `owner` is whether the reader is signed in: settings, asking and publishing are the owner's. */
 export function parseIntent(raw: string, now: Date = new Date(), owner = true): Intent {
-  const base: Intent = { text: raw.trim(), commandsOnly: false, commandFilter: null, ask: false, lifecycle: null, run: null, kind: null, tag: null, since: null, reading: [] };
+  const base = plainIntent(raw);
   const trimmed = raw.trimStart();
 
   if (trimmed.startsWith(">")) return { ...base, text: trimmed.slice(1).trim(), commandsOnly: true };
   if (owner && trimmed.startsWith("/")) return { ...base, text: trimmed.slice(1).trim(), commandsOnly: true, commandFilter: "settings", reading: ["settings"] };
   if (trimmed.startsWith("@")) return { ...base, text: trimmed.slice(1).trim(), commandsOnly: true, commandFilter: "series", reading: ["series"] };
-  if (owner && trimmed.startsWith("!")) return { ...base, text: trimmed.slice(1).trim(), ask: true, reading: ["a question for the assistant"] };
+  if (owner && trimmed.startsWith("!")) return { ...base, text: trimmed.slice(1).trim(), ask: true };
   if (trimmed.startsWith("#")) {
     const tag = trimmed.slice(1).trim().toLowerCase();
     return { ...base, text: "", tag: tag || null, reading: tag ? [`tagged #${tag}`] : [] };
