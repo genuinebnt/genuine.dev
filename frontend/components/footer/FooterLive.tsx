@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API } from "../../lib/api";
+import { probeServer } from "../../lib/connection";
 import { KeyHint } from "../KeyHint";
 
 /** Live API health for the footer's status line: checked from the reader's browser, with how long the answer took. */
@@ -9,11 +9,7 @@ export function SystemStatus() {
   const [health, setHealth] = useState<{ ok: boolean; ms: number } | null>(null);
   useEffect(() => {
     const asked = performance.now();
-    const answered = (ok: boolean) => setHealth({ ok, ms: Math.round(performance.now() - asked) });
-    fetch(`${API}/healthz`, { cache: "no-store" }).then(
-      (res) => answered(res.ok),
-      () => answered(false),
-    );
+    void probeServer().then((ok) => setHealth({ ok, ms: Math.round(performance.now() - asked) }));
   }, []);
   if (health === null) return <span className="ok">Checking…</span>;
   return (

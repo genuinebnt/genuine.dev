@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { LATE_CONTENT_MS, REVEAL_BLOCKS, REVEAL_NEVER, startsBelowFold } from "../../lib/reveal";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
+import { oncePageSettled } from "../../lib/pageSettled";
 import { motionIsReduced, motionScale } from "../../lib/motion";
 
 type Held = { arrival: Animation; inside: Animation[] };
@@ -83,14 +84,17 @@ export default function ScrollReveal() {
       }
     };
 
-    holdBack();
     // Once a frame and before it is drawn, however often the page adds to itself meanwhile.
     const arrivals = new MutationObserver(() => {
       queued ||= requestAnimationFrame(holdBack);
     });
-    arrivals.observe(main, { childList: true, subtree: true });
+    const callOff = oncePageSettled(() => {
+      holdBack();
+      arrivals.observe(main, { childList: true, subtree: true });
+    });
     const settled = window.setTimeout(() => arrivals.disconnect(), LATE_CONTENT_MS);
     return () => {
+      callOff();
       reached.disconnect();
       arrivals.disconnect();
       cancelAnimationFrame(queued);

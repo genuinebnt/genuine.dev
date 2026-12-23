@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 import { placeCitationMarks, type Citation } from "../../lib/citationDom";
 
 /**
@@ -8,7 +8,7 @@ import { placeCitationMarks, type Citation } from "../../lib/citationDom";
  * enhancements, so it reads the text they leave; renders nothing itself.
  */
 export function CitationMarks({ rootRef, html, citations }: { rootRef: RefObject<HTMLElement | null>; html: string; citations: Citation[] }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || citations.length === 0) return;
     return placeCitationMarks(root, citations).undo;

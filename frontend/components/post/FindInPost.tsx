@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motionIsReduced } from "../../lib/motion";
+import { oncePageSettled } from "../../lib/pageSettled";
 import { findInText, findTerms } from "../../lib/search/findInText";
 
 /** How far under the sticky header a match is scrolled to. */
@@ -31,9 +32,12 @@ function FindBar({ query }: { query: string }) {
   useEffect(() => {
     const article = document.getElementById("reading-target");
     if (!article) return;
-    setMatches(rangesIn(article, findTerms(query)));
-    setCurrent(0);
-    setCleared(false);
+    // The words are marked and scrolled to after the post has glided in: both measure the whole of it.
+    return oncePageSettled(() => {
+      setMatches(rangesIn(article, findTerms(query)));
+      setCurrent(0);
+      setCleared(false);
+    });
   }, [query]);
 
   useEffect(() => {

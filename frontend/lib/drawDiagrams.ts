@@ -32,7 +32,7 @@ function draw(svg: SVGSVGElement, scale: number) {
   });
 }
 
-/** Draws each diagram under `root` once, the first time the reader reaches it. Returns the cleanup. */
+/** Draws each diagram under `root` once, the first time the reader scrolls to it. Returns the cleanup. */
 export function drawDiagramsOnView(root: HTMLElement): () => void {
   const figures = root.querySelectorAll<HTMLElement>(".diagram-wrap");
   if (motionIsReduced() || figures.length === 0) return () => {};
@@ -49,13 +49,14 @@ export function drawDiagramsOnView(root: HTMLElement): () => void {
       }),
     { threshold: 0.25 },
   );
-  figures.forEach((figure) => {
-    // Held blank only while off screen, so a drawing never blinks out in front of the reader.
-    if (figure.getBoundingClientRect().top >= window.innerHeight) figure.style.visibility = "hidden";
+  // Only what is still off screen is held blank and drawn, so a drawing never blinks out in front of the reader.
+  const below = [...figures].filter((figure) => figure.getBoundingClientRect().top >= window.innerHeight);
+  below.forEach((figure) => {
+    figure.style.visibility = "hidden";
     reached.observe(figure);
   });
   return () => {
     reached.disconnect();
-    figures.forEach((figure) => (figure.style.visibility = ""));
+    below.forEach((figure) => (figure.style.visibility = ""));
   };
 }
