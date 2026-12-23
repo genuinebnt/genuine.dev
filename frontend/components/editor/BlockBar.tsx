@@ -167,6 +167,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
   if (!editor) return null;
   const description = describeBlock(node);
   const directive = node.type.name === "directive";
+  const toned = node.type.name === "callout";
   // A code project is edited in its own form, which has no source box.
   const hasSource = directive && node.attrs.name !== "codebase";
   // A short block scrolls away with its bar, which would only cover it. Code and code projects have controls along their top edge.
@@ -193,9 +194,9 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
 
   return (
     <div className="ed-barlane" style={frame ? ({ top: frame.top, height: frame.height } as CSSProperties) : { visibility: "hidden" }}>
-      <div ref={barRef} className={`ed-bar${holds ? " holds" : ""}`} role="toolbar" aria-label={`${description.name} block`} onMouseDown={keepSelection} onKeyDown={onKeyDown}>
+      <div ref={barRef} className={`ed-bar${holds ? " holds" : ""}${toned ? " toned" : ""}`} role="toolbar" aria-label={`${description.name} block`} onMouseDown={keepSelection} onKeyDown={onKeyDown}>
         <span className="lab">{description.name}</span>
-        {node.type.name === "callout" && (
+        {toned && (
           <span className="tones" role="group" aria-label="Tone">
             {CALLOUT_VARIANTS.map((tone) => (
               <button

@@ -1,3 +1,5 @@
+import { DURATION_MS } from "./motionTokens";
+
 /**
  * The reader's Motion switches in the Appearance popover (Themes board). Kept in
  * this browser, like the reading prefs. Animated accent words defaults to what the
@@ -87,6 +89,9 @@ export function motionIsReduced(): boolean {
   return document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Slow at both ends: the site's own curve starts at full speed, which threw the circle over the page in its first few frames. */
+const REVEAL_EASING = "cubic-bezier(0.35, 0, 0.25, 1)";
+
 let opening: Promise<unknown> = Promise.resolve();
 
 /** Resolves once no new look is opening over the page. Heavy work that can wait asks this first, or the circle stands still under it. */
@@ -103,13 +108,20 @@ export function revealChange(change: () => void, control?: Element) {
   if (typeof document === "undefined" || !document.startViewTransition || motionIsReduced()) return change();
   const root = document.documentElement;
   const box = control?.getBoundingClientRect();
-  root.style.setProperty("--reveal-x", `${box ? box.left + box.width / 2 : window.innerWidth - 40}px`);
-  root.style.setProperty("--reveal-y", `${box ? box.top + box.height / 2 : 26}px`);
+  const at = box ? `${box.left + box.width / 2}px ${box.top + box.height / 2}px` : `${window.innerWidth - 40}px 26px`;
   root.dataset.reveal = "";
-  const played = document.startViewTransition(change).finished.finally(() => {
+  const transition = document.startViewTransition(change);
+  // Handed to the browser here and not through custom properties on the page, which every element inherits: those made it restyle
+  // the whole page before the circle could start. 142% is the page's diagonal, so the circle covers it from any corner.
+  const open = () =>
+    root.animate({ clipPath: [`circle(0 at ${at})`, `circle(142% at ${at})`] }, {
+      pseudoElement: "::view-transition-new(root)", duration: 2 * DURATION_MS.slow * motionScale(), easing: REVEAL_EASING,
+    });
+  const settled = Promise.all([transition.ready.then(open), transition.finished]).catch(() => undefined).then(() => {
+    // Swapped again before the circle was done: the newer one is playing now, and clears up after itself.
+    if (opening !== settled) return;
     delete root.dataset.reveal;
-    root.style.removeProperty("--reveal-x");
-    root.style.removeProperty("--reveal-y");
+    delete root.dataset.recolour;
   });
-  opening = played.catch(() => undefined);
+  opening = settled;
 }

@@ -300,9 +300,10 @@ $tile: 32px;
     @include lit { background: var(--inset); color: var(--fg); }
     &:focus-visible { outline-offset: -2px; }
     &.dis { opacity: 0.45; cursor: not-allowed; }
-    i { grid-row: 1 / span 2; align-self: center; font: 600 11px var(--mono); color: var(--vio); }
+    // A value the icon inherits: `:has(small) i` made the browser restyle every `i` on the page whenever anything was added to it.
+    &:has(small) { --icon-rows: 1 / span 2; }
+    i { grid-row: var(--icon-rows, 1); align-self: center; font: 600 11px var(--mono); color: var(--vio); }
     small { grid-column: 2; font: 400 12px/1.4 var(--sans); color: var(--dim); &::first-letter { text-transform: uppercase; } }
-    &:not(:has(small)) i { grid-row: 1; }
   }
   .mg { padding: 10px 12px 8px; @include small-name; }
 }

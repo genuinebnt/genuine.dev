@@ -11,7 +11,7 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Hardcoded reds/pinks/blues/greens in admin, components, editor, status pills | `--bad`, `--pink`, `--fnc`, `--vio`, `--grn`, `--warn` via `color-mix`; `--on-acc` for ink on fills | `_admin`, `_components`, `_editor-inline`, `_misc-pages` |
 | Route change (M126) | React `ViewTransition` keyed by path; header stays still | `components/motion/PageTransition.tsx`, `_transitions.scss` |
 | Title glides into the page (M68) | `.vt-headline` on destinations, `data-vt-title` on titles | `components/motion/NavigationMotion.tsx`, `PendingHeadline.tsx`, `lib/navMotion.ts` |
-| Light and dark circle (M80), loading line (M163), header edge (M167), accordions (M139) | | `lib/motion.ts` (`revealChange`), `_transitions.scss`; `__setTheme` (`lib/theme.ts`) holds every colour fade off while light and dark swap |
+| Light and dark circle (M80), loading line (M163), header edge (M167), accordions (M139) | | `lib/motion.ts` (`revealChange`), `_transitions.scss`; `__setTheme` (`lib/theme.ts`) holds every colour fade off while light and dark swap. The circle is played by script, so nothing about it is set on `html` for every element to inherit |
 | A block below the fold rises in when scrolled to | `section`, `.ly-pn` (never the article, dialogs or the editor) | `components/motion/ScrollReveal.tsx`, `lib/reveal.ts` |
 | Tile numbers roll up (M114), heatmap fills by week (M116) | `ui/RollIn`, `.wri-heat-wk i` | `_transitions.scss` |
 | Rings and bars grow from empty | `%bar-grows` with `--grow` | `_motion.scss` |
