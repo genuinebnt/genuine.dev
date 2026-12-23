@@ -740,9 +740,9 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
               Ask AI {!phone && <KeyHint>⇥</KeyHint>}
             </button>
           )}
-      {phone && (
-        <button type="button" className="sp-sr" onClick={close}>
-          Close search
+      {phone && !asking && (
+        <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
+          <Icon name="close" />
         </button>
       )}
     </div>

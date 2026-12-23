@@ -18,7 +18,6 @@
   mark { background: transparent; color: var(--acc); font-weight: 600; }
 }
 // Closing is by the grip, the page behind or Back; a screen reader gets a button for it.
-.sp-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sp-keys { display: inline-flex; gap: 3px; flex: none; }
 .sp-in {
   position: relative; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 14px 0 18px; border-bottom: 1px solid var(--line2); flex: none; color: var(--dim);
@@ -209,10 +208,11 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
   .k-sheet-b { padding-block-end: 0; }
   .sp-in { height: 56px; padding: 0 12px 0 16px; input { height: 54px; font-size: 16px; } }
   .sp-back { width: 44px; height: 44px; margin-inline-start: -10px; background: none; svg { width: 20px; height: 20px; } }
-  .sp-ask { height: 40px; padding-inline-end: 11px; }
-  .sp-about { height: 40px; }
+  .sp-x { display: grid; place-items: center; width: 44px; height: 44px; margin-inline: -6px -8px; padding: 0; flex: none; border: 0; background: none; color: var(--mut); cursor: pointer; svg { width: 18px; height: 18px; } }
+  .sp-ask { height: 44px; padding-inline-end: 11px; }
+  .sp-about { height: 44px; }
   .sp-in.sp-form .sp-field { height: 44px; font-size: 16px; &.when { flex-basis: 40%; } }
-  .sp-scope button { height: 40px; }
+  .sp-scope button { height: 44px; }
   .sp-main { flex: 1; height: auto; }
   .sp-hits { padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .sp-ans { flex: 1; height: auto; }
