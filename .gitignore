@@ -6,6 +6,9 @@ node_modules
 
 # Database dumps written on the server by scripts/backup.sh
 /backups/
+
+# The owner's extra assistant packs on the server (docs/AGENT-OPS.md)
+/agent-domains/
 .next/
 __pycache__/
 

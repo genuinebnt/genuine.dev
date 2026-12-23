@@ -8,6 +8,7 @@ fn main() {
         }
         return;
     }
+    genuine_dev::heap::configure();
     run_site();
 }
 

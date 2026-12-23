@@ -521,7 +521,7 @@ are not ledgered.
 - [x] P1 Pool reservation and a test that saturated agent work leaves page requests answering (2026-12-22: runs, routines and drafting have a pool of their own, `AppState.run_pool`, three connections beside the pages' five; `tests/run_connections.rs` holds every connection of each side in turn; ADR 2026-12-22-run-connections)
 - [x] P2 Public helper global cap and queue depth (2026-12-21: the guest hub caps live runs at 6; a launch over the cap now waits in a bounded line (`Hub::with_waiting_room`, depth 8, patience 15 s, first come first served) and is refused with the 429 only when the line is full or the wait runs out; tests `hub_tests::{a_refused_launch_waits_for_room_and_goes_in_when_a_slot_frees, a_launch_that_waits_out_its_patience_is_refused_after_all, a_full_line_refuses_the_next_launch_without_waiting, launches_are_admitted_in_the_order_they_arrived}`; plus the burst guard per address, the hourly allowance and the monthly cap)
 - [x] P5 Outbound per-domain buckets (2026-12-22: the one hardened fetcher behind link checks, sources and web research lets requests to one host leave a second apart and five at once in all (`infra::linkcheck`), and forgets hosts nobody waits for; each connected server has its own slots and calls a minute (`agent-connect`); package and docs lookups ask fixed hosts and keep the answers)
-- [ ] P1 Memory check: run a long session under the container limit and record the peak
+- [x] P1 Memory check: run a long session under the container limit and record the peak (2026-12-23: 84 questions inside 256 MB peak at 227 MB and end at 55 MB; before, the kernel ended the server in two of four sessions; `src/heap.rs`, ADR 2026-12-23-memory-goes-back)
   - *2026-12-21 partial, not ticked:* B15 records resident memory for 8, 16 and 32 concurrent streaming runs (+4.7, +9.5, +18.8 MB, about 0.59 MB a run with 2,000 frames each) and the hub now holds the frames of live and just-ended runs under a byte budget; no run was held for a long session inside a 256 MB container ([perf/agent-capacity.md](perf/agent-capacity.md)).
 
 ## 24. Credential brokering and secret scrubbing
@@ -637,7 +637,7 @@ omission is a decision and not an oversight.
 Tick items here as threads finish them; the sections above are the detail.
 Some lines below still name work the owner dropped on 2026-12-22; where a section item is marked dropped, the section wins.
 
-**Status, 2026-12-22:** the sections hold 381 checkboxes, 318 ticked and 63 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 24 ticked and 84 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 381 checkboxes, 319 ticked and 62 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 24 ticked and 84 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -2444,7 +2444,7 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [x] P2 Prefix policy for tools from mounted MCP servers (R13, §36) (2026-12-22: a tool of an outside server is named by the contract, inside the contract's own pack; `an_extra_contract_cannot_name_a_tool_outside_its_own_pack`)
 - [ ] P2 "Edit before allowing" and tool-fingerprint-bound standing approvals; re-trust when an owner-editable instruction changes (R7, §54) — partial, not ticked (2026-12-22: "Edit" on a waiting change is built, ADR 2026-12-22-edit-a-change-before-allowing. NOT built: standing approvals and re-trust)
 - *Dropped by the owner 2026-12-22:* P2 Conformance suites for the budget gate and the inbox, run by every adapter (R8)
-- [ ] P3 `cargo-deny` (2026-12-21: done, `backend/deny.toml` in the backend lint job; licences, bans and sources only, advisories stay with `cargo audit`), `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied, in CI if the runner has them (§3 of AGENT-REFERENCES.md)
+- [ ] P3 `cargo-deny` (2026-12-21: done, `backend/deny.toml` in the backend lint job; licences, bans and sources only, advisories stay with `cargo audit`), `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied (2026-12-23: done for the crates, CI step "Documentation of the crates"), in CI if the runner has them (§3 of AGENT-REFERENCES.md)
 - *Dropped by the owner 2026-12-22:* P3 Read `autoagents-core`, `adk-kernel` and `graph-flow` in depth and extend AGENT-REFERENCES.md; read the OpenAI Agents SDK and LangGraph pages that gave no detail
 
 ## 60. A tool for every admin operation, and the features after
