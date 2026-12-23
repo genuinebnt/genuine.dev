@@ -1,5 +1,5 @@
 import { SCENE } from "./backdrop";
-import type { Air, Footer, Part, PartKind } from "./costume";
+import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
 
 /** The parts of a page a festival takes to, by what they are. */
@@ -32,6 +32,23 @@ export const windowSize = () => ({ w: document.documentElement.clientWidth / zoo
 
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace };
 
+/** Whether no words of an element, and no control, reach into a stretch of its box. */
+function holdsNothing(element: Element, area: Area): boolean {
+  const from = placeOf(element);
+  const reaches = ({ left, top, right, bottom }: DOMRect) => {
+    const z = zoom();
+    return left / z < from.left + area.x + area.w && right / z > from.left + area.x && top / z < from.top + area.y + area.h && bottom / z > from.top + area.y;
+  };
+  const range = document.createRange();
+  const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+    if (!text.textContent?.trim()) continue;
+    range.selectNodeContents(text);
+    if (Array.from(range.getClientRects()).some(reaches)) return false;
+  }
+  return !Array.from(element.querySelectorAll("a, button, input")).some((control) => reaches(control.getBoundingClientRect()));
+}
+
 function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
   return kinds.flatMap(([kind, selector]) =>
     Array.from(root.querySelectorAll<HTMLElement>(selector), (element, index) => {
@@ -39,7 +56,7 @@ function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
       const { width: w, height: h } = place;
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? (Number(element.style.getPropertyValue("--p")) || 0) / 100 : 0;
-      return { kind, element, index, share, place, box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => box.w > 20 && box.h > 6 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
   );
 }

@@ -14,6 +14,8 @@ export type Part = {
   sheetX: number;
   /** 0 to 1, for a progress ring. */
   share: number;
+  /** Whether a stretch of it holds no words, for what hangs into a card. */
+  isEmpty: (area: Area) => boolean;
 };
 
 export type Area = { x: number; y: number; w: number; h: number };

@@ -80,9 +80,10 @@ export const newYear: MakeCostume = (look, moving) => {
   };
   const onlyBits: Place = (g, x, y, q) => bit(g, x, y - 1.2, q, 0, 0.75);
 
-  /** A few cards have two ribbons thrown over their edge as well. */
+  /** A few cards have two ribbons thrown over their edge as well, where no words are. */
+  const RIBBONS = { w: 50, h: 34 };
+  const hasRibbons = ({ box, index, isEmpty }: Part) => index % 7 === 2 && isEmpty({ x: box.w - RIBBONS.w, y: 0, ...RIBBONS });
   const ribbons = (g: Pen, { box, index }: Part) => {
-    if (index % 7 !== 2) return;
     const first = index % 2 ? 0 : 1;
     ribbon(g, box.w - 28, -0.6, 30, paper[first]);
     ribbon(g, box.w - 41, -0.6, 20, paper[first + 1]);
@@ -90,14 +91,15 @@ export const newYear: MakeCostume = (look, moving) => {
   const card = (part: Part): Drawing => {
     const { box, index } = part;
     const count = box.w > 500 ? 15 : box.w > 300 ? 11 : 8;
+    const thrown = hasRibbons(part);
     return {
-      area: edge(box, 8, 34),
+      area: edge(box, 8, RIBBONS.h),
       still: (g) => {
         scatter(g, box, count, index + 3, lying);
-        ribbons(g, part);
+        if (thrown) ribbons(g, part);
       },
       touched: {
-        area: edge(box, 60, 34),
+        area: edge(box, 60, RIBBONS.h),
         lasts: JUMP,
         draw: (g, _, since) => {
           const p = since > 0 && since < JUMP ? since / JUMP : 0;
@@ -107,7 +109,7 @@ export const newYear: MakeCostume = (look, moving) => {
             const aside = (q() - 0.5) * 34 * p * (1 - p) * 4;
             bit(pen, x + aside, y - 1.2 - up, q, p * 8, Math.cos(p * 12 + i));
           });
-          ribbons(g, part);
+          if (thrown) ribbons(g, part);
         },
       },
     };
