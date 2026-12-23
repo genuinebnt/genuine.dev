@@ -34,6 +34,14 @@ const SPEC = {
   ],
 };
 
+/**
+ * The names a comparison gives the changed figure and the author's own. The site shows the two in an order it tosses a coin for, so a
+ * made-up verdict has to look which one holds what the change `added`, or the screen differs from one run to the next.
+ */
+export const namesOf = (figures, added) => (added.test(figures.split("\n\nV2:\n")[0]) ? ["V1", "V2"] : ["V2", "V1"]);
+/** Words every made-up change to a figure below puts in it. */
+const ADDED = /, again|Look at the box on the left|What to look at first/;
+
 /** Matched in order against the instruction; the first that fits answers. */
 const COMPOSE = [
   [/lines that start "TITLE: "/, () => `${lines("TITLE", ["An LRU cache with no Rc and no RefCell", "The list is easy; the borrow checker is not", "Why does a linked list need an arena?", "Every operation in constant time", "Lists without pointers"])}\n${lines("OPENING", ["Every Rust programmer meets the same wall the first time a list needs two links.", "The textbook answer reaches for two wrappers at once, and that is where it goes wrong.", "A cache looks like an afternoon of work until the second pointer.", "You can hold an index forever; you cannot hold a reference that long.", "The simplest version turned out to be the fastest one too."])}`],
@@ -65,7 +73,10 @@ const COMPOSE = [
   [/photo or a screenshot of a drawing/, () => JSON.stringify({ ...SPEC, unsure: ["Disk"] })],
   [/^The picture is a drawing in an article|^The first picture is what the author photographed/, () => JSON.stringify({ problems: [] })],
   // The longest a comparison gets, with a warning under it: both have to fit a narrow column.
-  [/^Two versions of one figure/, () => JSON.stringify({ better: "V1", why: "V1 shows what happens to a job that fails five times, which the text spends most of its words on, and V2 stops at the worker.", wrong: [{ in: "V1", what: "The arrow back to the queue crosses the words on the one above it." }] })],
+  [/^Two versions of one figure/, (figures) => {
+    const [changed, own] = namesOf(figures, ADDED);
+    return JSON.stringify({ better: changed, why: `${changed} shows what happens to a job that fails five times, which the text spends most of its words on, and ${own} stops at the worker.`, wrong: [{ in: changed, what: "The arrow back to the queue crosses the words on the one above it." }] });
+  }],
   [/a sequence of drawings in it/, () => JSON.stringify({ answer: "", changes: [{ words: "Say in the first caption what the reader should look at", edits: [{ do: "caption", step: 1, text: "Look at the box on the left: nothing else moves yet" }] }] })],
   [/one drawing of boxes and arrows/, (recipe) => {
     const [, id, label] = /^(\S+) \w+: (.+)$/m.exec(recipe) ?? [];
