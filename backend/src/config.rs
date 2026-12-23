@@ -63,6 +63,30 @@ pub fn github_web_url() -> String {
     std::env::var("GITHUB_WEB_URL").unwrap_or_else(|_| "https://github.com".to_owned())
 }
 
+/// The Cloudflare zone in front of the site, whose copies of public pages the server may clear (docs/EDGE-COPIES.md).
+/// `None` unless both `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_PURGE_TOKEN` are set: nothing may then be kept.
+pub fn cloudflare() -> Option<CloudflareZone> {
+    let set = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+    };
+    Some(CloudflareZone {
+        id: set("CLOUDFLARE_ZONE_ID")?,
+        purge_token: set("CLOUDFLARE_PURGE_TOKEN")?,
+        api_url: set("CLOUDFLARE_API_URL")
+            .unwrap_or_else(|| "https://api.cloudflare.com/client/v4".to_owned()),
+    })
+}
+
+pub struct CloudflareZone {
+    pub id: String,
+    /// May clear the zone's cache, and nothing else.
+    pub purge_token: String,
+    /// Another address only to try the server against a stand-in.
+    pub api_url: String,
+}
+
 /// The editor's renderer build (`just render-wasm`), served at `/api/editor/render.wasm`.
 /// A `.gz` beside it is sent to browsers that accept gzip.
 pub fn render_wasm_path() -> String {
