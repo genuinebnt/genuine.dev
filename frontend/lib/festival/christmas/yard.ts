@@ -14,7 +14,7 @@ const CALENDAR_FIRS = [[0.225, 58, 0.5], [0.335, 44, 0.5], [0.8, 48, 0.5], [0.28
 const BALLS = Array.from({ length: 24 }, (_, i) => [0.24 + 0.72 * Math.sqrt((i + 0.4) / 24), Math.sin(i * 2.4 + 0.6) * 0.84]);
 
 /**
- * What Christmas puts in the admin: a dog that brings a sledge of parcels to the letter box beside the library's title, a tree being trimmed
+ * What Christmas puts in the admin: a dog that brings a sledge of parcels, with a lantern on it, to the letter box beside the library's title, a tree being trimmed
  * by a bench under a lamp beside the calendar's, and a small tree on the 25th.
  */
 export function yard(look: Look) {
@@ -111,6 +111,15 @@ export function yard(look: Look) {
     fill(g, light ? "#2c3040" : "#1c2130", "M20.6 -21.8 a1 .9 0 1 0 1.8 .6 a1 .9 0 1 0 -1.8 -.6 M14.6 -22.6 a.7 .8 0 1 0 1.4 0 a.7 .8 0 1 0 -1.4 0");
     line(g, tone(light ? 0.92 : 0.86, RED), 1.7, "M8.4 -20 Q11.6 -17.4 14.4 -16.4 M8.6 -19 C6.6 -14 5.6 -11.4 6 -7.8 M7 -15.4 L-2.4 -15.8");
   }, 1.05);
+  /** A lantern on a crook at the front of the sledge, for the way home: the only light there is by the letter box. */
+  const wayLight = standing((g) => {
+    if (!light) glow(g, 6, -25, 50, warm, 0.3);
+    line(g, tone(light ? 0.8 : 0.62, wood), 1.3, "M0 0 V-33 C0 -38 6 -38 6 -34.4");
+    line(g, iron, 0.6, "M6 -34.4 V-31.6");
+    fill(g, light ? DAY_LAMP : `rgb(${warm})`, "M3 -28.6 H9 L9.6 -21.4 H2.4 Z");
+    line(g, iron, 0.7, "M3 -28.6 H9 L9.6 -21.4 H2.4 Z M6 -28.6 V-21.4");
+    fill(g, iron, "M2.2 -28.4 L4.6 -31.6 H7.4 L9.8 -28.4 Z M1.8 -21.6 H10.2 V-20 H1.8 Z");
+  }, 1.1);
   /** Where the sledge's rope ends, on it and on the dog. */
   const ROPE = { from: [22, -9], to: [-2.4, -16.6] };
 
@@ -200,6 +209,8 @@ export function yard(look: Look) {
       const [load, puller, box] = [at(0.38), at(0.38) + 66, at(0.655)];
       const [x0, y0, x1, y1] = [load + ROPE.from[0], top(load) + 3 + ROPE.from[1], puller + ROPE.to[0], top(puller) + 2 + ROPE.to[1]];
       line(g, light ? tone(0.5, snowEdge) : tone(0.3, [120, 150, 190]), 0.8, `M${load - 74} ${top(load - 74) + 2.6} Q${load - 40} ${top(load - 40) + 2.2} ${load - 16} ${top(load) + 3}`);
+      if (!light) haze(g, load + 24, top(load) + 3, 46, 4, 0, `rgb(${warm})`, 0.4);
+      wayLight(g, load + 14, top(load) - 4);
       sledge(g, load, top(load) + 3);
       line(g, tone(light ? 0.8 : 0.6, wood), 0.7, `M${x0} ${y0} Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + 2.4} ${x1} ${y1}`);
       dog(g, puller, top(puller) + 2);

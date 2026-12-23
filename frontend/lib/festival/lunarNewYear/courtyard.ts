@@ -188,7 +188,7 @@ export function courtyard(look: Look, moving: boolean) {
     const { x, w, floor } = room;
     const small = w < 300;
     return {
-      area: { x: x - 10, y: floor - 118, w: w + 20, h: 122 },
+      area: { x: x - 10, y: floor - 150, w: w + 20, h: 154 },
       still: (g) => {
         const y = floor - 1;
         if (small) {
@@ -205,7 +205,7 @@ export function courtyard(look: Look, moving: boolean) {
         g.clip();
         put(g, mid - 62, y - 26, 0.86, () => hall(g, 0, 0));
         g.restore();
-        for (const [a, l, seed] of [[Math.PI + 0.62, 70, 17], [Math.PI + 0.2, 60, 23]]) twig(g, mid + 122, y - 52, a, l, seed, { R: 3.7, w: 2.8, many: 1.5 });
+        for (const [a, l, seed] of [[Math.PI + 0.62, 70, 17], [Math.PI + 0.2, 60, 23]]) twig(g, mid + 122, y - 61, a, l, seed, { R: 3.7, w: 2.8, many: 1.5 });
         gardenWall(g, x, x + w, y, 56, mid, R, { fades: [w * 0.34, w * 0.26] });
         g.fillStyle = tone(light ? 0.5 : 0.36, stone);
         g.fillRect(mid - R * 0.66, y - 2, R * 1.32, 2.6);
@@ -328,7 +328,10 @@ export function courtyard(look: Look, moving: boolean) {
       g.roundRect(1, 1, w - 2, h - 2, Math.max(0, r - 1));
       g.clip();
     };
-    const from = phone ? w * 0.32 : w * 0.4;
+    const windows = phone ? [] : [gx - 168, gx + 168];
+    const fade = phone ? 60 : 170;
+    // Where there is little room the wall comes further out, so it is whole behind its first window.
+    const from = phone ? w * 0.32 : Math.min(w * 0.4, windows[0] - 26 - fade);
     const lamps = [gx - R * 1.72, gx + R * 1.72];
     const swing = (t: number, i: number) => Math.sin((t / 6) * TAU + i * 1.4) * 0.045;
     return {
@@ -352,7 +355,7 @@ export function courtyard(look: Look, moving: boolean) {
           g.lineTo(points[points.length - 1][0], foot);
           g.fill();
         };
-        hill([[from + (phone ? 60 : 170), foot - high * 0.9], [gx + 6, foot - high * 1.42], [gx + 120, foot - high * 0.96], [w - 60, foot - high * 1.3], [w + 40, foot - high]], light ? 0.16 : 0.13);
+        hill([[from + fade, foot], [gx + 6, foot - high * 1.42], [gx + 120, foot - high * 0.96], [w - 60, foot - high * 1.3], [w + 40, foot - high]], light ? 0.16 : 0.13);
         // The floor of the court.
         const G = g.createLinearGradient(0, foot, 0, h);
         G.addColorStop(0, tone(light ? 0.34 : 0.22, stone));
@@ -373,8 +376,8 @@ export function courtyard(look: Look, moving: boolean) {
         }
         g.stroke();
         g.globalAlpha = 1;
-        gardenWall(g, from, w + 12, foot, high, gx, R, { fades: [phone ? 60 : 170, 0] });
-        if (!phone) for (const x of [gx - 168, gx + 168]) lattice(g, x, foot - high * 0.5, 17);
+        gardenWall(g, from, w + 12, foot, high, gx, R, { fades: [fade, 0] });
+        for (const x of windows) lattice(g, x, foot - high * 0.5, 17);
         // The threshold, and the animal on it.
         g.fillStyle = tone(light ? 0.5 : 0.36, stone);
         g.fillRect(gx - R * 0.66, foot - 3, R * 1.32, 4);

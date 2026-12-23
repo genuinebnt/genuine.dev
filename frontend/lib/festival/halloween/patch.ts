@@ -233,7 +233,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     const smiles = wide ? { x: home - 78, size: 1 } : { x: put(0.34), size: 0.86 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
-      movesIn: wide ? { x: home - 180, y: floor - TALLEST, w: 270, h: TALLEST + 2 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
+      movesIn: wide ? { x: home - 160, y: floor - TALLEST, w: 250, h: TALLEST + 2 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
       still: (g) => {
         if (wide) fullMoon(g, home + 26, floor - 62, 25);
         farWood(g, x, w, y - 1, wide ? 40 : 26, 7);
@@ -245,19 +245,18 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
           return;
         }
         at(g, home, y - 2, 0, 0.74, () => oldHouse(g));
-        fence(g, home - 190, home - 40, y - 1, 5);
+        fence(g, home - 204, home - 40, y - 1, 5);
         at(g, home + 70, y, 0, 1.04, () => bareTree(g, 21));
         // It leans on the trunk.
         at(g, home + 56, y - 1, 0.25, 0.94, () => broom(g));
         at(g, home + 96, y - 1, 0, 0.92, () => sheaf(g));
-        at(g, home - 164, y - 1, 0, 1, () => cart(g));
-        strewn(g, home - 200, home + 130, () => y, 1, 34, 6);
+        at(g, home - 178, y - 1, 0, 1, () => cart(g));
+        strewn(g, home - 214, home + 130, () => y, 1, 34, 6);
       },
       move: (g, t) => {
         if (wide) {
-          at(g, home - 122, y - 1, 0, 0.98, () => cauldron(g, t));
           at(g, home + 18, floor - 70, 0, 1, () => flock(g, 78, 5, 4, t));
-          at(g, home - 142, y - 17, 0, 0.92, () => owl(g, blinks(t)));
+          at(g, home - 130, y - 17, 0, 0.92, () => owl(g, blinks(t)));
         }
         at(g, smiles.x, y - 1, 0, smiles.size, () => (wide ? heap(g, flame(t)) : carved(g, flame(t))));
       },

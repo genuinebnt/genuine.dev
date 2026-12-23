@@ -154,7 +154,8 @@ const LAIN_ON = new Set<PartKind>(["card", "tile", "bar", "button"]);
 const BEHIND = new Set<PartKind>(["strip", "empty", "lead"]);
 /** The parts with a scene beside a title. */
 const BESIDE_TITLE = new Set<PartKind>(["shelf", "heading", "calendar"]);
-const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
+const isUnseen = (color: string) => /^transparent$|[,/] 0\)$/.test(color);
+const hasEdge = ({ borderTopWidth, borderTopColor, backgroundColor }: CSSStyleDeclaration) => (parseFloat(borderTopWidth) > 0 && !isUnseen(borderTopColor)) || !isUnseen(backgroundColor);
 
 function find(kinds: [PartKind, string][]): Found[] {
   return kinds.flatMap(([kind, selector]) =>
