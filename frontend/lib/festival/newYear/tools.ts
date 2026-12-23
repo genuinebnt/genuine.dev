@@ -15,7 +15,7 @@ const BEATS = 9;
 const FOLDS = 26;
 
 /** New Year on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { sparks, pair, popper, hat, rockets, lampPost, bunting }: ReturnType<typeof people>, lying: Place) {
+export function tools(look: Look, { sparks, pair, child, popper, hat, table, clock, rockets, lampPost, bunting }: ReturnType<typeof people>, lying: Place) {
   const { light, tone } = look;
   const { gold, rose, blue, mint, cream, paper, lamp } = partyInks(look);
   const { bit, ribbon, balloon } = partyPaper(look);
@@ -257,10 +257,16 @@ export function tools(look: Look, { sparks, pair, popper, hat, rockets, lampPost
     };
   };
   const besideLibrary = (part: Part) =>
-    onQuay(part, (g, put) => {
-      put(0.4, () => rockets(g), 1.25);
-      put(0.49, () => hat(g, 24));
-      put(0.57, () => popper(g, blue), 1.1, 1.36);
+    onQuay(part, (g, put, place) => {
+      put(0.35, () => lampPost(g), 0.92);
+      const { x, y } = place(0.47);
+      at(g, x, y, 0, 1.08, () => {
+        at(g, -15, -21, 0, 1, () => hat(g, 16));
+        at(g, 16, -21, 0.1, 0.72, () => popper(g, blue));
+        table(g);
+      });
+      put(0.58, () => rockets(g));
+      put(0.645, () => child(g, 0), 1.1);
     });
   const besideCalendar = (part: Part) =>
     onQuay(part, (g, put, place) => {
@@ -268,7 +274,8 @@ export function tools(look: Look, { sparks, pair, popper, hat, rockets, lampPost
       put(0.36, () => lampPost(g), 0.95);
       put(0.62, () => lampPost(g), 0.95);
       bunting(g, left.x + 1, left.y - 47, right.x - 1, right.y - 47, 6, 0);
-      put(0.49, () => rockets(g), 1.1);
+      put(0.47, () => clock(g));
+      put(0.545, () => rockets(g));
     });
   /** New Year's Day in the calendar: a paper hat with confetti round it, unless there is a post in the box. */
   const newYearsDay = (part: Part): Drawing | null => {

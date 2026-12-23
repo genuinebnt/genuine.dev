@@ -133,19 +133,18 @@ export function lakeBeside(look: Look) {
     const put = (share: number) => x + w * share;
     const q = seeded(8);
     sheet(g, x, w, y);
-    // The left ones stay lower than the line over the title, which ends above them.
-    birch(g, q, put(0.05), y, 52, 3.8, 0.04);
-    birch(g, q, put(0.095), y, 66, 4.2, 0.08);
-    birch(g, q, put(0.945), y, 104, 6, -0.05);
-    birch(g, q, put(0.905), y, 62, 3.4, -0.1);
-    reeds(g, 24, put(0.125), put(0.2), () => y, 11, 17);
-    bank(g, put(0.075), y + 1.4, w * 0.13, 8);
-    bank(g, put(0.93), y + 1.4, w * 0.12, 7);
+    // One shore, at the end the reader comes from; the rest is open ice.
+    birch(g, q, put(0.765), y, 58, 3.8, -0.06);
+    birch(g, q, put(0.8), y, 82, 4.6, -0.03);
+    birch(g, q, put(0.845), y, 104, 6, 0.02);
+    birch(g, q, put(0.885), y, 62, 3.4, 0.08);
+    reeds(g, 24, put(0.7), put(0.755), () => y, 11, 17);
+    bank(g, put(0.825), y + 1.4, w * 0.2, 9);
     // The marks skates leave, and who left them.
-    line(g, light ? "rgba(255,255,255,.95)" : "rgba(196,214,246,.5)", 0.7, `M${put(0.2)} ${y - 5} Q${put(0.27)} ${y - 1.5} ${put(0.335)} ${y - 5.4} M${put(0.5)} ${y - 13} Q${put(0.46)} ${y - 9.4} ${put(0.43)} ${y - 11.4}`);
+    line(g, light ? "rgba(255,255,255,.95)" : "rgba(196,214,246,.5)", 0.7, `M${put(0.24)} ${y - 5} Q${put(0.29)} ${y - 1.5} ${put(0.335)} ${y - 5.4} M${put(0.48)} ${y - 13} Q${put(0.44)} ${y - 9.4} ${put(0.41)} ${y - 11.4}`);
     skater(g, put(0.34), y - 5.4, 1.62, 1, light ? [190, 74, 82] : [220, 116, 122], 0.8);
     skater(g, put(0.425), y - 11, 0.98, -1, light ? [208, 152, 58] : [236, 190, 110], -0.6);
-    const seat = put(0.63);
+    const seat = put(0.565);
     at(g, seat - 22, y - 1.6, 0, 1, () => kit(g));
     at(g, seat, y - 2, 0, 1.12, () => fisher(g));
     at(g, seat + 45, y - 1.4, 0, 1.05, () => lantern(g));

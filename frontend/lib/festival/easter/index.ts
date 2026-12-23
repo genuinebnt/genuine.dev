@@ -1,4 +1,4 @@
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
 import { easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
@@ -17,6 +17,8 @@ import { tools, type Growth } from "./tools";
 import { DAY_MS } from "../../dates";
 
 const PERIOD = 12;
+/** Half the stretch at a card's end where the eggs and canes stand. */
+const HUNT = 42;
 
 /** The next Easter Sunday there is, as `2027-03-28`. */
 const comingSunday = () => {
@@ -37,18 +39,10 @@ export const easter: MakeCostume = (look, moving) => {
   const living = animals(look);
   const { rabbit, chick, fly, firefly } = living;
   const twigs = nest(look);
-  const { far, near, hung } = hills(look);
+  const { far, near } = hills(look);
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 900, y: 0, w: 540, h: 210 }, move: (g, t) => near(g, t, moving) }];
-  const fromHeader: Drawing = {
-    area: { x: 604, y: -2, w: 64, h: 42 },
-    move: (g, t) => {
-      const q = (t / 6) * TAU;
-      hung(g, 622, 0, 9, 17, Math.sin(q) * 0.07, 1);
-      cane(g, 652, -0.4, 17, 3.2, Math.sin(q + 1) * 0.05);
-    },
-  };
 
   // ── The parts of the page ──
   /** A strip of meadow along the top of a box, thick at one end: grass, daisies, sometimes eggs or two candy canes pushed into the ground. */
@@ -88,13 +82,17 @@ export const easter: MakeCostume = (look, moving) => {
   const garden = orchard(look, moving, { shells, grown, living });
   const { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, partsEggs, medalNest, besideLibrary, besideCalendar, easterDay, easterDate } = tools(look, { shells, grown, living, twigs, garden, grow });
 
-  const card = ({ box, index }: Part): Drawing => {
+  const card = (part: Part): Drawing => {
+    const { box, index } = part;
     const isLarge = box.w > 500;
+    // Where words stand right over both ends of a card, as over the first part of a series, there is only short grass.
+    const stands = standingRoom(part, index % 2 ? box.w - HUNT : HUNT, HUNT, 20);
     const growth: Growth = {
-      h: isLarge ? 9 : 7,
+      fromRight: stands !== null && stands > box.w / 2,
+      h: stands === null ? 4 : isLarge ? 9 : 7,
       eggHeight: isLarge ? 16 : 12.5,
-      eggs: box.h < 60 || index % 3 === 2 ? 0 : box.w > 300 ? 2 : 1,
-      canes: isLarge && index % 2 === 0 ? 15 : 0,
+      eggs: stands === null || box.h < 60 || index % 3 === 2 ? 0 : box.w > 300 ? 2 : 1,
+      canes: stands !== null && isLarge && index % 2 === 0 ? 15 : 0,
     };
     const still = (g: Pen) => grow(g, box, index + 3, growth);
     return {
@@ -430,5 +428,5 @@ export const easter: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, dress, footer, air };
 };

@@ -88,17 +88,17 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     const put = (share: number) => x + w * share;
     farSide(g, x, w, y, 34);
     boat(g, { x: put(0.27), y: y - 5, size: 0.98, hull: rose, dir: 1 }, true, false);
-    boat(g, { x: put(0.66), y: y - 7, size: 0.8, hull: blue, dir: -1 }, false, false);
+    boat(g, { x: put(0.76), y: y - 7, size: 0.8, hull: blue, dir: -1 }, false, false);
     stones(g, x, w, y);
-    const posts = [put(0.1), put(0.4), put(0.6), put(0.9)];
+    const posts = [put(0.2), put(0.4), put(0.6), put(0.8)];
     if (!light) for (const post of posts) haze(g, post, y - 1, 40, 4, 0, `rgb(${lamp})`, 0.34);
     // The left ones end under the line over the title.
     for (const [i, post] of posts.entries()) at(g, post, y - 1, 0, i === 0 ? 0.84 : 1, () => lampPost(g));
     bunting(g, posts[1] + 1, y - 50, posts[2] - 1, y - 50, 6, 1);
     at(g, put(0.5), y - 2, 0, 1.06, () => pair(g));
-    at(g, put(0.18), y - 1.4, 0, 1, () => bollard(g));
+    at(g, put(0.26), y - 1.4, 0, 1, () => bollard(g));
     at(g, put(0.335), y - 1.4, 0, 1, () => bollard(g));
-    at(g, put(0.83), y - 1.4, 0, 0.96, () => rockets(g));
+    at(g, put(0.655), y - 1.4, 0, 0.96, () => rockets(g));
     const q = seeded(6);
     for (let i = 0; i < 26; i++) bit(g, put(0.12 + q() * 0.76), y - 1.2 - q() * 1.4, q, 0, 0.6);
   };
@@ -114,7 +114,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     const { x, w } = room;
     const y = room.floor - 0.5;
     const wide = w >= WIDE;
-    const childAt = x + w * (wide ? 0.745 : 0.5);
+    const childAt = x + w * (wide ? 0.715 : 0.5);
     const shots: Shot[] = wide
       ? [[0.5, 88, 25, gold, 0.4], [0.3, 82, 20, blue, 3.6], [0.68, 92, 22, rose, 6.4], [0.42, 96, 17, gold, 9]].map(([share, up, R, ink, starts]) => ({ x: x + w * (share as number), y: y - (up as number), R: R as number, ink: ink as Rgb, starts: starts as number }))
       : [{ x: x + w * 0.66, y: y - 62, R: 13, ink: gold, starts: 0.4 }, { x: x + w * 0.4, y: y - 66, R: 10, ink: rose, starts: 6 }];

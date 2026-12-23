@@ -29,42 +29,6 @@ export const valentine: MakeCostume = (look, moving) => {
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 890, y: 0, w: 550, h: 220 }, move: (g, t) => near(g, t, moving) }];
-  /** A folded paper heart, `s` big, on a thread `length` long. */
-  const paperHeart = (g: Pen, x: number, length: number, s: number, swing: number, ink: Rgb) => {
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing);
-    g.strokeStyle = tone(0.45);
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(0, length + s * 0.6);
-    g.stroke();
-    heart(g, 0, length + s, s);
-    g.fillStyle = tone(light ? 0.88 : 0.8, ink);
-    g.fill();
-    g.save();
-    g.clip();
-    g.fillStyle = light ? "rgba(120,20,46,.16)" : "rgba(20,0,8,.24)";
-    g.fillRect(0, length - s, s * 2, s * 4);
-    g.restore();
-    g.strokeStyle = light ? "rgba(255,255,255,.7)" : "rgba(255,255,255,.3)";
-    g.lineWidth = 0.6;
-    g.beginPath();
-    g.moveTo(0, length + s * 0.55);
-    g.lineTo(0, length + s * 1.8);
-    g.stroke();
-    g.restore();
-  };
-  const fromHeader: Drawing = {
-    area: { x: 596, y: 0, w: 68, h: 36 },
-    move: (g, t) => {
-      const q = (t / 6) * TAU;
-      paperHeart(g, 614, 7, 7, Math.sin(q) * 0.07, petals.b);
-      paperHeart(g, 632, 15, 5.4, Math.sin(q + 1) * 0.09, petals.a);
-      paperHeart(g, 648, 4, 4.4, Math.sin(q + 2.2) * 0.1, petals.b);
-    },
-  };
 
   // ── The parts of the page ──
   const lying: Place = (g, x, y, q) => petal(g, x, y - 1.2, (q() - 0.5) * 0.5 + (q() < 0.5 ? Math.PI : 0), 5.4 + q() * 2.6, 0.5);
@@ -425,5 +389,5 @@ export const valentine: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 8, PERIOD, (pen, x, y, q, i, p) => petal(pen, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)));
 
-  return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, dress, footer, air };
 };

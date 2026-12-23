@@ -12,8 +12,8 @@ const WIDE = 300;
 /** The width the small scene is drawn for. */
 const SMALL = 104;
 const TALLEST = 124;
-/** How far along the firs stand, and how tall they are. */
-const FIRS = [[0.03, 34], [0.075, 54], [0.13, 40], [0.2, 26], [0.7, 30], [0.79, 46], [0.845, 64], [0.9, 48], [0.955, 32]];
+/** The firs behind the shop: how far from it each stands, how tall it is and how near, from 0 to 1. The far ones come first. */
+const FIRS = [[-96, 40, 0.5], [-26, 84, 0.45], [16, 74, 0.4], [118, 52, 0.45], [176, 40, 0.5], [-70, 66, 0.8], [-46, 50, 1], [136, 82, 0.85], [162, 58, 1], [-112, 32, 0.9]];
 
 /** Beside the Articles page's title, in the snow on the card under it: a small bookshop among firs, and a snowman who reads by the lamp. */
 export function bookshopBeside(look: Look) {
@@ -119,14 +119,15 @@ export function bookshopBeside(look: Look) {
   };
   const large = (g: Pen, x: number, w: number, y: number) => {
     const q = seeded(31);
-    const put = (share: number) => x + w * share;
-    for (const [share, h] of FIRS) fir(g, q, put(share), y + 1.5, h, light ? 0.6 : 0.38);
-    const [shop, post, reader] = [put(0.31), put(0.46), put(0.46) + 30];
+    // The shop is what the scene is about: the lamp stands at its door, and the snowman has just come out with a book.
+    const shop = x + w * 0.42;
+    const [post, reader] = [shop + 42, shop + 70];
+    for (const [from, h, near] of FIRS) fir(g, q, shop + from, y + 1.5, h, (light ? 0.66 : 0.44) * near);
     if (!light) haze(g, post + 8, y + 1, 62, 5, 0, `rgb(${warm})`, 0.4);
     at(g, shop, y + 1.5, 0, 1.02, () => bookshop(g));
     lamp(g, post, y + 1.5);
     at(g, reader, y + 1.5, 0, 1, () => snowman(g));
-    const pile = reader + 26;
+    const pile = reader + 25;
     let up = 0;
     for (const [i, [dx, bw, bh]] of [[0, 17, 3.8], [1.4, 14.4, 3.2], [-0.6, 15.6, 4.2], [2, 12, 3]].entries()) {
       book(g, pile + dx - 8, y + 1.5 - up, bw, bh, i);

@@ -36,50 +36,6 @@ export const newYear: MakeCostume = (look, moving) => {
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 890, y: 0, w: 550, h: 205 }, move: (g, t) => near(g, t, angle(t), moving) }];
-  /** Two paper balls under the header, folded like a fan. */
-  const fromHeader: Drawing = {
-    area: { x: 600, y: 0, w: 64, h: 34 },
-    move: (g, t) => {
-      paperBall(g, 618, 12, 8.4, gold, Math.sin(angle(t)) * 0.06);
-      paperBall(g, 642, 7, 5.8, rose, Math.sin(angle(t) + 1.2) * 0.08);
-    },
-  };
-  const paperBall = (g: Pen, x: number, thread: number, R: number, ink: Rgb, swing: number) => {
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing);
-    g.strokeStyle = tone(0.5);
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(0, thread);
-    g.stroke();
-    g.translate(0, thread + R);
-    g.fillStyle = tone(light ? 0.8 : 0.7, ink);
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.fill();
-    g.save();
-    g.clip();
-    g.strokeStyle = tone(light ? 0.5 : 0.44, ink);
-    for (let i = 0; i < 5; i++) {
-      g.beginPath();
-      g.ellipse(0, 0, R * (i * 0.24 + 0.02), R, 0, 0, TAU);
-      g.stroke();
-    }
-    g.fillStyle = light ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.12)";
-    g.beginPath();
-    g.ellipse(-R * 0.5, 0, R * 0.24, R, 0, 0, TAU);
-    g.fill();
-    g.restore();
-    g.fillStyle = tone(0.9, gold);
-    for (const y of [-R, R]) {
-      g.beginPath();
-      g.arc(0, y, 1.3, 0, TAU);
-      g.fill();
-    }
-    g.restore();
-  };
 
   // ── The parts of the page ──
   const lying: Place = (g, x, y, q, i) => {
@@ -403,5 +359,5 @@ export const newYear: MakeCostume = (look, moving) => {
 
   const air: Costume["air"] = (g, t, place) => driftDown(g, t, place, 12, PERIOD, (pen, x, y, q, i, p) => bit(pen, x, y, q, p * 9 + i, Math.cos(p * 22 + i)));
 
-  return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, dress, footer, air };
 };

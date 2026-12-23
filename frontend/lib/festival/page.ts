@@ -116,26 +116,28 @@ const rowsOf = (list: HTMLElement, { top }: PagePlace) =>
 /** Space kept clear beside words, and beside a control, whose own edge already keeps a distance. */
 const BESIDE_WORDS = 22;
 const BESIDE_CONTROL = 6;
+/** A scene beside a title keeps together: on a wide row it takes this much of the room, at the end of it, as Home's does. */
+const TOGETHER = 540;
 const rightOfWords = (element: Element) => {
   const words = document.createRange();
   words.selectNodeContents(element);
   return words.getBoundingClientRect().right / zoom();
 };
-/** The room between a page's title and whatever else its row holds, or between the two controls of a phone's filter row. */
-function roomIn(row: HTMLElement, { left, width, height }: PagePlace) {
+/**
+ * The room for a scene between a page's title and whatever else its row holds, or between the two controls of a phone's filter row. Its
+ * floor is the top of the card under the row.
+ */
+function roomIn(row: HTMLElement, { left, top, width, height }: PagePlace) {
   const [first, next] = row.children;
   const controls = row.matches(".pa-tools");
   const margin = controls ? BESIDE_CONTROL : BESIDE_WORDS;
   const from = controls ? placeOf(first).left + placeOf(first).width : rightOfWords(first.querySelector("h1") ?? first);
   const x = from - left + margin;
-  const ends = next ? placeOf(next).left - left : width;
-  return { x: Math.round(x), w: Math.round(ends - margin - x), floor: height };
-}
-/** The same for a row that stands on the card under it. */
-function shelfOn(row: HTMLElement, place: PagePlace) {
-  const under = row.nextElementSibling!;
-  const card = under.querySelector(".pa-lead .pa-cv") ?? under;
-  return { ...roomIn(row, place), floor: Math.round(placeOf(card).top - place.top) };
+  const ends = (next ? placeOf(next).left - left : width) - margin;
+  const w = Math.min(ends - x, TOGETHER);
+  const under = row.nextElementSibling;
+  const card = under?.querySelector(".pa-lead .pa-cv") ?? under;
+  return { x: Math.round(ends - w), w: Math.round(w), floor: card ? Math.round(placeOf(card).top - top) : height };
 }
 
 /** The row that a fact over ⌘K's rows stands in, from its own left edge, and how many facts come after it. */
@@ -146,10 +148,12 @@ function rowOf(fact: HTMLElement, { left }: PagePlace): Part["row"] {
   return { x: Math.round(first.left - left), w: Math.round(last.left + last.width - first.left), after: facts.length - 1 - facts.indexOf(fact) };
 }
 
-/** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them: snow there would hang in the air. */
-const LAIN_ON = new Set<PartKind>(["card", "tile", "bar"]);
+/** The parts things lie on. A control that is only its icon or its words, or a bar a phone draws without its box, has no edge for them: snow there would hang in the air. */
+const LAIN_ON = new Set<PartKind>(["card", "tile", "bar", "button"]);
 /** The parts whose drawing goes behind the words of the box they are in (`FestivalLayer behind`). */
 const BEHIND = new Set<PartKind>(["strip", "empty", "lead"]);
+/** The parts with a scene beside a title. */
+const BESIDE_TITLE = new Set<PartKind>(["shelf", "heading", "calendar"]);
 const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
 
 function find(kinds: [PartKind, string][]): Found[] {
@@ -161,7 +165,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const share = kind === "ring" ? shareOf(element) : 0;
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
       const rows = kind === "parts" ? rowsOf(element, place) : [];
-      const room = kind === "shelf" ? shelfOn(element, place) : kind === "heading" || kind === "calendar" ? roomIn(element, place) : null;
+      const room = BESIDE_TITLE.has(kind) ? roomIn(element, place) : null;
       const row = kind === "lead" ? rowOf(element, place) : null;
       return { kind, element, index, share, fresh, rows, room, row, place, isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),

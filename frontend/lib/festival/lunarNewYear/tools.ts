@@ -22,7 +22,7 @@ export function tools(look: Look) {
   const { lamp, stone, gold } = lunarInks(look);
   const { shape } = lanterns(look);
   const { dragon, pearl } = dragons(look);
-  const { flower, bud, petal } = plum(look);
+  const { flower, bud, petal, twig } = plum(look);
   const { knot, tassel, cord, gilt, silk, fold } = pieces(look);
   const { kumquat, standing, teaTable } = courtyard(look, false);
   const { longWall } = palace(look);
@@ -131,7 +131,16 @@ export function tools(look: Look) {
         g.fillStyle = tone(light ? 0.3 : 0.24, stone);
         g.fillRect(x, floor - 3, w, 3);
       },
-      stands: [(g) => at(g, 0, 0, 0, 1.1, () => kumquat(g, 4)), (g) => standing(g), (g) => teaTable(g)],
+      stands: [
+        (g) => {
+          at(g, -12, 0, 0, 1, () => kumquat(g, 4));
+          at(g, 7, 0, 0, 1, () => standing(g));
+        },
+        (g) => {
+          twig(g, 22, 1, -Math.PI / 2 - 0.34, 54, 23, { R: 3.6, w: 2.6, many: 1.4 });
+          at(g, -6, 0, 0, 0.92, () => teaTable(g));
+        },
+      ],
     });
   const key = ({ box, index }: Part): Drawing => ({
     area: around(box, 5),

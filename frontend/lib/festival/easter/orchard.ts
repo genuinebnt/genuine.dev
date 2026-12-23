@@ -18,6 +18,10 @@ const HEADROOM = { phone: 54, empty: 112, lost: 112 };
 
 type Drawn = { shells: ReturnType<typeof eggs>; grown: ReturnType<typeof meadow>; living: ReturnType<typeof animals> };
 
+/** Where on a wide strip the tree with the eggs stands, and the rabbit at its foot. */
+const TREE = 0.655;
+const RABBIT = 0.595;
+
 /** A garden on the morning of the egg hunt: beside the Articles page's title, and where a page is not. */
 export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, grown: { blades, daisy }, living: { rabbit, chick, fly, firefly } }: Drawn) {
   const { light, tone } = look;
@@ -25,6 +29,8 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
   const pick = dayOrNight(look);
   const lawn: Rgb = light ? [198, 216, 180] : [54, 76, 56];
   const [cream, creamEdge] = [pick("#fffaf1", "#d8d2c8"), pick(tone(0.42, [130, 116, 104]), "#8d877e")];
+  /** The fence's paint: by day white alone would be lost against the page. */
+  const [paint, paintEdge] = light ? ["#f4ead8", "#b7a58a"] : [cream, creamEdge];
   const [wicker, wickerDark] = [pick("#c89c66", "#a27e56"), pick("#94693c", "#6c5036")];
   const [bark, barkMark] = [pick("#8a705e", "#8d7a6c"), pick("#6b5445", "#5f5248")];
   const RIBBONS = [paints.p, paints.b, paints.y, paints.l, paints.o] as const;
@@ -92,8 +98,8 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
   };
   /** A white picket fence from `x0` to `x1`, with grass at its foot. */
   const fence = (g: Pen, x0: number, x1: number, y: number, seed: number) => {
-    g.fillStyle = cream;
-    g.strokeStyle = creamEdge;
+    g.fillStyle = paint;
+    g.strokeStyle = paintEdge;
     g.lineWidth = 0.5;
     for (const up of [6, 14]) {
       g.beginPath();
@@ -192,18 +198,17 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
         at(g, put(0.7), y - 1, 0, 0.72, () => eggTree(g, 4));
         return;
       }
-      fence(g, put(0.62), put(0.79), y - 1, 5);
-      at(g, put(0.12), y - 1, 0, 1, () => eggTree(g, 4));
-      at(g, put(0.88), y - 1, 0, 1.06, () => eggTree(g, 9));
-      at(g, put(0.31), y - 1, 0, 1, () => barrow(g));
-      at(g, put(0.415), y - 1, 0, 0.92, () => canes(g));
-      at(g, put(0.565), y - 0.6, 0, 1.04, () => basket(g));
-      egg(g, put(0.535), y, 11, -0.24, 3);
-      egg(g, put(0.6), y, 10, 0.3, 6);
-      egg(g, put(0.22), y, 11.6, 0.12, 0);
+      // The hunt goes along the fence: from the eggs in the grass to the basket, and the rabbit behind it all at the foot of the tree.
+      fence(g, put(0.3), put(0.68), y - 1, 5);
+      at(g, put(TREE), y - 1, 0, 1.12, () => eggTree(g, 4));
+      at(g, put(0.42), y - 1, 0, 1, () => barrow(g));
+      at(g, put(0.515), y - 0.6, 0, 1.04, () => basket(g));
       const q = seeded(9);
-      for (const share of [0.535, 0.6, 0.22]) blades(g, put(share), y + 0.4, 5, 4, q);
-      at(g, put(0.7), y, 0, 0.94, () => hatched(g, false));
+      for (const [share, tall, lean, design] of [[0.345, 11.6, -0.3, 0], [0.31, 10, 0.24, 3], [0.265, 11, -0.12, 6], [0.555, 10.4, 0.3, 5]]) {
+        egg(g, put(share), y, tall, lean, design);
+        blades(g, put(share), y + 0.4, 5, 4, q);
+      }
+      at(g, put(0.735), y, 0, 0.94, () => hatched(g, false));
     };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
@@ -211,10 +216,9 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
       move: (g, t) => {
         const sway = (t / 6) % 1;
         if (!wide) return at(g, put(0.7), y - 1, 0, 0.72, () => hungEggs(g, sway));
-        at(g, put(0.12), y - 1, 0, 1, () => hungEggs(g, sway));
-        at(g, put(0.88), y - 1, 0, 1.06, () => hungEggs(g, sway + 0.3));
-        rabbit(g, put(0.48), y, 1.02, t);
-        blades(g, put(0.48) - 4, y + 0.5, 12, 5, seeded(3));
+        at(g, put(TREE), y - 1, 0, 1.12, () => hungEggs(g, sway));
+        rabbit(g, put(RABBIT), y, 1.02, t);
+        blades(g, put(RABBIT) - 4, y + 0.5, 12, 5, seeded(3));
       },
     };
   };
@@ -228,7 +232,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
     const mound = (x: number) => (phone ? 16 : 25) * Math.exp(-(((x - hole.x) / (62 * s)) ** 2));
     const lawnTop = (x: number) => ground + (phone ? 12 : 17) + Math.sin(x * 0.006 + 0.6) * (phone ? 2 : 5) - mound(x);
     const [rx, ry] = [19 * s, 12.6 * s];
-    const trail: [number, number, number, number][] = [[-52, 17, -0.3, 1], [-84, 11, 0.4, 5], [-122, 20, -0.12, 4], [-166, 13, 0.24, 0], [-214, 21, -0.36, 3], [-268, 15, 0.16, 8]];
+    const trail: [number, number, number, number][] = [[-52, 17, -0.3, 1], [-74, 23, 0.4, 5], [-122, 21, -0.12, 4], [-140, 13, 0.24, 0], [-176, 20, -0.36, 3], [-218, 14, 0.16, 8]];
     const treeAt = phone ? w - 28 : w - 84;
     return {
       area,
@@ -285,7 +289,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
           blades(g, ex, ey + 0.6, 6, 4.4 * s, q);
         }
         // The basket has been dropped on its side.
-        const fell = { x: hole.x - (phone ? 96 : 330) * (phone ? 1 : s * 0.7), y: Math.min(h - 6, hole.y + (phone ? 8 : 12)) };
+        const fell = { x: hole.x - (phone ? 96 : 138), y: Math.min(h - 6, hole.y + (phone ? 8 : 12)) };
         if (!phone) {
           at(g, fell.x, fell.y, 0, s * 0.92, () => basket(g));
           blades(g, fell.x, fell.y + 1, 16, 7, q);

@@ -222,15 +222,16 @@ export function stars(look: Look) {
     g.globalAlpha = 1;
   };
 
-  /** Star dust along the top edge of a box. */
+  /** A few stars along the top edge of a box, at night: by day they would look like dirt on it. */
   const dust = (g: Pen, b: Box, seed: number, n: number) => {
+    if (light) return;
     const q = seeded(seed * 17 + 2),
       right = q() < 0.5;
     for (let i = 0; i < n; i++) {
       const u = q() ** 1.7 * Math.min(b.w * 0.7, 170),
         x = right ? b.x + b.w - b.r - u : b.x + b.r + u;
       g.globalAlpha = 0.4 + q() * 0.5;
-      g.fillStyle = light ? tone(0.7, q() < 0.7 ? BL : GO) : q() < 0.7 ? "#dfe8ff" : `rgb(${GO})`;
+      g.fillStyle = q() < 0.7 ? "#dfe8ff" : `rgb(${GO})`;
       g.beginPath();
       g.arc(x, b.y - 0.6 - q() ** 2 * 4, 0.45 + q() * 0.6, 0, TAU);
       g.fill();

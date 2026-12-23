@@ -361,5 +361,5 @@ export function hills(look: Look) {
         firefly(g, x + Math.sin(q + i) * 9, y + Math.cos(q + i * 1.7) * 6, Math.max(0, Math.sin(q * (1 + (i % 2)) + i * 2.4)));
       }
   };
-  return { far, near, hung };
+  return { far, near };
 }

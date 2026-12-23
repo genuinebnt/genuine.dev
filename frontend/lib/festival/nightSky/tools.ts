@@ -26,7 +26,7 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
   const { blue, gold, lamp, moonlight, coat } = nightInks(look);
   const { spark, figure, chain, drawChain, dust } = sky;
   const { pines, observatory, watcher } = hill;
-  const { tent, telescope, armillary, chair, hearth, flame, starry, farRidge, turf } = site;
+  const { tent, telescope, globeTable, chair, stargazer, hearth, flame, starry, farRidge, turf } = site;
   const starInk = light ? tone(0.72, blue) : "#eef3ff";
   const goldInk = light ? tone(0.8, gold) : `rgb(${gold})`;
   const moonInk = light ? tone(0.72, blue) : tone(0.92, moonlight);
@@ -122,7 +122,7 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
   const starPanel = ({ box, index }: Part): Drawing => ({
     area: edge(box, 20, 4),
     still: (g) => {
-      dust(g, box, index + 31, box.w > 500 ? 34 : 18);
+      dust(g, box, index + 31, box.w > 500 ? 14 : 8);
       if (box.w > 500) drawChain(g, chain({ ...box, w: box.w * 0.5 }, 5, 6));
     },
   });
@@ -137,10 +137,9 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
         starry(g, right - 250, 290, -10, 74, 7);
         figure(g, FIGURES.cassiopeia, right - 168, -76, 0.62, 0.9);
         pines(g, 5, right + 18, right + 38, () => -2, 16, 38, light ? 0.56 : 0.36);
-        pines(g, 9, right - 64, right - 36, () => -2, 14, 34, light ? 0.56 : 0.36);
+        pines(g, 9, right - 74, right - 40, () => -2, 14, 34, light ? 0.56 : 0.36);
         observatory(g, right - 6, -1.6, 1.06);
-        watcher(g, right - 84, 0, 1.5, coat);
-        at(g, right - 128, 0, 0, 0.84, () => armillary(g));
+        watcher(g, right - 62, 0, 1.5, coat);
         strewn.still!(g);
       },
     };
@@ -260,22 +259,22 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
   const besideLibrary = (part: Part) =>
     onHill(part, (g, put, place) => {
       const level = (x: number) => place(0.5).y - 2 + Math.abs(x - place(0.5).x) * 0.008;
-      pines(g, 5, place(0.24).x, place(0.32).x, level, 18, 42, light ? 0.52 : 0.32);
+      pines(g, 5, place(0.29).x, place(0.38).x, level, 18, 42, light ? 0.52 : 0.32);
       if (!light) haze(g, place(0.42).x, place(0.42).y, 40, 4, 0, `rgb(${lamp})`, 0.3);
       put(0.42, () => tent(g));
-      put(0.55, () => chair(g));
-      put(0.65, () => telescope(g), 1.04);
-      pines(g, 8, place(0.74).x, place(0.8).x, level, 18, 40, light ? 0.52 : 0.32);
+      put(0.535, () => (chair(g), stargazer(g)));
+      put(0.625, () => telescope(g), 1.04);
+      pines(g, 8, place(0.66).x, place(0.73).x, level, 18, 40, light ? 0.52 : 0.32);
       figure(g, FIGURES.cassiopeia, place(0.52).x, place(0.5).y - 74, 0.56, 0.9);
     });
   const besideCalendar = (part: Part) =>
     onHill(part, (g, put, place) => {
       const level = (x: number) => place(0.5).y - 2 + Math.abs(x - place(0.5).x) * 0.008;
-      put(0.34, () => armillary(g), 1.06);
-      watcher(g, place(0.47).x, place(0.47).y, 1.6, coat);
-      observatory(g, place(0.6).x, place(0.6).y - 2, 1.14);
-      pines(g, 8, place(0.66).x, place(0.76).x, level, 18, 44, light ? 0.52 : 0.32);
-      figure(g, FIGURES.plough, place(0.37).x, place(0.5).y - 76, 0.6, 0.9);
+      put(0.49, () => globeTable(g));
+      watcher(g, place(0.6).x, place(0.6).y, 1.6, coat);
+      observatory(g, place(0.67).x, place(0.67).y - 2, 1.14);
+      pines(g, 8, place(0.71).x, place(0.81).x, level, 18, 44, light ? 0.52 : 0.32);
+      figure(g, FIGURES.plough, place(0.42).x, place(0.5).y - 76, 0.6, 0.9);
     });
 
   return { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar };

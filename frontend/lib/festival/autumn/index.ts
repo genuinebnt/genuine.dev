@@ -31,28 +31,6 @@ export const autumn: MakeCostume = (look, moving) => {
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 990, y: 0, w: 450, h: 195 }, move: (g, t) => near(g, t, moving) }];
 
-  const onThread = (g: Pen, x: number, length: number, swing: number, draw: () => void) => {
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing);
-    g.strokeStyle = tone(0.42);
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(0, length);
-    g.stroke();
-    draw();
-    g.restore();
-  };
-  const fromHeader: Drawing = {
-    area: { x: 598, y: 0, w: 64, h: 34 },
-    move: (g, t) => {
-      const q = (t / 6) * TAU;
-      onThread(g, 612, 7, Math.sin(q) * 0.08, () => maple(g, 0, 12.4, Math.PI, 14, tone(0.84, rust)));
-      onThread(g, 630, 13, Math.sin(q + 1) * 0.07, () => acorn(g, -1, 17.6, 1.05));
-      onThread(g, 647, 5, Math.sin(q + 2.1) * 0.1, () => maple(g, 0, 9.6, Math.PI, 12, tone(0.84, amber)));
-    },
-  };
 
   // ── The parts of the page ──
   const lying: Place = (g, x, y, q, i, wind) => {
@@ -401,5 +379,5 @@ export const autumn: MakeCostume = (look, moving) => {
       maple(pen, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)),
     );
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 8px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px 0 8px", scene, dress, footer, air };
 };

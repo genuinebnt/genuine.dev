@@ -265,7 +265,7 @@ export function lake(look: Look) {
       g.beginPath();
       g.rect(0, 0, W, 96);
       g.clip();
-      aurora(g, t, 86, 82, 850, W + 20, ribbons.length > 1 ? 0.3 : 0.24);
+      aurora(g, t, 86, 82, 850, W + 20, ribbons.length > 1 ? 0.5 : 0.62);
       g.restore();
     }
     lanterns.behindSkaters(g);
