@@ -11,7 +11,7 @@
   // Along the lower edge of the bar it is in, whose border is its track. Behind the bar's words, for what a theme sends along it.
   &.edge {
     --line-h: 2px;
-    position: absolute; inset: auto 0 -1px; z-index: -1; transition: opacity calc(400ms * var(--motion-scale)) var(--ease);
+    position: absolute; inset: auto 0 -1px; z-index: -1; transition: opacity var(--dur-slow) var(--ease);
     // At the end the tip and its glow reach past the bar. Left there, a bar inside a clipped shell (the phone editor's) could be scrolled sideways to them.
     overflow-x: clip;
     &::before { display: none; }

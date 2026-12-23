@@ -580,7 +580,7 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
 html[data-finish="playing"] {
   .post-pnav { animation: fm-next calc(280ms * var(--motion-scale)) var(--ease) calc(1180ms * var(--motion-scale)) both; }
   .nlp { animation: fm-next var(--dur-slow) var(--ease) calc(1180ms * var(--motion-scale)) both; } // motion: the delay is the Finished moment's length, as for .post-pnav
-  .hdr > .k-line { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
+  .hdr > .k-line { opacity: 0; transition-delay: var(--dur); }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .done > *) { animation-delay: 0s; }
