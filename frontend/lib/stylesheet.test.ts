@@ -3,16 +3,25 @@ import postcss from "postcss";
 import { compile } from "sass";
 import { describe, expect, it } from "vitest";
 
+/** Tags so rare on a page that restyling every one of them costs nothing. */
+const RARE_TAGS = new Set(["img", "video", "iframe", "canvas", "audio", "textarea", "select", "input", "summary", "hr", "h1"]);
+
+/** Classes an article has thousands of: each line of its code. */
+const CROWDED = /^\.(ln|g|sg|tx)$/;
+
 /**
  * A rule like `.row:has(> .switch) > *` names no class for the elements it styles. Whenever a `:has()` might answer differently, which
  * for the browser is each time any element is added or removed, it then restyles and lays out the whole page: 400 ms on a long post,
- * for every menu that opens and every label Mermaid measures, on pages the rule has nothing to do with.
+ * for every menu that opens and every label Mermaid measures, on pages the rule has nothing to do with. A common tag is as bad as `*`:
+ * `.row:has(.acts) b` made each step of a scroll that moved the header restyle every bold word, span and piece of code in an article.
+ *
+ * The way out is to say it on the element that has the `:has()`, as a custom property the inner rule reads.
  */
 function restylesThePage(selector: string): boolean {
   if (looksForAnything(selector)) return true;
   const compounds = split(selector);
   const asks = compounds.findLastIndex((compound) => compound.includes(":has("));
-  return asks >= 0 && compounds.slice(asks + 1).some((compound) => !namesAnElement(compound));
+  return asks >= 0 && compounds.slice(asks + 1).some((compound) => !namesAnElement(compound) || CROWDED.test(compound));
 }
 
 /** `.name:has(+ :not(.tones))` asks about any element at all, so whatever is added anywhere might be the answer. */
@@ -39,7 +48,8 @@ function split(selector: string): string[] {
 
 function namesAnElement(compound: string): boolean {
   const named = compound.replace(/:not\(.*\)/, "").replace(/:(is|where)\(/g, "(").replace(/::?[\w-]+/g, "");
-  return /[\w.#[]/.test(named);
+  const tags = named.match(/(?<![\w.#[-])[a-z][\w-]*/g) ?? [];
+  return /[.#[]/.test(named) || (tags.length > 0 && tags.every((tag) => RARE_TAGS.has(tag)));
 }
 
 // Compiling the whole stylesheet takes seconds, which on a busy machine is more than a test's usual limit.
@@ -49,7 +59,11 @@ describe("the stylesheet", () => {
   it("knows a rule that restyles the page from one that does not", () => {
     expect(restylesThePage(".row:has(> .switch) > *")).toBe(true);
     expect(restylesThePage(".row:has(> .switch) > :not(:first-child)")).toBe(true);
+    expect(restylesThePage(".cb:has(.sg) .ln")).toBe(true);
+    expect(restylesThePage(".row:has(> .switch) > span")).toBe(true);
+    expect(restylesThePage(".row:has(> .switch) :is(b, img)")).toBe(true);
     expect(restylesThePage(".row:has(> .switch) > .label")).toBe(false);
+    expect(restylesThePage(".row:has(> .switch) > span.label")).toBe(false);
     expect(restylesThePage(".row:has(> .switch) :is(img, video)")).toBe(false);
     expect(restylesThePage(".row > *:has(.switch)")).toBe(false);
     expect(restylesThePage(".name:has(+ :not(.tones))")).toBe(true);

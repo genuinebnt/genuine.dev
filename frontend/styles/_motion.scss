@@ -42,9 +42,9 @@ html[data-accent-words="off"] .rgb { animation: none; }
 @keyframes k-cat-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes k-pip-in { from { opacity: 0; transform: scale(0.4); } }
 
-// ── Loops pause when nobody can see them (M172) ─────────────────────────────
-// `useLoopPause` sets the attribute while the element is off screen or the tab is hidden.
-[data-loop-paused], [data-loop-paused] *, [data-loop-paused] *::before, [data-loop-paused] *::after { animation-play-state: paused !important; }
+// ── Loops rest when nobody can see them (M172) ──────────────────────────────
+// `lib/loops.ts` sets the attribute while the element is off screen.
+[data-loop-paused], [data-loop-paused] *, :is([data-loop-paused], [data-loop-paused] *)::before, :is([data-loop-paused], [data-loop-paused] *)::after { animation-play-state: paused !important; }
 
 // ── Buttons and chrome (anneal design.css / kit.css) ────────────────────────
 // A light streak that crosses the control on hover; the host must clip it.
@@ -57,16 +57,16 @@ html[data-accent-words="off"] .rgb { animation: none; }
 .k-shine:hover::after { animation: k-shine-sweep 0.8s var(--ease); }
 @keyframes k-shine-sweep { to { left: 115%; } }
 
-// Text lit by a slow highlight that travels across it, in the page's accent.
-.k-sheen {
-  background: linear-gradient(100deg, var(--fg) 40%, var(--c, var(--acc)) 50%, var(--fg) 60%) 0 0 / 220% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent; animation: k-sheen 6s linear infinite;
-}
-@keyframes k-sheen { to { background-position: -220% 0; } }
-
 // A count or badge that just changed: add the class, remove it on animationend.
 .k-bump { animation: k-bump var(--dur-slow) var(--ease); }
 @keyframes k-bump { 40% { transform: scale(1.22); color: var(--acc); } }
+
+@keyframes colour-line { to { transform: translateX(-75%); } }
+
+// The rings of a live dot (`dot-ping`, `dot-breath` and `dot-beat` in _tokens.scss).
+@keyframes dot-ping { 0% { opacity: 0.6; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(var(--ring)); } }
+@keyframes dot-beat { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(var(--ring)); } }
+@keyframes dot-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(var(--ring)); } }
 
 // A ring that expands and fades around a thing that needs notice.
 .k-halo { position: absolute; inset: -6px; border-radius: inherit; border: 1.5px solid var(--c, var(--bad)); pointer-events: none; animation: k-halo 1.4s var(--ease) infinite; }
@@ -78,8 +78,7 @@ html[data-accent-words="off"] .rgb { animation: none; }
 @keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .k-stag > *, .k-sheen, .k-halo, .fx-rip, .k-shine:hover::after { animation: none; }
-  .k-sheen { background-position: 30% 0; }
+  .k-stag > *, .k-halo, .fx-rip, .k-shine:hover::after { animation: none; }
 }
 
 // The reader's own "Reduce motion" switch (Appearance popover): the same as the OS

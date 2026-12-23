@@ -419,7 +419,12 @@ function activateOne(figure: HTMLElement): () => void {
       ? el("button", { type: "button", "data-act": "changes", "aria-pressed": "false", "data-idle": "" })
       : null;
   if (changesButton) changesButton.innerHTML = `${CHANGES_ICON}<span>Changes</span>`;
-  if (changesButton) figure.querySelector('.cp-narr [data-act="restart"]')?.after(changesButton);
+  const controls = figure.querySelector<HTMLElement>(".cp-narr .pl-ctl");
+  if (changesButton) {
+    controls?.querySelector('[data-act="restart"]')?.after(changesButton);
+    // Said on the row, for the narrowest phones: there "Back" and "Next" are their icons when "Changes" stands beside them.
+    controls?.toggleAttribute("data-full", true);
+  }
 
   function applyNarration(next: ReaderState) {
     const narr = figure.querySelector<HTMLElement>(".cp-narr");
@@ -1369,6 +1374,7 @@ function activateOne(figure: HTMLElement): () => void {
     ticksBar?.removeEventListener("pointerup", onScrubEnd);
     ticksBar?.removeEventListener("pointercancel", onScrubEnd);
     for (const added of [thumb, peek, changesButton, flag, slowProbe]) added?.remove();
+    controls?.removeAttribute("data-full");
     delete figure.dataset.sc;
     filterNone?.remove();
     sayHandle?.remove();

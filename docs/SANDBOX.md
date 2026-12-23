@@ -51,8 +51,8 @@ only run in CI. The integration tests do not need it because they use the sandbo
   `--ignore-rust-version` to cargo.
 - **`localhost`, not `127.0.0.1`.** `SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `API_INTERNAL_URL` and `NEXT_PUBLIC_API_URL` all use
   `localhost`: the API's CORS list and the admin cookie are keyed on `SITE_URL`'s host, so mixing the two breaks login.
-- **Uncompressed WASM.** The API serves a `.gz` sibling of `RENDER_WASM_PATH` when one exists. `just render-wasm` writes
-  one (right for deploys); the sandbox never does, and `wasm` deletes a stale one, so a rebuild is never hidden.
+- **Uncompressed WASM.** The API serves a `.br` or `.gz` sibling of `RENDER_WASM_PATH` when one exists. The
+  backend image writes both; `just render-wasm` and the sandbox's `wasm` delete a stale one, so a rebuild is never hidden.
 - **Any renderer change needs a new editor WASM** (`scripts/sandbox.sh wasm`) and a bumped `RENDERER_VERSION` in
   `backend/crates/render/src/html.rs`. To re-render the seed posts in a dev database, delete the
   `site_settings.renderer_version` row and restart the API.

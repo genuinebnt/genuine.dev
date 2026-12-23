@@ -4,9 +4,12 @@ import { useEffect } from "react";
 import { ringIcon } from "../../lib/tabRing";
 import { useScrollProgress } from "../../lib/useReadingPosition";
 
+/** The icon is 16 to 32 pixels wide: a smaller step is not seen, and each one is a picture to draw and for the browser to read. */
+const STEP = 4;
+
 /** Swaps the tab's icon for the progress ring while a post is open and puts the page's own icon back after (M268). */
 export function TabRing() {
-  const percent = useScrollProgress();
+  const percent = useScrollProgress("", STEP);
 
   useEffect(() => {
     const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')];

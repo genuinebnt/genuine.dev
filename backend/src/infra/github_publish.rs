@@ -406,9 +406,12 @@ impl GithubPublisher {
             .await?;
         let owned: std::collections::HashSet<String> =
             owned.into_iter().map(|(slug,)| slug).collect();
-        let mut posts = self.content_repo.list_published_posts().await?;
-        posts.retain(|post| owned.contains(&post.slug));
-        Ok(posts)
+        let published = self.content_repo.list_published_posts().await?;
+        Ok(published
+            .iter()
+            .filter(|post| owned.contains(&post.slug))
+            .cloned()
+            .collect())
     }
 
     pub async fn desired_files(

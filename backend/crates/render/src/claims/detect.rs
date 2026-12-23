@@ -72,6 +72,10 @@ const MONTHS: &[&str] = &[
     "december",
 ];
 
+const SHORT_MONTHS: &[&str] = &[
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+];
+
 const DATE_LEADS: &[&str] = &[
     "in", "since", "by", "until", "during", "from", "circa", "around", "before", "after",
 ];
@@ -130,31 +134,23 @@ const ABBREVIATIONS: &[&str] = &[
 pub(super) fn sentences(text: &str) -> Vec<(usize, &str)> {
     let mut found = Vec::new();
     let mut start = 0;
-    let characters: Vec<(usize, char)> = text.char_indices().collect();
-    for (position, &(byte, character)) in characters.iter().enumerate() {
-        if !matches!(character, '.' | '!' | '?') {
+    for (at, _) in text.match_indices(['.', '!', '?']) {
+        let end = at + 1;
+        let after = &text[end..];
+        let next = after.trim_start();
+        let opens_sentence = next.len() < after.len()
+            && next.starts_with(|c: char| {
+                c.is_uppercase() || c.is_ascii_digit() || matches!(c, '"' | '“' | '(' | '[')
+            });
+        if !opens_sentence {
             continue;
         }
-        let Some(&(_, space)) = characters.get(position + 1) else {
-            continue;
-        };
-        if !space.is_whitespace() {
-            continue;
-        }
-        let next = characters[position + 1..]
-            .iter()
-            .map(|&(_, c)| c)
-            .find(|c| !c.is_whitespace());
-        let opens_sentence = next.is_some_and(|c| {
-            c.is_uppercase() || c.is_ascii_digit() || matches!(c, '"' | '“' | '(' | '[')
-        });
-        let end = byte + character.len_utf8();
         let word = text[start..end]
             .split_whitespace()
-            .last()
+            .next_back()
             .unwrap_or("")
             .to_lowercase();
-        if opens_sentence && !ABBREVIATIONS.contains(&word.as_str()) {
+        if !ABBREVIATIONS.contains(&word.as_str()) {
             push_sentence(&mut found, text, start, end);
             start = end;
         }
@@ -188,10 +184,6 @@ pub(super) fn detect(sentence: &str, quoted_paragraph: bool) -> Option<Detected>
     let versions = versions_in(&tokens);
     let dates = dates_in(&tokens);
     let numbers = numbers_in(&tokens);
-    let absolute = ABSOLUTES
-        .iter()
-        .find(|phrase| contains_phrase(&lowered, phrase))
-        .map(|phrase| (*phrase).to_owned());
 
     let (kind, mut figures) = if let Some(quote) = quotation {
         (ClaimKind::Quote, vec![quote])
@@ -204,7 +196,10 @@ pub(super) fn detect(sentence: &str, quoted_paragraph: bool) -> Option<Detected>
     } else if !numbers.is_empty() {
         (ClaimKind::Number, numbers.clone())
     } else {
-        (ClaimKind::Absolute, vec![absolute?])
+        (
+            ClaimKind::Absolute,
+            vec![first_phrase(&lowered, ABSOLUTES)?.to_owned()],
+        )
     };
     if kind != ClaimKind::Quote {
         for extra in versions.into_iter().chain(dates).chain(numbers) {
@@ -216,16 +211,30 @@ pub(super) fn detect(sentence: &str, quoted_paragraph: bool) -> Option<Detected>
     Some(Detected { kind, figures })
 }
 
-fn contains_phrase(lowered: &str, phrase: &str) -> bool {
-    lowered.match_indices(phrase).any(|(at, _)| {
-        let before = lowered[..at].chars().next_back();
-        let after = lowered[at + phrase.len()..].chars().next();
-        before.is_none_or(|c| !c.is_alphanumeric()) && after.is_none_or(|c| !c.is_alphanumeric())
-    })
+/// The first of `phrases` that stands in `lowered` as whole words. The sentence is walked once, trying the phrases where a
+/// word starts: a search of its own for each phrase was a tenth of the time it takes to draw a post.
+fn first_phrase<'a>(lowered: &str, phrases: &[&'a str]) -> Option<&'a str> {
+    let mut found = phrases.len();
+    let mut in_word = false;
+    for (at, character) in lowered.char_indices() {
+        let starts_word = !in_word;
+        in_word = character.is_alphanumeric();
+        if !(starts_word && in_word) {
+            continue;
+        }
+        let here = &lowered[at..];
+        if let Some(earlier) = phrases[..found].iter().position(|phrase| {
+            here.strip_prefix(phrase)
+                .is_some_and(|after| !after.starts_with(char::is_alphanumeric))
+        }) {
+            found = earlier;
+        }
+    }
+    phrases.get(found).copied()
 }
 
 /// Words with their edge punctuation trimmed, the way the rules read them; `%` and unit suffixes stay attached.
-fn tokens(sentence: &str) -> Vec<String> {
+fn tokens(sentence: &str) -> Vec<&str> {
     sentence
         .split_whitespace()
         .map(|word| {
@@ -248,7 +257,6 @@ fn tokens(sentence: &str) -> Vec<String> {
                         | '?'
                 )
             })
-            .to_owned()
         })
         .filter(|token| !token.is_empty())
         .collect()
@@ -265,19 +273,18 @@ fn numeric_prefix(token: &str) -> Option<(&str, &str)> {
         .then_some((number, &trimmed[end..]))
 }
 
-fn numbers_in(tokens: &[String]) -> Vec<String> {
+fn numbers_in(tokens: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     for (index, token) in tokens.iter().enumerate() {
-        let lowered = token.to_lowercase();
-        if matches!(lowered.as_str(), "twice" | "double" | "triple" | "half")
+        if is_any(token, &["twice", "double", "triple", "half"])
             && tokens[index + 1..].iter().take(3).any(|word| {
-                matches!(
-                    word.to_lowercase().as_str(),
-                    "as" | "faster" | "slower" | "smaller" | "larger" | "cheaper"
+                is_any(
+                    word,
+                    &["as", "faster", "slower", "smaller", "larger", "cheaper"],
                 )
             })
         {
-            found.push(lowered);
+            found.push(token.to_lowercase());
             continue;
         }
         let currency = token.starts_with(['$', '€', '£']);
@@ -296,7 +303,7 @@ fn numbers_in(tokens: &[String]) -> Vec<String> {
             found.push(if suffix.is_empty() && !currency {
                 format!("{number} {}", next.unwrap_or_default())
             } else {
-                token.clone()
+                (*token).to_owned()
             });
         }
     }
@@ -308,7 +315,7 @@ fn is_version_shaped(number: &str) -> bool {
     number.split('.').count() >= 3
 }
 
-fn versions_in(tokens: &[String]) -> Vec<String> {
+fn versions_in(tokens: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     for (index, token) in tokens.iter().enumerate() {
         let bare = token.trim_start_matches(['v', 'V']);
@@ -321,7 +328,7 @@ fn versions_in(tokens: &[String]) -> Vec<String> {
         if !dotted {
             continue;
         }
-        let previous = index.checked_sub(1).map(|at| tokens[at].as_str());
+        let previous = index.checked_sub(1).map(|at| tokens[at]);
         let named = previous.is_some_and(|word| {
             word.chars().next().is_some_and(char::is_uppercase)
                 || matches!(
@@ -339,7 +346,7 @@ fn versions_in(tokens: &[String]) -> Vec<String> {
                 Some(word) if named && word.chars().next().is_some_and(char::is_uppercase) => {
                     format!("{word} {token}")
                 }
-                _ => token.clone(),
+                _ => (*token).to_owned(),
             };
             found.push(figure);
         }
@@ -347,25 +354,22 @@ fn versions_in(tokens: &[String]) -> Vec<String> {
     found
 }
 
-fn dates_in(tokens: &[String]) -> Vec<String> {
+fn dates_in(tokens: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     for (index, token) in tokens.iter().enumerate() {
-        let lowered = token.to_lowercase();
         if is_iso_date(token) {
-            found.push(token.clone());
-        } else if MONTHS.contains(&lowered.as_str()) || is_short_month(&lowered) {
+            found.push((*token).to_owned());
+        } else if is_any(token, MONTHS) || is_any(token, SHORT_MONTHS) {
             let near_year = [index.checked_sub(1), Some(index + 1), Some(index + 2)]
                 .into_iter()
                 .flatten()
                 .filter_map(|at| tokens.get(at))
-                .find(|word| is_year(word))
-                .cloned();
+                .find(|word| is_year(word));
             let near_day = [index.checked_sub(1), Some(index + 1)]
                 .into_iter()
                 .flatten()
                 .filter_map(|at| tokens.get(at))
-                .find(|word| is_day(word))
-                .cloned();
+                .find(|word| is_day(word));
             // "May" alone is a verb; a month needs a year or a day beside it.
             if let Some(year) = near_year {
                 found.push(format!("{token} {year}"));
@@ -373,17 +377,9 @@ fn dates_in(tokens: &[String]) -> Vec<String> {
                 found.push(format!("{token} {day}"));
             }
         } else if is_year(token) {
-            let lead = index
-                .checked_sub(1)
-                .map(|at| tokens[at].to_lowercase())
-                .unwrap_or_default();
-            if DATE_LEADS.contains(&lead.as_str())
-                || lead == "q1"
-                || lead == "q2"
-                || lead == "q3"
-                || lead == "q4"
-            {
-                found.push(token.clone());
+            let lead = index.checked_sub(1).map_or("", |at| tokens[at]);
+            if is_any(lead, DATE_LEADS) || is_any(lead, &["q1", "q2", "q3", "q4"]) {
+                found.push((*token).to_owned());
             }
         }
     }
@@ -391,22 +387,9 @@ fn dates_in(tokens: &[String]) -> Vec<String> {
     found
 }
 
-fn is_short_month(word: &str) -> bool {
-    matches!(
-        word,
-        "jan"
-            | "feb"
-            | "mar"
-            | "apr"
-            | "jun"
-            | "jul"
-            | "aug"
-            | "sep"
-            | "sept"
-            | "oct"
-            | "nov"
-            | "dec"
-    )
+/// Whether `word` is one of `words`, which are lower case, however it is cased.
+fn is_any(word: &str, words: &[&str]) -> bool {
+    words.iter().any(|known| word.eq_ignore_ascii_case(known))
 }
 
 fn is_year(word: &str) -> bool {
@@ -435,6 +418,9 @@ impl OrdinalSuffix for str {
 }
 
 fn is_iso_date(word: &str) -> bool {
+    if word.len() != "2026-01-31".len() {
+        return false;
+    }
     let parts: Vec<&str> = word.split('-').collect();
     parts.len() == 3
         && is_year(parts[0])
@@ -445,12 +431,9 @@ fn is_iso_date(word: &str) -> bool {
             .all(|part| part.chars().all(|c| c.is_ascii_digit()))
 }
 
-fn study_in(lowered: &str, tokens: &[String]) -> Option<String> {
-    if let Some(phrase) = STUDY_PHRASES
-        .iter()
-        .find(|phrase| contains_phrase(lowered, phrase))
-    {
-        return Some((*phrase).to_owned());
+fn study_in(lowered: &str, tokens: &[&str]) -> Option<String> {
+    if let Some(phrase) = first_phrase(lowered, STUDY_PHRASES) {
+        return Some(phrase.to_owned());
     }
     // "Zhang et al. (2022)" cites a paper by name.
     let at = tokens

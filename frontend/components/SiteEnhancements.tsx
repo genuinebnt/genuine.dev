@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { applyReadingPrefs } from "../lib/siteExtras";
+import { runLoops, type Loops } from "../lib/loops";
 import { installPressEffects } from "../lib/pressEffects";
 import { Suspense } from "react";
 import ScrollMemory from "./ScrollMemory";
@@ -9,7 +11,7 @@ import NavigationMotion from "./motion/NavigationMotion";
 import ScrollReveal from "./motion/ScrollReveal";
 import { TooltipLayer } from "./ui/TooltipLayer";
 
-/** Applies the reader's reading preferences (and again whenever they change) installs the press ripple and draws tooltips. */
+/** Applies the reader's reading preferences (and again whenever they change), installs the press ripple, draws tooltips and lets loops rest off screen. */
 export default function SiteEnhancements() {
   useEffect(() => {
     applyReadingPrefs();
@@ -19,6 +21,14 @@ export default function SiteEnhancements() {
   }, []);
 
   useEffect(() => installPressEffects(), []);
+  const pathname = usePathname();
+  const loops = useRef<Loops | null>(null);
+  useEffect(() => {
+    const running = runLoops();
+    loops.current = running;
+    return running.stop;
+  }, []);
+  useEffect(() => loops.current?.look(), [pathname]);
 
   return (
     <>

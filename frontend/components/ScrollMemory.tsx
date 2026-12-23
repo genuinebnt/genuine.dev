@@ -4,9 +4,11 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { arriveAt, headingOf, HOLD_MS, READER_MOVES } from "../lib/arriveAt";
 import { recordVisit } from "../lib/visitTrail";
-import { currentPlace, leaveRestoringToUs, letTheBrowserRestore, offsetOf, readScrollPositions, rememberScrollPosition, restoreStep } from "../lib/scrollMemory";
+import { currentPlace, leaveRestoringToUs, letTheBrowserRestore, offsetOf, readScrollPositions, rememberScrollPosition, restoreStep, type Place } from "../lib/scrollMemory";
+import { whenStill } from "../lib/whenStill";
 
 const currentUrl = () => window.location.pathname + window.location.search;
+const scrolled = whenStill(({ url, place }: { url: string; place: Place }) => rememberScrollPosition(url, place));
 
 /**
  * Returns the reader to where they were when they press Back or Forward, or reload. A new visit still
@@ -17,16 +19,10 @@ export default function ScrollMemory() {
   const search = useSearchParams().toString();
 
   useEffect(() => {
-    let frame = 0;
-    const save = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => rememberScrollPosition(currentUrl(), currentPlace()));
-    };
+    // The event comes before anything has changed in the frame, so the place costs no layout. Its address is the one at that moment.
+    const save = () => scrolled.later({ url: currentUrl(), place: currentPlace() });
     window.addEventListener("scroll", save, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", save);
-    };
+    return () => window.removeEventListener("scroll", save);
   }, []);
 
   useEffect(() => {
@@ -54,6 +50,7 @@ export default function ScrollMemory() {
 
   const shown = useRef<string | null>(null);
   useEffect(() => {
+    scrolled.now();
     const before = shown.current;
     shown.current = pathname;
     const cameBack = recordVisit(currentUrl());

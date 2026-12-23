@@ -11,7 +11,7 @@ import { minutesLeft } from "../../lib/postOutline";
 import { useReadingBar } from "../../lib/phone";
 import { CHROME_AT_START, readerChromeIsAway, setReaderChrome, stepReaderChrome } from "../../lib/readerChrome";
 import type { Side } from "../../lib/panels";
-import { useCurrentSection, useReadingFrame, useScrollProgress } from "../../lib/useReadingPosition";
+import { useCurrentSection, usePageFrame, useScrollProgress } from "../../lib/useReadingPosition";
 import { ReaderScrub } from "./ReaderScrub";
 import { useSideDrawers } from "./useSideDrawers";
 
@@ -80,12 +80,11 @@ function Reader({ headings, readingMin }: { headings: Heading[]; readingMin?: nu
   const hideBars = useCallback(() => setAway(true), [setAway]);
   const drawers = useSideDrawers(scrim, hideBars);
 
-  useReadingFrame(() => {
-    const now = Math.max(0, window.scrollY);
+  usePageFrame(() => null, (_, { top, most }) => {
+    const now = Math.max(0, top);
     const from = lastY.current;
     lastY.current = now;
     // A jump, a drag of the line and the rubber band past the end are not the reader scrolling.
-    const most = document.documentElement.scrollHeight - window.innerHeight;
     if (performance.now() < heldUntil.current || now === from || from > most) return;
     chrome.current = stepReaderChrome({ ...chrome.current, away: readerChromeIsAway() }, from, now);
     setReaderChrome(chrome.current.away);

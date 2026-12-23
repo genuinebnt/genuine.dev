@@ -9,6 +9,6 @@ import { InsightLines } from "../admin/InsightLines";
  * there is nothing to say or the post has not been saved yet.
  */
 export function EditorInsights({ slug }: { slug: string }) {
-  const insights = useAgentInsights("editor", { kind: "post", id: slug });
+  const insights = useAgentInsights("editor", { subject: { kind: "post", id: slug } });
   return <InsightLines insights={insights} />;
 }

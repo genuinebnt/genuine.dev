@@ -7,6 +7,8 @@
 use scraper::{Html, Selector};
 use serde::Serialize;
 
+use crate::infra::search_text::text_of;
+
 /// One heading a reader can jump to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Heading {
@@ -17,14 +19,32 @@ pub struct Heading {
     pub text: String,
 }
 
+/// What a page's HTML says about it, from one reading of it: taking a long post apart is most of the work of answering for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Outline {
+    pub headings: Vec<Heading>,
+    /// Prose words only: markup, directive syntax and code don't count.
+    pub words: usize,
+}
+
+pub fn outline(html: &str) -> Outline {
+    let page = Html::parse_fragment(html);
+    Outline {
+        headings: headings_of(&page),
+        words: text_of(&page).split_whitespace().count(),
+    }
+}
+
 /// The `h2` and `h3` headings of `html`, in document order. Headings without an
 /// anchor can't be linked to, so they're left out.
 pub fn headings(html: &str) -> Vec<Heading> {
-    let fragment = Html::parse_fragment(html);
+    headings_of(&Html::parse_fragment(html))
+}
+
+fn headings_of(page: &Html) -> Vec<Heading> {
     let heading = Selector::parse("h2, h3").expect("static selector");
     let anchor = Selector::parse("a[id]").expect("static selector");
-    fragment
-        .select(&heading)
+    page.select(&heading)
         .filter_map(|element| {
             // comrak puts the id on an empty anchor inside the heading, not on the heading.
             let id = element

@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use serde::de::DeserializeOwned;
 use sqlx::PgPool;
 use time::{Date, Month, OffsetDateTime};
 
@@ -198,13 +197,6 @@ impl OwnerClock {
     }
 }
 
-async fn stored<T: DeserializeOwned>(pool: &PgPool, key: &str) -> Result<Option<T>, AppError> {
-    Ok(PgSiteSettingsRepository::new(pool.clone())
-        .get(key)
-        .await?
-        .and_then(|value| serde_json::from_value(value).ok()))
-}
-
 async fn store(pool: &PgPool, key: &str, value: &str) -> Result<(), AppError> {
     PgSiteSettingsRepository::new(pool.clone())
         .put(key, &value.into())
@@ -212,38 +204,77 @@ async fn store(pool: &PgPool, key: &str, value: &str) -> Result<(), AppError> {
 }
 
 pub async fn load(pool: &PgPool) -> Result<OwnerClock, AppError> {
-    let settings: TimeSettings = stored(pool, TimeSettings::SETTINGS_KEY)
-        .await?
-        .unwrap_or_default();
-    let browser: Option<String> = stored(pool, BROWSER_ZONE_KEY).await?;
-    Ok(OwnerClock::new(&settings, browser.as_deref()))
+    Ok(KeptClock::read(pool).await?.clock())
 }
 
-/// Keeps the zone the owner's browser reports; a name that is not a zone is ignored.
-pub async fn remember_browser_zone(pool: &PgPool, zone: &str) -> Result<(), AppError> {
-    if TimeZone::get(zone).is_err()
-        || stored::<String>(pool, BROWSER_ZONE_KEY).await?.as_deref() == Some(zone)
-    {
-        return Ok(());
+/// Everything stored about the owner's clock. Read in one question, because every list of insights starts with it.
+#[derive(Debug, Default)]
+pub struct KeptClock {
+    settings: TimeSettings,
+    browser_zone: Option<String>,
+    written_with: Option<String>,
+}
+
+impl KeptClock {
+    pub async fn read(pool: &PgPool) -> Result<Self, AppError> {
+        let rows: Vec<(String, serde_json::Value)> =
+            sqlx::query_as("select key, value from site_settings where key = any($1)")
+                .bind([
+                    TimeSettings::SETTINGS_KEY,
+                    BROWSER_ZONE_KEY,
+                    WRITTEN_WITH_KEY,
+                ])
+                .fetch_all(pool)
+                .await?;
+        let mut kept = Self::default();
+        for (key, value) in rows {
+            match key.as_str() {
+                BROWSER_ZONE_KEY => kept.browser_zone = serde_json::from_value(value).ok(),
+                WRITTEN_WITH_KEY => kept.written_with = serde_json::from_value(value).ok(),
+                _ => kept.settings = serde_json::from_value(value).unwrap_or_default(),
+            }
+        }
+        Ok(kept)
     }
-    store(pool, BROWSER_ZONE_KEY, zone).await
+
+    pub fn clock(&self) -> OwnerClock {
+        OwnerClock::new(&self.settings, self.browser_zone.as_deref())
+    }
+
+    /// The browser's zone, when it is what times are written in; `None` while Settings names a zone.
+    pub fn browser_zone_in_use(&self) -> Option<&str> {
+        self.settings
+            .time_zone
+            .is_empty()
+            .then_some(self.browser_zone.as_deref())
+            .flatten()
+    }
+
+    /// Keeps the zone the owner's browser reports; a name that is not a zone is ignored.
+    pub async fn hear_browser(&mut self, pool: &PgPool, zone: &str) -> Result<(), AppError> {
+        if self.browser_zone.as_deref() == Some(zone) || TimeZone::get(zone).is_err() {
+            return Ok(());
+        }
+        store(pool, BROWSER_ZONE_KEY, zone).await?;
+        self.browser_zone = Some(zone.to_owned());
+        Ok(())
+    }
+
+    /// Whether the stored findings were written with another clock than the owner's now.
+    pub fn is_outdated(&self) -> bool {
+        self.written_with
+            .as_ref()
+            .is_some_and(|written| *written != self.clock().signature())
+    }
 }
 
+/// Keeps which clock the stored findings are written with.
 pub async fn record_written(pool: &PgPool, clock: &OwnerClock) -> Result<(), AppError> {
     let signature = clock.signature();
-    if stored::<String>(pool, WRITTEN_WITH_KEY).await?.as_deref() == Some(signature.as_str()) {
+    if KeptClock::read(pool).await?.written_with.as_deref() == Some(signature.as_str()) {
         return Ok(());
     }
     store(pool, WRITTEN_WITH_KEY, &signature).await
-}
-
-/// Whether the stored findings were written with another clock than the owner's now.
-pub async fn is_outdated(pool: &PgPool) -> Result<bool, AppError> {
-    let written: Option<String> = stored(pool, WRITTEN_WITH_KEY).await?;
-    match written {
-        Some(written) => Ok(written != load(pool).await?.signature()),
-        None => Ok(false),
-    }
 }
 
 #[cfg(test)]

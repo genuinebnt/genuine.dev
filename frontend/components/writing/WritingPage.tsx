@@ -9,8 +9,8 @@ import { postSuggestions } from "../../lib/search/suggestSources";
 import { Typeahead } from "../ui/Typeahead";
 import type { Suggestion } from "../../lib/search/suggest";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useSearchParams } from "next/navigation";
+import { Fragment, useEffect, useMemo, useState, type ComponentProps, type CSSProperties } from "react";
 import type { PostItem } from "../../lib/api";
 import { BROWSER_API } from "../../lib/apiBase";
 import { useChangedSinceRead } from "../../lib/changesSeen";
@@ -63,6 +63,7 @@ import StatusLabel from "../ui/StatusLabel";
 import { ArticlePages } from "./ArticlePages";
 import { articleInsights, INSIGHT_KINDS, type ArticleInsight } from "../../lib/articleInsights";
 import { AgentCaption, AgentInsightCards } from "./AgentInsights";
+import type { AgentInsights } from "../../lib/admin/insights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
 import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
@@ -104,6 +105,7 @@ const VIEW_LABELS: [View, string, string][] = [
 const shortDate = (iso: string) => formatDay(iso);
 const monthYear = (iso: string) => formatMonth(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), "short");
 const monthLong = (iso: string) => formatMonth(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), "long");
+const NO_MONTHS = Array<number>(12).fill(0);
 const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
 function day(iso: string | null, format = shortDate): string {
@@ -122,16 +124,38 @@ function topicLookup(topics: Topic[]): TopicLookup {
 }
 
 /**
+ * Rewrites the address without asking the server: every post is already in the page and the filters are read from the
+ * address, so asking again would only send the same page and hold the filter back until it came.
+ */
+const showAt = (href: string) => window.history.replaceState(null, "", href);
+
+/** A link to another view of this page: a plain press shows it at once, one for a new tab or window is left to the browser. */
+function ViewLink({ href, ...rest }: Omit<ComponentProps<typeof Link>, "href" | "onClick" | "prefetch"> & { href: string }) {
+  return (
+    <Link
+      {...rest}
+      href={href}
+      prefetch={false}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.history.pushState(null, "", href);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }}
+    />
+  );
+}
+
+/**
  * The text in the page's find field. Typing filters the posts; the address follows once the reader pauses.
  *  */
 function useFilterText(query: WritingQuery): [string, (value: string) => void] {
-  const router = useRouter();
   const [text, setText] = useState(query.q);
   useEffect(() => {
     if (text.trim() === query.q) return;
-    const timer = setTimeout(() => router.replace(writingHref(query, { q: text.trim() }), { scroll: false }), 250);
+    const timer = setTimeout(() => showAt(writingHref(query, { q: text.trim() })), 250);
     return () => clearTimeout(timer);
-  }, [text, query, router]);
+  }, [text, query]);
   useEffect(() => setText(query.q), [query.q]);
   return [text, setText];
 }
@@ -149,6 +173,7 @@ export default function WritingPage({
   ranked,
   featured,
   tagNotes,
+  ownerInsights,
 }: {
   posts: PostItem[];
   topics: Topic[];
@@ -160,8 +185,9 @@ export default function WritingPage({
   featured: string[];
   /** The owner's description of each tag that has one, by tag. */
   tagNotes: Record<string, string>;
+  /** The signed-in owner's insights about the site, already in the page; absent for everyone else. */
+  ownerInsights?: AgentInsights;
 }) {
-  const router = useRouter();
   const query = parseWritingQuery(new URLSearchParams(useSearchParams().toString()));
   const history = useReadHistory();
   const saved = useSavedPosts();
@@ -174,7 +200,7 @@ export default function WritingPage({
   const page = paginate(rest, query.page);
   const leading = query.page <= 1 ? pinned : [];
   const current = query.topic ? lookup(query.topic) : null;
-  const go = (patch: Partial<WritingQuery>) => router.replace(writingHref(query, patch), { scroll: false });
+  const go = (patch: Partial<WritingQuery>) => showAt(writingHref(query, patch));
   // "New" is the visitor's own clock, so it waits for the page to mount.
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => setNow(new Date()), []);
@@ -185,11 +211,11 @@ export default function WritingPage({
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       const view = VIEW_LABELS.find(([, , key]) => key === e.key)?.[0];
-      if (view) router.replace(writingHref(query, { view }), { scroll: false });
+      if (view) showAt(writingHref(query, { view }));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router, query]);
+  }, [query]);
 
   return (
     <>
@@ -197,7 +223,7 @@ export default function WritingPage({
     <ArticlePages posts={posts} topics={topics} ranked={ranked} series={series} popular={popular} tagNotes={tagNotes} />
     <div className="ly-page wri-page">
       <WritingHead posts={posts} reader={reader} />
-      <InsightsPanel posts={posts} series={series} history={history} lookup={lookup} />
+      <InsightsPanel posts={posts} series={series} history={history} lookup={lookup} ownerInsights={ownerInsights} />
 
       <div className="ly-lay rails-drawer">
         <WritingRail
@@ -301,7 +327,8 @@ function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState
           <em>This year</em>
           <strong>{today ? <RollIn value={tiles.thisYear} /> : "–"}</strong>
           <small>{today ? `about ${Math.round(tiles.perMonth)} a month` : "\u00a0"}</small>
-          {today && <TileBars counts={lastTwelveMonths(posts, today)} />}
+          {/* Empty bars hold their place: the tile is the tallest, and one that grew moved the whole page down. */}
+          <TileBars counts={today ? lastTwelveMonths(posts, today) : NO_MONTHS} />
         </div>
       </div>
     </div>
@@ -369,7 +396,7 @@ function WritingRail({
             <span>Topics</span>
             <span>{topicRows.length}</span>
           </div>
-          <Link
+          <ViewLink
             className={`rail-row${query.topic ? "" : " on"}`}
             href={writingHref(query, { topic: null })}
             style={{ "--c": "var(--acc)", "--i": 0 } as CSSProperties}
@@ -380,11 +407,11 @@ function WritingRail({
             </span>
             <span className="rail-why">Every post and series part, newest first.</span>
             <ReadPips states={readStates(posts.map((p) => p.slug), history)} />
-          </Link>
+          </ViewLink>
           {topicRows.map(([key, topicPosts], i) => {
             const topic = lookup(key);
             return (
-              <Link
+              <ViewLink
                 key={key}
                 className={`rail-row${query.topic === key ? " on" : ""}`}
                 href={writingHref(query, { topic: key })}
@@ -396,7 +423,7 @@ function WritingRail({
                 </span>
                 {description.get(key) && <span className="rail-why">{description.get(key)}</span>}
                 <ReadPips states={readStates(topicPosts.map((p) => p.slug), history)} />
-              </Link>
+              </ViewLink>
             );
           })}
         </div>
@@ -699,13 +726,13 @@ function Pagination({ query, page, pages }: { query: WritingQuery; page: number;
   if (pages <= 1) return null;
   return (
     <nav className="k-pg" aria-label="Pages">
-      {page > 1 ? <Link href={writingHref(query, { page: page - 1 })} aria-label="Previous page">←</Link> : <span className="dis">←</span>}
+      {page > 1 ? <ViewLink href={writingHref(query, { page: page - 1 })} aria-label="Previous page">←</ViewLink> : <span className="dis">←</span>}
       {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-        <Link key={n} className={n === page ? "on" : undefined} href={writingHref(query, { page: n })} aria-current={n === page ? "page" : undefined}>
+        <ViewLink key={n} className={n === page ? "on" : undefined} href={writingHref(query, { page: n })} aria-current={n === page ? "page" : undefined}>
           {n}
-        </Link>
+        </ViewLink>
       ))}
-      {page < pages ? <Link href={writingHref(query, { page: page + 1 })} aria-label="Next page">→</Link> : <span className="dis">→</span>}
+      {page < pages ? <ViewLink href={writingHref(query, { page: page + 1 })} aria-label="Next page">→</ViewLink> : <span className="dis">→</span>}
     </nav>
   );
 }
@@ -735,15 +762,14 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
 
 /**
  * The slot the publishing heat map used to fill. The owner, signed in, sees the agent's insights about the site
- * (`components/writing/AgentInsights`, AGENT-PLAN §38); every other visitor sees insights from their own reading
- * history (`lib/articleInsights`), worked out in the browser after mount. Until either is known the panel holds its
- * height with a line of the same size.
+ * (`components/writing/AgentInsights`, AGENT-PLAN §38), which come with the page; every other visitor sees insights from
+ * their own reading history (`lib/articleInsights`), worked out in the browser after mount. Until then the cards a new
+ * reader would get are in place but not visible, so the posts below do not move when the real ones appear.
  */
-function InsightsPanel({ posts, series, history, lookup }: { posts: PostItem[]; series: SeriesRecord[]; history: ReadHistory; lookup: TopicLookup }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  const agent = useAgentInsights("articles");
-  const insights: ArticleInsight[] = ready && agent.state.mode === "reader" ? articleInsights(posts, series, history, (key) => lookup(key).label) : [];
+function InsightsPanel({ posts, series, history, lookup, ownerInsights }: { posts: PostItem[]; series: SeriesRecord[]; history: ReadHistory; lookup: TopicLookup; ownerInsights?: AgentInsights }) {
+  const agent = useAgentInsights("articles", { drawn: ownerInsights });
+  const known = agent.state.mode === "reader";
+  const insights: ArticleInsight[] = agent.state.mode === "agent" ? [] : articleInsights(posts, series, history, (key) => lookup(key).label);
   return (
     <section className="ly-pn wri-ins" aria-label="Insights">
       <h5 className="ly-pnh">
@@ -757,9 +783,9 @@ function InsightsPanel({ posts, series, history, lookup }: { posts: PostItem[]; 
       {agent.state.mode === "agent" ? (
         <AgentInsightCards data={agent.state.data} pending={agent.pending} onAct={(insight) => void agent.answer(insight, "acted")} onDefer={agent.defer} onUndo={agent.undo} />
       ) : insights.length === 0 ? (
-        <p className="wri-ins-none">{ready && agent.state.mode === "reader" ? "Nothing to point out yet. Read a few posts and this fills in." : "\u00a0"}</p>
+        <p className="wri-ins-none">Nothing to point out yet. Read a few posts and this fills in.</p>
       ) : (
-        <div className="wri-ins-grid">
+        <div className="wri-ins-grid" data-waiting={known ? undefined : ""}>
           {insights.map((insight) => (
             <article key={insight.key} className="wri-ins-card" style={{ "--c": insight.topic ? topicColor(insight.topic) : "var(--acc)" } as CSSProperties}>
               <span className="kind">

@@ -3,7 +3,7 @@
 //! Code fences, directive bodies that are not prose (SVG, Mermaid, math), headings and tables are left out; list items and
 //! quotes each become their own paragraph; links become their text plus an address kept on the side.
 
-use crate::prose_only::{blank_directives, fence_marker};
+use crate::prose_only::{blank_directives, closes_fence, fence_marker};
 
 /// One paragraph of prose: plain text, and the addresses it links to with the character offset where each link begins.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,7 +51,7 @@ pub(super) fn paragraphs(markdown: &str) -> Vec<Paragraph> {
         let number = index + 1;
         let trimmed = raw.trim();
         if let Some(marker) = fence {
-            if trimmed.starts_with(&marker.to_string().repeat(3)) {
+            if closes_fence(trimmed, marker) {
                 fence = None;
             }
             continue;

@@ -35,14 +35,11 @@ pub async fn series(
         .get(&slug, PartVisibility::PublishedOnly)
         .await?
         .ok_or(ApiError::NotFound)?;
-    let mut posts = content_repo.list_published_posts().await?;
+    let posts = content_repo.list_published_posts().await?;
     let parts: Vec<Document> = found
         .parts
         .iter()
-        .filter_map(|part| {
-            let at = posts.iter().position(|post| post.slug == part.slug)?;
-            Some(posts.swap_remove(at))
-        })
+        .filter_map(|part| posts.iter().find(|post| post.slug == part.slug).cloned())
         .collect();
     let outside = Outside {
         kind: BookKind::Series,

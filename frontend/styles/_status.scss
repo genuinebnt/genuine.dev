@@ -36,7 +36,7 @@ html:is([data-festival="christmas"], [data-festival="new_year"], [data-festival=
 .st-eyebrow {
   display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font: 500 12px var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim);
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-  .dot.ping { animation: s-ping 2s var(--ease) infinite; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c) 60%, transparent); }
+  .dot.ping { @include dot-ping(7px); }
 }
 .st-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .st-ref { margin-top: 16px; font: 500 11px var(--mono); color: var(--dim); }
@@ -85,7 +85,7 @@ html:is([data-festival="christmas"], [data-festival="new_year"], [data-festival=
 }
 @media (prefers-reduced-motion: reduce) {
   .st-icon.draw svg path { animation: none; stroke-dashoffset: 0; }
-  .st-eyebrow .dot.ping { animation: none; }
+  .st-eyebrow .dot.ping::after { animation: none; }
 }
 
 .st-acts .k-btn kbd, .st-row .k-btn kbd {
@@ -113,7 +113,7 @@ html:is([data-festival="christmas"], [data-festival="new_year"], [data-festival=
 .su-hl { display: grid; gap: 8px; }
 .su-hlr {
   display: grid; grid-template-columns: 8px 1fr auto; gap: 8px; align-items: center; font: 500 12.5px var(--sans); color: var(--fg);
-  i { width: 8px; height: 8px; border-radius: 50%; background: var(--grn); &.beat { animation: ax-beat 0.9s var(--ease); } }
+  i { width: 8px; height: 8px; border-radius: 50%; background: var(--grn); &.beat { @include dot-beat(8px); } }
   b { font: 500 11.5px var(--mono); color: var(--dim); }
   &[data-tone="slow"] i { background: var(--warn); }
   &[data-tone="none"] i { background: var(--dim); }

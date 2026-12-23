@@ -1,5 +1,6 @@
 //! Machine-facing routes: health, RSS, Atom + JSON feeds (site-wide, per topic, per series), sitemap.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use axum::extract::{Path, State};
@@ -10,7 +11,7 @@ use sqlx::PgPool;
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 
 use crate::api::{ApiError, site_blob};
-use crate::app::ports::ContentRepository;
+use crate::app::ports::{ContentRepository, Listing};
 use crate::config::site_url;
 use crate::cpu;
 use crate::domain::feed_settings::{FeedContent, FeedSettings};
@@ -101,30 +102,39 @@ async fn feed_settings(settings: &SharedSiteSettingsRepo) -> FeedSettings {
         })
 }
 
-async fn published_posts(content_repo: &SharedContentRepo) -> Vec<Document> {
-    let posts = content_repo
+async fn published_posts(content_repo: &SharedContentRepo) -> Listing {
+    content_repo
         .list_published_posts()
         .await
         .unwrap_or_else(|err| {
             tracing::error!("could not load posts for feed, serving empty: {err}");
-            Vec::new()
-        });
-    cpu::in_place(|| with_feed_bodies(posts))
+            Listing::default()
+        })
+}
+
+async fn published_notes(content_repo: &SharedContentRepo) -> Listing {
+    content_repo
+        .list_published_by_kind(Kind::Til.as_str())
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load TILs for feed, serving empty: {err}");
+            Listing::default()
+        })
 }
 
 /// A feed reader has none of the site's CSS or scripts, so a post that uses `:::` blocks goes out as its plain-Markdown
 /// fallback (a callout as a labelled quote, tabs as headings, a figure as its caption) rendered to HTML, never as the
 /// site's block markup. A post with no block keeps the HTML stored at save.
-fn with_feed_bodies(mut posts: Vec<Document>) -> Vec<Document> {
-    let index = SlugIndex::from_documents(posts.iter());
-    let renderer = MarkdownRenderer::new();
-    for post in &mut posts {
-        if uses_directives(&post.body_markdown) {
-            let plain = render::fallback::plain_markdown(&post.body_markdown);
-            post.body_html = renderer.render(&plain, &index).html;
-        }
+fn feed_body<'a>(
+    post: &'a Document,
+    renderer: &MarkdownRenderer,
+    index: &SlugIndex,
+) -> Cow<'a, str> {
+    if post.kind != Kind::Post || !uses_directives(&post.body_markdown) {
+        return Cow::Borrowed(&post.body_html);
     }
-    posts
+    let plain = render::fallback::plain_markdown(&post.body_markdown);
+    Cow::Owned(renderer.render(&plain, index).html)
 }
 
 /// True when some line opens a `:::` block (a fence inside a code block does not count, but a rare false positive only
@@ -143,25 +153,26 @@ fn document_path(document: &Document) -> String {
     }
 }
 
-fn in_scope(posts: Vec<Document>, scope: &FeedScope) -> Vec<Document> {
-    match scope {
-        FeedScope::All | FeedScope::Til => posts,
-        FeedScope::Topic(key) => posts
-            .into_iter()
-            .filter(|post| metadata_topic(&post.metadata) == *key)
-            .collect(),
-        FeedScope::Series { slug, .. } => series_parts(posts, slug),
+/// The posts of `published` a feed carries, newest first (a series is not in reading order).
+fn in_scope<'a>(published: &'a [Document], scope: &FeedScope) -> Vec<&'a Document> {
+    let mut posts: Vec<&Document> = published
+        .iter()
+        .filter(|post| match scope {
+            FeedScope::All | FeedScope::Til => true,
+            FeedScope::Topic(key) => metadata_topic(&post.metadata) == *key,
+            FeedScope::Series { slug, .. } => is_part_of(post, slug),
+        })
+        .collect();
+    if matches!(scope, FeedScope::Series { .. }) {
+        posts.sort_by_key(|part| std::cmp::Reverse(part.published_at()));
     }
+    posts
 }
 
-/// A series' published parts, newest first like the other feeds, not in reading order.
-fn series_parts(posts: Vec<Document>, slug: &str) -> Vec<Document> {
-    let mut parts: Vec<Document> = posts
-        .into_iter()
-        .filter(|post| post.series.as_ref().is_some_and(|s| s.slug == slug))
-        .collect();
-    parts.sort_by_key(|part| std::cmp::Reverse(part.published_at()));
-    parts
+fn is_part_of(post: &Document, slug: &str) -> bool {
+    post.series
+        .as_ref()
+        .is_some_and(|series| series.slug == slug)
 }
 
 pub async fn feed(
@@ -243,13 +254,7 @@ pub async fn til_feed(
     State(content_repo): State<SharedContentRepo>,
     State(settings): State<SharedSiteSettingsRepo>,
 ) -> impl IntoResponse {
-    let notes = content_repo
-        .list_published_by_kind(Kind::Til.as_str())
-        .await
-        .unwrap_or_else(|err| {
-            tracing::error!("could not load TILs for feed, serving empty: {err}");
-            Vec::new()
-        });
+    let notes = published_notes(&content_repo).await;
     render_feed(
         &FeedScope::Til,
         FeedFormat::Rss,
@@ -263,13 +268,7 @@ pub async fn til_feed_atom(
     State(content_repo): State<SharedContentRepo>,
     State(settings): State<SharedSiteSettingsRepo>,
 ) -> impl IntoResponse {
-    let notes = content_repo
-        .list_published_by_kind(Kind::Til.as_str())
-        .await
-        .unwrap_or_else(|err| {
-            tracing::error!("could not load TILs for feed, serving empty: {err}");
-            Vec::new()
-        });
+    let notes = published_notes(&content_repo).await;
     render_feed(
         &FeedScope::Til,
         FeedFormat::Atom,
@@ -283,13 +282,7 @@ pub async fn til_feed_json(
     State(content_repo): State<SharedContentRepo>,
     State(settings): State<SharedSiteSettingsRepo>,
 ) -> impl IntoResponse {
-    let notes = content_repo
-        .list_published_by_kind(Kind::Til.as_str())
-        .await
-        .unwrap_or_else(|err| {
-            tracing::error!("could not load TILs for feed, serving empty: {err}");
-            Vec::new()
-        });
+    let notes = published_notes(&content_repo).await;
     render_feed(
         &FeedScope::Til,
         FeedFormat::Json,
@@ -319,16 +312,17 @@ pub async fn series_feed(
 ) -> Result<Response, ApiError> {
     let options = topic_feed_options(&settings).await?;
     let (slug, format) = parse_feed_file(&file).ok_or(ApiError::NotFound)?;
-    let parts = series_parts(published_posts(&content_repo).await, &slug);
-    let name = parts
-        .first()
+    let published = published_posts(&content_repo).await;
+    let name = published
+        .iter()
+        .find(|post| is_part_of(post, &slug))
         .and_then(|part| part.series.as_ref())
         .map(|placement| placement.name.clone())
         .ok_or(ApiError::NotFound)?;
     Ok(render_feed(
         &FeedScope::Series { slug, name },
         format,
-        &parts,
+        &published,
         options,
     ))
 }
@@ -348,41 +342,65 @@ async fn scoped_feed(
     format: FeedFormat,
     options: FeedSettings,
 ) -> Result<Response, ApiError> {
-    let posts = in_scope(published_posts(content_repo).await, &scope);
-    if posts.is_empty() {
+    let published = published_posts(content_repo).await;
+    if in_scope(&published, &scope).is_empty() {
         return Err(ApiError::NotFound);
     }
-    Ok(render_feed(&scope, format, &posts, options))
+    Ok(render_feed(&scope, format, &published, options))
 }
 
+/// The feed of `scope` out of everything `published`. A post's text is only made ready for a feed that carries it: that is the
+/// slow part, 300 ms for forty posts.
 fn render_feed(
     scope: &FeedScope,
     format: FeedFormat,
-    posts: &[Document],
+    published: &[Document],
     options: FeedSettings,
 ) -> Response {
-    let posts = &posts[..options
-        .items
-        .limit()
-        .map_or(posts.len(), |limit| limit.min(posts.len()))];
-    let full = options.content == FeedContent::Full;
+    let mut posts = in_scope(published, scope);
+    if let Some(limit) = options.items.limit() {
+        posts.truncate(limit);
+    }
+    let items: Vec<FeedItem<'_>> = match options.content {
+        FeedContent::Summary => posts
+            .into_iter()
+            .map(|post| FeedItem { post, body: None })
+            .collect(),
+        FeedContent::Full => cpu::in_place(|| {
+            let index = SlugIndex::from_documents(published.iter());
+            let renderer = MarkdownRenderer::new();
+            posts
+                .into_iter()
+                .map(|post| FeedItem {
+                    post,
+                    body: Some(feed_body(post, &renderer, &index)),
+                })
+                .collect()
+        }),
+    };
     match format {
         FeedFormat::Rss => (
             [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8")],
-            rss(scope, posts, full),
+            rss(scope, &items),
         )
             .into_response(),
         FeedFormat::Atom => (
             [(header::CONTENT_TYPE, "application/atom+xml; charset=utf-8")],
-            atom(scope, posts, full),
+            atom(scope, &items),
         )
             .into_response(),
         FeedFormat::Json => (
             [(header::CONTENT_TYPE, "application/feed+json; charset=utf-8")],
-            json_feed(scope, posts, full),
+            json_feed(scope, &items),
         )
             .into_response(),
     }
+}
+
+/// A post as a feed lists it: with its whole text when the feed carries it.
+struct FeedItem<'a> {
+    post: &'a Document,
+    body: Option<Cow<'a, str>>,
 }
 
 /// A feed reader has no site to resolve `/media/x.png` against, so a root-relative link or image in
@@ -402,20 +420,20 @@ fn absolute_links(html: &str, base: &str) -> String {
     out
 }
 
-fn rss(scope: &FeedScope, posts: &[Document], full: bool) -> String {
+fn rss(scope: &FeedScope, items: &[FeedItem<'_>]) -> String {
     let base = site_url();
-    let items: String = posts
+    let items: String = items
         .iter()
-        .map(|p| {
+        .map(|FeedItem { post: p, body }| {
             let desc = xml_escape(p.summary.as_deref().unwrap_or(""));
             let date = p
                 .published_at()
                 .and_then(|d| d.format(&Rfc2822).ok())
                 .map(|d| format!("<pubDate>{d}</pubDate>"))
                 .unwrap_or_default();
-            let body = if full {
+            let body = if let Some(body) = body {
                 // CDATA cannot contain its own terminator, so the one sequence that would end it early is split.
-                let html = absolute_links(&p.body_html, &base).replace("]]>", "]]]]><![CDATA[>");
+                let html = absolute_links(body, &base).replace("]]>", "]]]]><![CDATA[>");
                 format!("<content:encoded><![CDATA[{html}]]></content:encoded>")
             } else {
                 String::new()
@@ -438,25 +456,25 @@ fn rss(scope: &FeedScope, posts: &[Document], full: bool) -> String {
 
 /// Atom 1.0 — the same items as the RSS feed. Atom requires an `updated` on the feed and on
 /// every entry, so an item with no publish date falls back to the feed's newest one.
-fn atom(scope: &FeedScope, posts: &[Document], full: bool) -> String {
+fn atom(scope: &FeedScope, items: &[FeedItem<'_>]) -> String {
     let base = site_url();
     let stamp = |post: &Document| post.published_at().and_then(|d| d.format(&Rfc3339).ok());
-    let feed_updated = posts
+    let feed_updated = items
         .iter()
-        .filter_map(stamp)
+        .filter_map(|item| stamp(item.post))
         .max()
         .unwrap_or_else(|| "1970-01-01T00:00:00Z".to_owned());
-    let entries: String = posts
+    let entries: String = items
         .iter()
-        .map(|p| {
+        .map(|FeedItem { post: p, body }| {
             let url = format!("{base}{}", document_path(p));
             let summary = p
                 .summary
                 .as_deref()
                 .map(|text| format!("<summary>{}</summary>", xml_escape(text)))
                 .unwrap_or_default();
-            let content = if full {
-                let html = xml_escape(&absolute_links(&p.body_html, &base));
+            let content = if let Some(body) = body {
+                let html = xml_escape(&absolute_links(body, &base));
                 format!("<content type=\"html\">{html}</content>")
             } else {
                 String::new()
@@ -480,19 +498,19 @@ fn atom(scope: &FeedScope, posts: &[Document], full: bool) -> String {
 }
 
 /// JSON Feed 1.1 — same content as the RSS feed, machine-friendlier.
-fn json_feed(scope: &FeedScope, posts: &[Document], full: bool) -> String {
+fn json_feed(scope: &FeedScope, items: &[FeedItem<'_>]) -> String {
     let base = site_url();
-    let items: Vec<_> = posts
+    let items: Vec<_> = items
         .iter()
-        .map(|p| {
+        .map(|FeedItem { post: p, body }| {
             let url = format!("{base}{}", document_path(p));
             let mut item = json!({ "id": url, "url": url, "title": p.title });
             if let Some(summary) = &p.summary {
                 item["summary"] = json!(summary);
                 item["content_text"] = json!(summary);
             }
-            if full {
-                item["content_html"] = json!(absolute_links(&p.body_html, &base));
+            if let Some(body) = body {
+                item["content_html"] = json!(absolute_links(body, &base));
             }
             if let Some(date) = p.published_at().and_then(|d| d.format(&Rfc3339).ok()) {
                 item["date_published"] = json!(date);
@@ -516,20 +534,8 @@ fn json_feed(scope: &FeedScope, posts: &[Document], full: bool) -> String {
 }
 
 pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
-    let posts = content_repo
-        .list_published_posts()
-        .await
-        .unwrap_or_else(|err| {
-            tracing::error!("could not load posts for sitemap, omitting: {err}");
-            Vec::new()
-        });
-    let notes = content_repo
-        .list_published_by_kind(Kind::Til.as_str())
-        .await
-        .unwrap_or_else(|err| {
-            tracing::error!("could not load TILs for sitemap, omitting: {err}");
-            Vec::new()
-        });
+    let posts = published_posts(&content_repo).await;
+    let notes = published_notes(&content_repo).await;
     let base = site_url();
     // The public index routes, which is all of them that are not behind /admin.
     // Anything listed here has to actually resolve — a sitemap that advertises
@@ -546,13 +552,13 @@ pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl Into
     for key in topics {
         urls.push_str(&format!("<url><loc>{base}{}</loc></url>", topic_path(&key)));
     }
-    for p in posts {
+    for p in posts.iter() {
         urls.push_str(&format!(
             "<url><loc>{base}{}</loc></url>",
             post_path(&p.slug)
         ));
     }
-    for note in &notes {
+    for note in notes.iter() {
         urls.push_str(&format!(
             "<url><loc>{base}{}</loc></url>",
             document_path(note)
@@ -604,7 +610,11 @@ mod tests {
             metadata: json!({}),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
         };
-        let feed = atom(&FeedScope::Topic("rust".to_owned()), &[published], false);
+        let item = FeedItem {
+            post: &published,
+            body: None,
+        };
+        let feed = atom(&FeedScope::Topic("rust".to_owned()), &[item]);
         assert!(feed.contains("<title>Pin &lt;and&gt; Unpin</title>"));
         assert_eq!(feed.matches("<updated>").count(), 2, "feed plus its entry");
         assert!(feed.contains("/topics/rust.atom"));
@@ -633,20 +643,19 @@ mod tests {
     #[test]
     fn a_post_with_blocks_goes_to_feeds_as_its_plain_fallback_and_one_without_keeps_its_stored_html()
      {
-        let posts = with_feed_bodies(vec![
-            post_with(
-                ":::callout warn \"Heads up\"\nCheck the lock.\n:::",
-                "<div class=\"callout callout-warn\">site markup</div>",
-            ),
-            post_with("Just a paragraph.", "<p>stored</p>"),
-        ]);
-        assert!(
-            posts[0].body_html.contains("<blockquote>") && posts[0].body_html.contains("Heads up")
+        let index = SlugIndex::from_documents(std::iter::empty());
+        let renderer = MarkdownRenderer::new();
+        let body = |markdown: &str, html: &str| {
+            feed_body(&post_with(markdown, html), &renderer, &index).into_owned()
+        };
+
+        let callout = body(
+            ":::callout warn \"Heads up\"\nCheck the lock.\n:::",
+            "<div class=\"callout callout-warn\">site markup</div>",
         );
-        assert!(
-            !posts[0].body_html.contains("callout") && !posts[0].body_html.contains("site markup")
-        );
-        assert_eq!(posts[1].body_html, "<p>stored</p>");
+        assert!(callout.contains("<blockquote>") && callout.contains("Heads up"));
+        assert!(!callout.contains("callout") && !callout.contains("site markup"));
+        assert_eq!(body("Just a paragraph.", "<p>stored</p>"), "<p>stored</p>");
     }
 
     #[test]

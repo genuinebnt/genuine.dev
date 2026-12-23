@@ -62,7 +62,8 @@ render-wasm:
     set -euo pipefail
     cd backend
     cargo build --locked -p genuine-render-wasm --target wasm32-unknown-unknown --profile wasm
-    gzip -9 -k -f target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm
+    # The server sends a copy that stands beside the file as it is, so an old one would hide this build. Production's are made in the Dockerfile.
+    rm -f target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm.{gz,br}
 
 # Compare every screen with its board in docs/redesign (needs the API on :3001 and a production build on :3107)
 parity *screens:

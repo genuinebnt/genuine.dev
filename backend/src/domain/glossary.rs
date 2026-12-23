@@ -63,7 +63,7 @@ pub fn fold_case(text: &str) -> String {
 }
 
 /// The byte offset in `folded` of the first place `folded_term` stands alone: not inside a longer
-/// word. The same rule as the "used in" count, so both agree on which posts use a term.
+/// word.
 pub fn find_standalone(folded: &str, folded_term: &str) -> Option<usize> {
     let joins = |c: char| c.is_alphanumeric() || c == '_';
     folded

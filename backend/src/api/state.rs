@@ -11,6 +11,7 @@ use agent_runtime::hub::{FrameLog, Hub as AgentHub};
 use agent_runtime::stall::StallMonitor;
 
 use crate::api::discussions::{Comments, SharedComments};
+use crate::api::glossary::KeptGlossary;
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::frame_log::PgFrameLog;
 use crate::infra::ai::reindex::Reindexer;
@@ -59,6 +60,7 @@ pub struct AppState {
     pub books: BookShelf,
     /// What ⌘K searches in the browser, until a published page changes.
     pub search_index: KeptSearchIndex,
+    pub glossary: KeptGlossary,
     pub link_checker: Arc<LinkChecker>,
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
@@ -149,6 +151,7 @@ impl AppState {
             drafting,
             books: BookShelf::default(),
             search_index: KeptSearchIndex::default(),
+            glossary: KeptGlossary::default(),
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
             github_publisher,
@@ -245,6 +248,12 @@ impl FromRef<AppState> for Option<RunnerClient> {
 impl FromRef<AppState> for SystemMetrics {
     fn from_ref(state: &AppState) -> SystemMetrics {
         state.system_metrics.clone()
+    }
+}
+
+impl FromRef<AppState> for KeptGlossary {
+    fn from_ref(state: &AppState) -> KeptGlossary {
+        state.glossary.clone()
     }
 }
 

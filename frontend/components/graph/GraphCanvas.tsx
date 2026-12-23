@@ -46,6 +46,9 @@ const REACH_PX = { mouse: 6, touch: 16 };
 
 const CLOSEST_ON_PHONE = 2;
 const LABEL_ROOM = 26;
+/** The least time between two pictures while only the dashes and halos move. They go about a pixel in it, so more pictures would look the
+ *  same, and the whole map is drawn for each. A hair under two frames of a 60 Hz screen. */
+const FLOW_FRAME_MS = 1000 / 30 - 2;
 
 /** Below this many pixels of movement a press is a click, not a drag. */
 const CLICK_SLOP = 4;
@@ -154,6 +157,8 @@ export const GraphCanvas = forwardRef<
   const coveredRef = useRef(covered);
   // Nothing moves, or uses the battery, while the canvas is off the screen (another of a phone's pages, a scrolled one).
   const seenRef = useRef(false);
+  // Only the dashes and halos move: `FLOW_FRAME_MS`.
+  const strollingRef = useRef(false);
   const bornRef = useRef(0);
   const clockRef = useRef(newClock());
   const hasStepped = useRef(false);
@@ -560,6 +565,10 @@ export const GraphCanvas = forwardRef<
       }
       const p = paintRef.current;
       const simulating = alphaRef.current > LAYOUT_ALPHA_MIN || pressRef.current?.body;
+      if (strollingRef.current && !simulating && frameAtRef.current !== null && now - frameAtRef.current < FLOW_FRAME_MS) {
+        frameRef.current = requestAnimationFrame(loop);
+        return;
+      }
       const elapsed = frameAtRef.current === null ? 16.7 : Math.min(now - frameAtRef.current, 100);
       frameAtRef.current = now;
       // Fixed physics steps by elapsed time: a 120 Hz display runs the same simulation, not a double-speed one.
@@ -599,6 +608,7 @@ export const GraphCanvas = forwardRef<
       });
       const entering = !reducedMotion() && now - bornRef.current < 650 + graph.nodes.length * 14;
       const flowing = !reducedMotion() && (p.selected !== null || p.path !== null || p.halos.size > 0);
+      strollingRef.current = flowing && !easing && !entering;
       if (simulating || easing || entering || flowing) {
         frameRef.current = requestAnimationFrame(loop);
       } else {
@@ -610,6 +620,7 @@ export const GraphCanvas = forwardRef<
   );
 
   const wake = useCallback(() => {
+    strollingRef.current = false;
     if (seenRef.current && !frameRef.current) frameRef.current = requestAnimationFrame(loop);
   }, [loop]);
 

@@ -23,7 +23,6 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | A picture grows from its place into the viewer (M164) | `openImageLightbox` | `lib/imageLightbox.ts` |
 | Panel/tile rise stagger (`ly-rise`), `s-rise`, `cat-rise` | `.ly-page` stagger, `.k-rv`, `.k-stag` | `_reading-kit.scss`, `_motion.scss` |
 | CTA shine, `.shine` | `.k-shine`, `.k-btn.go` | `_motion.scss`, `_kit.scss` |
-| Text sheen | `.k-sheen` | `_motion.scss` |
 | Bump on change | `.k-bump` | `_motion.scss` |
 | Alert halo | `.k-halo` | `_motion.scss` |
 | Live ping, marquee, lift, grow | `.k-ping`, `.k-marq`, `.k-lift`, `.k-grow` | `_reading-kit.scss` |
@@ -40,7 +39,8 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Motion tokens (board 25, M174) | `--dur-fast` 120ms, `--dur` 180ms, `--dur-slow` 280ms, `--stagger` 45ms, each times `--motion-scale`; `lib/motionTokens.ts` for script (a test keeps them equal) | `_tokens.scss`, `lib/` |
 | One moment at a time, stagger stops at 8 (M171) | `claimMoment`/`releaseMoment`, `staggerDelayMs`, `.k-stag` | `lib/oneMoment.ts`, `lib/motionTokens.ts` |
 | Motion test at 60 and 120 Hz (M173), raw-duration ratchet (M174) | `npm run motion` plays the compiled stylesheet and `CountUp` on a virtual frame clock; `scripts/check-motion-durations.py` fails an added raw `ms`/`s` in SCSS (opt out with `motion: <why>`) | `frontend/motion/`, `scripts/` |
-| Loops pause off screen and in a hidden tab (M172) | `useLoopPause` sets `data-loop-paused` | `components/ui/useLoopPause.ts`, `_motion.scss` |
+| Every endless loop rests off screen (M172), and lit words (`.rgb`) move in 16 steps a second | `runLoops` sets `data-loop-paused` | `lib/loops.ts`, `_motion.scss` |
+| A loop moves only `transform` and `opacity`, so the graphics card runs it: live dots, waiting places, coloured lines | `dot-ping`, `dot-breath`, `dot-beat`, `waiting`, `colour-line` | `_tokens.scss` |
 | Assistant mark, five states (M276) | `AgentMark` / `.k-mark` | `components/ui/AgentMark.tsx`, `_kit.scss` |
 
 Not ported: anneal's Graph page physics (another thread), Celebration confetti/seal (no matching board).
