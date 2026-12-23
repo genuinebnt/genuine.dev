@@ -8,13 +8,18 @@ import type { ToolResult } from "../tools";
 import type { TypeaheadHit } from "./typeahead";
 
 export type Scope = "all" | "post" | "wiki" | "code" | "cmd" | "ask";
+/** The tabs that list results. Everything the assistant offers is in "ask" and nowhere else. */
+export type ResultScope = Exclude<Scope, "ask">;
 
 /** Why a document is in the results, strongest first. */
 export type MatchKind = "title" | "tag" | "text" | "meaning";
 
 // ── State ────────────────────────────────────────────────────────────────────
 
-export type PaletteState = { open: boolean; query: string; scope: Scope; selected: number };
+/** The results the assistant was opened over: their tab and the words searched for, which leaving it returns to. */
+type Behind = { scope: ResultScope; query: string };
+
+export type PaletteState = { open: boolean; query: string; scope: Scope; behind: Behind; selected: number };
 
 export type PaletteEvent =
   | { type: "open"; scope?: Scope }
@@ -22,17 +27,29 @@ export type PaletteEvent =
   | { type: "toggle" }
   | { type: "type"; query: string }
   | { type: "scope"; scope: Scope }
-  /** ⇥ / ⇧⇥: the next or previous of the scopes on offer, wrapping round. */
-  | { type: "cycle"; scopes: Scope[]; by: 1 | -1 }
+  /** The next or previous of the results tabs, wrapping round. */
+  | { type: "cycle"; scopes: ResultScope[]; by: 1 | -1 }
+  /** From the results to the assistant, or back. */
+  | { type: "toggleAssistant" }
   | { type: "move"; by: number; count: number }
   | { type: "select"; index: number };
 
-export const CLOSED: PaletteState = { open: false, query: "", scope: "all", selected: 0 };
+export const CLOSED: PaletteState = { open: false, query: "", scope: "all", behind: { scope: "all", query: "" }, selected: 0 };
+
+/** The state with `scope` showing. The assistant starts with an empty box; the search it covered comes back with the results. */
+function shown(state: PaletteState, scope: Scope): PaletteState {
+  if (scope === state.scope) return { ...state, selected: 0 };
+  if (scope === "ask") return { ...state, scope, query: "", behind: { scope: state.scope as ResultScope, query: state.query }, selected: 0 };
+  return { ...state, scope, query: state.scope === "ask" ? state.behind.query : state.query, selected: 0 };
+}
+
+/** The results tab that is showing, or the one behind the assistant. */
+const resultScope = (state: PaletteState): ResultScope => (state.scope === "ask" ? state.behind.scope : state.scope);
 
 export function paletteReducer(state: PaletteState, event: PaletteEvent): PaletteState {
   switch (event.type) {
     case "open":
-      return { open: true, query: "", scope: event.scope ?? "all", selected: 0 };
+      return shown({ ...CLOSED, open: true }, event.scope ?? "all");
     case "close":
       return CLOSED;
     case "toggle":
@@ -40,12 +57,13 @@ export function paletteReducer(state: PaletteState, event: PaletteEvent): Palett
     case "type":
       return { ...state, query: event.query, selected: 0 };
     case "scope":
-      return { ...state, scope: event.scope, selected: 0 };
+      return shown(state, event.scope);
     case "cycle": {
-      const at = event.scopes.indexOf(state.scope);
-      const next = (at + event.by + event.scopes.length) % event.scopes.length;
-      return { ...state, scope: event.scopes[next], selected: 0 };
+      const at = event.scopes.indexOf(resultScope(state));
+      return shown(state, event.scopes[(at + event.by + event.scopes.length) % event.scopes.length]);
     }
+    case "toggleAssistant":
+      return shown(state, state.scope === "ask" ? state.behind.scope : "ask");
     case "move":
       return { ...state, selected: Math.max(0, Math.min(state.selected + event.by, event.count - 1)) };
     case "select":
@@ -82,13 +100,16 @@ export function fuse(lists: RankedMatch[][]): RankedMatch[] {
 
 // ── Results ──────────────────────────────────────────────────────────────────
 
-/** Where a command is listed, in display order. */
-export const COMMAND_SECTIONS = [
+/** What the assistant offers to do, in display order: listed only once the reader goes to it. */
+const ASSISTANT_SECTIONS = [
+  { section: "agent", label: "On this page" },
   { section: "next", label: "What should I do next?" },
-  { section: "ask", label: "Ask" },
+] as const;
+
+/** Where every other command is listed among the results, in display order. */
+const RESULT_SECTIONS = [
   { section: "change", label: "Publishing" },
   { section: "workflows", label: "Routines" },
-  { section: "agent", label: "On this page" },
   { section: "page", label: "This page" },
   { section: "headings", label: "On this page" },
   { section: "go", label: "Go to" },
@@ -97,7 +118,9 @@ export const COMMAND_SECTIONS = [
   { section: "settings", label: "Settings" },
   { section: "site", label: "Site" },
 ] as const;
-export type CommandSection = (typeof COMMAND_SECTIONS)[number]["section"];
+export type CommandSection = (typeof ASSISTANT_SECTIONS | typeof RESULT_SECTIONS)[number]["section"];
+
+const isAssistants = (command: Command) => ASSISTANT_SECTIONS.some(({ section }) => section === command.section);
 
 export type Command = {
   id: string;
@@ -181,9 +204,19 @@ function pick<T>(ids: string[] | undefined, byId: Map<string, T>, limit: number)
   return (ids ?? []).flatMap((id) => byId.get(id) ?? []).slice(0, limit);
 }
 
+/** One group for each of `sections` that has a command in `commands`. */
+function commandGroups(sections: typeof ASSISTANT_SECTIONS | typeof RESULT_SECTIONS, commands: Command[]): PaletteGroup[] {
+  return sections.flatMap(({ section, label }): PaletteGroup[] => {
+    const own = commands.filter((command) => command.section === section);
+    return own.length === 0 ? [] : [{ key: `cmd-${section}`, label: own[0].sectionLabel ?? label, items: own.map((command) => ({ type: "command", command })) }];
+  });
+}
+
 /** The palette's result groups, in display order, empty groups left out. */
 export function buildGroups(input: GroupInput): PaletteGroup[] {
   const { scope, server } = input;
+  if (scope === "ask") return commandGroups(ASSISTANT_SECTIONS, input.commands);
+  const commands = input.commands.filter((command) => !isAssistants(command));
   const filter = input.filter ?? NO_FILTER;
   const filtered = filter.kind !== null || filter.tag !== null || filter.since !== null;
   const typed = input.query.trim().length > 0;
@@ -230,7 +263,7 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
     groups.push({ key: "pinned", label: "Pinned", items: pins });
     const recent: PaletteItem[] = [
       ...pick(input.recentDocs, bySlug, 4).map((doc): PaletteItem => ({ type: "doc", doc, match: null, snippet: null })),
-      ...pick(input.recentCommands, new Map(input.commands.map((c) => [c.id, c])), 3).map(
+      ...pick(input.recentCommands, new Map(commands.map((c) => [c.id, c])), 3).map(
         (command): PaletteItem => ({ type: "command", command }),
       ),
     ];
@@ -251,23 +284,12 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
   // Text that starts like a command ("hash map") must not push the documents it may mean off the top.
   if (toolGroup && input.tools?.commandLike && scope === "all") groups.push(toolGroup);
   if ((scope === "all" || scope === "cmd") && !filtered) {
-    for (const { section, label } of COMMAND_SECTIONS) {
-      const own = input.commands.filter((command) => command.section === section);
-      const rows = own.map((command): PaletteItem => ({ type: "command", command }));
-      groups.push({
-        key: `cmd-${section}`,
-        label: own[0]?.sectionLabel ?? label,
-        ...(scope === "cmd" ? { items: rows } : firstOf(rows)),
-      });
-    }
+    groups.push(...commandGroups(RESULT_SECTIONS, commands).map((group) => (scope === "cmd" ? group : { ...group, ...firstOf(group.items) })));
   }
-  // Asking is the first thing the palette offers; the assistant's actions lead while nothing is typed, and follow the documents once something is.
-  const lead = (group: PaletteGroup) => (group.key === "pinned" ? -1 : group.key === "cmd-ask" ? 0 : group.key === "cmd-change" ? 1 : group.key === "cmd-agent" && !typed ? 2 : 3);
+  // What the owner pinned leads, then the posts a publishing verb was typed for.
+  const lead = (group: PaletteGroup) => (group.key === "pinned" ? 0 : group.key === "cmd-change" ? 1 : 2);
   return groups.filter((group) => group.items.length > 0).sort((a, b) => lead(a) - lead(b));
 }
-
-/** The palette's tabs that list results, so the ones that can carry a count. */
-export type CountedScope = Exclude<Scope, "ask">;
 
 /** A number of results, and whether it stops at what a tab lists while more were found. */
 export type Tally = { count: number; more: boolean };
@@ -284,19 +306,18 @@ export const tallyText = ({ count, more }: Tally): string => (more ? `${count}+`
  * How many rows each scope would list for the typed text. "All" is everything found, not the few of each kind it
  * shows, so it is never less than the tabs beside it.
  */
-export function scopeCounts(input: GroupInput): Record<CountedScope, Tally> {
-  const rows = (scope: CountedScope, own: (key: string) => boolean) => buildGroups({ ...input, scope }).filter((group) => own(group.key));
-  const isCommand = (key: string) => key.startsWith("cmd-") && key !== "cmd-ask";
+export function scopeCounts(input: GroupInput): Record<ResultScope, Tally> {
+  const rows = (scope: ResultScope, own: (key: string) => boolean) => buildGroups({ ...input, scope }).filter((group) => own(group.key));
   const post = rows("post", (key) => key === "post");
   const wiki = rows("wiki", (key) => key === "wiki");
   const code = rows("code", (key) => key === "code");
-  const cmd = rows("cmd", isCommand);
+  const cmd = rows("cmd", (key) => key.startsWith("cmd-"));
   const elsewhere = rows("all", (key) => !["post", "wiki", "code"].includes(key) && !key.startsWith("cmd-"));
   return { all: tally([...post, ...wiki, ...code, ...cmd, ...elsewhere]), post: tally(post), wiki: tally(wiki), code: tally(code), cmd: tally(cmd) };
 }
 
 /** The tab that lists all of a group the first few of which stand under "All". */
-export function scopeOfGroup(key: string): CountedScope | null {
+export function scopeOfGroup(key: string): ResultScope | null {
   if (key === "post" || key === "wiki" || key === "code") return key;
   return key.startsWith("cmd-") ? "cmd" : null;
 }
@@ -306,11 +327,6 @@ export function commandsFor(commands: Command[], filter: "settings" | "series" |
   if (filter === "settings") return commands.filter((command) => command.section === "settings");
   if (filter === "series") return commands.filter((command) => command.id.startsWith("series-"));
   return commands;
-}
-
-/** One group of commands under a label, for a mode that shows nothing else. */
-export function commandGroup(key: string, label: string, commands: Command[]): PaletteGroup[] {
-  return commands.length === 0 ? [] : [{ key, label, items: commands.map((command): PaletteItem => ({ type: "command", command })) }];
 }
 
 /** Every tag across the documents, with how many documents carry it. */

@@ -122,9 +122,9 @@ describe("scopeCounts", () => {
     expect(tallyText({ count: 12, more: false })).toBe("12");
   });
 
-  it("gives the same numbers whichever tab is open, and leaves out the offer to ask", () => {
-    const ask: Command = { ...theme, id: "ask-query", section: "ask" };
-    const found = input({ documents: many, typeahead, commands: [ask, theme] });
+  it("gives the same numbers whichever tab is open, and leaves out what the assistant offers", () => {
+    const summarise: Command = { ...theme, id: "agent-summarise", section: "agent" };
+    const found = input({ documents: many, typeahead, commands: [summarise, theme] });
     expect(scopeCounts({ ...found, scope: "post" })).toEqual(scopeCounts(found));
     expect(scopeCounts(found).cmd.count).toBe(1);
   });
@@ -134,10 +134,8 @@ describe("paletteReducer", () => {
   it("opens fresh, whatever was typed before", () => {
     const typed = paletteReducer({ ...CLOSED, open: true }, { type: "type", query: "raft" });
     expect(paletteReducer(paletteReducer(typed, { type: "close" }), { type: "open" })).toEqual({
+      ...CLOSED,
       open: true,
-      query: "",
-      scope: "all",
-      selected: 0,
     });
   });
 
@@ -146,6 +144,15 @@ describe("paletteReducer", () => {
     const state = { ...CLOSED, open: true, scope: "cmd" as const, selected: 4 };
     expect(paletteReducer(state, { type: "cycle", scopes: [...scopes], by: 1 })).toMatchObject({ scope: "all", selected: 0 });
     expect(paletteReducer({ ...state, scope: "all" }, { type: "cycle", scopes: [...scopes], by: -1 }).scope).toBe("cmd");
+  });
+
+  it("goes to the assistant with an empty box and comes back to the same tab and search", () => {
+    const searched = { ...CLOSED, open: true, scope: "wiki" as const, query: "raft", selected: 2 };
+    const asking = paletteReducer(searched, { type: "toggleAssistant" });
+    expect(asking).toMatchObject({ scope: "ask", query: "" });
+    const typed = paletteReducer(asking, { type: "type", query: "a follow-up" });
+    expect(paletteReducer(typed, { type: "toggleAssistant" })).toMatchObject({ scope: "wiki", query: "raft", selected: 0 });
+    expect(paletteReducer(typed, { type: "scope", scope: "code" })).toMatchObject({ scope: "code", query: "raft" });
   });
 
   it("never moves the selection outside the results", () => {
@@ -204,22 +211,30 @@ describe("buildGroups with utility answers", () => {
 });
 
 describe("the assistant's rows", () => {
-  const ask: Command = { id: "ask-query", section: "ask", label: "Ask: que", run: () => {} };
   const summarise: Command = { id: "agent-summarise", section: "agent", sectionLabel: "On this post", label: "Summarise this post", run: () => {} };
+  const insight: Command = { id: "insight-stale", section: "next", label: "Three posts are out of date", run: () => {} };
+  const commands = [insight, summarise, theme];
+  const ids = (over: Partial<GroupInput>) =>
+    buildGroups(input({ commands, ...over })).flatMap((group) => group.items.map((item) => (item.type === "command" ? item.command.id : item.type)));
 
-  it("puts Ask before the documents a query finds", () => {
-    const groups = buildGroups(input({ commands: [theme, summarise, ask] }));
-    expect(groups[0].key).toBe("cmd-ask");
+  it("never mixes them with results, typed or not, even once used", () => {
+    for (const query of ["", "que"]) {
+      for (const scope of ["all", "cmd"] as const) {
+        const listed = ids({ query, scope, recentCommands: ["agent-summarise", "theme"] });
+        expect(listed).toContain("theme");
+        expect(listed).not.toContain("agent-summarise");
+        expect(listed).not.toContain("insight-stale");
+      }
+    }
   });
 
-  it("lists the page's assistant actions first while nothing is typed, under the name the page gives them", () => {
-    const groups = buildGroups(input({ query: "", commands: [theme, summarise] }));
-    expect(groups[0]).toMatchObject({ key: "cmd-agent", label: "On this post" });
+  it("lists only them in the assistant, the page's own actions first under the name the page gives them", () => {
+    const groups = buildGroups(input({ query: "", scope: "ask", commands }));
+    expect(groups.map((group) => group.label)).toEqual(["On this post", "What should I do next?"]);
   });
 
-  it("lets the documents a query finds come before the assistant's actions", () => {
-    const keys = buildGroups(input({ commands: [theme, summarise] })).map((group) => group.key);
-    expect(keys.indexOf("posts")).toBeLessThan(keys.indexOf("cmd-agent"));
+  it("still lists one the owner pinned, because pinning is asking for it", () => {
+    expect(ids({ query: "", pinned: ["cmd:agent-summarise"] })[0]).toBe("agent-summarise");
   });
 });
 
