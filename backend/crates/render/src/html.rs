@@ -218,18 +218,22 @@ fn cell_text<'a>(cell: &'a AstNode<'a>) -> String {
         .collect()
 }
 
-/// `text` as a CSS string. Whatever could end the string or the rule is written by its number.
+/// `text` as a CSS string. A character that could end the string, or that `safe_css` takes for the start of markup, gives way to its
+/// typographic twin: an escape is refused there too, because it can spell anything.
 fn css_string(text: &str) -> String {
-    let mut quoted = String::from("'");
-    for letter in text.chars() {
-        if letter.is_alphanumeric() || letter == ' ' {
-            quoted.push(letter);
-        } else {
-            quoted.push_str(&format!("\\{:x} ", u32::from(letter)));
-        }
-    }
-    quoted.push('\'');
-    quoted
+    let quoted: String = text
+        .chars()
+        .map(|letter| match letter {
+            '\'' => '\u{2019}',
+            '"' => '\u{201d}',
+            '\\' => '\u{ff3c}',
+            '<' => '\u{2039}',
+            '&' => '\u{ff06}',
+            _ if letter.is_control() => ' ',
+            _ => letter,
+        })
+        .collect();
+    format!("'{quoted}'")
 }
 
 /// Puts HTML of ours before and after a block.
@@ -2296,7 +2300,17 @@ mod tests {
 
     #[test]
     fn a_column_name_cannot_leave_its_css_string() {
-        assert_eq!(css_string("a';b\\"), r"'a\27 \3b b\5c '");
+        assert_eq!(css_string("a';b\\"), "'a\u{2019};b\u{ff3c}'");
+    }
+
+    #[test]
+    fn a_column_name_with_punctuation_stays_on_a_stacked_table() {
+        let out = MarkdownRenderer::new().render(
+            "| Value | in, pass 1 | short-range & \"rest\" | a < b |\n|---|---|---|---|\n| the one that is read twice | yes, it is | only the first of them | no |",
+            &NoLinkTargets,
+        );
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        assert!(out.html.contains("--c2:'in, pass 1';"), "{}", out.html);
     }
 
     #[test]
