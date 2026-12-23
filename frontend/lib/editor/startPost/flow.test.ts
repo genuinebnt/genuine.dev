@@ -109,7 +109,7 @@ describe("the start-a-post flow", () => {
   });
 
   it("keeps research notes per source, replaces one read again and drops one on request", () => {
-    const reference = { title: "Paper", author: "Michael", url: "https://arxiv.org/abs/2001.00001" };
+    const reference = { kind: "paper" as const, title: "Paper", author: "Michael", url: "https://arxiv.org/abs/2001.00001" };
     const note = { label: "Paper", notes: { claims: [], definitions: [], quotes: [], open_questions: [], dropped: 0 }, reference, removed: 0 };
     let state = flowReducer(INITIAL_FLOW, { type: "sourceRead", note });
     state = flowReducer(state, { type: "sourceRead", note: { ...note, label: "Paper, again" } });

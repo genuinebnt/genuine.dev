@@ -70,8 +70,7 @@ impl Cassette {
         ScriptedModel::new(self.answers.clone())
     }
 
-    /// A tool that answers each call with what that call got in the recorded run. A call the run never made fails as
-    /// `Unavailable`, which shows a replay that has drifted from the log.
+    /// A tool that answers each call as [`Cassette::result`] does.
     pub fn tool(&self, descriptor: ToolDescriptor) -> Arc<dyn Tool> {
         // A recorded result already holds every try the run made, so it is given once and never tried again.
         let descriptor = ToolDescriptor {
@@ -84,10 +83,28 @@ impl Cassette {
         })
     }
 
+    /// What a call got in the recorded run. One the run never made fails as `Unavailable`, which shows a replay that has
+    /// drifted from the log.
+    pub fn result(&self, call: &CallId) -> Result<ToolOutput, ToolError> {
+        recorded_result(&self.results, call)
+    }
+
     /// How many model answers the log holds.
     pub fn model_calls(&self) -> usize {
         self.answers.len()
     }
+}
+
+fn recorded_result(
+    results: &BTreeMap<CallId, Result<ToolOutput, ToolError>>,
+    call: &CallId,
+) -> Result<ToolOutput, ToolError> {
+    results.get(call).cloned().unwrap_or_else(|| {
+        Err(ToolError {
+            class: ToolErrorClass::Unavailable,
+            message: format!("the recorded run never made call {}", call.as_str()),
+        })
+    })
 }
 
 fn result_of(outcome: ToolOutcome, content: Value) -> Result<ToolOutput, ToolError> {
@@ -131,13 +148,6 @@ impl Tool for Replayed {
         context: ToolContext,
         _args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
-        Box::pin(async move {
-            self.results.get(&context.call).cloned().unwrap_or_else(|| {
-                Err(ToolError {
-                    class: ToolErrorClass::Unavailable,
-                    message: format!("the recorded run never made call {}", context.call.as_str()),
-                })
-            })
-        })
+        Box::pin(async move { recorded_result(&self.results, &context.call) })
     }
 }
