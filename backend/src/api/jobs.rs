@@ -1,5 +1,6 @@
 //! Analytics → Server → Background jobs: what runs on its own, how it went, and Run now.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
@@ -11,6 +12,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::state::AppState;
 use crate::api::{agent_workflows, drafting, pins};
+use crate::infra::ai::saved_pages::SavedPages;
 use crate::infra::drafting::store as drafting_store;
 use crate::infra::drafting::worker::JOB_KEY as DRAFTING;
 use crate::infra::jobs::{DAY, HOUR, JobRow, JobSpec};
@@ -86,6 +88,17 @@ pub async fn start(state: &AppState) {
         move || {
             let state = of.clone();
             async move { agent_workflows::tick(&state).await }
+        },
+    );
+    let saved_pages = Arc::new(SavedPages::new(
+        state.pool.clone(),
+        state.notifications.clone(),
+    ));
+    jobs.spawn(
+        every("index", "Index saved pages for search by meaning", 60),
+        move || {
+            let saved_pages = saved_pages.clone();
+            async move { saved_pages.run_due().await }
         },
     );
     if let Err(error) = drafting_store::release_interrupted(&state.pool).await {

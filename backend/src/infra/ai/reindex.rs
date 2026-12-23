@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use serde::Serialize;
 use sqlx::PgPool;
 
-use super::pipeline::{self, ReindexOutcome};
+use super::pipeline::{self, ReindexOutcome, Stored};
 use crate::app::ports::ContentRepository;
 use crate::error::AppError;
 use crate::infra::ai_usage::{self, CallKind};
@@ -71,6 +71,10 @@ impl Reindexer {
         ai_usage::admit_upkeep(&pool).await?;
         let settings = super::embeddings::load_settings(&pool).await;
         let mut documents = PgContentRepository::new(pool.clone()).list_all().await?;
+        let stored = match scope {
+            ReindexScope::Everything => Stored::Replace,
+            ReindexScope::ChangedOnly => Stored::Reuse,
+        };
         if scope == ReindexScope::ChangedOnly {
             let stale = embeddings_repo::stale_document_ids(&pool, &settings.model).await?;
             documents.retain(|doc| stale.contains(&doc.id));
@@ -92,7 +96,7 @@ impl Reindexer {
 
         let job = self.clone();
         tokio::spawn(async move {
-            let outcome = pipeline::reembed_all(&pool, &settings, &documents, |so_far| {
+            let outcome = pipeline::reembed_all(&pool, &settings, &documents, stored, |so_far| {
                 job.report(so_far);
                 !job.pause.load(Ordering::SeqCst)
             })
