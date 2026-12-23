@@ -66,6 +66,13 @@ html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
   details[open]::details-content { block-size: auto; opacity: 1; }
 }
 
+// ── What can be pressed ─────────────────────────────────────────────────────
+// Pointed at, chosen or switched on, its colours turn over a moment instead of flipping. A control with a transition of its own
+// keeps that one. Only what is pressed is named: words inside it inherit its colour, and would trail behind with one of their own.
+:where(a, button, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"]) {
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
 // ── Menus, dialogs and toasts (M137, M119) ──────────────────────────────────
 .ed-scrim { animation: k-fade-in var(--dur) var(--ease) both; }
 .ed-scrim > [role] { animation: k-dialog-in var(--dur) var(--ease) both; }
@@ -74,8 +81,12 @@ html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
 // The still copy `leaveMotion` leaves behind: quicker out than in, and whatever was mid-entrance shows as finished.
 .k-leaving { pointer-events: none !important; animation: k-leave var(--dur-fast) ease-in forwards !important; }
 .k-leaving * { animation-duration: 0s !important; animation-delay: 0s !important; }
+// The copy is new to the page, and must not enter once more on its way out (`@starting-style`).
+.k-leaving, .k-leaving * { transition: none !important; }
 :is(.ed-scrim, .sp-veil, .sk-overlay, .lbx).k-leaving { animation-name: k-fade-out !important; }
 .k-toast.k-leaving { animation-name: k-leave-side !important; }
+// One that stood in the page folds up instead (`lib/pressMotion.ts` plays it), and what was below follows.
+.k-leaving.k-folding { animation: none !important; box-sizing: border-box !important; min-block-size: 0 !important; overflow: clip !important; }
 @keyframes k-leave { to { opacity: 0; translate: 0 -4px; scale: 0.98; } }
 @keyframes k-fade-out { to { opacity: 0; } }
 @keyframes k-leave-side { to { opacity: 0; translate: 24px 0; } }

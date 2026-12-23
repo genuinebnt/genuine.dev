@@ -22,6 +22,7 @@ Each rule comes from a bug a person reported from a screenshot.
 Rules that already had their own checks:
 
 - New style lines use logical properties (`scripts/check-logical-css.py`) and motion tokens (`scripts/check-motion-durations.py`).
+- What a press shows or hides moves by itself (`lib/pressMotion.ts`). A part shown by a class needs `@include appears`; one with motion of its own gets `data-own-motion`. `npm run motion:hidden -- --only <page>` lists what still jumps; the whole table is in [redesign/MOTION.md](redesign/MOTION.md).
 - An endless loop moves only `transform` and `opacity` (the `dot-*`, `waiting` and `colour-line` mixins in `_tokens.scss`), and what follows
   the scroll goes through `followPage` (`lib/pageFrame.ts`). `npm run perf:audit` names what does not (ADR 2026-12-23-loops-on-the-graphics-card).
 - A style that only pages under `/admin` need goes in a partial of `styles/owner.scss`, everything else in one of `globals.scss`, so readers

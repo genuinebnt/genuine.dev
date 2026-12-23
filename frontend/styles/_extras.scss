@@ -229,7 +229,7 @@
 .sn-title { font: 700 19px var(--sans); letter-spacing: -0.02em; transition: font-size var(--dur-slow) var(--ease); }
 .sn-note[data-open] .sn-title { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
 .sn-note h2 button { @include lit { .sn-title { color: var(--c); } } }
-.sn-peek { font: 400 13.5px var(--sans); color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-peek { font: 400 13.5px var(--sans); color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; @include appears; }
 .sn-note[data-open] .sn-peek { display: none; }
 // The whole row opens a closed note, not only its title.
 .sn-note:not([data-open]) h2 button::after { content: ""; position: absolute; inset: 0; }

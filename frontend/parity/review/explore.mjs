@@ -19,7 +19,8 @@ import { answerFor } from "./answers.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { causeSelector } from "./findings.mjs";
 import { SCREENS } from "./layout-screens.mjs";
-import { api, base, layoutFindings, login, openPage, option, quiet, refusals, revisit, visit } from "./site.mjs";
+import { armMotion, beginMotion, motionGaps } from "./motionGaps.mjs";
+import { api, atRest, base, layoutFindings, login, openPage, option, quiet, refusals, revisit, visit } from "./site.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const only = option("only", "").split(",").filter(Boolean);
@@ -29,6 +30,8 @@ const shots = option("shots", "");
 /** `--shard 2/3` takes the second third of the pages, for CI to run them side by side. */
 const [shard, shards] = option("shard", "1/1").split("/").map(Number);
 const update = process.argv.includes("--update");
+/** `--motion` judges how each press moves (motionGaps.mjs) in place of the layout it leads to. */
+const motion = process.argv.includes("--motion");
 const knownPath = join(here, "known-hidden.txt");
 const outDir = option("out", join(here, "..", "hidden-out"));
 
@@ -83,7 +86,8 @@ const makeCell = (screen, width) => ({ screen, width, met: new Map(), presses: 0
 async function explore(cell) {
   const { screen, width, met, waiting } = cell;
   const label = `${screen.name} at ${width}px`;
-  const { context, page, blocked } = await openPage(browser, { ...screen, mock }, width, screen.auth ? owner : null);
+  const { context, page, blocked } = await openPage(browser, { ...screen, mock }, width, screen.auth ? owner : null, motion ? "no-preference" : "reduce");
+  if (motion) await armMotion(context);
   await context.route("**/*", (route) => {
     const request = route.request();
     if (["GET", "HEAD", "OPTIONS"].includes(request.method())) return route.fallback();
@@ -131,11 +135,13 @@ async function explore(cell) {
   };
   const press = async (control) => {
     const target = page.locator(`[data-explore=${JSON.stringify(control.id)}]`).first();
+    if (motion) await atRest(page).then(() => beginMotion(page));
     const click = () => target.click({ timeout: 500 }).then(() => true, () => false);
     if (!(await click())) {
       // Something lies over it, usually a dialog or a menu: Escape closes that, as a person would.
       await page.keyboard.press("Escape");
       await quiet(page, 100, 700);
+      if (motion) await beginMotion(page);
       if (!(await click())) await target.dispatchEvent("click", {}, { timeout: 300 }).catch(() => {});
     }
     if (control.field) await page.keyboard.type("ru");
@@ -144,7 +150,26 @@ async function explore(cell) {
     await quiet(page, 100, 700);
     if (loading.size > 0) await loaded();
   };
+  const lookAtMotion = async () => {
+    // What someone types is answered in place: a list that moved on every letter could not be read.
+    if (latest?.field) return;
+    for (const gap of await motionGaps(page)) {
+      const key = `${width}|${gap.kind}|${gap.place}`;
+      const earlier = found.get(key);
+      if (earlier) {
+        earlier.screens.add(screen.name);
+        continue;
+      }
+      const message = `${gap.kind} in one step (${Math.round(gap.box.width)}×${Math.round(gap.box.height)}px): ${gap.text}`;
+      const trail = latest ? [...latest.way, latest].map((control) => control.name).join(" › ") : "";
+      if (process.argv.includes("--live")) console.log(`${key} on ${screen.name}: ${message}; pressed: ${trail}`);
+      const crop = join(outDir, `${screen.name}-${width}-${found.size}.png`);
+      found.set(key, { screens: new Set([screen.name]), finding: { message }, crop, trail });
+      await cropWithBox(page, gap.box, crop).catch(() => {});
+    }
+  };
   const look = async () => {
+    if (motion) return lookAtMotion();
     for (const finding of await layoutFindings(page)) {
       const key = `${width}|${finding.detector}|${causeSelector(finding.selector)}`;
       const earlier = found.get(key);
@@ -196,7 +221,7 @@ async function explore(cell) {
     const home = new URL(page.url()).pathname;
     if (!cell.started) {
       cell.started = true;
-      await look();
+      if (!motion) await look();
     }
     /** One press and what it brought up; false when nothing is left to press. */
     const turn = async () => {

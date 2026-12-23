@@ -648,7 +648,7 @@ html[data-motion="reduce"] {
 .like {
   height: 44px; display: inline-flex; align-items: center; gap: 10px; padding: 0 16px 0 12px; border: 1px solid var(--line); border-radius: 999px;
   background: none; font: 600 13px var(--mono); color: var(--fg); cursor: pointer;
-  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease);
+  transition: border-color var(--dur), background var(--dur), color var(--dur), transform var(--dur) var(--ease);
   svg { width: 18px; height: 18px; transition: transform 0.35s var(--ease); }
   &:hover { border-color: var(--bad); transform: translateY(-1px); svg { transform: scale(1.12); } }
   &.on { border-color: color-mix(in oklab, var(--bad) 60%, var(--line)); background: var(--bad-bg); color: var(--bad); svg { fill: currentColor; } }
@@ -660,7 +660,7 @@ html[data-motion="reduce"] {
   display: inline-flex; flex-wrap: wrap; gap: 6px;
   button {
     display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
-    background: none; font: 600 12px var(--mono); color: var(--fg); cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    background: none; font: 600 12px var(--mono); color: var(--fg); cursor: pointer; transition: border-color var(--dur), background var(--dur), color var(--dur);
     &:hover { border-color: var(--acc); }
     &.on { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); em { color: inherit; opacity: 0.86; } }
     em { font-style: normal; color: var(--dim); font-weight: 500; }

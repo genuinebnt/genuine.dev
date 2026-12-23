@@ -303,7 +303,7 @@
 .set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
 .set-anchor {
   font: 500 11px var(--mono); color: var(--dim); text-decoration: none; opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
+  transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
   .set-f:hover &, &:focus-visible { opacity: 1; }
   &:hover { color: var(--acc); }
 }
