@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 import type { PostItem } from "../../lib/api";
 import { leaveSheetFor } from "../../lib/jumpTo";
 import { motionIsReduced } from "../../lib/motion";
+import { followPage } from "../../lib/pageFrame";
 import { filterWords, postGroups, showsEverything, yearsOfPosts, type PostGroup, type YearOfPosts } from "../../lib/phoneArticles";
 import { deriveTopic } from "../../lib/topic";
 import type { RankedTopic } from "../../lib/topicPage";
@@ -199,26 +200,16 @@ function MonthBar({ list, groups, onOpen, open }: { list: RefObject<HTMLDivEleme
   const [passed, setPassed] = useState<string | null>(null);
   const keys = groups.map(({ key }) => key).join(" ");
   useEffect(() => {
-    let frame = 0;
     const look = () => {
-      frame = 0;
       const top = list.current?.getBoundingClientRect().top ?? 0;
       // Until the list has gone up under the header, the bar still lies at its beginning, over the first month's own heading.
-      if (top >= (bar.current?.parentElement?.getBoundingClientRect().top ?? 0)) return setPassed(null);
+      if (top >= (bar.current?.parentElement?.getBoundingClientRect().top ?? 0)) return null;
       const edge = bar.current?.getBoundingClientRect().bottom ?? 0;
       const heads = [...(list.current?.querySelectorAll<HTMLElement>(".pa-month") ?? [])];
       // A month is on screen from the moment its name reaches the bar, so its own heading is never seen under another month's.
-      setPassed(heads.filter((head) => (head.firstElementChild ?? head).getBoundingClientRect().top < edge).at(-1)?.dataset.month ?? null);
+      return heads.filter((head) => (head.firstElementChild ?? head).getBoundingClientRect().top < edge).at(-1)?.dataset.month ?? null;
     };
-    const later = () => {
-      if (!frame) frame = requestAnimationFrame(look);
-    };
-    look();
-    window.addEventListener("scroll", later, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", later);
-      cancelAnimationFrame(frame);
-    };
+    return followPage(look, setPassed);
   }, [list, keys]);
   const group = groups.find(({ key }) => key === passed) ?? groups[0];
   if (!group) return null;

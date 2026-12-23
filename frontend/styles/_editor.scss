@@ -573,8 +573,8 @@
   &:not(.toned) .lab { flex-basis: 100%; }
   .k-btn { padding-inline: 8px; }
   .tones + .k-btn { margin-inline-start: 0; }
-  i.vr { flex: 1; margin: 0; background: none; }
-  .k-btn.del span { display: none; }
+  .vr { flex: 1; margin: 0; background: none; }
+  .k-btn.del .word { display: none; }
 }
 
 // The one bar above the selected block. Its lane runs from just above the block to the block's end, so the bar stays in
@@ -595,8 +595,8 @@
   .k-btn { flex: none; white-space: nowrap; }
   .k-btn.ask { color: var(--vio); }
   .k-btn.del { color: var(--bad); gap: 6px; svg { width: 14px; height: 14px; } }
-  i.vr { width: 1px; height: 18px; margin-inline: 6px; background: var(--line); }
-  @media (pointer: coarse) { .k-btn { min-width: 44px; min-height: 44px; } .tones { flex: 0 1000 auto; min-width: 178px; } .tone { flex: 0 1 40px; min-width: 28px; } .k-btn.del span { display: none; } }
+  .vr { width: 1px; height: 18px; margin-inline: 6px; background: var(--line); }
+  @media (pointer: coarse) { .k-btn { min-width: 44px; min-height: 44px; } .tones { flex: 0 1000 auto; min-width: 178px; } .tone { flex: 0 1 40px; min-width: 28px; } .k-btn.del .word { display: none; } }
   @media (max-width: 560px) { @include narrow-bar; }
   @container blockbar (width < 420px) { @include narrow-bar; }
   // A callout's six tones take the room its name needs sooner.

@@ -5,6 +5,8 @@
 
 // The widest screen that gets the phone layout (the dock, the reading bar, a full-width assistant). TypeScript reads it from lib/phone.ts.
 $phone-max: 760px;
+// The row of an area's tabs under a phone's header; it stays when the first row leaves.
+$page-tabs: 50px;
 // The least room a docked side panel leaves the page. It is wider than a phone on purpose: phone rules can then stay on the
 // window, and every breakpoint above them measures the room the page has (`@container room`).
 $room-min: 768px;
@@ -44,7 +46,7 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   // The renderer marks the words of a short link, so two words never look like two buttons.
   .whole { white-space: nowrap; }
   // Code takes the button's ground instead of a chip on it.
-  code { padding: 0; background: none; color: inherit; }
+  --chip-pad: 0; --chip-bg: none; --chip-fg: currentColor;
   // Another site: an arrow, in the button's own padding so a line break cannot part it from the words.
   &[href^="http"] {
     padding-inline-end: calc(4px + 0.72em);
@@ -61,6 +63,58 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
 }
 // Which links those are: not one that a component draws its own way (it has a class), a note's number, or a picture.
 $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, svg, .rfn-ch), .rfn-ch *), .wikilink, .fig-ref)";
+
+// What stays in reach under the header, and at the top of the screen while a phone's header is away. The place is asked for by each part
+// itself: as one property on `<html>` it made the browser restyle every element of the page each time the header came or went.
+@mixin under-header {
+  position: sticky; inset-block-start: var(--nav-h);
+  @media (max-width: $phone-max) {
+    html[data-chrome="away"] & { inset-block-start: var(--safe-top); }
+    html[data-chrome="away"]:has(.hdr.paged) & { inset-block-start: calc(#{$page-tabs} + 1px + var(--safe-top)); }
+  }
+}
+
+// ── A dot that is live ────────────────────────────────────────────────────
+// Its ring is a copy of the dot that the graphics card enlarges and fades. A growing shadow looks the same and has to be painted by the
+// page in every frame, on screen or not, which keeps a phone's processor half busy with nothing going on.
+@mixin dot-ring($dot, $reach) {
+  position: relative;
+  &::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; pointer-events: none; opacity: 0;
+    --ring: #{math.div($dot + 2 * $reach, $dot)};
+    @content;
+  }
+}
+// A ring that leaves the dot and is gone, over and over.
+@mixin dot-ping($dot, $reach: 8px) {
+  @include dot-ring($dot, $reach) { animation: dot-ping 2s var(--ease) infinite; } // motion: a loop of its own length
+}
+// A soft ring that comes and goes.
+@mixin dot-breath($dot, $reach: 5px) {
+  @include dot-ring($dot, $reach) { opacity: 0.2; animation: dot-breath var(--dur-pulse) ease-in-out infinite; }
+}
+// A line whose colours drift along it. It is four times as wide as what it lies on, which clips it, and is moved as one picture: a moving
+// background would be painted again in every frame.
+@mixin colour-line($height) {
+  inline-size: 400%; block-size: $height; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--acc), var(--vio), var(--fnc), var(--grn), transparent) 0 0 / 75% 100%;
+  animation: colour-line 6s linear infinite; // motion: a texture at the pace of `.rgb`, not a speed
+}
+
+// One ring for one event.
+@mixin dot-beat($dot, $reach: 9px) {
+  @include dot-ring($dot, $reach) { animation: dot-beat calc(900ms * var(--motion-scale)) var(--ease); } // motion: as long as a glance
+}
+
+// A place that waits for its words: a light that crosses it, moved by the graphics card, so it goes on smoothly while the page is busy
+// loading what it waits for. The light is wider than the place and starts and ends outside it.
+@mixin waiting($ground, $light) {
+  position: relative; overflow: hidden; background: $ground;
+  &::after {
+    content: ""; position: absolute; inset-block: 0; inset-inline: -10%; background: linear-gradient(100deg, transparent, #{$light}, transparent);
+    animation: waiting 1.6s var(--ease) infinite; // motion: a texture, not a response
+  }
+}
 
 // The matched words of a result, as the same small button.
 @mixin matched-words {
@@ -100,7 +154,7 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
   // buttons beside it do not move.
   :is(.pl-restart, [data-act="restart"], [data-act="changes"]) { flex: 0 0 44px; > svg { display: block; inline-size: 16px; block-size: 16px; } > span { @include spoken-only; } }
   [data-act="changes"][data-idle] { display: inline-flex; visibility: hidden; }
-  @media (max-width: 360px) { .pl-ctl:has(> [data-act="changes"]) :is([data-act="back"], [data-act="next"]) > span { @include spoken-only; } }
+  @media (max-width: 360px) { .pl-ctl[data-full] :is([data-act="back"], [data-act="next"]) > span { @include spoken-only; } }
 }
 // The words of a step as a strip: the step and its place on one line, the text under it at the full width.
 @mixin step-strip {

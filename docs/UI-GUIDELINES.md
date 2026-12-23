@@ -22,6 +22,8 @@ Each rule comes from a bug a person reported from a screenshot.
 Rules that already had their own checks:
 
 - New style lines use logical properties (`scripts/check-logical-css.py`) and motion tokens (`scripts/check-motion-durations.py`).
+- An endless loop moves only `transform` and `opacity` (the `dot-*`, `waiting` and `colour-line` mixins in `_tokens.scss`), and what follows
+  the scroll goes through `followPage` (`lib/pageFrame.ts`). `npm run perf:audit` names what does not (ADR 2026-12-23-loops-on-the-graphics-card).
 - A scroll region has `overscroll-behavior: contain` (`lib/scrollChaining.test.ts`).
 - Nothing from the old design comes back (`npm run parity:legacy`).
 - Phones: nothing gets smaller, narrower or distorted; text stays readable in place; touch targets are 44px.

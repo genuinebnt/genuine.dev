@@ -152,10 +152,10 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 // which borrows `.mermaid-wrap` for the drawing's colours and must not take its layout.
 :is(.diagram-wrap, .mermaid-wrap):has(> .fig-open) {
   display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start;
-  > .fig-strip { grid-column: 1 / -1; }
-  > .fig-open { grid-area: 2 / 3; }
-  > figcaption { grid-area: 2 / 2; align-self: center; }
 }
+:is(.diagram-wrap, .mermaid-wrap) > .fig-strip { grid-column: 1 / -1; }
+:is(.diagram-wrap, .mermaid-wrap) > .fig-open { grid-area: 2 / 3; }
+:is(.diagram-wrap, .mermaid-wrap) > .fig-open ~ figcaption { grid-area: 2 / 2; align-self: center; }
 // A drawing is never enlarged past putting its smallest text at 16px, and never shrunk past reading: where the column is too
 // narrow for that it scrolls. `--fig-w` is its own width and `--fig-text` that text's size, from the renderer or
 // `lib/mermaidBlocks.ts`. Without text it only has to fit.

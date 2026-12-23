@@ -370,7 +370,8 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hl .row .acts{position:absolute;inset-block-start:5px;inset-inline-end:4px;display:none;gap:2px;margin:0;border-radius:6px;background:var(--raise);box-shadow:0 0 0 1px var(--line2)}
 .ag-hl .row:hover .acts,.ag-hl .row:focus-within .acts{display:flex}
 // The strip lies over the end of the title, which gives way to it instead of running under it.
-.ag-hl .row:is(:hover,:focus-within):has(.acts) .open b{padding-inline-end:104px}
+.ag-hl .row:is(:hover,:focus-within):has(.acts){--strip-w:104px}
+.ag-hl .row .open b{padding-inline-end:var(--strip-w,0)}
 .ag-hl .row .acts button{width:24px;height:22px;border:0;border-radius:6px;background:transparent;font:600 12px var(--mono);color:var(--dim);cursor:pointer}
 .ag-hl .row .acts button:hover{background:var(--panel);color:var(--fg)}
 .ag-hl .row .acts button.on{color:var(--vio)}

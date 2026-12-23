@@ -6,7 +6,7 @@
 
 @media (max-width: $phone-max) {
   $row: 56px;
-  $tabs: 50px;
+  $tabs: $page-tabs;
 
   // ── the top ───────────────────────────────────────────────────────────────
   :root:has(.hdr:not(.admin, .reading)) { --nav-h: calc(#{$row} + 1px + var(--safe-top)); }
@@ -45,7 +45,6 @@
       .hd-t1 { opacity: 0; }
       .hd-prog { inset-block: auto -1px; }
     }
-    &:has(.hdr.paged) { --stick-top: calc(#{$tabs} + 1px + var(--safe-top)); }
   }
 
   // ── an area's tabs ────────────────────────────────────────────────────────
@@ -78,6 +77,8 @@
     &[data-side="before"] { inset-inline-end: 100%; }
     &[data-side="after"] { inset-inline-start: 100%; }
     &[data-beside] { visibility: visible; content-visibility: visible; }
+    // A page that is only kept ready moves nothing: its loops would be drawn, unseen, in every frame.
+    &[data-side]:not([data-beside]) :is(.rgb, .k-ping, .ly-dotp, .cva *) { animation-play-state: paused; }
   }
 
   // ── the bottom ────────────────────────────────────────────────────────────
