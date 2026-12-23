@@ -515,22 +515,30 @@ export function valley(look: Look) {
         c.lineWidth = 0.3;
         c.stroke();
       }
-    c.fillStyle = tone(light ? 0.34 : 0.24);
-    c.fillRect(12, -hh - 22, 7, 14);
-    c.strokeStyle = tone(light ? 0.6 : 0.42);
+    c.fillStyle = tone(light ? 0.46 : 0.36);
+    c.fillRect(12, -hh - 28, 7, 20);
+    c.fillStyle = tone(light ? 0.6 : 0.26);
+    c.fillRect(16.8, -hh - 28, 2.2, 20);
+    c.strokeStyle = tone(light ? 0.72 : 0.54);
     c.lineWidth = 0.4;
     c.beginPath();
-    for (let k = 0; k < 5; k++) {
-      c.moveTo(12, -hh - 20 + k * 2.6);
-      c.lineTo(19, -hh - 20 + k * 2.6);
-      c.moveTo(14 + (k % 2) * 2.4, -hh - 20 + k * 2.6);
-      c.lineTo(14 + (k % 2) * 2.4, -hh - 17.4 + k * 2.6);
+    for (let k = 0; k < 7; k++) {
+      c.moveTo(12, -hh - 25.4 + k * 2.6);
+      c.lineTo(19, -hh - 25.4 + k * 2.6);
+      c.moveTo(14 + (k % 2) * 2.4, -hh - 25.4 + k * 2.6);
+      c.lineTo(14 + (k % 2) * 2.4, -hh - 22.8 + k * 2.6);
     }
     c.stroke();
+    c.fillStyle = tone(light ? 0.5 : 0.42);
+    c.fillRect(11, -hh - 28.6, 9, 2.2);
     c.fillStyle = tone(light ? 1 : 0.78, snow);
+    c.strokeStyle = light ? tone(0.5, snowEdge) : tone(0.9, snow);
     c.beginPath();
-    c.ellipse(15.5, -hh - 22.4, 4.8, 1.8, 0, 0, TAU);
+    c.moveTo(10.4, -hh - 28);
+    c.bezierCurveTo(10.8, -hh - 32, 19.8, -hh - 32.4, 20.6, -hh - 28);
+    c.quadraticCurveTo(15.5, -hh - 27.2, 10.4, -hh - 28);
     c.fill();
+    c.stroke();
     /* the roof, with snow to its eaves */ c.beginPath();
     c.moveTo(-w / 2 + 9.6, -hh - 18.4);
     c.quadraticCurveTo(4, -hh - 19.6, w / 2 - 6, -hh - 17.6);
@@ -817,14 +825,14 @@ export function valley(look: Look) {
   const smokeFrom = (c: Pen, t: number, q: number, x: number, y: number, size: number) => {
     for (let i = 0; i < PUFFS; i++) {
       const p = (i / PUFFS + t / 6) % 1;
-      c.globalAlpha = Math.min(1, p * 14) * (1 - p) ** 1.3 * (light ? 0.34 : 0.32);
+      c.globalAlpha = Math.min(1, p * 14) * (1 - p) ** 1.3 * (light ? 0.5 : 0.42);
       putSprite(c, puff, x + (p * 12 + Math.sin(p * 5 + q) * 4 * p) * size, y - p * 50 * size, (2.6 + p * 8.5) * size);
     }
     c.globalAlpha = 1;
   };
   const chimneySmoke = (c: Pen, t: number, q: number) => {
-    smokeFrom(c, t, q, 1187.5, nearSlope(CABIN_X) - 39.6, 1);
-    homes.fires.forEach(({ x, y }, i) => smokeFrom(c, t + i * 1.7, q + i, x, y, 0.6));
+    smokeFrom(c, t, q, 1187.5, nearSlope(CABIN_X) - 47, 1);
+    homes.fires.forEach(({ x, y }, i) => smokeFrom(c, t + i * 1.7, q + i, x, y, 0.7));
   };
 
   return { far, near, lightTrees, twinkle, chimneySmoke, track: { rail, scaleAt, trackX, trackEnd, mouth: TUNNEL_X } };

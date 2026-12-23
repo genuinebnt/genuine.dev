@@ -29,6 +29,9 @@ const SAGE: Rgb = [112, 140, 118];
 const SLATE: Rgb = [98, 122, 158];
 const STONE: Rgb = [150, 156, 172];
 
+/** How high a chimney's top is above the ground: clear of the ridge, as far as a real one. */
+const chimneyTop = ({ wall, roof, kind }: House) => wall + roof + (kind === "long" ? 9 : 5.5);
+
 /** The houses in the order their windows are lit: outwards from the cabin, the church last. */
 const HOUSES: House[] = [
   {
@@ -122,21 +125,33 @@ export function village(look: Look, slope: Slope) {
     c.fillRect(x - 0.7, y + h + 0.1, w + 1.4, 0.9);
   };
 
+  /** Bricks up from inside the roof, a wider course at the top and snow on it. */
   const chimney = (c: Pen, x: number, top: number, foot: number) => {
-    c.fillStyle = tone(light ? 0.5 : 0.3, BRICK);
-    c.fillRect(x - 2.3, top, 4.6, foot - top);
-    c.strokeStyle = tone(light ? 0.72 : 0.46, BRICK);
+    const bricks = (left: number, y: number, w: number, h: number) => {
+      c.fillStyle = tone(light ? 0.62 : 0.46, BRICK);
+      c.fillRect(left, y, w, h);
+      c.fillStyle = tone(light ? 0.82 : 0.32, BRICK);
+      c.fillRect(left + w * 0.68, y, w * 0.32, h);
+    };
+    bricks(x - 2.6, top, 5.2, foot - top);
+    c.strokeStyle = tone(light ? 0.9 : 0.62, BRICK);
     c.lineWidth = 0.3;
     c.beginPath();
-    for (let y = top + 1.8; y < foot; y += 1.8) {
-      c.moveTo(x - 2.3, y);
-      c.lineTo(x + 2.3, y);
+    for (let y = top + 4; y < foot; y += 2) {
+      c.moveTo(x - 2.6, y);
+      c.lineTo(x + 2.6, y);
     }
     c.stroke();
+    bricks(x - 3.3, top, 6.6, 2);
     c.fillStyle = snowy;
+    c.strokeStyle = snowLine;
+    c.lineWidth = 0.4;
     c.beginPath();
-    c.ellipse(x, top - 0.1, 3.2, 1.2, 0, 0, TAU);
+    c.moveTo(x - 3.7, top + 0.5);
+    c.bezierCurveTo(x - 3.6, top - 2.6, x + 3.4, top - 3, x + 3.7, top + 0.5);
+    c.quadraticCurveTo(x, top + 1.2, x - 3.7, top + 0.5);
     c.fill();
+    c.stroke();
   };
 
   const door = (c: Pen, x: number, lived: boolean, h = 8.6) => {
@@ -226,7 +241,7 @@ export function village(look: Look, slope: Slope) {
 
   const gable = (c: Pen, house: House, lived: boolean) => {
     const { w, wall, roof } = house;
-    if (house.chimney !== undefined) chimney(c, house.chimney, -wall - roof * 0.95, -wall - 2);
+    if (house.chimney !== undefined) chimney(c, house.chimney, -chimneyTop(house), -wall - 2);
     c.fillStyle = wallInk(house);
     c.beginPath();
     c.moveTo(-w / 2, 0);
@@ -249,7 +264,7 @@ export function village(look: Look, slope: Slope) {
       l = -w / 2,
       r = w / 2,
       top = -wall - roof;
-    chimney(c, house.chimney ?? 0, top - 5, top + 4);
+    chimney(c, house.chimney ?? 0, -chimneyTop(house), top + 4);
     c.fillStyle = wallInk(house);
     c.fillRect(l, -wall, w, wall);
     boards(c, house, l, r, -wall);
@@ -390,7 +405,7 @@ export function village(look: Look, slope: Slope) {
   const fires = HOUSES.flatMap((house, i) =>
     house.chimney === undefined || !state[i].whole
       ? []
-      : [{ x: house.x + house.chimney, y: footOf(house) - house.wall - (house.kind === "long" ? house.roof + 6 : house.roof * 0.95 + 1) }],
+      : [{ x: house.x + house.chimney * (house.size ?? 1), y: footOf(house) - (chimneyTop(house) + 1.6) * (house.size ?? 1) }],
   );
   return { draw, fires };
 }
