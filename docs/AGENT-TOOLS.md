@@ -296,7 +296,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `:::quote` | A pull quote with an attribution | attribution (quoted words, optional) |  |
 | `:::details` | A section collapsed until the reader opens it | summary (quoted words) |  |
 | `:::section` | A small label above a group of blocks | label (the rest of the line) |  |
-| `:::flow` | Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone | caption (quoted words) |  |
+| `:::flow` | Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone | caption (quoted words); follow (the word follow, or nothing, optional) |  |
 | `:::diagram` | A hand-drawn inline SVG in the site's colours | caption (quoted words, optional) |  |
 | `:::safe-svg` | An inline SVG with scripts, links and embedded content taken out | caption (quoted words, optional) |  |
 | `:::diagram-sequence` | A diagram the reader steps through (Back, Next, Play) | wide (the word wide, or nothing, optional) | `step` |

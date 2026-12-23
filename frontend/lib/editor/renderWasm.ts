@@ -75,8 +75,11 @@ export type FlowSpec = {
   desc: string | null;
   nodes: { id: string; label: string; tone: FlowTone }[];
   edges: { from: string; to: string; label: string | null; dashed: boolean }[];
+  /** Boxes with a name round some of the others. */
+  groups: { name: string; around: string[] }[];
   /** The order it is told in: what each step lights (`queue`, `api -> queue`) and says. */
   steps: { parts: string[]; text: string }[];
+  follow: boolean;
 };
 export type FlowTone = "acc" | "fnc" | "vio" | "grn" | "warn" | "bad" | "dim";
 
@@ -89,9 +92,12 @@ export type FlowEdit =
   | { do: "connect"; from: string; to: string; label?: string | null; dashed?: boolean }
   | { do: "disconnect"; from: string; to: string }
   | { do: "relabel"; from: string; to: string; label: string }
+  | { do: "box"; name: string; around: string[] }
+  | { do: "unbox"; name: string }
   | { do: "about"; text: string }
   | { do: "direction"; direction: "right" | "down" }
-  | { do: "steps"; steps: FlowSpec["steps"] };
+  | { do: "steps"; steps: FlowSpec["steps"] }
+  | { do: "follow"; on: boolean };
 
 /** A `:::flow` after its edits: what it says, the block to store, what became of each edit, and the drawing for a wide and a narrow column. */
 export type FlowEdited = {

@@ -15,9 +15,18 @@ const LABELS: Record<string, string | null> = {
   wide: "As wide as the page",
   open: "Starts open",
   accent: "Tint the icons",
+  follow: "How readers go through it",
   "side-by-side": "Side by side",
   hash: null,
 };
+
+/** Flags that choose between two ways, neither of which is "off": what each is called. */
+export const TWO_WAYS: Record<string, { on: string; off: string }> = {
+  follow: { on: "Follow the text", off: "Press play" },
+};
+
+/** Settings that mean something only once the block has a line of this kind. */
+const NEEDS_LINE: Record<string, RegExp> = { follow: /^\s*@step\b/m };
 
 const OPENING = /^(\s*:{3,}\s*[a-z][a-z-]*)(.*)$/;
 
@@ -27,8 +36,9 @@ const argsOf = (directive: string): Setting[] =>
     return { name, required, kind: arg.kind as Kind, label: LABELS[name] ?? name[0].toUpperCase() + name.slice(1) };
   });
 
-/** The settings of a block, in the order its opening line has them. */
-export const settingsOf = (directive: string): Setting[] => argsOf(directive).filter((setting) => LABELS[setting.name] !== null);
+/** The settings of a block, in the order its opening line has them. With its `source`, only those that would change something. */
+export const settingsOf = (directive: string, source?: string): Setting[] =>
+  argsOf(directive).filter(({ name }) => LABELS[name] !== null && (source === undefined || (NEEDS_LINE[name]?.test(source) ?? true)));
 
 export type Token = { value: string; quoted: boolean; at: number };
 

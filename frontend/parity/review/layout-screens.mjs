@@ -346,6 +346,14 @@ export const SCREENS = [
       await p.locator(".pl:has(.flow) [data-lit]").filter({ visible: true }).first().waitFor();
     },
   }),
+  // A drawing that follows its text, half way through: it has gone past its first paragraph and stays under the header.
+  page("post-drawing-follows", "/writing/what-skip-locked-actually-does", {
+    open: async (p) => {
+      await p.locator(".al-step").nth(2).evaluate((step) => step.scrollIntoView({ block: "center" }));
+      await p.locator(".al-rail > i.on").nth(1).waitFor();
+      await p.locator(".along [data-lit]").filter({ visible: true }).first().waitFor();
+    },
+  }),
   // The card of a link, which only resting on the link opens (holding it, without a mouse).
   page("post-link-card", "/writing/memory-ordering-in-practice", {
     open: async (p) => {

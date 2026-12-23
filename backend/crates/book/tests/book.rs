@@ -216,6 +216,27 @@ fn boxes_and_arrows_with_a_layout_for_phones_are_drawn_once() {
 }
 
 #[test]
+fn a_drawing_that_follows_the_text_is_drawn_once_above_its_paragraphs() {
+    let body = html(
+        ":::flow \"How it goes\" follow\n@about One after another.\nfirst: The first\nsecond: The second\nfirst -> second: a\n\
+         @step first: It **starts** here.\n@step second, first -> second: The second takes over.\n:::\n",
+    );
+    assert!(body.contains("al-step"), "the drawing follows its text");
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    let page = opened.chapter(1);
+    assert_eq!(page.matches("<img").count(), 1);
+    let drawing = page.find("<img").expect("the drawing");
+    let first = page
+        .find("It <strong>starts</strong> here.")
+        .expect("the first paragraph");
+    let second = page
+        .find("The second takes over.")
+        .expect("the second paragraph");
+    assert!(drawing < first && first < second);
+    assert!(!page.contains("Step 1 of 2"));
+}
+
+#[test]
 fn a_drawing_that_plays_is_drawn_once_for_each_step_with_the_other_parts_faint() {
     let body = html(
         ":::flow \"How it goes\"\n@about One after another.\nfirst: The first\nsecond: The second\nfirst -> second: a\n\

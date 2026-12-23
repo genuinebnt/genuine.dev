@@ -74,6 +74,8 @@ export function FlowFigure({ markdown, parts, picked, fresh, onPick }: { markdow
       drawn.classList.toggle("fresh", fresh.has(id));
       drawn.setAttribute("aria-pressed", String(id === picked));
     }
+    // A box round others cannot be asked about, but a new one is marked like the rest.
+    for (const drawn of host.current?.querySelectorAll<SVGGElement>('[data-part^="box-"]') ?? []) drawn.classList.toggle("fresh", fresh.has(drawn.dataset.part ?? ""));
   }, [html, picked, fresh]);
 
   // Listened to on the element itself: the editor reads keys below React's own listeners, and would act on Enter first.

@@ -3,10 +3,9 @@
 
 use std::collections::HashMap;
 
-use super::{Direction, Spec, Tone};
+use super::groups::{self, NamePlace, PlacedGroup, Rect};
+use super::{CHAR_WIDTH, Direction, Spec, Tone};
 
-const NODE_HEIGHT: f64 = 40.0;
-const CHAR_WIDTH: f64 = 7.3;
 /// An edge label is 11px mono: this wide a character, this far apart its lines, wrapped past this many characters.
 const LABEL_CHAR_WIDTH: f64 = 6.6;
 pub(super) const LABEL_LINE: f64 = 14.0;
@@ -15,16 +14,69 @@ const LABEL_WRAP: usize = 16;
 const LABEL_CLEARANCE: f64 = 20.0;
 /// How far a node's loop onto itself reaches from its side: the curve gets three quarters of the way to its control points.
 const LOOP_REACH: f64 = 32.0;
-const MIN_NODE_WIDTH: f64 = 96.0;
 const MAX_NODE_WIDTH: f64 = 260.0;
-const LAYER_GAP: f64 = 64.0;
 /// Top to bottom a layer is only a node high, so less room between layers keeps a long chain short.
 const LAYER_GAP_DOWN: f64 = 40.0;
-const NODE_GAP: f64 = 28.0;
 const BYPASS_GAP: f64 = 18.0;
-const MARGIN: f64 = 16.0;
 const SWEEPS: usize = 8;
 const PLACEMENT_ROUNDS: usize = 6;
+
+/// How much room a drawing gives its parts.
+pub(super) struct Metrics {
+    node_height: f64,
+    /// Left and right of a label together.
+    node_padding: f64,
+    min_node_width: f64,
+    pub(super) layer_gap: f64,
+    pub(super) node_gap: f64,
+    margin: f64,
+    /// Between the members of a group and its box, and on the side where its name is.
+    pub(super) group_padding: f64,
+    pub(super) group_name_room: f64,
+    /// Whether boxes round boxes follow each other rather than stand side by side where they can.
+    stacked: bool,
+    /// Whether an arrow between layers has room for its words. One that goes round the outside always has.
+    labels_between: bool,
+}
+
+pub(super) const ROOMY: Metrics = Metrics {
+    node_height: 40.0,
+    node_padding: 32.0,
+    min_node_width: 96.0,
+    layer_gap: 64.0,
+    node_gap: 28.0,
+    margin: 16.0,
+    group_padding: 20.0,
+    group_name_room: 36.0,
+    stacked: false,
+    labels_between: true,
+};
+
+/// For a drawing that would be too wide with that much room.
+pub(super) const CLOSE: Metrics = Metrics {
+    labels_between: true,
+    ..COMPACT
+};
+
+/// For a phone where the drawing stays on screen while its text is read: low, so it leaves the text room.
+pub(super) const COMPACT: Metrics = Metrics {
+    node_height: 38.0,
+    node_padding: 22.0,
+    min_node_width: 60.0,
+    layer_gap: 34.0,
+    node_gap: 18.0,
+    margin: 3.0,
+    group_padding: 10.0,
+    group_name_room: 26.0,
+    stacked: false,
+    labels_between: false,
+};
+
+/// For a phone when boxes round boxes make a drawing too wide even close together.
+pub(super) const STACKED: Metrics = Metrics {
+    stacked: true,
+    ..CLOSE
+};
 
 pub(super) struct PlacedNode {
     pub id: String,
@@ -34,6 +86,17 @@ pub(super) struct PlacedNode {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+}
+
+impl PlacedNode {
+    pub(super) fn area(&self) -> Rect {
+        Rect {
+            left: self.x,
+            top: self.y,
+            right: self.x + self.width,
+            bottom: self.y + self.height,
+        }
+    }
 }
 
 pub(super) struct PlacedEdge {
@@ -54,15 +117,16 @@ pub(super) struct Layout {
     pub height: u32,
     pub nodes: Vec<PlacedNode>,
     pub edges: Vec<PlacedEdge>,
+    pub groups: Vec<PlacedGroup>,
 }
 
 /// A real node or a stand-in for a long edge passing through a layer.
-struct Vertex {
-    layer: usize,
+pub(super) struct Vertex {
+    pub(super) layer: usize,
     /// Size along the layers' axis and across it.
-    along: f64,
-    across: f64,
-    real: Option<usize>,
+    pub(super) along: f64,
+    pub(super) across: f64,
+    pub(super) real: Option<usize>,
 }
 
 /// A label broken between words so that no line is much wider than a node; a single longer word keeps its line.
@@ -93,17 +157,49 @@ pub(super) fn label_size(lines: &[String]) -> (f64, f64) {
     )
 }
 
-pub(super) fn node_width(label: &str) -> f64 {
-    let wanted = label.trim().chars().count() as f64 * CHAR_WIDTH + 32.0;
-    (wanted.clamp(MIN_NODE_WIDTH, MAX_NODE_WIDTH) / 2.0).ceil() * 2.0
+impl Metrics {
+    pub(super) fn node_width(&self, label: &str) -> f64 {
+        let wanted = label.trim().chars().count() as f64 * CHAR_WIDTH + self.node_padding;
+        (wanted.clamp(self.min_node_width, MAX_NODE_WIDTH) / 2.0).ceil() * 2.0
+    }
 }
 
-pub(super) fn layout(spec: &Spec) -> Layout {
+pub(super) fn layout(spec: &Spec, metrics: &Metrics) -> Layout {
     // A return edge goes round the outside only if both its nodes are outermost in their layers; otherwise the nodes between would be in
     // its way, so it is laid out reversed instead, which makes the other nodes leave it room. Each pass only adds edges to that set.
+    let mut places = vec![NamePlace::default(); spec.groups.len()];
+    if !spec.groups.is_empty() {
+        // Round the outside would be across the groups, so every edge stays in the layers.
+        let within = vec![true; spec.edges.len()];
+        let crossed = |layout: &Layout| -> usize {
+            let crossed = layout.groups.iter().filter(|group| group.name_is_crossed);
+            crossed.count()
+        };
+        let (mut best, _) = layout_with(spec, metrics, &within, &places);
+        while crossed(&best) > 0 {
+            let next: Vec<NamePlace> = places
+                .iter()
+                .zip(&best.groups)
+                .map(|(place, group)| {
+                    if group.name_is_crossed {
+                        place.next()
+                    } else {
+                        *place
+                    }
+                })
+                .collect();
+            if next == places {
+                break;
+            }
+            places = next;
+            let (other, _) = layout_with(spec, metrics, &within, &places);
+            best = other;
+        }
+        return best;
+    }
     let mut reversed = vec![false; spec.edges.len()];
     loop {
-        let (layout, blocked) = layout_with(spec, &reversed);
+        let (layout, blocked) = layout_with(spec, metrics, &reversed, &places);
         if blocked.is_empty() {
             return layout;
         }
@@ -114,8 +210,14 @@ pub(super) fn layout(spec: &Spec) -> Layout {
 }
 
 /// The layout with the edges in `reversed` kept in the layers, and the cycle-closing edges not in it left for the outside; the second
-/// value lists those outside edges that do not start and end at an outermost node.
-fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
+/// value lists those outside edges that do not start and end at an outermost node. `name_places` is where each group has
+/// its name.
+fn layout_with(
+    spec: &Spec,
+    metrics: &Metrics,
+    reversed: &[bool],
+    name_places: &[NamePlace],
+) -> (Layout, Vec<usize>) {
     let count = spec.nodes.len();
     let index: HashMap<&str, usize> = spec
         .nodes
@@ -128,16 +230,26 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         .iter()
         .map(|edge| (index[edge.from.as_str()], index[edge.to.as_str()]))
         .collect();
-    let labels: Vec<Vec<String>> = spec
-        .edges
-        .iter()
-        .map(|edge| edge.label.as_deref().map_or_else(Vec::new, wrap))
-        .collect();
-    let back = back_edges(count, &edges);
+    let group_of_node = groups::of_nodes(spec);
+    let grouped = (!spec.groups.is_empty())
+        .then(|| groups::layers(spec.groups.len(), &group_of_node, &edges, metrics.stacked));
+    let back = grouped
+        .as_ref()
+        .map_or_else(|| back_edges(count, &edges), |grouped| grouped.back.clone());
     let outside: Vec<bool> = back
         .iter()
         .zip(reversed)
         .map(|(&closes, &kept)| closes && !kept)
+        .collect();
+    let labels: Vec<Vec<String>> = spec
+        .edges
+        .iter()
+        .enumerate()
+        .map(|(e, edge)| {
+            let has_room = metrics.labels_between || outside[e] || edges[e].0 == edges[e].1;
+            let words = edge.label.as_deref().filter(|_| has_room);
+            words.map_or_else(Vec::new, wrap)
+        })
         .collect();
     let in_layers = |e: usize| {
         if back[e] {
@@ -150,12 +262,16 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         .filter(|&e| !outside[e] && edges[e].0 != edges[e].1)
         .map(in_layers)
         .collect();
-    let layers = assign_layers(count, &forward);
+    let layers = grouped.as_ref().map_or_else(
+        || assign_layers(count, &forward),
+        |grouped| grouped.of_node.clone(),
+    );
+    let spans = grouped.map(|grouped| grouped.spans).unwrap_or_default();
 
     let down = spec.direction == Direction::Down;
     let mut vertices: Vec<Vertex> = (0..count)
         .map(|i| {
-            let width = node_width(&spec.nodes[i].label);
+            let width = metrics.node_width(&spec.nodes[i].label);
             // Room for a loop onto itself, on both sides so that the node stays in the middle of its own space.
             let around = (0..edges.len())
                 .filter(|&e| edges[e] == (i, i))
@@ -166,9 +282,9 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
                 })
                 .fold(0.0, f64::max);
             let (along, across) = if down {
-                (NODE_HEIGHT, width + around)
+                (metrics.node_height, width + around)
             } else {
-                (width, NODE_HEIGHT + around)
+                (width, metrics.node_height + around)
             };
             Vertex {
                 layer: layers[i],
@@ -180,6 +296,7 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         .collect();
     // chains[e]: the vertices an edge passes through, in layer order; a returning edge is routed after everything else is placed.
     let mut chains: Vec<Option<Vec<usize>>> = Vec::new();
+    let mut group_of = group_of_node.clone();
     for (e, &leaves_to_outside) in outside.iter().enumerate() {
         if leaves_to_outside || edges[e].0 == edges[e].1 {
             chains.push(None);
@@ -194,6 +311,8 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
                 across: 0.0,
                 real: None,
             });
+            let ends = [group_of_node[a], group_of_node[b]];
+            group_of.push(groups::of_passing(layer, ends, &spans));
             chain.push(vertices.len() - 1);
         }
         chain.push(b);
@@ -216,10 +335,54 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
     for (v, vertex) in vertices.iter().enumerate() {
         order[vertex.layer].push(v);
     }
-    reduce_crossings(&mut order, &up, &dn);
-    let across = place_across(&vertices, &order, &up, &dn);
-    let (starts, thickness, gaps) =
-        place_along(&vertices, &order, &chains, &labels, down, layer_count);
+    let (rooms, across) = if spec.groups.is_empty() {
+        reduce_crossings(&mut order, &up, &dn);
+        let across = place_across(&vertices, &order, &up, &dn, metrics.node_gap);
+        (Vec::new(), across)
+    } else {
+        groups::reduce_crossings(&mut order, &up, &dn, &group_of, spec.groups.len());
+        let rooms = groups::rooms(
+            spec,
+            &vertices,
+            &order,
+            &group_of,
+            metrics,
+            down,
+            name_places,
+        );
+        let gap = metrics.node_gap;
+        let across = groups::place_across(&vertices, &order, &up, &dn, &group_of, &rooms, gap);
+        (rooms, across)
+    };
+    let room_at =
+        |layer: usize, side: fn(&groups::Room) -> f64, end: fn(&(usize, usize)) -> usize| {
+            spans
+                .iter()
+                .zip(&rooms)
+                .filter(|(span, _)| end(span) == layer)
+                .map(|(_, room)| side(room))
+                .fold(0.0, f64::max)
+        };
+    let group_room: Vec<(f64, f64)> = (0..layer_count)
+        .map(|layer| {
+            let before = room_at(layer, |room| room.along.0, |span| span.0);
+            let after = room_at(layer, |room| room.along.1, |span| span.1);
+            (before, after)
+        })
+        .collect();
+    let (starts, thickness, gaps) = place_along(
+        &vertices,
+        &order,
+        &chains,
+        &labels,
+        &group_room,
+        if down {
+            LAYER_GAP_DOWN
+        } else {
+            metrics.layer_gap
+        },
+        down,
+    );
 
     let centre_of = |v: usize| -> (f64, f64) {
         let along = starts[vertices[v].layer] + thickness[vertices[v].layer] / 2.0;
@@ -232,15 +395,15 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
     let mut nodes: Vec<PlacedNode> = (0..count)
         .map(|i| {
             let (cx, cy) = centre_of(i);
-            let width = node_width(&spec.nodes[i].label);
+            let width = metrics.node_width(&spec.nodes[i].label);
             PlacedNode {
                 id: spec.nodes[i].id.clone(),
                 label: spec.nodes[i].label.trim().to_owned(),
                 tone: spec.nodes[i].tone,
                 x: cx - width / 2.0,
-                y: cy - NODE_HEIGHT / 2.0,
+                y: cy - metrics.node_height / 2.0,
                 width,
-                height: NODE_HEIGHT,
+                height: metrics.node_height,
             }
         })
         .collect();
@@ -273,7 +436,15 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
                 // In and out of the layer it only passes, so it runs straight beside that layer's nodes.
                 .flat_map(|&v| {
                     let layer = vertices[v].layer;
-                    let ends = [starts[layer], starts[layer] + thickness[layer]];
+                    // A box round some of them is as thick as its padding makes it.
+                    let (before, after) = match group_of[v] {
+                        Some(_) => (0.0, 0.0),
+                        None => group_room[layer],
+                    };
+                    let ends = [
+                        starts[layer] - before,
+                        starts[layer] + thickness[layer] + after,
+                    ];
                     ends.map(|end| {
                         if down {
                             (across[v], end)
@@ -287,16 +458,23 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
                 through.reverse();
             }
             let first_layer = chain.first().map_or(0, |&v| vertices[v].layer);
+            let lane = lane_of(&edges, &outside, e);
             route(
                 &nodes[from],
                 &nodes[to],
                 &through,
                 down,
                 Passage {
-                    lane: lane_of(&edges, &outside, e),
+                    lane,
+                    at_ends: if spec.groups.is_empty() {
+                        (lane, lane)
+                    } else {
+                        groups::lanes(e, &edges, &chains, &vertices, &across)
+                    },
                     label: label_size(&labels[e]),
                     label_along: starts[first_layer]
                         + thickness[first_layer]
+                        + group_room[first_layer].1
                         + gaps[first_layer]
                             * if down {
                                 along_the_gap(&edges, &outside, &labels, e)
@@ -309,14 +487,78 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         })
         .collect();
 
-    let (min_x, min_y, max_x, max_y) = bounds(&nodes, &routes, &labels);
-    let (shift_x, shift_y) = (MARGIN - min_x, MARGIN - min_y);
+    let lines: Vec<Vec<(f64, f64)>> = routes.iter().map(|route| route.points(48)).collect();
+    let mut placed_groups: Vec<PlacedGroup> = groups::drawn_ids(spec)
+        .into_iter()
+        .enumerate()
+        .map(|(g, id)| {
+            let (room, (first, last)) = (&rooms[g], spans[g]);
+            let sides = || {
+                (0..vertices.len())
+                    .filter(|&v| group_of[v] == Some(g))
+                    .map(|v| {
+                        (
+                            across[v] - vertices[v].across / 2.0,
+                            across[v] + vertices[v].across / 2.0,
+                        )
+                    })
+            };
+            let low = sides().map(|(low, _)| low).fold(f64::MAX, f64::min) - room.across.0;
+            let high = sides().map(|(_, high)| high).fold(f64::MIN, f64::max) + room.across.1;
+            let start = starts[first] - room.along.0;
+            let end = starts[last] + thickness[last] + room.along.1;
+            let area = if down {
+                Rect {
+                    left: low,
+                    top: start,
+                    right: high,
+                    bottom: end,
+                }
+            } else {
+                Rect {
+                    left: start,
+                    top: low,
+                    right: end,
+                    bottom: high,
+                }
+            };
+            let name = spec.groups[g].name.trim().to_owned();
+            let (name_at, clear) =
+                groups::place_name(&name, &area, name_places[g], metrics, &lines);
+            PlacedGroup {
+                id,
+                name,
+                area,
+                name_at,
+                name_is_crossed: !clear,
+                members: (0..count)
+                    .filter(|&v| group_of_node[v] == Some(g))
+                    .collect(),
+            }
+        })
+        .collect();
+
+    if !placed_groups.is_empty() {
+        let sizes: Vec<(f64, f64)> = labels.iter().map(|label| label_size(label)).collect();
+        let mut at: Vec<(f64, f64)> = routes.iter().map(|route| route.label_at).collect();
+        groups::settle_labels(&mut at, &sizes, &lines, &nodes, &placed_groups);
+        for (route, at) in routes.iter_mut().zip(at) {
+            route.label_at = at;
+        }
+    }
+
+    let (min_x, min_y, max_x, max_y) = bounds(&nodes, &routes, &labels, &placed_groups);
+    let (shift_x, shift_y) = (metrics.margin - min_x, metrics.margin - min_y);
     for node in &mut nodes {
         node.x += shift_x;
         node.y += shift_y;
     }
     for route in &mut routes {
         route.shift(shift_x, shift_y);
+    }
+    for group in &mut placed_groups {
+        group.area.shift(shift_x, shift_y);
+        group.name_at = (group.name_at.0 + shift_x, group.name_at.1 + shift_y);
     }
 
     let placed_edges = spec
@@ -342,10 +584,11 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         .collect();
     (
         Layout {
-            width: (max_x - min_x + 2.0 * MARGIN).ceil() as u32,
-            height: (max_y - min_y + 2.0 * MARGIN).ceil() as u32,
+            width: (max_x - min_x + 2.0 * metrics.margin).ceil() as u32,
+            height: (max_y - min_y + 2.0 * metrics.margin).ceil() as u32,
             nodes,
             edges: placed_edges,
+            groups: placed_groups,
         },
         blocked,
     )
@@ -382,7 +625,7 @@ fn along_the_gap(
 }
 
 /// Edges that close a cycle in a depth-first walk from the nodes in the order given; they are laid out reversed.
-fn back_edges(count: usize, edges: &[(usize, usize)]) -> Vec<bool> {
+pub(super) fn back_edges(count: usize, edges: &[(usize, usize)]) -> Vec<bool> {
     #[derive(Clone, Copy, PartialEq)]
     enum Mark {
         Unseen,
@@ -414,7 +657,7 @@ fn back_edges(count: usize, edges: &[(usize, usize)]) -> Vec<bool> {
 }
 
 /// Longest path from a source: a node sits one layer after the deepest node that points at it.
-fn assign_layers(count: usize, edges: &[(usize, usize)]) -> Vec<usize> {
+pub(super) fn assign_layers(count: usize, edges: &[(usize, usize)]) -> Vec<usize> {
     let mut layer = vec![0usize; count];
     let mut indegree = vec![0usize; count];
     for &(_, b) in edges {
@@ -474,11 +717,67 @@ fn reduce_crossings(order: &mut [Vec<usize>], up: &[Vec<usize>], dn: &[Vec<usize
     }
 }
 
-fn gap(a: &Vertex, b: &Vertex) -> f64 {
+/// The clear space between two vertices next to each other in a layer.
+pub(super) fn clear_between(a: &Vertex, b: &Vertex, node_gap: f64) -> f64 {
     if a.real.is_none() || b.real.is_none() {
         BYPASS_GAP
     } else {
-        NODE_GAP
+        node_gap
+    }
+}
+
+/// One pass over the layers that pulls every vertex towards what it is joined to.
+pub(super) struct Round {
+    pub layers: Vec<usize>,
+    downward: bool,
+    balancing: bool,
+}
+
+/// The sweeps each way settle the lines. Two more centre a node where lines meet or part among them, and bring the straight run of
+/// nodes above or below it along.
+pub(super) fn rounds(layers: usize) -> impl Iterator<Item = Round> {
+    (0..PLACEMENT_ROUNDS + 2).map(move |round| {
+        let balancing = round >= PLACEMENT_ROUNDS;
+        let downward = round % 2 == 0;
+        Round {
+            layers: match (balancing, downward) {
+                (true, true) => (0..layers).collect(),
+                (true, false) => (0..layers).rev().collect(),
+                (false, true) => (1..layers).collect(),
+                (false, false) => (0..layers.saturating_sub(1)).rev().collect(),
+            },
+            downward,
+            balancing,
+        }
+    })
+}
+
+impl Round {
+    /// Where `v` would sit if nothing were in its way.
+    pub(super) fn wanted(
+        &self,
+        v: usize,
+        across: &[f64],
+        up: &[Vec<usize>],
+        dn: &[Vec<usize>],
+    ) -> f64 {
+        let (behind, ahead) = if self.downward { (up, dn) } else { (dn, up) };
+        let neighbours: &[usize] = if !self.balancing {
+            &behind[v]
+        } else if up[v].len() > 1 {
+            &up[v]
+        } else if dn[v].len() > 1 {
+            &dn[v]
+        } else if behind[v].len() == 1 && ahead[behind[v][0]].len() == 1 {
+            &behind[v]
+        } else {
+            &[]
+        };
+        if neighbours.is_empty() {
+            across[v]
+        } else {
+            neighbours.iter().map(|&n| across[n]).sum::<f64>() / neighbours.len() as f64
+        }
     }
 }
 
@@ -488,13 +787,14 @@ fn place_across(
     order: &[Vec<usize>],
     up: &[Vec<usize>],
     dn: &[Vec<usize>],
+    node_gap: f64,
 ) -> Vec<f64> {
     let mut across = vec![0.0; vertices.len()];
     for layer in order {
         let mut cursor = 0.0;
         for (i, &v) in layer.iter().enumerate() {
             if i > 0 {
-                cursor += gap(&vertices[layer[i - 1]], &vertices[v])
+                cursor += clear_between(&vertices[layer[i - 1]], &vertices[v], node_gap)
                     + (vertices[layer[i - 1]].across + vertices[v].across) / 2.0;
             }
             across[v] = cursor;
@@ -504,49 +804,18 @@ fn place_across(
             across[v] -= middle;
         }
     }
-    // The sweeps each way settle the lines. Two more centre a node where lines meet or part among them, and bring the
-    // straight run of nodes above or below it along.
-    for round in 0..PLACEMENT_ROUNDS + 2 {
-        let balancing = round >= PLACEMENT_ROUNDS;
-        let downward = round % 2 == 0;
-        let layers: Vec<usize> = if balancing && downward {
-            (0..order.len()).collect()
-        } else if balancing {
-            (0..order.len()).rev().collect()
-        } else if downward {
-            (1..order.len()).collect()
-        } else {
-            (0..order.len().saturating_sub(1)).rev().collect()
-        };
-        for layer in layers {
+    for round in rounds(order.len()) {
+        for &layer in &round.layers {
             let members = &order[layer];
             let wanted: Vec<f64> = members
                 .iter()
-                .map(|&v| {
-                    let (behind, ahead) = if downward { (up, dn) } else { (dn, up) };
-                    let neighbours: &[usize] = if !balancing {
-                        &behind[v]
-                    } else if up[v].len() > 1 {
-                        &up[v]
-                    } else if dn[v].len() > 1 {
-                        &dn[v]
-                    } else if behind[v].len() == 1 && ahead[behind[v][0]].len() == 1 {
-                        &behind[v]
-                    } else {
-                        &[]
-                    };
-                    if neighbours.is_empty() {
-                        across[v]
-                    } else {
-                        neighbours.iter().map(|&n| across[n]).sum::<f64>() / neighbours.len() as f64
-                    }
-                })
+                .map(|&v| round.wanted(v, &across, up, dn))
                 .collect();
             let mut previous: Option<usize> = None;
             for (i, &v) in members.iter().enumerate() {
                 let floor = previous.map_or(f64::NEG_INFINITY, |p| {
                     across[p]
-                        + gap(&vertices[p], &vertices[v])
+                        + clear_between(&vertices[p], &vertices[v], node_gap)
                         + (vertices[p].across + vertices[v].across) / 2.0
                 });
                 across[v] = wanted[i].max(floor);
@@ -558,15 +827,17 @@ fn place_across(
 }
 
 /// Where each layer starts along the layers' axis, how thick it is and the gap after it, which is as wide as the labels
-/// that sit in it need.
+/// that sit in it need. `group_room` is what the groups that start and end at a layer take before and after it, besides the gap.
 fn place_along(
     vertices: &[Vertex],
     order: &[Vec<usize>],
     chains: &[Option<Vec<usize>>],
     labels: &[Vec<String>],
+    group_room: &[(f64, f64)],
+    layer_gap: f64,
     down: bool,
-    layers: usize,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let layers = order.len();
     let thickness: Vec<f64> = (0..layers)
         .map(|layer| {
             order[layer]
@@ -575,7 +846,7 @@ fn place_along(
                 .fold(0.0, f64::max)
         })
         .collect();
-    let mut gaps = vec![if down { LAYER_GAP_DOWN } else { LAYER_GAP }; layers];
+    let mut gaps = vec![layer_gap; layers];
     for (chain, label) in chains.iter().zip(labels) {
         let Some(&first) = chain.as_ref().and_then(|chain| chain.first()) else {
             continue;
@@ -591,13 +862,20 @@ fn place_along(
     let mut starts = Vec::with_capacity(layers);
     let mut cursor = 0.0;
     for layer in 0..layers {
+        let (before, after) = group_room[layer];
+        cursor += before;
         starts.push(cursor);
-        cursor += thickness[layer] + gaps[layer];
+        cursor += thickness[layer] + after + gaps[layer];
     }
     (starts, thickness, gaps)
 }
 
-fn bounds(nodes: &[PlacedNode], routes: &[Route], labels: &[Vec<String>]) -> (f64, f64, f64, f64) {
+fn bounds(
+    nodes: &[PlacedNode],
+    routes: &[Route],
+    labels: &[Vec<String>],
+    groups: &[PlacedGroup],
+) -> (f64, f64, f64, f64) {
     let mut found = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
     let mut include = |x0: f64, y0: f64, x1: f64, y1: f64| {
         found = (
@@ -609,6 +887,15 @@ fn bounds(nodes: &[PlacedNode], routes: &[Route], labels: &[Vec<String>]) -> (f6
     };
     for node in nodes {
         include(node.x, node.y, node.x + node.width, node.y + node.height);
+    }
+    for Rect {
+        left,
+        top,
+        right,
+        bottom,
+    } in groups.iter().map(|group| group.area)
+    {
+        include(left, top, right, bottom);
     }
     for (route, label) in routes.iter().zip(labels) {
         for point in route.curve() {
@@ -680,11 +967,16 @@ impl Route {
 
     /// Points along the line, leaving out each segment's ends (a pixel or two inside the node it leaves or reaches, which is not a hit).
     fn curve(&self) -> Vec<(f64, f64)> {
+        self.points(12)
+    }
+
+    /// The same with each segment in `parts` parts.
+    fn points(&self, parts: u32) -> Vec<(f64, f64)> {
         self.segments
             .iter()
             .flat_map(|segment| {
-                (1..=11).map(move |step| {
-                    let t = f64::from(step) / 12.0;
+                (1..parts).map(move |step| {
+                    let t = f64::from(step) / f64::from(parts);
                     let u = 1.0 - t;
                     let at = |a: f64, b: f64, c: f64, d: f64| {
                         u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d
@@ -829,6 +1121,8 @@ fn loop_route(node: &PlacedNode, label: &[String], down: bool) -> Route {
 /// Where a line sits among others: beside one that joins the same nodes the other way, with its label in the gap it crosses.
 struct Passage {
     lane: f64,
+    /// The same where it leaves and where it arrives.
+    at_ends: (f64, f64),
     label: (f64, f64),
     /// The middle of that gap, on the layers' axis, before the drawing is shifted into its margin.
     label_along: f64,
@@ -873,11 +1167,17 @@ fn route(
     let mut points = vec![anchor(from, first_target)];
     points.extend_from_slice(through);
     points.push(anchor(to, last_source));
-    for point in &mut points {
+    let last = points.len() - 1;
+    for (i, point) in points.iter_mut().enumerate() {
+        let lane = match i {
+            0 => passage.at_ends.0,
+            i if i == last => passage.at_ends.1,
+            _ => passage.lane,
+        };
         if down {
-            point.0 += passage.lane * LANE_OFFSET;
+            point.0 += lane * LANE_OFFSET;
         } else {
-            point.1 += passage.lane * LANE_OFFSET;
+            point.1 += lane * LANE_OFFSET;
         }
     }
     let segments: Vec<Cubic> = points

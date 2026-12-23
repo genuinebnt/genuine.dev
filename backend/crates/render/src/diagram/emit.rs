@@ -55,6 +55,23 @@ pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
         ));
     }
     out.push_str("  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M0 1L9 5L0 9z\" fill=\"var(--dim)\"/>\n    </marker>\n  </defs>\n");
+    for group in &placed.groups {
+        let area = &group.area;
+        out.push_str(&format!(
+            "  <g id=\"{}\">\n    <rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"14\" fill=\"var(--fg)\" fill-opacity=\"0.03\" stroke=\"var(--line)\" stroke-width=\"1.4\"/>\n",
+            group.id,
+            number(area.left),
+            number(area.top),
+            number(area.right - area.left),
+            number(area.bottom - area.top)
+        ));
+        out.push_str(&format!(
+            "    <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"12\" fill=\"var(--mut)\">{}</text>\n  </g>\n",
+            number(group.name_at.0),
+            number(group.name_at.1),
+            escape(&group.name)
+        ));
+    }
     for edge in &placed.edges {
         out.push_str(&format!("  <g id=\"{}\">\n", edge.id));
         out.push_str(&format!(

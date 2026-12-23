@@ -331,34 +331,47 @@ To make this work, the dequeue statement also has to set `claimed_at = now()` an
 A worker can finish the outside effect and die before marking the job done. The job will run again. Make handlers idempotent: give each effect a key, and have the receiver ignore a key it has already seen.
 :::
 
-The full life of a job is a small state machine. The diagram shows the path through pending, claimed, done and failed.
+The full life of a job is a small state machine. It helps to follow one of them from start to end.
 
-:::flow "The life of a job"
+:::flow "The life of a job" follow
 @about A pending job is claimed by a worker. It ends as done, or as failed after too many attempts; a retry or a stale lease puts it back to pending.
-pending: pending
+pending dim: pending
 claimed vio: claimed
 done grn: done
 failed bad: failed
-pending -> claimed: dequeue
+pending -> claimed: claim
 claimed -> done: success
-claimed -> failed: too many attempts
-claimed --> pending: retry or stale lease
-@step pending, pending -> claimed, claimed: The dequeue statement claims the oldest pending job.
-@step claimed, claimed -> done, done: The handler succeeds, so the worker marks the job done.
-@step claimed, claimed -> pending, pending: The handler fails, or the worker dies and its lease goes stale. The job is pending again.
-@step claimed, claimed -> failed, failed: Once attempts passes the limit, the job is failed and waits for a person.
+claimed -> failed: 5 tries
+claimed --> pending: try again
+@step pending: A job starts as a row that nobody owns. It is **pending**, and it can stay that way for a millisecond or for a week. Nothing is locked yet.
+@step pending, pending -> claimed, claimed: A worker asks for the oldest pending row. `SKIP LOCKED` steps over rows another worker is holding, so two workers never get the same job.
+@step claimed, claimed -> done, done: If the work succeeds, the worker marks the row **done**. The filter on `status` keeps it out of every later query.
+@step claimed, claimed -> pending, pending: If the handler fails, or the worker dies and its lease goes stale, the row is **pending** again. The next worker picks it up as if nothing had happened.
+@step claimed, claimed -> failed, failed: After five failed attempts, or whatever limit you set, the job stops here. It is **failed**, it stays out of the queue, and it waits for a person to look at it.
 :::
 
 ## Waking workers without hammering the table
 
 A worker that finds nothing has to decide when to look again. Poll too often and an idle system spends its time asking an empty table. Poll too rarely and new jobs sit around. `NOTIFY` closes the gap: the inserting transaction sends it, and listeners receive it only once that transaction commits, so a worker never wakes before the row is visible.
 
-:::timeline
-1 | Enqueue | Insert the job and call pg_notify in the same transaction.
-2 | Commit | Postgres delivers the notification to every listening session.
-3 | Wake | Each listener runs the dequeue query. SKIP LOCKED sorts out who gets what.
-4 | Drain | A worker keeps dequeuing until the query returns no row, then goes back to waiting.
-5 | Safety poll | A slow timer still runs, in case a notification arrived while nobody was connected.
+:::flow "How a new job wakes a worker"
+@about A producer inserts a job and notifies in one transaction. Postgres tells every listening worker once it commits, and each runs the dequeue query. A slow timer covers a notification nobody heard.
+producer fnc: Producer
+jobs: jobs table
+notify warn: NOTIFY
+worker vio: Worker
+timer dim: Slow timer
+@box Postgres: jobs, notify
+@box Worker machine: worker, timer
+producer -> jobs: insert
+producer -> notify: pg_notify
+notify -> worker: wake
+worker -> jobs: dequeue
+timer --> worker: just in case
+@step producer, producer -> jobs, jobs, producer -> notify, notify: One transaction inserts the job and calls pg_notify.
+@step notify, notify -> worker, worker: It commits, and Postgres notifies every session that listens.
+@step worker, worker -> jobs, jobs: Each worker runs the dequeue query until it returns no row. SKIP LOCKED sorts out who gets what.
+@step timer, timer -> worker, worker: A slow timer still runs, in case a notification came while nobody was connected.
 :::
 
 :::callout tip "Notifications are hints"
