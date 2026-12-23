@@ -105,6 +105,16 @@ fn encode_session_jwt(
     )
 }
 
+/// The key tokens are signed with. An empty `JWT_SECRET` is refused, not signed with.
+fn encoding_key() -> Result<EncodingKey, jsonwebtoken::errors::Error> {
+    EncodingKey::from_secret(crate::config::jwt_secret().as_bytes())
+}
+
+/// The key tokens are checked with, from the same secret.
+fn decoding_key() -> Result<DecodingKey, jsonwebtoken::errors::Error> {
+    DecodingKey::from_secret(crate::config::jwt_secret().as_bytes())
+}
+
 fn encode_jwt_issued_at(
     user_id: Uuid,
     issued_at: i64,
@@ -117,22 +127,13 @@ fn encode_jwt_issued_at(
         iat: issued_at,
         sid: session_id,
     };
-    let jwt = encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
-    )?;
+    let jwt = encode(&Header::default(), &claims, &encoding_key()?)?;
     Ok(IssuedToken { jwt, ends_at })
 }
 
 /// Who a valid token is for, and which recorded sign-in it belongs to.
 fn decode_jwt(token: &str) -> Option<(Uuid, Option<Uuid>)> {
-    let data = decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
-        &Validation::default(),
-    )
-    .ok()?;
+    let data = decode::<Claims>(token, &decoding_key().ok()?, &Validation::default()).ok()?;
     if !issued_after_cutoff(data.claims.iat, SESSIONS_VALID_FROM.load(Ordering::Acquire)) {
         return None;
     }
@@ -447,7 +448,7 @@ mod tests {
         let token = encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+            &encoding_key().expect("the test secret is not empty"),
         )
         .expect("encode should succeed");
         assert_eq!(decode_jwt(&token), None);
@@ -507,7 +508,7 @@ mod tests {
         };
         decode::<Claims>(
             token,
-            &DecodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+            &decoding_key().expect("the test secret is not empty"),
             &validation,
         )
         .expect("a token this test made decodes")
@@ -524,7 +525,7 @@ mod tests {
         encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+            &encoding_key().expect("the test secret is not empty"),
         )
         .expect("encode should succeed")
     }

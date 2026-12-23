@@ -73,7 +73,7 @@ impl Rule {
 
     /// The first moment after `after` the rule fires in `zone`, or `None` when it never does (30 February).
     pub fn next_after(&self, zone: &TimeZone, after: Timestamp) -> Option<Timestamp> {
-        let mut date = after.to_zoned(zone.clone()).date();
+        let mut date = after.to_zoned_datetime(zone.clone()).date();
         for _ in 0..LOOK_AHEAD_DAYS {
             if self.matches_day(date)
                 && let Some(found) = self.moments_on(zone, date, after).into_iter().min()
@@ -240,7 +240,7 @@ mod tests {
             .next_after(&zone, at(after))
             .map(|moment| {
                 moment
-                    .to_zoned(zone)
+                    .to_zoned_datetime(zone)
                     .strftime("%Y-%m-%d %H:%M %Z")
                     .to_string()
             })
@@ -258,7 +258,7 @@ mod tests {
             .iter()
             .map(|moment| {
                 moment
-                    .to_zoned(zone.clone())
+                    .to_zoned_datetime(zone.clone())
                     .strftime("%a %d %b %H:%M")
                     .to_string()
             })
@@ -290,7 +290,7 @@ mod tests {
             .iter()
             .map(|moment| {
                 moment
-                    .to_zoned(zone.clone())
+                    .to_zoned_datetime(zone.clone())
                     .strftime("%Y-%m-%d %H:%M")
                     .to_string()
             })

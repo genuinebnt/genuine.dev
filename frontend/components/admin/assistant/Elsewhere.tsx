@@ -87,6 +87,7 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
         card={(call) => (
           <ProposalCard
             call={call}
+            asker={call.job}
             unsent={failed[call.id]}
             stages={call.job.stages}
             editable={!call.job.proposal}

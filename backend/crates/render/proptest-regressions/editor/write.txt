@@ -20,3 +20,4 @@ cc 310f436e66ebe8d7c8e63513b56998a5eb97d6b8122dc051ec9e5ef14622321f # shrinks to
 cc a6c90b69e001b8444a04c9348f1f5c632157eed87a72db6c44c10ef22e2470a6 # shrinks to content = [Text { text: " 1", marks: [Bold, Italic] }, Text { text: ":", marks: [Italic, Strike] }, Text { text: "(", marks: [Bold, Italic, Strike] }]
 cc f03d3f66cd600a8e71b4ce2ca1d8ab07770cad43be531f12737b83ce79e3f0b3 # shrinks to content = [Text { text: "<", marks: [Italic] }, Text { text: "é& ", marks: [Bold, Italic] }]
 cc ab99344a3cf61d828f38e1edd3e64dc7a7229001effb5d7bcfb4144c4b802658 # shrinks to content = [Text { text: "&#1", marks: [] }, Text { text: ";", marks: [Bold] }]
+cc a09991f799b1afe2883946b24084bbbe7a5238c62300b473433e6449bbd1211b # shrinks to content = [Text { text: "$\\$", marks: [] }]

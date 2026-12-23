@@ -7,7 +7,7 @@ describe("the first steps", () => {
   it("start with the key when there is none, and wait on posts for the voice", () => {
     const steps = setupSteps(fresh);
     expect(steps.map((step) => step.state)).toEqual(["todo", "blocked", "blocked", "blocked", "done"]);
-    expect(steps[0].action?.href).toBe("/admin/settings/ai");
+    expect(steps[0].action?.href).toBe("/admin/settings/ai#set-ai-key");
     expect(steps[1].line).toContain("you have 0");
   });
 
@@ -31,7 +31,7 @@ describe("the first steps", () => {
     const moved = setupSteps({ ...fresh, settings_without_card: true, routines_on: 2 })[4];
     expect(moved.line).toContain("without an Allow card");
     expect(moved.line).toContain("2 routines run");
-    expect(moved.action?.href).toBe("/admin/settings/ai");
+    expect(moved.action?.href).toBe("/admin/settings/ai?tab=permissions");
   });
 
   it("marks the sample done once it was opened", () => {

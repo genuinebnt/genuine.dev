@@ -44,7 +44,7 @@ export function TestCasesPanel() {
 
   const counts = cases ? countByState(cases) : null;
   return (
-    <section className="ly-pn set-card-at" id="quality">
+    <section className="ly-pn set-pn" id="quality">
       <h5 className="ly-pnh">
         <span>Test cases from failed runs</span>
         {counts && <span className="wri-cap">{counts.proposed} proposed · {counts.kept} kept</span>}

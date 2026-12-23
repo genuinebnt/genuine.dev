@@ -27,7 +27,7 @@ const routes = (directory: string, prefix = ""): string[] =>
 
 const opens = (route: string) => {
   const pattern = new RegExp(`^${route.replace(/\[[^\]]+\]/g, "[^/]+")}$`);
-  return SCREENS.some((screen) => pattern.test(screen.route));
+  return SCREENS.some((screen) => pattern.test(screen.route.split("?")[0]));
 };
 
 describe("layout check coverage", () => {

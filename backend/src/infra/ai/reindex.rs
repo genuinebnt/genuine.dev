@@ -151,7 +151,7 @@ impl Reindexer {
             kind,
             title,
             &body,
-            Some("/admin/settings/ai"),
+            Some("/admin/settings/ai?tab=models"),
             None,
         )
         .await

@@ -44,7 +44,7 @@ const sentence = (words: string) => `${words[0].toUpperCase()}${words.slice(1)}`
  * it goes to the model without what the camera wrote into it, and is gone when the card closes.
  */
 export function PhotoCard({ session, place, onClose }: { session: EditorSession; place: { from: number; to: number }; onClose: () => void }) {
-  const { editor, renderer, askWithPictures, aiModel, aiReason, aiSeesPictures } = session;
+  const { editor, renderer, askWithPictures, aiModel, aiReason, aiSettings, aiSeesPictures } = session;
   const [state, setState] = useState<State>({ name: "waiting", why: null });
   const [photo, setPhoto] = useState<{ file: File; address: string } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -110,7 +110,7 @@ export function PhotoCard({ session, place, onClose }: { session: EditorSession;
       <ResultHead title="✦ From a photo" line={{ waiting: "waiting for a photo", reading: "reading", stopped: "not drawn", drawn: "ready to insert" }[state.name]} finished={state.name === "stopped"} />
       {cannot ? (
         <p className="sub">
-          {cannot} <Link href="/admin/settings/ai">Open Settings → AI</Link>
+          {cannot} <Link href={aiModel ? "/admin/settings/ai?tab=models" : aiSettings}>Open Settings → AI</Link>
         </p>
       ) : (
         <>

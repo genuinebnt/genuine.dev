@@ -55,7 +55,7 @@ export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Jo
               </button>
             )}
             {otherModel && (
-              <Link className="k-btn xs" href="/admin/settings/ai">
+              <Link className="k-btn xs" href="/admin/settings/ai?tab=models">
                 Use another model
               </Link>
             )}

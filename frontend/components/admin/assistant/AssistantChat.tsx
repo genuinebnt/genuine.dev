@@ -11,6 +11,7 @@ import { useRecentThreads } from "./useRecentThreads";
 import History from "./History";
 import ContextDrawer from "./ContextDrawer";
 import RichAnswer from "../../ai/RichAnswer";
+import { useSourcesAhead } from "./useSourcesAhead";
 import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
 import { NOT_SENT } from "./ProposalCard";
@@ -88,6 +89,7 @@ function Bot({
   const { stop, keepWaiting, send } = useAssistantThread();
   const streaming = view.status === "streaming";
   const asked = waitingForOwner(view);
+  useSourcesAhead(view);
   return (
     <div className={`bot${streaming ? " working" : ""}`}>
       <span className="av">
@@ -112,7 +114,7 @@ function Bot({
           calls={asked.map((item) => item.call)}
           askedOf={(call) => askedOf(view, call)}
           card={(call) => (
-            <PageProposal call={call} checks={view.checks?.[call.id]} unsent={asked.find((item) => item.call === call)?.unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} />
+            <PageProposal call={call} asker={askedOf(view, call)} checks={view.checks?.[call.id]} unsent={asked.find((item) => item.call === call)?.unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} />
           )}
           onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
         />

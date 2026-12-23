@@ -1,5 +1,7 @@
 //! Markdown → the editor document.
 
+use std::collections::HashSet;
+
 use comrak::nodes::{AstNode, ListType, NodeList, NodeTable, NodeValue, TableAlignment};
 use comrak::{Arena, Options};
 
@@ -47,7 +49,8 @@ fn parse_blocks(markdown: &str) -> Vec<EditorNode> {
 
     let comrak_input = with_placeholders(&lines, &blocks);
     let comrak_lines: Vec<&str> = comrak_input.lines().collect();
-    let options = codec_options();
+    let mut options = codec_options();
+    options.parse.leave_link_reference_definitions = true;
     let arena = Arena::new();
     let root = formula::parse(&arena, &comrak_input, &options);
 
@@ -55,6 +58,7 @@ fn parse_blocks(markdown: &str) -> Vec<EditorNode> {
         source_lines: &lines,
         comrak_lines: &comrak_lines,
         directives: &blocks,
+        spelled_out: spelled_out_labels(root),
     };
     root.children()
         .flat_map(|node| reader.block(node))
@@ -88,6 +92,44 @@ struct Reader<'s> {
     source_lines: &'s [&'s str],
     comrak_lines: &'s [&'s str],
     directives: &'s [Block],
+    /// The labels of [`spelled_out_labels`].
+    spelled_out: HashSet<String>,
+}
+
+/// The labels of link definitions (`[label]: address`) the document no longer needs: every link that names one becomes a link
+/// with the address in it. A definition stays when a part kept as written names it, or when nothing names it yet.
+fn spelled_out_labels<'a>(root: &'a AstNode<'a>) -> HashSet<String> {
+    let mut spelled_out = HashSet::new();
+    let mut named_as_written = HashSet::new();
+    for node in root.descendants() {
+        let label = match &node.data().value {
+            NodeValue::Link(link) | NodeValue::Image(link) => link.reference.clone(),
+            _ => None,
+        };
+        let Some(label) = label else { continue };
+        if node.ancestors().any(is_kept_as_written) {
+            named_as_written.insert(label);
+        } else {
+            spelled_out.insert(label);
+        }
+    }
+    spelled_out.retain(|label| !named_as_written.contains(label));
+    spelled_out
+}
+
+/// Whether a block that can hold links stays the author's own source in the editor.
+fn is_kept_as_written<'a>(node: &'a AstNode<'a>) -> bool {
+    match &node.data().value {
+        NodeValue::FootnoteDefinition(_) => true,
+        NodeValue::List(_) => mixes_tasks(node),
+        _ => false,
+    }
+}
+
+/// A list of tasks and plain items has no ProseMirror shape.
+fn mixes_tasks<'a>(list: &'a AstNode<'a>) -> bool {
+    let is_task = |item: &'a AstNode<'a>| matches!(item.data().value, NodeValue::TaskItem(_));
+    list.children().any(is_task) && !list.children().all(is_task)
 }
 
 impl Reader<'_> {
@@ -108,7 +150,7 @@ impl Reader<'_> {
             },
             NodeValue::List(list) => return Some(self.list(node, &list)),
             NodeValue::CodeBlock(code) => code_block(&code.info, &code.literal),
-            NodeValue::ThematicBreak => EditorNode::HorizontalRule,
+            NodeValue::ThematicBreak(_) => EditorNode::HorizontalRule,
             NodeValue::Table(table) => self.table(node, &table),
             NodeValue::HtmlBlock(html) => match placeholder_index(&html.literal) {
                 Some(index) => self.directive(&self.directives[index]),
@@ -118,6 +160,11 @@ impl Reader<'_> {
                     },
                 },
             },
+            NodeValue::LinkReferenceDefinition(definition)
+                if self.spelled_out.contains(&definition.normalized_label) =>
+            {
+                return None;
+            }
             _ => self.raw(node),
         };
         Some(converted)
@@ -134,12 +181,13 @@ impl Reader<'_> {
     }
 
     fn list<'a>(&self, node: &'a AstNode<'a>, list: &NodeList) -> EditorNode {
-        let tasks = node
-            .children()
-            .filter(|item| matches!(item.data.borrow().value, NodeValue::TaskItem(_)))
-            .count();
-        let items = node.children().count();
-        if tasks == items && items > 0 {
+        if mixes_tasks(node) {
+            return self.raw(node);
+        }
+        if node
+            .first_child()
+            .is_some_and(|item| matches!(item.data().value, NodeValue::TaskItem(_)))
+        {
             return EditorNode::TaskList {
                 content: node
                     .children()
@@ -155,10 +203,6 @@ impl Reader<'_> {
                     })
                     .collect(),
             };
-        }
-        // A list mixing tasks and plain items has no ProseMirror shape; keep it as written.
-        if tasks > 0 {
-            return self.raw(node);
         }
         let content = node
             .children()
@@ -195,7 +239,8 @@ impl Reader<'_> {
         let rows = node
             .children()
             .map(|row| {
-                let header = matches!(row.data.borrow().value, NodeValue::TableRow(true));
+                let header =
+                    matches!(&row.data.borrow().value, NodeValue::TableRow(row) if row.header);
                 let cells = row
                     .children()
                     .map(|cell| {
@@ -399,9 +444,9 @@ fn inline<'a>(node: &'a AstNode<'a>, marks: &mut Vec<Mark>, out: &mut Vec<Editor
         NodeValue::Math(math) => {
             push_text(out, &formula::source_of(&math).replace('\n', " "), marks)
         }
-        NodeValue::Emph => wrap(Mark::Italic, marks, out),
-        NodeValue::Strong => wrap(Mark::Bold, marks, out),
-        NodeValue::Strikethrough => wrap(Mark::Strike, marks, out),
+        NodeValue::Emph(_) => wrap(Mark::Italic, marks, out),
+        NodeValue::Strong(_) => wrap(Mark::Bold, marks, out),
+        NodeValue::Strikethrough(_) => wrap(Mark::Strike, marks, out),
         NodeValue::Link(link) => wrap(
             Mark::Link {
                 attrs: LinkAttrs {

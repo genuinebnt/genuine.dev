@@ -785,7 +785,7 @@ const BUSY_WORDS: Record<NonNullable<Busy>, string> = {
 
 /** The right-hand panel: the current step, the done meter, and what went wrong when something did. */
 export function StartPanel({ session }: { session: EditorSession }) {
-  const { startPost, aiModel, aiReason, editor } = session;
+  const { startPost, aiModel, aiReason, aiSettings, editor } = session;
   const { flow, recipe, error, busy, cancel, dispatch } = startPost;
   const [markdown, setMarkdown] = useState("");
   useEffect(() => {
@@ -837,7 +837,7 @@ export function StartPanel({ session }: { session: EditorSession }) {
         <div className="sp-card">
           <b>Start a post is off</b>
           <p>Turn the assistant on in Settings → AI to use it. The empty editor stays as it is.{aiReason ? ` ${aiReason}` : ""}</p>
-          <Link href="/admin/settings/ai" className="sp-btn sm">
+          <Link href={aiSettings} className="sp-btn sm">
             Open Settings → AI
           </Link>
         </div>
@@ -846,7 +846,7 @@ export function StartPanel({ session }: { session: EditorSession }) {
         <div className="sp-card w" role="alert">
           <b>This month&apos;s limit is used</b>
           <p>Steps 1 and 2 still work. The interview and drafting resume next month or when you raise the cap.</p>
-          <Link href="/admin/settings/ai" className="sp-btn sm ghost">
+          <Link href="/admin/settings/ai#set-ai-cap" className="sp-btn sm ghost">
             Raise the cap
           </Link>
         </div>

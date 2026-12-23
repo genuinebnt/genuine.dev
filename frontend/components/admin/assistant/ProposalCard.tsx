@@ -1,8 +1,10 @@
 "use client";
 
 import { describeCall } from "../../../lib/agent/memory";
+import type { Asker } from "../../../lib/agent/basedOn";
 import type { Finding, ToolCall } from "../../../lib/agent/wire";
 import RefusedNote from "../../ui/RefusedNote";
+import BasedOn from "./BasedOn";
 import OpenFindings from "./OpenFindings";
 import { useDiagramGate } from "./useDiagramGate";
 import { useReword } from "./useReword";
@@ -17,6 +19,7 @@ export const NOT_SENT = "Your answer did not arrive";
  */
 export default function ProposalCard({
   call,
+  asker,
   findings,
   unsent,
   stages = false,
@@ -26,6 +29,8 @@ export default function ProposalCard({
   onTryAgain,
 }: {
   call: ToolCall;
+  /** Whose suggestion it is, to say what it was based on. */
+  asker: Asker;
   /** What the checker could not get fixed, shown above the buttons. */
   findings?: Finding[];
   /** The answer that did not go through, offered again. */
@@ -61,6 +66,7 @@ export default function ProposalCard({
           )}
         </p>
       )}
+      <BasedOn askers={[asker]} />
       <OpenFindings findings={diagrams.finding ? [...(findings ?? []), diagrams.finding] : findings} />
       {unsent && <RefusedNote reason={unsent.reason ?? NOT_SENT} onRetry={unsent.answer === "accept" ? () => onAllow(reword.words) : onRefuse} />}
       <div className="k-ai-acts">

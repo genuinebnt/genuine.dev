@@ -6,12 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import { listStaged } from "../../../lib/agent/staged";
 import { listInbox, rowsOf, sourceWords, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
+import { readWords } from "../../../lib/agent/basedOn";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import { ago } from "../../../lib/agent/time";
 import { openAssistant } from "../../../lib/agent/dock";
 import { answerWaiting, onAnswered, useJobs } from "../../../lib/agent/jobsStore";
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
+import BasedOn from "./BasedOn";
 import AnswerAll from "./AnswerAll";
 import { ReadTogether } from "./WaitingCards";
 import { groupByPost } from "../../../lib/agent/finished/read";
@@ -167,10 +169,17 @@ export default function Inbox() {
                 <small>
                   {row.routine ? `from the routine “${row.routine}” · ` : ""}
                   {row.proposal && sourceWords(row.proposal.source, row.tool) ? `${sourceWords(row.proposal.source, row.tool)} · ` : ""}asked {ago(row.asked_at)}
+                  {row.based_on && (
+                    <>
+                      {" · "}
+                      {row.based_on.length > 0 ? <em>{readWords(row.based_on)}</em> : "from your own words"}
+                    </>
+                  )}
                 </small>
                 {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
                 {!row.out_of_date && diagramGate(row).finding && <small className="old">{diagramGate(row).finding?.detail}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
+                {open === row.call && <BasedOn askers={[row]} />}
                 {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
               </span>
               <span className="acts">

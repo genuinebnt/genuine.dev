@@ -52,7 +52,7 @@ export default function LibraryFirstRun() {
     {
       title: "AI, optional",
       detail: aiKey ? "a provider key is set" : "off until you add a key",
-      href: "/admin/settings/ai",
+      href: "/admin/settings/ai#set-ai-key",
       done: aiKey === true,
       action: "skip",
     },

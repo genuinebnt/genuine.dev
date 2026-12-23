@@ -1,4 +1,5 @@
 import { ownerFetch } from "../auth/session";
+import type { Source } from "./basedOn";
 import { AgentRefused, decideCall } from "./client";
 import { describeCall, type CallDescription } from "./memory";
 
@@ -17,6 +18,8 @@ export type Waiting = {
   proposal?: { id: string; source: string };
   /** Why the change can no longer be made (its passage was edited since, its post is gone); only Discard is left. */
   out_of_date?: string;
+  /** What it was based on that the owner did not write; the inbox page's list alone carries it. */
+  based_on?: Source[];
 };
 
 export async function listInbox(signal?: AbortSignal): Promise<Waiting[]> {

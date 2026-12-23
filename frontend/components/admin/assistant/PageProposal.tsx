@@ -1,15 +1,17 @@
 "use client";
 
 import { describeCall } from "../../../lib/agent/memory";
+import type { Asker } from "../../../lib/agent/basedOn";
 import type { Finding, ToolCall } from "../../../lib/agent/wire";
 import RefusedNote from "../../ui/RefusedNote";
+import BasedOn from "./BasedOn";
 import OpenFindings from "./OpenFindings";
 import { NOT_SENT } from "./ProposalCard";
 import { useDiagramGate } from "./useDiagramGate";
 import { useReword } from "./useReword";
 
 /** A change the assistant asks to make, as its full page shows it: what it is, the words, then Allow, Edit and Leave it. */
-export default function PageProposal({ call, checks, unsent, onAllow, onRefuse }: { call: ToolCall; checks?: Finding[]; /** The answer that did not go through, offered again. */ unsent?: "accept" | "reject"; onAllow: (words?: string) => void; onRefuse: () => void }) {
+export default function PageProposal({ call, asker, checks, unsent, onAllow, onRefuse }: { call: ToolCall; /** Whose suggestion it is, to say what it was based on. */ asker: Asker; checks?: Finding[]; /** The answer that did not go through, offered again. */ unsent?: "accept" | "reject"; onAllow: (words?: string) => void; onRefuse: () => void }) {
   const said = describeCall(call);
   const reword = useReword(call);
   const diagrams = useDiagramGate([reword.call])(reword.call);
@@ -35,6 +37,7 @@ export default function PageProposal({ call, checks, unsent, onAllow, onRefuse }
           )}
         </p>
       )}
+      <BasedOn askers={[asker]} />
       <OpenFindings findings={diagrams.finding ? [...(checks ?? []), diagrams.finding] : checks} />
       {unsent && <RefusedNote reason={NOT_SENT} onRetry={unsent === "accept" ? () => onAllow(reword.words) : onRefuse} />}
       <div className="ag-tw">

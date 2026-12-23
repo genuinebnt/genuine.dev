@@ -64,7 +64,7 @@ impl Tool for Marking {
 }
 
 /// Every document `value` names in a `slug` field, however deep.
-fn slugs_in(value: &Value) -> Vec<String> {
+pub fn slugs_in(value: &Value) -> Vec<String> {
     let mut found = Vec::new();
     collect_slugs(value, &mut found);
     found

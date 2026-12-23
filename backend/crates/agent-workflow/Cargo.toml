@@ -8,7 +8,7 @@ publish = false
 # Domain layer (docs/AGENT-PLAN.md §45): data and decisions only, no IO. The time zone data is bundled, so a rule means the
 # same on a machine with no zoneinfo.
 [dependencies]
-jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
