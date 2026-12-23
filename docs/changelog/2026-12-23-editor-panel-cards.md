@@ -6,3 +6,5 @@
 - How a post looks in search and when shared is always in sight instead of inside a closed section.
 - The numbers in Checks are one card of six that count up. Actions such as Go to, Ignore and Skip are real buttons.
 - On a phone, Outline and History are two cards above the form.
+- The first step of Start a post stacks its buttons, because a long recipe name pushed the second onto its own line.
+- Handing the scroll back after a closed layer keeps hold of the history it changes, so a test that ended first no longer fails the run.
