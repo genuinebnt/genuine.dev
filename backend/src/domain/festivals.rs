@@ -123,6 +123,8 @@ pub enum Scenery {
     Space,
     /// A level of a run-and-jump game.
     Arcade,
+    /// A city of neon in the rain; its signs come on as the reader finishes posts.
+    Neon,
     /// Winter, spring and autumn, each in its own days.
     #[default]
     Seasons,

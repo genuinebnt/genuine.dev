@@ -13,7 +13,9 @@ const VIEWS = { home: ["/", 0], article: [ARTICLE, 1400], footer: ["/", Infinity
 const SETTLED_MS = 2500;
 /** Home's corner, for the small picture of each choice of scenery. The seasons are shown by one of them. */
 const SCENE = { left: 1880, top: 214, width: 900, height: 349 };
-const SCENERY = { quest: "quest", space: "space", arcade: "arcade", spring: "seasons" };
+/** Scenery that lasts all year. */
+const WORLDS = ["quest", "space", "arcade", "neon"];
+const SCENERY = { ...Object.fromEntries(WORLDS.map((world) => [world, world])), spring: "seasons" };
 const site = await (await fetch(`${process.env.API_URL ?? "http://localhost:3001"}/api/nav`)).json();
 /** Scenery for the whole year grows with what a reader has finished, so its pictures show one who is on the way: two series and a few posts. */
 const inSeries = new Set(site.series.flatMap(({ slugs }) => slugs));
@@ -21,14 +23,14 @@ const finished = [...site.series.toSorted((a, b) => a.slugs.length - b.slugs.len
 const HISTORY = JSON.stringify(Object.fromEntries(finished.map((slug) => [slug, { percent: 100, updatedAt: 0 }])));
 
 const festivals = process.argv.slice(2);
-if (festivals.length === 0) festivals.push("christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade");
+if (festivals.length === 0) festivals.push("christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", ...WORLDS);
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
 async function take(festival, view, mode) {
   const [path, scroll] = VIEWS[view];
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: mode });
-  if (["quest", "space", "arcade"].includes(festival)) await page.addInitScript((history) => localStorage.setItem("folio-progress", history), HISTORY);
+  if (WORLDS.includes(festival)) await page.addInitScript((history) => localStorage.setItem("folio-progress", history), HISTORY);
   // Midday, so the sky is the same whenever this runs.
   await page.clock.setFixedTime(new Date(2026, 11, 1, 12));
   await page.goto(`${SITE}${path}?festival=${festival}`);
