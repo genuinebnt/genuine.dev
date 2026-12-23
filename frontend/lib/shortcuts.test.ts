@@ -63,6 +63,12 @@ describe("shortcutGroupsFor", () => {
     expect(keys).not.toContain("N");
   });
 
+  it("lists the Articles views first, on keys that do nothing on their own elsewhere", () => {
+    const [articles] = shortcutGroupsFor("/writing", false);
+    expect(articles.title).toBe("On Articles");
+    for (const key of articles.rows.flatMap((row) => row.keys)) expect(resolveShortcut(press(key), null)).toEqual({ action: null, pending: null });
+  });
+
   it("leaves reading keys off pages that are not read", () => {
     expect(titles("/series")).not.toContain("Reading a post");
   });
@@ -73,7 +79,7 @@ describe("shortcutGroupsFor", () => {
     expect(rows("/series")).not.toContain("Edit this page");
   });
 
-  it.each(["/", "/writing/some-post", "/wiki/book/page", "/graph", "/admin/new", "/admin/edit/x"])(
+  it.each(["/", "/writing", "/writing/some-post", "/wiki/book/page", "/graph", "/admin/new", "/admin/edit/x"])(
     "gives no two keys on %s the same job",
     (path) => {
       // A G-prefixed jump reuses letters on purpose; it is a second key, not a shortcut of its own.

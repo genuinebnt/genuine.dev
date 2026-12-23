@@ -152,6 +152,11 @@ const CALENDAR: ShortcutGroup = {
   ],
 };
 
+const ARTICLES: ShortcutGroup = {
+  title: "On Articles",
+  rows: [{ label: "List, Grid, Timeline", keys: ["1", "2", "3"] }],
+};
+
 /** Keys that work for the owner, so the sheet offers `E` only where there is something to edit. */
 function signedInGroup(pathname: string): ShortcutGroup {
   const rows: ShortcutRow[] = [];
@@ -169,6 +174,7 @@ export function shortcutGroupsFor(pathname: string, signedIn: boolean): Shortcut
   const own: ShortcutGroup[] = [];
   if (readableSlug(pathname)) own.push(READING);
   if (pathname.startsWith("/admin/edit") || pathname === "/admin/new") own.push(EDITING);
+  if (pathname === "/writing") own.push(ARTICLES);
   if (pathname === "/graph") own.push(GRAPH);
   if (pathname === "/admin/calendar" && signedIn) own.push(CALENDAR);
   return [...own, ANYWHERE, JUMP, ...(signedIn ? [signedInGroup(pathname)] : [])];

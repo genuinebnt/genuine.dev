@@ -93,10 +93,11 @@ const SORT_LABELS: [Sort, string][] = [
   ["shortest", "Shortest"],
   ["longest", "Longest"],
 ];
+/** Numbers, because T is light and dark on every page and G starts a jump. */
 const VIEW_LABELS: [View, string, string][] = [
-  ["list", "List", "L"],
-  ["grid", "Grid", "G"],
-  ["time", "Timeline", "T"],
+  ["list", "List", "1"],
+  ["grid", "Grid", "2"],
+  ["time", "Timeline", "3"],
 ];
 
 const shortDate = (iso: string) => formatDay(iso);
@@ -182,7 +183,7 @@ export default function WritingPage({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-      const view = VIEW_LABELS.find(([, , key]) => key.toLowerCase() === e.key.toLowerCase())?.[0];
+      const view = VIEW_LABELS.find(([, , key]) => key === e.key)?.[0];
       if (view) router.replace(writingHref(query, { view }), { scroll: false });
     };
     window.addEventListener("keydown", onKey);
