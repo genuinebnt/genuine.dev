@@ -16,7 +16,9 @@ use serde_json::Value as JsonValue;
 use tokio::sync::Notify;
 use uuid::Uuid;
 
-use crate::app::ports::{ChangeNote, ContentRepository, DueScheduledPost, SiteSettingsRepository};
+use crate::app::ports::{
+    ChangeNote, ContentRepository, DueScheduledPost, Listing, SiteSettingsRepository,
+};
 use crate::domain::{Document, DocumentVersion, Slug};
 use crate::error::AppError;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
@@ -64,8 +66,8 @@ pub struct CacheMemory {
 pub struct CachedContentRepository<R> {
     inner: R,
     by_slug: Cache<String, Option<Document>>,
-    published_posts: Cache<(), Vec<Document>>,
-    published_by_kind: Cache<String, Vec<Document>>,
+    published_posts: Cache<(), Listing>,
+    published_by_kind: Cache<String, Listing>,
     changed: Arc<Notify>,
 }
 
@@ -84,12 +86,12 @@ impl<R: ContentRepository> CachedContentRepository<R> {
                 .build(),
             published_posts: Cache::builder()
                 .max_capacity(POSTS_BYTES)
-                .weigher(|(), docs: &Vec<Document>| weight_of_all(docs))
+                .weigher(|(), docs: &Listing| weight_of_all(docs))
                 .time_to_live(TTL)
                 .build(),
             published_by_kind: Cache::builder()
                 .max_capacity(LISTS_BYTES)
-                .weigher(|_, docs: &Vec<Document>| weight_of_all(docs))
+                .weigher(|_, docs: &Listing| weight_of_all(docs))
                 .time_to_live(TTL)
                 .build(),
             changed: Arc::new(Notify::new()),
@@ -210,7 +212,7 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         Ok(doc)
     }
 
-    async fn list_published_posts(&self) -> Result<Vec<Document>, AppError> {
+    async fn list_published_posts(&self) -> Result<Listing, AppError> {
         if let Some(hit) = self.published_posts.get(&()).await {
             return Ok(hit);
         }
@@ -226,7 +228,7 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         self.inner.list_recent_published_posts(limit).await
     }
 
-    async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError> {
+    async fn list_published_by_kind(&self, kind: &str) -> Result<Listing, AppError> {
         if let Some(hit) = self.published_by_kind.get(kind).await {
             return Ok(hit);
         }
@@ -417,10 +419,10 @@ mod tests {
             self.get_by_slug(slug).await
         }
 
-        async fn list_published_posts(&self) -> Result<Vec<Document>, AppError> {
+        async fn list_published_posts(&self) -> Result<Listing, AppError> {
             self.list_published_posts_calls
                 .fetch_add(1, Ordering::SeqCst);
-            self.list_all().await
+            Ok(self.list_all().await?.into())
         }
 
         async fn list_recent_published_posts(&self, limit: i64) -> Result<Vec<Document>, AppError> {
@@ -428,7 +430,7 @@ mod tests {
             Ok(docs.into_iter().take(limit as usize).collect())
         }
 
-        async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError> {
+        async fn list_published_by_kind(&self, kind: &str) -> Result<Listing, AppError> {
             self.list_published_by_kind_calls
                 .fetch_add(1, Ordering::SeqCst);
             Ok(self

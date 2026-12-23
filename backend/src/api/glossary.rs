@@ -1,20 +1,27 @@
 //! The glossary: a public A–Z list for the page and the hovercards, and the owner's CRUD.
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use moka::future::Cache;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use std::cell::LazyCell;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
-use crate::app::ports::ContentRepository;
+use crate::app::ports::{ContentRepository, Listing};
+use crate::cpu;
 use crate::domain::{
-    Excerpt, GlossaryEntry, Kind, excerpt, find_standalone, fold_case, metadata_topic,
+    Document, Excerpt, GlossaryEntry, excerpt, find_standalone, fold_case, metadata_topic,
 };
+use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::glossary::{PgGlossary, StoredTerm};
 use crate::infra::search_text::reader_paragraphs;
@@ -85,19 +92,65 @@ impl From<Excerpt> for ExcerptOut {
 pub async fn appearances(
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
-) -> Result<Json<HashMap<Uuid, Vec<Appearance>>>, ApiError> {
+    State(kept): State<KeptAppearances>,
+) -> Result<Response, ApiError> {
     let terms = PgGlossary::new(pool).list().await?;
-    let mut posts = content.list_published_by_kind(Kind::Post.as_str()).await?;
-    posts.sort_by_key(|post| std::cmp::Reverse(post.published_at()));
-    let posts: Vec<_> = posts
-        .into_iter()
+    let posts = content.list_published_posts().await?;
+    let json = kept.of(terms, posts).await?;
+    Ok(([(header::CONTENT_TYPE, "application/json")], json).into_response())
+}
+
+/// The answer for the terms and posts as they are now. Looking for every term in every post takes a tenth of a second of one core
+/// or more, a visitor can ask for it, and neither changes often.
+#[derive(Clone)]
+pub struct KeptAppearances(Cache<u64, Bytes>);
+
+impl Default for KeptAppearances {
+    fn default() -> Self {
+        // One is enough: an answer for terms or posts that have changed since is never asked for again.
+        Self(Cache::new(1))
+    }
+}
+
+impl KeptAppearances {
+    /// Readers who ask while it is being made wait for that one.
+    async fn of(&self, terms: Vec<StoredTerm>, posts: Listing) -> Result<Bytes, AppError> {
+        let mut version = DefaultHasher::new();
+        for entry in &terms {
+            (entry.id, &entry.term).hash(&mut version);
+        }
+        for post in posts.iter() {
+            (&post.slug, post.updated_at).hash(&mut version);
+        }
+        let made = async {
+            let found = cpu::run(move || uses_of(terms, &posts)).await?;
+            let json = serde_json::to_vec(&found).map_err(std::io::Error::other)?;
+            Ok::<_, AppError>(Bytes::from(json))
+        };
+        self.0
+            .try_get_with(version.finish(), made)
+            .await
+            .map_err(|error| AppError::Busy(error.to_string()))
+    }
+}
+
+fn uses_of(terms: Vec<StoredTerm>, posts: &[Document]) -> HashMap<Uuid, Vec<Appearance>> {
+    let mut posts: Vec<_> = posts
+        .iter()
         .map(|post| {
             let folded = fold_case(&post.body_markdown);
-            let paragraphs = reader_paragraphs(&post.body_html);
+            // A page is only taken apart when a term is in it.
+            let paragraphs = LazyCell::new(|| {
+                reader_paragraphs(&post.body_html)
+                    .into_iter()
+                    .map(|text| (fold_case(&text), text))
+                    .collect::<Vec<_>>()
+            });
             (post, folded, paragraphs)
         })
         .collect();
-    let found = terms
+    posts.sort_by_key(|(post, ..)| std::cmp::Reverse(post.published_at()));
+    terms
         .into_iter()
         .map(|entry| {
             let folded_term = fold_case(&entry.term);
@@ -110,14 +163,14 @@ pub async fn appearances(
                     topic: metadata_topic(&post.metadata),
                     excerpt: paragraphs
                         .iter()
-                        .find_map(|paragraph| excerpt(paragraph, &entry.term))
+                        .find(|(folded, _)| find_standalone(folded, &folded_term).is_some())
+                        .and_then(|(_, text)| excerpt(text, &entry.term))
                         .map(ExcerptOut::from),
                 })
                 .collect();
             (entry.id, uses)
         })
-        .collect();
-    Ok(Json(found))
+        .collect()
 }
 
 pub async fn add(

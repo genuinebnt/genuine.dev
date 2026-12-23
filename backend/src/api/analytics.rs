@@ -365,8 +365,11 @@ pub(crate) struct PageIndex {
 impl PageIndex {
     pub(crate) async fn load(content_repo: &SharedContentRepo) -> Result<Self, ApiError> {
         let mut pages = HashMap::new();
-        for doc in content_repo.list_published_posts().await? {
-            pages.insert(post_path(&doc.slug), (doc.title, post_topic(&doc.metadata)));
+        for doc in content_repo.list_published_posts().await?.iter() {
+            pages.insert(
+                post_path(&doc.slug),
+                (doc.title.clone(), post_topic(&doc.metadata)),
+            );
         }
         Ok(Self { pages })
     }
