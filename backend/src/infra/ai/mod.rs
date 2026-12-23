@@ -5,10 +5,12 @@
 pub mod chunking;
 pub mod embeddings;
 pub mod hearing;
+pub mod hold_off;
 pub mod model;
 pub mod model_list;
 pub mod pipeline;
 pub mod reindex;
+pub mod saved_pages;
 pub mod senses;
 pub mod tools;
 

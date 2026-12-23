@@ -216,6 +216,46 @@ async fn a_turned_down_term_is_not_suggested_from_another_page() {
 }
 
 #[tokio::test]
+async fn a_page_whose_answer_is_never_readable_is_given_up_until_its_words_change() {
+    let pool = fresh_database().await;
+    publish(&pool, "durability", SENTENCE).await;
+    let model = Scripted {
+        answer: "Sorry, no.".to_owned(),
+        asked: AtomicUsize::new(0),
+    };
+
+    for _ in 0..5 {
+        scan_next(&pool, &model).await.expect("scanned");
+        sqlx::query("update glossary_scans set scanned_at = now() - interval '7 hours'")
+            .execute(&pool)
+            .await
+            .expect("hours pass");
+    }
+    assert_eq!(model.times(), 3);
+
+    save_again(&pool, "durability", &format!("{SENTENCE} It is fsynced.")).await;
+    scan_next(&pool, &model).await.expect("scanned");
+    assert_eq!(model.times(), 4, "new words are a new chance");
+}
+
+#[tokio::test]
+async fn a_rate_limit_is_not_held_against_the_page() {
+    struct Limited;
+    impl TextModel for Limited {
+        async fn complete(&self, _request: AiRequest) -> Result<ModelAnswer, AppError> {
+            Err(AppError::AiRateLimited("try again in 40 s".to_owned()))
+        }
+    }
+    let pool = fresh_database().await;
+    publish(&pool, "durability", SENTENCE).await;
+
+    assert!(scan_next(&pool, &Limited).await.is_err());
+
+    let next = scan_next(&pool, &Scripted::naming("write-ahead log")).await;
+    assert_eq!(next.expect("scanned"), Scan::Read { suggested: 1 });
+}
+
+#[tokio::test]
 async fn no_page_is_read_while_suggestions_from_publishing_are_off() {
     let pool = fresh_database().await;
     publish(&pool, "durability", SENTENCE).await;

@@ -31,6 +31,8 @@ pub struct InsightRow {
     pub phrased_headline: Option<String>,
     pub phrased_body: Option<String>,
     pub phrased_for_hash: Option<String>,
+    /// When a model was last asked to reword it, whatever came of it.
+    pub phrased_at: Option<OffsetDateTime>,
 }
 
 impl InsightRow {
@@ -176,7 +178,8 @@ impl PgInsightStore {
         Ok(sqlx::query_as::<_, InsightRow>(
             "select key, detector, severity, state, facts, facts_hash, headline, body, action_label, action_href, \
                     ask_label, ask_prompt, subject_kind, subject_id, \
-                    value, confidence, first_seen, phrased_headline, phrased_body, phrased_for_hash \
+                    value, confidence, first_seen, phrased_headline, phrased_body, phrased_for_hash, \
+                    phrased_at \
              from insights \
              where $1 = any(surfaces) \
                and ($3::text is null or (subject_kind = $3 and subject_id = $4)) \
@@ -272,21 +275,21 @@ impl PgInsightStore {
         .await?)
     }
 
-    /// Keeps a model's wording for a row, but only for the facts it was written from.
+    /// Keeps what a model made of a row's facts: its headline and body, or `None` when they were refused, which is
+    /// remembered too so that the same facts are not sent again. Only for the facts it was written from.
     pub async fn save_phrasing(
         &self,
         id: &str,
         hash: &str,
-        headline: &str,
-        body: &str,
+        wording: Option<(&str, &str)>,
     ) -> Result<(), AppError> {
         sqlx::query(
-            "update insights set phrased_headline = $2, phrased_body = $3, phrased_for_hash = $4 \
+            "update insights set phrased_headline = $2, phrased_body = $3, phrased_for_hash = $4, phrased_at = now() \
              where key = $1 and facts_hash = $4",
         )
         .bind(id)
-        .bind(headline)
-        .bind(body)
+        .bind(wording.map(|(headline, _)| headline))
+        .bind(wording.map(|(_, body)| body))
         .bind(hash)
         .execute(&self.pool)
         .await?;

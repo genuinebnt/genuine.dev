@@ -5,7 +5,7 @@
 //! A page costs one call to the fast model. No page is read while the switch, the monthly cap, the glossary itself or
 //! suggestions from publishing are off, nor while enough suggestions already wait.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -21,6 +21,7 @@ use crate::domain::site_features::SiteFeatures;
 use crate::domain::term_harvest::{Asked, MAX_NEW_PER_PAGE, TermSuggestion, judge, keys_of};
 use crate::error::AppError;
 use crate::infra::ai;
+use crate::infra::ai::hold_off::HoldOff;
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::repo::PgSiteSettingsRepository;
 use crate::infra::search_text::reader_paragraphs;
@@ -32,6 +33,8 @@ const MAX_WAITING: i64 = 20;
 /// As much of a page as is read: past this a long article has introduced its terms.
 const MAX_PAGE_CHARS: usize = 32_000;
 const MAX_TOKENS: u32 = 1_500;
+/// How often the same words are sent before the page is left alone until they change.
+const MAX_ATTEMPTS: i16 = 3;
 
 const SYSTEM_PROMPT: &str = "You keep the glossary of a technical site. From one published page, pick the terms a reader \
 who can program but does not know this topic would need defined, and that the page itself explains or clearly shows. \
@@ -61,10 +64,18 @@ pub enum Scan {
 /// Starts the worker that reads one page a minute while there is one to read.
 pub fn spawn(pool: PgPool) {
     tokio::spawn(async move {
+        let mut hold_off = HoldOff::default();
         loop {
             tokio::time::sleep(TICK).await;
-            if let Err(error) = tick(&pool).await {
-                tracing::warn!(%error, "a page could not be read for glossary terms");
+            if hold_off.waits(Instant::now()) {
+                continue;
+            }
+            match tick(&pool).await {
+                Ok(_) => hold_off.worked(),
+                Err(error) => {
+                    let failures = hold_off.failed(Instant::now());
+                    tracing::warn!(%error, failures, "a page could not be read for glossary terms");
+                }
             }
         }
     });
@@ -89,7 +100,7 @@ struct Page {
 }
 
 /// The newest published page not yet read as it stands. A page just saved is left for two minutes, so a run of saves is
-/// read once; one that failed is tried again after six hours.
+/// read once; one that failed is tried again after six hours, [`MAX_ATTEMPTS`] times in all.
 async fn next_page(pool: &PgPool) -> Result<Option<Page>, AppError> {
     Ok(sqlx::query_as(
         "select d.id, d.slug, d.title, d.body_html, d.updated_at, \
@@ -98,17 +109,21 @@ async fn next_page(pool: &PgPool) -> Result<Option<Page>, AppError> {
          where d.status = 'published' and d.kind in ('post', 'wiki', 'til') \
            and d.updated_at < now() - interval '2 minutes' \
            and (s.document_id is null or d.updated_at > s.page_updated_at \
-                or (s.failed and s.scanned_at < now() - interval '6 hours')) \
+                or (s.failed and s.attempts < $1 and s.scanned_at < now() - interval '6 hours')) \
          order by d.published_at desc nulls last limit 1",
     )
+    .bind(MAX_ATTEMPTS)
     .fetch_optional(pool)
     .await?)
 }
 
 async fn mark(pool: &PgPool, page: &Page, hash: &str, failed: bool) -> Result<(), AppError> {
     sqlx::query(
-        "insert into glossary_scans (document_id, page_updated_at, text_hash, failed) values ($1, $2, $3, $4) \
+        "insert into glossary_scans as s (document_id, page_updated_at, text_hash, failed, attempts) \
+         values ($1, $2, $3, $4, case when $4 then 1 else 0 end) \
          on conflict (document_id) do update set page_updated_at = excluded.page_updated_at, \
+         attempts = case when not excluded.failed then 0 \
+                         when s.text_hash = excluded.text_hash then s.attempts + 1 else 1 end, \
          text_hash = excluded.text_hash, failed = excluded.failed, scanned_at = now()",
     )
     .bind(page.id)
@@ -260,6 +275,8 @@ pub async fn scan_next<M: TextModel>(pool: &PgPool, model: &M) -> Result<Scan, A
         .await
     {
         Ok(answer) => answer,
+        // The provider's limit says nothing about this page: it is read when there is room again.
+        Err(error @ AppError::AiRateLimited(_)) => return Err(error),
         Err(error) => {
             mark(pool, &page, &hash, true).await?;
             return Err(error);

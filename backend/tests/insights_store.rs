@@ -5,8 +5,13 @@
 
 mod support;
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
+use genuine_dev::app::ports::{AiRequest, AiUsage, ModelAnswer, TextModel};
+use genuine_dev::error::AppError;
 use genuine_dev::infra::insights::owner_clock::{self, KeptClock, OwnerClock};
+use genuine_dev::infra::insights::phrase::phrase_with;
 use genuine_dev::infra::insights::store::PgInsightStore;
 use genuine_dev::infra::insights::{
     assistant, calendar, community, contradictions, gather_analytics, graph, operations,
@@ -73,6 +78,63 @@ async fn a_finding_keeps_its_ask_and_is_listed_by_surface_and_subject() {
             .expect("live")
             .is_empty()
     );
+}
+
+/// A model that breaks the number rule every time, and counts how often it was asked.
+#[derive(Default)]
+struct Inventing(AtomicUsize);
+
+impl TextModel for Inventing {
+    async fn complete(&self, _request: AiRequest) -> Result<ModelAnswer, AppError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Ok(ModelAnswer {
+            text: r#"{"headline": "It was read 999 times", "body": "Well done."}"#.to_owned(),
+            usage: AiUsage::default(),
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_refused_wording_is_not_asked_for_again_with_every_hourly_look() {
+    let pool = fresh_database().await;
+    let store = PgInsightStore::new(pool.clone());
+    let plan = Plan {
+        insert: vec![finding(
+            "stale_draft",
+            Subject::new("post", "raft"),
+            "articles",
+        )],
+        ..Plan::default()
+    };
+    let now = OffsetDateTime::now_utc();
+    store.apply(&plan, now).await.expect("apply");
+    let model = Inventing::default();
+
+    for _ in 0..3 {
+        phrase_with(&pool, &model).await;
+    }
+
+    assert_eq!(model.0.load(Ordering::SeqCst), 1);
+    let card = store
+        .live("articles", None, now)
+        .await
+        .expect("live")
+        .remove(0);
+    assert_eq!(card.wording(), ("headline", "body"));
+
+    // Facts that change with every look ask once a day, not once an hour.
+    sqlx::query("update insights set facts_hash = 'changed'")
+        .execute(&pool)
+        .await
+        .expect("changed");
+    phrase_with(&pool, &model).await;
+    assert_eq!(model.0.load(Ordering::SeqCst), 1);
+    sqlx::query("update insights set phrased_at = now() - interval '25 hours'")
+        .execute(&pool)
+        .await
+        .expect("a day passes");
+    phrase_with(&pool, &model).await;
+    assert_eq!(model.0.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]
