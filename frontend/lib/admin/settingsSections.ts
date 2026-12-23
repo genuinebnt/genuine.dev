@@ -3,7 +3,7 @@
  * palette, so a section added here is found in both.
  */
 
-export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "features" | "device" | "notice" | "time" | "insights" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup" | "workflows" | "packs" | "agents";
+export type SettingsSection = "site" | "appearance" | "festivals" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "features" | "device" | "notice" | "time" | "insights" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup" | "workflows" | "packs" | "agents";
 
 export const SETTINGS_GROUPS = ["Site", "Content", "Services"] as const;
 
@@ -12,6 +12,7 @@ export type SectionDef = { id: SettingsSection; group: (typeof SETTINGS_GROUPS)[
 export const SETTINGS_SECTIONS: SectionDef[] = [
   { id: "site", group: "Site", title: "Profile and SEO", why: "Name, tagline, canonical domain, social card.", color: "var(--fnc)" },
   { id: "appearance", group: "Site", title: "Appearance", why: "Default theme family, accents readers can pick, fonts.", color: "var(--acc)" },
+  { id: "festivals", group: "Site", title: "Festivals", why: "Which ones the site dresses up for, and when.", color: "var(--acc)" },
   { id: "home", group: "Site", title: "Home", why: "Which sections Home shows, their order and how Latest is drawn.", color: "var(--acc)" },
   { id: "reading", group: "Site", title: "Reading and motion", why: "What new readers start with, and how much the site moves.", color: "var(--acc)" },
   { id: "navigation", group: "Site", title: "Navigation", why: "Areas, tabs and header widgets.", color: "var(--acc)" },

@@ -102,7 +102,7 @@ export const applyBackupImport = async (): Promise<BackupImportReport> =>
   (await authed("/api/admin/backup/import", { method: "POST" })).json();
 
 /** The settings sections that can be put back to their defaults (backend `api::settings_reset`). */
-export type ResettableSection = "reading" | "home" | "feeds" | "notifications" | "writing" | "search" | "media" | "notice" | "time" | "features";
+export type ResettableSection = "reading" | "festivals" | "home" | "feeds" | "notifications" | "writing" | "search" | "media" | "notice" | "time" | "features";
 
 export const resetSettingsSection = async (section: ResettableSection): Promise<void> => {
   await authed("/api/admin/settings/reset", { method: "POST", body: JSON.stringify({ section }) });

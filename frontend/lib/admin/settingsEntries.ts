@@ -29,6 +29,12 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     "width-index_pages": "Width of index pages",
     "post-rails": "Panels on articles",
   },
+  festivals: {
+    festivals: "Festival touches",
+    "festival-animation": "Animation",
+    "festival-year": "The year ahead",
+    "festival-dates": "Dates",
+  },
   home: { "home-sections": "Sections on Home" },
   reading: {
     "text-size": "Text size",

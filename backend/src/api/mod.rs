@@ -102,6 +102,7 @@ use axum::routing::{delete, get, patch, post, put};
 use crate::domain::SiteReading;
 use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
+use crate::domain::festivals::FestivalSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
@@ -149,6 +150,7 @@ fn api_routes() -> Router<AppState> {
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
         .route("/reading-defaults", get(site_blob::get::<SiteReading>))
+        .route("/festivals", get(site_blob::get::<FestivalSettings>))
         .route("/home-layout", get(site_blob::get::<HomeLayout>))
         .route("/analytics-rules", get(site_blob::get::<AnalyticsRules>))
         .route("/site-notice", get(site_notice::current))
@@ -454,6 +456,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/reading-defaults",
             put(site_blob::put::<SiteReading>),
         )
+        .route("/admin/festivals", put(site_blob::put::<FestivalSettings>))
         .route("/admin/home-layout", put(site_blob::put::<HomeLayout>))
         .route(
             "/admin/analytics-rules",

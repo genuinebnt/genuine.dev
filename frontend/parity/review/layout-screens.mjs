@@ -243,6 +243,10 @@ const attachFiles = async (p) => {
 
 export const SCREENS = [
   page("home", "/"),
+  // Every other screen is the site on a plain day (parity/plainSite.mjs).
+  page("home-christmas", "/?festival=christmas"),
+  page("post-christmas", `${MVCC}?festival=christmas`),
+  page("home-new-year", "/?festival=new_year"),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
   // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
@@ -308,7 +312,7 @@ export const SCREENS = [
   }),
   admin("editor", EDITOR),
   admin("settings", "/admin/settings", { widths: [DESKTOP, PHONE] }),
-  ...["account", "agents", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),
+  ...["account", "agents", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "festivals", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),
   // One screen for each tab of the AI settings.
   ...["overview", "models", "helps", "writing", "permissions", "data"].map((tab) => admin(`settings-ai-${tab}`, `/admin/settings/ai?tab=${tab}`, { widths: [DESKTOP, PHONE] })),
 

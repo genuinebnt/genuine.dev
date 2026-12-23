@@ -207,6 +207,8 @@ html.focus-mode .hd-prog { opacity: 0; }
   transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
   // The initials are generated content: the control is named by its aria-label, not by its letters.
   &::before { content: attr(data-initials); }
+  // A festival's hat, wings or petals need room beside the button next to it (lib/festival/wear.ts).
+  margin: var(--fest-avatar, 0);
   &:is(a):hover { background: var(--acc); color: var(--on-acc); transform: translateY(-1px); }
   &:is(a):active { transform: translateY(0) scale(0.96); }
 }

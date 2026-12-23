@@ -1,0 +1,16 @@
+// The festival drawings (components/Festival.tsx, lib/festival): canvases laid over the page, placed by script.
+
+// Home's scene is drawn behind the page, so the page's colour moves one step back to make room for it.
+html[data-festival] { background: var(--bg); transition: background var(--dur); }
+html[data-festival] body { background: transparent; }
+
+.fest-back, .fest-front { position: absolute; inset-block-start: 0; left: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s var(--ease); }
+html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
+.fest-back { z-index: -1; }
+.fest-front { z-index: 2; }
+// The same, inside something that does not scroll with the page: the header, a rail, the reading tools' button.
+.fest-layer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 3; pointer-events: none; }
+.fest-piece { position: absolute; top: 0; left: 0; canvas { position: absolute; } }
+.fest-air { position: fixed; }
+
+@media print { .fest-back, .fest-front, .fest-layer { display: none; } }
