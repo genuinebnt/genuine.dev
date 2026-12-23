@@ -1,5 +1,5 @@
-import { around, type Costume, type Drawing, type Part } from "../costume";
-import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
+import { around, type Drawing, type Part } from "../costume";
+import { TAU, glow, haze, smooth, type Look, type Pen } from "../look";
 import { at, fill, line } from "../pen";
 import { besideSign, onFacts, thinningOut, timerRing } from "../onTools";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
@@ -168,37 +168,5 @@ export function tools(look: Look) {
     fill(g, gilt, `M${x - 6} -.4 h2 v.8 h-2 z`);
   };
 
-  /** The dragon flies once through the window behind ⌘K after its pearl: in from the left, under ⌘K, up its right side and away, with plum petals coming down after it. */
-  const flypast = (g: Pen, w: number, h: number, p: number) => {
-    const long = Math.min(560, w * 0.7);
-    const wave = p * TAU * 2.4;
-    const turns: readonly (readonly [number, number])[] = [[-0.08 * w, 0.72 * h], [0.5 * w, 1.16 * h], [1.02 * w, 0.92 * h], [0.93 * w, -0.2 * h]];
-    const way = (u: number, axis: 0 | 1) => {
-      const v = 1 - u;
-      const [a, b, c, d] = turns.map((turn) => turn[axis]);
-      return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d;
-    };
-    const far = w + h * 0.8;
-    const head = p * (1 + (long + 90) / far);
-    const q = seeded(31);
-    for (let i = 0; i < 54; i++) {
-      const [when, dx, dy, turn, size] = [0.05 + q() * 0.95, (q() - 0.5) * 120, (q() - 0.5) * 90, q() * 6, 5 + q() * 4];
-      const since = head - when;
-      if (since <= 0) continue;
-      g.globalAlpha = Math.min(1, since * 12) * Math.min(1, (1 - p) * 4);
-      petal(g, way(when, 0) + dx + since * 50, way(when, 1) + dy + since * h * 0.26, turn + since * 7, size, Math.cos(since * 14 + turn));
-    }
-    g.globalAlpha = 1;
-    /** Where something `along` behind the head is, swaying across the way it flies. */
-    const behind = (along: number): readonly [number, number] => {
-      const u = head - along / far;
-      const [dx, dy] = [way(u + 0.01, 0) - way(u - 0.01, 0), way(u + 0.01, 1) - way(u - 0.01, 1)];
-      const sway = (Math.sin(along * 0.03 - wave) * 20 * Math.min(1, Math.max(0, along) / 90)) / Math.hypot(dx, dy);
-      return [way(u, 0) - dy * sway, way(u, 1) + dx * sway];
-    };
-    pearl(g, ...behind(-78), 1.4, wave);
-    dragon(g, behind, long, 12, wave);
-  };
-  const gust: Costume["gust"] = { words: ["new year", "dragon", "lantern"], lasts: 4.2, draw: flypast };
-  return { timerCord, welcome, thinking, theDate, panel, search, lead, key, gust, strip: onStrip(along) };
+  return { timerCord, welcome, thinking, theDate, panel, search, lead, key, strip: onStrip(along) };
 }

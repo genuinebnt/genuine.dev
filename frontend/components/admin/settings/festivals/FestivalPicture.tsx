@@ -69,24 +69,6 @@ const PICTURE: Record<Festival, ReactNode> = {
       <circle cx="20" cy="18" r="1.7" fill="#c8607f" />
     </>
   ),
-  holi: (
-    <>
-      <path d="M9 22Q13 9.500 20 7Q27 9.500 31 22Z" fill="#d6558a" />
-      <path d="M20 7Q27 9.500 31 22H22Q25 13 20 7Z" fill="#b53f72" />
-      <path d="M6.500 21.500H33.500Q32 32.500 20 32.500Q8 32.500 6.500 21.500Z" fill="#b9694a" />
-      <path d="M33.500 21.500Q32 32.500 20 32.500Q17.500 32.500 15.500 32Q27 30.500 28.500 21.500Z" fill="#96503a" />
-      <path d="M8.400 25.500Q20 29 31.600 25.500" stroke="#f1d9b8" strokeDasharray=".1 2.600" strokeWidth="1.500" />
-      <g fill="#e2b13c">
-        <circle cx="8" cy="12" r="1.500" />
-        <circle cx="11.500" cy="6.500" r="1" />
-      </g>
-      <g fill="#35a39a">
-        <circle cx="32" cy="11" r="1.600" />
-        <circle cx="28.500" cy="5" r="1" />
-      </g>
-      <circle cx="35" cy="16.500" r="1" fill="#8c63c4" />
-    </>
-  ),
   easter: (
     <>
       <path d="M20 4.5C26 4.5 30 14 30 21S26 32.5 20 32.5S10 28 10 21S14 4.5 20 4.5Z" fill="#8fb6dd" />

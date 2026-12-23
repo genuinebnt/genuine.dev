@@ -29,22 +29,21 @@ describe("the days a festival has", () => {
     expect(nextSpan({ ...seasons, night_sky: { on: true, showers: [] } }, "night_sky", on("2026-12-23"))).toBeNull();
   });
 
-  it("are written down for the festivals that go by the moon, with the days that belong to each", () => {
-    const next = (festival: "lunar_new_year" | "holi", from: string) => {
-      const { first, last } = nextSpan(seasons, festival, on(from))!;
+  it("are written down for the festival that goes by the moon, with the days that belong to it", () => {
+    const next = (from: string) => {
+      const { first, last } = nextSpan(seasons, "lunar_new_year", on(from))!;
       return [iso(first), iso(last)];
     };
-    expect(next("lunar_new_year", "2026-12-23")).toEqual(["2027-02-05", "2027-02-20"]);
-    expect(next("holi", "2026-12-23")).toEqual(["2027-03-21", "2027-03-22"]);
-    expect(next("holi", "2027-03-23")).toEqual(["2028-03-10", "2028-03-11"]);
-    expect(nextSpan(seasons, "holi", on("2036-03-13"))).toBeNull();
+    expect(next("2026-12-23")).toEqual(["2027-02-05", "2027-02-20"]);
+    expect(next("2027-02-21")).toEqual(["2028-01-25", "2028-02-09"]);
+    expect(nextSpan(seasons, "lunar_new_year", on("2036-02-12"))).toBeNull();
   });
 
   it("follow the owner's correction in its year only", () => {
-    const corrected = { ...seasons, holi: { on: true, days: { 2027: "03-23" } } };
-    expect(iso(nextSpan(corrected, "holi", on("2027-01-01"))!.last)).toBe("2027-03-23");
-    expect(iso(nextSpan(corrected, "holi", on("2028-01-01"))!.last)).toBe("2028-03-11");
-    expect(daysOf(corrected, "holi").slice(0, 2)).toEqual(["2027-03-23", "2028-03-11"]);
+    const corrected = { ...seasons, lunar_new_year: { on: true, days: { 2027: "02-07" } } };
+    expect(iso(nextSpan(corrected, "lunar_new_year", on("2027-01-01"))!.last)).toBe("2027-02-21");
+    expect(iso(nextSpan(corrected, "lunar_new_year", on("2028-01-01"))!.last)).toBe("2028-02-09");
+    expect(daysOf(corrected, "lunar_new_year").slice(0, 2)).toEqual(["2027-02-07", "2028-01-26"]);
   });
 
   it("end on the 28th in a year without a 29 February", () => {

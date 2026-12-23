@@ -4,7 +4,7 @@ import type { MakeCostume } from "./festival/costume";
  * Which festivals the site dresses up for, and when, and what it wears between them (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
-export const FESTIVALS = ["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "autumn", "halloween"] as const;
+export const FESTIVALS = ["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"] as const;
 export type Festival = (typeof FESTIVALS)[number];
 /** The festivals that last for months. Scenery for the whole year takes their place; every other festival is a holiday and shows over it. */
 export type LongSeason = "winter" | "spring" | "autumn";
@@ -20,9 +20,9 @@ export const isWorld = (value: Festival | Scenery): value is World => (WORLDS as
 /** Everything the site has drawings for. */
 export type Outfit = Festival | World;
 /**
- * The ones that go by a moon calendar of their own. Their day is written down for each year (`before` and `after` are the days that belong to
- * it): the rules need a sunrise in one place and a moon to the minute, and calendars that people follow settle the close cases differently.
- * The owner can correct any of them. ADR 2026-12-23-festival-dates-written-down says where each came from and how to add years.
+ * What goes by the moon. Its day is written down for each year (`before` and `after` are the days that belong to it): the rule needs a new
+ * moon to the minute in one place. The owner can correct any year. ADR 2026-12-23-festival-dates-written-down says where the days came
+ * from and how to add years.
  */
 export const MOVING = {
   lunar_new_year: {
@@ -31,13 +31,6 @@ export const MOVING = {
     before: 1,
     after: 14,
     days: { 2027: "02-06", 2028: "01-26", 2029: "02-13", 2030: "02-03", 2031: "01-23", 2032: "02-11", 2033: "01-31", 2034: "02-19", 2035: "02-08", 2036: "01-28" },
-  },
-  holi: {
-    day: "The day of colours",
-    // The bonfire is on the evening before.
-    before: 1,
-    after: 0,
-    days: { 2027: "03-22", 2028: "03-11", 2029: "03-01", 2030: "03-20", 2031: "03-09", 2032: "03-27", 2033: "03-16", 2034: "03-05", 2035: "03-24", 2036: "03-12" },
   },
 } as const satisfies Partial<Record<Festival, { day: string; before: number; after: number; days: Record<number, string> }>>;
 export type MovingFestival = keyof typeof MOVING;
@@ -82,7 +75,6 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
     autumn: { on: true, from: "09-23", to: "11-30" },
     halloween: { on: true, from: "10-24", to: "10-31" },
     lunar_new_year: { on: true, days: {} },
-    holi: { on: true, days: {} },
   },
 };
 
@@ -97,7 +89,6 @@ export const FESTIVAL_NAME: Record<Festival, string> = {
   lunar_new_year: "Chinese New Year",
   valentine: "Valentine’s",
   spring: "Spring",
-  holi: "Holi",
   easter: "Easter",
   night_sky: "Night sky",
   autumn: "Autumn",
@@ -121,7 +112,6 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   lunar_new_year: () => import("./festival/lunarNewYear").then((m) => m.lunarNewYear),
   valentine: () => import("./festival/valentine").then((m) => m.valentine),
   spring: () => import("./festival/spring").then((m) => m.spring),
-  holi: () => import("./festival/holi").then((m) => m.holi),
   easter: () => import("./festival/easter").then((m) => m.easter),
   night_sky: () => import("./festival/nightSky").then((m) => m.nightSky),
   autumn: () => import("./festival/autumn").then((m) => m.autumn),

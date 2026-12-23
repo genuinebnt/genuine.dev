@@ -142,7 +142,6 @@ pub struct Seasons {
     pub lunar_new_year: MovingSeason,
     pub valentine: Season,
     pub spring: Season,
-    pub holi: MovingSeason,
     pub easter: EasterSeason,
     pub night_sky: NightSkySeason,
     pub autumn: Season,
@@ -209,7 +208,6 @@ impl Default for Seasons {
             lunar_new_year: moving(),
             valentine: season((2, 13), (2, 14)),
             spring: season((3, 20), (5, 31)),
-            holi: moving(),
             easter: EasterSeason {
                 on: true,
                 lasts: EasterLength::Weekend,
@@ -274,15 +272,15 @@ mod tests {
             #[serde(flatten)]
             settings: FestivalSettings,
         }
-        let sent = r#"{ "seasons": { "holi": { "on": true, "days": { "2027": "03-23" } } } }"#;
+        let sent =
+            r#"{ "seasons": { "lunar_new_year": { "on": true, "days": { "2027": "02-07" } } } }"#;
         let Body { settings } = serde_json::from_str(sent).unwrap();
         assert_eq!(
-            settings.seasons.holi.days[&Year(2027)],
-            MonthDay { month: 3, day: 23 }
+            settings.seasons.lunar_new_year.days[&Year(2027)],
+            MonthDay { month: 2, day: 7 }
         );
         let stored = serde_json::to_value(&settings).unwrap();
-        assert_eq!(stored["seasons"]["holi"]["days"]["2027"], "03-23");
-        assert!(settings.seasons.lunar_new_year.days.is_empty());
+        assert_eq!(stored["seasons"]["lunar_new_year"]["days"]["2027"], "02-07");
     }
 
     #[test]
