@@ -1,4 +1,4 @@
-import { SCENERY_NAME, SHOWERS, isLongSeason, isWorld, nextSpan, outfitOn, partsOf, type Day, type Festival, type FestivalSettings, type Outfit, type Span, type Scenery } from "../../../../lib/festivals";
+import { MOVING, SCENERY_NAME, SHOWERS, inYear, isLongSeason, isWorld, nextSpan, outfitOn, partsOf, type Day, type Festival, type FestivalSettings, type MovingFestival, type Outfit, type Span, type Scenery } from "../../../../lib/festivals";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** By its number from 0; it may run on into the next year. */
@@ -8,12 +8,16 @@ export const dayWords = (day: Day) => `${partsOf(day).day} ${monthName(partsOf(d
 
 /** "1 to 26 Dec", "27 Dec to 3 Jan", "Lyrids, 22 to 23 Apr". */
 export function spanWords(span: Span | null): string {
-  if (!span) return "No nights picked";
+  if (!span) return "No dates";
   const { first, last, shower } = span;
   const isOneMonth = partsOf(first).month === partsOf(last).month;
   const days = first === last ? dayWords(first) : `${isOneMonth ? partsOf(first).day : dayWords(first)} to ${dayWords(last)}`;
   return shower ? `${SHOWERS[shower].name}, ${days}` : days;
 }
+
+/** What the calendar on file has for one year of a festival that moves, before any correction. */
+export const writtenDay = (festival: MovingFestival, year: number) => (MOVING[festival].days as Record<number, string>)[year];
+export const writtenDayWords = (festival: MovingFestival, year: number) => dayWords(inYear(year, writtenDay(festival, year)));
 
 /** What a festival is doing today: on now, some days off, or nothing worth a word. */
 export function statusWords(settings: FestivalSettings, festival: Festival, today: Day): { text: string; now: boolean } {
@@ -40,10 +44,13 @@ export const OUTFIT_COLOR: Record<Outfit, string> = {
   christmas: "var(--grn)",
   new_year: "var(--warn)",
   winter: "var(--fnc)",
+  lunar_new_year: "color-mix(in oklab, var(--red) 65%, var(--warn))",
   valentine: "var(--red)",
   spring: "color-mix(in oklab, var(--red) 50%, var(--vio))",
+  holi: "color-mix(in oklab, var(--fnc) 45%, var(--grn))",
   easter: "var(--warn)",
   night_sky: "var(--vio)",
+  onam: "color-mix(in oklab, var(--warn) 65%, var(--grn))",
   autumn: "color-mix(in oklab, var(--red) 55%, var(--warn))",
   halloween: "var(--warn)",
 };

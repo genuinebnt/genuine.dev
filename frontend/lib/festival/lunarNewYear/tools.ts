@@ -17,7 +17,7 @@ export function tools(look: Look) {
   const { light, tone } = look;
   const { lamp, stone, gold } = lunarInks(look);
   const { shape } = lanterns(look);
-  const { goat } = papercut(look);
+  const { yearCut } = papercut(look);
   const { flower, bud, petal } = plum(look);
   const { knot, tassel, cord, gilt, silk, fold } = pieces(look);
   const { kumquat, standing } = courtyard(look, false);
@@ -113,7 +113,7 @@ export function tools(look: Look) {
     },
   });
 
-  /** The year's goat walks along a red cord with knots in it; the lantern at the end lights when the page is read. */
+  /** The year's animal walks along a red cord with knots in it; the lantern at the end lights when the page is read. */
   const along: AlongStrip = (g, w, p) => {
     const tip = w * p;
     cord(g, (u) => [u * tip, -0.4], tip, 1.5);
@@ -125,7 +125,7 @@ export function tools(look: Look) {
       bud(g, x + 4.6, -1.6, 1 * grown);
     });
     const step = Math.sin(tip * 0.16);
-    at(g, traveller(w, p, 24), -0.9 - Math.abs(step) * 0.7, step * 0.05, 0.135, () => (g.scale(-1, 1), goat(g, 0, 0, 1)));
+    at(g, traveller(w, p, 24), -0.9 - Math.abs(step) * 0.7, step * 0.05, 0.135, () => (g.scale(-1, 1), yearCut(g, 0, 0, 1)));
     const lit = smooth((p - 0.985) / 0.015);
     const [x, y] = [w - 11, 0];
     line(g, fold, 0.9, `M${x - 5} ${y} V-13 h5`);

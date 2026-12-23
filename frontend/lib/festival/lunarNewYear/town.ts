@@ -1,3 +1,4 @@
+import { today } from "../../festivals";
 import { SCENE, backdrop } from "../backdrop";
 import { branches, type Pt } from "../branches";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rand } from "../look";
@@ -294,7 +295,7 @@ export function town(look: Look) {
       cloud(g, 906, 46, 30, 0.6);
     } else {
       stars(g, 54);
-      const grown = moonOfTheYear(new Date());
+      const grown = moonOfTheYear(today());
       g.save();
       g.translate(958, 40);
       g.rotate(0.45);

@@ -321,7 +321,7 @@ const attachFiles = async (p) => {
 
 /** The pages where a festival has drawings of its own besides Home, and the admin's. */
 const dressed = (festival) => {
-  const name = festival.replace("_", "-");
+  const name = festival.replaceAll("_", "-");
   return [
     page(`writing-${name}`, `/writing?festival=${festival}`),
     page(`search-${name}`, `/?festival=${festival}`, {
@@ -345,7 +345,7 @@ const dressed = (festival) => {
   ];
 };
 const dressedAdmin = (festival) => {
-  const name = festival.replace("_", "-");
+  const name = festival.replaceAll("_", "-");
   return [
     admin(`library-${name}`, `/admin?festival=${festival}`),
     admin(`calendar-${name}`, `/admin/calendar?festival=${festival}`),
@@ -355,10 +355,10 @@ const dressedAdmin = (festival) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade"].map((festival) =>
-    page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "onam", "autumn", "halloween", "quest", "space", "arcade"].map((festival) =>
+    page(`home-${festival.replaceAll("_", "-")}`, `/?festival=${festival}`),
   ),
-  ...["christmas", "new_year"].flatMap(dressed),
+  ...["christmas", "new_year", "lunar_new_year", "holi", "onam"].flatMap(dressed),
   page("writing-winter", "/writing?festival=winter"),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
@@ -477,7 +477,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year"].flatMap(dressedAdmin),
+  ...["christmas", "new_year", "lunar_new_year", "holi", "onam"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {
@@ -485,7 +485,7 @@ export const SCREENS = [
     open: (p) => p.locator("#set-festival-between .thc", { hasText: "Space opera" }).click(),
   }),
   // The festivals whose dates are not two days of the year.
-  ...["Easter", "Night sky"].map((festival) =>
+  ...["Easter", "Night sky", "Holi"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {
       widths: [DESKTOP, PHONE],
       open: (p) => p.locator(".fst-pick", { hasText: festival }).click(),

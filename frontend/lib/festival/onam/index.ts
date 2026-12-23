@@ -122,5 +122,5 @@ export const onam: MakeCostume = (look, moving) => {
   };
   const kinds = ["yellow", "orange", "white", "red"] as const;
   const air: Costume["air"] = (g, t, where) => driftDown(g, t, where, 7, HALF, (pen, x, y, q, i, p) => petal(pen, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i), kinds[i % 4]));
-  return { period: PERIOD, day: "09-12", avatarMargin: "0 4px 0 8px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 4px 0 8px", scene, fromHeader, dress, footer, air };
 };

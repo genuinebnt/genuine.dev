@@ -21,7 +21,7 @@ const finished = [...site.series.toSorted((a, b) => a.slugs.length - b.slugs.len
 const HISTORY = JSON.stringify(Object.fromEntries(finished.map((slug) => [slug, { percent: 100, updatedAt: 0 }])));
 
 const festivals = process.argv.slice(2);
-if (festivals.length === 0) festivals.push("christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade");
+if (festivals.length === 0) festivals.push("christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "onam", "autumn", "halloween", "quest", "space", "arcade");
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 

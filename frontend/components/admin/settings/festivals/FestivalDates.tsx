@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { SHOWERS, easterSunday, nextSpan, partsOf, type Day, type EasterSeason, type Festival, type Season, type Seasons, type Shower } from "../../../../lib/festivals";
+import { useState, type ReactNode } from "react";
+import { MOVING, SHOWERS, dayIn, easterSunday, isMoving, nextSpan, partsOf, yearsAhead, type Day, type EasterSeason, type Festival, type MovingFestival, type Season, type Seasons, type Shower } from "../../../../lib/festivals";
 import { Select } from "../../../ui/Select";
 import SettingField from "../SettingField";
 import { Segmented } from "../controls";
-import { dayWords, monthName } from "./words";
+import { dayWords, monthName, spanWords, writtenDay, writtenDayWords } from "./words";
 
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const two = (n: number) => String(n).padStart(2, "0");
@@ -37,6 +37,35 @@ function YearlyDates({ season, onChange }: { season: Season; onChange: (change: 
   );
 }
 
+/** The day of a festival that moves, one year at a time. A year that is set back to the calendar's own day is no longer a correction. */
+function MovingDates({ festival, seasons, today, onChange }: { festival: MovingFestival; seasons: Seasons; today: Day; onChange: (days: Record<string, string>) => void }) {
+  const next = nextSpan(seasons, festival, today);
+  const years = yearsAhead(festival, partsOf(next?.last ?? today).year);
+  const [picked, setPicked] = useState<number | null>(null);
+  if (years.length === 0) return <span className="set-help">No dates are written down for the years ahead.</span>;
+  const year = picked !== null && years.includes(picked) ? picked : years[0];
+  const { [year]: corrected, ...others } = seasons[festival].days;
+  const written = writtenDay(festival, year);
+  return (
+    <div className="fst-dates">
+      <Select ariaLabel="Year" value={String(year)} options={years.map((each) => ({ value: String(each), label: String(each) }))} onChange={(value) => setPicked(Number(value))} />
+      <MonthDayField label={MOVING[festival].day} value={corrected ?? written} onChange={(day) => onChange(day === written ? others : { ...others, [year]: day })} />
+      {corrected && (
+        <button type="button" className="k-btn xs" onClick={() => onChange(others)}>
+          Use {writtenDayWords(festival, year)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function movingWords(festival: MovingFestival, seasons: Seasons, today: Day | null): string {
+  const next = today === null ? null : nextSpan(seasons, festival, today);
+  if (!next) return "Moves every year.";
+  const day = dayIn(seasons, festival, partsOf(next.last).year)!;
+  return `Moves every year. ${MOVING[festival].day} is ${dayWords(day)} ${partsOf(day).year}, and the site is dressed from ${spanWords(next)}. Correct a year here if your calendar says another day.`;
+}
+
 function ShowerPicks({ picked, onChange }: { picked: Shower[]; onChange: (showers: Shower[]) => void }) {
   // Kept in the order they come in the year, whatever order they were picked in.
   const toggle = (shower: Shower) => onChange((Object.keys(SHOWERS) as Shower[]).filter((each) => (each === shower) !== picked.includes(each)));
@@ -58,7 +87,7 @@ function easterWords(seasons: Seasons, today: Day | null): string {
   return `Moves every year. Easter Sunday is ${dayWords(easterSunday(year))} ${year}.`;
 }
 
-/** When a festival shows: two days, how much of Easter, or which meteor showers. */
+/** When a festival shows: two days, a day for each year, how much of Easter, or which meteor showers. */
 export function FestivalDates({
   festival,
   seasons,
@@ -92,6 +121,13 @@ export function FestivalDates({
       return {
         help: "The two nights each meteor shower is at its best.",
         field: <ShowerPicks picked={seasons.night_sky.showers} onChange={(showers) => onChange("night_sky", { showers })} />,
+      };
+    }
+    if (isMoving(festival)) {
+      return {
+        help: movingWords(festival, seasons, today),
+        // Another festival starts at its own next year.
+        field: today !== null && <MovingDates key={festival} festival={festival} seasons={seasons} today={today} onChange={(days) => onChange(festival, { days })} />,
       };
     }
     return { help: "The same every year.", field: <YearlyDates season={seasons[festival]} onChange={(change) => onChange(festival, change)} /> };

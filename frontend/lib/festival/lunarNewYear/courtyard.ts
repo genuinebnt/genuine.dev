@@ -15,7 +15,7 @@ export function courtyard(look: Look, moving: boolean) {
   const { red, deep, gold, lamp, leaf, bark, wall, tile, stone } = lunarInks(look);
   const { shape } = lanterns(look);
   const { twig, petal, flower } = plum(look);
-  const { goat } = papercut(look);
+  const { yearCut } = papercut(look);
   const wood = tone(light ? 0.84 : 0.5, [120, 58, 48]);
   const glaze = tone(light ? 0.7 : 0.6, [92, 128, 176]);
   const white = light ? "#ffffff" : tone(0.8, [226, 232, 244]);
@@ -126,7 +126,7 @@ export function courtyard(look: Look, moving: boolean) {
         put(g, mid - span / 2 - 30, y, 1.08, () => kumquat(g, 4));
         put(g, right + 30, y, 1.08, () => kumquat(g, 6));
         for (const m of [-1, 1]) put(g, mid + m * 34, y, 0.96, () => (g.scale(m, 1), standing(g)));
-        put(g, mid - 2, y, 0.27, () => goat(g, 0, 0, 1));
+        put(g, mid - 2, y, 0.27, () => yearCut(g, 0, 0, 1));
       },
     };
   };
@@ -221,7 +221,7 @@ export function courtyard(look: Look, moving: boolean) {
     g.restore();
   };
 
-  /** The page that is not there: a garden wall along the foot of the card. The round gate stands open on nothing but a hill, and the goat has got there first. */
+  /** The page that is not there: a garden wall along the foot of the card. The round gate stands open on nothing but a hill, and the year's animal has got there first. */
   const lost = ({ box, element }: Part): Drawing => {
     const { w, h, r } = box;
     const phone = w < PHONE;
@@ -291,11 +291,11 @@ export function courtyard(look: Look, moving: boolean) {
         g.fillRect(0, area.y, from + (phone ? 60 : 170), foot - area.y - 1);
         g.restore();
         if (!phone) for (const x of [gx - 168, gx + 168]) lattice(g, x, foot - high * 0.5, 17);
-        // The threshold, and the goat on it.
+        // The threshold, and the animal on it.
         g.fillStyle = tone(light ? 0.5 : 0.36, stone);
         g.fillRect(gx - R * 0.66, foot - 3, R * 1.32, 4);
         if (!light) haze(g, gx, foot + 5, R * 2.6, 9, 0, `rgb(${lamp})`, 0.34);
-        goat(g, gx + 1, foot - 2, (R * 1.18) / 92, undefined, ground);
+        yearCut(g, gx + 1, foot - 2, (R * 1.18) / 92, undefined, ground);
         // A plum tree leans over the wall.
         const s = phone ? 0.62 : 1;
         for (const [x, y, a, l, seed] of [[w + 4, foot - high * 0.9, Math.PI + 0.42, 150, 17], [w + 4, foot - high * 1.05, Math.PI + 0.12, 116, 23], [w + 4, foot - high * 0.7, Math.PI + 0.02, 92, 31]]) twig(g, x, y, a, l * s, seed, { R: 4.8 * (phone ? 0.8 : 1), w: 3.4 * s, many: 1.6 });

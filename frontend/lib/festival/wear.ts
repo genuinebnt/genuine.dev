@@ -41,8 +41,11 @@ function groundColour(): number[] {
   return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)];
 }
 
-/** `motion` is what the reader wants; the admin keeps still in any case, but for a sign that something is going on. */
-type Options = ReaderLook & { home: boolean; admin: boolean; motion: boolean; slowdown: number };
+/**
+ * `motion` is what the reader wants; the admin keeps still in any case, but for a sign that something is going on. `days` are the dates of a
+ * festival whose day moves.
+ */
+type Options = ReaderLook & { days?: readonly string[]; home: boolean; admin: boolean; motion: boolean; slowdown: number };
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
 export function wear(make: MakeCostume, { back, front }: Hosts, options: Options): Dressing {
@@ -50,6 +53,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const moving = motion && !admin;
   const look: Look = lookOf(groundColour(), sharpness(), options);
   const costume: Costume = make(look, moving);
+  const days = options.days ?? (costume.day ? [costume.day] : []);
   const time = clock(costume.period, options.slowdown);
   const root = document.documentElement;
   const worn = new Map<Element, Worn>();
@@ -257,7 +261,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     dressAir(main);
     const at = placeOf(main);
     const sheetLeft = at.left + at.width - SCENE.sheet;
-    const found = partsHere(admin, costume.day);
+    const found = partsHere(admin, days);
     dressParts(found, sheetLeft);
     // What a reader has finished is known a moment after the page is, and shows in the names of a list's rows, not in its shape.
     for (const { kind, element } of found) {

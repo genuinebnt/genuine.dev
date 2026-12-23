@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_FESTIVALS, FESTIVALS, SCENERY, easterSunday, festivalBootScript, isWorld, outfitOn, sceneryBack, nextSpan, partsOf, spanLength, yearAhead, withEveryFestival, type FestivalSettings, type SceneryPick, type Seasons } from "./festivals";
+import { DEFAULT_FESTIVALS, FESTIVALS, SCENERY, daysOf, easterSunday, festivalBootScript, isWorld, outfitOn, sceneryBack, nextSpan, partsOf, spanLength, yearAhead, withEveryFestival, type FestivalSettings, type SceneryPick, type Seasons } from "./festivals";
 import { parseSceneryPick } from "./scenery";
 
 const having = (change: Partial<Seasons>): FestivalSettings => ({ ...DEFAULT_FESTIVALS, seasons: { ...DEFAULT_FESTIVALS.seasons, ...change } });
@@ -27,6 +27,25 @@ describe("the days a festival has", () => {
   it("are the next meteor shower's for the night sky, and none without one", () => {
     expect(nextSpan(seasons, "night_sky", on("2026-12-23"))).toEqual({ first: on("2027-04-22"), last: on("2027-04-23"), shower: "lyrids" });
     expect(nextSpan({ ...seasons, night_sky: { on: true, showers: [] } }, "night_sky", on("2026-12-23"))).toBeNull();
+  });
+
+  it("are written down for the festivals that go by the moon, with the days that belong to each", () => {
+    const next = (festival: "lunar_new_year" | "holi" | "onam", from: string) => {
+      const { first, last } = nextSpan(seasons, festival, on(from))!;
+      return [iso(first), iso(last)];
+    };
+    expect(next("lunar_new_year", "2026-12-23")).toEqual(["2027-02-05", "2027-02-20"]);
+    expect(next("holi", "2026-12-23")).toEqual(["2027-03-21", "2027-03-22"]);
+    expect(next("onam", "2026-12-23")).toEqual(["2027-09-03", "2027-09-12"]);
+    expect(next("holi", "2027-03-23")).toEqual(["2028-03-10", "2028-03-11"]);
+    expect(nextSpan(seasons, "onam", on("2036-09-04"))).toBeNull();
+  });
+
+  it("follow the owner's correction in its year only", () => {
+    const corrected = { ...seasons, holi: { on: true, days: { 2027: "03-23" } } };
+    expect(iso(nextSpan(corrected, "holi", on("2027-01-01"))!.last)).toBe("2027-03-23");
+    expect(iso(nextSpan(corrected, "holi", on("2028-01-01"))!.last)).toBe("2028-03-11");
+    expect(daysOf(corrected, "holi").slice(0, 2)).toEqual(["2027-03-23", "2028-03-11"]);
   });
 
   it("end on the 28th in a year without a 29 February", () => {
@@ -72,7 +91,7 @@ describe("scenery for the time between the holidays", () => {
 
   it("comes back on the first day after holidays that follow each other", () => {
     expect(iso(sceneryBack(DEFAULT_FESTIVALS, on("2026-12-10"), { scenery: "space", holidays: true })!)).toBe("2027-01-04");
-    expect(iso(sceneryBack(DEFAULT_FESTIVALS, on("2027-02-13"), { scenery: "space", holidays: true })!)).toBe("2027-02-15");
+    expect(iso(sceneryBack(DEFAULT_FESTIVALS, on("2027-02-13"), { scenery: "space", holidays: true })!)).toBe("2027-02-21");
   });
 
   it("fills every gap of the year ahead", () => {
@@ -96,12 +115,15 @@ describe("the year ahead", () => {
   it("starts with this month and cuts a season where a shorter one shows", () => {
     const { first, days, parts } = yearAhead(having({}), on("2026-12-23"));
     expect([iso(first), days]).toEqual(["2026-12-01", 365]);
-    expect(parts.slice(0, 5).map(({ outfit, from, days: length }) => [outfit, from, length])).toEqual([
+    expect(parts.slice(0, 8).map(({ outfit, from, days: length }) => [outfit, from, length])).toEqual([
       ["christmas", 0, 12],
       ["night_sky", 12, 2],
       ["christmas", 14, 12],
       ["new_year", 26, 8],
-      ["winter", 34, 40],
+      ["winter", 34, 32],
+      ["lunar_new_year", 66, 8],
+      ["valentine", 74, 2],
+      ["lunar_new_year", 76, 6],
     ]);
   });
 

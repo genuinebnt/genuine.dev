@@ -39,6 +39,17 @@ const PICTURE: Record<Festival, ReactNode> = {
       <circle cx="20" cy="18" r="1.5" fill="#dbe8f8" />
     </>
   ),
+  lunar_new_year: (
+    <>
+      <path d="M20 2V6M20 27.5V30.500" stroke="#b98a3c" strokeWidth="1.2" />
+      <path d="M18.500 30.500V34.500M20 30.500V35M21.500 30.500V34.500" stroke="#c9474f" />
+      <ellipse cx="20" cy="16.7" rx="12.500" ry="9.4" fill="#cf4a44" />
+      <path d="M20 7.300C13 9.500 13 24 20 26.100C27 24 27 9.500 20 7.300ZM20 7.300V26.100M12.500 9.200C8.600 13 8.600 20.500 12.500 24.200M27.500 9.200C31.400 13 31.400 20.500 27.500 24.200" stroke="#9c2f33" />
+      <path d="M10.600 13Q12 10.600 14.400 9.600" stroke="#f0a898" strokeWidth="1.5" />
+      <rect x="15" y="5.600" width="10" height="2.800" rx=".8" fill="#d9ac58" />
+      <rect x="15" y="25" width="10" height="2.800" rx=".8" fill="#d9ac58" />
+    </>
+  ),
   valentine: (
     <>
       <rect x="6.5" y="11" width="27" height="18.5" rx="2" fill="#efe4da" />
@@ -56,6 +67,24 @@ const PICTURE: Record<Festival, ReactNode> = {
         </g>
       ))}
       <circle cx="20" cy="18" r="1.7" fill="#c8607f" />
+    </>
+  ),
+  holi: (
+    <>
+      <path d="M9 22Q13 9.500 20 7Q27 9.500 31 22Z" fill="#d6558a" />
+      <path d="M20 7Q27 9.500 31 22H22Q25 13 20 7Z" fill="#b53f72" />
+      <path d="M6.500 21.500H33.500Q32 32.500 20 32.500Q8 32.500 6.500 21.500Z" fill="#b9694a" />
+      <path d="M33.500 21.500Q32 32.500 20 32.500Q17.500 32.500 15.500 32Q27 30.500 28.500 21.500Z" fill="#96503a" />
+      <path d="M8.400 25.500Q20 29 31.600 25.500" stroke="#f1d9b8" strokeDasharray=".1 2.600" strokeWidth="1.500" />
+      <g fill="#e2b13c">
+        <circle cx="8" cy="12" r="1.500" />
+        <circle cx="11.500" cy="6.500" r="1" />
+      </g>
+      <g fill="#35a39a">
+        <circle cx="32" cy="11" r="1.600" />
+        <circle cx="28.500" cy="5" r="1" />
+      </g>
+      <circle cx="35" cy="16.500" r="1" fill="#8c63c4" />
     </>
   ),
   easter: (
@@ -81,6 +110,24 @@ const PICTURE: Record<Festival, ReactNode> = {
         <circle cx="6.5" cy="8" r="1" />
         <circle cx="34" cy="19.5" r="0.9" />
       </g>
+    </>
+  ),
+  onam: (
+    <>
+      <circle cx="20" cy="18" r="15" fill="#6f9a52" />
+      <circle cx="20" cy="18" r="12.800" fill="#f3e3b4" />
+      <g fill="#e2952f">
+        {Array.from({ length: 12 }, (_, i) => (
+          <ellipse key={i} transform={`rotate(${i * 30} 20 18)`} cx="20" cy="8.200" rx="2.300" ry="3" />
+        ))}
+      </g>
+      <circle cx="20" cy="18" r="7.800" fill="#c23f3a" />
+      <g fill="#f0c24e">
+        {Array.from({ length: 8 }, (_, i) => (
+          <ellipse key={i} transform={`rotate(${i * 45} 20 18)`} cx="20" cy="13.400" rx="1.700" ry="3" />
+        ))}
+      </g>
+      <circle cx="20" cy="18" r="2.400" fill="#8c3f8a" />
     </>
   ),
   autumn: (

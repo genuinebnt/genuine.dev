@@ -4,7 +4,7 @@ import type { MakeCostume } from "./festival/costume";
  * Which festivals the site dresses up for, and when, and what it wears between them (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
-export const FESTIVALS = ["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "lunar_new_year", "onam", "holi"] as const;
+export const FESTIVALS = ["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "holi", "easter", "night_sky", "onam", "autumn", "halloween"] as const;
 export type Festival = (typeof FESTIVALS)[number];
 /** The festivals that last for months. Scenery for the whole year takes their place; every other festival is a holiday and shows over it. */
 export type LongSeason = "winter" | "spring" | "autumn";
@@ -19,11 +19,43 @@ export type Scenery = (typeof SCENERY)[number];
 export const isWorld = (value: Festival | Scenery): value is World => (WORLDS as readonly string[]).includes(value);
 /** Everything the site has drawings for. */
 export type Outfit = Festival | World;
-/** The ones with the same dates every year. Easter moves with the moon, and the night sky comes out for meteor showers. */
-export type YearlyFestival = Exclude<Festival, "easter" | "night_sky">;
+/**
+ * The ones that go by a moon calendar of their own. Their day is written down for each year (`before` and `after` are the days that belong to
+ * it): the rules need a sunrise in one place and a moon to the minute, and calendars that people follow settle the close cases differently.
+ * The owner can correct any of them. ADR 2026-12-23-festival-dates-written-down says where each came from and how to add years.
+ */
+export const MOVING = {
+  lunar_new_year: {
+    day: "New Year’s Day",
+    // New Year's Eve to the Lantern Festival, the fifteenth day.
+    before: 1,
+    after: 14,
+    days: { 2027: "02-06", 2028: "01-26", 2029: "02-13", 2030: "02-03", 2031: "01-23", 2032: "02-11", 2033: "01-31", 2034: "02-19", 2035: "02-08", 2036: "01-28" },
+  },
+  holi: {
+    day: "The day of colours",
+    // The bonfire is on the evening before.
+    before: 1,
+    after: 0,
+    days: { 2027: "03-22", 2028: "03-11", 2029: "03-01", 2030: "03-20", 2031: "03-09", 2032: "03-27", 2033: "03-16", 2034: "03-05", 2035: "03-24", 2036: "03-12" },
+  },
+  onam: {
+    day: "Thiruvonam",
+    // Ten days, from Atham on.
+    before: 9,
+    after: 0,
+    days: { 2027: "09-12", 2028: "09-01", 2029: "08-22", 2030: "09-09", 2031: "08-30", 2032: "09-16", 2033: "09-07", 2034: "08-28", 2035: "09-14", 2036: "09-03" },
+  },
+} as const satisfies Partial<Record<Festival, { day: string; before: number; after: number; days: Record<number, string> }>>;
+export type MovingFestival = keyof typeof MOVING;
+export const isMoving = (festival: Festival): festival is MovingFestival => festival in MOVING;
+/** The ones with the same dates every year. Easter follows from the year's number, and the night sky comes out for meteor showers. */
+export type YearlyFestival = Exclude<Festival, MovingFestival | "easter" | "night_sky">;
 
 /** `from` and `to` are days of any year, as `MM-DD`; both are part of it, and it may run over New Year. */
 export type Season = { on: boolean; from: string; to: string };
+/** `days` has the owner's own dates, by year; every other year takes the one in `MOVING`. */
+export type MovingSeason = { on: boolean; days: Record<string, string> };
 /** Good Friday to Easter Monday, or from Palm Sunday on. */
 export type EasterSeason = { on: boolean; lasts: "weekend" | "week" };
 /** The big showers, each with the two nights it is at its best. */
@@ -38,7 +70,7 @@ export const SHOWERS = {
 } as const;
 export type Shower = keyof typeof SHOWERS;
 export type NightSkySeason = { on: boolean; showers: Shower[] };
-export type Seasons = Record<YearlyFestival, Season> & { easter: EasterSeason; night_sky: NightSkySeason };
+export type Seasons = Record<YearlyFestival, Season> & Record<MovingFestival, MovingSeason> & { easter: EasterSeason; night_sky: NightSkySeason };
 /** `between` is what shows while no holiday is on. */
 export type FestivalSettings = { on: boolean; animation: boolean; between: Scenery; seasons: Seasons };
 
@@ -56,9 +88,9 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
     night_sky: { on: true, showers: ["lyrids", "perseids", "leonids", "geminids"] },
     autumn: { on: true, from: "09-23", to: "11-30" },
     halloween: { on: true, from: "10-24", to: "10-31" },
-    lunar_new_year: { on: true, from: "02-05", to: "02-20" },
-    onam: { on: true, from: "09-03", to: "09-12" },
-    holi: { on: true, from: "03-21", to: "03-22" },
+    lunar_new_year: { on: true, days: {} },
+    holi: { on: true, days: {} },
+    onam: { on: true, days: {} },
   },
 };
 
@@ -70,15 +102,15 @@ export const FESTIVAL_NAME: Record<Festival, string> = {
   christmas: "Christmas",
   new_year: "New Year",
   winter: "Winter",
+  lunar_new_year: "Chinese New Year",
   valentine: "Valentine’s",
   spring: "Spring",
+  holi: "Holi",
   easter: "Easter",
   night_sky: "Night sky",
+  onam: "Onam",
   autumn: "Autumn",
   halloween: "Halloween",
-  lunar_new_year: "Chinese New Year",
-  onam: "Onam",
-  holi: "Holi",
 };
 
 export const SCENERY_NAME: Record<Scenery, string> = {
@@ -94,15 +126,15 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   christmas: () => import("./festival/christmas").then((m) => m.christmas),
   new_year: () => import("./festival/newYear").then((m) => m.newYear),
   winter: () => import("./festival/winter").then((m) => m.winter),
+  lunar_new_year: () => import("./festival/lunarNewYear").then((m) => m.lunarNewYear),
   valentine: () => import("./festival/valentine").then((m) => m.valentine),
   spring: () => import("./festival/spring").then((m) => m.spring),
+  holi: () => import("./festival/holi").then((m) => m.holi),
   easter: () => import("./festival/easter").then((m) => m.easter),
   night_sky: () => import("./festival/nightSky").then((m) => m.nightSky),
+  onam: () => import("./festival/onam").then((m) => m.onam),
   autumn: () => import("./festival/autumn").then((m) => m.autumn),
   halloween: () => import("./festival/halloween").then((m) => m.halloween),
-  lunar_new_year: () => import("./festival/lunarNewYear").then((m) => m.lunarNewYear),
-  onam: () => import("./festival/onam").then((m) => m.onam),
-  holi: () => import("./festival/holi").then((m) => m.holi),
   quest: () => import("./festival/quest").then((m) => m.quest),
   space: () => import("./festival/space").then((m) => m.space),
   arcade: () => import("./festival/arcade").then((m) => m.arcade),
@@ -145,6 +177,17 @@ export type Span = { first: Day; last: Day; shower?: Shower };
 export const spanLength = ({ first, last }: Span) => last - first + 1;
 const holds = ({ first, last }: Span, day: Day) => first <= day && day <= last;
 
+const datesOf = (festival: MovingFestival, { days }: MovingSeason): Record<string, string> => ({ ...MOVING[festival].days, ...days });
+/** The years whose day is known, from one of them on. */
+export const yearsAhead = (festival: MovingFestival, from: number) => Object.keys(MOVING[festival].days).map(Number).filter((year) => year >= from);
+/** The day itself in one year, or `null` past the last year that is written down. */
+export function dayIn(seasons: Seasons, festival: MovingFestival, year: number): Day | null {
+  const day = datesOf(festival, seasons[festival])[year];
+  return day ? inYear(year, day) : null;
+}
+/** The days a moving festival is about, each as the date in the admin's calendar. */
+export const daysOf = (seasons: Seasons, festival: MovingFestival) => Object.entries(datesOf(festival, seasons[festival])).map(([year, day]) => `${year}-${day}`);
+
 /** Every stretch a festival has that begins in `year`. */
 function spansIn(seasons: Seasons, festival: Festival, year: number): Span[] {
   const between = (from: string, to: string): Span => {
@@ -157,11 +200,15 @@ function spansIn(seasons: Seasons, festival: Festival, year: number): Span[] {
     return [{ first: sunday - (seasons.easter.lasts === "week" ? 7 : 2), last: sunday + 1 }];
   }
   if (festival === "night_sky") return seasons.night_sky.showers.map((shower) => ({ ...between(SHOWERS[shower].from, SHOWERS[shower].to), shower }));
+  if (isMoving(festival)) {
+    const day = dayIn(seasons, festival, year);
+    return day === null ? [] : [{ first: day - MOVING[festival].before, last: day + MOVING[festival].after }];
+  }
   return [between(seasons[festival].from, seasons[festival].to)];
 }
 const spansAround = (seasons: Seasons, festival: Festival, day: Day): Span[] =>
   [-1, 0, 1].flatMap((years) => spansIn(seasons, festival, partsOf(day).year + years)).sort((a, b) => a.first - b.first);
-/** The stretch a festival is in on a day, or else its next one. A night sky with no showers picked has none. */
+/** The stretch a festival is in on a day, or else its next one. A night sky with no showers picked has none, nor has a moving festival past its last known year. */
 export const nextSpan = (seasons: Seasons, festival: Festival, day: Day): Span | null =>
   spansAround(seasons, festival, day).find(({ last }) => day <= last) ?? null;
 

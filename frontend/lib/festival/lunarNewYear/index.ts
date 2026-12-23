@@ -117,5 +117,5 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
   };
 
   const air: Costume["air"] = (g: Pen, t, at) => driftDown(g, t, at, 7, HALF, (pen, x, y, q, i, p) => petal(pen, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)));
-  return { period: PERIOD, day: "02-06", avatarMargin: "0 4px 0 12px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 4px 0 12px", scene, fromHeader, dress, footer, air };
 };

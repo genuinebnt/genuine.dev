@@ -1,6 +1,8 @@
 //! Which festivals the site dresses up for, and when (Settings → Festivals). The drawings are the
 //! frontend's; the server only keeps the owner's switches and dates.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::DomainError;
@@ -61,6 +63,15 @@ pub struct Season {
     pub to: MonthDay,
 }
 
+/// A festival that goes by a moon calendar. The page has its day for the years ahead; `days` keeps only
+/// the years the owner corrected.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MovingSeason {
+    pub on: bool,
+    #[serde(default)]
+    pub days: BTreeMap<u16, MonthDay>,
+}
+
 /// How much of Easter shows. Its days move every year, so only the length is kept: the page works
 /// out the rest from Easter Sunday.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,10 +116,13 @@ pub struct Seasons {
     pub christmas: Season,
     pub new_year: Season,
     pub winter: Season,
+    pub lunar_new_year: MovingSeason,
     pub valentine: Season,
     pub spring: Season,
+    pub holi: MovingSeason,
     pub easter: EasterSeason,
     pub night_sky: NightSkySeason,
+    pub onam: MovingSeason,
     pub autumn: Season,
     pub halloween: Season,
 }
@@ -160,12 +174,18 @@ const fn season(from: (u8, u8), to: (u8, u8)) -> Season {
 
 impl Default for Seasons {
     fn default() -> Self {
+        let moving = || MovingSeason {
+            on: true,
+            days: BTreeMap::new(),
+        };
         Self {
             christmas: season((12, 1), (12, 26)),
             new_year: season((12, 27), (1, 3)),
             winter: season((1, 4), (2, 28)),
+            lunar_new_year: moving(),
             valentine: season((2, 13), (2, 14)),
             spring: season((3, 20), (5, 31)),
+            holi: moving(),
             easter: EasterSeason {
                 on: true,
                 lasts: EasterLength::Weekend,
@@ -179,6 +199,7 @@ impl Default for Seasons {
                     MeteorShower::Geminids,
                 ],
             },
+            onam: moving(),
             autumn: season((9, 23), (11, 30)),
             halloween: season((10, 24), (10, 31)),
         }
@@ -220,6 +241,19 @@ mod tests {
         assert!(!settings.seasons.christmas.on);
         assert_eq!(settings.seasons.night_sky, Seasons::default().night_sky);
         assert_eq!(settings.between, Scenery::Seasons);
+    }
+
+    #[test]
+    fn a_corrected_day_is_kept_by_its_year() {
+        let sent = serde_json::json!({ "seasons": { "holi": { "on": true, "days": { "2027": "03-23" } } } });
+        let settings: FestivalSettings = serde_json::from_value(sent).unwrap();
+        assert_eq!(
+            settings.seasons.holi.days[&2027],
+            MonthDay { month: 3, day: 23 }
+        );
+        let stored = serde_json::to_value(&settings).unwrap();
+        assert_eq!(stored["seasons"]["holi"]["days"]["2027"], "03-23");
+        assert!(settings.seasons.onam.days.is_empty());
     }
 
     #[test]
