@@ -568,7 +568,7 @@ impl Detector<InsightInput> for BackupAge {
     fn detect(&self, input: &InsightInput, now: OffsetDateTime) -> Vec<Finding> {
         let action = Some(Action {
             label: "Open backups".to_owned(),
-            href: "/admin/settings/backup".to_owned(),
+            href: "/admin/analytics/server#backups".to_owned(),
         });
         let Some(last) = input.last_good_backup else {
             return vec![Finding {
@@ -580,8 +580,13 @@ impl Detector<InsightInput> for BackupAge {
                     input.backup_runs as u64,
                     "backup_runs",
                 )],
-                headline: "No good backup has been recorded".to_owned(),
-                body: "A backup that has never run cannot be restored.".to_owned(),
+                headline: "No database backup has been recorded".to_owned(),
+                body: if input.backup_runs == 0 {
+                    "The server has not reported one; it needs the nightly job and OPS_TOKEN set."
+                } else {
+                    "Every backup the server reported has failed."
+                }
+                .to_owned(),
                 action,
                 surfaces: on(&HEALTH),
                 value: 0.9,
@@ -607,7 +612,7 @@ impl Detector<InsightInput> for BackupAge {
                 days,
                 "now() - the newest backup_runs.finished_at where ok",
             )],
-            headline: format!("The last good backup is {days} days old"),
+            headline: format!("The last good database backup is {days} days old"),
             body: "Everything written since then would be lost if the server failed today."
                 .to_owned(),
             action,
@@ -876,7 +881,7 @@ mod tests {
         data.last_good_backup = None;
         assert_eq!(
             BackupAge.detect(&data, NOW)[0].headline,
-            "No good backup has been recorded"
+            "No database backup has been recorded"
         );
     }
 

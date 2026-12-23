@@ -1,0 +1,5 @@
+## Health notes say what is wrong, once
+- "Unverified Backups Are Just Hopes" stood on the admin home: the model had reworded "A restore has never been tried" and lost its meaning, which the check on numbers and titles cannot notice. Notes on the `home` surface (operations and site health) now always keep the detector's own sentence (`InsightRow::keeps_its_words`), also where a reworded one is already stored. Notes about writing are still reworded, and asked for in sentence case with no slogans.
+- A restore that was never tried is raised only once there is a database backup to restore. Until then the missing backup is the one thing to fix, and it was listed twice.
+- The backup note says "database backup" and leads to the list of them (`/admin/analytics/server#backups`). It led to Settings → Backup, which is about the GitHub copy. The empty list says what the server needs to report one.
+- Assistant runs that the model provider refused (request limit, wrong key, timeout) no longer draft a test case or link to one: a saved run is replayed without a model, so no test can catch them. The note leads to AI use, the key or the AI log instead.

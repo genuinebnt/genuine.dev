@@ -39,7 +39,7 @@ export default function BackupsPanel() {
       {!runs ? (
         <LoadError title="The backup record could not be loaded" reason={loadError ?? ""} onRetry={load} />
       ) : runs.length === 0 ? (
-        <EmptyState title="No backup reported" text="The nightly dump reports here once it has run on the server." />
+        <EmptyState title="No backup reported" text="The server reports here once OPS_TOKEN is set in its .env file and the nightly job from docs/DEPLOY.md is on. Copies made before then are not listed." />
       ) : (
         <>
           <div className="ox-list">

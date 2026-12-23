@@ -8,6 +8,9 @@ use time::OffsetDateTime;
 
 use crate::error::AppError;
 
+/// The admin home strip, which lists only operations and site health.
+const HEALTH_SURFACE: &str = "home";
+
 /// A stored insight as the owner's screen shows it.
 #[derive(Debug, Clone, FromRow)]
 pub struct InsightRow {
@@ -25,6 +28,7 @@ pub struct InsightRow {
     pub ask_prompt: Option<String>,
     pub subject_kind: String,
     pub subject_id: String,
+    pub surfaces: Vec<String>,
     pub value: f32,
     pub confidence: f32,
     pub first_seen: OffsetDateTime,
@@ -41,11 +45,20 @@ impl InsightRow {
         serde_json::from_value(self.facts.clone()).unwrap_or_default()
     }
 
+    /// Whether the detector's own sentence is always shown. A note about the site's health says what is wrong and must not
+    /// lose that to a nicer phrase, which the check on numbers and titles cannot notice.
+    pub fn keeps_its_words(&self) -> bool {
+        self.surfaces
+            .iter()
+            .any(|surface| surface == HEALTH_SURFACE)
+    }
+
     /// The model's wording when it was written for the facts as they are now, else the detector's fixed sentence.
     pub fn wording(&self) -> (&str, &str) {
         match (&self.phrased_headline, &self.phrased_body) {
             (Some(headline), Some(body))
-                if self.phrased_for_hash.as_deref() == Some(self.facts_hash.as_str()) =>
+                if !self.keeps_its_words()
+                    && self.phrased_for_hash.as_deref() == Some(self.facts_hash.as_str()) =>
             {
                 (headline, body)
             }
@@ -177,7 +190,7 @@ impl PgInsightStore {
     ) -> Result<Vec<InsightRow>, AppError> {
         Ok(sqlx::query_as::<_, InsightRow>(
             "select key, detector, severity, state, facts, facts_hash, headline, body, action_label, action_href, \
-                    ask_label, ask_prompt, subject_kind, subject_id, \
+                    ask_label, ask_prompt, subject_kind, subject_id, surfaces, \
                     value, confidence, first_seen, phrased_headline, phrased_body, phrased_for_hash, \
                     phrased_at \
              from insights \

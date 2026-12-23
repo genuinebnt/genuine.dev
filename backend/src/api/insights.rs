@@ -416,6 +416,7 @@ mod tests {
             ask_prompt: None,
             subject_kind: "post".to_owned(),
             subject_id: key.to_owned(),
+            surfaces: vec!["library".to_owned()],
             value,
             confidence: 1.0,
             first_seen: NOW,

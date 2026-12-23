@@ -113,7 +113,7 @@ fn error_class_key(class: ErrorClass) -> &'static str {
 pub fn describe(key: &str) -> String {
     let words = match key {
         "model:transient" => "the model provider kept failing",
-        "model:rate_limited" => "the model provider kept refusing for rate limits",
+        "model:rate_limited" => "the AI key hit its request limit",
         "model:auth" => "the model provider rejected the key",
         "model:context_too_long" => "the conversation grew past what the model accepts",
         "model:refused" => "the model refused the request",
@@ -133,6 +133,15 @@ pub fn describe(key: &str) -> String {
         other => return other.to_owned(),
     };
     words.to_owned()
+}
+
+/// Whether the call to the model failed at the provider or for the key. A saved run is replayed with its recorded answers and
+/// calls no model, so a test can never catch one of these.
+pub fn is_provider_fault(key: &str) -> bool {
+    matches!(
+        key,
+        "model:transient" | "model:rate_limited" | "model:auth" | "model:timeout" | "model:unknown"
+    )
 }
 
 /// What a regression test for this cause checks, in a sentence the owner can read and a replay can grade.
