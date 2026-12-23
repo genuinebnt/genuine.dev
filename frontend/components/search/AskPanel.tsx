@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { askAssistant } from "../../lib/agent/ask";
-import { dockAvailable, openAssistant } from "../../lib/agent/dock";
-import { getThread, listThreads, patchThread, type ThreadSummary } from "../../lib/agent/threads";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { sourcesOf, type Source } from "../../lib/agent/sources";
+import { listThreads, patchThread, type ThreadSummary } from "../../lib/agent/threads";
 import { adminSave } from "../../lib/auth";
-import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
+import type { AskConversation } from "../../lib/search/useAskConversation";
 import RichAnswer from "../ai/RichAnswer";
-import { KeyHint } from "../KeyHint";
 
 function Spark({ className = "" }: { className?: string }) {
   return (
@@ -18,24 +16,46 @@ function Spark({ className = "" }: { className?: string }) {
   );
 }
 
-type Message = { role: "user" | "assistant"; content: string };
-
-/** A question asked from the palette; `id` changes on every ↵. */
-export type AskQuestion = { id: number; text: string };
+/** The site's pages an answer used, as chips that open them. */
+function Sources({ of, pages, onOpen }: { of: string; pages: Source[]; onOpen: (href: string) => void }) {
+  const sources = sourcesOf(of, pages);
+  if (sources.length === 0) return null;
+  return (
+    <div className="sp-src">
+      {sources.map((source) => (
+        <button key={source.href} type="button" className="k-chip sm" onClick={() => onOpen(source.href)}>
+          {source.title}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
- * ⌘K's ✦ Ask scope (docs/redesign Search board): the palette's input is the
- * question, answered by the assistant (it can search the site). Owner-only, and
- * multi-turn: each conversation is an assistant thread, the same list the Assistant page shows.
+ * The assistant inside ⌘K (docs/redesign Search board): the palette's box is the question, and the answer, which can search
+ * the site, stands where the results were. Owner-only. Until something is asked it shows what can be asked for (`children`)
+ * and the earlier conversations.
  */
-export function AskPanel({ question, onClose }: { question: AskQuestion | null; onClose: () => void }) {
+export function AskPanel({
+  talk,
+  pages,
+  children,
+  onClose,
+  onOpenPage,
+  onOpenPanel,
+}: {
+  talk: AskConversation;
+  /** The site's pages, which an answer's sources are recognised among. */
+  pages: Source[];
+  children?: ReactNode;
+  onClose: () => void;
+  onOpenPage: (href: string) => void;
+  /** Carries the conversation to the assistant's panel; null where there is no panel or nothing to carry. */
+  onOpenPanel: (() => void) | null;
+}) {
   const router = useRouter();
-  const pathname = usePathname();
+  const { messages, sending, error } = talk;
   const [conversations, setConversations] = useState<ThreadSummary[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const refreshList = () => {
     listThreads("", "chats")
@@ -43,82 +63,24 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
       .catch(() => {});
   };
 
-  useEffect(() => {
-    refreshList();
-  }, []);
-
-  // Each ↵ in the palette asks once, even when the same words are asked again.
-  useEffect(() => {
-    if (question) void send(question.text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question]);
+  // Every answer can add a conversation to the list or rename one in it.
+  useEffect(refreshList, [talk.thread]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, sending]);
 
-  function startNewChat() {
-    setActiveId(null);
-    setMessages([]);
-    setError(null);
-  }
-
-  function openConversation(id: string) {
-    setError(null);
-    getThread(id)
-      .then((detail) => {
-        setActiveId(detail.id);
-        setMessages(
-          detail.turns_list.flatMap((turn): Message[] => [
-            { role: "user", content: turn.prompt },
-            ...(turn.answer ? [{ role: "assistant" as const, content: turn.answer }] : []),
-          ]),
-        );
-      })
-      .catch(() => setError("Couldn't load that conversation. Try again."));
-  }
-
   function archiveConversation(id: string, e: React.MouseEvent) {
     e.stopPropagation();
     patchThread(id, { archived: true })
-      .then(() => {
-        refreshList();
-        if (activeId === id) startNewChat();
-      })
+      .then(refreshList)
       .catch(() => {});
-  }
-
-  async function send(text: string) {
-    const trimmed = text.trim();
-    if (!trimmed || sending) return;
-    setError(null);
-    setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
-    setSending(true);
-    try {
-      // Read live at send-time, not once at panel-open — the owner may keep
-      // editing the doc while chatting, and the reply should reflect its
-      // current state. `undefined` outside an editor page (getter unset).
-      const open = window.__getEditorDoc?.();
-      const answer = await askAssistant(trimmed, {
-        thread: activeId,
-        context: open ? { text: `Title: ${open.title}\n\n${open.body}`, outside: open.outside } : undefined,
-      });
-      setActiveId(answer.thread);
-      setMessages((prev) => [...prev, { role: "assistant", content: answer.text }]);
-      refreshList();
-    } catch (err) {
-      setError(aiErrorMessage(err));
-      // Roll back the optimistically-added user message — it never actually sent.
-      setMessages((prev) => prev.slice(0, -1));
-    } finally {
-      setSending(false);
-    }
   }
 
   /** Asks the last question again as a new turn of the same conversation. */
   function askAgain() {
-    const last = [...messages].reverse().find((m) => m.role === "user");
-    if (last && !sending) void send(last.content);
+    const last = messages.findLast((m) => m.role === "user");
+    if (last) void talk.send(last.content);
   }
 
   function insertAsDraft(content: string) {
@@ -140,23 +102,24 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
         onClose();
         router.push(`/admin/edit/${slug}`);
       })
-      .catch(() => setError("Couldn't create a draft from that message. Try again."));
+      .catch(() => talk.fail("Couldn't create a draft from that message. Try again."));
   }
 
-  if (messages.length === 0 && !sending) {
+  if (!talk.active) {
     return (
       <div className="sp-ans">
         <p className="sp-ans-hint">
-          Ask about anything on the site. <KeyHint>↵</KeyHint> asks; the assistant searches your posts to answer.
+          Ask about anything on the site. The assistant searches your posts to answer.
         </p>
-        {error && <p className="sp-ans-err">{error}</p>}
+        {error && <p className="sp-ans-err" role="alert">{error}</p>}
+        {children}
         {conversations.length > 0 && (
           <>
             <span className="sp-grp">Earlier</span>
             <ul className="sp-convs">
               {conversations.map((c) => (
                 <li key={c.id}>
-                  <button type="button" className="sp-conv" onClick={() => openConversation(c.id)}>
+                  <button type="button" className="sp-conv" onClick={() => talk.open(c.id)}>
                     {c.title}
                   </button>
                   <button
@@ -190,6 +153,7 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
               Answer
             </div>
             <RichAnswer text={m.content} streaming={false} />
+            <Sources of={m.content} pages={pages} onOpen={onOpenPage} />
             <div className="k-ai-acts">
               <button type="button" onClick={() => void navigator.clipboard.writeText(m.content)}>
                 Copy
@@ -202,15 +166,8 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
                   ↻ Again
                 </button>
               )}
-              {i === messages.length - 1 && activeId && dockAvailable(pathname) && (
-                <button
-                  type="button"
-                  className="go"
-                  onClick={() => {
-                    onClose();
-                    openAssistant({ thread: activeId });
-                  }}
-                >
+              {i === messages.length - 1 && onOpenPanel && (
+                <button type="button" className="go" onClick={onOpenPanel}>
                   Open in panel →
                 </button>
               )}
@@ -231,8 +188,17 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
           </span>
         </div>
       )}
-      {error && <p className="sp-ans-err">{error}</p>}
-      <button type="button" className="sp-ans-new" onClick={startNewChat}>
+      {error && (
+        <div className="k-ai-card" role="alert">
+          <p className="sp-ans-err">{error}</p>
+          <div className="k-ai-acts">
+            <button type="button" onClick={askAgain} disabled={sending}>
+              ↻ Try again
+            </button>
+          </div>
+        </div>
+      )}
+      <button type="button" className="sp-ans-new" onClick={talk.reset}>
         + New conversation
       </button>
     </div>
