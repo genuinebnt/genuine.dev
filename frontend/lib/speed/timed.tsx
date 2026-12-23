@@ -17,7 +17,7 @@ export function timed<Props>(page: (props: Props) => Promise<ReactNode>) {
     return (
       <>
         {content}
-        <PageTook server={server} database={Math.min(server, Math.round(databaseWait()))} />
+        <PageTook at={Date.now()} server={server} database={Math.min(server, Math.round(databaseWait()))} />
       </>
     );
   };

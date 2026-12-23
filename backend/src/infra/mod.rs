@@ -27,6 +27,7 @@ pub mod digest;
 pub mod discover;
 pub mod document_index;
 pub mod drafting;
+pub mod edge_copies;
 pub mod email_templates;
 pub mod embeddings_repo;
 pub mod errors;

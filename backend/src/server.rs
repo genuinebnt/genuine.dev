@@ -15,6 +15,7 @@ use tracing::field::Empty;
 
 use crate::api::AppState;
 use crate::config::Config;
+use crate::infra::edge_copies::EdgeCopies;
 
 type BoxError = Box<dyn std::error::Error>;
 
@@ -35,7 +36,14 @@ pub async fn run() -> Result<(), BoxError> {
     crate::heap::spawn_trimmer();
 
     crate::infra::grammar_worker::use_program(std::env::current_exe()?);
-    let state = AppState::new(pool);
+    let state = AppState {
+        edge_copies: EdgeCopies::spawn(
+            crate::config::cloudflare(),
+            &crate::config::site_url(),
+            config.database_url.clone(),
+        ),
+        ..AppState::new(pool)
+    };
     state.github_publisher.spawn_worker();
     crate::infra::content_backup::spawn_scheduled_worker(
         state.pool.clone(),
@@ -210,6 +218,10 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .route_layer(axum::middleware::from_fn_with_state(
             state.pool.clone(),
             crate::infra::audit::capture,
+        ))
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::api::mark_copies,
         ))
         .nest_service("/uploads", uploads)
         .route_service("/api/editor/render.wasm", render_wasm)
