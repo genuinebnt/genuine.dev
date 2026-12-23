@@ -34,7 +34,9 @@ export const MAKE_BLOCK_OPTIONS: MakeBlockOption[] = INSERT_ITEMS.flatMap((item)
 });
 
 export function makeBlockInstruction(option: MakeBlockOption): string {
-  return `Turn the selected text into a :::${option.directive} block (${option.item.label}: ${option.item.hint}). Keep its meaning and every fact; use only what the text says.`;
+  // Tabs have a second item for their other layout, named by the word that lays them out so.
+  const opening = option.item.id === option.directive ? option.directive : `${option.directive} ${option.item.id}`;
+  return `Turn the selected text into a :::${opening} block (${option.item.label}: ${option.item.hint}). Keep its meaning and every fact; use only what the text says.`;
 }
 
 export type Verdict =

@@ -110,7 +110,8 @@ export function draftFromFound(reference: DetectedReference, answer?: LookupAnsw
     title: clip(found?.title || foundName(reference), REFERENCE_LIMITS.title),
     url: clip(url, REFERENCE_LIMITS.url),
     author: clip(found?.author ?? "", REFERENCE_LIMITS.author),
-    note: clip(found?.note ?? "", REFERENCE_LIMITS.note),
+    // A page's note is its own advertising, not why it is listed here.
+    note: reference.verify === "package.info" ? clip(found?.note ?? "", REFERENCE_LIMITS.note) : "",
   };
 }
 

@@ -87,8 +87,8 @@ a.ab-btn { text-decoration: none; }
 .ab-ck{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:start;font-size:13px;line-height:1.45}
 .ab-ck i{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line);margin-top:1px;display:grid;place-items:center;font-style:normal;font-size:10px;color:var(--on-acc)}
 .ab-ck i.y{background:var(--grn);border-color:var(--grn)}.ab-ck i.n{background:var(--bad);border-color:var(--bad)}.ab-ck i.p{background:var(--warn);border-color:var(--warn)}
-.ab-code{padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--inset);font:500 12px/1.65 var(--code);color:var(--mut);white-space:pre-wrap;overflow:hidden}
+.ab-code{padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--inset);font:500 12px/1.65 var(--mono-code);color:var(--mut);white-space:pre-wrap;overflow:hidden}
 .ab-code .ab-add{color:var(--grn)}.ab-code .ab-del{color:var(--bad)}
-.ab-toml{min-height:260px;resize:vertical;font:500 12px/1.65 var(--code);overscroll-behavior:contain}
+.ab-toml{min-height:260px;resize:vertical;font:500 12px/1.65 var(--mono-code);overscroll-behavior:contain}
 // A field's name in a form stands off its field as the kit's labels do.
 .ab-st label > .ab-k:first-child, .ab-st .ab-k:has(+ .ab-chips), .ab-st .ab-k:has(+ :is(.k-seg, .k-scroll)) { display: block; margin-block-end: 8px; }

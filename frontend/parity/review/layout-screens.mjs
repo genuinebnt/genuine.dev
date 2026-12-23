@@ -27,6 +27,46 @@ const DRAWING_ANSWER = JSON.stringify({
   ],
 });
 
+/** Pastes text into the editor, as a real clipboard would. */
+const paste = (p, text) =>
+  p.locator(".ed-ws .ProseMirror").evaluate((dom, pasted) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", pasted);
+    dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, text);
+const LINKED_BLOCKS = `:::tabs side-by-side
+:::tab "Before"
+\`\`\`rust
+let page = self.pages.get(&id).expect("the page is resident").write();
+let row = page.find(key);
+\`\`\`
+:::
+:::tab "After"
+\`\`\`rust
+let page = self.pages.get(&id).expect("the page is resident").read();
+let row = page.find(key);
+\`\`\`
+:::
+:::
+
+:::tabs side-by-side
+:::tab "Readers"
+Readers share the page, **writers** still wait.
+:::
+:::tab "Writers"
+A writer waits for every reader.
+:::
+:::
+
+:::link-card "https://www.postgresql.org/docs/current/btree.html" "PostgreSQL: B-Tree Indexes, their structure and their implementation"
+How Postgres lays out B-tree pages, splits them and removes duplicates.
+:::
+
+:::link-card "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90" "B-tree splits, drawn by hand, one page at a time"
+A channel
+:::
+`;
+
 /** An answer with one change per line it names, for a block that is asked about line by line. */
 const linesAnswer = (...changes) => JSON.stringify({ answer: "", changes });
 
@@ -454,6 +494,55 @@ export const SCREENS = [
       await p.locator(".fa-in button.go").click();
       await p.locator(".fa-ticks").waitFor();
       await p.locator(".fa-ticks .k-check").first().click();
+    },
+  }),
+  // Two sides, a link card and a video, with the choices a pasted address gets under them.
+  admin("editor-pasted-link", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, LINKED_BLOCKS);
+      await p.locator(".ed-ws .video").waitFor();
+      await p.keyboard.press("Enter");
+      await paste(p, "https://www.postgresql.org/docs/current/btree.html");
+      await p.getByRole("listbox", { name: "Paste as" }).waitFor();
+    },
+  }),
+  // The link box on a link that is there: what it could be shown as instead.
+  admin("editor-link-box", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "Read [the manual](https://www.postgresql.org/docs/current/btree.html) first.");
+      await p.locator(".ed-ws .ProseMirror a").click();
+      await p.keyboard.press("ControlOrMeta+k");
+      await p.getByRole("group", { name: "Show it as" }).waitFor();
+    },
+  }),
+  // An image with the caption field a selected one shows. It is a low one: over a tall block the bar follows the scroll on purpose.
+  admin("editor-image-caption", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "# A page\n\n![A page split](/icons/icon-192.png)\n\nAfter it.");
+      await p.locator(".nv-img img").click();
+      await p.locator(".nv-cap").waitFor();
+    },
+  }),
+  // A formula in a sentence with its box open.
+  admin("editor-formula", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "A lookup in a tree of $n$ keys reads $\\log_{367} n$ pages.\n\nWith 367 keys to a page, three levels hold 49 million.");
+      // Its last letter: the middle of a formula can be an empty box of KaTeX's, which a test may not press.
+      await p.locator(".ed-ws .ed-tex .mathnormal").last().click();
+      await p.locator(".ed-texbox .katex").waitFor();
+    },
+  }),
+  admin("editor-table-menu", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "| Page | Keys before | Keys after |\n|---|---:|---:|\n| Left | 367 | 184 |\n| Right | 0 | 184 |");
+      await p.locator(".ed-ws .ProseMirror td").first().click();
+      await p.locator(".ed-tblh.col").click();
+      await p.getByRole("menu").waitFor();
     },
   }),
   // The same box under blocks written as lines: a Mermaid diagram with a message tapped, and a table with a cell changed.

@@ -120,26 +120,6 @@ export function BlockTab({ session }: { session: EditorSession }) {
       )}
       {convertibleFrom(session, node) !== null && <ConvertField key={`turn-${pos}`} session={session} pos={pos} node={node} label={targets.length > 0 ? "Or another block" : "Turn into"} />}
 
-      {node.type.name === "table" && (
-        <div className="k-fld">
-          <span className="k-fld-l">Rows and columns · {description.detail}</span>
-          <div className="chips">
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
-              + row
-            </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>
-              + column
-            </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteRow().run()}>
-              − row
-            </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>
-              − column
-            </button>
-          </div>
-        </div>
-      )}
-
       {node.type.name === "directive" && <BlockAiMenu key={`ask-${pos}`} session={session} pos={pos} node={node} />}
     </div>
   );

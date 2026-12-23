@@ -256,6 +256,7 @@ impl Writer<'_> {
             "svg" => return self.loose_drawing(element),
             "img" => return self.image(element),
             "input" => return self.task_box(element),
+            "a" if is("link-card") => return self.linked(element, element),
             "a" => return self.link(element),
             "table" => return self.table(element),
             "details" => return self.fold(element),
@@ -269,6 +270,12 @@ impl Writer<'_> {
             "figure" if is("memory") => return self.memory(element),
             "figure" if is("explore") => return self.explore(element),
             "figure" if is("trace") => return self.trace(element),
+            "figure" if is("video") => {
+                if let Some(play) = by_class(element, "vid-play").next() {
+                    self.linked(element, play);
+                }
+                return;
+            }
             "figure" | "div" if is("diagram-wrap") => return self.diagram(element),
             "div" if is("mermaid-wrap") => return self.mermaid(element),
             "div" if is("math-block") => return self.math_block(element),
@@ -276,6 +283,12 @@ impl Writer<'_> {
                 return self.formula(element);
             }
             "div" if is("tabs-wrap") => return self.tabs(element),
+            "div" if is("tab-h") => {
+                self.out.push_str("<p class=\"tab-h\">");
+                self.children(element);
+                self.out.push_str("</p>");
+                return;
+            }
             "div" if is("callout") => return self.callout(element),
             "div" if is("aside") => return self.aside(element),
             "div" if is("now-prog-item") => return self.progress(element),
@@ -747,6 +760,28 @@ impl Writer<'_> {
         self.out.push_str("</div>");
     }
 
+    /// A link card, or a video, which a book cannot play: the title as a link to where `link` goes, then its other words.
+    fn linked(&mut self, element: ElementRef<'_>, link: ElementRef<'_>) {
+        let words = |names: &[&str]| -> Vec<String> {
+            element
+                .descendent_elements()
+                .filter(|part| names.contains(&part.value().name()))
+                .map(plain_text)
+                .collect()
+        };
+        let title = escape_text(&words(&["b"]).concat());
+        let address = link.value().attr("href").unwrap_or_default();
+        let _ = write!(
+            self.out,
+            "<div class=\"item\"><p class=\"head\"><a href=\"{}\">{title}</a></p>",
+            escape_attribute(address)
+        );
+        for line in words(&["span", "small"]) {
+            let _ = write!(self.out, "<p>{}</p>", escape_text(&line));
+        }
+        self.out.push_str("</div>");
+    }
+
     /// A code project: its walkthrough, then every file in full.
     fn project(&mut self, element: ElementRef<'_>) {
         let title = element.value().attr("data-title").unwrap_or("Code project");
@@ -887,13 +922,17 @@ impl Writer<'_> {
 
     fn tabs(&mut self, element: ElementRef<'_>) {
         self.boxed += 1;
-        for panel in by_class(element, "tab-panel") {
-            let label = panel.value().attr("aria-label").unwrap_or_default();
-            let _ = write!(
-                self.out,
-                "<div class=\"tab\"><p class=\"tab-h\">{}</p>",
-                escape_text(label)
-            );
+        // Side by side, a tab shows its own label: a line of its own, or the name of its code.
+        let labelled = has_class(element, "abreast");
+        for panel in element
+            .child_elements()
+            .filter(|child| has_class(*child, "tab-panel"))
+        {
+            self.out.push_str("<div class=\"tab\">");
+            if !labelled {
+                let label = panel.value().attr("aria-label").unwrap_or_default();
+                let _ = write!(self.out, "<p class=\"tab-h\">{}</p>", escape_text(label));
+            }
             self.children(panel);
             self.out.push_str("</div>");
         }

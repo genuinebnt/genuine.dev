@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNote, uniqueSlug } from "../../lib/editor/metadata";
 import { adminMetadata, postTags } from "../../lib/metadata";
-import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageAlt } from "./aiTasks";
+import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageWords } from "./aiTasks";
 import { SearchResultPreview } from "./ReaderPreviews";
 import { SharePreview } from "./SharePreview";
 import { KeyHint } from "../KeyHint";
@@ -118,7 +118,7 @@ export function MetadataCard({ session }: { session: EditorSession }) {
         mark(row.id, "failed");
         return;
       }
-      setImageAlt(session, row.pos, row.proposed);
+      setImageWords(session, row.pos, { alt: row.proposed });
     }
     mark(row.id, "accepted");
   };
