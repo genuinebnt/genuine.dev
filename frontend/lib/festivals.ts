@@ -12,18 +12,21 @@ export type LongSeason = "winter" | "spring" | "autumn";
 export const isLongSeason = (festival: Festival): festival is LongSeason => festival === "winter" || festival === "spring" || festival === "autumn";
 
 const CALM = ["seasons", "plain"] as const;
-/** Scenery that lasts all year, for whoever picks it: the mood of a story or a place, with drawings of our own. */
+/** Scenery that lasts all year: the mood of a story or a place, with drawings of our own. */
 export const WORLDS = ["quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"] as const;
 export type World = (typeof WORLDS)[number];
-/** What the site can wear while no holiday is on. */
-export const SCENERY = [...CALM, ...WORLDS] as const;
+/** What the site can wear while no holiday is on. With `turns` the worlds follow each other by themselves (`worldOnTurn`). */
+export const SCENERY = [...CALM, "turns", ...WORLDS] as const;
 export type Scenery = (typeof SCENERY)[number];
-/** How a picker lays them out. */
+/** How a picker lays them out; `turns` has a card of its own above the worlds. */
 export const SCENERY_GROUPS: readonly { name: string; scenery: readonly Scenery[] }[] = [
   { name: "Calm", scenery: CALM },
   { name: "Worlds", scenery: WORLDS },
 ];
 export const isWorld = (value: Festival | Scenery): value is World => (WORLDS as readonly string[]).includes(value);
+/** When the next world has its turn. */
+export const PACES = ["day", "visit", "hour"] as const;
+export type Pace = (typeof PACES)[number];
 /** Everything the site has drawings for. */
 export type Outfit = Festival | World;
 /**
@@ -64,13 +67,18 @@ export const SHOWERS = {
 export type Shower = keyof typeof SHOWERS;
 export type NightSkySeason = { on: boolean; showers: Shower[] };
 export type Seasons = Record<YearlyFestival, Season> & Record<MovingFestival, MovingSeason> & { easter: EasterSeason; night_sky: NightSkySeason };
-/** `between` is what shows while no holiday is on. */
-export type FestivalSettings = { on: boolean; animation: boolean; between: Scenery; seasons: Seasons };
+/**
+ * `between` is what shows while no holiday is on, and `turns` how often it changes where that is `turns`. With `readers_choose` readers
+ * may have others (`SceneryPick`), from the Appearance menu; without it that menu says nothing about scenery.
+ */
+export type FestivalSettings = { on: boolean; animation: boolean; between: Scenery; turns: Pace; readers_choose: boolean; seasons: Seasons };
 
 export const DEFAULT_FESTIVALS: FestivalSettings = {
   on: true,
   animation: true,
   between: "seasons",
+  turns: "day",
+  readers_choose: false,
   seasons: {
     christmas: { on: true, from: "12-01", to: "12-26" },
     new_year: { on: true, from: "12-27", to: "01-03" },
@@ -86,7 +94,7 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
 };
 
 /** What the server sends: one that is older than the site, as in the middle of a deploy, does not know the newest festivals. */
-export type SentFestivals = Omit<FestivalSettings, "seasons" | "between"> & { between?: Scenery; seasons: Partial<Seasons> };
+export type SentFestivals = Pick<FestivalSettings, "on" | "animation"> & Partial<Pick<FestivalSettings, "between" | "turns" | "readers_choose">> & { seasons: Partial<Seasons> };
 export const withEveryFestival = (sent: SentFestivals): FestivalSettings => ({ ...DEFAULT_FESTIVALS, ...sent, seasons: { ...DEFAULT_FESTIVALS.seasons, ...sent.seasons } });
 
 export const FESTIVAL_NAME: Record<Festival, string> = {
@@ -113,6 +121,7 @@ export const SCENERY_NAME: Record<Scenery, string> = {
   slice: "Slice of life",
   seasons: "Seasons",
   plain: "Plain",
+  turns: "Take turns",
 };
 export const outfitName = (outfit: Outfit) => (isWorld(outfit) ? SCENERY_NAME[outfit] : FESTIVAL_NAME[outfit]);
 
@@ -208,24 +217,44 @@ const spansAround = (seasons: Seasons, festival: Festival, day: Day): Span[] =>
 export const nextSpan = (seasons: Seasons, festival: Festival, day: Day): Span | null =>
   spansAround(seasons, festival, day).find(({ last }) => day <= last) ?? null;
 
-/** A reader's own choice. `scenery` is `null` until they make one: the owner's stands. */
-export type SceneryPick = { scenery: Scenery | null; holidays: boolean };
-export const NO_PICK: SceneryPick = { scenery: null, holidays: true };
+/** A reader's own choice, where the owner lets them have one. `scenery` and `turns` are `null` until they make it: the owner's stands. */
+export type SceneryPick = { scenery: Scenery | null; turns: Pace | null; holidays: boolean };
+export const NO_PICK: SceneryPick = { scenery: null, turns: null, holidays: true };
+/** The one that counts: a pick kept from when readers could choose does not. */
+const pickThatCounts = ({ readers_choose }: FestivalSettings, pick: SceneryPick) => (readers_choose ? pick : NO_PICK);
+export const sceneryOf = (settings: FestivalSettings, pick: SceneryPick): Scenery => pickThatCounts(settings, pick).scenery ?? settings.between;
+export const paceOf = (settings: FestivalSettings, pick: SceneryPick): Pace => pickThatCounts(settings, pick).turns ?? settings.turns;
+
+/** What a turn can go by besides the day: the reader's hour, and how many visits they have made (`lib/scenery.ts`). */
+export type Clock = { hour: number; visit: number };
+/** A day is as long as three rounds of eight, so each day slips by one: the same hour would otherwise always have the same world. */
+const HOUR_TURNS_A_DAY = 25;
+const turnOf = (pace: Pace, day: Day, { hour, visit }: Clock) => (pace === "day" ? day : pace === "visit" ? visit : day * HOUR_TURNS_A_DAY + hour);
+export const worldOnTurn = (pace: Pace, day: Day, clock: Clock): World => WORLDS[turnOf(pace, day, clock) % WORLDS.length];
+export function worldOnNextTurn(pace: Pace, day: Day, { hour, visit }: Clock): World {
+  const isLastHour = hour === 23;
+  if (pace === "day" || (pace === "hour" && isLastHour)) return worldOnTurn(pace, day + 1, { hour: 0, visit });
+  return worldOnTurn(pace, day, { hour: hour + 1, visit: visit + 1 });
+}
 
 /**
  * What shows on a day. A holiday shows over any scenery, and where two overlap the shorter one does. The seasons are scenery like the
- * others: one shows only where nothing else was picked for the time between the holidays.
+ * others: one shows only where nothing else was picked for the time between the holidays. `turns` stands for whichever world has its turn.
  */
-function showingOn(settings: FestivalSettings, day: Day, pick: SceneryPick): { outfit: Outfit; span: Span | null } | null {
-  const scenery = pick.scenery ?? settings.between;
-  const now = FESTIVALS.filter((festival) => settings.on && settings.seasons[festival].on && (isLongSeason(festival) ? scenery === "seasons" : pick.holidays)).flatMap((festival) => {
+function showingOn(settings: FestivalSettings, day: Day, pick: SceneryPick): { outfit: Outfit | "turns"; span: Span | null } | null {
+  const scenery = sceneryOf(settings, pick);
+  const { holidays } = pickThatCounts(settings, pick);
+  const now = FESTIVALS.filter((festival) => settings.on && settings.seasons[festival].on && (isLongSeason(festival) ? scenery === "seasons" : holidays)).flatMap((festival) => {
     const span = spansAround(settings.seasons, festival, day).find((each) => holds(each, day));
     return span ? [{ outfit: festival, span }] : [];
   });
   now.sort((a, b) => spanLength(a.span) - spanLength(b.span));
-  return now[0] ?? (isWorld(scenery) ? { outfit: scenery, span: null } : null);
+  return now[0] ?? (isWorld(scenery) || scenery === "turns" ? { outfit: scenery, span: null } : null);
 }
-export const outfitOn = (settings: FestivalSettings, day: Day, pick = NO_PICK): Outfit | null => showingOn(settings, day, pick)?.outfit ?? null;
+export function outfitOn(settings: FestivalSettings, day: Day, pick = NO_PICK, clock: Clock = { hour: 0, visit: 0 }): Outfit | null {
+  const outfit = showingOn(settings, day, pick)?.outfit ?? null;
+  return outfit === "turns" ? worldOnTurn(paceOf(settings, pick), day, clock) : outfit;
+}
 
 /** The first day from this one on that has no holiday, so that a reader's scenery shows again; `null` when every day of a year has one. */
 export function sceneryBack(settings: FestivalSettings, day: Day, pick: SceneryPick): Day | null {
@@ -237,8 +266,19 @@ export function sceneryBack(settings: FestivalSettings, day: Day, pick: SceneryP
   return null;
 }
 
-/** `span` is the festival's own days; scenery for the whole year has none. */
-export type YearPart = { outfit: Outfit; span: Span | null; from: number; days: number };
+/**
+ * How often the worlds change and what can be said about it: whose turn it is, or the day from which they show again where a holiday hides
+ * them. Neither is known where each reader has a count of their own.
+ */
+export type Turn = { pace: Pace; world: { now: World; next: World } | null; from: Day | null };
+export function turnAt(settings: FestivalSettings, day: Day, pick: SceneryPick, clock: Clock): Turn {
+  const pace = paceOf(settings, pick);
+  const from = sceneryBack(settings, day, pick);
+  return from === day ? { pace, world: { now: worldOnTurn(pace, day, clock), next: worldOnNextTurn(pace, day, clock) }, from: null } : { pace, world: null, from };
+}
+
+/** `span` is the festival's own days; scenery for the whole year has none, and the worlds that take turns are one part. */
+export type YearPart = { outfit: Outfit | "turns"; span: Span | null; from: number; days: number };
 /** Twelve months from the first of this one, cut where what shows changes. `from` is in days from there. */
 export function yearAhead(settings: FestivalSettings, day: Day): { first: Day; days: number; parts: YearPart[] } {
   const { year, month } = partsOf(day);
@@ -257,20 +297,36 @@ export function yearAhead(settings: FestivalSettings, day: Day): { first: Day; d
 /**
  * Names what the site wears on `html` before the first paint, so the page is laid out for it from the start. The server knows neither
  * the reader's date nor their pick, so it sends three days, each as it is with the seasons and the holidays, with the holidays alone
- * and with the seasons alone. Mirrors `outfitOn` and `previewedFestival`.
+ * and with the seasons alone. The settings go along only where readers choose, for the Appearance menu. Mirrors `outfitOn`,
+ * `previewedFestival` and `clockNow`.
  */
 export function festivalBootScript(settings: FestivalSettings, serverDay: Day): string {
-  const picks: SceneryPick[] = [{ scenery: "seasons", holidays: true }, { scenery: "plain", holidays: true }, { scenery: "seasons", holidays: false }];
-  const days = Object.fromEntries([serverDay - 1, serverDay, serverDay + 1].map((day) => [day, picks.map((pick) => outfitOn(settings, day, pick))]));
-  return `(function(){try{window.__siteFestivals=${JSON.stringify(settings)};var n=new Date(),p=new URLSearchParams(location.search).get('festival')||sessionStorage.getItem('${PREVIEW_KEY}'),f=p;
-if(${JSON.stringify(PREVIEWS)}.indexOf(p)<0){var r={};try{r=JSON.parse(localStorage.getItem('${SCENERY_PICK_KEY}'))||{};}catch(e){}
-var d=${JSON.stringify(days)}[Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/${DAY_MS}],s=${JSON.stringify(SCENERY)}.indexOf(r.scenery)<0?${JSON.stringify(settings.between)}:r.scenery,h=r.holidays!==false;
+  const { between, turns, readers_choose } = settings;
+  const picks = [["seasons", true], ["plain", true], ["seasons", false]] as const;
+  const days = Object.fromEntries(
+    [serverDay - 1, serverDay, serverDay + 1].map((day) => [day, picks.map(([scenery, holidays]) => outfitOn({ ...settings, readers_choose: true }, day, { scenery, turns: null, holidays }))]),
+  );
+  const kept = (key: string) => `(function(){try{return JSON.parse(localStorage.getItem('${key}'))||{};}catch(e){return {};}})()`;
+  const pick = readers_choose
+    ? `window.__siteFestivals=${JSON.stringify(settings)};var r=${kept(SCENERY_PICK_KEY)};if(${JSON.stringify(SCENERY)}.indexOf(r.scenery)>=0)s=r.scenery;if(${JSON.stringify(PACES)}.indexOf(r.turns)>=0)e=r.turns;h=r.holidays!==false;`
+    : "";
+  const world =
+    readers_choose || between === "turns"
+      ? `if(s==='turns'){var v=e==='visit'?${kept(VISIT_KEY)}:{};s=${JSON.stringify(WORLDS)}[(e==='day'?y:e==='hour'?y*${HOUR_TURNS_A_DAY}+n.getHours():(v.count||0)+(n-v.last>${VISIT_ENDS_AFTER}?1:0))%${WORLDS.length}];}`
+      : "";
+  return `(function(){try{var n=new Date(),s=${JSON.stringify(between)},e=${JSON.stringify(turns)},h=true;${pick}
+var f=new URLSearchParams(location.search).get('festival')||sessionStorage.getItem('${PREVIEW_KEY}');
+if(${JSON.stringify(PREVIEWS)}.indexOf(f)<0){var y=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/${DAY_MS},d=${JSON.stringify(days)}[y];${world}
 f=s==='seasons'?d&&d[h?0:2]:h&&d&&d[1]||(s==='plain'?null:s);}
 if(f&&f!=='none')document.documentElement.dataset.festival=f;}catch(e){}})();`;
 }
 
 /** Where a reader's pick is kept (`lib/scenery.ts`). */
 export const SCENERY_PICK_KEY = "sceneryPick";
+/** Where a reader's visits are counted, for worlds that change with each one. */
+export const VISIT_KEY = "sceneryVisit";
+/** A page opened longer than this after the one before is a new visit: a phone keeps a tab for weeks, so closing it cannot be the sign. */
+export const VISIT_ENDS_AFTER = 30 * 60_000;
 const PREVIEW_KEY = "festivalPreview";
 /** The address that shows a festival on the site in one tab, whatever the day. */
 export const previewAddress = (outfit: Outfit) => `/?festival=${outfit}`;

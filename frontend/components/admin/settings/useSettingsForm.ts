@@ -28,8 +28,8 @@ export interface SettingsForm<T> {
   setDraft: Dispatch<SetStateAction<T>>;
   /** Changes one field. */
   set: <K extends keyof T>(key: K, value: T[K]) => void;
-  /** A field's "changed" dot and its Reset. */
-  field: <K extends keyof T>(key: K) => { changed: boolean; onReset: () => void };
+  /** A field's "changed" dot and its Reset; several keys when one control writes them together. */
+  field: (...keys: (keyof T)[]) => { changed: boolean; onReset: () => void };
   /** Reads the saved value again and drops what is typed. */
   reload: () => void;
 }
@@ -80,5 +80,9 @@ export function useSettingsForm<T extends object>({ initial, load, save, count =
   useSettingsDraft({ changes: count(saved, draft), saving, error, onSave, onDiscard: () => setDraft(saved) });
 
   const set = <K extends keyof T>(key: K, value: T[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  return { saved, draft, setDraft, set, field: (key) => ({ changed: isChanged(saved, draft, key), onReset: () => set(key, saved[key]) }), reload };
+  const field = (...keys: (keyof T)[]) => ({
+    changed: keys.some((key) => isChanged(saved, draft, key)),
+    onReset: () => setDraft((current) => ({ ...current, ...Object.fromEntries(keys.map((key) => [key, saved[key]])) })),
+  });
+  return { saved, draft, setDraft, set, field, reload };
 }

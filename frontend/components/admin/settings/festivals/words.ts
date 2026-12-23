@@ -23,7 +23,7 @@ export const writtenDayWords = (festival: MovingFestival, year: number) => dayWo
 export function statusWords(settings: FestivalSettings, festival: Festival, today: Day): { text: string; now: boolean } {
   const span = nextSpan(settings.seasons, festival, today);
   if (!settings.on || !settings.seasons[festival].on || !span) return { text: "", now: false };
-  if (isLongSeason(festival) && settings.between !== "seasons") return { text: isWorld(settings.between) ? `${SCENERY_NAME[settings.between]} instead` : "not shown", now: false };
+  if (isLongSeason(festival) && settings.between !== "seasons") return { text: settings.between === "turns" ? "worlds instead" : isWorld(settings.between) ? `${SCENERY_NAME[settings.between]} instead` : "not shown", now: false };
   if (outfitOn(settings, today) === festival) return { text: "on now", now: true };
   if (span.first <= today) return { text: "behind a shorter one", now: false };
   const days = span.first - today;
@@ -33,11 +33,13 @@ export function statusWords(settings: FestivalSettings, festival: Festival, toda
 /** What the bar of the year says about the days no holiday has. */
 export function betweenWords(between: Scenery): string {
   if (isWorld(between)) return `Holidays keep their days. ${SCENERY_NAME[between]} has the rest.`;
+  if (between === "turns") return "Holidays keep their days. The worlds take turns on the rest.";
   return between === "plain" ? "The gaps are the plain site. Where two overlap, the shorter one shows." : "The seasons fill the time between the holidays. The gaps are the plain site.";
 }
 
 /** Each one's own colour, for its picture's ground and its part of the year. Neighbours in the year differ. */
-export const OUTFIT_COLOR: Record<Outfit, string> = {
+export const OUTFIT_COLOR: Record<Outfit | "turns", string> = {
+  turns: "color-mix(in oklab, var(--vio) 50%, var(--dim))",
   quest: "color-mix(in oklab, var(--warn) 45%, var(--dim))",
   space: "color-mix(in oklab, var(--fnc) 45%, var(--dim))",
   arcade: "color-mix(in oklab, var(--grn) 40%, var(--dim))",
