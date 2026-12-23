@@ -1,5 +1,5 @@
 import type { Drawing, Part } from "../costume";
-import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { footOf, thinningOut } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import type { animals } from "./animals";
@@ -19,13 +19,13 @@ const HEADROOM = { phone: 54, empty: 112, lost: 112 };
 type Drawn = { shells: ReturnType<typeof eggs>; grown: ReturnType<typeof meadow>; living: ReturnType<typeof animals> };
 
 /** Where on a wide strip the tree with the eggs stands, and the rabbit at its foot. */
-const TREE = 0.655;
+const TREE = 0.69;
 const RABBIT = 0.595;
 
 /** A garden on the morning of the egg hunt: beside the Articles page's title, and where a page is not. */
 export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, grown: { blades, daisy }, living: { rabbit, chick, fly, firefly } }: Drawn) {
   const { light, tone } = look;
-  const { paints, grass, caneRed, caneGreen } = easterInks(look);
+  const { paints, grass, canes: caneInks } = easterInks(look);
   const pick = dayOrNight(look);
   const lawn: Rgb = light ? [198, 216, 180] : [54, 76, 56];
   const [cream, creamEdge] = [pick("#fffaf1", "#d8d2c8"), pick(tone(0.42, [130, 116, 104]), "#8d877e")];
@@ -33,6 +33,8 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
   const [paint, paintEdge] = light ? ["#f4ead8", "#b7a58a"] : [cream, creamEdge];
   const [wicker, wickerDark] = [pick("#c89c66", "#a27e56"), pick("#94693c", "#6c5036")];
   const [bark, barkMark] = [pick("#8a705e", "#8d7a6c"), pick("#6b5445", "#5f5248")];
+  const iron = pick("#7b6f66", "#544c4a");
+  const candle: Rgb = [255, 206, 128];
   const RIBBONS = [paints.p, paints.b, paints.y, paints.l, paints.o] as const;
 
   /** A wicker basket 40 high with a bow on its handle, full of eggs. */
@@ -66,8 +68,20 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
     line(g, tone(light ? 0.6 : 0.4, light ? [150, 60, 90] : [60, 20, 36]), 0.5, "M-1 -36.6 Q-4 -38.4 -6.4 -37 M1 -36.6 Q4 -38.4 6.4 -37");
     fill(g, ribbon, "M-1.6 -36.6 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0");
   };
-  /** A young tree 74 high in its first leaves. `hungEggs` hangs in it. */
-  const eggTree = (g: Pen, seed: number) => {
+  /** A lantern 14 high, down from the twig at 0. By night a candle burns in it. */
+  const lantern = (g: Pen) => {
+    if (!light) glow(g, 0, 10, 54, candle, 0.34);
+    line(g, iron, 0.6, "M0 0 V3.4 M-2.4 5.6 C-2.4 2.6 2.4 2.6 2.4 5.6");
+    fill(g, light ? "#f3ead9" : `rgb(${candle})`, "M-3.2 6.6 H3.2 L3.8 13.4 H-3.8 Z");
+    fill(g, light ? "#d9c7a8" : "#fff4da", "M-1 13.4 V10.2 H1 V13.4 Z");
+    line(g, iron, 0.7, "M-3.2 6.6 L-3.8 13.4 M3.2 6.6 L3.8 13.4");
+    fill(g, iron, "M-4 6.8 L-2 4.6 H2 L4 6.8 Z M-4.6 13.2 H4.6 V14.6 H-4.6 Z");
+  };
+  /** Which side of `eggTree` its lantern hangs on: the side where the others are. */
+  type Side = -1 | 1;
+  /** A young tree 74 high in its first leaves, with a lantern on one bough. `hungEggs` hangs in the rest of it. */
+  const eggTree = (g: Pen, seed: number, lit: Side = -1) => {
+    if (!light) haze(g, lit * 34, 0, 46, 4, 0, `rgb(${candle})`, 0.34);
     const q = seeded(seed);
     const boughs = ["M.4 -26 Q-6 -36 -21 -43", "M.6 -30 Q8 -40 21 -47", "M0 -38 Q-5 -50 -15 -60", "M.4 -42 Q5 -54 13 -64", "M.2 -46 Q0 -58 -2 -72", "M-10 -38.6 Q-15 -47 -24 -53", "M11 -41.6 Q16 -44 25 -39"];
     fill(g, bark, "M-3.4 0 Q-1.8 -4 -1.7 -14 Q-1.6 -34 -.7 -50 H.9 Q1.4 -34 1.8 -14 Q2 -4 3.8 0 z");
@@ -83,10 +97,12 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
         leafAt(x * (1 - back) + (q() - 0.5) * 3, y + back * 13 + (q() - 0.5) * 3, -Math.PI / 2 + (q() - 0.5) * 2.4, 4.6 + q() * 2.4, i + k);
       }
     }
+    at(g, lit * 20.4, lit < 0 ? -42.6 : -46.6, 0, 1, () => lantern(g));
   };
-  /** Small eggs on ribbons, each straight down from a twig of `eggTree`. `sway` runs from 0 to 1. */
-  const hungEggs = (g: Pen, sway = 0) => {
+  /** Small eggs on ribbons, each straight down from a twig of `eggTree` that its lantern leaves free. `sway` runs from 0 to 1. */
+  const hungEggs = (g: Pen, sway = 0, lit: Side = -1) => {
     for (const [i, [x, y]] of ([[-20.4, -42.6, 0], [20.4, -46.6, 0], [-13.4, -57.6, 0], [11.6, -61.4, 0], [-6.4, -36, 0], [24.4, -39, 0], [8.4, -39, 0]] as const).entries()) {
+      if (i === (lit < 0 ? 0 : 1)) continue;
       const drop = 5 + (i % 3) * 2;
       at(g, x, y, Math.sin(sway * TAU + i * 1.7) * 0.07, 1, () => {
         const ink = tone(light ? 0.86 : 0.76, RIBBONS[i % RIBBONS.length]);
@@ -150,8 +166,8 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
     line(g, creamEdge, 0.5, "M-7.8 -7.4 L-5.4 -5 L-3 -8 L-.4 -4.8 L2.4 -7.8 L5 -5 L7.8 -7.4 C9 -2.6 5 0 0 0 C-5 0 -9 -2.6 -7.8 -7.4 z");
   };
   const canes = (g: Pen) => {
-    cane(g, -4, -26, 21, 3.4, -0.1, 1, caneRed);
-    cane(g, 6, -23, 18.4, 3.2, 0.16, -1, caneGreen);
+    cane(g, -4, -26, 21, 3.4, -0.1, 1, caneInks[0]);
+    cane(g, 6, -23, 18.4, 3.2, 0.16, -1, caneInks[1]);
     blades(g, 1, 0.6, 9, 6, seeded(3));
   };
   /** Low hills far off with hedges on them. */
@@ -199,7 +215,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
         return;
       }
       // The hunt goes along the fence: from the eggs in the grass to the basket, and the rabbit behind it all at the foot of the tree.
-      fence(g, put(0.3), put(0.68), y - 1, 5);
+      fence(g, put(0.3), put(0.7), y - 1, 5);
       at(g, put(TREE), y - 1, 0, 1.12, () => eggTree(g, 4));
       at(g, put(0.42), y - 1, 0, 1, () => barrow(g));
       at(g, put(0.515), y - 0.6, 0, 1.04, () => basket(g));
@@ -208,7 +224,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
         egg(g, put(share), y, tall, lean, design);
         blades(g, put(share), y + 0.4, 5, 4, q);
       }
-      at(g, put(0.735), y, 0, 0.94, () => hatched(g, false));
+      at(g, put(0.765), y, 0, 0.94, () => hatched(g, false));
     };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },

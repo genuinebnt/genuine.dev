@@ -1,6 +1,6 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { footOf, thinningOut } from "../onTools";
+import { footOf, spread, stretchArea, thinningOut, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import type { standing } from "./hilltop";
 import { nightInks } from "./inks";
@@ -12,6 +12,14 @@ const WIDE = 300;
 const TALLEST = 100;
 const DEEP = { phone: 40, wide: 58 };
 const HEADROOM = { phone: 60, empty: 92, lost: 132 };
+/** The sky over the rest of the page's row: how far left of the camp's own stretch each figure stands, how high, and its size. */
+const OVERHEAD = [
+  { off: 176, up: 80, size: 0.84, of: FIGURES.hunter },
+  { off: 254, up: 58, size: 0.8, of: FIGURES.lyre },
+  { off: 474, up: 93, size: 0.92, of: FIGURES.swan },
+  { off: 588, up: 60, size: 0.66, of: FIGURES.crown },
+  { off: 850, up: 88, size: 1, of: FIGURES.dolphin },
+];
 /** A figure that is on no chart: the stars of a question mark, the last of them apart from the rest. */
 const UNKNOWN = {
   stars: [
@@ -184,18 +192,19 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
   const besideTitle = ({ room }: Part): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
     const { x, w, floor } = room;
+    const sky = wholeStretch(room);
     const wide = w >= WIDE;
     const y = floor - 1;
     const put = (share: number) => x + w * share;
     const fire = { x: put(0.44), y: y - 1 };
     return {
-      area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
+      area: stretchArea(room, TALLEST),
       movesIn: wide && !light ? { x: fire.x - 40, y: fire.y - 44, w: 80, h: 46 } : undefined,
       still: (g) => {
-        starry(g, x, w, y - 14, wide ? 78 : 44, 5);
-        farRidge(g, x, w, y, wide ? 24 : 15);
-        g.fillStyle = thinningOut(g, x, w, turf, light ? 0.95 : 0.95, 0.08);
-        g.fillRect(x, y - 2, w, 2.6);
+        starry(g, sky.x, sky.w, y - 14, wide ? 78 : 44, 5);
+        farRidge(g, sky.x, sky.w, y, wide ? 24 : 15);
+        g.fillStyle = thinningOut(g, sky.x, sky.w, turf, 0.95, 0.08);
+        g.fillRect(sky.x, y - 2, sky.w, 2.6);
         if (!wide) {
           pines(g, 5, put(0.62), put(0.9), () => y - 3, 16, 32, light ? 0.5 : 0.3);
           at(g, put(0.36), y - 1, 0, 0.7, () => telescope(g));
@@ -203,6 +212,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
         }
         figure(g, FIGURES.plough, put(0.2), y - 90, 0.62, 0.9);
         figure(g, FIGURES.cassiopeia, put(0.56), y - 94, 0.6, 0.9);
+        for (const { x: stands, up, size, of } of spread(room, x, OVERHEAD, 30)) figure(g, of, stands, y - up, size, 0.9);
         pines(g, 5, put(0.23), put(0.43), () => y - 3, 18, 48, light ? 0.5 : 0.3);
         if (!light) haze(g, put(0.36), y - 1, 44, 4, 0, `rgb(${lamp})`, 0.3);
         at(g, put(0.345), y - 1, 0, 1.06, () => tent(g));

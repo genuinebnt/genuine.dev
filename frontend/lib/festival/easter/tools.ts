@@ -117,7 +117,7 @@ export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, l
       g.fillRect(-WELCOME / 2, -1, WELCOME, 3);
       sward(g, -WELCOME / 2, WELCOME, () => 0, 5);
       fence(g, 78, 108, 0, 3);
-      at(g, -74, 0, 0, 0.76, () => (eggTree(g, 4), hungEggs(g)));
+      at(g, -74, 0, 0, 0.76, () => (eggTree(g, 4, 1), hungEggs(g, 0, 1)));
       at(g, 58, 0, 0, 0.9, () => basket(g));
       at(g, -40, 0.4, 0, 0.74, () => hatched(g, false));
       egg(g, 40, 0.4, 9, -0.24, 3);
@@ -232,7 +232,7 @@ export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, l
   const besideLibrary = (part: Part) =>
     inMeadow(part, (g, put, place) => {
       fence(g, place(0.47).x, place(0.66).x, place(0.56).y, 5);
-      put(0.375, () => (eggTree(g, 4), hungEggs(g)));
+      put(0.375, () => (eggTree(g, 4, 1), hungEggs(g, 0, 1)));
       rabbit(g, place(0.44).x, place(0.44).y + 1, 1.04, -1);
       put(0.515, () => basket(g), 1.02);
       put(0.605, () => barrow(g), 1.02);

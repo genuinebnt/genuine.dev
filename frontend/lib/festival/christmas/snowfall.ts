@@ -6,8 +6,8 @@ import { putSprite, spriteOf } from "../sprite";
 const FAR_FALLS = 12;
 const FALLS = 6;
 const FINE = 430;
-/** The pages' margins get this many of the fine ones, so text stays quiet. */
-const FINE_IN_MARGINS = 200;
+/** Home's margins get this many of the fine ones: it has the scene. */
+const FINE_IN_HOME_MARGINS = 200;
 const NEAR = 56;
 
 /** What each flake keeps for the whole visit. Working these out in every frame cost more than drawing the flakes. */
@@ -93,14 +93,14 @@ export function snowInTheAir(ink: string, dpr: number) {
       speck(g, X, Y, size[i]);
     }
   };
-  const drawFine = (g: Pen, t: number, { count, x, y, size, late }: Field, clear: Air["clear"]) => {
+  const drawFine = (g: Pen, t: number, { count, x, y, size, late }: Field, { clear, home }: Air) => {
     g.fillStyle = ink;
     for (let i = 0; i < count; i++) {
       const p = (late[i] + t / FALLS) % 1;
       const X = x[i] + Math.sin(p * TAU + i) * 6;
       const Y = y[i] + (p - 0.5) * (70 + size[i] * 120);
       const where = clear(X, Y);
-      if (!where || (where === "margin" && i > FINE_IN_MARGINS)) continue;
+      if (!where || (home && where === "margin" && i > FINE_IN_HOME_MARGINS)) continue;
       const alpha = (0.25 + size[i] * 0.6) * Math.min(1, Math.sin(p * Math.PI) * 1.8);
       if (i % 20 === 7) {
         // One in twenty is close enough to show its arms, and turns as it falls.
@@ -135,7 +135,7 @@ export function snowInTheAir(ink: string, dpr: number) {
     const at = Math.max(0, t);
     const { far, fine, near } = fieldsFor(air.w, air.h);
     if (air.overScene) drawFar(g, at, far, air.clear);
-    drawFine(g, at, fine, air.clear);
+    drawFine(g, at, fine, air);
     if (air.overScene) drawNear(g, at, near, air);
     g.globalAlpha = 1;
   };

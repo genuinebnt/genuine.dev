@@ -1,7 +1,7 @@
 import type { Costume, Drawing, Footer, MakeCostume } from "../costume";
 import { SCENE } from "../backdrop";
-import { TAU, type Pen } from "../look";
-import { driftDown, scatter } from "../scatter";
+import { TAU } from "../look";
+import { driftDown, scatter, smaller, withFallingBeside, type Falling } from "../scatter";
 import { court } from "./court";
 import { courtyard } from "./courtyard";
 import { lanterns } from "./lantern";
@@ -59,7 +59,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
       case "empty":
         return place.lost(each);
       case "shelf":
-        return place.besideArticles(each);
+        return withFallingBeside(each, place.besideArticles(each), moving, smaller(petals, 7, 0.75));
       case "heading":
         return place.besideLibrary(each);
       case "calendar":
@@ -117,6 +117,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     ];
   };
 
-  const air: Costume["air"] = (g: Pen, t, at) => driftDown(g, t, at, 7, HALF, (pen, x, y, q, i, p) => petal(pen, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)));
+  const petals: Falling = { count: 7, seconds: HALF, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
+  const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
   return { period: PERIOD, avatarMargin: "0 4px 0 12px", scene, dress, footer, air };
 };

@@ -111,7 +111,7 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
       const [x1, t0, t1] = [-24 + i * 8, -27 + i * 6.75, -20.25 + i * 6.75];
       fill(g, i % 2 ? cream : tone(light ? 0.86 : 0.76, petals.b), `M${t0} -55 L${t1} -55 L${x1} -45 q0 3.4 -4 3.4 q-4 0 -4 -3.4 z`);
     }
-    line(g, tone(light ? 0.4 : 0.3, petals.d), 0.6, "M-32 -45 H32 M-27 -55 H27");
+    line(g, tone(light ? 0.4 : 0.3, petals.d), 0.6, `M-32 -45 H32 M-32 -45 L-27 -55 H27 L32 -45${" q0 3.4 -4 3.4 q-4 0 -4 -3.4".repeat(8)}`);
     if (!light) for (const x of [-12, 12]) {
       glow(g, x, -39.4, 9, lamp, 0.6);
       fill(g, "#ffe2a6", `M${x - 1.7} -39.6 a1.7 1.9 0 1 0 3.4 0 a1.7 1.9 0 1 0 -3.4 0`);

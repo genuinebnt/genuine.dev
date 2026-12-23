@@ -19,6 +19,7 @@ import { SplitCard } from "./SplitCard";
 import type { EditorSession } from "./useEditorSession";
 import { usePasses } from "./usePasses";
 import { VisualPassCard } from "./VisualPassCard";
+import { FestivalLayer } from "../FestivalLayer";
 
 /** Padding words can be fixed in one go; what the other rules find is looked at one by one. */
 const FIXED_AT_ONCE: ReadonlySet<StyleKind> = new Set(["hedging"]);
@@ -55,6 +56,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           <SplitCard session={session} />
         </Fold>
       </div>
+      <FestivalLayer />
     </div>
   );
 }

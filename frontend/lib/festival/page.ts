@@ -2,6 +2,8 @@ import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
 import { twoDigits } from "../dates";
+import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
+import { rightOfWords, roomIn } from "./room";
 
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
@@ -24,12 +26,19 @@ const PARTS: [PartKind, string][] = [
   // The Articles page: a computer's title row over the insights, a phone's filter row over the newest post.
   ["shelf", "main :is(.ly-head:has(+ .wri-ins), .pa-tools:has(+ .pa-list .pa-lead .pa-cv))"],
 ];
-/** The admin's: little, and none of it in a table, a chart or the text being written. */
+/** The admin's: on its panels and beside its titles, and none of it on a button, in a table or a chart, or on the text being written. */
 const ADMIN_PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", "main :is(.lb-bar, .c-tile)"],
-  ["heading", "main .ly-page:has(.lb-bar) > .ly-head"],
-  ["calendar", "main .c-title"],
+  // A list on the left, the panels beside it, and the notices over them.
+  ["card", "main :is(.rail-row, .ly-pn, .nal-card, .lb-sug, .lb-bar, .set-insight, .k-ai-card, .ax-kpi, .c-tile, .c-card, .lb-week, .lb-rows, .set-nav ul):not(.ly-pn *, .at-page *)"],
+  // Beside the text being written: whether it is ready, and its settings.
+  ["card", "main .ed-sheet > :is(.ed-ready, .ed-group)"],
+  // Author tools, Extend, the assistant and the phone's folded notices have boxes of their own.
+  ["card", "main :is(.at-page > section, .ab-sec, .ag-cb, .ag-styl, .ag-set, .ag-mem > .add, .nal-fold > summary)"],
+  // Each area has its own scene beside its titles: the Library, the calendar with the settings, and Analytics.
+  ["heading", "main .ly-page > .ly-head:not(.ax-head, :has(> .set-pick))"],
+  ["calendar", "main :is(.c-title, .ly-page > .ly-head:has(> .set-pick))"],
+  ["shelf", "main .ax-head"],
   ["bar", ".dock, .statusb"],
 ];
 /** What a reader or the owner opens over any page, and the header's timer. */
@@ -52,39 +61,8 @@ const HEADER_PARTS: [PartKind, string][] = [
   ["mark", ".hdr .k-logo .k-mk"],
 ];
 
-/** `html[data-zoom]` zooms the page: the browser reports boxes on the glass, and a style is written in the page's own pixels. */
-const zoom = () => (document.documentElement as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
-
-export type PagePlace = { left: number; top: number; width: number; height: number };
-/** Where something is in the window, in the page's own pixels. */
-export function placeOf(element: Element): PagePlace {
-  const at = element.getBoundingClientRect();
-  const z = zoom();
-  return { left: at.left / z, top: at.top / z, width: at.width / z, height: at.height / z };
-}
-export const pageScroll = () => window.scrollY / zoom();
-export const windowSize = () => ({ w: document.documentElement.clientWidth / zoom(), h: window.innerHeight / zoom() });
-
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace };
 
-const CONTROLS = "a, button, input";
-/** What else a crack in the ice keeps clear of: a card in the card, and the shapes of a drawing. */
-const DRAWN = "article, img, i, svg :is(rect, path, circle, ellipse, line, polyline, polygon)";
-/** Where an element's words are and whatever else is `also` in it, from its own top left corner or that of `from`. */
-function contentsOf(element: Element, also: string, from = placeOf(element)): Area[] {
-  const z = zoom();
-  const inside = ({ left, top, width, height }: DOMRect): Area => ({ x: left / z - from.left, y: top / z - from.top, w: width / z, h: height / z });
-  const boxes: DOMRect[] = [];
-  const range = document.createRange();
-  const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
-    if (!text.textContent?.trim()) continue;
-    range.selectNodeContents(text);
-    boxes.push(...range.getClientRects());
-  }
-  for (const other of element.querySelectorAll(also)) boxes.push(other.getBoundingClientRect());
-  return boxes.map(inside);
-}
 /** Whether a stretch of an element's box holds none of them. They are measured once, when a drawing first asks. */
 function emptiness(element: Element, also: string, from?: PagePlace): (area: Area) => boolean {
   let contents: Area[] | null = null;
@@ -93,11 +71,8 @@ function emptiness(element: Element, also: string, from?: PagePlace): (area: Are
 
 /** How far up the page's tree the words over a part are looked for: they stand in what comes just before it, or before what holds it. */
 const LEVELS = 4;
-/** Cards that have something on them already: Articles' scene stands on one, and a finished post has its medal. */
-const TAKEN = ".ly-head + .wri-ins, section.done";
 /** Whether neither words nor a section's line stand in a stretch over a part, for what is tall enough to reach them. */
 function isClearOver(element: Element, area: Area): boolean {
-  if (element.matches(TAKEN)) return false;
   const from = placeOf(element);
   for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++)
     if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, .rule`, from)(area)) return false;
@@ -113,33 +88,6 @@ const rowsOf = (list: HTMLElement, { top }: PagePlace) =>
     const at = placeOf(row);
     return { y: Math.round(at.top - top + at.height / 2), read: row.matches(".done, [data-state='done']") };
   });
-/** Space kept clear beside words, and beside a control, whose own edge already keeps a distance. */
-const BESIDE_WORDS = 22;
-const BESIDE_CONTROL = 6;
-/** A scene beside a title keeps together: on a wide row it takes this much of the room, at the end of it, as Home's does. */
-const TOGETHER = 540;
-const rightOfWords = (element: Element) => {
-  const words = document.createRange();
-  words.selectNodeContents(element);
-  return words.getBoundingClientRect().right / zoom();
-};
-/**
- * The room for a scene between a page's title and whatever else its row holds, or between the two controls of a phone's filter row. Its
- * floor is the top of the card under the row.
- */
-function roomIn(row: HTMLElement, { left, top, width, height }: PagePlace) {
-  const [first, next] = row.children;
-  const controls = row.matches(".pa-tools");
-  const margin = controls ? BESIDE_CONTROL : BESIDE_WORDS;
-  const from = controls ? placeOf(first).left + placeOf(first).width : rightOfWords(first.querySelector("h1") ?? first);
-  const x = from - left + margin;
-  const ends = (next ? placeOf(next).left - left : width) - margin;
-  const w = Math.min(ends - x, TOGETHER);
-  const under = row.nextElementSibling;
-  const card = under?.querySelector(".pa-lead .pa-cv") ?? under;
-  return { x: Math.round(ends - w), w: Math.round(w), floor: card ? Math.round(placeOf(card).top - top) : height };
-}
-
 /** The row that a fact over ⌘K's rows stands in, from its own left edge, and how many facts come after it. */
 function rowOf(fact: HTMLElement, { left }: PagePlace): Part["row"] {
   const facts = Array.from(fact.closest("ul")?.querySelectorAll<HTMLElement>(".sp-fact") ?? []).filter((one) => one.checkVisibility());
@@ -153,10 +101,14 @@ const LAIN_ON = new Set<PartKind>(["card", "tile", "bar", "button"]);
 /** The parts whose drawing goes behind the words of the box they are in (`FestivalLayer behind`). */
 const BEHIND = new Set<PartKind>(["strip", "empty", "lead"]);
 /** The parts with a scene beside a title. */
-const BESIDE_TITLE = new Set<PartKind>(["shelf", "heading", "calendar"]);
-const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
+export const BESIDE_TITLE = new Set<PartKind>(["shelf", "heading", "calendar"]);
+/** Cards that have something on them already: a finished post has its medal, and the scene beside a title stands on the card under it. */
+const TAKEN = "section.done";
 
 function find(kinds: [PartKind, string][]): Found[] {
+  const beside = kinds.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, selector]) => Array.from(document.querySelectorAll<HTMLElement>(selector)));
+  const rooms = new Map(beside.map((row) => [row, roomIn(row, placeOf(row))]));
+  const taken = new Set<Element>([...rooms.values()].flatMap((found) => found?.ground ?? []));
   return kinds.flatMap(([kind, selector]) =>
     Array.from(document.querySelectorAll<HTMLElement>(selector), (element, index) => {
       const place = placeOf(element);
@@ -165,9 +117,9 @@ function find(kinds: [PartKind, string][]): Found[] {
       const share = kind === "ring" ? shareOf(element) : 0;
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
       const rows = kind === "parts" ? rowsOf(element, place) : [];
-      const room = BESIDE_TITLE.has(kind) ? roomIn(element, place) : null;
+      const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -267,7 +219,12 @@ export function measureAir(main: Element, home: boolean): PageAir {
   /** How far down the page the scene goes, with the ground under it. */
   const sceneEnds = strip && stripTop !== null ? stripTop + strip.height : headline ? sceneTop + SCENE.height * 2.7 : 0;
   let scrolled = scroll;
+  const inMargin = (margin: number) => (margin < 12 ? null : { x: Math.min(margin / 2, 20), sway: Math.min(13, margin * 0.3) });
+  const [atLeft, atRight] = [inMargin(left), inMargin(right)];
   const air: PageAir = {
+    home,
+    reading: gaps.length > 0,
+    sides: gaps.length ? gaps.map(([from, to]) => ({ x: (from + to) / 2, sway: (to - from) * 0.3 })) : [atLeft, atRight && { ...atRight, x: w - atRight.x }],
     overScene: scroll < sceneEnds,
     columns: [[0, left - 10], ...gaps, [w - right + 10, w]].flatMap(([from, to]) => {
       const x = Math.max(0, Math.floor(from - OVERHANG));

@@ -4,7 +4,8 @@ import { TAU, seeded, type Box } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown } from "../scatter";
+import { driftDown, withFallingBeside, type Falling } from "../scatter";
+import { lightSnow } from "../snow";
 import { onStrip } from "../strip";
 import { crystals } from "./frost";
 import { iceHut } from "./hut";
@@ -252,7 +253,7 @@ export const winter: MakeCostume = (look, moving) => {
       case "tools":
         return snowGlobe(part);
       case "shelf":
-        return lakeside.besideTitle(part);
+        return withFallingBeside(part, lakeside.besideTitle(part), moving, lightSnow(look, 26));
       case "lost":
       case "empty":
         return hut.nobodyIn(part);
@@ -366,8 +367,8 @@ export const winter: MakeCostume = (look, moving) => {
     ];
   };
 
-  const air: Costume["air"] = (g, t, place) =>
-    driftDown(g, t, place, 10, PERIOD, (pen, x, y, q, i, p) => flake(pen, x, y, 2.6 + q() * 2.6, p * 3 + i, 0.9));
+  const flakes: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
+  const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, flakes);
 
   return { period: PERIOD, avatarMargin: "0 14px", scene, dress, footer, air };
 };

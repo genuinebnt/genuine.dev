@@ -1,5 +1,7 @@
-import { edge, type Air, type Drawing, type Part } from "./costume";
-import { seeded, type Box, type Pen, type Rand } from "./look";
+import { edge, type Air, type Area, type Drawing, type Part } from "./costume";
+import { TAU, seeded, type Box, type Pen, type Rand } from "./look";
+import { wholeStretch } from "./onTools";
+import { standAt } from "./pen";
 
 /** Puts one small thing down at x, y. `q` is its own stream, so it keeps its shape while others come and go; `wind` goes from 0, at rest, to 1 as it is blown off. */
 export type Place = (g: Pen, x: number, y: number, q: Rand, i: number, wind: number) => void;
@@ -66,25 +68,55 @@ export function gusty(box: Box, count: number, seed: number, place: Place, under
   };
 }
 
-/** Small things coming down the page's two margins, `seconds` from top to bottom. `p` is how far each one is. */
-export function driftDown(
-  g: Pen,
-  t: number,
-  { w, h, left, right }: Air,
-  count: number,
-  seconds: number,
-  place: (g: Pen, x: number, y: number, q: Rand, i: number, p: number) => void,
-) {
+/** One kind of small thing that comes down through the air: `count` of them, `seconds` from top to bottom. `p` is how far each one is. */
+export type Falling = { count: number; seconds: number; place: (g: Pen, x: number, y: number, q: Rand, i: number, p: number) => void };
+
+/** Small things coming down where a page has room beside its words, half as many beside an article that is being read. */
+export function driftDown(g: Pen, t: number, { h, sides, reading }: Air, { count, seconds, place }: Falling) {
   const r = seeded(9);
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < (reading ? count / 2 : count); i++) {
     const p = (r() + t / seconds) % 1;
     const y = ((p * 0.7 + r()) % 1) * h - 20;
-    const margin = i % 2 ? right : left;
-    if (margin < 12) continue;
-    const middle = Math.min(margin / 2, 20);
-    const x = (i % 2 ? w - middle : middle) + Math.sin(p * Math.PI * 2 + i) * Math.min(13, margin * 0.3);
+    const side = sides[i % 2];
+    if (!side) continue;
     g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 3) * 0.95;
-    place(g, x, y, seeded(i * 31 + 7), i, p);
+    place(g, side.x + Math.sin(p * TAU + i) * side.sway, y, seeded(i * 31 + 7), i, p);
   }
   g.globalAlpha = 1;
 }
+
+/** The same things for a scene that is drawn smaller than the page. */
+export const smaller = ({ seconds, place }: Falling, count: number, size: number): Falling => ({
+  count,
+  seconds,
+  place: (g, x, y, ...rest) => standAt(g, x, y, size, () => place(g, 0, 0, ...rest)),
+});
+
+/** How wide a scene is that all `count` of them fall in, and how far one sways. */
+const SCENE_WIDE = 540;
+const SWAY = 8;
+/** The same scene with small things coming down through a part of it. Without motion nothing may hang in the air. */
+export function withFalling<Scene extends Drawing | null>(scene: Scene, moving: boolean, { count, seconds, place }: Falling, { x, y, w, h }: Area): Scene | Drawing {
+  if (!scene || !moving) return scene;
+  const many = Math.ceil((count * w) / SCENE_WIDE);
+  return {
+    ...scene,
+    movesIn: scene.area,
+    move: (g, t) => {
+      scene.move?.(g, t);
+      const r = seeded(27);
+      for (let i = 0; i < many; i++) {
+        const p = (r() + t / seconds) % 1;
+        g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 3) * 0.95;
+        place(g, x + SWAY * 2 + r() * (w - SWAY * 4) + Math.sin(p * TAU + i) * SWAY, y + 5 + p * (h - 9), seeded(i * 31 + 7), i, p);
+      }
+      g.globalAlpha = 1;
+    },
+  };
+}
+/** The same beside a page's title, where they fall only as high as the title's own row, or a phone's row of buttons: over that are words. */
+export const withFallingBeside = ({ room }: Part, scene: Drawing | null, moving: boolean, falling: Falling) => {
+  if (!room || !scene) return scene;
+  const { x, w } = wholeStretch(room);
+  return withFalling({ ...scene, area: { ...scene.area, x: x - 10, w: w + 20 } }, moving, falling, { x, w, y: room.floor - room.tall, h: room.tall });
+};

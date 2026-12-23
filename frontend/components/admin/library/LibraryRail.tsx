@@ -11,6 +11,7 @@ import { formatBytes, totalBytes, type MediaAsset } from "../../../lib/admin/med
 import { trashInWords } from "../../../lib/admin/trash";
 import { COLLECTIONS, COLLECTION_ORDER, IMAGES_HREF, inCollection, TRASH_HREF, type Collection, type LibraryRow } from "../../../lib/library";
 import { plural } from "../../../lib/plural";
+import { FestivalLayer } from "../../FestivalLayer";
 
 function kindSummary(rows: LibraryRow[]): string {
   const count = (kind: string) => rows.filter((r) => r.kind === kind).length;
@@ -148,6 +149,7 @@ export default function LibraryRail({
           );
         })}
         </div>
+        <FestivalLayer />
       </div>
     </aside>
   );

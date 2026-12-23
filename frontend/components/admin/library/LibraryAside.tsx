@@ -9,6 +9,7 @@ import { CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, todayTa
 import EmptyState from "../../ui/EmptyState";
 import PinnedCards from "../assistant/PinnedCards";
 import { formatDay } from "../../../lib/dates";
+import { FestivalLayer } from "../../FestivalLayer";
 
 /** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
 export default function LibraryAside({
@@ -87,6 +88,7 @@ export default function LibraryAside({
       {discussions && <DiscussionsPanel data={discussions} now={now} />}
       {newsletter && <NewsletterPanel stats={newsletter} />}
       {health && <SiteHealthPanel board={health} />}
+      <FestivalLayer />
     </aside>
   );
 }

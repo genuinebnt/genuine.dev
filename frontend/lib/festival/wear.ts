@@ -2,7 +2,8 @@ import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
 import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
 import { lookOf, type Look, type ReaderLook } from "./look";
-import { headlineEnd, layerOf, measureAir, measureFooter, partsHere, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
+import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, type Found, type PageAir } from "./page";
+import { placeOf, type PagePlace } from "./measure";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
 
 /** Under this width the headline takes the whole row and nothing can stand beside it: neither Home's scene nor its other corner. */
@@ -266,10 +267,9 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     // What a reader has finished is known a moment after the page is, and shows in the names of a list's rows, not in its shape.
     for (const { kind, element } of found) {
       if (kind === "parts") reading.observe(element, { subtree: true, attributes: true, attributeFilter: ["class", "data-state"] });
-      if (kind === "panel" && !panels.has(element)) {
-        panels.add(element);
-        sizes.observe(element);
-      }
+      if (kind === "panel") watchSize(element);
+      // A number that grows takes room from the scene without the page changing its size.
+      if (BESIDE_TITLE.has(kind)) Array.from(element.children).forEach(watchSize);
     }
     const present = new Set<Element>(found.map(({ element }) => element));
     for (const [element, wear] of worn) if (!present.has(element)) undress(element, wear);
@@ -287,8 +287,13 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
 
   const forgetBoxes = onBoxes(queue);
   const reading = new MutationObserver(queue);
-  /** The panels whose size is watched already: watching one again would report it again. */
-  const panels = new WeakSet<Element>();
+  /** Whose size is watched already: watching one again would report it again. */
+  const watched = new WeakSet<Element>();
+  const watchSize = (element: Element) => {
+    if (watched.has(element)) return;
+    watched.add(element);
+    sizes.observe(element);
+  };
   const sizes = new ResizeObserver(queue);
   sizes.observe(document.body);
   const main = document.getElementById("main");

@@ -36,6 +36,19 @@ export const besideSign = ({ box }: Part, draw: (g: Pen) => void): Drawing => ({
   area: { x: (box.w - WELCOME) / 2 - 10, y: -16, w: WELCOME + 20, h: box.h + 28 },
   still: (g) => at(g, box.w / 2, box.h + 2, 0, 1, () => draw(g)),
 });
+/**
+ * The whole stretch beside a title. A scene keeps together at its end; what lies far behind it, and what is spread out by nature, has all
+ * of it. It only grows to the left: right of the scene come the title's boxes.
+ */
+export const wholeStretch = ({ x, w, free }: NonNullable<Part["room"]>) => ({ x: x + w - free, w: free });
+/** The canvas of a scene beside a title that uses all of the stretch, as high as `tall`. */
+export const stretchArea = (room: NonNullable<Part["room"]>, tall: number): Area => {
+  const { x, w } = wholeStretch(room);
+  return { x: x - 10, y: room.floor - tall, w: w + 20, h: tall + 4 };
+};
+/** What is spread over the stretch left of `from`, each `off` further to the left, as far as there is room for it. */
+export const spread = <T extends { off: number }>(room: NonNullable<Part["room"]>, from: number, things: readonly T[], margin = 60): (T & { x: number })[] =>
+  things.map((thing) => ({ ...thing, x: from - thing.off })).filter(({ x }) => x > wholeStretch(room).x + margin);
 /** An ink that thins out at both ends of a strip from `x`, `w` long. */
 export const thinningOut = (g: Pen, x: number, w: number, ink: Rgb, alpha: number, ends = 0.18) => {
   const G = g.createLinearGradient(x, 0, x + w, 0);
@@ -54,7 +67,7 @@ export const besideParts = ({ rows, box }: Part, draw: (g: Pen, x: number, foot:
 /** Under this width a card has a phone's shape. */
 const PHONE = 600;
 /** The foot of a card that says there is nothing here: a page that is not found, or a search. */
-export type Nowhere = { w: number; h: number; phone: boolean; headroom: number; ground: number; area: Area; besideNumber: number; clip: (g: Pen) => void };
+export type Nowhere = { w: number; h: number; phone: boolean; headroom: number; ground: number; area: Area; sky: number; besideNumber: number; clip: (g: Pen) => void };
 /** `deep` is how much of the card the scene's ground takes, `headroom` how far above it the scene may reach, on each kind of card. */
 export const footOf = ({ kind, box, element }: Part, deep: { phone: number; wide: number }, headroom: { phone: number; empty: number; lost: number }): Nowhere => {
   const { w, h, r } = box;
@@ -69,6 +82,8 @@ export const footOf = ({ kind, box, element }: Part, deep: { phone: number; wide
     headroom: above,
     ground,
     area: { x: 0, y: ground - above, w, h: h - ground + above },
+    /** Where something may come down from: under the big 404 and its caption. A phone has them higher up. */
+    sky: phone || !code ? ground - above : Math.max(ground - above, code.offsetTop + code.offsetHeight + 14),
     /** Where the big 404 begins, or the card's right side. */
     besideNumber: code?.offsetLeft ?? w,
     clip: (g) => {

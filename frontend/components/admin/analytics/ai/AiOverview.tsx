@@ -29,6 +29,7 @@ import Panel from "../Panel";
 import WorthDoing from "../WorthDoing";
 import { Kpi } from "../charts";
 import AiUsageChart from "./AiUsageChart";
+import { FestivalLayer } from "../../../FestivalLayer";
 
 const WEEK_MS = 7 * DAY_MS;
 
@@ -57,6 +58,7 @@ export default function AiOverview({ data, compare, show, reload }: { data: Usag
         <Cost data={data} />
         <DidNotWork data={data} openLog={openLog} />
         {!isNew(data) && <WorthIt />}
+        <FestivalLayer />
       </aside>
     </>
   );

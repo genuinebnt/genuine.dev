@@ -265,7 +265,7 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
       put(0.535, () => (chair(g), stargazer(g)));
       put(0.625, () => telescope(g), 1.04);
       pines(g, 8, place(0.66).x, place(0.73).x, level, 18, 40, light ? 0.52 : 0.32);
-      figure(g, FIGURES.cassiopeia, place(0.52).x, place(0.5).y - 74, 0.56, 0.9);
+      figure(g, FIGURES.cassiopeia, place(0.5).x, place(0.5).y - 89, 0.56, 0.9);
     });
   const besideCalendar = (part: Part) =>
     onHill(part, (g, put, place) => {
@@ -274,7 +274,7 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
       watcher(g, place(0.6).x, place(0.6).y, 1.6, coat);
       observatory(g, place(0.67).x, place(0.67).y - 2, 1.14);
       pines(g, 8, place(0.71).x, place(0.81).x, level, 18, 44, light ? 0.52 : 0.32);
-      figure(g, FIGURES.plough, place(0.42).x, place(0.5).y - 76, 0.6, 0.9);
+      figure(g, FIGURES.plough, place(0.42).x, place(0.5).y - 84, 0.6, 0.9);
     });
 
   return { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar };

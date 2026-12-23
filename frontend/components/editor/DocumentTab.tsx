@@ -34,6 +34,7 @@ import { topicColor } from "../../lib/topic";
 import type { EditorSession } from "./useEditorSession";
 import { usePasses } from "./usePasses";
 import { useSetField } from "./useSetField";
+import { FestivalLayer } from "../FestivalLayer";
 
 /** What a search result shows of a description before it is cut. */
 const DESCRIPTION_LIMIT = 160;
@@ -126,6 +127,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         {fields.kind === "post" && <CtfWriteUp session={session} />}
         <MoreLikeThis session={session} />
       </div>
+      <FestivalLayer />
     </div>
   );
 }

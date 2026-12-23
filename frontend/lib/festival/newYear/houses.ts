@@ -20,6 +20,8 @@ export function houses(look: Look) {
     tall: (x: number) => number = () => 1,
   ) => {
     const q = seeded(seed);
+    // The windows have their own chances: more of them are lit at night, and the houses must be the same ones by day.
+    const glass = seeded(seed + 500);
     let x = x0;
     while (x < x1) {
       const w = 9 + q() * 13,
@@ -74,11 +76,11 @@ export function houses(look: Look) {
       g.fillRect(x - 0.5, y - 0.2, w + 1, 0.9);
       for (let a = x + 1.8; a < x + w - 2; a += 2.9)
         for (let b = y + 3; b < base - 2.5; b += 4) {
-          const on = q() < lit;
+          const [on, bright] = [glass() < lit, glass()];
           if (on) {
-            g.fillStyle = light ? tone(0.3, [96, 122, 150]) : `rgba(${lamp},${0.55 + q() * 0.4})`;
+            g.fillStyle = light ? tone(0.3, [96, 122, 150]) : `rgba(${lamp},${0.55 + bright * 0.4})`;
             g.fillRect(a, b, 1.35, 2);
-          } else if (q() < 0.55) {
+          } else if (bright < 0.55) {
             g.fillStyle = light ? tone(kk * 1.5) : tone(kk * 0.55);
             g.fillRect(a, b, 1.35, 2);
           }

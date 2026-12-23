@@ -36,11 +36,13 @@ export function bookshopBeside(look: Look) {
     g.fillStyle = light ? "#fffaf0" : tone(0.8, [240, 232, 216]);
     g.fillRect(x + w - 1.6, y - h + 0.8, 1.6, h - 1.6);
   };
-  /** A snowman with a scarf, sat in the lamplight with a book. 26 wide. */
-  const snowman = (g: Pen) => {
+  /** A snowman with a scarf and a book, 26 wide. `byLamp` is for one with a lit lamp at its left. */
+  const snowman = (g: Pen, byLamp = false) => {
     const ball = (x: number, y: number, rx: number, ry: number) => {
-      const G = g.createRadialGradient(x + rx * 0.35, y - ry * 0.4, ry * 0.2, x, y, rx * 1.15);
-      G.addColorStop(0, white);
+      const from = byLamp ? -0.75 : 0.35;
+      const G = g.createRadialGradient(x + rx * from, y - ry * 0.4, ry * 0.2, x + (byLamp ? rx * from * 0.6 : 0), y, rx * (byLamp ? 1.7 : 1.15));
+      G.addColorStop(0, byLamp ? "#ffe6b4" : white);
+      if (byLamp) G.addColorStop(0.45, white);
       G.addColorStop(1, light ? tone(0.16, snowEdge) : tone(0.62, [160, 184, 220]));
       g.fillStyle = G;
       g.strokeStyle = edge;
@@ -126,7 +128,7 @@ export function bookshopBeside(look: Look) {
     if (!light) haze(g, post + 8, y + 1, 62, 5, 0, `rgb(${warm})`, 0.4);
     at(g, shop, y + 1.5, 0, 1.02, () => bookshop(g));
     lamp(g, post, y + 1.5);
-    at(g, reader, y + 1.5, 0, 1, () => snowman(g));
+    at(g, reader, y + 1.5, 0, 1, () => snowman(g, !light));
     const pile = reader + 25;
     let up = 0;
     for (const [i, [dx, bw, bh]] of [[0, 17, 3.8], [1.4, 14.4, 3.2], [-0.6, 15.6, 4.2], [2, 12, 3]].entries()) {

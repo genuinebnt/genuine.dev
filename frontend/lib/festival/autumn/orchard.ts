@@ -9,7 +9,7 @@ import type { wood } from "./wood";
 /** Narrower than this nothing fits beside the title, and under `WIDE` only a tree and a squirrel do. */
 const NARROWEST = 60;
 const WIDE = 300;
-const TALLEST = 96;
+const TALLEST = 124;
 const PERIOD = 12;
 const DEEP = { phone: 44, wide: 66 };
 const HEADROOM = { phone: 60, empty: 116, lost: 116 };
@@ -140,6 +140,15 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     for (let i = 1; i < 9; i++) rungs += `M${-29 + 19 * (i / 9)} ${-55 * (i / 9)} L${-20.6 + 17.2 * (i / 9)} ${-53 * (i / 9)}`;
     line(g, plank, 1.2, rungs);
   };
+  /** A storm lantern 16 high. */
+  const lantern = (g: Pen) => {
+    if (!light) glow(g, 0, -6, 40, lamp, 0.42);
+    line(g, postDark, 0.9, "M-3.4 -11 C-4.4 -18 4.4 -18 3.4 -11");
+    fill(g, pick("#f6e7c4", "#ffe2a0"), "M-3.4 -9.6 h6.8 l.8 7.6 h-8.4 z");
+    if (!light) fill(g, "#fff6da", "M0 -8.6 C2 -6.2 2 -3.4 0 -3 C-2 -3.4 -2 -6.2 0 -8.6 z");
+    line(g, postDark, 0.7, "M-3.4 -9.6 L-4.2 -2 M3.4 -9.6 L4.2 -2 M-4 -5.6 H4");
+    fill(g, postDark, "M-4.4 -9.4 L-2 -12.4 H2 L4.4 -9.4 z M-5 -2.4 h10 v2.4 h-10 z");
+  };
   /** A finger post 56 high that points three ways. */
   const fingerPost = (g: Pen) => {
     fill(g, post, "M-2 0 L-1.7 -54 L0 -57 L1.7 -54 L2 0 z");
@@ -155,17 +164,9 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     arm(-47, 1, 23, -0.06);
     arm(-37, -1, 21, 0.05);
     arm(-27, 1, 16, 0.34);
+    at(g, -16, -15.6, 0, 1, () => lantern(g));
   };
-  /** A storm lantern 16 high. */
-  const lantern = (g: Pen) => {
-    if (!light) glow(g, 0, -6, 40, lamp, 0.42);
-    line(g, postDark, 0.9, "M-3.4 -11 C-4.4 -18 4.4 -18 3.4 -11");
-    fill(g, pick("#f6e7c4", "#ffe2a0"), "M-3.4 -9.6 h6.8 l.8 7.6 h-8.4 z");
-    if (!light) fill(g, "#fff6da", "M0 -8.6 C2 -6.2 2 -3.4 0 -3 C-2 -3.4 -2 -6.2 0 -8.6 z");
-    line(g, postDark, 0.7, "M-3.4 -9.6 L-4.2 -2 M3.4 -9.6 L4.2 -2 M-4 -5.6 H4");
-    fill(g, postDark, "M-4.4 -9.4 L-2 -12.4 H2 L4.4 -9.4 z M-5 -2.4 h10 v2.4 h-10 z");
-  };
-  /** The harvest moon, up behind the far trees at night. */
+  /** The harvest moon at night, risen above the far trees and half behind the crown of a near one. */
   const lowMoon = (g: Pen, x: number, y: number, r: number) => {
     if (light) return;
     glow(g, x, y, r * 2.6, [255, 190, 110], 0.26);
@@ -212,12 +213,12 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     const wide = w >= WIDE;
     const y = floor - 1;
     const put = (share: number) => x + w * share;
-    const sits = wide ? { x: put(0.645), y: y - 17, size: 0.94 } : { x: put(0.28), y: y - 1, size: 0.86 };
+    const sits = wide ? { x: put(0.645), y: y - 17, size: 0.7 } : { x: put(0.28), y: y - 1, size: 0.86 };
     return {
       area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
       movesIn: { x: wide ? put(0.48) : sits.x - 22, y: floor - 58, w: wide ? w * 0.36 : 44, h: 60 },
       still: (g) => {
-        if (wide) lowMoon(g, put(0.575), y - 38, 19);
+        if (wide) lowMoon(g, put(0.735) - 34, y - 70, 17);
         farWood(g, x, w, y - 1, wide ? 30 : 20, 7);
         g.fillStyle = thinningOut(g, x, w, turf, 0.95, 0.08);
         g.fillRect(x, y - 2, w, 2.6);
@@ -238,7 +239,7 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
       },
       move: (g, t) => {
         at(g, sits.x, sits.y, 0, sits.size, () => squirrel(g, Math.sin((t / 3) * TAU) * Math.max(0, Math.sin((t / 6) * TAU))));
-        if (wide) hedgehog(g, put(0.555), y - 1, 0.92, (t / 6) * TAU);
+        if (wide) hedgehog(g, put(0.555), y - 1, 0.64, (t / 6) * TAU);
       },
     };
   };

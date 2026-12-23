@@ -2,7 +2,7 @@ import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen, type Rgb } from "../look";
 import { rimLight } from "../rim";
-import { driftDown, scatter, type Place } from "../scatter";
+import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { onStrip } from "../strip";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
@@ -81,8 +81,8 @@ export const valentine: MakeCostume = (look, moving) => {
     const area = edge(box, 32, 10);
     const still = (g: Pen) => {
       scatter(g, box, count, index + 7, lying);
-      if (index % 4 === 2) cutRose(g, box.w - 22, 1, 1);
-      if (index % 4 === 3) cutRose(g, 24, 0.9, -1);
+      if (index % 4 === 2) cutRose(g, 24, 0.9, -1);
+      if (index % 4 === 3) cutRose(g, box.w - 22, 1, 1);
     };
     return {
       area,
@@ -256,7 +256,7 @@ export const valentine: MakeCostume = (look, moving) => {
           still: (g) => {
             if (!light) rimLight(g, box, 1190 - part.sheetX, 110, 0.35, lamp);
             scatter(g, box, 5, index + 27, lying);
-            if (index === 1) cutRose(g, box.w - 20, 0.9, 1);
+            if (index === 0) cutRose(g, box.w - 20, 0.9, 1);
           },
         };
       case "button":
@@ -274,7 +274,7 @@ export const valentine: MakeCostume = (look, moving) => {
       case "strip":
         return strip(part);
       case "shelf":
-        return garden.besideTitle(part);
+        return withFallingBeside(part, garden.besideTitle(part), moving, smaller(falling, 6, 0.65));
       case "lost":
       case "empty":
         return garden.undelivered(part);
@@ -386,8 +386,8 @@ export const valentine: MakeCostume = (look, moving) => {
     ];
   };
 
-  const air: Costume["air"] = (g, t, place) =>
-    driftDown(g, t, place, 8, PERIOD, (pen, x, y, q, i, p) => petal(pen, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)));
+  const falling: Falling = { count: 8, seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)) };
+  const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, dress, footer, air };
 };

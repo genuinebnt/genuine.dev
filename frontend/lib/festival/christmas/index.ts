@@ -5,7 +5,8 @@ import { TAU, seeded, smooth, type Box, type Pen, type Rand } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { snowInks, snowfall } from "../snow";
+import { withFallingBeside } from "../scatter";
+import { lightSnow, snowInks, snowfall } from "../snow";
 import { onStrip } from "../strip";
 import { baubles } from "./baubles";
 import { bookshopBeside } from "./bookshop";
@@ -353,7 +354,7 @@ export const christmas: MakeCostume = (look, moving) => {
       case "empty":
         return lostInTheSnow(part);
       case "shelf":
-        return bookshop(part);
+        return withFallingBeside(part, bookshop(part), moving, lightSnow(look, 26));
       case "search":
         return snowySearch(part);
       case "lead":

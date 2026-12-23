@@ -55,8 +55,11 @@ export type Part = {
   fresh: boolean;
   /** For the list of a series' parts: the middle of each, and whether the reader has finished it. */
   rows: { y: number; read: boolean }[];
-  /** For the row a page's title stands in: the stretch beside the title with nothing in it, and how far down the ground is. */
-  room: { x: number; w: number; floor: number } | null;
+  /**
+   * For the row a page's title stands in: the stretch beside the title with nothing in it, how far down the ground is, and how far over the
+   * ground that row begins. A scene keeps to `w`, at the end of the row; `free` is how wide it would be without that limit.
+   */
+  room: { x: number; w: number; floor: number; tall: number; free: number } | null;
   /** For a fact over ⌘K's rows: the row they stand in, from its own left edge, and how many come after it. */
   row: { x: number; w: number; after: number } | null;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
@@ -99,6 +102,12 @@ export type Air = {
   /** The width of the page's own margins. */
   left: number;
   right: number;
+  /** Where one small thing after another can come down, at the left and at the right: beside an article where there is one, or in the margins. `sway` is how far it may move aside. */
+  sides: ({ x: number; sway: number } | null)[];
+  /** Whether that is beside an article. */
+  reading: boolean;
+  /** Whether the page has Home's scene, in sight or not. */
+  home: boolean;
   /** Whether Home's scene is in sight, so that anything may drift in front of it. */
   overScene: boolean;
   /** Whether a point is clear. `nearScene` says whether that is because the scene is behind it, not a margin. */

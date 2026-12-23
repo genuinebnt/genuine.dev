@@ -24,7 +24,7 @@ $tile: 32px;
 }
 
 .ed-sheet {
-  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: $gap; padding-block: 2px 12px; color: var(--fg);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: $gap; padding-block: 2px 12px; color: var(--fg);
   > * { min-inline-size: 0; }
 }
 @keyframes ed-rise { from { opacity: 0; transform: translateY(4px); } }

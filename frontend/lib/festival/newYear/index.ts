@@ -4,7 +4,7 @@ import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, scatter, type Place } from "../scatter";
+import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { onStrip } from "../strip";
 import { fireworks } from "./fireworks";
 import { harbour } from "./harbour";
@@ -276,7 +276,7 @@ export const newYear: MakeCostume = (look, moving) => {
       case "strip":
         return strip(part);
       case "shelf":
-        return besideTitle(part);
+        return withFallingBeside(part, besideTitle(part), moving, smaller(confetti, 9, 0.7));
       case "lost":
       case "empty":
         return morningAfter(part);
@@ -357,7 +357,8 @@ export const newYear: MakeCostume = (look, moving) => {
         for (const x of [1.1, 3.5]) if (q() >= 0.24 && x + 1.4 < bar.w) g.fillRect(bar.x + x, y, 1.4, 2);
   };
 
-  const air: Costume["air"] = (g, t, place) => driftDown(g, t, place, 12, PERIOD, (pen, x, y, q, i, p) => bit(pen, x, y, q, p * 9 + i, Math.cos(p * 22 + i)));
+  const confetti: Falling = { count: 12, seconds: PERIOD, place: (g, x, y, q, i, p) => bit(g, x, y, q, p * 9 + i, Math.cos(p * 22 + i)) };
+  const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, confetti);
 
   return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, dress, footer, air };
 };

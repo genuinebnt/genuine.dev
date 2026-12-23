@@ -212,7 +212,7 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     return {
       area,
       still: (g) => {
-        lowMoon(g, along(moonAt), place(moonAt).y - 42, 18);
+        lowMoon(g, along(moonAt), place(moonAt).y - 68, 17);
         farWood(g, along(0.05), along(0.95) - along(0.05), place(0.5).y + 2, 34, 7);
         ground(g, turf, 0.95);
         blade(g, along(0.12), along(0.88), (x) => top(x) + 1, 0.6, 5);
@@ -222,21 +222,21 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     };
   };
   const besideLibrary = (part: Part) =>
-    inOrchard(part, 0.56, (g, put, place) => {
+    inOrchard(part, 0.635, (g, put, place) => {
       put(0.345, () => appleTree(g, 701), 1);
       put(0.435, () => harvest(g));
       put(0.535, () => raked(g));
       put(0.487, () => lantern(g), 1.1);
-      hedgehog(g, place(0.615).x, place(0.615).y, 0.98, 0);
+      hedgehog(g, place(0.615).x, place(0.615).y, 0.66, 0);
       tree(g, 703, place(0.69).x, place(0.69).y + 1, 72, 2, light ? 0.84 : 0.68);
     });
   const besideCalendar = (part: Part) =>
-    inOrchard(part, 0.55, (g, put, place) => {
+    inOrchard(part, 0.452, (g, put, place) => {
       tree(g, 702, place(0.4).x, place(0.4).y + 1, 78, 0, light ? 0.84 : 0.68);
       put(0.465, () => mushrooms(g), 0.86);
       wall(g, place(0.53).x, place(0.65).x, place(0.59).y, 5);
       put(0.625, () => at(g, 0, -16, 0, 1, () => lantern(g)));
-      put(0.58, () => at(g, 0, -16, 0, 1, () => squirrel(g)));
+      put(0.58, () => at(g, 0, -16, 0, 0.72, () => squirrel(g)));
       put(0.69, () => appleTree(g, 701), 0.92);
     });
 

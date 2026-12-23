@@ -15,6 +15,7 @@ import Segments from "../Segments";
 import AiLog from "./AiLog";
 import AiOverview from "./AiOverview";
 import { useUsageReport, useUsageView } from "./useAiUsage";
+import { FestivalLayer } from "../../../FestivalLayer";
 
 const fnc = { "--c": "var(--fnc)" } as CSSProperties;
 const VIEWS: Record<UsageView["view"], string> = { overview: "Overview", log: "Log" };
@@ -124,6 +125,7 @@ export default function AiUsage() {
               <p className="aiu-note aiu-last">
                 Counts what this site sent.{data.key?.provider === "gemini" && " Google’s page also counts tests and other apps on the same Google project."}
               </p>
+              <FestivalLayer />
             </aside>
             {log ? <AiLog view={view} show={show} reloads={logReloads} features={data.rows.feature} /> : <AiOverview data={data} compare={compare} show={show} reload={reload} />}
           </div>

@@ -36,9 +36,9 @@ export const nightSky: MakeCostume = (look, moving) => {
   // ── The parts of the page ──
   const site = camp(look, moving, sky, hill);
   const { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
-  const card = ({ box, index }: Part): Drawing => {
+  const card = ({ box, index, isClearOver }: Part): Drawing => {
     const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 11 : 6);
-    const resting = index % 2 ? null : chain(box, index + 4, box.w > 500 ? 6 : box.w > 250 ? 5 : 4);
+    const resting = index % 2 || !isClearOver(edge(box, 0, 0)) ? null : chain(box, index + 4, box.w > 500 ? 6 : box.w > 250 ? 5 : 4);
     const joined = chain(box, index + 5, 8);
     return {
       area: edge(box, 20, 4),

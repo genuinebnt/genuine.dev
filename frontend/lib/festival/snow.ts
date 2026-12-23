@@ -1,10 +1,26 @@
 import { TAU, seeded, type Box, type Look, type Pen } from "./look";
+import type { Falling } from "./scatter";
 
 export const snowInks = ({ light }: Look) => ({
   snow: light ? [255, 255, 255] : [214, 226, 240],
   /** The blue of its shaded side; by day this is what a flake in the air is drawn with. */
   snowEdge: light ? [120, 146, 176] : [110, 134, 160],
 });
+
+/** Light snow coming down through a scene. */
+export function lightSnow(look: Look, count: number): Falling {
+  const ink = look.light ? look.tone(0.5, snowInks(look).snowEdge) : "#e6eefa";
+  return {
+    count,
+    seconds: 12,
+    place: (g, x, y, q) => {
+      g.fillStyle = ink;
+      g.beginPath();
+      g.arc(x, y, 0.55 + q() ** 2 * 0.95, 0, TAU);
+      g.fill();
+    },
+  };
+}
 
 /** Snow lying on things. */
 export function snowfall(look: Look) {

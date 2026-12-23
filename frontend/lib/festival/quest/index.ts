@@ -1,7 +1,7 @@
 import { SCENE } from "../backdrop";
 import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
-import { driftDown } from "../scatter";
+import { driftDown, type Falling } from "../scatter";
 import { worldTools } from "../worldTools";
 import { icons } from "./icons";
 import { questMap } from "./map";
@@ -318,28 +318,31 @@ export const quest: MakeCostume = (look, moving) => {
     ];
   };
 
-  /** Fireflies in the margins by night, seeds on the wind by day. */
+  /** Seeds on the wind. */
+  const seeds: Falling = {
+    count: 8,
+    seconds: PERIOD,
+    place: (pen, x, y, q, i, p) => {
+      const a = q() * 0.8 - 0.4 + Math.sin(p * TAU * 2 + i) * 0.3;
+      pen.save();
+      pen.translate(x, y);
+      pen.rotate(a);
+      pen.strokeStyle = tone(0.5, ink.line);
+      pen.lineWidth = 0.5;
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.lineTo(0, -5);
+      for (let ray = -2; ray <= 2; ray++) {
+        pen.moveTo(0, -5);
+        pen.lineTo(Math.sin(ray * 0.5) * 4, -5 - Math.cos(ray * 0.5) * 3.4);
+      }
+      pen.stroke();
+      pen.restore();
+    },
+  };
+  /** Fireflies in the margins by night, seeds by day. */
   const air: Costume["air"] = (g, t, place) => {
-    if (light) {
-      driftDown(g, t, place, 8, PERIOD, (pen, x, y, q) => {
-        const a = q() * 0.8 - 0.4 + Math.sin((t / PERIOD) * TAU * 2 + x) * 0.3;
-        pen.save();
-        pen.translate(x, y);
-        pen.rotate(a);
-        pen.strokeStyle = tone(0.5, ink.line);
-        pen.lineWidth = 0.5;
-        pen.beginPath();
-        pen.moveTo(0, 0);
-        pen.lineTo(0, -5);
-        for (let i = -2; i <= 2; i++) {
-          pen.moveTo(0, -5);
-          pen.lineTo(Math.sin(i * 0.5) * 4, -5 - Math.cos(i * 0.5) * 3.4);
-        }
-        pen.stroke();
-        pen.restore();
-      });
-      return;
-    }
+    if (light) return driftDown(g, t, place, seeds);
     const r = seeded(14);
     for (let i = 0; i < 9; i++) {
       const margin = i % 2 ? place.right : place.left;

@@ -1,6 +1,6 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { footOf } from "../onTools";
+import { footOf, spread, stretchArea, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { sailingBoat } from "./boats";
 import { fireworks } from "./fireworks";
@@ -21,6 +21,24 @@ const SWING = 6;
 /** Seconds one rocket burns, and how often in a second a sparkler's sparks change. */
 const BURNS = 2.6;
 const BEATS = 9;
+/** What there is of it further along the harbour, left of the party's own stretch, and smaller for being far off. */
+const FAR_BOATS = [
+  { off: 128, size: 0.6, dir: 1 },
+  { off: 505, size: 0.5, dir: -1 },
+  { off: 580, size: 0.42, dir: -1 },
+] as const;
+const FAR_SHOTS = [
+  { off: 96, up: 86, R: 15, starts: 5 },
+  { off: 372, up: 92, R: 18, starts: 7.8 },
+  { off: 432, up: 80, R: 11, starts: 8.5 },
+  { off: 790, up: 88, R: 13, starts: 2.2 },
+];
+const FAR_BALLOONS = [
+  { off: 70, up: 78, size: 0.4, lag: 2 },
+  { off: 318, up: 84, size: 0.34, lag: 3.4 },
+  { off: 336, up: 74, size: 0.38, lag: 4.4 },
+  { off: 742, up: 80, size: 0.32, lag: 0.7 },
+];
 const DEEP = { phone: 40, wide: 76 };
 const HEADROOM = { phone: 24, empty: 40, lost: 90 };
 
@@ -72,6 +90,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
   };
 
   // ── Beside the Articles title ──
+  type Room = NonNullable<Part["room"]>;
   type Shot = { x: number; y: number; R: number; ink: Rgb; starts: number };
   const rounds = (g: Pen, shots: Shot[], t: number) => {
     shots.forEach(({ x, y, R, ink, starts }, i) => {
@@ -79,17 +98,23 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
       if (age < 1) burst(g, x, y, R, age, ink, i + 40);
     });
   };
-  const drift = (g: Pen, x: number, w: number, y: number, t: number) => {
+  const drift = (g: Pen, room: Room, y: number, t: number) => {
+    const { x, w } = room;
     const q = (t / SWING) * TAU;
     for (const [share, up, size, ink, lag] of [[0.33, 60, 0.62, gold, 0], [0.365, 72, 0.5, rose, 1.2], [0.7, 66, 0.56, blue, 2.6]] as const)
       balloon(g, x + w * share + Math.sin(q + lag) * 2, y - up + Math.sin(q + lag * 2) * 2, size, ink, Math.sin(q + lag) * 0.05);
+    for (const [i, { x: floats, up, size, lag }] of spread(room, x, FAR_BALLOONS).entries())
+      balloon(g, floats + Math.sin(q + lag) * 1.4, y - up + Math.sin(q + lag * 2) * 1.4, size, [rose, blue, gold][i % 3], Math.sin(q + lag) * 0.05);
   };
-  const large = (g: Pen, x: number, w: number, y: number) => {
+  const large = (g: Pen, room: Room, y: number) => {
+    const { x, w } = room;
+    const harbour = wholeStretch(room);
     const put = (share: number) => x + w * share;
-    farSide(g, x, w, y, 34);
+    farSide(g, harbour.x, harbour.w, y, 34);
+    for (const [i, { x: sails, size, dir }] of spread(room, x, FAR_BOATS).entries()) boat(g, { x: sails, y: y - ACROSS + 5, size, hull: i % 2 ? gold : blue, dir }, false, false);
     boat(g, { x: put(0.27), y: y - 5, size: 0.98, hull: rose, dir: 1 }, true, false);
     boat(g, { x: put(0.76), y: y - 7, size: 0.8, hull: blue, dir: -1 }, false, false);
-    stones(g, x, w, y);
+    stones(g, harbour.x, harbour.w, y);
     const posts = [put(0.2), put(0.4), put(0.6), put(0.8)];
     if (!light) for (const post of posts) haze(g, post, y - 1, 40, 4, 0, `rgb(${lamp})`, 0.34);
     // The left ones end under the line over the title.
@@ -102,7 +127,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     const q = seeded(6);
     for (let i = 0; i < 26; i++) bit(g, put(0.12 + q() * 0.76), y - 1.2 - q() * 1.4, q, 0, 0.6);
   };
-  const small = (g: Pen, x: number, w: number, y: number) => {
+  const small = (g: Pen, { x, w }: Room, y: number) => {
     farSide(g, x, w, y, 24);
     stones(g, x, w, y);
     if (!light) haze(g, x + w * 0.24, y - 1, 26, 3, 0, `rgb(${lamp})`, 0.34);
@@ -116,13 +141,13 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     const wide = w >= WIDE;
     const childAt = x + w * (wide ? 0.715 : 0.5);
     const shots: Shot[] = wide
-      ? [[0.5, 88, 25, gold, 0.4], [0.3, 82, 20, blue, 3.6], [0.68, 92, 22, rose, 6.4], [0.42, 96, 17, gold, 9]].map(([share, up, R, ink, starts]) => ({ x: x + w * (share as number), y: y - (up as number), R: R as number, ink: ink as Rgb, starts: starts as number }))
+      ? [[0.5, 88, 25, gold, 0.4], [0.3, 82, 20, blue, 3.6], [0.68, 92, 22, rose, 6.4], [0.42, 96, 17, gold, 9]].map(([share, up, R, ink, starts]) => ({ x: x + w * (share as number), y: y - (up as number), R: R as number, ink: ink as Rgb, starts: starts as number })).concat(spread(room, x, FAR_SHOTS).map((shot, i) => ({ ...shot, y: y - shot.up, ink: [rose, gold, blue][i % 3] })))
       : [{ x: x + w * 0.66, y: y - 62, R: 13, ink: gold, starts: 0.4 }, { x: x + w * 0.4, y: y - 66, R: 10, ink: rose, starts: 6 }];
     return {
-      area: { x: x - 10, y: room.floor - TALLEST, w: w + 20, h: TALLEST + 4 },
-      still: (g) => (wide ? large : small)(g, x, w, y),
+      area: stretchArea(room, TALLEST),
+      still: (g) => (wide ? large : small)(g, room, y),
       move: (g, t) => {
-        if (light && wide) drift(g, x, w, y, t);
+        if (light && wide) drift(g, room, y, t);
         if (!light && moving) rounds(g, shots, t);
         // Without motion one stands still in the sky, wide open.
         if (!light && !moving) burst(g, shots[0].x, shots[0].y, shots[0].R, 0.5, shots[0].ink, 40);

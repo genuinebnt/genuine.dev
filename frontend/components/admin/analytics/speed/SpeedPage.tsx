@@ -15,6 +15,7 @@ import Segments from "../Segments";
 import { useAddressView, useFigures } from "../figuresHooks";
 import SpeedLogView from "./SpeedLogView";
 import SpeedOverview from "./SpeedOverview";
+import { FestivalLayer } from "../../../FestivalLayer";
 
 const fnc = { "--c": "var(--fnc)" } as CSSProperties;
 const VIEWS: Record<SpeedView["view"], string> = { overview: "Overview", log: "Log" };
@@ -115,6 +116,7 @@ export default function SpeedPage() {
                 </>
               )}
               <p className="aiu-note aiu-last">Kept without anything that says who a reader is.</p>
+              <FestivalLayer />
             </aside>
             {log ? <SpeedLogView view={view} show={show} reloads={logReloads} /> : <SpeedOverview data={data} compare={compare} show={show} reload={reload} />}
           </div>
