@@ -68,6 +68,9 @@ export class Piece {
   private canvases: HTMLCanvasElement[] = [];
   private frame: Frame | null = null;
   private stillCanvas: HTMLCanvasElement | null = null;
+  /** Runs while what comes once is on its way. */
+  private arrival: Frame | null = null;
+  private arrived = false;
   private touch: { canvas: HTMLCanvasElement; frame: Frame } | null = null;
   private near = false;
   private pointed = false;
@@ -113,6 +116,7 @@ export class Piece {
       still(pen);
       this.stillCanvas = canvas;
     }
+    if (this.drawing.arrives) this.arrive(add(area).pen, this.drawing.arrives);
     if (!move) return;
     const { pen } = add(movesIn);
     if (!this.moving) return move(pen, 0);
@@ -123,7 +127,29 @@ export class Piece {
     this.time.add(this.frame);
   }
 
+  private arrive(pen: Pen, { lasts, plays, draw }: NonNullable<Drawing["arrives"]>) {
+    if (!plays || !this.moving || this.arrived) return draw(pen, 1);
+    const { x, y, w, h } = this.drawing.area;
+    let since = 0;
+    const frame: Frame = (_, elapsed) => {
+      since += elapsed;
+      pen.clearRect(x, y, w, h);
+      draw(pen, Math.min(1, since / lasts));
+      if (since >= lasts) this.endArrival();
+    };
+    this.arrival = frame;
+    this.time.add(frame);
+  }
+
+  private endArrival() {
+    if (!this.arrival) return;
+    this.time.remove(this.arrival);
+    this.arrival = null;
+    this.arrived = true;
+  }
+
   private clear() {
+    this.endArrival();
     if (this.frame) this.time.remove(this.frame);
     this.frame = null;
     this.endTouch();

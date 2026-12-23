@@ -1,7 +1,7 @@
 import { SCENE } from "./backdrop";
 import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
 import { lookOf, type Look } from "./look";
-import { headerParts, headlineEnd, layerOf, measureAir, measureFooter, pageParts, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
+import { adminParts, headerParts, headlineEnd, layerOf, measureAir, measureFooter, pageParts, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
 
 /** Under this width the headline takes the whole row and nothing can stand beside it: neither Home's scene nor its other corner. */
@@ -40,8 +40,8 @@ function groundColour(): number[] {
 }
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
-export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Look, "light" | "time" | "finished"> & { home: boolean; moving: boolean; slowdown: number }): Dressing {
-  const { home, moving } = options;
+export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Look, "light" | "time" | "finished"> & { home: boolean; admin: boolean; moving: boolean; slowdown: number }): Dressing {
+  const { home, admin, moving } = options;
   const look: Look = lookOf(groundColour(), sharpness(), options);
   const costume: Costume = make(look, moving);
   const time = clock(costume.period, options.slowdown);
@@ -104,8 +104,8 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Lo
     });
     const origins = new Map([...new Set(layered.map(({ layer }) => layer))].map((layer) => [layer, placeOf(layer)]));
     const drawn = layered.map((at) => {
-      const { element, box, share, kind, place } = at.part;
-      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${element.textContent && kind === "numeral" ? element.textContent : ""}`;
+      const { element, box, share, rows, room, kind, place } = at.part;
+      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${rows.map(({ y, read }) => `${y}${read ? "+" : ""}`)} ${room?.x} ${room?.w} ${element.textContent && kind === "numeral" ? element.textContent : ""}`;
       const wear = worn.get(element);
       const kept = wear?.signature === signature ? wear : undefined;
       return { ...at, signature, old: kept ? undefined : wear, kept, drawing: kept ? null : costume.dress({ ...at.part, sheetX: place.left - sheetLeft } as Part) };
@@ -249,8 +249,10 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Lo
     const at = placeOf(main);
     const sheetLeft = at.left + at.width - SCENE.sheet;
     const header = document.querySelector<HTMLElement>(".hdr");
-    const found = [...pageParts(), ...(header ? headerParts(header) : [])];
+    const found = [...(admin ? adminParts(costume.day) : pageParts()), ...(header ? headerParts(header) : [])];
     dressParts(found, sheetLeft);
+    // What a reader has finished is known a moment after the page is, and shows in the names of a list's rows, not in its shape.
+    for (const { kind, element } of found) if (kind === "parts") reading.observe(element, { subtree: true, attributes: true, attributeFilter: ["class", "data-state"] });
     const present = new Set<Element>(found.map(({ element }) => element));
     for (const [element, { piece }] of worn)
       if (!present.has(element)) {
@@ -268,12 +270,14 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Lo
     queue();
   };
 
+  const reading = new MutationObserver(queue);
   const sizes = new ResizeObserver(queue);
   sizes.observe(document.body);
   const main = document.getElementById("main");
   if (main) sizes.observe(main);
+  // Nothing lies on the text being written, and measuring the page at every letter would be felt.
   const content = new MutationObserver((changes) => {
-    if (changes.some(({ target }) => !(target as Element).closest?.(".fest-layer"))) queue();
+    if (changes.some(({ target }) => !(target as Element).closest?.(".fest-layer, .ProseMirror, .cm-editor"))) queue();
   });
   if (main) content.observe(main, { childList: true, subtree: true });
   const header = document.querySelector<HTMLElement>(".hdr");
@@ -319,6 +323,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Lo
       document.removeEventListener("transitionend", settled, true);
       sizes.disconnect();
       content.disconnect();
+      reading.disconnect();
       watcher.disconnect();
       cancelAnimationFrame(queued);
       cancelAnimationFrame(making);
