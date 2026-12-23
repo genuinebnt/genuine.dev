@@ -10,7 +10,7 @@ import { topicColor } from "../../lib/topic";
 import { Select } from "../ui/Select";
 import { Typeahead } from "../ui/Typeahead";
 import type { EditorSession } from "../editor/useEditorSession";
-import { useDefaultCover } from "../../lib/useDefaultCover";
+import { useDraftCover } from "./useDraftCover";
 import { CoverArt } from "./CoverArt";
 
 const ALL = "all";
@@ -59,7 +59,7 @@ function Tile({ spec, label, note, on, onPick }: { spec: CoverSpec; label: strin
 }
 
 /**
- * The Document tab's cover animation section. With an AI provider it proposes a motif from the
+ * The drawing part of the Document tab's cover. With an AI provider it proposes a motif from the
  * article's content for one-click accept or regenerate; without one, the author picks from
  * rule-based suggestions or the full catalogue. Nothing chosen means the automatic pick.
  */
@@ -69,6 +69,7 @@ export function CoverSelector({ session }: { session: EditorSession }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(ALL);
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [browsing, setBrowsing] = useState(false);
   const [busy, setBusy] = useState(false);
   // What the author wants the picture to be about; only text for the model, never saved with the post.
   const [brief, setBrief] = useState("");
@@ -91,13 +92,7 @@ export function CoverSelector({ session }: { session: EditorSession }) {
     [fields.slug, fields.title, fields.summary, fields.tags, fields.topic, topic?.cover, body],
   );
   const suggestions = useMemo(() => suggestCovers(context, 4, round), [context, round]);
-  const glyph = fields.glyph.trim();
-  const subject = useMemo(
-    () => ({ slug: context.slug, title: context.title, summary: context.summary, metadata: { topic: context.topic, tags: context.tags, ...(glyph && { glyph }) } }),
-    [context, glyph],
-  );
-  const automatic = useDefaultCover(subject);
-  const shown = fields.cover ?? automatic;
+  const shown = useDraftCover(fields);
 
   const generate = async (avoid?: string) => {
     setBusy(true);
@@ -136,12 +131,13 @@ export function CoverSelector({ session }: { session: EditorSession }) {
   return (
     <div id="ed-f-coverart" tabIndex={-1} className="cva-sel" style={{ "--c": color } as CSSProperties}>
       <div className="cva-now">
-        <span className="cva-tile big">{shown && <CoverArt spec={shown} />}</span>
-        <div>
-          <b>{COVER_LIBRARY.find((entry) => entry.id === shown?.motif)?.label ?? "Automatic cover"}</b>
-          <span className="k-help">{fields.cover ? "Chosen for this article." : "Picked from what the article is about. Choose one to keep it."}</span>
-          {fields.cover && <button type="button" className="k-btn xs ghost" onClick={() => setField("cover", null)}>Use automatic cover</button>}
-        </div>
+        <b>{COVER_LIBRARY.find((entry) => entry.id === shown?.motif)?.label ?? "Automatic cover"}</b>
+        <span className="k-help">{fields.cover ? "chosen by you" : "picked for this article"}</span>
+        {fields.cover && (
+          <button type="button" className="k-btn xs ghost" onClick={() => setField("cover", null)}>
+            Use automatic cover
+          </button>
+        )}
       </div>
 
       {aiModel ? (
@@ -184,13 +180,11 @@ export function CoverSelector({ session }: { session: EditorSession }) {
           )}
         </div>
         </>
-      ) : (
-        <span className="k-help">No AI provider is set up; pick from the suggestions or the catalogue below.</span>
-      )}
+      ) : null}
 
       <div className="cva-head">
-        <span className="k-fld-l">Suggested for this article</span>
-        <button type="button" className="k-btn xs ghost" onClick={() => setRound((current) => current + 1)}>Shuffle</button>
+        <span className="k-fld-l">Suggested</span>
+        <button type="button" className="ed-quiet" onClick={() => setRound((current) => current + 1)}>Shuffle</button>
       </div>
       <div className="cva-pick">
         {suggestions.map(({ spec, reason }) => (
@@ -198,29 +192,37 @@ export function CoverSelector({ session }: { session: EditorSession }) {
         ))}
       </div>
 
-      <span className="k-fld-l">All animations</span>
-      <div className="cva-filter">
-        <Typeahead listsMatches className="k-inp" placeholder="Search by idea, e.g. heap, raft, rsa" aria-label="Search animations" value={query} onChange={setQuery} items={searchTerms} />
-        <Select ariaLabel="Animation group" value={group} onChange={setGroup} options={groupOptions} />
-      </div>
-      <div className="cva-scroll">
-        {COVER_FAMILIES.map((family) => {
-          const entries = COVER_LIBRARY.filter((entry) => entry.family === family && matches(entry));
-          if (!entries.length) return null;
-          return (
-            <section key={family}>
-              <h4 className="k-eyebrow">{FAMILY_LABELS[family]}</h4>
-              <div className="cva-pick">
-                {entries.map((entry) => {
-                  const spec = specFor(context.slug, entry.id);
-                  return <Tile key={entry.id} spec={spec} label={entry.label} note={entry.idea} on={fields.cover?.motif === entry.id} onPick={() => pick(spec)} />;
-                })}
-              </div>
-            </section>
-          );
-        })}
-        {!COVER_LIBRARY.some(matches) && <span className="k-help">Nothing matches “{query}”.</span>}
-      </div>
+      {browsing ? (
+        <>
+          <span className="k-fld-l">All drawings</span>
+          <div className="cva-filter">
+            <Typeahead listsMatches className="k-inp" placeholder="Search by idea, e.g. heap, raft, rsa" aria-label="Search drawings" value={query} onChange={setQuery} items={searchTerms} />
+            <Select ariaLabel="Drawing group" value={group} onChange={setGroup} options={groupOptions} />
+          </div>
+          <div className="cva-scroll">
+            {COVER_FAMILIES.map((family) => {
+              const entries = COVER_LIBRARY.filter((entry) => entry.family === family && matches(entry));
+              if (!entries.length) return null;
+              return (
+                <section key={family}>
+                  <h4 className="k-eyebrow">{FAMILY_LABELS[family]}</h4>
+                  <div className="cva-pick">
+                    {entries.map((entry) => {
+                      const spec = specFor(context.slug, entry.id);
+                      return <Tile key={entry.id} spec={spec} label={entry.label} note={entry.idea} on={fields.cover?.motif === entry.id} onPick={() => pick(spec)} />;
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+            {!COVER_LIBRARY.some(matches) && <span className="k-help">Nothing matches “{query}”.</span>}
+          </div>
+        </>
+      ) : (
+        <button type="button" className="k-btn xs cva-all" onClick={() => setBrowsing(true)}>
+          Browse all {COVER_LIBRARY.length} drawings
+        </button>
+      )}
     </div>
   );
 }

@@ -27,7 +27,10 @@ import { SelectionTooltip } from "./SelectionTooltip";
 import { SuggestCard } from "./SuggestCard";
 import { ImageAssistCard } from "./ImageAssistCard";
 import { KeyHint } from "../KeyHint";
-import { continueWriting, draftTags, fieldId } from "./aiTasks";
+import { continueWriting, draftTags } from "./aiTasks";
+import { fieldId } from "../../lib/editor/documentSettings";
+import type { EditableField } from "../../lib/editor/checks";
+import { showField } from "./showSetting";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 import { useSetField } from "./useSetField";
@@ -72,9 +75,9 @@ function MetaChips({ session }: { session: EditorSession }) {
   const [busy, setBusy] = useState(false);
   const tags = fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean);
   const topic = topics.find((t) => t.key === fields.topic);
-  const openField = (field: Parameters<typeof fieldId>[0]) => {
+  const openField = (field: EditableField) => {
     runAction("editor.openPanel", { panel: "document" });
-    window.setTimeout(() => document.getElementById(fieldId(field))?.focus(), 0);
+    showField(field);
   };
   const addTag = (tag: string) => {
     const clean = tag.replace(/^#/, "").trim();

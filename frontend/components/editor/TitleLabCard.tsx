@@ -5,7 +5,7 @@ import { slugMayChange } from "../../lib/editor/metadata";
 import { toList } from "../../lib/editor/formState";
 import { LAB_INSTRUCTION, labHasMaterial, labMaterial, measureOpening, measureTitle, parseLab, rankTitles, slugFollowing, type LabIdeas, type Measured } from "../../lib/editor/titleLab";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
-import { SITE_URL } from "../../lib/site";
+import { SearchResultPreview } from "./ReaderPreviews";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -97,7 +97,6 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
   const titles = ideas?.titles.map(measureTitle) ?? [];
   const openings = ideas?.openings.filter((text) => !dismissed.has(text)).map(measureOpening) ?? [];
   const chosen = titles[picked];
-  const host = new URL(SITE_URL).host;
 
   return (
     <div className="ag-cardx" role="group" aria-label="Title and hook lab">
@@ -139,15 +138,7 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
               </div>
             );
           })}
-          {chosen && (
-            <div className="ag-serp" aria-label="Search preview for the picked title">
-              <span className="u">
-                {host} › {fields.slug || "…"}
-              </span>
-              <span className="t">{chosen.shown}</span>
-              <span className="d">{fields.metaDescription || fields.summary || "No description yet: search engines will pick a sentence from the page."}</span>
-            </div>
-          )}
+          {chosen && <SearchResultPreview fields={fields} title={chosen.shown} />}
           {titles.length > 0 && (
             <div className="ag-tw">
               <button className="k-chip sm" type="button" aria-pressed={alsoShare} onClick={() => setAlsoShare((on) => !on)}>

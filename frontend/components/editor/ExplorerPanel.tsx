@@ -7,7 +7,7 @@ import { adminMetadata, docWiki } from "../../lib/metadata";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import StatusLabel from "../ui/StatusLabel";
 import { Typeahead } from "../ui/Typeahead";
-import { pathPrefix } from "./DocumentTab";
+import { pathPrefix } from "../../lib/editor/address";
 import { useFold } from "./Fold";
 import { walkTree } from "./panelTree";
 import { useRowMotion } from "./agent/useRowMotion";

@@ -29,6 +29,16 @@ const DRAWING_ANSWER = JSON.stringify({
 /** An answer with one change per line it names, for a block that is asked about line by line. */
 const linesAnswer = (...changes) => JSON.stringify({ answer: "", changes });
 
+/** Shows a tab of the editor's right panel, or of the phone's sheet, with every closed section in it open. */
+async function openInspector(p, { tab, sheet }) {
+  const phone = p.locator(".ed-mbar button", { hasText: sheet });
+  if (await phone.isVisible()) await phone.click();
+  else await p.getByRole("tab", { name: tab }).click();
+  const closed = p.locator(".ed-sheet:visible :is(.ed-fold-h, .ed-cov-h)[aria-expanded=false]");
+  await p.locator(".ed-sheet:visible .ed-fold-h").first().waitFor();
+  while (await closed.count()) await closed.first().click();
+}
+
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
 
@@ -287,12 +297,16 @@ export const SCREENS = [
       await p.locator(".gr-lay.open").waitFor();
     },
   }),
-  admin("editor-references", EDITOR, {
-    widths: [DESKTOP],
-    open: async (p) => {
-      await p.getByRole("tab", { name: /^Document/ }).click();
-      await p.locator(".ed-fold-h", { hasText: "References" }).click();
-    },
+  // The Document and Checks tabs with every section open, in the panel and in the phone's sheet.
+  admin("editor-document", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    mock: { "/api/admin/ai/availability": MODEL_READY },
+    open: (p) => openInspector(p, { tab: /^Document/, sheet: "Details" }),
+  }),
+  admin("editor-checks", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    mock: { "/api/admin/ai/availability": MODEL_READY },
+    open: (p) => openInspector(p, { tab: /^Checks/, sheet: "Checks" }),
   }),
   admin("editor-slash-menu", EDITOR, {
     widths: [DESKTOP, PHONE],

@@ -20,10 +20,9 @@ import { aiSuggestion, asking, createRewrite, trackRange, type Rewrite } from ".
 import { STRIP_TOOLS } from "../../lib/editor/tools";
 import type { AiAction } from "./FormatStrip";
 import { blocksAround } from "./useComposer";
+import { sectionHeadingId } from "../../lib/editor/documentSettings";
+import { showSetting } from "./showSetting";
 import type { EditorSession } from "./useEditorSession";
-
-/** Field ids the Document tab gives its inputs, so a check or a meta chip can focus one. */
-export const fieldId = (field: EditableField) => `ed-f-${field}`;
 
 export const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
@@ -226,7 +225,7 @@ export function runCheckAction(
       return;
     case "reviewStyle":
       session.dispatchLayout({ type: "openRight", tab: "checks" });
-      requestAnimationFrame(() => document.querySelector(".ed-style")?.scrollIntoView({ block: "start" }));
+      showSetting({ id: sectionHeadingId("style"), section: "style" });
       return;
     case "rewriteToVoice":
       void session.composer.run(

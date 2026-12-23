@@ -16,7 +16,8 @@ import type { EditorSession } from "./useEditorSession";
  */
 export function BlockAiMenu({ session, pos, node }: { session: EditorSession; pos: number; node: ProseNode }) {
   const name = String(node.attrs.name ?? "");
-  const actions = blockAiActions(name);
+  // What it can turn into is the tab's own list.
+  const actions = blockAiActions(name).filter((action) => action.id !== "turn_into");
   const [asking, setAsking] = useState<BlockAiAction | null>(null);
   const [line, setLine] = useState("");
   // The row that opened the question, which has the focus again when the question is dropped.
@@ -38,11 +39,6 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
       case "reorder_parts":
         setAsking(asking?.label === action.label ? null : action);
         return;
-      case "turn_into":
-        // The conversions are the field below: Exact ones need no wait, the rest ask the assistant.
-        setAsking(null);
-        document.getElementById("block-turn-into")?.scrollIntoView({ block: "nearest" });
-        return;
       case "fix_args":
         fixDirectiveArguments(session, pos);
         return;
@@ -52,30 +48,37 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
     }
   };
 
-  /** Turn into and Fix arguments are done by rule; the rest are the assistant's. */
-  const needsModel = (action: BlockAiAction) => !session.aiModel && action.id !== "turn_into" && action.id !== "fix_args";
+  /** Fix arguments is done by rule; the rest are the assistant's. */
+  const needsModel = (action: BlockAiAction) => !session.aiModel && action.id !== "fix_args";
   const cannotAsk = asking?.id === "add_part" && !line.trim();
 
   return (
     <div className="k-fld" data-tile="block-ai-menu">
-      <span className="k-fld-l">✦ AI on this block</span>
-      <div className="ab-list" role="menu" aria-label={`Assistant actions for the ${name} block`} onKeyDown={moveInMenu}>
+      <span className="k-fld-l">Ask the assistant</span>
+      <div className="ag-menu" role="menu" aria-label={`Assistant actions for the ${name} block`} onKeyDown={moveInMenu}>
         {actions.map((action) => (
-          <div key={action.label}>
-            <button type="button" role="menuitem" className="ab-btn sm ghost" style={{ width: "100%", justifyContent: "flex-start" }} disabled={needsModel(action)} data-tip={needsModel(action) ? (session.aiReason ?? undefined) : undefined} onClick={(event) => {
+          <button
+            key={action.label}
+            type="button"
+            role="menuitem"
+            className={`mi${needsModel(action) ? " dis" : ""}`}
+            aria-expanded={action.asks ? asking?.label === action.label : undefined}
+            disabled={needsModel(action)}
+            data-tip={needsModel(action) ? (session.aiReason ?? undefined) : undefined}
+            onClick={(event) => {
               askedFrom.current = event.currentTarget;
               choose(action);
-            }}>
-              ✦ {action.label}
-            </button>
-          </div>
+            }}
+          >
+            <i>✦</i>
+            <span>{action.label}</span>
+          </button>
         ))}
       </div>
       {asking && (
-        <div className="ab-row" style={{ marginTop: 6 }}>
+        <div className="ed-ins-ask">
           <input
             className="k-inp"
-            style={{ flex: 1, minWidth: 0 }}
             autoFocus
             aria-label={asking.label}
             placeholder={asking.asks ?? ""}
@@ -90,12 +93,12 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
             }}
             {...fieldProps("text")}
           />
-          <button type="button" className="ab-btn pri sm" disabled={cannotAsk} onClick={() => rewrite(asking, line)}>
+          <button type="button" className="k-btn xs go" disabled={cannotAsk} onClick={() => rewrite(asking, line)}>
             Ask
           </button>
         </div>
       )}
-      <span className="k-help">Every result is a diff, linted before it shows.</span>
+      <span className="k-help">You see every change before it is made.</span>
     </div>
   );
 }

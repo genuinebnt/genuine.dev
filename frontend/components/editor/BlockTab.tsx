@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Node } from "@tiptap/pm/model";
 import { describeBlock, soleImage } from "../../lib/editor/blocks";
@@ -11,12 +11,11 @@ import { TONE_COLOURS } from "./nodeViews";
 import { CodebaseInspector } from "./codebase/CodebaseInspector";
 import { BlockAiMenu } from "./BlockAiMenu";
 import { BlockSettings, useSelectedBlock } from "./BlockSettings";
-import { ConvertField } from "./ConvertField";
+import { ConvertField, convertibleFrom } from "./ConvertField";
 import { ExpandIcon } from "./ExpandIcon";
 import type { EditorSession } from "./useEditorSession";
-import { KeyHint } from "../KeyHint";
 import { runAction } from "../../lib/actions/registry";
-import type { TurnTarget } from "../../lib/editor/turnTargets";
+import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
 import { turnBlock } from "./turnBlock";
 
 /** The colour of a block's badge: what the outline and the board use for each kind. */
@@ -36,8 +35,8 @@ function badgeColour(node: Node): string {
 }
 
 /**
- * The Block tab: what the selected block is, its settings, what it can turn into, and the
- * keys that move it (Editor board, right panel "Block").
+ * The Block tab: what the selected block is, its settings, what it can turn into, and what
+ * moves, copies and removes it (Editor board, right panel "Block").
  */
 export function BlockTab({ session }: { session: EditorSession }) {
   const { editor, renderer } = session;
@@ -60,15 +59,8 @@ export function BlockTab({ session }: { session: EditorSession }) {
   const description = describeBlock(node);
   const attrs = node.attrs as Record<string, unknown>;
 
-  const turnInto = (target: TurnTarget) => turnBlock(editor, renderer, pos, target);
-
-  /** A keycap where there is a keyboard, a glyph where there is only a finger. */
-  const blockKey = (label: string, key: string, glyph: string, run: () => void, disabled = false) => (
-    <button type="button" className="k-btn xs ghost" aria-label={label} disabled={disabled} onClick={run}>
-      <KeyHint>{key}</KeyHint>
-      <span className="tap" aria-hidden="true">{glyph}</span>
-    </button>
-  );
+  const targets = turnTargets(node);
+  const last = selected.index === selected.count - 1;
 
   return (
     <div className="ed-ins">
@@ -78,9 +70,23 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </span>
         <div>
           <b>{description.name}</b>
-          <div className="cap">
-            block {selected.index + 1} of {selected.count}
-          </div>
+          <small>
+            {selected.index + 1} of {selected.count}
+          </small>
+        </div>
+        <div className="ed-ins-acts" role="group" aria-label="This block">
+          <BlockAct label="Move up" keys="⌥↑" disabled={selected.index === 0} onClick={() => void runAction("editor.moveBlock", { direction: "up" })}>
+            <path d="M8 13V3.5M4 7.5l4-4 4 4" />
+          </BlockAct>
+          <BlockAct label="Move down" keys="⌥↓" disabled={last} onClick={() => void runAction("editor.moveBlock", { direction: "down" })}>
+            <path d="M8 3v9.5M4 8.5l4 4 4-4" />
+          </BlockAct>
+          <BlockAct label="Duplicate" keys="⌘D" onClick={() => void runAction("editor.duplicateBlock")}>
+            <path d="M6 6h7.5v7.5H6zM3.5 10H2.5V2.5H10v1" />
+          </BlockAct>
+          <BlockAct label="Delete" keys="⌫" bad onClick={() => void runAction("editor.deleteBlock")}>
+            <path d="M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.5 9h6l.5-9" />
+          </BlockAct>
         </div>
       </div>
 
@@ -100,35 +106,19 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
-      {(node.type.name === "callout" || node.type.name === "aside" || node.type.name === "blockquote") && (
+      {targets.length > 0 && (
         <div className="k-fld">
           <span className="k-fld-l">Turn into</span>
-          <div className="chips">
-            {node.type.name !== "aside" && (
-              <button className="k-chip sm" type="button" onClick={() => turnInto("aside")}>
-                Aside
+          <div className="chips" data-cloud="">
+            {targets.map((target) => (
+              <button key={target} className="k-chip sm" type="button" onClick={() => turnBlock(editor, renderer, pos, target)}>
+                {TURN_LABELS[target]}
               </button>
-            )}
-            {node.type.name !== "blockquote" && (
-              <button className="k-chip sm" type="button" onClick={() => turnInto("quote")}>
-                Quote
-              </button>
-            )}
-            <button className="k-chip sm" type="button" onClick={() => turnInto("details")}>
-              Toggle
-            </button>
-            <button className="k-chip sm" type="button" onClick={() => turnInto("paragraph")}>
-              Paragraph
-            </button>
+            ))}
           </div>
         </div>
       )}
-
-      {["bulletList", "orderedList", "directive", "rawBlock", "paragraph", "codeBlock"].includes(node.type.name) && !soleImage(node) && (
-        <div id="block-turn-into">
-          <ConvertField session={session} pos={pos} node={node} />
-        </div>
-      )}
+      {convertibleFrom(session, node) !== null && <ConvertField key={`turn-${pos}`} session={session} pos={pos} node={node} label={targets.length > 0 ? "Or another block" : "Turn into"} />}
 
       {node.type.name === "table" && (
         <div className="k-fld">
@@ -150,26 +140,18 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
-      {node.type.name === "directive" && <BlockAiMenu session={session} pos={pos} node={node} />}
-
-
-      <div className="ly-kv ed-blockacts" style={{ fontSize: 12.5 }}>
-        <div>
-          <span>Duplicate</span>
-          <b>{blockKey("Duplicate the block", "⌘D", "⧉", () => void runAction("editor.duplicateBlock"))}</b>
-        </div>
-        <div>
-          <span>Move</span>
-          <b>
-            {blockKey("Move the block up", "⌥↑", "↑", () => void runAction("editor.moveBlock", { direction: "up" }), selected.index === 0)}
-            {blockKey("Move the block down", "⌥↓", "↓", () => void runAction("editor.moveBlock", { direction: "down" }), selected.index === selected.count - 1)}
-          </b>
-        </div>
-        <div>
-          <span>Delete</span>
-          <b>{blockKey("Delete the block", "⌫", "Delete", () => void runAction("editor.deleteBlock"))}</b>
-        </div>
-      </div>
+      {node.type.name === "directive" && <BlockAiMenu key={`ask-${pos}`} session={session} pos={pos} node={node} />}
     </div>
+  );
+}
+
+/** One thing to do with the whole block, at the end of its name. */
+function BlockAct({ label, keys, bad = false, disabled = false, onClick, children }: { label: string; keys: string; bad?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className={bad ? "bad" : undefined} aria-label={`${label} the block`} data-tip={`${label} ${keys}`} disabled={disabled} onClick={onClick}>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {children}
+      </svg>
+    </button>
   );
 }

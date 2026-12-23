@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useSyncExternalStore, type ReactNode } from "react";
+import { sectionHeadingId } from "../../lib/editor/documentSettings";
 
 const STORAGE_KEY = "editor-folds";
 const listeners = new Set<() => void>();
@@ -48,40 +49,19 @@ export function openFold(id: string) {
   listeners.forEach((listener) => listener());
 }
 
-export type FoldEntry = { id: string; title: string; keywords: string };
-
-/** The Document tab's search: what is typed, and where the folds say they exist so it can count and filter them. */
-export const FoldFilter = createContext<{ query: string; register: (entry: FoldEntry) => () => void }>({ query: "", register: () => () => {} });
-
-export function foldMatches(entry: FoldEntry, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return !needle || `${entry.title} ${entry.keywords}`.toLowerCase().includes(needle);
-}
-
-/**
- * A collapsible group of fields in the inspector. `hint` stays visible when the fold is closed; `action` sits at the end
- * of the header while it is open; `keywords` are what the section search also finds it by.
- */
-export function Fold({ id, title, hint, action, keywords = "", startsOpen = true, children }: { id: string; title: string; hint?: ReactNode; action?: ReactNode; keywords?: string; startsOpen?: boolean; children: ReactNode }) {
-  const [stored, toggle] = useFold(id, startsOpen);
-  const { query, register } = useContext(FoldFilter);
-  useEffect(() => register({ id, title, keywords }), [register, id, title, keywords]);
-  const searching = query.trim() !== "";
-  // A search shows the sections it finds, open, and nothing else.
-  if (searching && !foldMatches({ id, title, keywords }, query)) return null;
-  const open = stored || searching;
+/** A collapsible group of settings in the inspector. `hint` says what is inside while it is closed; `held` keeps it open while something in it is running or waits for an answer. */
+export function Fold({ id, title, hint, held = false, children }: { id: string; title: string; hint?: ReactNode; held?: boolean; children: ReactNode }) {
+  const [chosen, toggle] = useFold(id, false);
+  const open = chosen || held;
   return (
     <section className={`ed-fold${open ? " open" : ""}`} data-fold={id}>
-      <div className="ed-fold-top">
-        <button type="button" className="ed-fold-h" aria-expanded={open} onClick={toggle}>
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="m4.5 3 3 3-3 3" />
-          </svg>
-          <span>{title}</span>
-          {hint && <em>{hint}</em>}
-        </button>
-        {open && action}
-      </div>
+      <button type="button" id={sectionHeadingId(id)} className="ed-fold-h" aria-expanded={open} onClick={toggle}>
+        <span>{title}</span>
+        {hint && <em>{hint}</em>}
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="m4.5 3 3 3-3 3" />
+        </svg>
+      </button>
       {open && <div className="ed-fold-b">{children}</div>}
     </section>
   );

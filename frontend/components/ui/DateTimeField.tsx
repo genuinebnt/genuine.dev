@@ -16,6 +16,7 @@ const weekdayLetters = () => weekOrder().map((weekday) => weekdayName(weekday)[0
 const weekColumnOf = (iso: string) => weekColumn(new Date(`${iso}T00:00`).getDay());
 
 interface DateTimeFieldProps {
+  id?: string;
   /** Local `YYYY-MM-DDTHH:mm` (or `YYYY-MM-DD` with `dateOnly`), or "" for none. */
   value: string;
   onChange: (value: string) => void;
@@ -51,7 +52,7 @@ function useTimeZoneName(): string {
  * The one date and time field (board 33, M353): type it ("tomorrow 9:00"), tap it on the month sheet, or use a preset; the chosen
  * value shows as a chip with the time zone beside it. A popover on a desktop, a sheet from the bottom on a phone.
  */
-export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus, dateOnly = false, clearable = false, compact = false, example, looking = "ahead", label }: DateTimeFieldProps) {
+export function DateTimeField({ id, value, onChange, ariaLabel, className, autoFocus, dateOnly = false, clearable = false, compact = false, example, looking = "ahead", label }: DateTimeFieldProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
@@ -260,6 +261,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
       <div ref={rowRef} className="dtf-row">
         <input {...fieldProps("code")}
           ref={inputRef}
+          id={id}
           className={`k-inp mono${unread ? " err" : ""}`}
           type="text"
           aria-label={ariaLabel}

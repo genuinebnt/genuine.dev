@@ -131,6 +131,7 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
         aria-label={ariaLabel}
         aria-activedescendant={open && !filterable && active >= 0 ? `${listId}-${active}` : undefined}
         disabled={disabled}
+        data-empty={value === "" || undefined}
         className={`k-select${mono ? " mono" : ""}${className ? ` ${className}` : ""}`}
         onClick={() => (open ? close() : openMenu())}
         onKeyDown={onKeyDown}

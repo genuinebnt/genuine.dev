@@ -7,11 +7,11 @@ import { shortReason } from "../../../lib/ai/gate";
 import { FIELD_LABEL, KIND_NOUN, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { applyLabel } from "../../../lib/admin/editWithAiState";
 import { FieldDiff, UnchangedField } from "./FieldDiff";
-import { tickedCount, useEditWithAi } from "./useEditWithAi";
+import { tickedCount, useEditWithAi, type EditWithAi as Edit } from "./useEditWithAi";
 
 const MAX_INSTRUCTION = 4000;
 
-function Spark() {
+export function Spark() {
   return (
     <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
       <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
@@ -54,8 +54,6 @@ export default function EditWithAi({
   }
   const noun = KIND_NOUN[kind].one;
   const asking = state.phase === "asking";
-  const labels = FIELD_LABEL[kind];
-  const count = tickedCount(state);
 
   // Not a <form>: the card sits inside forms (a series, a glossary term) and forms do not nest. Enter would otherwise save that form.
   const onKeyDown = (event: KeyboardEvent) => {
@@ -83,7 +81,20 @@ export default function EditWithAi({
         <kbd>↵</kbd>
       </div>
 
-      {asking && (
+      <EditAnswer edit={edit} kind={kind} />
+    </div>
+  );
+}
+
+/** What came of an instruction: that it is being asked, why it failed, or the diff per field with its ticks and buttons. */
+export function EditAnswer({ edit, kind }: { edit: Edit; kind: EditKind }) {
+  const { state } = edit;
+  const noun = KIND_NOUN[kind].one;
+  const labels = FIELD_LABEL[kind];
+  const count = tickedCount(state);
+  return (
+    <>
+      {state.phase === "asking" && (
         <>
           <p className="ea-sub" role="status">
             Reading the {noun} and rewording what the instruction needs
@@ -151,6 +162,6 @@ export default function EditWithAi({
           </p>
         </>
       )}
-    </div>
+    </>
   );
 }

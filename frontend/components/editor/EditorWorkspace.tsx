@@ -15,14 +15,13 @@ import { runAction } from "../../lib/actions/registry";
 import { registerSurface } from "../../lib/actions/surfaces";
 import type { Check, EditableField } from "../../lib/editor/checks";
 import { FIND_FIELD } from "./FindPanel";
-import { FOLD_OF_FIELD } from "../../lib/editor/readiness";
-import { openFold } from "./Fold";
+import { showField } from "./showSetting";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
 import { canvasRoom, DEFAULT_WIDTHS, isExpanded, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
-import { continueWriting, fieldId, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
+import { continueWriting, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
 import { openPhotoDrawing, runCodeTool } from "./runTool";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
@@ -244,12 +243,12 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }, [editor, session.aiModel, session.aiReason, session.ask, session.aiFailed]);
   const focusField = useCallback(
     (field: EditableField) => {
+      // The title is typed on the page itself.
       if (field !== "title") {
-        if (onPhone) setSheet({ tab: "details", size: "half", view: "form" });
+        if (onPhone) setSheet({ tab: "details", size: "half" });
         else dispatchLayout({ type: "openRight", tab: "document" });
-        openFold(FOLD_OF_FIELD[field]);
       }
-      window.setTimeout(() => document.getElementById(fieldId(field))?.focus(), 0);
+      showField(field);
     },
     [dispatchLayout, onPhone],
   );
@@ -281,7 +280,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const showPanel = (panel: PanelId) => {
     if (onPhone && panel === "block") return setBlockSheet(true);
     if (onPhone && (panel === "ai" || panel === "checks")) setSheet({ tab: panel, size: "half" });
-    else if (onPhone && (panel === "document" || panel === "outline" || panel === "history")) setSheet({ tab: "details", size: "half", view: panel === "document" ? "form" : panel });
+    else if (onPhone && (panel === "document" || panel === "outline" || panel === "history")) setSheet({ tab: "details", size: "half", view: panel === "document" ? undefined : panel });
     else if (panel === "files" || panel === "outline" || panel === "find" || panel === "history") dispatchLayout({ type: "openLeft", panel });
     else dispatchLayout({ type: "openRight", tab: panel });
   };
