@@ -5,6 +5,7 @@ import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import Header from "../components/header/Header";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import AppChrome from "../components/AppChrome";
+import Festival from "../components/Festival";
 import Footer from "../components/footer/Footer";
 import PaletteLauncher from "../components/search/PaletteLauncher";
 import FontStylesheet from "../components/FontStylesheet";
@@ -15,6 +16,7 @@ import {
   fetchSiteTheme,
   fetchSiteLayout,
   fetchFontSettings,
+  fetchFestivals,
   fetchSiteReading,
   fetchTimeSettings,
   fetchAnalyticsRules,
@@ -104,7 +106,7 @@ export default async function RootLayout({
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, layout, topics, fonts, profile, reading, analyticsRules, notice, timeSettings, features, words] = await Promise.all([
+  const [siteTheme, layout, topics, fonts, profile, reading, analyticsRules, notice, timeSettings, features, words, festivals] = await Promise.all([
     fetchSiteTheme(),
     fetchSiteLayout(),
     fetchTopics(),
@@ -116,6 +118,7 @@ export default async function RootLayout({
     fetchTimeSettings(),
     fetchSiteFeatures(),
     fetchSiteWords(),
+    fetchFestivals(),
   ]);
   // The server copy too: server components format dates with the same module.
   setTimeSettings(timeSettings);
@@ -124,7 +127,7 @@ export default async function RootLayout({
   // admin settings page loads the full catalog separately, for live preview.
   const fontsQuery = googleFontsQuery([findUiFont(fonts.ui_font), findCodeFont(fonts.code_font)]);
   return (
-    <html lang={SITE_LANGUAGE} dir={textDirection(SITE_LANGUAGE)} data-scroll-behavior="smooth" data-features-off={featuresOffAttribute(features)} suppressHydrationWarning>
+    <html lang={SITE_LANGUAGE} dir={textDirection(SITE_LANGUAGE)} data-scroll-behavior="smooth" data-features-off={featuresOffAttribute(features)} data-festival-still={festivals.animation ? undefined : ""} suppressHydrationWarning>
       <head>
         <ThemeBootScript
           siteTheme={siteTheme}
@@ -158,6 +161,7 @@ export default async function RootLayout({
         </ConfirmProvider>
         <ToastHost />
         <AnswerDrawer />
+        <Festival settings={festivals} />
         <RouteFocus />
         <KeyboardShortcuts readerShortcuts={reading.reader_shortcuts} />
         <Analytics skipOwnerVisits={analyticsRules.skip_owner_visits} />

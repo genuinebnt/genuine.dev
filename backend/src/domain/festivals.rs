@@ -1,0 +1,148 @@
+//! Which festivals the site dresses up for, and when (Settings → Festivals). The drawings are the
+//! frontend's; the server only keeps the owner's switches and dates.
+
+use serde::{Deserialize, Serialize};
+
+use super::DomainError;
+
+/// A day of any year, written `MM-DD`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct MonthDay {
+    month: u8,
+    day: u8,
+}
+
+/// February has 29, so a season may begin or end on a leap day.
+const DAYS_IN_MONTH: [u8; 12] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+impl MonthDay {
+    pub fn new(month: u8, day: u8) -> Result<Self, DomainError> {
+        let days = usize::from(month)
+            .checked_sub(1)
+            .and_then(|index| DAYS_IN_MONTH.get(index));
+        match days {
+            Some(days) if (1..=*days).contains(&day) => Ok(Self { month, day }),
+            _ => Err(DomainError::Validation(format!(
+                "{month:02}-{day:02} is not a day of the year"
+            ))),
+        }
+    }
+}
+
+impl TryFrom<String> for MonthDay {
+    type Error = DomainError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let malformed =
+            || DomainError::Validation(format!("{value:?} is not a day written as MM-DD"));
+        let (month, day) = value.split_once('-').ok_or_else(malformed)?;
+        if month.len() != 2 || day.len() != 2 {
+            return Err(malformed());
+        }
+        Self::new(
+            month.parse().map_err(|_| malformed())?,
+            day.parse().map_err(|_| malformed())?,
+        )
+    }
+}
+
+impl From<MonthDay> for String {
+    fn from(MonthDay { month, day }: MonthDay) -> Self {
+        format!("{month:02}-{day:02}")
+    }
+}
+
+/// When one festival shows. Both days are part of it, and it may run over New Year.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Season {
+    pub on: bool,
+    pub from: MonthDay,
+    pub to: MonthDay,
+}
+
+/// One field for each festival the site has drawings for. A new one arrives with its own dates, switched on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Seasons {
+    pub christmas: Season,
+    pub new_year: Season,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FestivalSettings {
+    pub on: bool,
+    /// Whether the drawings move for a reader who has not chosen for themselves.
+    pub animation: bool,
+    pub seasons: Seasons,
+}
+
+impl FestivalSettings {
+    pub const SETTINGS_KEY: &'static str = "festivals";
+}
+
+const fn season(from: (u8, u8), to: (u8, u8)) -> Season {
+    Season {
+        on: true,
+        from: MonthDay {
+            month: from.0,
+            day: from.1,
+        },
+        to: MonthDay {
+            month: to.0,
+            day: to.1,
+        },
+    }
+}
+
+impl Default for Seasons {
+    fn default() -> Self {
+        Self {
+            christmas: season((12, 1), (12, 26)),
+            new_year: season((12, 27), (1, 3)),
+        }
+    }
+}
+
+impl Default for FestivalSettings {
+    fn default() -> Self {
+        Self {
+            on: true,
+            animation: true,
+            seasons: Seasons::default(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_a_day_the_calendar_does_not_have() {
+        for day in ["02-30", "13-01", "00-10", "12-00", "1-1", "12/01", ""] {
+            assert!(MonthDay::try_from(day.to_owned()).is_err(), "{day}");
+        }
+        assert!(MonthDay::try_from("02-29".to_owned()).is_ok());
+    }
+
+    #[test]
+    fn a_blob_saved_before_a_festival_existed_keeps_its_choices_and_gains_the_new_one() {
+        let old = serde_json::json!({
+            "on": true,
+            "animation": false,
+            "seasons": { "christmas": { "on": false, "from": "12-10", "to": "12-25" } }
+        });
+        let settings: FestivalSettings = serde_json::from_value(old).unwrap();
+        assert!(!settings.animation);
+        assert!(!settings.seasons.christmas.on);
+        assert_eq!(settings.seasons.new_year, Seasons::default().new_year);
+    }
+
+    #[test]
+    fn days_are_stored_as_the_page_reads_them() {
+        let value = serde_json::to_value(FestivalSettings::default()).unwrap();
+        assert_eq!(value["seasons"]["new_year"]["to"], "01-03");
+    }
+}

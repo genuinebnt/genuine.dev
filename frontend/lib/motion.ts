@@ -10,6 +10,8 @@ export type MotionPrefs = {
   /** `null` until the reader picks: the owner's setting stands. */
   accentWords: boolean | null;
   reduceMotion: boolean;
+  /** Whether the festival drawings move. `null` until the reader picks: the owner's setting stands. */
+  festivalAnimation: boolean | null;
 };
 
 export function parseMotionPrefs(raw: string | null): MotionPrefs {
@@ -23,6 +25,7 @@ export function parseMotionPrefs(raw: string | null): MotionPrefs {
   return {
     accentWords: typeof stored.accentWords === "boolean" ? stored.accentWords : null,
     reduceMotion: stored.reduceMotion === true,
+    festivalAnimation: typeof stored.festivalAnimation === "boolean" ? stored.festivalAnimation : null,
   };
 }
 
@@ -45,6 +48,9 @@ export function applyMotion(prefs: MotionPrefs, siteAccentWords: boolean) {
   else delete root.dataset.motion;
 }
 
+/** Whether festival drawings move here: the reader's own pick, or what the owner set (`data-festival-still` on the page). */
+export const festivalMoves = (prefs: MotionPrefs) => prefs.festivalAnimation ?? document.documentElement.dataset.festivalStill === undefined;
+
 export function writeMotionPrefs(change: Partial<MotionPrefs>, siteAccentWords: boolean) {
   const next = { ...readMotionPrefs(), ...change };
   try {
@@ -53,6 +59,8 @@ export function writeMotionPrefs(change: Partial<MotionPrefs>, siteAccentWords: 
     // Storage refused: the change still applies to this page.
   }
   applyMotion(next, siteAccentWords);
+  // Tells the drawings on the page, and an open Appearance panel, that the pick changed.
+  document.documentElement.dataset.festivalMotion = festivalMoves(next) ? "on" : "off";
 }
 
 /** Ease-out cubic: the curve anneal's count-ups use. `progress` is elapsed / duration, clamped to 0–1. */

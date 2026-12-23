@@ -8,7 +8,7 @@ const ROOT = join(__dirname, "..", "..");
 /** The section's page and the settings panels it draws, as source. */
 function sourceOf(section: string): string {
   const page = readFileSync(join(ROOT, "app", "admin", "settings", section, "page.tsx"), "utf8");
-  const panels = [...page.matchAll(/components\/admin\/settings\/(\w+)"/g)].map(([, name]) => join(ROOT, "components", "admin", "settings", `${name}.tsx`));
+  const panels = [...page.matchAll(/components\/admin\/settings\/([\w/]+)"/g)].map(([, name]) => join(ROOT, "components", "admin", "settings", `${name}.tsx`));
   return [page, ...panels.filter(existsSync).map((path) => readFileSync(path, "utf8"))].join("\n");
 }
 

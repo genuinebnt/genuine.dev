@@ -35,7 +35,8 @@ import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../
 import { isAssistantScreen } from "../../lib/agent/dock";
 import { PHONE_QUERY } from "../../lib/phone";
 import { useScrollProgress } from "../../lib/useReadingPosition";
-import { isLightTheme, toggleMode } from "../../lib/theme";
+import { useLightMode } from "../../lib/useLightMode";
+import { toggleMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
 import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
@@ -60,18 +61,6 @@ import { useSiteChanges } from "../../hooks/useSiteChanges";
 const LATENCY_POLL_MS = 30_000;
 /** The rightmost pill always means "the owner's admin", whoever is looking. */
 const ADMIN_INITIALS = "Ad";
-
-function useLightMode(): boolean {
-  const [light, setLight] = useState(false);
-  useEffect(() => {
-    const sync = () => setLight(isLightTheme());
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-  return light;
-}
 
 /** Round-trip time to the API, as the owner's browser sees it. */
 function useApiLatency(enabled: boolean): number | null {

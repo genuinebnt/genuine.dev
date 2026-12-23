@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { SCREENS, NOT_A_PAGE, THEMES, DEFAULT_VIEWPORT } from "./screens.mjs";
 import { extractInPage } from "./extract.mjs";
 import { enterAs, signIn } from "./owner.mjs";
+import { plainSite } from "./plainSite.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const boardsDir = resolve(here, "../../docs/redesign");
@@ -273,6 +274,7 @@ async function collectSteps(page, steps) {
 
 async function collect(browser, { url, theme, viewport, owner, press, type, steps, storage = {} }) {
   const context = await browser.newContext({ viewport, colorScheme: theme });
+  await plainSite(context);
   if (owner) await enterAs(context, owner, base);
   await context.addInitScript(([mode, extra]) => {
     try {

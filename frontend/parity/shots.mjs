@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCREENS, THEMES } from "./screens.mjs";
+import { plainSite } from "./plainSite.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const baselineDir = join(here, "shots");
@@ -57,6 +58,7 @@ for (const screen of SCREENS) {
     for (const viewport of VIEWPORTS) {
       const name = `${screen.board}-${theme}-${viewport.name}`;
       const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+      await plainSite(context);
       await context.addInitScript((mode) => localStorage.setItem("folio-mode", mode), theme);
       const page = await context.newPage();
       await page.goto(base + route, { waitUntil: "networkidle" });

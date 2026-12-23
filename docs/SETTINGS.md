@@ -8,6 +8,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 |---|---|---|---|
 | Profile and SEO | `/admin/settings/site` | Name, tagline, canonical domain, social card. | Site name, Tagline, Canonical domain, Social card, Comments on GitHub, GitHub App client ID, GitHub App secret, GitHub App private key |
 | Appearance | `/admin/settings/appearance` | Default looks for light and dark mode, themes readers can pick, fonts. | Open in light or dark mode, Default theme and accent in light mode, Default theme and accent in dark mode, Themes readers can pick, Reading font, Code font, Ligatures, Animated accent words, Width of index pages, Panels on articles |
+| Festivals | `/admin/settings/festivals` | Which ones the site dresses up for, and when. | Festival touches, Animation, The year ahead, Dates |
 | Home | `/admin/settings/home` | Which sections Home shows, their order and how Latest is drawn. | Sections on Home |
 | Reading and motion | `/admin/settings/reading` | What new readers start with, and how much the site moves. | Text size, Line spacing, Footnotes, Code line numbers, Site motion, Single-key shortcuts for readers |
 | Navigation | `/admin/settings/navigation` | Areas, tabs and header widgets. | Header areas, Header widgets |

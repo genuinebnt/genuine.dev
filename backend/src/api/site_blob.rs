@@ -14,6 +14,7 @@ use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
+use crate::domain::festivals::FestivalSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
@@ -39,6 +40,10 @@ pub trait SiteBlob: Serialize + DeserializeOwned + Default + Send + Sync + 'stat
 
 impl SiteBlob for SiteReading {
     const KEY: &'static str = SiteReading::SETTINGS_KEY;
+}
+
+impl SiteBlob for FestivalSettings {
+    const KEY: &'static str = FestivalSettings::SETTINGS_KEY;
 }
 
 impl SiteBlob for HomeLayout {

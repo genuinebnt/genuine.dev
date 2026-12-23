@@ -23,6 +23,7 @@ mod embedding_settings;
 mod error;
 mod featured;
 pub mod feed_settings;
+pub mod festivals;
 pub mod field_edit;
 pub mod find_in_writing;
 pub mod finished_draft;
