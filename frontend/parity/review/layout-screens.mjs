@@ -7,6 +7,8 @@
  * `explore` is for a panel no press of a control opens (typing, selecting, a right-click): the click-through check
  * (explore.mjs) starts from it as well. `status` is what the server must answer when that is not 200.
  */
+import { namesOf } from "./answers.mjs";
+
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
 const LAPTOP = 1024;
@@ -28,11 +30,14 @@ const DRAWING_ANSWER = JSON.stringify({
   ],
 });
 
-/** Answers a question about a figure with `changes`, and the comparison that follows with a verdict and something to check. */
-const comparedAnswer = (changes) => ({ instruction }) => ({
-  markdown: /^Two versions of one figure/.test(instruction)
-    ? JSON.stringify({ better: "V1", why: "V1 shows what happens to a job when its worker stops, which the text spends most of its words on, and V2 leaves it out.", wrong: [{ in: "V1", what: "The arrow back to the queue crosses the words on the one above it." }, { in: "V2", what: "Nothing says who puts a job back." }] })
-    : changes,
+/** What a comparison says of a figure that `added` was put in: it is the better one, with something to check. */
+function verdict(figures, added) {
+  const [changed, own] = namesOf(figures, added);
+  return JSON.stringify({ better: changed, why: `${changed} shows what happens to a job when its worker stops, which the text spends most of its words on, and ${own} leaves it out.`, wrong: [{ in: changed, what: "The arrow back to the queue crosses the words on the one above it." }, { in: own, what: "Nothing says who puts a job back." }] });
+}
+/** Answers a question about a figure with `changes`, which put `added` in it, and the comparison that follows with a verdict. */
+const comparedAnswer = (changes, added) => ({ instruction, selection }) => ({
+  markdown: /^Two versions of one figure/.test(instruction) ? verdict(selection, added) : changes,
   diagnostics: [],
   attempts: 1,
 });
@@ -242,6 +247,28 @@ const acceptWaiting = async (p) => {
   await p.getByRole("button", { name: "Undo all" }).waitFor();
 };
 
+/** One of the three closed: a line in its place, and its Undo. */
+const closeWaiting = async (p) => {
+  await openWaiting(p);
+  await p.getByRole("button", { name: "Close", exact: true }).nth(1).click();
+  await p.locator(".ag-folded").waitFor();
+  await p.getByRole("button", { name: "Accept all 2" }).waitFor();
+};
+/** A conversation with an answer that was cut off before a later one came, and one more message that got none. */
+const CUT_OFF_THREAD = {
+  id: "cut-off", title: "What does fsync promise?", pinned: false, archived: false, updated_at: "2026-12-23T10:00:00Z", preview: "", hit: null, turns: 3, left_out: [], context_limit_chars: 24000,
+  turns_list: [
+    ["failed", "What does fsync promise?", "It returns once the device says the pages are on stable storage, and the"],
+    ["finished", "Go on", "The promise covers the file’s data and the metadata needed to read it back."],
+    ["failed", "And the directory entry?", null],
+  ].map(([status, prompt, answer], index) => ({ run_id: `cut-${index}`, prompt, answer, status, created_at: `2026-12-23T09:5${index}:00Z` })),
+};
+const CUT_OFF = {
+  "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/cut-off": CUT_OFF_THREAD,
+};
+
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
 const PACELC = "pacelc-in-practice";
 const TOGETHER = waitingFor([
@@ -292,27 +319,53 @@ const attachFiles = async (p) => {
   await p.locator(".cz-file").first().waitFor();
 };
 
+/** The pages where a festival has drawings of its own besides Home, and the admin's. */
+const dressed = (festival) => {
+  const name = festival.replace("_", "-");
+  return [
+    page(`writing-${name}`, `/writing?festival=${festival}`),
+    page(`search-${name}`, `/?festival=${festival}`, {
+      open: async (p) => {
+        await p.keyboard.press("Control+k");
+        await p.getByRole("dialog", { name: "Search" }).waitFor();
+        await p.keyboard.type("qzxvw gribble");
+        await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
+      },
+    }),
+    page(`series-${name}`, `/series/crafting-a-parser-in-rust?festival=${festival}`, { storage: readBefore("crafting-a-parser-lexer") }),
+    page(`post-finished-${name}`, `/writing/crafting-a-parser-lexer?festival=${festival}`, {
+      storage: readBefore("crafting-a-parser-lexer"),
+      // The card comes when the end of the post is on the screen.
+      open: async (p) => {
+        await p.locator("main .fm").evaluate((end) => end.scrollIntoView({ block: "center" }));
+        await p.locator("main .done .fmed").waitFor();
+      },
+    }),
+    page(`not-found-${name}`, `/nothing-here?festival=${festival}`, { status: 404 }),
+  ];
+};
+const dressedAdmin = (festival) => {
+  const name = festival.replace("_", "-");
+  return [
+    admin(`library-${name}`, `/admin?festival=${festival}`),
+    admin(`calendar-${name}`, `/admin/calendar?festival=${festival}`),
+  ];
+};
+
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].map((festival) =>
+  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
-  page("writing-christmas", "/writing?festival=christmas"),
+  ...["christmas", "new_year"].flatMap(dressed),
+  page("writing-winter", "/writing?festival=winter"),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
       for (let step = 1; step <= 8; step++) await p.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), step * 300);
       await p.locator("html[data-chrome='away']").waitFor();
       await p.locator(".fest-behind canvas").first().waitFor();
-    },
-  }),
-  page("search-christmas", "/?festival=christmas", {
-    open: async (p) => {
-      await p.keyboard.press("Control+k");
-      await p.getByRole("dialog", { name: "Search" }).waitFor();
-      await p.keyboard.type("qzxvw gribble");
-      await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
     },
   }),
   page("timer-christmas", "/?festival=christmas", {
@@ -325,16 +378,6 @@ export const SCREENS = [
     },
   }),
   page("post-christmas", `${MVCC}?festival=christmas`),
-  page("series-christmas", "/series/crafting-a-parser-in-rust?festival=christmas", { storage: readBefore("crafting-a-parser-lexer") }),
-  page("post-finished-christmas", "/writing/crafting-a-parser-lexer?festival=christmas", {
-    storage: readBefore("crafting-a-parser-lexer"),
-    // The card comes when the end of the post is on the screen.
-    open: async (p) => {
-      await p.locator("main .fm").evaluate((end) => end.scrollIntoView({ block: "center" }));
-      await p.locator("main .done .fmed").waitFor();
-    },
-  }),
-  page("not-found-christmas", "/nothing-here?festival=christmas", { status: 404 }),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
   // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
@@ -434,9 +477,13 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  admin("library-christmas", "/admin?festival=christmas"),
-  admin("calendar-christmas", "/admin/calendar?festival=christmas"),
+  ...["christmas", "new_year"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
+  // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
+  admin("settings-festivals-scenery", "/admin/settings/festivals", {
+    widths: [DESKTOP, PHONE],
+    open: (p) => p.locator("#set-festival-between .thc", { hasText: "Space opera" }).click(),
+  }),
   // The festivals whose dates are not two days of the year.
   ...["Easter", "Night sky"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {
@@ -559,6 +606,15 @@ export const SCREENS = [
   }),
   admin("notifications", "/admin", { mock: BELL, open: openBell }),
   admin("assistant-waiting", "/admin", { mock: WAITING, open: openWaiting }),
+  admin("assistant-closed", "/admin", { mock: WAITING, open: closeWaiting }),
+  admin("assistant-cut-off", "/admin/assistant", {
+    mock: CUT_OFF,
+    storage: { "genuine:assistant.thread": "cut-off" },
+    open: async (p) => {
+      await p.getByText("This answer was not finished").waitFor();
+      await p.getByText("That answer was not finished").waitFor();
+    },
+  }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
   admin("read-finished", "/admin", readFinished()),
@@ -750,7 +806,7 @@ export const SCREENS = [
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
-      "/api/admin/ai/compose": comparedAnswer(DRAWING_ANSWER),
+      "/api/admin/ai/compose": comparedAnswer(DRAWING_ANSWER, /reaper/),
     },
     open: async (p) => {
       await p.locator('.fa-figure [data-part="node-claimed"]').filter({ visible: true }).first().click();
@@ -764,7 +820,7 @@ export const SCREENS = [
   admin("editor-ask-sequence", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
-      "/api/admin/ai/compose": comparedAnswer(linesAnswer({ words: "Say what the reader should look at in the second step", edits: [{ do: "caption", step: 2, text: "Look at the second job: nobody waits for the first one any more" }] })),
+      "/api/admin/ai/compose": comparedAnswer(linesAnswer({ words: "Say what the reader should look at in the second step", edits: [{ do: "caption", step: 2, text: "Look at the second job: nobody waits for the first one any more" }] }), /Look at the second job/),
     },
     open: async (p) => {
       await p.locator(".fa-lines .pl-h").first().click({ timeout: 30_000 });

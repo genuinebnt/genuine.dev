@@ -5,6 +5,8 @@ import { FestivalDates } from "../../../../components/admin/settings/festivals/F
 import { FestivalDetail } from "../../../../components/admin/settings/festivals/FestivalDetail";
 import { FestivalList } from "../../../../components/admin/settings/festivals/FestivalList";
 import { YearAhead } from "../../../../components/admin/settings/festivals/YearAhead";
+import { betweenWords } from "../../../../components/admin/settings/festivals/words";
+import { SceneryCards } from "../../../../components/appearance/SceneryCards";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
@@ -12,14 +14,16 @@ import { Switch } from "../../../../components/admin/settings/controls";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { failureWords } from "../../../../lib/failureWords";
-import { DEFAULT_FESTIVALS, FESTIVALS, festivalOn, today as dayToday, type Day, type Festival, type FestivalSettings, type Seasons } from "../../../../lib/festivals";
+import { DEFAULT_FESTIVALS, FESTIVALS, SCENERY, isWorld, outfitOn, today as dayToday, type Day, type Festival, type FestivalSettings, type Outfit, type Seasons } from "../../../../lib/festivals";
 import { fetchFestivals, saveFestivals } from "../../../../lib/siteTheme";
+import { useLightMode } from "../../../../lib/useLightMode";
 
-/** Settings → Festivals (docs/redesign Refresh57): which festivals the site dresses up for, and when. */
+/** Settings → Festivals (docs/redesign Refresh57): which festivals the site dresses up for, when, and what it wears between them. */
 export default function FestivalSettingsPage() {
   const [saved, setSaved] = useState<FestivalSettings>(DEFAULT_FESTIVALS);
   const [settings, setSettings] = useState<FestivalSettings>(DEFAULT_FESTIVALS);
-  const [picked, setPicked] = useState<Festival>(FESTIVALS[0]);
+  const [picked, setPicked] = useState<Outfit>(FESTIVALS[0]);
+  const light = useLightMode();
   const [today, setToday] = useState<Day | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +39,7 @@ export default function FestivalSettingsPage() {
   useEffect(() => {
     const now = dayToday();
     setToday(now);
-    setPicked((current) => festivalOn(DEFAULT_FESTIVALS, now) ?? current);
+    setPicked((current) => outfitOn(DEFAULT_FESTIVALS, now) ?? current);
   }, []);
 
   async function save() {
@@ -55,7 +59,7 @@ export default function FestivalSettingsPage() {
 
   const setSeason = <F extends Festival>(festival: F, change: Partial<Seasons[F]>) =>
     setSettings((current) => ({ ...current, seasons: { ...current.seasons, [festival]: { ...current.seasons[festival], ...change } } }));
-  const field = (key: "on" | "animation") => ({
+  const field = (key: "on" | "animation" | "between") => ({
     changed: isChanged(saved, settings, key),
     onReset: () => setSettings((current) => ({ ...current, [key]: saved[key] })),
   });
@@ -77,21 +81,35 @@ export default function FestivalSettingsPage() {
         >
           <Switch on={settings.animation} label="Animation" onChange={(animation) => setSettings((current) => ({ ...current, animation }))} />
         </SettingField>
-        <SettingField id="festival-year" label="The year ahead" help="The gaps are the plain site. Where two overlap, the shorter one shows." wide>
+        <SettingField id="festival-between" label="Between holidays" help="What the site wears when no holiday is on. Readers can pick another one for themselves." wide {...field("between")}>
+          <SceneryCards
+            label="Between holidays"
+            offered={SCENERY}
+            light={light}
+            value={settings.between}
+            onChange={(between) => {
+              setSettings((current) => ({ ...current, between }));
+              if (isWorld(between)) setPicked(between);
+            }}
+          />
+        </SettingField>
+        <SettingField id="festival-year" label="The year ahead" help={betweenWords(settings.between)} wide>
           <YearAhead settings={settings} today={today} picked={picked} onPick={setPicked} />
         </SettingField>
       </section>
       <div className="fst-two">
         <FestivalList settings={settings} today={today} picked={picked} onPick={setPicked} onSwitch={(festival, on) => setSeason(festival, { on })} />
-        <FestivalDetail festival={picked}>
-          <FestivalDates
-            festival={picked}
-            seasons={settings.seasons}
-            today={today}
-            changed={JSON.stringify(saved.seasons[picked]) !== JSON.stringify(settings.seasons[picked])}
-            onReset={() => setSeason(picked, saved.seasons[picked])}
-            onChange={setSeason}
-          />
+        <FestivalDetail outfit={picked}>
+          {!isWorld(picked) && (
+            <FestivalDates
+              festival={picked}
+              seasons={settings.seasons}
+              today={today}
+              changed={JSON.stringify(saved.seasons[picked]) !== JSON.stringify(settings.seasons[picked])}
+              onReset={() => setSeason(picked, saved.seasons[picked])}
+              onChange={setSeason}
+            />
+          )}
         </FestivalDetail>
       </div>
       <ResetSection section="festivals" name="Festivals" onDone={reload} />

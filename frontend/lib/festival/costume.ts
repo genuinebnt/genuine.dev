@@ -53,6 +53,8 @@ export type Part = {
   room: { x: number; w: number; floor: number } | null;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
   isEmpty: (area: Area) => boolean;
+  /** Whether it holds nothing at all there: no words, no card in it and no part of a drawing. */
+  isBare: (area: Area) => boolean;
 };
 
 export type Area = { x: number; y: number; w: number; h: number };

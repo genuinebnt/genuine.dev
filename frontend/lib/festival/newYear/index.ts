@@ -9,7 +9,10 @@ import { harbour } from "./harbour";
 import { houses } from "./houses";
 import { partyInks } from "./inks";
 import { partyPaper } from "./paper";
+import { people } from "./people";
+import { quay } from "./quay";
 import { newYearStrip } from "./strip";
+import { tools } from "./tools";
 
 const PERIOD = 12;
 /** How long the confetti on a card stays up when someone points at it. */
@@ -82,6 +85,10 @@ export const newYear: MakeCostume = (look, moving) => {
     else bit(g, x, y - 1.2, q, 0, 0.75);
   };
   const onlyBits: Place = (g, x, y, q) => bit(g, x, y - 1.2, q, 0, 0.75);
+
+  const out = people(look);
+  const { besideTitle, morningAfter } = quay(look, moving, out);
+  const { timerFuse, thinking, welcome, newYearDate, paperPanel, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, lying);
 
   /** A few cards have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
@@ -293,6 +300,31 @@ export const newYear: MakeCostume = (look, moving) => {
         return pocketWatch(part);
       case "strip":
         return strip(part);
+      case "shelf":
+        return besideTitle(part);
+      case "lost":
+      case "empty":
+        return morningAfter(part);
+      case "panel":
+        return paperPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerFuse(part);
+      case "date":
+        return newYearDate(part);
+      case "parts":
+        return partsRibbon(part);
+      case "medal":
+        return medalRosette(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
+      case "day":
+        return newYearsDay(part);
       default:
         return null;
     }
@@ -346,5 +378,5 @@ export const newYear: MakeCostume = (look, moving) => {
 
   const air: Costume["air"] = (g, t, place) => driftDown(g, t, place, 12, PERIOD, (pen, x, y, q, i, p) => bit(pen, x, y, q, p * 9 + i, Math.cos(p * 22 + i)));
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 6px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "01-01", gust, avatarMargin: "0 14px 0 6px", scene, fromHeader, dress, footer, air };
 };

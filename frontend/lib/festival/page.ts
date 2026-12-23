@@ -60,21 +60,29 @@ export const windowSize = () => ({ w: document.documentElement.clientWidth / zoo
 
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace };
 
-/** Whether no words of an element, and no control, reach into a stretch of its box. */
-function holdsNothing(element: Element, area: Area): boolean {
+const CONTROLS = "a, button, input";
+/** What else a crack in the ice keeps clear of: a card in the card, and the shapes of a drawing. */
+const DRAWN = "article, img, i, svg :is(rect, path, circle, ellipse, line, polyline, polygon)";
+/** Where an element's words are and whatever else is `also` in it, from its own top left corner. */
+function contentsOf(element: Element, also: string): Area[] {
   const from = placeOf(element);
-  const reaches = ({ left, top, right, bottom }: DOMRect) => {
-    const z = zoom();
-    return left / z < from.left + area.x + area.w && right / z > from.left + area.x && top / z < from.top + area.y + area.h && bottom / z > from.top + area.y;
-  };
+  const z = zoom();
+  const inside = ({ left, top, width, height }: DOMRect): Area => ({ x: left / z - from.left, y: top / z - from.top, w: width / z, h: height / z });
+  const boxes: DOMRect[] = [];
   const range = document.createRange();
   const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   for (let text = texts.nextNode(); text; text = texts.nextNode()) {
     if (!text.textContent?.trim()) continue;
     range.selectNodeContents(text);
-    if (Array.from(range.getClientRects()).some(reaches)) return false;
+    boxes.push(...range.getClientRects());
   }
-  return !Array.from(element.querySelectorAll("a, button, input")).some((control) => reaches(control.getBoundingClientRect()));
+  for (const other of element.querySelectorAll(also)) boxes.push(other.getBoundingClientRect());
+  return boxes.map(inside);
+}
+/** Whether a stretch of an element's box holds none of them. They are measured once, when a drawing first asks. */
+function emptiness(element: Element, also: string): (area: Area) => boolean {
+  let contents: Area[] | null = null;
+  return (area) => !(contents ??= contentsOf(element, also)).some((box) => box.x < area.x + area.w && box.x + box.w > area.x && box.y < area.y + area.h && box.y + box.h > area.y);
 }
 
 /** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
@@ -127,7 +135,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = kind === "shelf" ? shelfOn(element, place) : kind === "heading" || kind === "calendar" ? roomIn(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, place, isEmpty: emptiness(element, CONTROLS), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }

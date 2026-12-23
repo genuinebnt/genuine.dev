@@ -36,7 +36,7 @@ export function TraceDialog({ onClose }: { onClose: () => void }) {
       <p className="k-cap">Readers step through the run you pick: what was asked, each step, the tools it called and what it cost. Tool inputs and results, working notes and memory are not in the copy.</p>
       {failed && <span className="k-help err">The exported runs could not be loaded.</span>}
       {runs === null && !failed && <span className="k-cap">Loading</span>}
-      {runs?.length === 0 && <span className="k-cap">Nothing exported yet. Open an answer in the assistant and choose &ldquo;Export for a post&rdquo;; it appears here.</span>}
+      {runs?.length === 0 && <span className="k-cap">Nothing exported yet. Under an answer in the assistant, choose More and then &ldquo;Export for a post&rdquo;; it appears here.</span>}
       <div className="ed-trace-list">
         {runs?.map((run) => (
           <button key={run.hash} type="button" className="ed-trace-row" onClick={() => insert(run)}>

@@ -93,6 +93,8 @@ export function stepLabel(call: ToolCall): string {
       return "Searched earlier conversations";
     case "skills.load":
       return `Opened the skill${quoted(argument(call, "name", "slug"))}`;
+    case "run.open_tools":
+      return "Looked for the right tools";
     default: {
       const words = call.tool.replace(/[._]/g, " ");
       return words.charAt(0).toUpperCase() + words.slice(1);

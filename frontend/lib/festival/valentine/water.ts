@@ -3,6 +3,7 @@ import { TAU, seeded, type Look, type Pen } from "../look";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { lights } from "./lights";
+import { lilies } from "./lilies";
 import { roses } from "./roses";
 
 /** Two swans on still water with a small temple on the far shore, and roses overhead. */
@@ -101,40 +102,6 @@ export function water(look: Look) {
         }
         g.globalAlpha = 1;
 
-        // lily pads near the shore
-        for (const [x, y, R] of [
-          [1372, 186, 9],
-          [1394, 180, 7],
-          [1352, 178, 6],
-          [1418, 187, 10],
-          [980, 174, 6],
-          [962, 180, 8],
-        ]) {
-          g.fillStyle = tone(light ? 0.5 : 0.36, GRN);
-          g.beginPath();
-          g.moveTo(x, y);
-          g.ellipse(x, y, R, R * 0.34, 0, 0.5, TAU - 0.1);
-          g.fill();
-          g.strokeStyle = tone(light ? 0.66 : 0.5, GRN);
-          g.lineWidth = 0.4;
-          g.stroke();
-        }
-        for (const [x, y] of [
-          [1394, 178.6],
-          [1418, 185],
-          [962, 178],
-        ]) {
-          for (let i = 0; i < 7; i++) {
-            const a = -Math.PI * (i / 6);
-            g.fillStyle = light ? "#fff6f6" : tone(0.84, [246, 214, 222]);
-            g.strokeStyle = tone(0.6, RS.a);
-            g.lineWidth = 0.4;
-            g.beginPath();
-            g.ellipse(x + Math.cos(a) * 2.6, y + Math.sin(a) * 1.9, 1.3, 3, a + Math.PI / 2, 0, TAU);
-            g.fill();
-            g.stroke();
-          }
-        }
         fadeLeft(g, 790, 990);
       }),
     );
@@ -167,8 +134,10 @@ export function water(look: Look) {
     );
   };
 
+  const drawLilies = lilies(look, hz);
   const near = (g: Pen, t: number, moving: boolean) => {
     const q = (t / 6) * TAU;
+    drawLilies(g, q / 2);
     if (light) balloon(g, 1068 + Math.sin(q / 2) * 10, 58 + Math.sin(q) * 3, 1.05);
     else {
       const s = seeded(6);
@@ -181,23 +150,6 @@ export function water(look: Look) {
           g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 2.4);
           lantern(g, x, y, k);
         }
-      for (const [x, y] of [
-        [1010, hz + 14],
-        [1290, hz + 22],
-        [1046, hz + 38],
-      ]) {
-        g.globalAlpha = 0.95;
-        const X = x + Math.sin(q / 2 + x) * 4;
-        g.save();
-        g.globalAlpha = 0.3;
-        const G = g.createLinearGradient(0, y + 2, 0, y + 24);
-        G.addColorStop(0, `rgb(${LAMP})`);
-        G.addColorStop(1, `rgba(${LAMP},0)`);
-        g.fillStyle = G;
-        g.fillRect(X - 2.4 + Math.sin(q * 2) * 0.4, y + 3, 4.8, 20);
-        g.restore();
-        lantern(g, X, y - 2, 0.62);
-      }
       g.globalAlpha = 1;
     }
     const d = Math.sin(q / 2) * 5,

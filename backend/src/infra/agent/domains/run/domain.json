@@ -2,7 +2,7 @@
   "format": "agent-domain/1.2",
   "domain": "run",
   "version": 1,
-  "description": "Notes a run keeps for itself while it works, outside the conversation",
+  "description": "What a run keeps and opens for itself while it works: notes outside the conversation, and tools it was only told the names of",
   "tools": [
     {
       "name": "run.notes.set",
@@ -17,6 +17,17 @@
     },
     {
       "name": "run.notes.get",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "run.open_tools",
       "tier": "T0",
       "effect": "read",
       "audiences": [

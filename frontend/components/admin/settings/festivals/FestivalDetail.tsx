@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { FESTIVAL_NAME, previewAddress, type Festival } from "../../../../lib/festivals";
+import { outfitName, previewAddress, type Outfit } from "../../../../lib/festivals";
 import { useLightMode } from "../../../../lib/useLightMode";
 import { Segmented } from "../controls";
 
@@ -9,8 +9,8 @@ const VIEWS = ["home", "article", "footer"] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_LABEL: Record<View, string> = { home: "Home", article: "Article", footer: "Footer" };
 
-/** What each festival does to the page, in the order the list below shows it. */
-const DOES: Record<Festival, { where: string; what: string }[]> = {
+/** What each one does to the page, in the order the list below shows it. */
+const DOES: Record<Outfit, { where: string; what: string }[]> = {
   christmas: [
     { where: "Home", what: "Snowy village, a window lit for each post read" },
     { where: "Cards", what: "Snow, which slides off when you point at it" },
@@ -26,68 +26,94 @@ const DOES: Record<Festival, { where: string; what: string }[]> = {
     { where: "Assistant", what: "A small tree whose lights come on while it works" },
   ],
   new_year: [
-    { where: "Home", what: "A harbour at five to twelve, with fireworks" },
+    { where: "Home", what: "A harbour with fireworks, a lit boat for each post read" },
     { where: "Cards", what: "Confetti, which jumps when you point at it" },
     { where: "Progress ring", what: "A clock; its marks light up as you read" },
+    { where: "Articles", what: "New Year’s Eve on the quay beside the title" },
     { where: "Progress line", what: "A sparkler burns along it, and fireworks end it" },
+    { where: "Focus timer", what: "A fuse that burns down to fireworks" },
+    { where: "Search", what: "The morning after, when nothing is found" },
+    { where: "Series", what: "A ribbon, with a rosette at each part read" },
+    { where: "Finished post", what: "A paper rosette that gets its ribbons" },
     { where: "Footer", what: "A row of lit houses, and the odd rocket" },
+    { where: "Admin", what: "Rockets and a quay by the title, a hat on the 1st; nothing moves" },
+    { where: "Assistant", what: "A sparkler that burns while it works" },
   ],
   winter: [
-    { where: "Home", what: "A frozen lake with skaters far out" },
-    { where: "Cards", what: "Frost, which melts where you point" },
+    { where: "Home", what: "A frozen lake with an ice lantern for each post read" },
+    { where: "Cards", what: "Clear ice, with cracks and pick marks in the empty corners" },
+    { where: "Articles", what: "A fisher and skaters on a frozen lake beside the title" },
     { where: "Progress ring", what: "Ice, with ferns of frost" },
     { where: "Progress line", what: "A skater, with frost growing behind" },
     { where: "Footer", what: "Birches, reeds and a fox" },
   ],
   valentine: [
-    { where: "Home", what: "Two swans on still water, roses overhead" },
+    { where: "Home", what: "Two swans; a water lily opens for each post read" },
     { where: "Cards", what: "Petals; a letter looks out when you point" },
     { where: "Progress ring", what: "A wreath of roses" },
     { where: "Progress line", what: "A paper plane flies to a heart" },
     { where: "Footer", what: "A hedge in flower, with two small birds" },
   ],
   spring: [
-    { where: "Home", what: "A mountain, a gate in the water, cherry blossom" },
+    { where: "Home", what: "A gate in the water; the cherry flowers as you read" },
     { where: "Cards", what: "Petals, which lift when you point at them" },
     { where: "Progress ring", what: "A branch bent round, partly in flower" },
     { where: "Progress line", what: "A cherry branch that opens its flowers" },
     { where: "Footer", what: "A long branch in flower and falling petals" },
   ],
   easter: [
-    { where: "Home", what: "Eggs and candy canes in the grass, a rabbit" },
+    { where: "Home", what: "A rabbit and candy canes; eggs are painted as you read" },
     { where: "Cards", what: "Grass and daisies; a chick looks over the edge" },
     { where: "Progress ring", what: "A nest with eggs" },
     { where: "Progress line", what: "An egg that is painted as it rolls" },
     { where: "Footer", what: "A meadow, with the rabbit at the end" },
   ],
   night_sky: [
-    { where: "Home", what: "The Milky Way over an observatory" },
+    { where: "Home", what: "The Milky Way; a star shines for each post read" },
     { where: "Cards", what: "Stars on the edge, which join up when you point" },
     { where: "Progress ring", what: "An orbit with planets" },
     { where: "Progress line", what: "A figure of stars, joined one by one" },
     { where: "Footer", what: "A stargazer on a hill; the timeline is a figure of stars" },
   ],
   autumn: [
-    { where: "Home", what: "Maples in the mist and a stone bridge" },
+    { where: "Home", what: "A stone bridge; the maples turn red as you read" },
     { where: "Cards", what: "Leaves, which a gust takes when you point" },
     { where: "Progress ring", what: "A wreath of leaves" },
     { where: "Progress line", what: "A maple leaf that turns from green to red" },
     { where: "Footer", what: "Maples over heaps of leaves, and a hedgehog" },
   ],
   halloween: [
-    { where: "Home", what: "A great moon, bats, a cottage and pumpkins" },
+    { where: "Home", what: "A great moon and bats, a pumpkin for each post read" },
     { where: "Cards", what: "Webs, and leaves the wind takes when you point" },
     { where: "Progress ring", what: "The moon, which fills as you read" },
     { where: "Progress line", what: "A bat over a vine of small pumpkins" },
     { where: "Footer", what: "Pumpkins, leaves and a spider on a thread" },
   ],
+  quest: [
+    { where: "Home", what: "A map; each post read inks in one more place" },
+    { where: "Cards", what: "Signposts, a chest, books; a trail when you point" },
+    { where: "Progress ring", what: "A brass compass" },
+    { where: "Footer", what: "A camp in the hills below a castle" },
+  ],
+  space: [
+    { where: "Home", what: "A cockpit; each series read is a planet reached" },
+    { where: "Cards", what: "A shuttle, a rover; they wake when you point" },
+    { where: "Progress ring", what: "A docking ring; its lamps light as you read" },
+    { where: "Footer", what: "An outpost under a planet with rings" },
+  ],
+  arcade: [
+    { where: "Home", what: "A game level; each post read is a gem for the fox" },
+    { where: "Cards", what: "Grass, gems and a snail; they hop when you point" },
+    { where: "Progress ring", what: "Pixel blocks that fill as you read" },
+    { where: "Footer", what: "The end of the level, with the fox at the flag" },
+  ],
 };
 
-/** One festival up close: how it looks on three pages, what it does, and its dates (`children`). */
-export function FestivalDetail({ festival, children }: { festival: Festival; children: ReactNode }) {
+/** One festival, or scenery for the whole year, up close: how it looks on three pages, what it does, and a festival's dates (`children`). */
+export function FestivalDetail({ outfit, children }: { outfit: Outfit; children?: ReactNode }) {
   const [view, setView] = useState<View>("home");
   const light = useLightMode();
-  const name = FESTIVAL_NAME[festival];
+  const name = outfitName(outfit);
   return (
     <section className="ly-pn set-pn fst-det" aria-label={name}>
       <h5 className="ly-pnh">
@@ -96,10 +122,10 @@ export function FestivalDetail({ festival, children }: { festival: Festival; chi
       </h5>
       <div className="fst-view">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/festivals/${festival}-${view}-${light ? "light" : "dark"}.webp`} width={960} height={600} alt={`${VIEW_LABEL[view]} at ${name}`} />
+        <img src={`/festivals/${outfit}-${view}-${light ? "light" : "dark"}.webp`} width={960} height={600} alt={`${VIEW_LABEL[view]}: ${name}`} />
       </div>
       <dl className="fst-does">
-        {DOES[festival].map(({ where, what }) => (
+        {DOES[outfit].map(({ where, what }) => (
           <div key={where}>
             <dt>{where}</dt>
             <dd>{what}</dd>
@@ -108,7 +134,7 @@ export function FestivalDetail({ festival, children }: { festival: Festival; chi
       </dl>
       {children}
       <div className="fst-go">
-        <a className="k-btn" href={previewAddress(festival)} target="_blank" rel="noreferrer">
+        <a className="k-btn" href={previewAddress(outfit)} target="_blank" rel="noreferrer">
           See it on the site
         </a>
         <small className="set-help">Only you, in that tab.</small>

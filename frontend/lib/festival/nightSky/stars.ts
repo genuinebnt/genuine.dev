@@ -121,8 +121,8 @@ export function stars(look: Look) {
     g.restore();
   };
 
-  /** A constellation, `al` of it showing. */
-  const figure = (g: Pen, { stars, lines }: Figure, x: number, y: number, s: number, al: number) => {
+  /** A constellation, `al` of it showing. Only the first `found` of its stars are bright and joined; the rest are faint. */
+  const figure = (g: Pen, { stars, lines }: Figure, x: number, y: number, s: number, al: number, found = stars.length) => {
     const P = stars.map(([a, b, r]) => [x + a * s, y + b * s, r]);
     g.strokeStyle = tone(light ? 0.42 : 0.5, BL);
     g.lineWidth = 0.7;
@@ -131,13 +131,22 @@ export function stars(look: Look) {
         B = P[b],
         d = Math.hypot(B[0] - A[0], B[1] - A[1]),
         o = 3.4 / d;
+      if (Math.max(a, b) >= found) continue;
       g.globalAlpha = al * 0.85;
       g.beginPath();
       g.moveTo(A[0] + (B[0] - A[0]) * o, A[1] + (B[1] - A[1]) * o);
       g.lineTo(A[0] + (B[0] - A[0]) * (1 - o), A[1] + (B[1] - A[1]) * (1 - o));
       g.stroke();
     }
-    for (const [X, Y, r] of P) {
+    for (const [i, [X, Y, r]] of P.entries()) {
+      if (i >= found) {
+        g.globalAlpha = light ? 0.5 : 0.62;
+        g.fillStyle = starInk;
+        g.beginPath();
+        g.arc(X, Y, r * 0.5, 0, TAU);
+        g.fill();
+        continue;
+      }
       g.globalAlpha = al;
       if (!light) {
         glow(g, X, Y, r * 3.6, [190, 210, 255], 0.4);
