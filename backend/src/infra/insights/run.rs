@@ -1,7 +1,8 @@
 //! One run of the detectors: gather what they read, detect, reconcile with the store, write the plan.
 
+use std::collections::HashSet;
+
 use agent_insights::{Finding, Severity, reconcile};
-use serde_json::Value as JsonValue;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
@@ -15,28 +16,17 @@ use crate::domain::{Document, Kind};
 use crate::error::AppError;
 use crate::infra::agent::eval_cases;
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::health::{PgContentHealth, images_without_alt};
+use crate::infra::health::{PgContentHealth, images_without_alt, lost_covers};
 use crate::infra::jobs::JobOutcome;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::storage::LocalDiskStorage;
 use crate::infra::system_metrics::SystemMetrics;
 use crate::infra::{ai_usage, backups};
 
 /// How many backup runs to look back through for the newest good one.
 const BACKUP_LOOKBACK: i64 = 30;
-fn has_cover(document: &Document) -> bool {
-    let from_metadata = match document.metadata.get("cover") {
-        Some(JsonValue::String(text)) => !text.trim().is_empty(),
-        Some(JsonValue::Object(map)) => !map.is_empty(),
-        _ => false,
-    };
-    from_metadata
-        || document
-            .cover_image
-            .as_deref()
-            .is_some_and(|image| !image.trim().is_empty())
-}
 
-fn fact_of(document: &Document) -> DocFact {
+fn fact_of(document: &Document, lost_covers: &HashSet<String>) -> DocFact {
     let published = document.status() == crate::domain::Status::Published;
     DocFact {
         slug: document.slug.clone(),
@@ -46,7 +36,7 @@ fn fact_of(document: &Document) -> DocFact {
         updated_at: document.updated_at,
         published_at: document.published_at(),
         words: document.body_markdown.split_whitespace().count(),
-        has_cover: has_cover(document),
+        cover_lost: lost_covers.contains(&document.slug),
         has_summary: document
             .summary
             .as_deref()
@@ -93,7 +83,24 @@ pub async fn gather(
     metrics: &SystemMetrics,
 ) -> Result<InsightInput, AppError> {
     let documents = content.list_all().await?;
-    let documents = cpu::run(move || documents.iter().map(fact_of).collect()).await?;
+    let lost_covers = or_empty(
+        "covers",
+        lost_covers(
+            &LocalDiskStorage::new(crate::config::upload_dir()),
+            documents
+                .iter()
+                .filter_map(|document| Some((document.slug.clone(), document.cover_image.clone()?)))
+                .collect(),
+        )
+        .await,
+    );
+    let documents = cpu::run(move || {
+        documents
+            .iter()
+            .map(|document| fact_of(document, &lost_covers))
+            .collect()
+    })
+    .await?;
     let orphans = PgContentHealth::new(pool.clone())
         .orphans()
         .await?

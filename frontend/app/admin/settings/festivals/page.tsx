@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { FestivalDates } from "../../../../components/admin/settings/festivals/FestivalDates";
 import { FestivalDetail } from "../../../../components/admin/settings/festivals/FestivalDetail";
 import { FestivalList } from "../../../../components/admin/settings/festivals/FestivalList";
 import { YearAhead } from "../../../../components/admin/settings/festivals/YearAhead";
@@ -11,7 +12,7 @@ import { Switch } from "../../../../components/admin/settings/controls";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { failureWords } from "../../../../lib/failureWords";
-import { DEFAULT_FESTIVALS, FESTIVALS, festivalOn, monthDay, type Festival, type FestivalSettings, type Season } from "../../../../lib/festivals";
+import { DEFAULT_FESTIVALS, FESTIVALS, festivalOn, today as dayToday, type Day, type Festival, type FestivalSettings, type Seasons } from "../../../../lib/festivals";
 import { fetchFestivals, saveFestivals } from "../../../../lib/siteTheme";
 
 /** Settings → Festivals (docs/redesign Refresh57): which festivals the site dresses up for, and when. */
@@ -19,7 +20,7 @@ export default function FestivalSettingsPage() {
   const [saved, setSaved] = useState<FestivalSettings>(DEFAULT_FESTIVALS);
   const [settings, setSettings] = useState<FestivalSettings>(DEFAULT_FESTIVALS);
   const [picked, setPicked] = useState<Festival>(FESTIVALS[0]);
-  const [today, setToday] = useState<string | null>(null);
+  const [today, setToday] = useState<Day | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +33,7 @@ export default function FestivalSettingsPage() {
   useEffect(reload, [reload]);
   // The browser's day, read after mount so it never disagrees with the page the server drew.
   useEffect(() => {
-    const now = monthDay(new Date());
+    const now = dayToday();
     setToday(now);
     setPicked((current) => festivalOn(DEFAULT_FESTIVALS, now) ?? current);
   }, []);
@@ -52,7 +53,7 @@ export default function FestivalSettingsPage() {
 
   useSettingsDraft({ changes: countChanges(flat(saved), flat(settings)), saving, error, onSave: save, onDiscard: () => setSettings(saved) });
 
-  const setSeason = (festival: Festival, change: Partial<Season>) =>
+  const setSeason = <F extends Festival>(festival: F, change: Partial<Seasons[F]>) =>
     setSettings((current) => ({ ...current, seasons: { ...current.seasons, [festival]: { ...current.seasons[festival], ...change } } }));
   const field = (key: "on" | "animation") => ({
     changed: isChanged(saved, settings, key),
@@ -82,13 +83,16 @@ export default function FestivalSettingsPage() {
       </section>
       <div className="fst-two">
         <FestivalList settings={settings} today={today} picked={picked} onPick={setPicked} onSwitch={(festival, on) => setSeason(festival, { on })} />
-        <FestivalDetail
-          festival={picked}
-          season={settings.seasons[picked]}
-          changed={JSON.stringify(saved.seasons[picked]) !== JSON.stringify(settings.seasons[picked])}
-          onReset={() => setSeason(picked, saved.seasons[picked])}
-          onDates={(change) => setSeason(picked, change)}
-        />
+        <FestivalDetail festival={picked}>
+          <FestivalDates
+            festival={picked}
+            seasons={settings.seasons}
+            today={today}
+            changed={JSON.stringify(saved.seasons[picked]) !== JSON.stringify(settings.seasons[picked])}
+            onReset={() => setSeason(picked, saved.seasons[picked])}
+            onChange={setSeason}
+          />
+        </FestivalDetail>
       </div>
       <ResetSection section="festivals" name="Festivals" onDone={reload} />
     </SettingsFrame>

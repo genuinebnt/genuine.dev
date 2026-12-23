@@ -2,9 +2,10 @@
 
 import { useLeaveRef } from "@/lib/leaveMotion";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import type { AgentInsight } from "../../lib/admin/insights";
+import { leadsHere, type AgentInsight } from "../../lib/admin/insights";
 import { askAbout } from "../../lib/agent/askAbout";
 import { Tip } from "../ui/Tip";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
@@ -56,6 +57,7 @@ export function InsightActions({
   onSnooze: (days: number) => void;
   onDismiss: () => void;
 }) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export function InsightActions({
 
   return (
     <span className="ins-acts">
-      {insight.action && (
+      {insight.action && !leadsHere(insight.action.href, pathname) && (
         <Link className="ins-go" href={insight.action.href} onClick={onAct}>
           {insight.action.label}
         </Link>

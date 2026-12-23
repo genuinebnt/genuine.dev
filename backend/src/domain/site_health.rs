@@ -155,7 +155,8 @@ pub struct PageFacts {
     /// Cover, untouched and backlink checks only judge posts: a wiki chapter or a page has no use for a cover.
     pub is_post: bool,
     pub updated_at: OffsetDateTime,
-    pub has_cover: bool,
+    /// Its cover picture is gone from the server. A post with no picture draws its own cover, so it is not counted.
+    pub cover_lost: bool,
     /// Distinct external links the last link check found dead.
     pub broken_links: Vec<Detail>,
     /// Links whose server never answered, or that we refused to fetch: told apart from a dead one.
@@ -333,7 +334,7 @@ pub fn evaluate(
     found.insert(
         Check::NoCover,
         per_page(&|page| {
-            (page.is_post && !page.has_cover).then(|| Item::new(&page.slug, &page.title))
+            (page.is_post && page.cover_lost).then(|| Item::new(&page.slug, &page.title))
         }),
     );
     found.insert(
@@ -381,7 +382,7 @@ mod tests {
             title: slug.to_uppercase(),
             is_post: true,
             updated_at: now(),
-            has_cover: true,
+            cover_lost: false,
             broken_links: Vec::new(),
             unreachable_links: Vec::new(),
             old_versions: Vec::new(),
@@ -457,7 +458,7 @@ mod tests {
         let mut chapter = page("chapter");
         chapter.is_post = false;
         chapter.updated_at = months_ago(40);
-        chapter.has_cover = false;
+        chapter.cover_lost = true;
         chapter.no_inbound_links = Some(Vec::new());
         let findings = evaluate(&[chapter], &[], &SiteHealthSettings::default(), now());
         for check in [Check::Untouched, Check::NoCover, Check::NoBacklinks] {
