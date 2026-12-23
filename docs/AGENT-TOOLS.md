@@ -236,7 +236,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `settings.set_notice` | Proposes the notice bar above every public page: its words, its tone, when it goes away by itself, and whether it shows | every time |  |
 | `settings.set_profile` | Proposes the site's identity: brand name, tagline, logo and favicon addresses, social links and whether each shows, whether comments are on, and the GitHub repository whose Discussions the Library lists | every time |  |
 | `settings.set_search` | Proposes the rules of the readers' search: words that also find another word, pages that come first for a query, and which kinds of page are searched. `synonyms` and `pins` are whole lists: read the ones there are first (admin.read settings.search) and send them with yours added | every time |  |
-| `settings.set_theme` | Proposes the site's colour themes: the family and accent a first-time visitor sees, set apart for a dark and for a light device, the families the header's picker offers, and whether the multicolour accent words animate | every time |  |
+| `settings.set_theme` | Proposes the site's colour themes: the mode a first-time visitor opens it in, the family and accent they see in dark and in light mode, the families the header's picker offers, and whether the multicolour accent words animate | every time |  |
 | `settings.set_topic` | Proposes changing one topic, or adding one, by its key (lowercase, hyphenated) | every time |  |
 | `settings.set_writing_goal` | Proposes the owner's writing goal: how many posts a month (1 to 31) | every time |  |
 
