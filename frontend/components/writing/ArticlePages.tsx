@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { API, type PostItem } from "../../lib/api";
+import type { PostItem } from "../../lib/api";
+import { BROWSER_API } from "../../lib/apiBase";
 import { articleInsights, INSIGHT_KINDS } from "../../lib/articleInsights";
 import { postPath } from "../../lib/cmsPages";
 import { displayTitle } from "../../lib/displayTitle";
@@ -131,7 +132,7 @@ function MostRead({ posts, series, popular, history, nameOf }: { posts: PostItem
             Subscribe
           </Link>
         )}
-        <a className="k-btn" href={`${API}/feed.xml`}>
+        <a className="k-btn" href={`${BROWSER_API}/feed.xml`}>
           feed.xml
         </a>
       </div>

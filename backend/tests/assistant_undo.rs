@@ -1946,7 +1946,7 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
         &[
             (
                 "/api/theme",
-                json!({ "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
+                json!({ "default_mode": "system", "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
             ),
             (
                 "/api/layout",
@@ -1978,6 +1978,7 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
         json!({ "colour": "red" }),
         json!({ "light_theme": "neon" }),
         json!({ "light_accent": "crimson" }),
+        json!({ "default_mode": "sepia" }),
         json!({ "accent_words": true }),
     ] {
         assert!(
@@ -2233,7 +2234,7 @@ async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
         &pool,
         &[(
             "/api/theme",
-            json!({ "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
+            json!({ "default_mode": "system", "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
         )],
     );
     let run = Uuid::now_v7();
@@ -2288,7 +2289,7 @@ async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_own
         &pool,
         &[(
             "/api/theme",
-            json!({ "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
+            json!({ "default_mode": "system", "dark_theme": "genuine", "dark_accent": null, "light_theme": "genuine", "light_accent": null, "reader_families": ["genuine", "nord"], "accent_words": true }),
         )],
     );
     store_features(&pool, json!({ "setting_changes_per_day": 2 })).await;
