@@ -14,9 +14,6 @@ import { PartStrip } from "../series/PartStrip";
 /** A post's place in its series, as the sheet and the stepper show it. */
 export type SeriesPlace = { name: string; href: string; position: number; total: number };
 
-/** A tool in the phone's contents sheet: it stands in for a button of the reading pill, which a phone does not draw. */
-export type SheetTool = { id: string; label: string; name: string; icon: string } & ({ run: () => void } | { /** A file to download. */ file: string });
-
 const DEFAULT_SCALE = FONT_SCALES.indexOf("default");
 /** The section is measured a frame or two after the sheet opens; later scrolling behind it must never move the focus. */
 const FIRST_MEASURE_MS = 300;
@@ -34,22 +31,20 @@ export function ContentsLeft({ headings, readingMin }: { headings: Heading[]; re
 
 /**
  * What the contents sheet holds (Refresh board 5): the outline as one line of dots, filled for the sections read, with the reader's own
- * section marked and in view; then text size and zen, and on a phone the pill's tools. It stands in for the contents rail where that
- * rail doesn't fit.
+ * section marked and in view; then text size and zen. It stands in for the contents rail on a tablet, where that rail doesn't fit; a phone
+ * has the rail itself, one swipe away (`PhoneReader`).
  */
 export function ContentsOutline({
   headings,
   prefs,
   readingMin,
   series,
-  tools,
   onClose,
 }: {
   headings: Heading[];
   prefs: ReadingPrefs;
   readingMin?: number;
   series?: SeriesPlace | null;
-  tools: SheetTool[];
   onClose: () => void;
 }) {
   const current = useCurrentSection(headings);
@@ -131,27 +126,6 @@ export function ContentsOutline({
         >
           Focus
         </button>
-      </div>
-      <div className="rdl-tools" role="group" aria-label="Reading tools">
-        {tools.map((tool) => {
-          const face = (
-            <>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={tool.icon} />
-              </svg>
-              <span>{tool.label}</span>
-            </>
-          );
-          return "file" in tool ? (
-            <a key={tool.id} href={tool.file} download aria-label={tool.name}>
-              {face}
-            </a>
-          ) : (
-            <button key={tool.id} type="button" aria-label={tool.name} onClick={() => tool.run()}>
-              {face}
-            </button>
-          );
-        })}
       </div>
     </>
   );

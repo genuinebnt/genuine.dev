@@ -301,9 +301,6 @@ body:has(.gr-sheet[data-open]) .gr-legend-wrap { opacity: 0; pointer-events: non
   .gr-head { flex-wrap: wrap; align-items: stretch; gap: 12px; margin-bottom: 0; .ly-sub { margin-bottom: 0; } }
   .gfind { width: 100%; }
 }
-@media (max-width: 600px) {
-  .gr-ctl .gr-opt { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .gr-lay > .ly-lp { transition: none; }
 }

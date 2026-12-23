@@ -194,12 +194,8 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
     case "explore":
       return [
         { label: "Graph", href: "/graph" },
-        { label: "Discover", href: "/discover" },
         // A switched-off one of these is hidden by `_features.scss`.
-        { label: "Glossary", href: "/glossary" },
-        { label: word("guestbook"), href: "/guestbook" },
-        { label: word("til"), href: "/til" },
-        { label: "Changelog", href: "/changelog" },
+        ...alsoInExplore().map(({ label, href }) => ({ label, href })),
       ];
     case "library":
       return [
@@ -225,6 +221,55 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "AI", href: "/admin/settings/ai" },
         { label: "Newsletter", href: "/admin/settings/newsletter" },
       ];
+  }
+}
+
+/** A tab of an area on a phone, where the tabs are pages one swipe apart (Refresh board 55). */
+export type PhoneTab = { label: string; href: string; count?: number };
+
+/** Explore's two pages beside the graph, and the third page of Articles: views of a page that a desktop shows at once. */
+export const START_HERE_HREF = "/graph?at=start";
+export const ALSO_HERE_HREF = "/graph?at=more";
+export const MOST_READ_HREF = "/writing?at=most";
+
+/** What Explore holds besides the graph, with a line on each for a phone, where they are a page of links. */
+export const alsoInExplore = (): { label: string; href: string; note: string }[] => [
+  { label: "Discover", href: "/discover", note: "Find a passage by its meaning, not its words." },
+  { label: "Glossary", href: "/glossary", note: "Every term the posts explain, in one list." },
+  { label: word("til"), href: "/til", note: "Short notes, each from one day." },
+  { label: word("guestbook"), href: "/guestbook", note: "Leave a line for the next reader." },
+  { label: "Changelog", href: "/changelog", note: "What changed on the site, and when." },
+];
+
+/** An area's tabs on a phone, and which of them a route sits under. */
+export function phoneTabsFor(area: PublicArea, pathname: string, summary: NavSummary | null): { tabs: PhoneTab[]; current: number } {
+  const count = (n: number | undefined) => (summary ? n : undefined);
+  switch (area) {
+    case "writing":
+      return {
+        tabs: [
+          { label: "Topics", href: "/topics", count: count(summary?.topics) },
+          { label: "All articles", href: "/writing", count: count(summary?.writing.length) },
+          { label: "Most read", href: MOST_READ_HREF },
+        ],
+        current: matches(pathname, "/topics") ? 0 : 1,
+      };
+    case "series": {
+      const series = summary?.series ?? [];
+      const tabs = [{ label: "All", href: "/series", count: count(series.length) }, ...series.map(({ slug, name }) => ({ label: name, href: `/series/${slug}` }))];
+      return { tabs, current: Math.max(0, tabs.findIndex((tab, index) => index > 0 && matches(pathname, tab.href))) };
+    }
+    case "wiki":
+      return { tabs: tabsFor("wiki", summary), current: 0 };
+    case "explore":
+      return {
+        tabs: [
+          { label: "Start here", href: START_HERE_HREF },
+          { label: "Graph", href: "/graph" },
+          { label: "Also here", href: ALSO_HERE_HREF },
+        ],
+        current: matches(pathname, "/graph") ? 1 : 2,
+      };
   }
 }
 
@@ -290,5 +335,8 @@ export const OPEN_NOTIFICATIONS_EVENT = "open-notifications";
 /** Fired by the selection menu's Ask ✦ to open the reading companion, which picks up the selected passage. */
 export const OPEN_COMPANION_EVENT = "open-companion";
 
-/** Fired by the phone header's reading bar to open the contents sheet. */
+/** Fired by whatever offers the contents of the page being read. */
 export const OPEN_CONTENTS_EVENT = "open-contents";
+
+/** Fired by the phone's reading bar for everything else that can be done with the article: listen, share, save. */
+export const OPEN_READING_MENU_EVENT = "open-reading-menu";

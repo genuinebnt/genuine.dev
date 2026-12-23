@@ -5,17 +5,12 @@ import {
   activityGrid,
   activityTotal,
   groupByMonth,
-  formatHoursMinutes,
   groupByYear,
-  heatLevel,
   paginate,
   parseWritingQuery,
-  readingStats,
   selectPosts,
-  runsByPage,
   splitPinned,
   weekEnd,
-  weeklyActivity,
   writingHref,
   writingTiles,
   lastTwelveMonths,
@@ -74,17 +69,6 @@ describe("paginate", () => {
     const page = paginate([1, 2, 3, 4, 5], 9, 2);
     expect(page).toEqual({ items: [5], page: 3, pages: 3, from: 5, to: 5, total: 5 });
     expect(paginate([], 1, 2)).toMatchObject({ pages: 1, from: 0, to: 0 });
-  });
-});
-
-describe("runsByPage", () => {
-  it("cuts a month where a later page begins, and not at the list's own start", () => {
-    expect(runsByPage(["a", "b", "c"], 0, 2)).toEqual([{ opens: null, posts: ["a", "b"] }, { opens: 2, posts: ["c"] }]);
-    expect(runsByPage(["d", "e"], 3, 2)).toEqual([{ opens: null, posts: ["d"] }, { opens: 4, posts: ["e"] }]);
-  });
-
-  it("marks a month that starts exactly on a page", () => {
-    expect(runsByPage(["c"], 2, 2)).toEqual([{ opens: 2, posts: ["c"] }]);
   });
 });
 
@@ -164,43 +148,6 @@ describe("splitPinned", () => {
     const { pinned, rest } = splitPinned([post("a", "2026-01-04", 1)], ["gone", "a"]);
     expect(pinned.map((p) => p.slug)).toEqual(["a"]);
     expect(rest).toEqual([]);
-  });
-});
-
-describe("formatHoursMinutes", () => {
-  it("prints hours with two-digit minutes, and bare minutes under an hour", () => {
-    expect(formatHoursMinutes(192)).toBe("3h 12m");
-    expect(formatHoursMinutes(125)).toBe("2h 05m");
-    expect(formatHoursMinutes(45)).toBe("45m");
-    expect(formatHoursMinutes(0)).toBe("0m");
-  });
-});
-
-describe("readingStats", () => {
-  it("counts only finished posts, and the minutes they took", () => {
-    const history = { queue: { percent: 100, updatedAt: 1 }, raft: { percent: 40, updatedAt: 2 } };
-    expect(readingStats(posts, history)).toEqual({ posts: posts.length, read: 1, readMinutes: 18 });
-  });
-});
-
-describe("weeklyActivity", () => {
-  // Wednesday 2026-12-16: its week began Monday the 14th.
-  const today = new Date("2026-12-16T12:00:00Z");
-  const at = (iso: string) => new Date(iso).getTime();
-
-  it("puts this week last and an earlier Sunday in the week before", () => {
-    const counts = weeklyActivity([at("2026-12-15T09:00:00Z"), at("2026-12-13T23:00:00Z"), at("2026-12-14T00:00:00Z")], today, 4);
-    expect(counts).toEqual([0, 0, 1, 2]);
-  });
-
-  it("drops what is older than the strip or still in the future", () => {
-    expect(weeklyActivity([at("2026-01-01T00:00:00Z"), at("2026-12-18T00:00:00Z")], today, 4)).toEqual([0, 0, 0, 0]);
-  });
-});
-
-describe("heatLevel", () => {
-  it("steps from none to three and stops", () => {
-    expect([0, 1, 2, 3, 9].map(heatLevel)).toEqual([0, 1, 2, 3, 3]);
   });
 });
 

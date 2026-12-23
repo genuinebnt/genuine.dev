@@ -579,6 +579,9 @@
 
 // The one bar above the selected block. Its lane runs from just above the block to the block's end, so the bar stays in
 // view while any of a tall block is.
+// Blocks further up draw late and grow. The browser keeps the line being worked on in place by holding on to something it sees, and that
+// has to be the text: held by the handle or the bar beside it, which stay behind, the text and an open menu slid off the screen.
+.ed-ws .ed-px > :not(:has(> .ProseMirror)) { overflow-anchor: none; }
 .ed-ws .ed-barlane { container: blockbar / inline-size; position: absolute; inset-inline: 0; z-index: 8; display: flex; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
 .ed-ws .ed-bar {
   position: relative; &.holds { position: sticky; top: 8px; }
@@ -1541,7 +1544,6 @@
   .pad { padding-inline: 12px; }
 }
 @keyframes ed-sheet-in { from { transform: translateY(24px); opacity: 0; } }
-.ed-ws .ed-msh .ed-codes { margin: 0 12px 8px; }
 .ed-ws .ed-mck {
   margin: 0 12px 8px; border: 1px solid var(--line2); border-radius: 12px; padding: 12px; display: grid; gap: 6px;
   .t { display: flex; gap: 8px; align-items: center; font: 600 13.5px var(--sans); color: var(--fg); i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; } }

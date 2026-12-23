@@ -19,7 +19,7 @@ function readingLine(): number {
  * growing counts as resizing: images, fonts and late-rendered blocks change how far through it a reader is
  * without a scroll or a window resize, and the first measure can come before any of them.
  */
-function useFrameSampler(onFrame: () => void, key: unknown) {
+export function useReadingFrame(onFrame: () => void, key: unknown) {
   const measure = useEffectEvent(onFrame);
   useEffect(() => {
     let frame = 0;
@@ -56,7 +56,7 @@ function useFrameSampler(onFrame: () => void, key: unknown) {
  */
 export function useScrollProgress(key = ""): number {
   const [measured, setMeasured] = useState({ key, percent: 0 });
-  useFrameSampler(() => {
+  useReadingFrame(() => {
     const percent = Math.round(pageProgress());
     setMeasured((previous) => (previous.key === key && previous.percent === percent ? previous : { key, percent }));
   }, key);
@@ -102,7 +102,7 @@ export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key =
   useEffect(() => {
     moved.current.at = 0;
   }, [key]);
-  useFrameSampler(() => {
+  useReadingFrame(() => {
     const strip = line.current;
     if (!strip) return;
     const percent = pageProgress();
@@ -127,7 +127,7 @@ export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key =
 /** The index of the section the reader is in (−1 before the first heading). */
 export function useCurrentSection(headings: Heading[]): number {
   const [current, setCurrent] = useState(-1);
-  useFrameSampler(() => {
+  useReadingFrame(() => {
     const tops = headings.map((h) => document.getElementById(h.id)?.getBoundingClientRect().top ?? Infinity);
     setCurrent(currentSection(tops, readingLine()));
   }, headings);

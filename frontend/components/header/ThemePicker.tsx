@@ -52,7 +52,7 @@ export function ThemePicker() {
         </svg>
       </IconButton>
       {phone ? (
-        <Sheet open={open} onClose={() => setOpen(false)} title="Appearance" className="thp-sheet">
+        <Sheet open={open} onClose={() => setOpen(false)} title="Appearance" className="look-sheet">
           <AppearancePanel />
         </Sheet>
       ) : (

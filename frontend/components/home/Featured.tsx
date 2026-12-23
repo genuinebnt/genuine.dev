@@ -68,9 +68,6 @@ export function Featured({
             </Link>
           </h2>
           {lead.summary && <p className="dek">{lead.summary}</p>}
-          <span className="k-cap ft-mcap">
-            {lead.reading_min} min{placement && ` · part ${placement.part} of ${placement.series.parts.length}`}
-          </span>
           <div className="ft-acts">
             <Link className="k-btn go" href={postPath(lead.slug)} tabIndex={-1}>
               Read the post<span className="kb">↵</span>

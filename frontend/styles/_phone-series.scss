@@ -1,0 +1,51 @@
+@use "tokens" as *;
+
+// One series as a page of its own on a phone (docs/redesign/Refresh55-Phone-app.html): what it is, then its parts, written and planned.
+.pa-total { font: 800 46px/0.9 var(--sans); letter-spacing: -0.05em; color: var(--vio); }
+.sq-top {
+  padding: 20px 18px; border: 1px solid var(--line2); border-radius: 16px; background: radial-gradient(90% 90% at 100% 0, color-mix(in oklab, var(--vio) 20%, transparent), transparent 70%), var(--panel);
+  h1 { margin: 15px 0 10px; font: 800 33px/1.05 var(--sans); letter-spacing: -0.04em; color: var(--fg); overflow-wrap: anywhere; em { font-style: normal; padding-inline-end: 0.06em; } }
+  p { margin: 0; font: 400 17px/1.5 var(--sans); color: var(--mut); }
+  .pa-segs { margin-block: 20px 9px; }
+  .sq-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .sq-facts { display: flex; justify-content: space-between; gap: 12px; font: 500 13px/1.35 var(--mono); }
+}
+.sq-tag {
+  display: inline-flex; align-items: center; block-size: 24px; padding-inline: 9px; border-radius: 4px; background: var(--vio); color: var(--on-acc); font: 700 12px/1 var(--mono); letter-spacing: 0.04em;
+  &.open { background: none; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warn) 55%, transparent); color: var(--warn); }
+}
+.sq-acts {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 9px; margin-block-start: 18px;
+  .sr-follow { display: grid; }
+  .k-btn { justify-content: center; block-size: 46px; padding-inline: 8px; border-radius: 9px; font: 600 16px/1 var(--sans); }
+  > a.k-btn { border-color: var(--vio); background: var(--vio); color: var(--on-acc); font-weight: 700; }
+}
+.sq-top + .done { margin-block-start: 14px; }
+
+.sq-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sq-part {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 17px 16px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  b { display: block; font: 700 17px/1.28 var(--sans); letter-spacing: -0.015em; color: var(--fg); overflow-wrap: anywhere; }
+  small { display: block; margin-block-start: 8px; font: 500 13px/1.35 var(--mono); color: var(--mut); }
+  .pa-bar { margin-block-start: 10px; }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  &:is(a):active { background: var(--raise); }
+  &[data-state="done"] .sq-no { color: var(--grn); }
+  &[data-state="reading"] .sq-no { color: var(--c); }
+  &[data-state="planned"] {
+    align-items: center; padding-block: 11px; border: 1px dashed var(--line); background: none;
+    .sq-no { opacity: 0.7; }
+    b { color: var(--mut); }
+    .k-btn { block-size: 44px; padding-inline: 13px; border-radius: 9px; font: 600 14px/1 var(--sans); }
+  }
+}
+.sq-no { font: 800 27px/1 var(--sans); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--mut); }
+.sq-more {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block-start: 38px;
+  .sr-take { padding: 18px; }
+  .sr-take b { font-size: 17px; }
+  .sr-take .k-cap { margin-block-start: 4px; font-size: 14px; }
+  .sr-take-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .sr-take-acts .k-btn { justify-content: center; block-size: 44px; font-size: 16px; }
+  .k-sech { margin: 22px 0 0; .t { font: 800 21px/1.2 var(--sans); letter-spacing: -0.025em; text-transform: none; color: var(--fg); } }
+}

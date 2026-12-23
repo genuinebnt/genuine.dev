@@ -50,6 +50,28 @@ export function pagesByRecentChange(books: WikiBook[]): ShelvedPage[] {
   );
 }
 
+/** The recently changed pages under the day they changed, newest day first. */
+export function pagesByDay(books: WikiBook[]): { day: string; pages: ShelvedPage[] }[] {
+  const days: { day: string; pages: ShelvedPage[] }[] = [];
+  for (const entry of pagesByRecentChange(books)) {
+    const day = entry.page.updated.slice(0, 10);
+    if (days.at(-1)?.day !== day) days.push({ day, pages: [] });
+    days.at(-1)?.pages.push(entry);
+  }
+  return days;
+}
+
+/** Every page under the letter its title starts with; titles that start with anything else share "#", at the front. */
+export function pagesByLetter(books: WikiBook[]): { letter: string; pages: ShelvedPage[] }[] {
+  const letters = new Map<string, ShelvedPage[]>();
+  for (const entry of pagesByTitle(books)) {
+    const first = entry.page.title.trim().normalize("NFD").charAt(0).toUpperCase();
+    const letter = /\p{L}/u.test(first) ? first : "#";
+    letters.set(letter, [...(letters.get(letter) ?? []), entry]);
+  }
+  return [...letters].sort(([a], [b]) => (a === "#" ? -1 : b === "#" ? 1 : a.localeCompare(b))).map(([letter, pages]) => ({ letter, pages }));
+}
+
 /**
  * Books narrowed to `query`. A book whose title matches keeps every page; otherwise it keeps
  * the pages whose title or summary match, and drops out when none do.

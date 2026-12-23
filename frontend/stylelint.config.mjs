@@ -1,7 +1,7 @@
 // Shared parts: other files may restyle their classes in place, but not declare one of the same name.
 const kits = ["_base.scss", "_components.scss", "_kit.scss", "_panels.scss", "_reading-blocks.scss", "_reading-kit.scss", "_sheet.scss", "_skeleton.scss", "_tokens.scss"];
 // Written over the other files on purpose.
-const layers = ["_density.scss", "_motion.scss", "_print.scss", "_responsive.scss", "_transitions.scss"];
+const layers = ["_density.scss", "_motion.scss", "_phone-article.scss", "_phone-explore.scss", "_phone-home.scss", "_phone-look.scss", "_phone-reader.scss", "_phone-series.scss", "_phone-shell.scss", "_phone-wiki.scss", "_print.scss", "_responsive.scss", "_transitions.scss"];
 // Classes that two files style and that are one component in both, each checked by hand. A name goes here only when
 // the second file adjusts the first one's component; two components that share a name get two names.
 const adjusted = [

@@ -46,6 +46,6 @@ export default async function SeriesDetail({ params }: Params) {
   const [list, topics, posts] = await Promise.all([fetchSeriesList(), fetchTopics(), getPosts()]);
   const current = list.find((s) => s.slug === slug);
   if (!current) notFound();
-  const covers = seriesCovers([current], withDefaultCovers(posts, topics));
+  const covers = seriesCovers(list, withDefaultCovers(posts, topics));
   return <SeriesPage list={list} current={current} topics={topicLabels(topics)} covers={covers} />;
 }

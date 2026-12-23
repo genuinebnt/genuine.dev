@@ -8,6 +8,7 @@ import { word } from "../../lib/words";
 import { Timeline } from "./Timeline";
 import { NewsletterForm } from "./NewsletterForm";
 import { OverlayLink, SystemStatus } from "./FooterLive";
+import { LogoMark } from "../ui/LogoMark";
 
 /** The apex site and its sibling projects, all on the owner's domain. */
 const FAMILY = [
@@ -39,12 +40,7 @@ export default async function Footer({
       <div className="ft2-top">
         <div className="ft2-brand">
           <Link className="k-logo" href="/" aria-label={`${profile.brand} home`}>
-            <span className="k-mk" aria-hidden="true">
-              <span style={{ background: "var(--acc)" }} />
-              <span style={{ background: "var(--vio)" }} />
-              <span style={{ background: "var(--grn)" }} />
-              <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
-            </span>
+            <LogoMark />
           </Link>
           <h3>
             {lead}

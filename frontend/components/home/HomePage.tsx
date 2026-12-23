@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { PostItem } from "../../lib/api";
-import { featuredRow, newestFirst, topicCounts, type LeadStats } from "../../lib/home";
+import { featuredRow, newestFirst, postsInYear, topicCounts, weeklyDensity, writingSinceLine, type LeadStats } from "../../lib/home";
 import { DEFAULT_HOME_LAYOUT, latestView, visibleSections, type HomeLayout } from "../../lib/homeLayout";
 import { glyphCaption, postGlyph, postTags } from "../../lib/metadata";
 import type { SeriesRecord } from "../../lib/series";
 import type { Topic } from "../../lib/topic";
+import { buildTopicRail, rankTopics, topicCards } from "../../lib/topicPage";
 import { PostCover } from "../cover/PostCover";
 import { ContinueStrip } from "./ContinueStrip";
 import { Featured } from "./Featured";
 import { HomeEmpty } from "./HomeEmpty";
 import { HomeIntro } from "./HomeIntro";
+import { HomePhone } from "./HomePhone";
 import { HomeTopics } from "./HomeTopics";
 import { LatestPosts } from "./LatestPosts";
 import { Marquee } from "./Marquee";
@@ -22,6 +24,8 @@ import { lookOf, topicLooks, type TopicLooks } from "./topics";
 import { YearGlance } from "./YearGlance";
 
 const SERIES_SHOWN = 3;
+/** The most topics Home shows; the heading links to the Topics page for the rest. */
+const TOPICS_SHOWN = 5;
 
 /** The Home page (docs/redesign Main board). */
 export function HomePage({
@@ -71,6 +75,12 @@ export function HomePage({
     return { slug: p.slug, title: p.title, readingMin: p.reading_min, color: look.color, metadata: p.metadata };
   });
 
+  const year = now.getUTCFullYear();
+  const rail = buildTopicRail(posts, topics);
+  const ranked = rankTopics(topicCards(posts, series, rail.slice(0, TOPICS_SHOWN), "posts"), posts, now);
+  const shownSeries = series.slice(0, SERIES_SHOWN);
+  const covers = seriesCovers(shownSeries, posts);
+
   const sections = {
     hero: (
       <>
@@ -97,21 +107,38 @@ export function HomePage({
               all {series.length} →
             </Link>
           </div>
-          <SeriesCards series={series.slice(0, SERIES_SHOWN)} covers={seriesCovers(series.slice(0, SERIES_SHOWN), posts)} />
+          <SeriesCards series={shownSeries} covers={covers} />
         </section>
       ) : null,
-    topics: counts.length > 0 ? <HomeTopics posts={posts} topics={topics} series={series} tagCount={tagCount} /> : null,
-    month: <YearGlance posts={posts} year={now.getUTCFullYear()} />,
+    topics: counts.length > 0 ? <HomeTopics topics={ranked} topicCount={rail.length} tagCount={tagCount} /> : null,
+    month: <YearGlance posts={posts} year={year} />,
   };
 
   return (
-    <div className="k-page">
-      <div className="k-wrap hm-wrap">
-        {visibleSections(layout).map((key) => (
-          <Fragment key={key}>{sections[key]}</Fragment>
-        ))}
+    <>
+      <HomePhone
+        tagline={tagline}
+        since={writingSinceLine(posts, now)}
+        featured={[featured.lead, ...featured.side]}
+        posts={posts}
+        counts={counts}
+        latestAs={latestView(layout)}
+        series={series}
+        seriesShown={SERIES_SHOWN}
+        covers={covers}
+        topics={topics}
+        ranked={ranked}
+        year={{ name: year, posts: postsInYear(posts, year).length, weeks: weeklyDensity(posts, year) }}
+        sections={visibleSections(layout)}
+      />
+      <div className="k-page">
+        <div className="k-wrap hm-wrap">
+          {visibleSections(layout).map((key) => (
+            <Fragment key={key}>{sections[key]}</Fragment>
+          ))}
+        </div>
+        <Marquee posts={sorted.slice(0, 10)} looks={looks} />
       </div>
-      <Marquee posts={sorted.slice(0, 10)} looks={looks} />
-    </div>
+    </>
   );
 }

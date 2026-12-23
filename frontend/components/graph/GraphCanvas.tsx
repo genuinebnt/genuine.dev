@@ -41,6 +41,12 @@ export type GraphCanvasHandle = {
   shake: () => void;
 };
 
+/** How far outside a shape a press still means it, in screen pixels; a finger is wider than a pointer. */
+const REACH_PX = { mouse: 6, touch: 16 };
+
+const CLOSEST_ON_PHONE = 2;
+const LABEL_ROOM = 26;
+
 /** Below this many pixels of movement a press is a click, not a drag. */
 const CLICK_SLOP = 4;
 
@@ -120,10 +126,15 @@ export const GraphCanvas = forwardRef<
     graph: CorpusGraph;
     paint: GraphPaint;
     onSelect: (slug: string | null) => void;
-    onZoom: (zoom: number) => void;
-    minimapRef: React.RefObject<HTMLCanvasElement | null>;
+    onZoom?: (zoom: number) => void;
+    minimapRef?: React.RefObject<HTMLCanvasElement | null>;
+    /**
+     * On a phone's page: how much of the canvas its find field and its card cover, so the pages are framed in what is left. A
+     * finger there always moves the view; a page stays where the layout put it.
+     */
+    covered?: { top: number; bottom: number };
   }
->(function GraphCanvas({ graph, paint, onSelect, onZoom, minimapRef }, handle) {
+>(function GraphCanvas({ graph, paint, onSelect, onZoom, minimapRef, covered }, handle) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Everything a frame touches lives in refs: a React render per frame would be sixty
@@ -136,8 +147,13 @@ export const GraphCanvas = forwardRef<
   const viewRef = useRef<CameraView>({ k: 1, x: 0, y: 0 });
   // The camera eases toward this; direct manipulation (pan, drag) moves both at once.
   const viewTargetRef = useRef<CameraView>({ k: 1, x: 0, y: 0 });
-  // While true the view frames the layout as it settles; the reader's first touch ends it.
+  // While true the view frames the layout as it settles.
   const followRef = useRef(true);
+  // The pages the view was last asked to frame, all of them without `slugs`; null once the reader has moved it themselves.
+  const framedRef = useRef<{ slugs?: Set<string> } | null>({});
+  const coveredRef = useRef(covered);
+  // Nothing moves, or uses the battery, while the canvas is off the screen (another of a phone's pages, a scrolled one).
+  const seenRef = useRef(false);
   const bornRef = useRef(0);
   const clockRef = useRef(newClock());
   const hasStepped = useRef(false);
@@ -171,17 +187,26 @@ export const GraphCanvas = forwardRef<
     return { x: (sx - w / 2 - v.x) / v.k, y: (sy - h / 2 - v.y) / v.k };
   };
 
-  const nodeAt = (sx: number, sy: number): Body | null => {
+  /** The page nearest to a point of the canvas, of those within reach of it. */
+  const nodeAt = (sx: number, sy: number, slack = REACH_PX.mouse): Body | null => {
     const { x, y } = toWorld(sx, sy);
     const k = viewRef.current.k;
-    const bodies = bodiesRef.current;
-    for (let i = bodies.length - 1; i >= 0; i -= 1) {
-      const body = bodies[i];
+    let nearest: Body | null = null;
+    let least = Infinity;
+    for (const body of bodiesRef.current) {
       if (paintRef.current.hidden(body)) continue;
-      const reach = (body.s / 2 + 6) / k;
-      if ((x - body.x) ** 2 + (y - body.y) ** 2 <= reach * reach) return body;
+      const away = Math.hypot(x - body.x, y - body.y);
+      if (away > (body.s / 2 + slack) / k || away >= least) continue;
+      nearest = body;
+      least = away;
     }
-    return null;
+    return nearest;
+  };
+
+  /** The reader moved the view: from here on it stays where they put it. */
+  const takeOver = () => {
+    followRef.current = false;
+    framedRef.current = null;
   };
 
   const tick = useCallback(() => {
@@ -195,7 +220,7 @@ export const GraphCanvas = forwardRef<
 
   const drawMinimap = useCallback(
     (colour: (v: string) => string) => {
-      const mini = minimapRef.current;
+      const mini = minimapRef?.current;
       const ctx = mini?.getContext("2d");
       const bodies = bodiesRef.current.filter((b) => !paintRef.current.hidden(b));
       if (!mini || !ctx || bodies.length === 0) return;
@@ -416,7 +441,7 @@ export const GraphCanvas = forwardRef<
       ctx.globalAlpha = 1;
 
       // Labels: the selected and hovered page always; then by rank, skipping any that collide.
-      const fontSize = 11 * px;
+      const fontSize = (coveredRef.current ? 12.5 : 11) * px;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const placed: { l: number; r: number; t: number; b: number }[] = [];
@@ -427,7 +452,9 @@ export const GraphCanvas = forwardRef<
       for (const body of order) {
         const always = body.slug === p.selected || body === hoveredRef.current;
         const dim = p.path ? !p.path.nodes.has(body.slug) : !isLit(body.slug);
-        if (!always && (dim || (!p.labelsAll && body.degree < 2 && v.k < 1.4))) continue;
+        // On a phone the neighbours of the page on the card are what it shows, so each of them says its name.
+        const near = coveredRef.current !== undefined && p.lit !== null;
+        if (!always && (dim || (!near && !p.labelsAll && body.degree < 2 && v.k < 1.4))) continue;
         const selected = body.slug === p.selected;
         const big = body.rank >= bigCutoff;
         ctx.font = `${selected ? 700 : big ? 600 : 500} ${fontSize}px Inter, system-ui, sans-serif`;
@@ -438,7 +465,7 @@ export const GraphCanvas = forwardRef<
         if (!always && placed.some((o) => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t)) continue;
         // A label that would sit on another page's shape hides the shape; the page is labelled once there is room (zoomed in).
         if (!always && bodies.some((o) => {
-          if (o === body) return false;
+          if (o === body || (near && !isLit(o.slug))) return false;
           const reach = ((o.s / 2) * scale + 2) * px;
           return o.x + reach > box.l && o.x - reach < box.r && o.y + reach > box.t && o.y - reach < box.b;
         })) continue;
@@ -468,7 +495,7 @@ export const GraphCanvas = forwardRef<
     const percent = Math.round(viewRef.current.k * 100);
     if (percent === lastZoomPercentRef.current) return;
     lastZoomPercentRef.current = percent;
-    onZoomRef.current(viewRef.current.k);
+    onZoomRef.current?.(viewRef.current.k);
   }, []);
 
   /** Moves the camera and each node's hover amount a step toward where they are headed; true while any still travels. */
@@ -504,25 +531,33 @@ export const GraphCanvas = forwardRef<
     const bodies = bodiesRef.current.filter((b) => !paintRef.current.hidden(b) && (!slugs || slugs.has(b.slug)));
     if (bodies.length === 0) return null;
     const { w, h } = size();
-    const pad = w < 600 ? 28 : 80;
-    // A label hangs about 70px either side of its node, so the edge nodes need that room on a phone.
-    const padX = w < 600 ? 76 : pad;
+    const pad = coveredRef.current ? 72 : w < 600 ? 28 : 80;
+    // A label hangs about 70px either side of its node (90 in the larger type over a phone's card), so the edge nodes need that room.
+    const padX = coveredRef.current ? 96 : w < 600 ? 76 : pad;
     const xs = bodies.map((b) => b.x);
     const ys = bodies.map((b) => b.y);
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const free = Math.max(w, 200);
     // The legend and the control bar cover strips of the canvas; on a phone the legend wraps to two rows, so it covers more.
-    const top = w < 600 ? 84 : 24;
-    const bottom = 64;
-    const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.min((free - padX * 2) / Math.max(maxX - minX, 1), (h - top - bottom - pad) / Math.max(maxY - minY, 1))));
+    const { top, bottom } = coveredRef.current ?? { top: w < 600 ? 84 : 24, bottom: 64 };
+    // A page and its two neighbours do not fill a phone's screen: their names would run into each other.
+    const closest = coveredRef.current ? CLOSEST_ON_PHONE : MAX_ZOOM;
+    const k = Math.min(closest, Math.max(MIN_ZOOM, Math.min((free - padX * 2) / Math.max(maxX - minX, 1), (h - top - bottom - pad) / Math.max(maxY - minY, 1))));
     // Centre the content in the uncovered area, not the whole canvas.
-    return { k, x: -((minX + maxX) / 2) * k, y: (top - bottom) / 2 - ((minY + maxY) / 2) * k };
+    // Above a phone's card the lowest page keeps its label, which hangs below it, clear of the card.
+    const labels = coveredRef.current ? LABEL_ROOM : 0;
+    return { k, x: -((minX + maxX) / 2) * k, y: (top - bottom - labels) / 2 - ((minY + maxY) / 2) * k };
   }, []);
 
   // One loop for everything that moves: the simulation while it settles, plus the path's
   // flowing dash and the start halos, which are animations by design. It stops otherwise.
   const loop = useCallback(
     (now: number) => {
+      if (!seenRef.current) {
+        frameRef.current = 0;
+        frameAtRef.current = null;
+        return;
+      }
       const p = paintRef.current;
       const simulating = alphaRef.current > LAYOUT_ALPHA_MIN || pressRef.current?.body;
       const elapsed = frameAtRef.current === null ? 16.7 : Math.min(now - frameAtRef.current, 100);
@@ -541,7 +576,7 @@ export const GraphCanvas = forwardRef<
         }
       } else resetClock(clockRef.current);
       if (followRef.current) {
-        viewTargetRef.current = framing() ?? viewTargetRef.current;
+        viewTargetRef.current = framing(framedRef.current?.slugs) ?? viewTargetRef.current;
         if (!simulating) followRef.current = false;
       }
       const easing = easeFrame(elapsed);
@@ -575,7 +610,7 @@ export const GraphCanvas = forwardRef<
   );
 
   const wake = useCallback(() => {
-    if (!frameRef.current) frameRef.current = requestAnimationFrame(loop);
+    if (seenRef.current && !frameRef.current) frameRef.current = requestAnimationFrame(loop);
   }, [loop]);
 
   const reheat = useCallback(
@@ -593,19 +628,26 @@ export const GraphCanvas = forwardRef<
 
   const fit = useCallback(
     (slugs?: Set<string>) => {
-      const view = framing(slugs);
-      if (!view) return;
-      followRef.current = false;
-      viewTargetRef.current = view;
+      framedRef.current = { slugs };
+      followRef.current = true;
       wake();
     },
-    [framing, wake],
+    [wake],
   );
+
+  // What covers the canvas changed (a card with a longer title), so what is framed is framed again.
+  const coveredTop = covered?.top;
+  const coveredBottom = covered?.bottom;
+  useEffect(() => {
+    coveredRef.current = coveredTop === undefined || coveredBottom === undefined ? undefined : { top: coveredTop, bottom: coveredBottom };
+    if (framedRef.current) followRef.current = true;
+    wake();
+  }, [coveredTop, coveredBottom, wake]);
 
   const zoomAt = useCallback(
     (factor: number, sx?: number, sy?: number) => {
       const { w, h } = size();
-      followRef.current = false;
+      takeOver();
       viewTargetRef.current = zoomAround(viewTargetRef.current, factor, { x: (sx ?? w / 2) - w / 2, y: (sy ?? h / 2) - h / 2 });
       wake();
     },
@@ -621,7 +663,7 @@ export const GraphCanvas = forwardRef<
       const drawnAt = h / 2 + v.y + body.y * v.k;
       // Room for the shape above and its label below.
       if (drawnAt >= from + 24 && drawnAt <= to - 40) return;
-      followRef.current = false;
+      takeOver();
       const moved = { ...v, y: v.y + (from + to) / 2 - drawnAt };
       revealedRef.current = { before: v, after: moved };
       viewTargetRef.current = moved;
@@ -656,6 +698,7 @@ export const GraphCanvas = forwardRef<
     bornRef.current = performance.now();
     hasStepped.current = false;
     followRef.current = true;
+    framedRef.current = {};
     viewRef.current = framing() ?? viewRef.current;
     wake();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -671,17 +714,31 @@ export const GraphCanvas = forwardRef<
       canvas.height = stage.clientHeight * ratio;
       canvas.style.width = `${stage.clientWidth}px`;
       canvas.style.height = `${stage.clientHeight}px`;
+      if (framedRef.current) followRef.current = true;
       wake();
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(stage);
+    let first = true;
+    const watcher = new IntersectionObserver(([entry]) => {
+      seenRef.current = entry.isIntersecting;
+      if (first && entry.isIntersecting) {
+        // The entrance and the first framing belong to the moment the graph is first seen, not to when it was made.
+        first = false;
+        bornRef.current = performance.now();
+        viewRef.current = framing(framedRef.current?.slugs) ?? viewRef.current;
+      }
+      wake();
+    });
+    watcher.observe(stage);
     return () => {
+      watcher.disconnect();
       observer.disconnect();
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
     };
-  }, [wake]);
+  }, [wake, framing]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -706,9 +763,9 @@ export const GraphCanvas = forwardRef<
         // The second finger turns a press or a drag into a pinch.
         if (pressRef.current?.body) reheat(0.3);
         pressRef.current = null;
-        followRef.current = false;
+        takeOver();
         pinchRef.current = { view: viewRef.current, from: held };
-      } else if (pointersRef.current.size === 1) pressRef.current = { body: nodeAt(x, y), startX: x, startY: y, lastX: x, lastY: y, moved: false };
+      } else if (pointersRef.current.size === 1) pressRef.current = { body: nodeAt(x, y, e.pointerType === "touch" ? REACH_PX.touch : REACH_PX.mouse), startX: x, startY: y, lastX: x, lastY: y, moved: false };
     };
     const onMove = (e: PointerEvent) => {
       const { x, y } = local(e);
@@ -742,7 +799,8 @@ export const GraphCanvas = forwardRef<
       if (Math.hypot(x - press.startX, y - press.startY) > CLICK_SLOP) press.moved = true;
       // A finger is never quite still: until it has clearly moved, it is a tap.
       if (!press.moved) return;
-      followRef.current = false;
+      takeOver();
+      if (coveredRef.current) press.body = null;
       if (press.body) {
         const world = toWorld(x, y);
         press.body.x = world.x;
