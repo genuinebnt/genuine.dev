@@ -6,6 +6,7 @@ import { adminReviewSection, adminReviewSections, type ReviewFinding, type Revie
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
 import { postBrief } from "../../lib/editor/postBrief";
 import { plural } from "../../lib/plural";
+import FillBar from "../ui/FillBar";
 import { acceptedBy, createRewrite } from "./extensions/aiSuggestion";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -199,9 +200,7 @@ export function ReviewCard({ session, reader }: { session: EditorSession; reader
           <p className="sub" role="status">
             {reading ? `Reading “${reading.heading || "the opening"}”` : "Splitting the draft"} · {plural(open.length, "finding")} so far
           </p>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
       {!running && run && (

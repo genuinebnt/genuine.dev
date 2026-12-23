@@ -89,7 +89,7 @@ html:not([data-festival]) .sp-ride { display: none; }
 }
 // A festival's ground lies along the foot of the facts, under their words (`onFacts` in `lib/festival/onTools.ts`).
 html[data-festival] .sp-fact { padding-block-end: 38px; }
-.sp-now-bar { display: block; height: 4px; margin-block-start: 4px; border-radius: 2px; background: color-mix(in oklab, var(--c) 22%, transparent); overflow: hidden; i { display: block; height: 100%; background: var(--c); } }
+.sp-now .k-fill { margin-block-start: 4px; }
 .sp-hits {
   list-style: none; margin: 0; padding: 6px 8px 10px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   ul { list-style: none; margin: 0; padding: 0; }

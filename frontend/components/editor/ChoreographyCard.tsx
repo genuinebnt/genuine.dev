@@ -4,6 +4,7 @@ import { copyText } from "../../lib/copyCheck";
 import { useEffect, useRef, useState } from "react";
 import { cssTranslation, writeChoreography, type Choreographed } from "../../lib/editor/choreography";
 import { Slider } from "../ui/Slider";
+import FillBar from "../ui/FillBar";
 import { useHeldRange } from "./useHeldRange";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -137,9 +138,7 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
       </ResultHead>
       {state.name === "writing" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <p className="sub" role="status">
             Ordering the steps
           </p>

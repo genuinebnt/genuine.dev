@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState, type KeyboardEvent } from "react";
 import { changedPart, reportLine } from "../../lib/editor/visual";
+import FillBar from "../ui/FillBar";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -73,9 +74,7 @@ export function VisualCard({ session, column }: { session: EditorSession; column
       <div className="ed-aicard ed-vis ag-cardx" style={{ top, left: 0 }} role="group" aria-label="Make it visual">
         {header()}
         <Working label={`Drawing layouts for ${title}`} />
-        <div className="bar" aria-hidden="true">
-          <u />
-        </div>
+        <FillBar fraction={null} />
         <div className="k-ai-acts">
           <button type="button" onClick={visual.close}>
             Stop <kbd>esc</kbd>

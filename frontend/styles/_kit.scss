@@ -228,27 +228,6 @@ textarea.k-inp {
   &.ok { color: var(--grn); }
 }
 
-// A labelled progress bar.
-// The one progress bar (board 42, M457): an 8 px track with a knob at the end of the fill. The fill is `--p` (0 to 1) of the track;
-// `SmoothFill` sets `--p` as it eases, a static bar sets it inline. The label above names the unit ("41 of 57 pages").
-.k-rdbar {
-  display: grid; gap: 8px;
-  // A long count goes under its label as a whole.
-  .t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
-  i { --p: 0; position: relative; display: block; block-size: 8px; border-radius: 999px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line2); }
-  u { display: block; block-size: 100%; inline-size: calc(var(--p) * 100%); border-radius: 999px 0 0 999px; background: var(--c, var(--acc)); }
-  i::after {
-    content: ""; position: absolute; inset-inline-start: calc(var(--p) * 100%); inset-block-start: 50%; translate: -50% -50%;
-    inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--c, var(--acc)); box-shadow: 0 0 0 3px var(--panel);
-  }
-  // A read share, not a control: a 4 px track and a fill, no knob.
-  &.flat {
-    i { block-size: 4px; box-shadow: none; background: var(--line2); }
-    u { border-radius: inherit; }
-    i::after { display: none; }
-  }
-}
-
 // A range slider drawn as the board's track, fill and thumb (components/ui/Slider.tsx).
 .k-rng {
   position: relative; height: 28px; display: flex; align-items: center; width: 100%; cursor: pointer; outline: none;

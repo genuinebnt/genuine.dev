@@ -5,6 +5,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { FIELD_LABEL, KIND_NOUN, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { MAX_BULK_ITEMS, callsLine, changedRows, isRunning, saveLabel, type BulkItem } from "../../../lib/admin/bulkEditState";
 import { plural } from "../../../lib/plural";
+import FillBar from "../../ui/FillBar";
 import { DiffText } from "./FieldDiff";
 import { useBulkEdit } from "./useBulkEdit";
 
@@ -90,7 +91,7 @@ export default function BulkEditWithAi({
                 {run.status === "asking" && (
                   <div className="ea-brow done" role="status">
                     <span className="ea-cap">Asking…</span>
-                    <div className="ea-bar" aria-hidden="true"><u /></div>
+                    <FillBar fraction={null} />
                   </div>
                 )}
                 {run.status === "failed" && (

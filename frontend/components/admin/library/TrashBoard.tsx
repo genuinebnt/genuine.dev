@@ -30,6 +30,7 @@ import { useConfirm } from "../../ui/ConfirmDialog";
 import EmptyState from "../../ui/EmptyState";
 import LoadError from "../LoadError";
 import { Segmented } from "../settings/controls";
+import FillBar from "../../ui/FillBar";
 import LibraryRail from "./LibraryRail";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
@@ -188,9 +189,9 @@ export default function TrashBoard() {
                       </span>
                       <span>{comesBackWith(item)}</span>
                       <span className="n">{relativeTime(item.deleted_at, now)}</span>
-                      <span className="ad-left" style={{ "--c": isAlmostGone(item) ? "var(--warn)" : "var(--grn)", "--w": `${(item.days_left / trash.keep_days) * 100}%` } as CSSProperties}>
+                      <span className="ad-left">
                         {daysLeft(item.days_left)}
-                        <i aria-hidden="true" />
+                        <FillBar fraction={item.days_left / trash.keep_days} color={isAlmostGone(item) ? "var(--warn)" : "var(--grn)"} />
                       </span>
                       <span className="r">
                         <button type="button" className="k-btn xs go" disabled={busy} aria-label={`Restore ${trashTitle(item)}`} onClick={() => void restore(item)}>

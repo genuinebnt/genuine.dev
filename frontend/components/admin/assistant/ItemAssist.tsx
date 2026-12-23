@@ -2,7 +2,7 @@
 
 import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cancelRun } from "../../../lib/agent/client";
 import { editedLine } from "../../../lib/agent/edited";
 import { refreshEdited, useEdited } from "../../../lib/agent/editedStore";
@@ -14,6 +14,7 @@ import AgentMark from "../../ui/AgentMark";
 import AnswerSlot from "../../ai/AnswerSlot";
 import { failureWords } from "../../../lib/failureWords";
 import { useAssistantAsk } from "../../ai/useAssistantAsk";
+import FillBar from "../../ui/FillBar";
 
 /**
  * What the assistant is doing to an item, and what it did (board 28, M277 and M281), under that item's own card or row: a strip
@@ -53,11 +54,7 @@ function Working({ item }: { item: ItemRef }) {
         </button>
       </div>
       <div className="prog">
-        {done !== null && (
-          <span className="track" aria-hidden="true">
-            <i style={{ "--w": done } as CSSProperties} />
-          </span>
-        )}
+        {done !== null && <FillBar fraction={done} color="var(--vio)" />}
         <small>{progressText(job)}</small>
       </div>
     </div>

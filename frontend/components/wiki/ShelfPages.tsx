@@ -15,6 +15,7 @@ import { PhonePages } from "../phone/PhonePages";
 import EmptyState from "../ui/EmptyState";
 import { twoDigits } from "../../lib/dates";
 import { plural } from "../../lib/plural";
+import FillBar from "../ui/FillBar";
 
 const VIEWS: ShelfView[] = ["books", "recent", "a-z"];
 
@@ -71,7 +72,7 @@ function Book({ book, whole, place, topics, read }: { book: WikiBook; whole: Wik
   const topic = deriveTopic(book.metadata);
   const done = readCount(whole, read);
   return (
-    <section className="wk-book" style={{ "--c": topicColor(topic), "--p": done / Math.max(1, whole.pages.length) } as CSSProperties}>
+    <section className="wk-book" style={{ "--c": topicColor(topic) } as CSSProperties}>
       <span className="wk-place" aria-hidden="true">
         {twoDigits(place)}
       </span>
@@ -98,7 +99,7 @@ function Book({ book, whole, place, topics, read }: { book: WikiBook; whole: Wik
         </span>
         {book.updated && <span>updated {shortDay(book.updated)}</span>}
       </p>
-      <span className="pa-bar" />
+      <FillBar fraction={done / Math.max(1, whole.pages.length)} />
     </section>
   );
 }

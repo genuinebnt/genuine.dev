@@ -8,6 +8,7 @@ import { inWords } from "../../lib/editor/drawingDrift";
 import { quoted, type MadeUp } from "../../lib/editor/madeUp";
 import type { DiagramCompiled } from "../../lib/editor/renderWasm";
 import { lookBeside } from "../../lib/editor/secondLook";
+import FillBar from "../ui/FillBar";
 import { pictureOf } from "./drawing/pictureOf";
 import { CheckRow, LookRow } from "./DiagramCard";
 import { MarkedPicture } from "./MarkedPicture";
@@ -142,9 +143,7 @@ export function PhotoCard({ session, place, onClose }: { session: EditorSession;
           )}
           {state.name === "reading" && (
             <>
-              <div className="bar" aria-hidden="true">
-                <u />
-              </div>
+              <FillBar fraction={null} />
               <p className="sub" role="status">
                 {state.now}
               </p>

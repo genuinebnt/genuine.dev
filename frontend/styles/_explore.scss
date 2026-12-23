@@ -66,11 +66,6 @@
 .dsc-sim {
   display: grid; gap: 5px; text-align: right; align-content: start;
   b { font: 700 20px var(--mono); }
-  i { position: relative; display: block; block-size: 8px; border-radius: 999px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line2); }
-  i u {
-    position: relative; display: block; block-size: 100%; inline-size: var(--w); border-radius: 999px 0 0 999px; background: var(--fnc); animation: s-grow var(--dur-slow) var(--ease) both;
-    &::after { content: ""; position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 50% -50%; inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--fnc); box-shadow: 0 0 0 3px var(--panel); }
-  }
 }
 
 .dsc-path { padding: 18px 20px; }
@@ -173,7 +168,6 @@
 }
 .dsc-kv { font-size: 12.5px; }
 
-@keyframes s-grow { from { inline-size: 0; } }
 
 // Narrower screens: the right panel goes first, then the rail; the phone board
 // keeps the question, the views and the results.
@@ -192,12 +186,11 @@
   .dsc-lay > .ly-lp { display: none; }
   .dsc-hit { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 14px 15px; }
   .dsc-hit-tags { display: none; }
-  .dsc-sim { i, .k-cap { display: none; } b { font-size: 13px; color: var(--dim); } }
+  .dsc-sim { .k-fill, .k-cap { display: none; } b { font-size: 13px; color: var(--dim); } }
   .dsc-map { height: 420px; }
   // Room for one label only, and it must not run off the map's edge.
   .dsc-ptl { max-width: 52%; &.nb { display: none; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dsc-sim i u { animation: none; }
   .dsc-pt { transition: none; }
 }

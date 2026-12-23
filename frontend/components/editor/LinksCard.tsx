@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PhraseLink } from "../../lib/editor/linkSuggestions";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { plural } from "../../lib/plural";
+import FillBar from "../ui/FillBar";
 import { linkRange, suggestLinks } from "./aiTasks";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -58,9 +59,7 @@ export function LinksCard({ session }: { session: EditorSession }) {
           <p className="sub" role="status">
             Reading the draft against your published posts
           </p>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
       {rows && <p className="sub">{rows.length === 0 ? "No phrase here points clearly at one of your posts." : "Each one becomes a [[wikilink]] when you press Link."}</p>}

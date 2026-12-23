@@ -19,6 +19,7 @@ import { PhonePages, type PhonePage } from "../phone/PhonePages";
 import { PartSegments, SeriesCard } from "../phone/SeriesParts";
 import EmptyState from "../ui/EmptyState";
 import TopicPill from "../ui/TopicPill";
+import FillBar from "../ui/FillBar";
 import { FollowSeries } from "./FollowSeries";
 import { SeriesDone } from "./SeriesDone";
 import { SeriesDownload } from "./SeriesDownload";
@@ -126,7 +127,7 @@ function OneSeries({ series, list, topics }: { series: SeriesRecord; list: Serie
 function Part({ entry: { part, percent, state } }: { entry: PartReading }) {
   const length = state === "done" ? "Read" : state === "reading" ? `${minutesLeft(part.reading_min, percent)} min left` : `${part.reading_min} min`;
   return (
-    <Link className="sq-part" data-state={state} href={postPath(part.slug)} style={{ "--c": topicColor(part.topic ?? undefined), "--p": percent / 100 } as CSSProperties}>
+    <Link className="sq-part" data-state={state} href={postPath(part.slug)} style={{ "--c": topicColor(part.topic ?? undefined) } as CSSProperties}>
       <span className="sq-no">{partNumber(part.part)}</span>
       <span>
         <b data-vt-title>{part.title}</b>
@@ -134,7 +135,7 @@ function Part({ entry: { part, percent, state } }: { entry: PartReading }) {
           {length}
           {part.date && `, ${formatDay(part.date)}`}
         </small>
-        {state === "reading" && <span className="pa-bar" />}
+        {state === "reading" && <FillBar fraction={percent / 100} />}
       </span>
     </Link>
   );

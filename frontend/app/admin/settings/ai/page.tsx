@@ -1,7 +1,6 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { SmoothFill } from "../../../../components/SmoothFill";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
@@ -53,6 +52,7 @@ import { refreshAssistantOn } from "../../../../lib/agent/available";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
 import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import Meter from "../../../../components/ui/Meter";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -80,7 +80,6 @@ const SEARCH_PROVIDERS: { value: ReferenceSearchProvider; label: string }[] = [
   { value: "tavily", label: "Tavily" },
 ];
 
-const VIOLET = { "--c": "var(--vio)" } as CSSProperties;
 
 export default function AiSettingsPage() {
   const [features, setFeatures] = useState<AiFeaturesView | null>(null);
@@ -444,15 +443,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
         />
       )}
       {showRun && (
-        <div className="k-rdbar" style={VIOLET}>
-          <div className="t">
-            <span>{runLabel}</span>
-            <b>{percent}%</b>
-          </div>
-          <i>
-            <SmoothFill percent={percent} />
-          </i>
-        </div>
+        <Meter label={runLabel} value={`${percent}%`} fraction={percent / 100} color="var(--vio)" />
       )}
       <SettingField id="embed-reindex" label="Reindex" help="Embeds every page again, or only the pages that changed." error={reindexError}>
         {run?.running ? (
@@ -666,17 +657,7 @@ function BudgetPanel({ features, spent, onChange }: { features: AiFeaturesView; 
         <span>Budget and privacy</span>
         {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
       </h5>
-      <div className="k-rdbar" style={VIOLET}>
-        <div className="t">
-          <span>
-            {formatCost(spent)} of {formatCost(savedCap)} this month
-          </span>
-          <b>{usedPercent}%</b>
-        </div>
-        <i>
-          <SmoothFill percent={usedPercent} />
-        </i>
-      </div>
+      <Meter label={`${formatCost(spent)} of ${formatCost(savedCap)} this month`} value={`${usedPercent}%`} fraction={usedPercent / 100} color="var(--vio)" />
       <p className="set-note">
         What used it, and every request, is in <Link href="/admin/analytics/ai">Analytics → AI</Link>.
       </p>

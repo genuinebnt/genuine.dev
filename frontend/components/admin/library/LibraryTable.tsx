@@ -1,6 +1,5 @@
 "use client";
 
-import { SmoothFill } from "../../SmoothFill";
 import Link from "next/link";
 import { readShareLabel } from "../../../lib/analyticsRules";
 import { useAnalyticsRules } from "../../../lib/useAnalyticsRules";
@@ -15,6 +14,7 @@ import {
 import { topicColor } from "../../../lib/topic";
 import { useTopicLooks } from "../../../lib/useTopicLooks";
 import TopicPill from "../../ui/TopicPill";
+import FillBar from "../../ui/FillBar";
 import RowMenu from "./RowMenu";
 import ItemAssist from "../assistant/ItemAssist";
 import StatusLabel from "../../ui/StatusLabel";
@@ -89,9 +89,7 @@ export default function LibraryTable({
             <span className="k-num lb-upd">{relativeTime(row.updated_at, now)}</span>
             <span className="k-best">{row.status === "published" ? formatCount(row.views) : "—"}</span>
             <span className="lb-rd rd5">
-              <i>
-                <SmoothFill percent={row.readToEnd ?? 0} />
-              </i>
+              <FillBar fraction={(row.readToEnd ?? 0) / 100} color="var(--grn)" />
               {row.readToEnd === null ? "—" : `${row.readToEnd}%`}
             </span>
             <RowMenu

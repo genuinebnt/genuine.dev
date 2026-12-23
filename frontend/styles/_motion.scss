@@ -116,8 +116,7 @@ html[data-motion="reduce"] { @include reduced-motion; }
 }
 @keyframes k-sweep { from { transform: scaleX(0); opacity: 1; } 35%, 70% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
 
-// ── Bars and rings fill up to their value (M74) ─────────────────────────────
-// A bar is drawn as `calc(var(--w) * var(--grow))`, so the fill grows and the track stays.
+// ── A ring fills up to its value (M74); a bar does in `_fill-bar.scss` ───────
+// It is drawn as `calc(var(--p) * var(--grow))`, so the fill grows and the track stays.
 @property --grow { syntax: "<number>"; inherits: false; initial-value: 1; }
-@keyframes k-bar-grow { from { --grow: 0; } }
-%bar-grows { animation: k-bar-grow calc(var(--dur-slow) * 2.5) var(--ease) both; }
+@keyframes k-ring-grow { from { --grow: 0; } }

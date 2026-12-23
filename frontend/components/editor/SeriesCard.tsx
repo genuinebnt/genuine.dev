@@ -4,6 +4,7 @@ import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { existingLine, placesOf, readSeriesAnswer, reworded, seriesInstruction, seriesMaterial, type SeriesContext, type SeriesLine, type SeriesProposals, type Synonym } from "../../lib/editor/seriesLines";
 import { plural } from "../../lib/plural";
+import FillBar from "../ui/FillBar";
 import { insertBlocks } from "./aiTasks";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -137,9 +138,7 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
           <p className="sub" role="status">
             Reading the parts around this one
           </p>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
       {state.phase === "failed" && (

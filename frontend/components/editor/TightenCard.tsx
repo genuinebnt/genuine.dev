@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { plural } from "../../lib/plural";
+import FillBar from "../ui/FillBar";
 import { ResultHead } from "./ResultHead";
 import { useHeldRange } from "./useHeldRange";
 import type { EditorSession } from "./useEditorSession";
@@ -61,9 +62,7 @@ export function TightenCard({ session, section, heading, onClose }: { session: E
       {heading && <p className="sub">{heading}</p>}
       {phase.name === "asking" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <Working label="Rewriting the section with fewer words" />
         </>
       )}

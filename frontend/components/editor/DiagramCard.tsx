@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { quoted } from "../../lib/editor/madeUp";
 import { lintMermaid } from "../../lib/editor/rustTypes";
 import { writePictures, type Picture, type PictureTools } from "../../lib/editor/threePictures";
+import FillBar from "../ui/FillBar";
 import { MarkedPicture } from "./MarkedPicture";
 import { useInsertDrawing } from "./useInsertAt";
 import { useSecondLook, type Look } from "./useSecondLook";
@@ -80,9 +81,7 @@ export function DiagramCard({ session, source, after, onClose }: { session: Edit
       </ResultHead>
       {state.name === "writing" && (
         <>
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
           <p className="sub" role="status">
             {state.now}
           </p>

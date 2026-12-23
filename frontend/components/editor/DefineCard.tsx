@@ -6,6 +6,7 @@ import Link from "next/link";
 import { adminAddTerm } from "../../lib/admin/client";
 import { termForSelection, type GlossaryTerm } from "../../lib/glossary";
 import { glossaryEntries } from "../../lib/editor/glossaryTerms";
+import FillBar from "../ui/FillBar";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -91,9 +92,7 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
       {state.phase === "looking" && (
         <>
           <Working label="Looking in your glossary first" />
-          <div className="bar" aria-hidden="true">
-            <u />
-          </div>
+          <FillBar fraction={null} />
         </>
       )}
       {state.phase === "existing" && (

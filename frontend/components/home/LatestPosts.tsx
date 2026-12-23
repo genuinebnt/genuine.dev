@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { displayTitle } from "../../lib/displayTitle";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
@@ -11,6 +11,7 @@ import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 import { PostCover } from "../cover/PostCover";
+import FillBar from "../ui/FillBar";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -197,7 +198,7 @@ export function LatestPosts({
                       <SaveIcon />
                     </button>
                   </div>
-                  <span className="prog" style={{ "--w": `${Math.min(100, percent)}%` } as CSSProperties} />
+                  <FillBar kind="edge" fraction={percent / 100} />
                 </article>
               </div>
             );
