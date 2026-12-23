@@ -36,6 +36,19 @@ export const besideSign = ({ box }: Part, draw: (g: Pen) => void): Drawing => ({
   area: { x: (box.w - WELCOME) / 2 - 10, y: -16, w: WELCOME + 20, h: box.h + 28 },
   still: (g) => at(g, box.w / 2, box.h + 2, 0, 1, () => draw(g)),
 });
+/**
+ * The whole stretch beside a title. A scene keeps together at its end; what lies far behind it, and what is spread out by nature, has all
+ * of it. It only grows to the left: right of the scene come the title's boxes.
+ */
+export const wholeStretch = ({ x, w, free }: NonNullable<Part["room"]>) => ({ x: x + w - free, w: free });
+/** The canvas of a scene beside a title that uses all of the stretch, as high as `tall`. */
+export const stretchArea = (room: NonNullable<Part["room"]>, tall: number): Area => {
+  const { x, w } = wholeStretch(room);
+  return { x: x - 10, y: room.floor - tall, w: w + 20, h: tall + 4 };
+};
+/** What is spread over the stretch left of `from`, each `off` further to the left, as far as there is room for it. */
+export const spread = <T extends { off: number }>(room: NonNullable<Part["room"]>, from: number, things: readonly T[], margin = 60): (T & { x: number })[] =>
+  things.map((thing) => ({ ...thing, x: from - thing.off })).filter(({ x }) => x > wholeStretch(room).x + margin);
 /** An ink that thins out at both ends of a strip from `x`, `w` long. */
 export const thinningOut = (g: Pen, x: number, w: number, ink: Rgb, alpha: number, ends = 0.18) => {
   const G = g.createLinearGradient(x, 0, x + w, 0);

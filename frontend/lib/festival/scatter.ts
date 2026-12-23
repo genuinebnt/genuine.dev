@@ -1,5 +1,6 @@
 import type { Air, Area, Drawing, Part } from "./costume";
 import { TAU, seeded, type Box, type Pen, type Rand } from "./look";
+import { wholeStretch } from "./onTools";
 import { at } from "./pen";
 
 /** Puts one small thing down at x, y. `q` is its own stream, so it keeps its shape while others come and go; `wind` goes from 0, at rest, to 1 as it is blown off. */
@@ -107,4 +108,4 @@ export function withFalling<Scene extends Drawing | null>(scene: Scene, moving: 
 }
 /** The same beside a page's title, where they fall only as high as the title's own row, or a phone's row of buttons: over that are words. */
 export const withFallingBeside = ({ room }: Part, scene: Drawing | null, moving: boolean, falling: Falling) =>
-  room && withFalling(scene, moving, falling, { x: room.x, y: room.floor - room.tall, w: room.w, h: room.tall });
+  room && withFalling(scene, moving, falling, { ...wholeStretch(room), y: room.floor - room.tall, h: room.tall });
