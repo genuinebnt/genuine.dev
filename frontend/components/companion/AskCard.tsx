@@ -33,7 +33,7 @@ export default function AskCard({
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const id = useId();
-  const { answer, ask, stop, clear } = useCompanion();
+  const { answer, ask, stop, clear, open, links } = useCompanion();
   const busy = answer.phase === "waiting" || answer.phase === "streaming";
   const send = useCallback(
     (text: string) => {
@@ -77,7 +77,7 @@ export default function AskCard({
           ))}
         </div>
       )}
-      <AnswerSlot id={id} about={about} question={asked} answer={answer} headings={headings} links="site" tone="acc" follow={send} stop={stop} clear={clear} />
+      <AnswerSlot id={id} about={about} question={asked} answer={answer} headings={headings} links={links} tone="acc" follow={send} stop={stop} clear={clear} openWith={open} />
     </section>
   );
 }
