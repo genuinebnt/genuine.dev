@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
 import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
@@ -8,6 +8,7 @@ import {
   familyOfVariant,
   isLightTheme,
   pickableFamilies,
+  readerAccent,
   readerMode,
   setReaderAccent,
   setReaderFamily,
@@ -15,8 +16,8 @@ import {
   siteAccentWords,
   type ThemeMode,
 } from "../../lib/theme";
-import { PALETTE_BY_KEY } from "../../lib/themePalettes";
 import { AccentSwatches } from "../appearance/AccentSwatches";
+import { FamilyCards } from "../appearance/FamilyCards";
 
 const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "system", label: "System" },
@@ -27,12 +28,11 @@ const MODES: { mode: ThemeMode; label: string }[] = [
 type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs };
 
 function readLook(): Look {
-  const { theme, accent } = currentTheme();
   return {
     mode: readerMode(),
     light: isLightTheme(),
-    family: familyOfVariant(theme),
-    accent: accent ?? "",
+    family: familyOfVariant(currentTheme().theme),
+    accent: readerAccent(),
     motion: readMotionPrefs(),
     comfort: readComfortPrefs(),
   };
@@ -45,7 +45,7 @@ function useLook(): Look {
     const observer = new MutationObserver(() => setLook(readLook()));
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
+      attributeFilter: ["data-theme", "data-accent", "data-accent-default", "data-accent-words", "data-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
     });
     return () => observer.disconnect();
   }, []);
@@ -100,32 +100,7 @@ export function AppearancePanel() {
       <ModeField mode={look.mode} label="Mode" />
       <div className="thp-fld">
         <span className="k-lab">Theme</span>
-        <div className="thp-g" role="group" aria-label="Theme">
-          {pickableFamilies().map((family) => {
-            const variant = look.light ? (family.light ?? family.dark) : (family.dark ?? family.light);
-            const palette = PALETTE_BY_KEY[variant ?? "dark"];
-            return (
-              <button
-                key={family.key}
-                type="button"
-                className={`thc${look.family === family.key ? " on" : ""}`}
-                aria-pressed={look.family === family.key}
-                onClick={() => setReaderFamily(family.key)}
-              >
-                <span
-                  className="sw2"
-                  style={{ "--tb": palette?.bg, "--tf": palette?.text, "--ta": palette?.acc } as CSSProperties}
-                >
-                  <i />
-                </span>
-                <b>
-                  <span>{family.name}</span>
-                  <small>{family.mood}</small>
-                </b>
-              </button>
-            );
-          })}
-        </div>
+        <FamilyCards label="Theme" families={pickableFamilies()} light={look.light} value={look.family} onChange={setReaderFamily} />
       </div>
       <AccentField accent={look.accent} />
       <div className="thp-fld">

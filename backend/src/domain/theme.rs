@@ -1,6 +1,6 @@
-//! The site's appearance: the theme family every visitor starts on, the families the
-//! header lets readers switch to, and whether accent words animate (Settings →
-//! Appearance, docs/redesign `SettingsMore`).
+//! The site's appearance: the theme family and accent every visitor starts on, chosen
+//! apart for light and for dark, the families the header lets readers switch to, and
+//! whether accent words animate (Settings → Appearance, docs/redesign `SettingsMore`).
 //!
 //! This value is inlined into the pre-paint boot script, so every field is validated
 //! on construction: a family must be one the stylesheet ships.
@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::DomainError;
+use super::color::valid_hex;
 
 /// Theme families the stylesheet defines, each with a dark and a light variant chosen
 /// at render time by the visitor's system or header setting. Must match
@@ -22,6 +23,11 @@ pub const FAMILY_KEYS: [&str; 7] = [
     "marginal",
 ];
 
+/// Accents the stylesheet names, each with a dark and a light value. Must match `ACCENT_PRESETS` on the frontend.
+pub const ACCENT_KEYS: [&str; 9] = [
+    "red", "teal", "orange", "blue", "purple", "yellow", "copper", "rose", "sky",
+];
+
 fn every_family() -> Vec<String> {
     FAMILY_KEYS.iter().map(|key| (*key).to_owned()).collect()
 }
@@ -31,21 +37,65 @@ fn default_true() -> bool {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(try_from = "StoredSiteTheme")]
 pub struct SiteTheme {
-    /// The family a first-time visitor sees.
-    pub theme: String,
+    /// The family a first-time visitor sees while their device is dark.
+    pub dark_theme: String,
+    /// The accent that goes with it: a named one, a `#rrggbb`, or `None` for the theme's own.
+    pub dark_accent: Option<String>,
+    /// The family a first-time visitor sees while their device is light.
+    pub light_theme: String,
+    pub light_accent: Option<String>,
     /// The families the header's picker offers, in catalogue order.
-    #[serde(default = "every_family")]
     pub reader_families: Vec<String>,
     /// Whether the multicolour accent words (`.rgb`) animate.
-    #[serde(default = "default_true")]
     pub accent_words: bool,
+}
+
+/// What can be in the database, the settings history or a backup: a blob saved before light and dark
+/// were set apart has one `theme`, which stands for both.
+#[derive(Deserialize)]
+struct StoredSiteTheme {
+    theme: Option<String>,
+    dark_theme: Option<String>,
+    dark_accent: Option<String>,
+    light_theme: Option<String>,
+    light_accent: Option<String>,
+    #[serde(default = "every_family")]
+    reader_families: Vec<String>,
+    #[serde(default = "default_true")]
+    accent_words: bool,
+}
+
+impl TryFrom<StoredSiteTheme> for SiteTheme {
+    type Error = DomainError;
+
+    fn try_from(stored: StoredSiteTheme) -> Result<Self, DomainError> {
+        let missing = |mode: &str| DomainError::Validation(format!("missing {mode}_theme"));
+        Ok(Self {
+            dark_theme: stored
+                .dark_theme
+                .or_else(|| stored.theme.clone())
+                .ok_or_else(|| missing("dark"))?,
+            dark_accent: stored.dark_accent,
+            light_theme: stored
+                .light_theme
+                .or(stored.theme)
+                .ok_or_else(|| missing("light"))?,
+            light_accent: stored.light_accent,
+            reader_families: stored.reader_families,
+            accent_words: stored.accent_words,
+        })
+    }
 }
 
 impl Default for SiteTheme {
     fn default() -> Self {
         Self {
-            theme: "genuine".to_owned(),
+            dark_theme: "genuine".to_owned(),
+            dark_accent: None,
+            light_theme: "genuine".to_owned(),
+            light_accent: None,
             reader_families: every_family(),
             accent_words: true,
         }
@@ -59,33 +109,42 @@ impl SiteTheme {
     pub fn without_retired_families(mut self) -> Self {
         self.reader_families
             .retain(|family| FAMILY_KEYS.contains(&family.as_str()));
-        if !FAMILY_KEYS.contains(&self.theme.as_str()) {
-            self.theme = Self::default().theme;
-        }
-        if !self.reader_families.contains(&self.theme) {
-            self.reader_families.push(self.theme.clone());
+        for theme in [&mut self.dark_theme, &mut self.light_theme] {
+            if !FAMILY_KEYS.contains(&theme.as_str()) {
+                *theme = "genuine".to_owned();
+            }
+            if !self.reader_families.contains(theme) {
+                self.reader_families.push(theme.clone());
+            }
         }
         self
     }
 
     pub fn validate(&self) -> Result<(), DomainError> {
-        if !FAMILY_KEYS.contains(&self.theme.as_str()) {
-            return Err(DomainError::Validation(format!(
-                "unknown theme: {}",
-                self.theme
-            )));
-        }
         for family in &self.reader_families {
             if !FAMILY_KEYS.contains(&family.as_str()) {
                 return Err(DomainError::Validation(format!("unknown theme: {family}")));
             }
         }
-        // The default is where every visitor starts, so a reader must be able to
-        // come back to it from the picker.
-        if !self.reader_families.contains(&self.theme) {
-            return Err(DomainError::Validation(
-                "readers must be able to pick the default theme".to_owned(),
-            ));
+        for theme in [&self.dark_theme, &self.light_theme] {
+            if !FAMILY_KEYS.contains(&theme.as_str()) {
+                return Err(DomainError::Validation(format!("unknown theme: {theme}")));
+            }
+            // The defaults are where every visitor starts, so a reader must be able to
+            // come back to them from the picker.
+            if !self.reader_families.contains(theme) {
+                return Err(DomainError::Validation(
+                    "readers must be able to pick the default themes".to_owned(),
+                ));
+            }
+        }
+        for accent in [&self.dark_accent, &self.light_accent]
+            .into_iter()
+            .flatten()
+        {
+            if !ACCENT_KEYS.contains(&accent.as_str()) && !valid_hex(accent) {
+                return Err(DomainError::Validation(format!("unknown accent: {accent}")));
+            }
         }
         Ok(())
     }
@@ -101,13 +160,31 @@ mod tests {
     }
 
     #[test]
-    fn rejects_an_unknown_family_or_a_variant_key() {
+    fn rejects_an_unknown_family_or_a_variant_key_in_either_mode() {
         for theme in ["paper", "genuine-light"] {
-            let site = SiteTheme {
-                theme: theme.to_owned(),
+            let dark = SiteTheme {
+                dark_theme: theme.to_owned(),
                 ..SiteTheme::default()
             };
-            assert!(site.validate().is_err(), "{theme} is not a family");
+            let light = SiteTheme {
+                light_theme: theme.to_owned(),
+                ..SiteTheme::default()
+            };
+            assert!(dark.validate().is_err(), "{theme} is not a family");
+            assert!(light.validate().is_err(), "{theme} is not a family");
+        }
+    }
+
+    #[test]
+    fn an_accent_is_a_named_one_or_a_hex_colour() {
+        let with = |accent: &str| SiteTheme {
+            light_accent: Some(accent.to_owned()),
+            ..SiteTheme::default()
+        };
+        assert!(with("teal").validate().is_ok());
+        assert!(with("#336699").validate().is_ok());
+        for accent in ["", "crimson", "#369", "red;}"] {
+            assert!(with(accent).validate().is_err(), "{accent:?}");
         }
     }
 
@@ -121,9 +198,9 @@ mod tests {
     }
 
     #[test]
-    fn the_default_family_must_stay_pickable() {
+    fn both_default_families_must_stay_pickable() {
         let site = SiteTheme {
-            theme: "nord".to_owned(),
+            light_theme: "nord".to_owned(),
             reader_families: vec!["genuine".to_owned()],
             ..SiteTheme::default()
         };
@@ -133,24 +210,33 @@ mod tests {
     #[test]
     fn a_stored_retired_family_reads_as_the_default() {
         let site = SiteTheme {
-            theme: "ayu".to_owned(),
-            reader_families: vec!["ayu".to_owned(), "default".to_owned(), "nord".to_owned()],
-            accent_words: true,
+            dark_theme: "ayu".to_owned(),
+            light_theme: "nord".to_owned(),
+            reader_families: vec!["ayu".to_owned(), "default".to_owned()],
+            ..SiteTheme::default()
         }
         .without_retired_families();
-        assert_eq!(site.theme, "genuine");
-        assert_eq!(site.reader_families, ["nord", "genuine"]);
+        assert_eq!(site.dark_theme, "genuine");
+        assert_eq!(site.light_theme, "nord");
+        assert_eq!(site.reader_families, ["genuine", "nord"]);
         assert!(site.validate().is_ok());
     }
 
     #[test]
-    fn a_stored_theme_from_before_the_picker_list_reads_with_every_family() {
+    fn a_theme_stored_before_light_and_dark_were_apart_stands_for_both() {
         let site: SiteTheme = serde_json::from_str(
             r##"{"theme":"nord","mode":"dark","accent":"#00d4a4","page_overrides":{}}"##,
         )
         .unwrap();
-        assert_eq!(site.theme, "nord");
+        assert_eq!(site.dark_theme, "nord");
+        assert_eq!(site.light_theme, "nord");
+        assert_eq!((&site.dark_accent, &site.light_accent), (&None, &None));
         assert_eq!(site.reader_families.len(), FAMILY_KEYS.len());
         assert!(site.accent_words);
+    }
+
+    #[test]
+    fn a_value_with_no_theme_at_all_is_refused() {
+        assert!(serde_json::from_str::<SiteTheme>(r#"{"accent_words":false}"#).is_err());
     }
 }

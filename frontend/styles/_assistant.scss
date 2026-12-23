@@ -108,7 +108,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ans :is(b, strong) { color: var(--fg); font-weight: 600; }
 .ag-ans :is(ol, ul) { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
 .ag-ans ol li::marker { color: var(--vio); font-family: var(--mono); }
-.ag-ans a { color: var(--acc); text-underline-offset: 3px; }
+.ag-ans #{$text-link} { @include text-link; }
 .ag-ans hr { border: 0; border-block-start: 1px solid var(--line2); margin-block: 6px; }
 .ag-ans blockquote { margin: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); }
 .ag-ans .tbl-x { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }

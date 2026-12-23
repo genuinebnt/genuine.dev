@@ -52,7 +52,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | AdminTools | Subscribers and sent email, Trash, Images, review requests, missing pages, bulk edit, find and replace, background jobs, publish check, image backup, 390 px | drawn 2026-12-22, approved 2026-12-22 ("Build all as drawn"); being built | Admin tools thread |
 | AssistantScreens | AI settings in six tabs with Data; what a suggestion was based on; Start a post from files and code; note for one post or series; waiting message | approved 2026-12-23 ("Build all of them"); all five built 2026-12-23 | Agent thread |
 | EditorRoom | Editor window with three rows and a page-only Zen, AI tab by stage, cuttings in History, purpose lines in Outline, 390 px | approved 2026-12-22 ("Build all four as drawn"); all four built | Editor review thread |
-| Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`) | n/a |
+| Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`), redrawn with the links as small buttons on `Refresh55-Links.html` | n/a |
 | Extras | Glossary (A–Z page, hovercards) | not built | Extras/ReaderPlus |
 | Extras | TIL notes feed (and `/til.xml`) | not built | Extras/ReaderPlus |
 | Extras | Newsletter archive on the web | not built | Extras/ReaderPlus |

@@ -107,15 +107,12 @@ html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidde
     &:hover, &:focus-visible { color: var(--acc); opacity: 1; transform: none; }
   }
   :is(h2, h3):hover .heading-anchor { opacity: 1; transform: none; }
-  // The underline is all that says "link" in the text's own colour, so it is strong enough to be seen (3 to 1 on the page).
-  a { color: var(--fg); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--acc) 70%, transparent); text-underline-offset: 3px; transition: text-decoration-color var(--dur-fast); }
-  a:hover { text-decoration-color: var(--acc); }
-  // Code has a ground of its own, which hides the link's line behind it.
-  a > code { text-decoration: inherit; }
+  a { color: var(--fg); text-decoration: none; }
+  #{$text-link} { @include text-link; }
   a.wikilink {
-    text-decoration: none; border-bottom: 1px dashed color-mix(in oklab, var(--grn) 60%, transparent); color: var(--fg);
-    &::before { content: "⟦"; color: var(--grn); margin-right: 1px; font-size: 0.85em; }
-    &::after { content: "⟧"; color: var(--grn); margin-left: 1px; font-size: 0.85em; }
+    &::before, &::after { color: var(--dim); font-size: 0.85em; }
+    &::before { content: "⟦"; margin-inline-end: 1px; }
+    &::after { content: "⟧"; margin-inline-start: 1px; }
   }
   .wikilink.is-unresolved { color: var(--dim); border-bottom: 1px dashed var(--line); }
   ul, ol { padding-left: 22px; margin: 18px 0; }
@@ -941,8 +938,7 @@ html[data-code-theme="warm"] .px .cb {
 }
 
 // Link previews and glossary cards (board 24, M143 and M144): one small raised card, `.mx8-card`.
-// The link card is a strip in the topic colour, the title and "RUST · 9 MIN · READ"; the glossary card is a
-// violet label, the definition and an open link. A phone opens them with a press or a tap.
+// The link card is drawn below; the glossary card is a violet label, the definition and an open link. A phone opens them with a press or a tap.
 .hc {
   position: fixed; z-index: 45; width: 210px; max-width: calc(100vw - 16px); pointer-events: auto; box-sizing: border-box;
   display: grid; gap: 4px; padding: 8px 10px; text-decoration: none; color: inherit;
@@ -953,12 +949,37 @@ html[data-code-theme="warm"] .px .cb {
   &.hc-sym { width: 300px; }
   .hc-code { margin: 0; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 500 11.5px/1.65 var(--mono-code); color: var(--mut); white-space: pre-wrap; overflow-wrap: anywhere; }
   b { font: 600 12.5px var(--sans); color: var(--fg); }
-  .hc-img { display: block; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--c, var(--acc)), color-mix(in oklab, var(--c, var(--acc)) 40%, var(--raise))); }
   .hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
   .hc-k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); }
   .hc-def { font: 400 12px/1.45 var(--sans); color: var(--mut); }
   .hc-open { font: 600 11.5px var(--sans); color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
 }
+
+// The link card (Refresh board 55): the post's own drawing, title, summary and how much is left to read. It unfolds from the link's edge,
+// which `--from-start` and `--from-end` place along the card. Over ⌘K too, whose answers have links.
+.hc.hc-link {
+  z-index: 95; inline-size: min(340px, calc(100vw - 16px)); max-inline-size: none; gap: 0; padding: 0; overflow: hidden; border-radius: 12px; background: var(--panel);
+  box-shadow: 0 22px 44px -22px var(--shadow); animation: hc-unfold var(--dur-slow) var(--ease) both;
+  &.up { animation-name: hc-unfold-up; }
+  .cov { position: relative; display: block; block-size: 128px; border-block-end: 1px solid var(--line2); }
+  .cva svg { inset-block: 10px; block-size: calc(100% - 20px); }
+  .hc-b { display: grid; gap: 6px; padding: 14px 16px 15px; }
+  b { font: 600 16px/1.3 var(--sans); letter-spacing: -0.01em; }
+  .hc-sum { font: 400 13.5px/1.5 var(--sans); color: var(--mut); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .hc-foot {
+    display: flex; align-items: center; gap: 10px; margin-block-start: 4px; font: 500 12.5px var(--sans); color: var(--dim); white-space: nowrap;
+    i { flex: none; inline-size: 7px; block-size: 7px; margin-inline-end: -2px; border-radius: 50%; background: var(--c); }
+  }
+  .hc-bar { flex: 1; block-size: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in oklab, var(--c) 22%, transparent); &::before { content: ""; display: block; block-size: 100%; inline-size: calc(var(--read) * 1%); background: var(--c); } }
+  &.out {
+    inline-size: max-content; max-inline-size: min(340px, calc(100vw - 16px));
+    .hc-b { gap: 2px; padding: 11px 15px 12px; }
+    b { font-size: 14px; }
+    .hc-sum { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--dim); }
+  }
+}
+@keyframes hc-unfold { 0% { clip-path: inset(0 var(--from-end) calc(100% - 2px) var(--from-start)); } 40% { clip-path: inset(0 0 calc(100% - 2px) 0); } 100% { clip-path: inset(-60px); } }
+@keyframes hc-unfold-up { 0% { clip-path: inset(calc(100% - 2px) var(--from-end) 0 var(--from-start)); } 40% { clip-path: inset(calc(100% - 2px) 0 0 0); } 100% { clip-path: inset(-60px); } }
 
 // Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
 figure.diagram-wrap, figure.chart, figure.memory, figure.explore, figure.shot { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
@@ -1108,7 +1129,6 @@ figure.explore { margin-block: 26px; }
   &[data-ok="false"] { color: var(--warn); &::before { content: "! "; } }
 }
 
-.px a.fig-ref { text-decoration: underline; text-decoration-color: var(--acc); }
 .hc-dg:empty { display: none; }
 .hc-fig {
   width: 220px;

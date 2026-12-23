@@ -15,7 +15,7 @@
 }
 .sp-pal, .sp-sheet {
   kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: color-mix(in oklab, var(--fg) 9%, transparent); font: 500 11px var(--sans); color: var(--mut); }
-  mark { background: transparent; color: var(--acc); font-weight: 600; }
+  mark { @include matched-words; }
 }
 // Closing is by the grip, the page behind or Back; a screen reader gets a button for it.
 .sp-keys { display: inline-flex; gap: 3px; flex: none; }
@@ -121,7 +121,6 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
 .sp-prev-t { font: 600 17px/1.25 var(--sans); letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }
 .sp-prev-snip {
   display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden;
-  mark { color: var(--fg); background: color-mix(in oklab, var(--acc) 22%, transparent); border-radius: 3px; font-weight: 500; }
 }
 .sp-prev-code { font: 500 12px var(--mono-code, var(--mono)); color: var(--fg); overflow-wrap: anywhere; }
 
