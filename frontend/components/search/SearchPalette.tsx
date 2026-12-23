@@ -3,7 +3,6 @@
 import { copyWithToast } from "../../lib/copyCheck";
 import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { FestivalLayer } from "../FestivalLayer";
@@ -79,7 +78,6 @@ import { KeyHint } from "../KeyHint";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
 import Sheet from "../ui/Sheet";
-import TopicChip from "../ui/TopicChip";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
 const SERVER_DEBOUNCE_MS = 140;

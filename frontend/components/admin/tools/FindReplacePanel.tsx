@@ -7,6 +7,7 @@ import { adminFindInWriting, adminReplaceInWriting, foundInWords, leftAlone, sho
 import { failureReason } from "@/lib/admin/client";
 import { fieldProps } from "@/lib/fieldKinds";
 import { showToast } from "@/lib/toast";
+import { plural } from "../../../lib/plural";
 
 type Asked = Search & { drafts: boolean };
 const SWITCHES: { key: "match_capitals" | "whole_words" | "inside_code" | "drafts"; label: string }[] = [
@@ -63,7 +64,7 @@ export default function FindReplacePanel() {
       );
       const passed = skipped.map((one) => `${one.title}: ${one.reason}`).join("\n");
       const again = () => void look(asked).catch(() => setResult(null));
-      if (changed.length > 0) showChanged(`Replaced in ${changed.length} ${changed.length === 1 ? "document" : "documents"}`, changed, again, passed && `Left alone. ${passed}`);
+      if (changed.length > 0) showChanged(`Replaced in ${plural(changed.length, "document")}`, changed, again, passed && `Left alone. ${passed}`);
       else showToast({ text: "Nothing was replaced", detail: passed });
       again();
     } catch (error) {
@@ -122,7 +123,7 @@ export default function FindReplacePanel() {
                   <div className="ad-hh">
                     <b>{document.title || document.slug}</b>
                     <span>
-                      {document.status === "published" ? "live" : document.status} · {document.hits.length} {document.hits.length === 1 ? "hit" : "hits"}
+                      {document.status === "published" ? "live" : document.status} · {plural(document.hits.length, "hit")}
                     </span>
                   </div>
                   {document.hits.map((hit, index) => {

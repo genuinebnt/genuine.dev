@@ -1,4 +1,6 @@
 import { ownerFetch } from "../auth/session";
+import { DAY_MS } from "../dates";
+import { plural } from "../plural";
 import { AgentRefused } from "./client";
 import type { SentFile } from "./files";
 import type { Given } from "./given";
@@ -111,12 +113,10 @@ export async function clearThread(id: string, parts: ClearParts): Promise<void> 
   throw new AgentRefused(res.status, body?.error ?? "Nothing was cleared. Try again in a moment.");
 }
 
-const counted = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-
 /** The line under the dialog's title: "14 messages · 3 runs · 2 memories proposed". */
 export function holdsLine(holds: ThreadHolds): string {
-  const parts = [counted(holds.messages, "message"), counted(holds.runs, "run")];
-  if (holds.proposed) parts.push(`${counted(holds.proposed, "memory", "memories")} proposed`);
+  const parts = [plural(holds.messages, "message"), plural(holds.runs, "run")];
+  if (holds.proposed) parts.push(`${plural(holds.proposed, "memory", "memories")} proposed`);
   return parts.join(" · ");
 }
 
@@ -124,10 +124,10 @@ export function holdsLine(holds: ThreadHolds): string {
 export function clearRows(holds: ThreadHolds): { part: keyof ClearParts; title: string; detail: string }[] {
   const learned = holds.memories + holds.proposed;
   return [
-    { part: "messages", title: "Messages", detail: `${counted(holds.messages, "message")} · the conversation moves to Deleted` },
+    { part: "messages", title: "Messages", detail: `${plural(holds.messages, "message")} · the conversation moves to Deleted` },
     { part: "working", title: "Working memory of this session", detail: holds.working ? "the summary it kept of the older messages" : "it has not kept any yet" },
-    { part: "traces", title: "Run traces", detail: `${counted(holds.runs, "run")} · kept by default so test cases stay honest. What they cost always stays in the usage log` },
-    { part: "memories", title: "Memories learned here", detail: learned ? `${counted(learned, "memory stays", "memories stay")} unless you tick this` : "none were learned here" },
+    { part: "traces", title: "Run traces", detail: `${plural(holds.runs, "run")} · kept by default so test cases stay honest. What they cost always stays in the usage log` },
+    { part: "memories", title: "Memories learned here", detail: learned ? `${plural(learned, "memory stays", "memories stay")} unless you tick this` : "none were learned here" },
   ];
 }
 
@@ -155,7 +155,6 @@ const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(),
 /** Pinned first, then by the day of the last turn. The server already sorts; this only draws the lines between groups. */
 export function groupThreads(threads: ThreadSummary[], now: Date): Group[] {
   const today = startOfDay(now);
-  const day = 86_400_000;
   const buckets: Group[] = [
     { label: "Pinned", threads: [] },
     { label: "Today", threads: [] },
@@ -165,7 +164,7 @@ export function groupThreads(threads: ThreadSummary[], now: Date): Group[] {
   ];
   for (const thread of threads) {
     const at = startOfDay(new Date(thread.updated_at));
-    const index = thread.pinned ? 0 : at >= today ? 1 : at >= today - day ? 2 : at >= today - 6 * day ? 3 : 4;
+    const index = thread.pinned ? 0 : at >= today ? 1 : at >= today - DAY_MS ? 2 : at >= today - 6 * DAY_MS ? 3 : 4;
     buckets[index].threads.push(thread);
   }
   return buckets.filter((group) => group.threads.length > 0);

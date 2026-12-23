@@ -7,6 +7,7 @@ import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, shakeBodies, stepLayout, type 
 import { CAMERA_EASE_MS, blend, renderFraction, HOVER_EASE_MS, easeToward, newClock, resetClock, stepsDue } from "../../lib/graphClock";
 import type { NodeShape } from "../../lib/graphView";
 import { ARROW_DIRECTION, nextInDirection } from "../../lib/graphKeys";
+import { plural } from "../../lib/plural";
 
 /** What the canvas should show; the workspace owns it, the canvas only draws it. */
 export type GraphPaint = {
@@ -800,7 +801,7 @@ export const GraphCanvas = forwardRef<
         if (tip) {
           tip.style.opacity = hit ? "1" : "0";
           if (hit) {
-            tip.textContent = `${hit.title} · ${hit.topic || "untagged"} · ${hit.degree} link${hit.degree === 1 ? "" : "s"}`;
+            tip.textContent = `${hit.title} · ${hit.topic || "untagged"} · ${plural(hit.degree, "link")}`;
             tip.style.transform = `translate(${Math.min(x + 14, size().w - 260)}px, ${y + 16}px)`;
           }
         }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CX, CY, cycle, grid, range, row, staggered, vars, type Draw, type MotifDraw } from "./draw";
+import { CX, CY, cycle, grid, range, row, staggered, type Draw, type MotifDraw } from "./draw";
 import { box, shuttle, stepped, travel } from "./systems-kit";
 
 // ── Performance ─────────────────────────────────────────────────────────────

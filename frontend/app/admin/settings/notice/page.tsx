@@ -7,8 +7,6 @@ import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import { DateTimeField } from "../../../../components/ui/DateTimeField";
-import { useAdopt } from "../../../../hooks/useAdopt";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { DEFAULT_SITE_NOTICE, NOTICE_LIMIT, endToField, fetchSiteNotice, fieldToEnd, saveSiteNotice, type NoticeTone } from "../../../../lib/siteNotice";
 
 const TONES: { value: NoticeTone; label: string }[] = [

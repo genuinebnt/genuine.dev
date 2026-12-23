@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
+import { plural } from "../../lib/plural";
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { partNumber, seriesReading, shortPartDate, type PartReading } from "../../lib/seriesView";
@@ -14,7 +15,7 @@ export function SeriesParts({ series }: { series: SeriesRecord }) {
   const reading = seriesReading(series, (slug) => history[slug]?.percent ?? 0);
   const written = series.parts.length;
   const planned = series.planned_parts.length;
-  const count = planned ? `${written} + ${planned} planned` : `${written} ${written === 1 ? "part" : "parts"}`;
+  const count = planned ? `${written} + ${planned} planned` : plural(written, "part");
 
   return (
     <>

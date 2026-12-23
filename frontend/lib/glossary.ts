@@ -1,3 +1,4 @@
+import { plural } from "./plural";
 import { featureIsOn } from "./siteFeatures";
 import { askApi } from "./speed/answers";
 
@@ -76,7 +77,7 @@ export function glossaryLetters(terms: GlossaryTerm[]): GlossaryLetter[] {
 
 /** "used in 6 posts". */
 export function usedInLabel(count: number): string {
-  return `used in ${count} ${count === 1 ? "post" : "posts"}`;
+  return `used in ${plural(count, "post")}`;
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

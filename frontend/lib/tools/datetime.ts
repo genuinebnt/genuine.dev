@@ -107,7 +107,7 @@ function relativeTo(date: CivilDate, today: CivilDate): string {
   const days = daysBetween(today, date);
   if (days === 0) return "today";
   const count = Math.abs(days);
-  const amount = `${count} day${count === 1 ? "" : "s"}`;
+  const amount = plural(count, "day");
   return days > 0 ? `in ${amount}` : `${amount} ago`;
 }
 

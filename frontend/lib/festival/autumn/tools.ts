@@ -1,8 +1,8 @@
-import { edge, type Drawing, type Part } from "../costume";
+import { type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, line } from "../pen";
-import { scatter, type Place } from "../scatter";
+import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
 import { autumnInks } from "./inks";
 import type { litter } from "./litter";
@@ -95,7 +95,7 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     });
 
   // ── ⌘K and the assistant's panel ──
-  const leafPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 12, 8), still: (g) => scatter(g, box, box.w > 500 ? 11 : 6, index + 31, lying) });
+  const leafPanel = (part: Part) => onPanel(part, [6, 11], lying);
   /** On ⌘K's top edge a squirrel sits on a wall between the apples and a tree. */
   const wallSearch = (part: Part): Drawing => {
     const { box } = part;
@@ -136,7 +136,7 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
         },
       ],
     });
-  const leafKey = ({ box, index }: Part): Drawing => ({ area: edge(box, 8, 3), still: (g) => scatter(g, box, 1, index + 83, lying) });
+  const leafKey = (part: Part) => onKey(part, 8, lying);
 
   // ── What reading earns ──
   /** Down the left of a series' parts hangs a twig, with a leaf at each part: green, and in its autumn colour once it is read. */

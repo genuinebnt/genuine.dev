@@ -1,5 +1,5 @@
 import { kit } from "../kit";
-import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, type Look, type Pen, type Rgb } from "../look";
 
 function ninjaInks({ light }: Look) {
   const pick = (day: Rgb, night: Rgb) => (light ? day : night);
@@ -28,7 +28,7 @@ export function ninjaThings(look: Look) {
   const { light, tone } = look;
   const ink = ninjaInks(look);
   const pens = kit(look, ink.line);
-  const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
+  const { line, wash, form, draw, inside, disc, plate, at, label } = pens;
   const white = light ? "#ffffff" : tone(0.76, [232, 232, 244]);
   const dark = light ? tone(0.88, ink.cloth) : "#141826";
   const skin = light ? "#f0c9a4" : "#cfa483";

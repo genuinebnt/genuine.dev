@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useSortable } from "../../../../hooks/useSortable";
-import { moveEntry } from "../../../../lib/sortable";
+import { moveEntry, moveByKey } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { FeaturedPreview } from "../../../../components/admin/settings/FeaturedPreview";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -13,15 +13,12 @@ import GhostCard from "../../../../components/ai/GhostCard";
 import EmptyState from "../../../../components/ui/EmptyState";
 import IconButton from "../../../../components/ui/IconButton";
 import { Typeahead } from "../../../../components/ui/Typeahead";
-import { failureReason } from "../../../../lib/admin/client";
 import { featuredSource } from "../../../../lib/admin/suggestions";
 import { useSuggestions } from "../../../../lib/admin/useSuggestions";
 import { getPosts, type PostItem } from "../../../../lib/api";
 import { withDefaultCovers } from "../../../../lib/cover/defaults";
 import { MAX_FEATURED, fetchFeatured, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import { useAdopt } from "../../../../hooks/useAdopt";
 
 const NO_PICKS: string[] = [];
 const sameOrder = (a: string[], b: string[]) => a.join() === b.join();
@@ -66,14 +63,6 @@ export default function FeaturedSettingsPage() {
     if (!post || full || draft.includes(post.slug)) return;
     setDraft([...draft, post.slug]);
     setQuery("");
-  }
-
-  // The handle also takes arrow keys, so the order is reachable without a pointer.
-  function onHandleKey(event: KeyboardEvent, index: number) {
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      event.preventDefault();
-      move(index, index + (event.key === "ArrowUp" ? -1 : 1));
-    }
   }
 
   return (
@@ -125,7 +114,7 @@ export default function FeaturedSettingsPage() {
                     style={{ "--c": look?.color ?? "var(--dim)" } as CSSProperties}
                     data-sortable
                   >
-                    <button type="button" className="h" data-grip aria-label={`Move ${name}, use the arrow keys`} onKeyDown={(e) => onHandleKey(e, index)}>
+                    <button type="button" className="h" data-grip aria-label={`Move ${name}, use the arrow keys`} onKeyDown={(e) => moveByKey(e, index, move)}>
                       ⋮⋮
                     </button>
                     <span className={`tg${index < 4 ? " on" : ""}`}>{slotName(index)}</span>

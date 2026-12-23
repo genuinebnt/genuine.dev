@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import type { Renderer, SvgCleaned } from "./renderWasm";
 
 /** The first `<svg>…</svg>` in a block's Markdown (inside a `:::svg` block, a code fence or bare), with where it sits. */
@@ -70,7 +71,7 @@ export function cleanRows(cleaned: SvgCleaned): CleanRow[] {
   if (cleaned.colours.length > 0) {
     const total = cleaned.colours.reduce((sum, item) => sum + item.count, 0);
     const shown = cleaned.colours.slice(0, 4).map((item) => `${item.from} → ${item.to}`);
-    rows.push({ id: "colours", tone: "ok", title: "Colours mapped to tokens", detail: `${total} ${total === 1 ? "colour" : "colours"}: ${shown.join(", ")}${cleaned.colours.length > 4 ? " …" : ""}` });
+    rows.push({ id: "colours", tone: "ok", title: "Colours mapped to tokens", detail: `${plural(total, "colour")}: ${shown.join(", ")}${cleaned.colours.length > 4 ? " …" : ""}` });
   }
   if (cleaned.kept_colours.length > 0) {
     rows.push({ id: "kept-colours", tone: "warn", title: "Colours with no close token", detail: `${cleaned.kept_colours.slice(0, 5).join(", ")} stay as drawn and will not follow the light and dark themes` });

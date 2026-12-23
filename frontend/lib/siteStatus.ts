@@ -1,3 +1,4 @@
+import { plural } from "./plural";
 import { askApi } from "./speed/answers";
 
 /** One day of the 90-day strip; `uptime` is null for a day with no checks. */
@@ -53,7 +54,7 @@ export function relativeAge(iso: string, now: number): string {
   for (const [size, name] of units) {
     if (seconds >= size) {
       const count = Math.floor(seconds / size);
-      return `${count} ${name}${count === 1 ? "" : "s"} ago`;
+      return `${plural(count, name)} ago`;
     }
   }
   return "just now";

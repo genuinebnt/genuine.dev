@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { showUndoToast } from "../toast";
 import { authed } from "./client";
 import { formatBytes } from "./media";
@@ -65,7 +66,7 @@ export function trashInWords(items: TrashedItem[]): string {
   const { documents, comments, images } = trashCounts(items);
   const parts = ([[documents, "document"], [comments, "comment"], [images, "image"]] as const)
     .filter(([count]) => count > 0)
-    .map(([count, one]) => `${count} ${one}${count === 1 ? "" : "s"}`);
+    .map(([count, one]) => plural(count, one));
   return parts.length ? `${parts.join(", ")}.` : "What you delete waits here for 30 days.";
 }
 
@@ -83,5 +84,5 @@ export function comesBackWith(item: TrashedItem): string {
 /** Under a week left is worth a second look. */
 export const isAlmostGone = (item: Pick<TrashedItem, "days_left">) => item.days_left < 7;
 
-export const daysLeft = (days: number) => (days === 0 ? "erased today" : `${days} day${days === 1 ? "" : "s"} left`);
+export const daysLeft = (days: number) => (days === 0 ? "erased today" : `${plural(days, "day")} left`);
 

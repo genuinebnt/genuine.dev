@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -9,7 +8,7 @@ import { fittedViewBox, isCompact } from "../../components/cover/fit";
 import { COVER_INSTRUCTION, COVER_OPTIONS, coverBriefText, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
 import { parseCover } from "./schema";
-import { RETIRED_MOTIFS, hashText, parseCoverSpec } from "./spec";
+import { RETIRED_MOTIFS, parseCoverSpec } from "./spec";
 import { LANGUAGE_HINTS, readMarkdown, suggestCovers, type CoverContext } from "./suggest";
 
 const post = (overrides: Partial<CoverContext>): CoverContext => ({

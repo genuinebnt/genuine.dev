@@ -10,8 +10,6 @@ import { Segmented, Switch } from "../../../../components/admin/settings/control
 import { Select } from "../../../../components/ui/Select";
 import { fetchTopics, type Topic } from "../../../../lib/topic";
 import { DEFAULT_WRITING_DEFAULTS, fetchWritingDefaults, saveWritingDefaults, TEMPLATE_LIMIT, SPELLCHECK_LANGUAGES, type Autosave, type SpellcheckLanguage } from "../../../../lib/writingDefaults";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import { useAdopt } from "../../../../hooks/useAdopt";
 
 const NO_TOPIC = "";
 const AUTOSAVE: { value: Autosave; label: string }[] = [

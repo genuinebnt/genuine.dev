@@ -138,7 +138,6 @@ export const finishedSeries = (summary: NavSummary, read: ReadonlySet<string>) =
 export function areaProgress(summary: NavSummary, read: Set<string>): Record<PublicArea, Progress> {
   const readOf = (slugs: string[]) => slugs.filter((s) => read.has(s)).length;
   const writingRead = readOf(summary.writing);
-  const seriesParts = summary.series.flatMap((s) => s.slugs);
   const seriesDone = finishedSeries(summary, read).length;
   const wikiPages = summary.wiki.flatMap((book) => book.pages);
   const wikiRead = readOf(wikiPages);

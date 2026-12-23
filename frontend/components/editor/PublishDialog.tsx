@@ -18,6 +18,7 @@ import { socialImagePath } from "../../lib/socialCard";
 import { Dialog, Switch } from "./Dialogs";
 import { comparePosts, readSources } from "./evidence";
 import { useNowEvery } from "../../hooks/useNowEvery";
+import { plural } from "../../lib/plural";
 import type { EditorSession } from "./useEditorSession";
 import { useSetField } from "./useSetField";
 
@@ -525,7 +526,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
         {fields.kind === "post" && (
           <StatusLine tone={emails ? "var(--grn)" : "var(--dim)"}>
             {emails
-              ? `Email: ${live ? "queued for" : "goes to"} ${subscribers === null ? "your subscribers" : `${subscribers} subscriber${subscribers === 1 ? "" : "s"}`}${live ? "" : " when it goes live"}`
+              ? `Email: ${live ? "queued for" : "goes to"} ${subscribers === null ? "your subscribers" : plural(subscribers, "subscriber")}${live ? "" : " when it goes live"}`
               : "Email: off for this post"}
           </StatusLine>
         )}
@@ -533,7 +534,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
           <StatusLine tone={mirror.kind === "synced" ? "var(--grn)" : mirror.kind === "failed" ? "var(--bad)" : "var(--dim)"}>
             {mirror.kind === "synced" && (
               <>
-                GitHub: synced {mirror.run.files_changed} file{mirror.run.files_changed === 1 ? "" : "s"}
+                GitHub: synced {plural(mirror.run.files_changed, "file")}
                 {mirror.run.commit_url && (
                   <>
                     {" "}

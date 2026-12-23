@@ -1,4 +1,5 @@
 import { TAU, glow, type Look, type Pen, type Rgb } from "../look";
+import { standAt as at } from "../pen";
 import type { Signs } from "./signs";
 
 type P = readonly [number, number];
@@ -11,13 +12,6 @@ export function gear(look: Look, { ink, tube, letters }: Signs) {
   const steel = tone(light ? 0.3 : 0.4, ink.wall);
   const dark = tone(light ? 0.8 : 0.12, ink.wall);
   const wash = (colour: Rgb, k = 0.8) => tone(light ? k : k * 0.92, colour);
-  const at = (g: Pen, x: number, y: number, s: number, draw: () => void) => {
-    g.save();
-    g.translate(x, y);
-    g.scale(s, s);
-    draw();
-    g.restore();
-  };
   const fill = (g: Pen, colour: string, width = 0.6) => {
     g.fillStyle = colour;
     g.fill();

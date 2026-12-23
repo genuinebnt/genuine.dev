@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { plural } from "../../lib/plural";
 import { ResultHead } from "./ResultHead";
 import { useHeldRange } from "./useHeldRange";
 import type { EditorSession } from "./useEditorSession";
@@ -53,7 +54,7 @@ export function TightenCard({ session, section, heading, onClose }: { session: E
     onClose();
   };
 
-  const change = phase.name === "ready" ? `${Math.abs(phase.delta)} word${Math.abs(phase.delta) === 1 ? "" : "s"} ${phase.delta <= 0 ? "shorter" : "longer"}` : "";
+  const change = phase.name === "ready" ? `${plural(Math.abs(phase.delta), "word")} ${phase.delta <= 0 ? "shorter" : "longer"}` : "";
   return (
     <div className="ag-cardx" role="group" aria-label="Tighten this section">
       <ResultHead title={`✦ Tighten${change ? ` · ${change}` : ""}`} line={phase.name === "asking" ? "writing" : phase.name === "failed" ? "no answer" : change} finished={phase.name === "failed"} />

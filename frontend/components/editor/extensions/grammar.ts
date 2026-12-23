@@ -2,14 +2,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { adminGrammarAddWord, adminGrammarCheck, adminGrammarSetRule } from "../../../lib/admin/client";
-import {
-  codepointOffsetsToUtf16,
-  extractProseWithMap,
-  isPlaceholderArtefact,
-  ignoreKey,
-  mapTextOffsetToPos,
-  sentenceAround,
-} from "../../../lib/editor/grammarMap";
+import { codepointOffsetsToUtf16, extractProseWithMap, isPlaceholderArtefact, mapTextOffsetToPos } from "../../../lib/editor/grammarMap";
 import { findStyleIssues, type StyleKind } from "../../../lib/editor/styleChecks";
 import { disabledStyleRules, setStyleRule } from "../../../lib/editor/styleSettings";
 import { glossaryTerms, knownGlossaryTerms } from "../../../lib/editor/glossaryTerms";

@@ -1,3 +1,4 @@
+import { DAY_MS } from "../dates";
 import { authed } from "./client";
 
 export type McpScope = "read" | "propose";
@@ -39,5 +40,5 @@ export function desktopSetting(origin: string, token: string): string {
 
 /** Days from `now` to `iso`, for "expires in 29 days"; zero or less once passed. */
 export function daysLeft(iso: string, now: number = Date.now()): number {
-  return Math.ceil((Date.parse(iso) - now) / 86_400_000);
+  return Math.ceil((Date.parse(iso) - now) / DAY_MS);
 }

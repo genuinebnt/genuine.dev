@@ -1,16 +1,10 @@
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { standAt as at } from "../pen";
 import { type Icons } from "./icons";
 
 /** What an adventurer leaves lying about. Everything stands with its foot at x, y. */
 export function things(look: Look, { ink, line, wash, stroke, shape, shade, paint }: Icons) {
   const { light, tone } = look;
-  const at = (g: Pen, x: number, y: number, s: number, draw: () => void) => {
-    g.save();
-    g.translate(x, y);
-    g.scale(s, s);
-    draw();
-    g.restore();
-  };
 
   const grass = (g: Pen, x: number, y: number, w: number, seed: number) => {
     const q = seeded(seed);

@@ -8,6 +8,7 @@ import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
 import { failureWords } from "../../lib/failureWords";
+import { plural } from "../../lib/plural";
 
 type Phase = { phase: "idle" } | { phase: "asking" } | { phase: "listed"; questions: ReaderQuestion[]; none: boolean } | { phase: "failed"; message: string };
 type Phrased = { text: string; line: string; checked: boolean };
@@ -98,8 +99,8 @@ export function ReaderQuestionsCard({ session }: { session: EditorSession }) {
 
   return (
     <div className="ag-cardx" role="group" aria-label="Reader questions" data-tile="reader-questions">
-      <ResultHead title="✦ Reader questions" line={state.phase === "asking" ? "reading" : state.phase === "listed" ? `${state.questions.length} question${state.questions.length === 1 ? "" : "s"}` : state.phase === "failed" ? state.message : "not asked yet"} finished={state.phase === "listed" && state.questions.length === 0}>
-        <span className="cap">{sectionCount} section{sectionCount === 1 ? "" : "s"} to ask about</span>
+      <ResultHead title="✦ Reader questions" line={state.phase === "asking" ? "reading" : state.phase === "listed" ? plural(state.questions.length, "question") : state.phase === "failed" ? state.message : "not asked yet"} finished={state.phase === "listed" && state.questions.length === 0}>
+        <span className="cap">{plural(sectionCount, "section")} to ask about</span>
       </ResultHead>
       {state.phase === "idle" && (
         <p className="sub">What a reader meeting each section cold would ask. You answer in a line; the text stays yours. Up to five questions a run, and none the post already answers.</p>

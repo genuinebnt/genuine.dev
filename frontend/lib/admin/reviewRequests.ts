@@ -1,5 +1,6 @@
 import { formatDay, DAY_MS } from "../dates";
 import { placeHref } from "../editor/showPlace";
+import { plural } from "../plural";
 import { authed } from "./client";
 import { timeAgo } from "./notifications";
 
@@ -23,18 +24,16 @@ export const adminExtendReviewLink = (token: string) => authed(`/api/admin/revie
 
 export const adminReopenReviewLink = (token: string) => authed(`/api/admin/review-links/${token}/reopen`, { method: "POST" });
 
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
 /** "3 open links, 2 comments waiting". */
 export function requestsInWords(requests: ReviewRequest[]): string {
   const waiting = requests.reduce((sum, request) => sum + request.waiting, 0);
-  return `${count(requests.length, "open link")}, ${waiting === 0 ? "nothing waiting" : `${count(waiting, "comment")} waiting`}`;
+  return `${plural(requests.length, "open link")}, ${waiting === 0 ? "nothing waiting" : `${plural(waiting, "comment")} waiting`}`;
 }
 
 /** How a draft's review stands: "2 comments to answer, opened 5 times", "all 4 comments answered", "not opened yet". */
 export function standing(request: ReviewRequest): string {
   const opened = request.views === 0 ? "not opened yet" : request.views === 1 ? "opened once" : `opened ${request.views} times`;
-  if (request.waiting > 0) return `${count(request.waiting, "comment")} to answer, ${opened}`;
+  if (request.waiting > 0) return `${plural(request.waiting, "comment")} to answer, ${opened}`;
   if (request.comments > 1) return `all ${request.comments} comments answered`;
   if (request.comments === 1) return "its one comment is answered";
   return opened;

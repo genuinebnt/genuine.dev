@@ -70,6 +70,7 @@ import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
 import { formatDay, formatMonth } from "../../lib/dates";
+import { plural } from "../../lib/plural";
 
 const STATE_LABELS: [ReadState, string][] = [
   ["all", "All"],
@@ -387,7 +388,7 @@ function WritingRail({
           data-page-filter
         />
         <div className="cap" role="status">
-          {shown} {shown === 1 ? "post" : "posts"}
+          {plural(shown, "post")}
         </div>
       </div>
       <div className="rail-list">
@@ -693,7 +694,7 @@ function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup })
           <div className="wri-tl-h">
             <b>{year}</b>
             <span className="cap">
-              {yearPosts.length} {yearPosts.length === 1 ? "post" : "posts"}
+              {plural(yearPosts.length, "post")}
             </span>
           </div>
           <div className="wri-months">
@@ -807,7 +808,6 @@ function InsightsPanel({ posts, series, history, lookup, ownerInsights }: { post
   );
 }
 
-
 /** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
 function ActivityHeatmap({
   posts,
@@ -854,7 +854,7 @@ function ActivityHeatmap({
               </button>
             </>
           ) : today ? (
-            `${total} ${total === 1 ? "post" : "posts"} in the last year · pick a week to filter`
+            `${plural(total, "post")} in the last year · pick a week to filter`
           ) : (
             "\u00a0"
           )}
@@ -872,7 +872,7 @@ function ActivityHeatmap({
               style={{ "--wk": column } as CSSProperties}
               disabled={count === 0}
               aria-pressed={query.week === start}
-              aria-label={`${weekRange(start)}: ${count} ${count === 1 ? "post" : "posts"}`}
+              aria-label={`${weekRange(start)}: ${plural(count, "post")}`}
               onClick={() => pickWeek(start)}
             >
               {week.map((cell: HeatCell) => (
@@ -907,7 +907,7 @@ function MostRead({ popular }: { popular: PopularPost[] }) {
             <RankNumber rank={item.rank} large />
             <span className="wri-mr-b">
               <h5>{item.title}</h5>
-              <Meter label={`${item.views.toLocaleString("en")} ${item.views === 1 ? "read" : "reads"}`} fraction={item.share} />
+              <Meter label={plural(item.views, "read")} fraction={item.share} />
             </span>
           </Link>
         ))}

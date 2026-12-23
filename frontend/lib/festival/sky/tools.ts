@@ -10,7 +10,7 @@ const ROUND = 2.6;
 /** Sky city on the pages beyond Home and on the site's own tools: a quay of it, with its gardens and its wind. */
 export function skyTools(look: Look, things: SkyThings): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, strip } = things;
+  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, needle, greenhouse, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
 
   /** Words on a dark plate with a light in them, their middle at x, y. */

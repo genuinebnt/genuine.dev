@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
 import { FIELD_LABEL, KIND_NOUN, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { MAX_BULK_ITEMS, callsLine, changedRows, isRunning, saveLabel, type BulkItem } from "../../../lib/admin/bulkEditState";
+import { plural } from "../../../lib/plural";
 import { DiffText } from "./FieldDiff";
 import { useBulkEdit } from "./useBulkEdit";
 
@@ -128,7 +129,7 @@ export default function BulkEditWithAi({
       {state.save.phase === "failed" && <p className="ea-err" role="alert">{state.save.message}</p>}
       {state.save.phase === "saved" && (
         <p className="ea-sub" role="status">
-          {toDraft ? "Applied" : "Saved"} {state.save.count} {state.save.count === 1 ? KIND_NOUN[kind].one : KIND_NOUN[kind].many}
+          {toDraft ? "Applied" : "Saved"} {plural(state.save.count, KIND_NOUN[kind].one, KIND_NOUN[kind].many)}
           {toDraft ? " to the page. Press Save to keep it." : "."}
         </p>
       )}

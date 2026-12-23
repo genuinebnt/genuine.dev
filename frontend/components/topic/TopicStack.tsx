@@ -8,6 +8,7 @@ import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import { motionIsReduced } from "../../lib/motion";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
+import { plural } from "../../lib/plural";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { formatMinutes, shortDate, type RankedTopic } from "../../lib/topicPage";
 import { useRestToOpen } from "./useRestToOpen";
@@ -15,7 +16,7 @@ import { useRestToOpen } from "./useRestToOpen";
 /** The posts listed beside the newest one in an open band. */
 const NEXT_POSTS = 3;
 
-const countLabel = (count: number) => `${count} ${count === 1 ? "post" : "posts"}`;
+const countLabel = (count: number) => plural(count, "post");
 
 /**
  * The numbered stack of the Topics page and Home (board 51): numbered rows of which exactly one is open, showing the topic's newest posts and a

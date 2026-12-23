@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { filterTerms, glossaryLetters, relatedTerms, usedInLabel, type Appearance, type Appearances, type GlossaryTerm } from "../../lib/glossary";
 import { motionIsReduced } from "../../lib/motion";
+import { plural } from "../../lib/plural";
 import { Fold } from "../extras/Fold";
 import { PageSearch } from "../extras/PageSearch";
 import { useOneOpen } from "../extras/useOneOpen";
@@ -28,7 +29,7 @@ function Uses({ uses, inks }: { uses: Appearance[]; inks: Record<string, string>
     <>
       <p className="xt-label">
         <span className="dot" />
-        Where it appears · {uses.length} {uses.length === 1 ? "post" : "posts"}
+        Where it appears · {plural(uses.length, "post")}
       </p>
       <ul className="gl-uses">
         {(all ? uses : uses.slice(0, SHOWN)).map((use) => (

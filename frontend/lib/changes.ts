@@ -7,6 +7,7 @@
 import { API } from "./apiBase";
 import type { ReadEntry } from "./readHistory";
 import { formatDay } from "./dates";
+import { plural } from "./plural";
 
 /** One note, as `/api/docs/{slug}` carries it. */
 export type ChangeEntry = { id: string; date: string; note: string; at: string; has_diff: boolean };
@@ -43,7 +44,7 @@ export function editsHighlight(hunk: DiffHunk, quotes: string[]): boolean {
 /** "2 paragraphs changed · 12 unchanged", the diff's header line. */
 export function diffSummary(diff: ChangeDiff): string {
   const count = diff.hunks.length;
-  const changed = `${count} paragraph${count === 1 ? "" : "s"} changed`;
+  const changed = `${plural(count, "paragraph")} changed`;
   return diff.unchanged_paragraphs > 0 ? `${changed} · ${diff.unchanged_paragraphs} unchanged` : changed;
 }
 

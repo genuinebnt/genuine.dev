@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useEditorState } from "@tiptap/react";
 import { runAction } from "../../lib/actions/registry";
 import { currentAfterReplace, findMatches, groupBySection, patternProblem, replacementFor, type FindOptions } from "../../lib/editor/find";
+import { plural } from "../../lib/plural";
 import { KeyHint } from "../KeyHint";
 import { walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
@@ -99,7 +100,7 @@ export function Find({ session, seed, onSeeded }: { session: EditorSession; /** 
       <div className="ed-ff" data-tile="editor-find-field">
         <input {...fieldProps("search")} id={FIND_FIELD} className="k-inp" value={options.query} placeholder="Find" aria-label="Find" autoFocus onFocus={(event) => event.target.select()} onChange={(event) => search({ query: event.target.value })} onKeyDown={onQueryKey} />
         <span className="meta" role="status">
-          {total > 0 && `${total} in ${sections} section${sections === 1 ? "" : "s"}`}
+          {total > 0 && `${total} in ${plural(sections, "section")}`}
         </span>
       </div>
       <input {...fieldProps("code")} className="k-inp" value={replacement} placeholder="Replace" aria-label="Replace" onChange={(event) => setReplacement(event.target.value)} onKeyDown={(event) => event.key === "Enter" && replace(false)} />

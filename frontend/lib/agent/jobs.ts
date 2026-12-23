@@ -1,4 +1,5 @@
 import { ownerFetch } from "../auth/session";
+import { plural } from "../plural";
 import { AgentRefused } from "./client";
 import type { Waiting } from "./inbox";
 
@@ -56,7 +57,7 @@ export async function getJobs(signal?: AbortSignal): Promise<Jobs> {
 export function headline(jobs: Jobs): string {
   const parts = [];
   if (jobs.running.length > 0) parts.push(`${jobs.running.length} running`);
-  if (jobs.needs_you.length > 0) parts.push(`${jobs.needs_you.length} ${jobs.needs_you.length === 1 ? "needs" : "need"} you`);
+  if (jobs.needs_you.length > 0) parts.push(`${plural(jobs.needs_you.length, "needs", "need")} you`);
   return parts.join(" · ");
 }
 
@@ -68,7 +69,7 @@ export function share(job: Pick<RunningJob, "done" | "total">): number | null {
 
 /** "142 of 310", or the number of steps when the tool counts nothing. */
 export function progressText(job: RunningJob): string {
-  const how = job.done !== null && job.total !== null ? `${job.done} of ${job.total}` : job.steps > 0 ? `${job.steps} ${job.steps === 1 ? "step" : "steps"}` : "starting";
+  const how = job.done !== null && job.total !== null ? `${job.done} of ${job.total}` : job.steps > 0 ? plural(job.steps, "step") : "starting";
   return job.out_of_budget ? `${how} · waiting for budget` : job.paused ? `${how} · paused` : how;
 }
 

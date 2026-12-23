@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import type { ProjectCommand } from "./commands";
 import { fileLineCount, findFile, MAX_BYTES, MAX_FILES, projectBytes, rangesFit, type CodeProject } from "./model";
 import type { LineRange } from "./ranges";
@@ -67,7 +68,7 @@ export function checkProject(project: CodeProject): Problem[] {
       problems.push({
         kind: "stepLinesPastEnd",
         severity: "error",
-        message: `Step ${i + 1} points past the end of ${file.path}, which has ${total} line${total === 1 ? "" : "s"}`,
+        message: `Step ${i + 1} points past the end of ${file.path}, which has ${plural(total, "line")}`,
         file: file.path,
         stepId: step.id,
         line: total,

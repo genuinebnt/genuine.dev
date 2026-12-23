@@ -7,6 +7,7 @@ import { analyse, readPicked } from "../../codeProject/importAnalyse";
 import type { ImportSource } from "../../codeProject/importRead";
 import type { Found, Skipped } from "../../codeProject/importScan";
 import type { CodeProject } from "../../codeProject/model";
+import { plural } from "../../plural";
 import { pieceProblem, type Piece } from "./flow";
 
 /** Dropped on their own, these are material the author wrote or saved, not source code. */
@@ -23,8 +24,6 @@ export type Dropped = {
   note: string;
 };
 
-const count = (amount: number, what: string) => `${amount} ${what}${amount === 1 ? "" : "s"}`;
-
 /** The next free `m3` or `c3`: ids are never reused, since a fact names the piece it came from. */
 export const nextNumber = (pieces: Piece[], letter: string) => 1 + Math.max(0, ...pieces.filter((piece) => piece.id.startsWith(letter)).map((piece) => Number(piece.id.slice(1)) || 0));
 
@@ -33,18 +32,18 @@ function leftOutByScan(skipped: readonly Skipped[], unticked: readonly Found[]):
   const past = unticked.length - documents;
   return [
     ...skipped.map((group) => (group.folder ? group.label : `${group.label} (${group.count})`)),
-    ...(documents > 0 ? [`${count(documents, "document")} (paste the part the post needs)`] : []),
-    ...(past > 0 ? [`${count(past, "file")} past the limit of one import`] : []),
+    ...(documents > 0 ? [`${plural(documents, "document")} (paste the part the post needs)`] : []),
+    ...(past > 0 ? [`${plural(past, "file")} past the limit of one import`] : []),
   ];
 }
 
 const unfit = (tooMuch: number, longPath: number): string[] => [
-  ...(longPath > 0 ? [`${count(longPath, "file")} with a path over ${MAX_PATH_CHARS} characters`] : []),
-  ...(tooMuch > 0 ? [`${count(tooMuch, "file")} more than one post can take`] : []),
+  ...(longPath > 0 ? [`${plural(longPath, "file")} with a path over ${MAX_PATH_CHARS} characters`] : []),
+  ...(tooMuch > 0 ? [`${plural(tooMuch, "file")} more than one post can take`] : []),
 ];
 
 function noteOf(pieces: readonly Piece[], from: string, left: readonly string[]): string {
-  const added = pieces.length === 0 ? "Nothing was added" : `Added ${count(pieces.length, "file")}${from}`;
+  const added = pieces.length === 0 ? "Nothing was added" : `Added ${plural(pieces.length, "file")}${from}`;
   return left.length > 0 ? `${added}. Left out: ${left.join(", ")}.` : `${added}.`;
 }
 
@@ -86,7 +85,7 @@ export async function addDropped(source: ImportSource, given: Piece[]): Promise<
 
   const left = [
     ...leftOutByScan(scan.skipped, loose ? [] : scan.found.filter((file) => !file.ticked)),
-    ...(binary.length > 0 ? [count(binary.length, "binary file")] : []),
+    ...(binary.length > 0 ? [plural(binary.length, "binary file")] : []),
     ...unfit(tooMuch, longPath),
   ];
   return { pieces, note: noteOf(pieces, source.name ? ` from ${source.name}` : "", left) };

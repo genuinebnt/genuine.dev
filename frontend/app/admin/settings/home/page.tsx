@@ -1,8 +1,7 @@
 "use client";
 
-import { type KeyboardEvent } from "react";
 import { useSortable } from "../../../../hooks/useSortable";
-import { moveEntry } from "../../../../lib/sortable";
+import { moveEntry, moveByKey } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
@@ -31,12 +30,6 @@ export default function HomeSettingsPage() {
 
   function patch(index: number, change: Partial<HomeSection>) {
     setDraft({ sections: draft.sections.map((row, i) => (i === index ? { ...row, ...change } : row)) });
-  }
-
-  function onHandleKey(event: KeyboardEvent, index: number) {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    event.preventDefault();
-    move(index, index + (event.key === "ArrowUp" ? -1 : 1));
   }
 
   return (
@@ -70,7 +63,7 @@ export default function HomeSettingsPage() {
                       data-grip
                       disabled={index === 0}
                       aria-label={`Move ${HOME_SECTION_LABELS[row.key]}, use the arrow keys`}
-                      onKeyDown={(e) => onHandleKey(e, index)}
+                      onKeyDown={(e) => moveByKey(e, index, move)}
                     >
                       ⋮⋮
                     </button>

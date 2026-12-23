@@ -1,21 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { postPath } from "../../lib/cmsPages";
-import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
+import { useReadSlugs } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 
 /** The side rail's series path: every part, the one being read lit, the ones finished ticked. */
 export function SeriesPanel({ series, currentSlug }: { series: SeriesRecord; currentSlug: string }) {
-  const [read, setRead] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    const sync = () => setRead(readSlugs());
-    sync();
-    window.addEventListener(READ_HISTORY_EVENT, sync);
-    return () => window.removeEventListener(READ_HISTORY_EVENT, sync);
-  }, []);
+  const read = useReadSlugs();
 
   const position = series.parts.findIndex((p) => p.slug === currentSlug) + 1;
 

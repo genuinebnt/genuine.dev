@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { Heading, WikiBook } from "../../lib/api";
+import { plural } from "../../lib/plural";
 import type { PipState } from "../../lib/readPips";
 import { useReadSlugs } from "../../lib/readHistory";
 import { wikiSuggestions } from "../../lib/search/suggestSources";
@@ -66,7 +67,7 @@ export default function WikiRail({
               <span className="rail-top">
                 <span className="rail-t">{book.title}</span>
                 <span className="rail-m">
-                  {total} {total === 1 ? "page" : "pages"}
+                  {plural(total, "page")}
                 </span>
               </span>
             );

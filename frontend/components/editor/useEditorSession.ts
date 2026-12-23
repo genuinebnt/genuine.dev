@@ -60,17 +60,7 @@ import type { PartText } from "../../lib/editor/seriesContinuity";
 import { seriesContext } from "../../lib/editor/seriesLines";
 import { forgetGlossary, glossaryEntries } from "../../lib/editor/glossaryTerms";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
-import {
-  DEFAULT_LAYOUT,
-  LAYOUT_STORAGE_KEY,
-  NARROW_LAYOUT_QUERY,
-  NARROW_ROOM_PX,
-  layoutReducer,
-  openingLayout,
-  parseLayout,
-  type Layout,
-  type LayoutAction,
-} from "../../lib/editor/layout";
+import { DEFAULT_LAYOUT, LAYOUT_STORAGE_KEY, NARROW_LAYOUT_QUERY, NARROW_ROOM_PX, layoutReducer, openingLayout, parseLayout, type LayoutAction } from "../../lib/editor/layout";
 import { moveFlow } from "../../lib/editor/startPost/flow";
 import { NEW_DOCUMENT_TAB, readOpenTabs, renameTab, withTab, writeOpenTabs } from "../../lib/editor/openTabs";
 import { holdsImportedWords } from "../../lib/imported";
@@ -103,7 +93,9 @@ import { followsDraft } from "../../lib/agent/presence/bus";
 import { roomWidth } from "../../lib/room";
 import { useRoomWidth } from "../../hooks/useRoomWidth";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
+import { DAY_MS } from "../../lib/dates";
 import { failureWords } from "../../lib/failureWords";
+import { plural } from "../../lib/plural";
 
 /** A notice in the corner: what happened, and the one thing you might do about it. */
 export type Toast = {
@@ -124,7 +116,7 @@ export type CodeContext = { source: string; language: string | null; block: { fr
 const AUTOSAVE_DELAY_MS = 2500;
 const LOCAL_AUTOSAVE_MS = 8000;
 const RENDER_DELAY_MS = 300;
-const RECOVERY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const RECOVERY_WINDOW_MS = 7 * DAY_MS;
 
 /**
  * Everything the editor workspace knows about the open document: its fields, its body (in the
@@ -213,8 +205,8 @@ export function useEditorSession(initial: EditDoc) {
           notify({
             icon: "✦",
             tone: "var(--vio)",
-            text: `Pasted markdown → ${blocks} block${blocks === 1 ? "" : "s"}`,
-            detail: directives ? `${directives} directive${directives === 1 ? "" : "s"} converted` : undefined,
+            text: `Pasted markdown → ${plural(blocks, "block")}`,
+            detail: directives ? `${plural(directives, "directive")} converted` : undefined,
             action: { label: "Undo", run: undo },
           }),
       },

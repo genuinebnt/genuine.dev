@@ -2,7 +2,7 @@ import type { PostItem } from "./api";
 import { postTags } from "./metadata";
 import type { SeriesRecord } from "./series";
 import { deriveTopic, topicColor, type Topic } from "./topic";
-import { formatDay } from "./dates";
+import { formatDay, DAY_MS } from "./dates";
 
 /**
  * The Topic page's model (board `Topic`): the rail of topics, one topic's posts with
@@ -300,7 +300,7 @@ export function stripContext(posts: TopicPost[], series: SeriesOrder[], readSlug
 
 /** "today", "3 days ago", "7 weeks ago", "5 months ago": how long since `date` (`YYYY-MM-DD`). */
 export function agoLabel(date: string, today: Date): string {
-  const days = Math.max(0, Math.floor((today.getTime() - new Date(`${date}T00:00:00Z`).getTime()) / 86_400_000));
+  const days = Math.max(0, Math.floor((today.getTime() - new Date(`${date}T00:00:00Z`).getTime()) / DAY_MS));
   if (days === 0) return "today";
   if (days < 14) return days === 1 ? "yesterday" : `${days} days ago`;
   if (days < 70) return `${Math.floor(days / 7)} weeks ago`;
@@ -364,7 +364,7 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
 /** Weeks of posting history a topic's band is textured with, the current week last (board 51). */
 export const PULSE_WEEKS = 52;
 
-const WEEK_MS = 7 * 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
 
 /** Posts per week for the `weeks` weeks ending today, oldest week first; anything older or in the future is left out. */
 export function weeklyPosts(dates: (string | null)[], today: Date, weeks = PULSE_WEEKS): number[] {

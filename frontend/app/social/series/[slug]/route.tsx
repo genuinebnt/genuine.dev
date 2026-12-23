@@ -1,3 +1,4 @@
+import { plural } from "../../../../lib/plural";
 import { SITE_URL } from "../../../../lib/site";
 import { fetchSeriesList } from "../../../../lib/series";
 import { sectionCardModel } from "../../../../lib/socialCard";
@@ -12,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   return renderCard(
     request,
     sectionCardModel({
-      eyebrow: `Series · ${parts} ${parts === 1 ? "part" : "parts"}`,
+      eyebrow: `Series · ${plural(parts, "part")}`,
       title: series.name,
       topicColor: null,
       siteUrl: SITE_URL,

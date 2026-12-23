@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, cardEnd, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { worldTools } from "../worldTools";
 import { bridge } from "./bridge";
@@ -76,13 +76,8 @@ export const space: MakeCostume = (look, moving) => {
       }
     g.globalAlpha = 1;
   };
-  const spot = (box: Box, seed: number) => {
-    const q = seeded(seed * 41 + 7);
-    const inset = box.r + 26 + q() * Math.min(46, box.w * 0.1);
-    return q() < 0.66 ? box.w - inset : inset;
-  };
   const card = ({ box, index }: Part): Drawing => {
-    const x = spot(box, index + 3);
+    const x = cardEnd(box, index + 3);
     const kind = index % 4;
     const under = (g: Pen) => {
       plating(g, box, x, index);

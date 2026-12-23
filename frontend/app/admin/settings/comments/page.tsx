@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";

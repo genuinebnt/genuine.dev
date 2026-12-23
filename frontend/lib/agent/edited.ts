@@ -1,4 +1,5 @@
 import { ownerFetch } from "../auth/session";
+import { plural } from "../plural";
 import { AgentRefused } from "./client";
 import type { JournalEntry } from "./journal";
 import { ago } from "./time";
@@ -20,7 +21,7 @@ export async function getEdited(signal?: AbortSignal): Promise<Edited[]> {
 
 /** "edited 2 h ago · 3 changes", the badge on an item's card (board 28, M281). */
 export function editedLine(edited: Edited, now: number = Date.now()): string {
-  return `edited ${ago(edited.last_at, now)} · ${edited.changes} ${edited.changes === 1 ? "change" : "changes"}`;
+  return `edited ${ago(edited.last_at, now)} · ${plural(edited.changes, "change")}`;
 }
 
 /** The map key of an item. */

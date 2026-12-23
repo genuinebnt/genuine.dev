@@ -1,4 +1,4 @@
-import type { Box, Look, Pen } from "./look";
+import { seeded, type Box, type Look, type Pen } from "./look";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
 export type PartKind =
@@ -139,6 +139,13 @@ export type MakeCostume = (look: Look, moving: boolean) => Costume;
 /** Where something `half` to each side and `tall` can stand on a card without reaching into words: at x, at the card's other end, or nowhere. */
 export function standingRoom({ box, isClearOver }: Part, x: number, half: number, tall: number): number | null {
   return [x, box.w - x].find((at) => isClearOver({ x: at - half, y: -tall, w: half * 2, h: tall })) ?? null;
+}
+
+/** Where something stands on a card's top edge: near one end, more often the right one, and at least `from` past the corner. */
+export function cardEnd(box: Box, seed: number, from = 26): number {
+  const q = seeded(seed * 41 + 7);
+  const inset = box.r + from + q() * Math.min(46, box.w * 0.1);
+  return q() < 0.66 ? box.w - inset : inset;
 }
 
 /** A strip along the top edge of a part: `above` over it and `below` down its front. */

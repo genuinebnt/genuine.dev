@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { claimMoment, releaseMoment } from "../../lib/oneMoment";
 import { finishSeen, markFinishSeen, nextFinishPhase, type FinishPhase } from "../../lib/finishMoment";
+import { plural } from "../../lib/plural";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { endsFinishedSeries } from "../../lib/seriesView";
@@ -76,7 +77,7 @@ export function FinishMoment({
       {endsSeries ? (
         <SeriesDone series={series} list={seriesList} />
       ) : (
-        <FinishedCard count={1} name={title} line={`${minutes} ${minutes === 1 ? "minute" : "minutes"}.`} />
+        <FinishedCard count={1} name={title} line={`${plural(minutes, "minute")}.`} />
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
+import genuine from "./lint/eslint-plugin.mjs";
 
 /* A later block replaces the options of `no-restricted-syntax`, it does not add to them, so each block lists every rule of its files. */
 
@@ -30,6 +31,14 @@ const SHARED_HELPERS = [
     selector: "NewExpression[callee.name='Set'] > TSTypeParameterInstantiation > TSFunctionType",
     message: "Use createListeners from lib/listeners for the listeners of a shared value.",
   },
+  {
+    selector: "Literal[value=86400000], BinaryExpression[operator='*'][right.value=1000][left.right.value=60][left.left.right.value=60]:matches([left.left.left.value=24], [left.left.left.right.value=24])",
+    message: "Use DAY_MS from lib/dates.",
+  },
+  {
+    selector: "CallExpression[callee.property.name='padStart'][callee.object.callee.name='String'][arguments.0.value=2]",
+    message: "Use twoDigits from lib/dates.",
+  },
 ];
 
 /**
@@ -55,6 +64,12 @@ const eslintConfig = [
   },
   ...nextCoreWebVitals,
   {
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "hooks/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "lib/plural.ts"],
+    plugins: { genuine },
+    rules: { "genuine/no-copied-function": "error", "genuine/use-plural": "error" },
+  },
+  {
     rules: {
       "@next/next/no-page-custom-font": "off",
       // React 19 / eslint-plugin-react-hooks@7 — too strict for localStorage boot,
@@ -77,8 +92,8 @@ const eslintConfig = [
     rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, ...SHARED_HELPERS, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
   },
   {
-    // Where the two shared helpers are written, and tests that stand in for the browser's clipboard.
-    files: ["lib/copyCheck.ts", "lib/listeners.ts", "**/*.test.{ts,tsx}"],
+    // Where the shared helpers are written, and tests that stand in for the browser's clipboard.
+    files: ["lib/copyCheck.ts", "lib/dates.ts", "lib/listeners.ts", "**/*.test.{ts,tsx}"],
     rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP] },
   },
 ];

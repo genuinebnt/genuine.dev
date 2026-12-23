@@ -9,7 +9,7 @@ import { useMediaQuery } from "../../lib/phone";
 import { motionIsReduced } from "../../lib/motion";
 import { graphListGroups, LIST_SORTS, linksPerPage, type ListSort } from "../../lib/graphList";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { getConnection, getDiscovery, type ConnectRoute, type CorpusGraph, type DiscoverResult, type GraphEdgeKind, type GraphNode } from "../../lib/api";
 import {
   EDGE_LABELS,
@@ -31,9 +31,10 @@ import {
 } from "../../lib/graphView";
 import { ringsOf } from "../../lib/admin/insights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
+import { DAY_MS } from "../../lib/dates";
 import { InsightLines } from "../admin/InsightLines";
 import { initialInteraction, interact, routeEnds } from "../../lib/graphInteraction";
-import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
+import { useReadSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -45,6 +46,8 @@ import StatusLabel from "../ui/StatusLabel";
 import { PageRow } from "../explore/PageRow";
 import { postStatus } from "../../lib/statusLabel";
 import { revealPanelOf } from "../../lib/panels";
+import { plural } from "../../lib/plural";
+import { isTyping } from "../../lib/shortcuts";
 
 // Copy, panels and controls follow anneal's graph page (anneal.genuinebasil.dev/dsa/graph) as closely as the data allows.
 /** The width at which `_graph.scss` turns the side columns into a drawer and a bottom sheet. */
@@ -73,10 +76,6 @@ const MIN_STRIP_PX = 160;
 const NEW_DAYS = 7;
 /** How a hop in a route was found, in the words a reader would use. */
 const HOP_WORDS: Record<string, string> = { authored: "wikilink", tag: "shared tag", semantic: "similar meaning", series: "same series" };
-function isTyping(target: EventTarget | null) {
-  const el = target as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
-}
 
 /** The Start / Looks like / Path switch. The keys that reach each mode are listed under the canvas. */
 function ModeSwitch({ mode, onPick }: { mode: GraphMode; onPick: (mode: GraphMode) => void }) {
@@ -152,7 +151,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [listSort, setListSort] = useState<ListSort>("links");
   const [legendOpen, setLegendOpen] = useState(false);
   const [rankingShown, setRankingShown] = useState(false);
-  const [read, setRead] = useState<Set<string>>(new Set());
+  const read = useReadSlugs();
   const [route, setRoute] = useState<ConnectRoute | null>(null);
   const [tracing, setTracing] = useState(false);
   const [semantic, setSemantic] = useState<DiscoverResult[]>([]);
@@ -161,13 +160,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const adjacency = useMemo(() => adjacencyOf(graph), [graph]);
   const seriesMembers = useMemo(() => seriesMembersOf(graph.edges), [graph.edges]);
   const nodeSuggestions = useMemo(() => graphNodeSuggestions(graph.nodes), [graph.nodes]);
-
-  useEffect(() => {
-    const sync = () => setRead(readSlugs());
-    sync();
-    window.addEventListener(READ_HISTORY_EVENT, sync);
-    return () => window.removeEventListener(READ_HISTORY_EVENT, sync);
-  }, []);
 
   // `?from=a&to=b` opens a traced route, so a route is a link worth sending to someone.
   useEffect(() => {
@@ -383,7 +375,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     setHideRead(false);
   };
 
-
   const counts = node ? linkCounts(graph.edges, node.slug) : null;
   const mix = node ? topicMix(neighbours.map(([slug]) => slug), bySlug) : [];
   const readCount = graph.nodes.filter((n) => read.has(n.slug)).length;
@@ -400,7 +391,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
 
   /** READ, IN PROGRESS or NEW after a pick's meta line (M111); a plain unread page has none. */
   const nodeStatus = (n: GraphNode) => {
-    const recent = n.date !== null && renderedAt - Date.parse(n.date) < NEW_DAYS * 86_400_000;
+    const recent = n.date !== null && renderedAt - Date.parse(n.date) < NEW_DAYS * DAY_MS;
     const status = postStatus(read.has(n.slug) ? 100 : null, recent);
     return status ? <StatusLabel kind={status.kind} percent={status.percent} /> : null;
   };
@@ -608,7 +599,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               {route && route.hops.length > 0 && (
                 <>
                   <div className="gr-sum">
-                    <em>{route.hops.length} {route.hops.length === 1 ? "hop" : "hops"}</em>
+                    <em>{plural(route.hops.length, "hop")}</em>
                     <em>{routeMinutes} min of reading</em>
                   </div>
                   <ol className="gr-route">
@@ -637,7 +628,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <div className="k-seg" role="radiogroup" aria-label="How far a selection reaches">
               {[1, 2, 3].map((hops) => (
                 <button key={hops} type="button" role="radio" aria-checked={depth === hops} className={depth === hops ? "on" : ""} onClick={() => setDepth(hops)}>
-                  {hops} {hops === 1 ? "hop" : "hops"}
+                  {plural(hops, "hop")}
                 </button>
               ))}
             </div>

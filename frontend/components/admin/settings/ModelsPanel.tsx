@@ -29,6 +29,7 @@ import {
 } from "../../../lib/admin/models";
 import { testFailureReason } from "../../../lib/admin/aiSettings";
 import { failureReason, type AiProviderKind } from "../../../lib/admin/client";
+import { plural } from "../../../lib/plural";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -190,7 +191,7 @@ export function ModelsPanel() {
           label="Models on a panel"
           help={
             sizeNeedsMoreModels(swarm.size, swarm.models)
-              ? `You have ${swarm.models} model${swarm.models === 1 ? "" : "s"} set up, so a panel of ${swarm.size} will ask only those.`
+              ? `You have ${plural(swarm.models, "model")} set up, so a panel of ${swarm.size} will ask only those.`
               : "1 keeps one model answering. Above 1 the assistant can ask several different models the same question and compare their answers."
           }
         >

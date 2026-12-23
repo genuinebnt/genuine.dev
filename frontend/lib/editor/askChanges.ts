@@ -1,4 +1,4 @@
-import { askUntilRight, CHANGES_NOTHING, INSTRUCTION_ROOM, parseJsonObject, type Ask } from "./repairLoop";
+import { askedAgain, askUntilRight, CHANGES_NOTHING, parseJsonObject, type Ask } from "./repairLoop";
 
 /**
  * Asking about a block and getting words, or small changes with a tick each (AGENT-PLAN 70.3). How a change is written depends on the
@@ -79,11 +79,7 @@ export async function askForChanges<Edit>(ask: Ask, block: string, edits: Edits<
   const result = await askUntilRight<Proposal<Edit>>(
     ask,
     first,
-    (answer, problems) => {
-      const wrong = `These problems were found with it:\n${problems.map((problem) => `- ${problem}`).join("\n").slice(0, 600)}\nAnswer with the corrected JSON only.`;
-      const room = INSTRUCTION_ROOM - first.length - wrong.length;
-      return `${first}\nYour last answer was:\n${answer.slice(0, Math.max(0, room))}\n${wrong}`;
-    },
+    askedAgain(first),
     edits.text,
     async (reply) => {
       const said = parseJsonObject(reply) as { answer?: unknown; changes?: unknown } | null;

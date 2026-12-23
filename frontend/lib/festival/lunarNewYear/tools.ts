@@ -1,5 +1,5 @@
 import { around, type Drawing, type Part } from "../costume";
-import { TAU, glow, haze, smooth, type Look, type Pen } from "../look";
+import { TAU, glow, haze, smooth, type Look } from "../look";
 import { at, fill, line } from "../pen";
 import { besideSign, onFacts, thinningOut, timerRing } from "../onTools";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";

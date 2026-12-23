@@ -8,6 +8,7 @@ import { readRecentSearches, rememberSearch } from "@/lib/search/recent";
 import { highlightParts, rankSuggestions, type Suggestion } from "@/lib/search/suggest";
 import { useRemoteSuggestions } from "@/lib/search/useSuggestions";
 import { stepIndex } from "@/lib/select";
+import { plural } from "../../lib/plural";
 import { useFloatingPlacement } from "./useFloatingMenu";
 
 export interface TypeaheadProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onSubmit" | "role" | "list"> {
@@ -178,7 +179,7 @@ export function Typeahead({
               {remote.pending && listed.length === 0 && <div className="k-opt none">Searching…</div>}
             </div>
             <div className="k-spoken" role="status">
-              {listed.length > 0 ? `${listed.length} suggestion${listed.length === 1 ? "" : "s"}` : ""}
+              {listed.length > 0 ? plural(listed.length, "suggestion") : ""}
             </div>
           </div>,
           document.body,

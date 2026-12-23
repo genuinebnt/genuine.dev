@@ -48,7 +48,7 @@ export function previewParts(markdown: string): PreviewPart[] {
       while (end < lines.length && !(lines[end].trim().startsWith(fence[1]) && lines[end].trim() === fence[1])) end += 1;
       const length = end - index - 1;
       flush();
-      parts.push({ chip: `${fence[2] || "code"} · ${length} ${length === 1 ? "line" : "lines"}` });
+      parts.push({ chip: `${fence[2] || "code"} · ${plural(length, "line")}` });
       index = end + 1;
       continue;
     }
@@ -104,7 +104,6 @@ export function answerFacts(markdown: string): AnswerFacts {
   facts.sections = new Set(Array.from(markdown.matchAll(/\[§\s*([^\]]+?)\s*\]/g), (match) => match[1].toLowerCase())).size;
   return facts;
 }
-
 
 /** "62 words · 1 code block · 2 sections", the mono line under a preview. */
 export function metaLine(markdown: string): string {

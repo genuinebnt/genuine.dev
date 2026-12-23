@@ -1,8 +1,8 @@
-import { edge, type Drawing, type Part } from "../costume";
+import { type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, fill, line } from "../pen";
-import { scatter, type Place } from "../scatter";
+import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
 import type { birds } from "./birds";
 import { valentineInks } from "./inks";
@@ -106,7 +106,7 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
     });
 
   // ── ⌘K and the assistant's panel ──
-  const petalPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 9, 8), still: (g) => scatter(g, box, box.w > 500 ? 12 : 7, index + 31, lying) });
+  const petalPanel = (part: Part) => onPanel(part, [7, 12], lying, 9);
   /** On ⌘K's top edge a letter waits by the letter box, and two birds sit by a rose tree. */
   const gardenSearch = (part: Part): Drawing => {
     const { box } = part;
@@ -146,7 +146,7 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
         (g) => at(g, 0, 0, 0, 1.1, () => bench(g)),
       ],
     });
-  const petalKey = ({ box, index }: Part): Drawing => ({ area: edge(box, 7, 3), still: (g) => scatter(g, box, 1, index + 83, lying) });
+  const petalKey = (part: Part) => onKey(part, 7, lying);
 
   // ── What reading earns ──
   /** A heart pressed into sealing wax, `R` round. */

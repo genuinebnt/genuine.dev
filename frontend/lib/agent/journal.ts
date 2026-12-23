@@ -2,6 +2,7 @@ import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import { formatDateTime } from "../dates";
 import { failureWords } from "../failureWords";
+import { plural } from "../plural";
 
 /** What one side of a change holds: the words of a passage, or an idea's fields (`null` when the idea did not exist). */
 export type JournalSide = {
@@ -140,7 +141,7 @@ function redirectLabel(root: JournalEntry): string {
 
 function tagLabel(root: JournalEntry): string {
   const posts = root.after.tags?.documents.length ?? 0;
-  const on = `${posts} ${posts === 1 ? "post" : "posts"}`;
+  const on = plural(posts, "post");
   if (root.tool === "tags.remove") return `Removed ${root.target_id.split(",").map((tag) => `“${shorten(tag)}”`).join(", ")} from ${on}`;
   return `Merged tags into “${shorten(root.target_id)}” on ${on}`;
 }
@@ -156,7 +157,7 @@ const SERIES_PARTS: [keyof SeriesFields, string][] = [
 function seriesLabel(root: JournalEntry): string {
   if (root.tool === "series.set_parts") {
     const moved = root.after.placements?.length ?? 0;
-    return `Changed the parts of the series ${shorten(root.target_id)} (${moved} ${moved === 1 ? "post" : "posts"} moved)`;
+    return `Changed the parts of the series ${shorten(root.target_id)} (${plural(moved, "post")} moved)`;
   }
   const now = root.after.series;
   const was = root.before.series;
@@ -190,7 +191,7 @@ function draftsLabel(root: JournalEntry): string {
   if (root.tool === "docs.start_draft") return `Started the draft ${first}`;
   if (root.tool === "docs.duplicate") return `Copied ${String(root.after.drafts?.again.from ?? "a document")} into the draft ${first}`;
   if (root.tool === "ideas.make_draft") return `Made the draft ${first} from an idea`;
-  return `Started the series ${root.target_id} from a template (${made.length} ${made.length === 1 ? "draft" : "drafts"})`;
+  return `Started the series ${root.target_id} from a template (${plural(made.length, "draft")})`;
 }
 
 const SETTING_WORDS: Record<string, string> = {
@@ -271,7 +272,7 @@ function labelFor(root: JournalEntry): string {
   if (root.tool === "reviews.reply") return `Replied to a reviewer on ${root.after.reply?.slug ?? "a draft"}: “${shorten(root.after.reply?.body ?? "")}”`;
   if (root.tool === "notifications.mark_read") {
     const count = root.after.notifications?.ids.length ?? 0;
-    return `Marked ${count} ${count === 1 ? "notification" : "notifications"} read`;
+    return `Marked ${plural(count, "notification")} read`;
   }
   if (root.tool === "sample.set_shown") return root.after.sample?.shown ? "Showed the sample content" : "Hid the sample content";
   if (root.tool === "library.save_view") return viewLabel(root);
@@ -429,7 +430,7 @@ export async function undoMany(changes: Change[], undo: (head: string) => Promis
 
 /** What the list says after a grouped undo: what went back, and what was left alone and why. */
 export function undoSummary(done: Change[], skipped: Skipped[]): string {
-  const count = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`;
+  const count = (n: number) => plural(n, "change");
   if (skipped.length === 0) return `Undid ${count(done.length)}.`;
   const left = skipped.map(({ change, reason }) => `“${shorten(change.label)}” was left alone: ${reason}`).join(" ");
   return `Undid ${done.length} of ${count(done.length + skipped.length)}. ${left}`;

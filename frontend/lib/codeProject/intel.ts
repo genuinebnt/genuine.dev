@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { el } from "./overlays";
 import type { LineRange } from "./ranges";
 import { outlineAt, SymbolIndex, wordAt, type CodeSymbol } from "./symbols";
@@ -136,7 +137,7 @@ export function attachIntel(host: IntelHost): Intel {
         "div",
         { class: "ft" },
         ...(here ? [] : [el("button", { type: "button", "data-intel": "def" }, "Go to definition"), el("kbd", {}, "⌘ click")]),
-        el("button", { type: "button", "data-intel": "refs" }, `${refs} reference${refs === 1 ? "" : "s"}`),
+        el("button", { type: "button", "data-intel": "refs" }, plural(refs, "reference")),
       ),
     );
     hide();

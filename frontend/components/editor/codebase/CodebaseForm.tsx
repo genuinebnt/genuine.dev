@@ -6,7 +6,7 @@ import { languageFor } from "../../../lib/codeProject/highlight";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { showUndoToast } from "../../../lib/toast";
-import { nextStepId, stepsThatNameAny, type ProjectCommand } from "../../../lib/codeProject/commands";
+import { stepsThatNameAny, type ProjectCommand } from "../../../lib/codeProject/commands";
 import { CLOSED_UI, setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
 import { baseName, fileLineCount, findFile, folderOf, MAX_BYTES, MAX_FILES, pathProblem, projectBytes, type CodeProject } from "../../../lib/codeProject/model";
 import { analyse, type Analysis } from "../../../lib/codeProject/importAnalyse";
@@ -30,6 +30,7 @@ import { TitleField } from "./TitleField";
 import type { RunResult } from "./useCodebase";
 import EmptyState from "../../ui/EmptyState";
 import { failureWords } from "../../../lib/failureWords";
+import { plural } from "../../../lib/plural";
 
 declare module "@tiptap/core" {
   interface EditorEvents {
@@ -126,7 +127,6 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [expanded, palette, replacing, ui.importing]);
-
 
   const stepCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -358,7 +358,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               spellCheck={false}
               onChange={(title) => dispatch({ type: "setTitle", title })}
             />
-            <span className="cpe-pill">{project.files.length} {project.files.length === 1 ? "file" : "files"}</span>
+            <span className="cpe-pill">{plural(project.files.length, "file")}</span>
             {entry && <span className="cpe-pill run">▶ {entry}</span>}
             <span className="sp" />
             <button
@@ -443,7 +443,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                 onApply={(commands, count, files) => {
                   if (!dispatch(commands)) return false;
                 editor.emit("filesImported", { editor });
-                  showUndoToast(`Replaced ${count} ${count === 1 ? "hit" : "hits"} in ${files} ${files === 1 ? "file" : "files"}`, undo);
+                  showUndoToast(`Replaced ${plural(count, "hit")} in ${plural(files, "file")}`, undo);
                   return true;
                 }}
               />
@@ -537,7 +537,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               onImport={(commands, notes) => {
                 if (!dispatch(commands)) return false;
                 const added = commands[0].type === "importFiles" ? commands[0].files.length : 0;
-                showUndoToast(`Imported ${added} file${added === 1 ? "" : "s"}${notes.length > 0 ? `. ${notes.join(". ")}` : ""}`, undo);
+                showUndoToast(`Imported ${plural(added, "file")}${notes.length > 0 ? `. ${notes.join(". ")}` : ""}`, undo);
                 const first = commands[0].type === "importFiles" ? commands[0].files[0]?.path : undefined;
                 if (first) open(first);
                 return true;

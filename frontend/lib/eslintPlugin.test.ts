@@ -1,0 +1,35 @@
+import { Linter } from "eslint";
+import { describe, expect, it } from "vitest";
+import { copiedFunctions } from "../lint/copiedFunctions.mjs";
+import genuine from "../lint/eslint-plugin.mjs";
+
+const LONG = "{ const seen = new Set<string>(); for (const item of items) { if (seen.has(item.id)) continue; seen.add(item.id); keep(item, seen.size); } return [...seen].sort(); }";
+
+describe("copiedFunctions", () => {
+  it("finds a function written again in another file, whatever it is called and however it is laid out", () => {
+    const files = [
+      { name: "lib/a.ts", text: `export function unique(items: Item[]) ${LONG}` },
+      { name: "lib/b.ts", text: `const first = 1;\nconst ids = (items: Item[]) => ${LONG.replaceAll("; ", ";\n  // why\n  ")};` },
+    ];
+    expect(copiedFunctions(files)).toEqual([{ file: "lib/b.ts", line: 2, first: "lib/a.ts:1" }]);
+  });
+
+  it("leaves short functions and ones that differ in a name alone", () => {
+    const short = "const at = (x: number) => x + 1;";
+    expect(copiedFunctions([{ name: "a.ts", text: short }, { name: "b.ts", text: short }])).toEqual([]);
+    expect(copiedFunctions([{ name: "a.ts", text: `const f = (items: Item[]) => ${LONG}` }, { name: "b.ts", text: `const f = (items: Item[]) => ${LONG.replaceAll("keep(", "drop(")}` }])).toEqual([]);
+  });
+});
+
+describe("genuine/use-plural", () => {
+  const findings = (code: string) =>
+    new Linter().verify(code, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { genuine: genuine as never }, rules: { "genuine/use-plural": "error" } }).length;
+
+  it.each(['`${n} ${n === 1 ? "post" : "posts"}`', '`Kept ${n} file${n === 1 ? "" : "s"} here`', '`${n.toLocaleString()} ${n !== 1 ? "posts" : "post"}`', '<b>{n} part{n === 1 ? "" : "s"}</b>', "`${n} ${word}${n === 1 ? '' : 's'}`"])("catches %s", (code) => {
+    expect(findings(code)).toBe(1);
+  });
+
+  it.each(['n === 1 ? "is" : "are"', '`${total} ${n === 1 ? "is" : "are"} left`', "`${n} posts`"])("leaves %s alone", (code) => {
+    expect(findings(code)).toBe(0);
+  });
+});

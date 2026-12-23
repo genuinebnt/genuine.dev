@@ -4,8 +4,7 @@
  * works with the assistant off.
  */
 import type { Waiting } from "../agent/inbox";
-
-const DAY = 86_400_000;
+import { DAY_MS } from "../dates";
 
 /** A block of the draft: its section (counted from 1 over `##` and `###` headings, 0 before the first) and its place in it. */
 export type Place = { section: number; heading: string | null; /** 0 for the heading itself. */ paragraph: number };
@@ -26,7 +25,7 @@ export type PickUp = {
 /** The proposals waiting for this post: how many, in what words, and how many of them are answered in the inbox. */
 export type WaitingSummary = { count: number; words: string; inInbox: number };
 
-export const daysAway = (updatedAt: string, now: number): number => Math.floor((now - Date.parse(updatedAt)) / DAY);
+export const daysAway = (updatedAt: string, now: number): number => Math.floor((now - Date.parse(updatedAt)) / DAY_MS);
 
 const agoWords = (days: number): string => (days === 1 ? "yesterday" : `${days} days ago`);
 

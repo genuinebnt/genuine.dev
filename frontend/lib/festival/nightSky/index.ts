@@ -1,6 +1,7 @@
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
+import { onThread } from "../pen";
 import { phase } from "../moon";
 import { rimLight } from "../rim";
 import { onStrip } from "../strip";
@@ -33,19 +34,6 @@ export const nightSky: MakeCostume = (look, moving) => {
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 890, y: 0, w: 540, h: 160 }, move: (g, t) => near(g, t, moving) }];
 
-  const onThread = (g: Pen, x: number, length: number, swing: number, draw: () => void) => {
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing);
-    g.strokeStyle = tone(0.42);
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(0, length);
-    g.stroke();
-    draw();
-    g.restore();
-  };
   /** A folded paper star whose top point is at 0, y. */
   const paperStar = (g: Pen, y: number, R: number) => {
     const middle = y + R * 0.96;
@@ -79,9 +67,9 @@ export const nightSky: MakeCostume = (look, moving) => {
     area: { x: 600, y: 0, w: 62, h: 32 },
     move: (g, t) => {
       const q = (t / 6) * TAU;
-      onThread(g, 612, 5, Math.sin(q) * 0.07, () => paperStar(g, 5, 5.4));
-      onThread(g, 631, 9, Math.sin(q + 1) * 0.06, () => paperMoon(g, 9));
-      onThread(g, 650, 3, Math.sin(q + 2) * 0.09, () => paperStar(g, 3, 4.2));
+      onThread(g, tone(0.42), 612, 5, Math.sin(q) * 0.07, () => paperStar(g, 5, 5.4));
+      onThread(g, tone(0.42), 631, 9, Math.sin(q + 1) * 0.06, () => paperMoon(g, 9));
+      onThread(g, tone(0.42), 650, 3, Math.sin(q + 2) * 0.09, () => paperStar(g, 3, 4.2));
     },
   };
 

@@ -7,6 +7,7 @@ import { postPath } from "../../lib/cmsPages";
 import { formatDay } from "../../lib/dates";
 import { minutesLeft } from "../../lib/homeProgress";
 import { PUBLIC_AREAS } from "../../lib/navigation";
+import { plural } from "../../lib/plural";
 import { useReadHistory } from "../../lib/readHistory";
 import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import { heroTitle, partNumber, seriesReading, type PartReading } from "../../lib/seriesView";
@@ -24,7 +25,7 @@ import { SeriesDownload } from "./SeriesDownload";
 import { SeriesOutcomes } from "./SeriesOutcomes";
 import { labelFor, type TopicLabel } from "./topicLabel";
 
-const countOfParts = (n: number) => `${n} ${n === 1 ? "part" : "parts"}`;
+const countOfParts = (n: number) => plural(n, "part");
 
 /** Series on a phone (Refresh board 55): every series as a card, then a page for each, one swipe apart. */
 export function SeriesPages({ list, topics, covers }: { list: SeriesRecord[]; topics: Record<string, TopicLabel>; covers: Record<string, ReactNode> }) {

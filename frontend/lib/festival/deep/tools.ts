@@ -11,8 +11,8 @@ const ROUND = 2.8;
 /** Underwater city on the pages beyond Home and on the site's own tools: a stretch of its sea bed. */
 export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: City): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, coral, kelp, fish, jelly, submarine, clam, octopus, hermit, diver, starfish, bubble, pebbles } = sea;
-  const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
+  const { ink, pens, coral, kelp, fish, submarine, clam, octopus, hermit, diver, starfish, bubble, pebbles } = sea;
+  const { line, wash, form, draw, disc, plate, at, label } = pens;
   const colours: readonly Rgb[] = [ink.coral, ink.pink, ink.violet, ink.brass, ink.glow];
 
   /** A board on two posts, its foot at x, 0. */

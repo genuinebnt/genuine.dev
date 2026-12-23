@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNote, uniqueSlug } from "../../lib/editor/metadata";
 import { adminMetadata, postTags } from "../../lib/metadata";
+import { plural } from "../../lib/plural";
 import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageWords } from "./aiTasks";
 import { SearchResultPreview } from "./ReaderPreviews";
 import { SharePreview } from "./SharePreview";
@@ -130,7 +131,7 @@ export function MetadataCard({ session }: { session: EditorSession }) {
 
   return (
     <div className="ag-cardx" role="group" aria-label="Metadata">
-      <ResultHead title={`✦ Metadata${rows ? ` · ${rows.length} suggestion${rows.length === 1 ? "" : "s"}` : ""}`} line={rows ? leftOf(open.length, rows.length, "suggestions") : "reading"} finished={rows !== null && open.length === 0}>
+      <ResultHead title={`✦ Metadata${rows ? ` · ${plural(rows.length, "suggestion")}` : ""}`} line={rows ? leftOf(open.length, rows.length, "suggestions") : "reading"} finished={rows !== null && open.length === 0}>
         {session.aiModel && <span className="cap">{session.aiModel}</span>}
       </ResultHead>
 

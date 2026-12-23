@@ -3,13 +3,14 @@
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { clarityIssues } from "../../lib/editor/clarity";
 import { flaggedBlocks, parsePassAnswer, passInstruction, passMaterial, type FlaggedBlock, type FlaggedSpot } from "../../lib/editor/flaggedPass";
-import { extractProseWithMap, ignoreKey, mapTextOffsetToPos, sentenceAround, type TextSegment } from "../../lib/editor/grammarMap";
+import { extractProseWithMap, mapTextOffsetToPos, type TextSegment } from "../../lib/editor/grammarMap";
 import { ignoreIdAt, readIgnored, styleRuleName } from "../../lib/editor/ignoredIssues";
 import { readingGrade } from "../../lib/editor/readability";
 import { MAX_REWRITE_BLOCKS } from "../../lib/editor/rewriteTargets";
 import { findStyleIssues } from "../../lib/editor/styleChecks";
 import { disabledStyleRules } from "../../lib/editor/styleSettings";
 import { glossaryTerms } from "../../lib/editor/glossaryTerms";
+import { plural } from "../../lib/plural";
 import { inlineAnswer, rangeMarkdown } from "./aiTasks";
 import { asking, createRewrite, type Rewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
@@ -98,7 +99,7 @@ async function runFlaggedPass(
   session.notify({
     icon: rewrites.length > 0 ? "✦" : "✓",
     tone: rewrites.length > 0 ? "var(--vio)" : "var(--dim)",
-    text: rewrites.length > 0 ? `${pass.label} · ${rewrites.length} ${rewrites.length === 1 ? "fix" : "fixes"}` : `${pass.label}: nothing to change`,
+    text: rewrites.length > 0 ? `${pass.label} · ${plural(rewrites.length, "fix", "fixes")}` : `${pass.label}: nothing to change`,
     detail: summarise({ before: gradeWith(now), after: gradeWith(now, replacements), rejected: rejections.length + unshown, skipped: proposals.length - current.length }),
   });
 }
@@ -159,5 +160,5 @@ export async function runConsistency(session: EditorSession): Promise<void> {
     return;
   }
   editor.commands.putRewrites(rewrites);
-  session.notify({ icon: "≈", tone: "var(--vio)", text: `Consistency · ${rewrites.length} ${rewrites.length === 1 ? "spelling" : "spellings"}`, detail: "local, no model · your glossary wins" });
+  session.notify({ icon: "≈", tone: "var(--vio)", text: `Consistency · ${plural(rewrites.length, "spelling")}`, detail: "local, no model · your glossary wins" });
 }

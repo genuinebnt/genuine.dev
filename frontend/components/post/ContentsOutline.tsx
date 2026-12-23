@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import type { Heading } from "../../lib/api";
 import { jumpToHeading, leaveSheetFor } from "../../lib/jumpTo";
+import { plural } from "../../lib/plural";
 import { minutesLeft, sectionStates } from "../../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../../lib/sectionTimes";
 import { FONT_SCALES, writeReadingPrefs, type ReadingPrefs } from "../../lib/siteExtras";
@@ -26,7 +27,7 @@ function stepFontScale(delta: -1 | 1, from: number) {
 /** What the sheet's header says beside "Contents": the time left, or how many sections there are when the time is not known. */
 export function ContentsLeft({ headings, readingMin }: { headings: Heading[]; readingMin?: number }) {
   const progress = useScrollProgress();
-  return <span className="cap">{readingMin ? `${minutesLeft(readingMin, progress)} min left` : `${headings.length} ${headings.length === 1 ? "section" : "sections"}`}</span>;
+  return <span className="cap">{readingMin ? `${minutesLeft(readingMin, progress)} min left` : plural(headings.length, "section")}</span>;
 }
 
 /**

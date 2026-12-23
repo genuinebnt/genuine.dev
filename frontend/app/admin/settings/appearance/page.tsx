@@ -39,8 +39,6 @@ import { Select } from "@/components/ui/Select";
 import { Slider } from "@/components/ui/Slider";
 import { PALETTE_BY_KEY } from "@/lib/themePalettes";
 import { LayoutPreview } from "@/components/admin/settings/LayoutPreview";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
-import { useAdopt } from "../../../../hooks/useAdopt";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 

@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
-import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, type Pen } from "../look";
 import { banks, fadeScene, worldCostume } from "../world";
 import { ninjaThings } from "./things";
 import { ninjaTools } from "./tools";
@@ -13,7 +13,7 @@ export const LANTERNS = 16;
 export const ninja: MakeCostume = (look, moving) => {
   const { light, tone, finished } = look;
   const things = ninjaThings(look);
-  const { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, puff, gone, target, scroll, calm, tanuki, brush } = things;
+  const { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, gone, target, scroll, calm, tanuki, brush } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const lit = Math.min(LANTERNS, finished);

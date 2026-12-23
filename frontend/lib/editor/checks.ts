@@ -10,6 +10,7 @@
 import { noteToSelf } from "./pickUp";
 import type { Node } from "@tiptap/pm/model";
 import type { LinkState } from "../admin/client";
+import { plural } from "../plural";
 import type { AccessIssue, Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
 import { unlinkedMentions, type Linkable } from "./linkSuggestions";
@@ -549,13 +550,13 @@ export function passedChecks(
     passed.push({ id: "basics", title: "Title, summary and slug", detail: `Title is ${facts.title.length} of ${TITLE_LIMIT} characters` });
   }
   if (facts.tagCount > 0 || facts.seriesName) {
-    const tags = facts.tagCount > 0 ? `${facts.tagCount} tag${facts.tagCount === 1 ? "" : "s"}` : "";
+    const tags = facts.tagCount > 0 ? plural(facts.tagCount, "tag") : "";
     const series = facts.seriesName ? `part ${facts.seriesPart} of ${facts.seriesName}` : "";
     passed.push({ id: "placement", title: [tags, series].filter(Boolean).join(" · "), detail: "Where readers will find it" });
   }
-  if (stats.images > 0 && !has("alt-")) passed.push({ id: "alt", title: "Every image has alt text", detail: `${stats.images} image${stats.images === 1 ? "" : "s"}` });
-  if (stats.links > 0 && !has("dead-") && !has("link-")) passed.push({ id: "links", title: "No broken links", detail: `${stats.links} link${stats.links === 1 ? "" : "s"} checked` });
-  if (stats.headings > 0 && !has("heading-")) passed.push({ id: "headings", title: "Headings in order", detail: `${stats.headings} heading${stats.headings === 1 ? "" : "s"}` });
+  if (stats.images > 0 && !has("alt-")) passed.push({ id: "alt", title: "Every image has alt text", detail: plural(stats.images, "image") });
+  if (stats.links > 0 && !has("dead-") && !has("link-")) passed.push({ id: "links", title: "No broken links", detail: `${plural(stats.links, "link")} checked` });
+  if (stats.headings > 0 && !has("heading-")) passed.push({ id: "headings", title: "Headings in order", detail: plural(stats.headings, "heading") });
   const grade = stats.grade;
   if (grade !== null && !has("readability")) passed.push({ id: "readability", title: `Reads at grade ${grade}`, detail: "Plain enough for most readers" });
   passed.push({ id: "length", title: `${stats.readingMinutes} min read`, detail: `${stats.words.toLocaleString("en-US")} words` });
@@ -597,7 +598,7 @@ function addTermCheck(add: (check: Omit<Check, "area" | "pos">) => void, note: T
     id: `term-${note.blockPos}-${note.term}`,
     severity: "note",
     title: note.kind === "before" ? `“${note.term}” is used before it is defined` : `“${note.term}” is never defined`,
-    detail: note.kind === "before" ? `Block ${note.block} uses it, block ${note.definedBlock} explains it` : `${note.uses} use${note.uses === 1 ? "" : "s"}, first in block ${note.block}; a reader new to it has nowhere to look`,
+    detail: note.kind === "before" ? `Block ${note.block} uses it, block ${note.definedBlock} explains it` : `${plural(note.uses, "use")}, first in block ${note.block}; a reader new to it has nowhere to look`,
     action: first ?? { label: "go to", ai: false, run: { kind: "goToBlock", pos: note.blockPos } },
     more: rest,
   });

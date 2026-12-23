@@ -2,7 +2,7 @@
 
 import type { PostItem } from "./api";
 import { postPath } from "./cmsPages";
-import { formatDay, monthName } from "./dates";
+import { formatDay, monthName, DAY_MS } from "./dates";
 import { deriveTopic, type Topic } from "./topic";
 import { askApi } from "./speed/answers";
 
@@ -58,7 +58,6 @@ export type TapeTopic = { key: string; label: string; posts: number };
 /** `slots` is how many places along the track a bar can stand, so bars can be sized never to touch. */
 export type Tape = { marks: TapeMark[]; slots: number; months: { label: string; x: number }[]; topics: TapeTopic[] };
 
-const DAY = 86_400_000;
 /** A young blog still gets a track long enough to read as time passing. */
 const SHORTEST_DAYS = 90;
 /** A phone's track has room for this many bars side by side; a longer history puts several days in each. */
@@ -71,9 +70,9 @@ const MINUTES = { least: 8, most: 40 };
  * when posts share a slot. The track runs from the first of them to `now`.
  */
 export function buildTape(posts: PostItem[], topics: Pick<Topic, "key" | "label">[], now: Date): Tape {
-  const today = Math.floor(now.getTime() / DAY);
+  const today = Math.floor(now.getTime() / DAY_MS);
   const dated = posts.flatMap((post) =>
-    post.date ? [{ post, day: Math.min(Math.floor(Date.parse(post.date) / DAY), today) }] : [],
+    post.date ? [{ post, day: Math.min(Math.floor(Date.parse(post.date) / DAY_MS), today) }] : [],
   );
   if (dated.length === 0) return { marks: [], slots: 0, months: [], topics: [] };
   dated.sort((a, b) => a.day - b.day);
@@ -113,7 +112,7 @@ export function buildTape(posts: PostItem[], topics: Pick<Topic, "key" | "label"
   return {
     marks,
     slots,
-    months: monthStarts(first, today).map((day) => ({ label: monthName(new Date(day * DAY).getUTCMonth() + 1, "short"), x: at(day) })),
+    months: monthStarts(first, today).map((day) => ({ label: monthName(new Date(day * DAY_MS).getUTCMonth() + 1, "short"), x: at(day) })),
     topics: [...counts]
       .map(([key, posts]) => ({ key, posts, label: topics.find((t) => t.key === key)?.label ?? key }))
       .sort((a, b) => b.posts - a.posts),
@@ -123,9 +122,9 @@ export function buildTape(posts: PostItem[], topics: Pick<Topic, "key" | "label"
 /** The first day of every month that starts within `first..last` (days since 1970). */
 function monthStarts(first: number, last: number): number[] {
   const starts: number[] = [];
-  const from = new Date(first * DAY);
+  const from = new Date(first * DAY_MS);
   for (let month = from.getUTCMonth(); ; month += 1) {
-    const day = Date.UTC(from.getUTCFullYear(), month, 1) / DAY;
+    const day = Date.UTC(from.getUTCFullYear(), month, 1) / DAY_MS;
     if (day > last) return starts;
     if (day >= first) starts.push(day);
   }

@@ -1,4 +1,4 @@
-import { Extension, type Editor, type JSONContent } from "@tiptap/core";
+import { Extension, type Editor } from "@tiptap/core";
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { runAction } from "../../../lib/actions/registry";
 import { blockRunOf, selectBlocks, targetBlocks } from "../../../lib/editor/blockRange";

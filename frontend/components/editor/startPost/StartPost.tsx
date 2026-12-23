@@ -19,6 +19,7 @@ import type { EditorSession } from "../useEditorSession";
 import { Working } from "../../admin/assistant/Progress";
 import type { Busy } from "./useStartPost";
 import { failureWords } from "../../../lib/failureWords";
+import { plural } from "../../../lib/plural";
 
 /**
  * "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone): the entry card on an empty draft, the progress
@@ -95,7 +96,7 @@ const stepNote = (session: EditorSession, step: Step): string => {
     case "promise":
       return flow.promise ? "One sentence" : "Not written";
     case "material":
-      return flow.way === "interview" ? `Interview, question ${questionsAsked(flow)} of about ${INTERVIEW_QUESTIONS}` : flow.pieces.length ? `${flow.pieces.length} piece${flow.pieces.length === 1 ? "" : "s"} of material` : "Paste or interview";
+      return flow.way === "interview" ? `Interview, question ${questionsAsked(flow)} of about ${INTERVIEW_QUESTIONS}` : flow.pieces.length ? `${plural(flow.pieces.length, "piece")} of material` : "Paste or interview";
     case "outline":
       return flow.outline ? `${flow.outline.length} sections` : "Pick a shape";
     case "draft": {
@@ -372,13 +373,13 @@ function FactsList({ session }: { session: EditorSession }) {
   return (
     <>
       <div className="ab-k">
-        Facts · {flow.facts.length} found in {flow.pieces.length} piece{flow.pieces.length === 1 ? "" : "s"} of material
+        Facts · {flow.facts.length} found in {plural(flow.pieces.length, "piece")} of material
       </div>
       {removed.length > 0 && (
         <div className="ab-card w">
           <span className="ab-k w">Scrubbed first</span>
           <p>
-            {removed.length} secret{removed.length === 1 ? "" : "s"} removed from what you gave before anything left the server. <span className="ab-m">{removed.map((each) => each.preview).join(" ")}</span>
+            {plural(removed.length, "secret")} removed from what you gave before anything left the server. <span className="ab-m">{removed.map((each) => each.preview).join(" ")}</span>
           </p>
         </div>
       )}
@@ -636,7 +637,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
             />
             {postCode.length > 0 && (
               <button type="button" className="ab-btn" disabled={busy !== null} onClick={() => take(addPostCode(postCode, flow.pieces))}>
-                Use this post&rsquo;s code · {postCode.length} {postCode.length === 1 ? "file" : "files"}
+                Use this post&rsquo;s code · {plural(postCode.length, "file")}
               </button>
             )}
             {paste.trim() !== "" && (
@@ -749,7 +750,7 @@ function OutlineStep({ session }: { session: EditorSession }) {
       </div>
       {mix && (
         <div className="ab-card" data-tile="start-post-mix">
-          <span className="ab-k a">Your outline · {mix.length} section{mix.length === 1 ? "" : "s"}</span>
+          <span className="ab-k a">Your outline · {plural(mix.length, "section")}</span>
           <span className="ab-m">Tap sections in the order you want them; tap one again to take it out.</span>
           <div className="ab-chips">
             {mixChoices(flow.shapes).map((section) => {
@@ -1025,7 +1026,7 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
         ))}
         {value.todos.length > 0 && (
           <span className="ab-chip w">
-            {value.todos.length} gap{value.todos.length === 1 ? "" : "s"}: <b>TODO: you</b>
+            {plural(value.todos.length, "gap")}: <b>TODO: you</b>
           </span>
         )}
       </div>

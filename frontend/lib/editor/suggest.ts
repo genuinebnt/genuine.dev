@@ -1,3 +1,5 @@
+import { plural } from "../plural";
+
 /**
  * Suggest (AGENT-PLAN §64.1 S2): three versions of a selection from one call, to pick, mix or tweak. The model answers with
  * a JSON array; this file reads it, measures each version and mixes sentences from several into one. No React and no editor.
@@ -40,7 +42,7 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 /** "−6 words", "+3 words" or "same length": a version's length against the text it would replace. */
 export function lengthChange(original: string, version: string): string {
   const delta = words(version) - words(original);
-  return delta === 0 ? "same length" : `${delta < 0 ? "−" : "+"}${Math.abs(delta)} word${Math.abs(delta) === 1 ? "" : "s"}`;
+  return delta === 0 ? "same length" : `${delta < 0 ? "−" : "+"}${plural(Math.abs(delta), "word")}`;
 }
 
 /** The sentences of a text, each with its closing punctuation, in order. A text with none is one piece. */

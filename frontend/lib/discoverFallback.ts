@@ -1,4 +1,5 @@
 import type { DiscoverMap, DiscoverResult, GraphNode, MapPoint } from "./api";
+import { plural } from "./plural";
 
 /**
  * What Discover's Reading path, Map and Surprise me show when nothing is embedded: the same views, built from
@@ -62,7 +63,7 @@ export function topicCounts(points: MapPoint[]): { topic: string; count: number 
 /** One step of the fallback reading path: a page, and why it is on the path. */
 export type NextStep = { result: DiscoverResult; reason: string };
 
-const tagWord = (count: number) => `${count} tag${count === 1 ? "" : "s"}`;
+const tagWord = (count: number) => plural(count, "tag");
 
 /** The pages to read after the source, nearest first, each with the reason it was picked. */
 export function readNext(results: DiscoverResult[], source: string | undefined, limit: number): NextStep[] {

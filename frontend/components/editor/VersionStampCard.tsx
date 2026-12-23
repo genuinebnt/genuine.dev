@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { adminLookupReferences } from "../../lib/admin/client";
 import type { LookupAnswer } from "../../lib/referenceLookup";
 import { importedPackages, lookupFor, stampRows, stampSentence } from "../../lib/editor/versionStamp";
+import { plural } from "../../lib/plural";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
@@ -58,7 +59,7 @@ export function VersionStampCard({ session, code, onClose }: { session: EditorSe
             <u />
           </div>
           <p className="sub" role="status">
-            Looking up {packages.length} package{packages.length === 1 ? "" : "s"}
+            Looking up {plural(packages.length, "package")}
           </p>
         </>
       )}

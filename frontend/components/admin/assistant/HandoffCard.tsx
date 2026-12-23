@@ -4,7 +4,6 @@ import { copyWithToast } from "../../../lib/copyCheck";
 import { useEffect, useState } from "react";
 import { handoffLink } from "../../../lib/agent/handoff";
 import { progressText, type RunningJob } from "../../../lib/agent/jobs";
-import { showToast } from "../../../lib/toast";
 import AgentMark from "../../ui/AgentMark";
 import QrCode from "../../ui/QrCode";
 

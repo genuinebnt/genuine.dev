@@ -11,6 +11,7 @@ import SwipeRow, { type SwipeAction } from "../../ui/SwipeRow";
 import { Typeahead } from "../../ui/Typeahead";
 import type { Suggestion } from "../../../lib/search/suggest";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
+import { plural } from "../../../lib/plural";
 import type { RowHandlers } from "./RowActions";
 import RowSheet, { type RowSheetView } from "./RowSheet";
 
@@ -99,7 +100,7 @@ export function WeekCard({ rows, now }: { rows: LibraryRow[]; now: Date }) {
       {hasDraft && (
         <div className="r">
           <span className="lb-dot" style={{ "--c": "var(--warn)" } as CSSProperties} />
-          {`${week.drafts.count} ${week.drafts.count === 1 ? "draft" : "drafts"} in progress`}
+          {`${plural(week.drafts.count, "draft")} in progress`}
           {week.drafts.latestTitle && <small>{week.drafts.latestTitle}</small>}
         </div>
       )}

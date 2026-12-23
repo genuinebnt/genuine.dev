@@ -17,6 +17,7 @@ import type { EditorSession } from "./useEditorSession";
 import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
 import { runAction } from "../../lib/actions/registry";
+import { plural } from "../../lib/plural";
 
 const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages", til: "til" };
 
@@ -380,7 +381,7 @@ export function StatusBar({ session, where, revisions }: { session: EditorSessio
       {session.editor && session.layout.view === "visual" && <ListenButton editor={session.editor} />}
       {problems > 0 && (
         <button type="button" className="warn" onClick={() => void runAction("editor.openPanel", { panel: "checks" })}>
-          ▲ {problems} check{problems === 1 ? "" : "s"}
+          ▲ {plural(problems, "check")}
         </button>
       )}
       <span className="where">{where}</span>

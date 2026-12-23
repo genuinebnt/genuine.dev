@@ -3,6 +3,7 @@
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { existingLine, placesOf, readSeriesAnswer, reworded, seriesInstruction, seriesMaterial, type SeriesContext, type SeriesLine, type SeriesProposals, type Synonym } from "../../lib/editor/seriesLines";
+import { plural } from "../../lib/plural";
 import { insertBlocks } from "./aiTasks";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
@@ -155,7 +156,7 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
               <div className="top">
                 {tag(synonym.here, "naming")}
                 <span>
-                  Part {synonym.part} calls it this · {synonym.places} place{synonym.places === 1 ? "" : "s"} here
+                  Part {synonym.part} calls it this · {plural(synonym.places, "place")} here
                 </span>
               </div>
               <div className="ch">

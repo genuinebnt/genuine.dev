@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { classDiagram, lintMermaid, parseRustTypes, type MermaidLint } from "../../lib/editor/rustTypes";
+import { plural } from "../../lib/plural";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
@@ -32,7 +33,7 @@ export function TypesDiagramCard({ session, code, onClose }: { session: EditorSe
 
   return (
     <div className="ag-cardx" role="group" aria-label="Types to diagram">
-      <ResultHead title={`✦ Types to diagram${parsed.types.length ? ` · ${parsed.types.length} type${parsed.types.length === 1 ? "" : "s"}` : ""}`} line={diagram ? "ready to insert" : "nothing to draw"} finished={!diagram}>
+      <ResultHead title={`✦ Types to diagram${parsed.types.length ? ` · ${plural(parsed.types.length, "type")}` : ""}`} line={diagram ? "ready to insert" : "nothing to draw"} finished={!diagram}>
         {diagram && (
           <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>
             parsed, not guessed

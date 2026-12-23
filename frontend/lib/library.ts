@@ -8,6 +8,7 @@ import { docWiki } from "./metadata";
 import { deriveTopic } from "./topic";
 import { word } from "./words";
 import { formatDay, formatTime, formatWeekday, getTimeSettings, weekColumn, DAY_MS, twoDigits } from "./dates";
+import { plural } from "./plural";
 
 export type Collection = "everything" | "posts" | "series" | "wiki" | "pages" | "til";
 
@@ -198,7 +199,6 @@ export function compactCount(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
 }
 
-
 /** "Tue 09:00" within the coming week, else "12 Nov · 09:00". */
 export function slotLabel(iso: string, now: Date): string {
   const at = new Date(iso);
@@ -298,7 +298,7 @@ export function todayTasks(rows: AdminItem[], now: Date): TodayTask[] {
   if (stale.length > 0) {
     tasks.push({
       tone: "warn",
-      title: `${stale.length} ${stale.length === 1 ? "draft" : "drafts"} untouched for ${STALE_DRAFT_DAYS} days`,
+      title: `${plural(stale.length, "draft")} untouched for ${STALE_DRAFT_DAYS} days`,
       detail: "finish them or let them go",
       action: { label: "Show", status: "draft" },
     });

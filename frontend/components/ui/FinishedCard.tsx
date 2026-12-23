@@ -2,7 +2,6 @@
 
 import { useCopied } from "./useCopied";
 import Link from "next/link";
-import { useState } from "react";
 import { FinishedMedal } from "./FinishedMedal";
 
 /**

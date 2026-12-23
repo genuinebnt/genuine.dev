@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { groupByFile, searchProject, DEFAULT_SEARCH, MAX_HITS, type Hit, type SearchOptions } from "./search";
 import { parseQuickQuery, rankFiles } from "./quickOpen";
 import { rangesLabel, type LineRange } from "./ranges";
@@ -111,7 +112,7 @@ export function createQuickOpen(host: QuickOpenHost): Overlay {
     const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
     const parts = [dir];
     const steps = host.stepCounts.get(path) ?? 0;
-    if (steps > 0) parts.push(`${steps} step${steps === 1 ? "" : "s"}`);
+    if (steps > 0) parts.push(plural(steps, "step"));
     if (ranges) {
       const lines = host.lineCounts.get(path) ?? 0;
       parts.push(ranges.every(([, to]) => to <= lines) ? `lines ${rangesLabel(ranges)}` : `${lines} lines only`);
@@ -279,7 +280,7 @@ export function createFindPanel(host: FindHost): FindPanel {
     count.textContent =
       n === 0
         ? "no results"
-        : `${result.truncated ? `first ${MAX_HITS}` : n} result${n === 1 ? "" : "s"} in ${result.fileCount} file${result.fileCount === 1 ? "" : "s"}`;
+        : `${result.truncated ? `first ${MAX_HITS}` : n} result${n === 1 ? "" : "s"} in ${plural(result.fileCount, "file")}`;
     if (n === 0) list.append(el("div", { class: "none" }, `Nothing matches “${input.value}”`));
     let index = 0;
     for (const group of groupByFile(hits)) {

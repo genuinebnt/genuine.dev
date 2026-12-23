@@ -1,4 +1,5 @@
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { standAt as at } from "../pen";
 import { spaceInks } from "./inks";
 
 type P = readonly [number, number];
@@ -13,13 +14,6 @@ export function craft(look: Look) {
   const dark = tone(light ? 0.62 : 0.24, ink.hull);
   const glass = light ? tone(0.42, ink.teal) : tone(0.6, ink.teal);
   const wash = (colour: Rgb, k = 0.86) => tone(light ? k : k * 0.92, colour);
-  const at = (g: Pen, x: number, y: number, s: number, draw: () => void) => {
-    g.save();
-    g.translate(x, y);
-    g.scale(s, s);
-    draw();
-    g.restore();
-  };
   const fill = (g: Pen, colour: string, width = 0.6) => {
     g.fillStyle = colour;
     g.fill();

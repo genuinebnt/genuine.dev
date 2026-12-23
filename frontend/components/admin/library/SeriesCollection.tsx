@@ -15,6 +15,7 @@ import SeriesTemplateForm from "./SeriesTemplateForm";
 import { SERIES_STATUS } from "./seriesStatus";
 import { useSeriesCollection, type SeriesCollectionProps, type SeriesModel } from "./useSeriesCollection";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
+import { plural } from "../../../lib/plural";
 
 /** Where a dragged post came from: a series' slug, or `null` for no series. */
 type Dragging = { slug: string; from: string | null };
@@ -139,7 +140,7 @@ function SeriesTable({ model }: { model: SeriesModel }) {
               <span className="lb-sg-meta">
                 <StatusLabel kind={SERIES_STATUS[record.status]} />
                 <span>
-                  {parts.length} part{parts.length === 1 ? "" : "s"}
+                  {plural(parts.length, "part")}
                   {record.planned_parts.length > 0 && ` · ${record.planned_parts.length} planned`}
                 </span>
                 <button
@@ -216,7 +217,7 @@ function SeriesTable({ model }: { model: SeriesModel }) {
         <span className="lb-sg-name">Not in a series</span>
         <span className="lb-sg-meta">
           <span>
-            {loose.length} post{loose.length === 1 ? "" : "s"}
+            {plural(loose.length, "post")}
           </span>
         </span>
       </div>
