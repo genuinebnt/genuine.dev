@@ -9,7 +9,7 @@ export const GRAMMAR_CHECK_ENABLED_KEY = "grammarCheckEnabled";
 
 export type ReadingPrefs = {
   proseWidth: "narrow" | "standard" | "wide";
-  fontScale: "small" | "default" | "large" | "xlarge";
+  fontScale: (typeof FONT_SCALES)[number];
   fontFamily: (typeof FONT_FAMILIES)[number];
   lineSpacing: "compact" | "default" | "relaxed";
   /** Extra space between letters and between words in prose (M345); code keeps its own. */
@@ -49,7 +49,7 @@ export function codeLinesShown(choice: CodeChoice, phone: boolean): boolean {
 }
 
 export const PROSE_WIDTHS = ["narrow", "standard", "wide"] as const;
-export const FONT_SCALES = ["small", "default", "large", "xlarge"] as const;
+export const FONT_SCALES = ["xsmall", "small", "default", "large", "xlarge", "xxlarge"] as const;
 /** Body faces: the site's sans, a serif, the mono, and Clear, which is Atkinson Hyperlegible (M345). */
 export const FONT_FAMILIES = ["sans", "serif", "mono", "clear"] as const;
 /** Two steps of extra spacing, drawn as 0, + and ++ in the Aa panel. */

@@ -1,0 +1,70 @@
+@use "tokens" as *;
+
+// How the site and the text look, in a bottom sheet (docs/redesign/Refresh55-Phone-app.html): the theme picker, the accents and the
+// finer reading settings. One look with the text sheet (`.rdr-text`): a group under a plain label, choices a thumb wide, switches at
+// the end of their row. The page behind stays as it is, neither dimmed nor covered whole, because it is what shows a choice.
+.look-sheet {
+  --sheet-max: 0.62;
+  .k-sheet-scrim { background: transparent; }
+  .k-sheet { box-shadow: 0 -24px 60px -20px color-mix(in oklab, #000 32%, transparent); }
+}
+.k-sheet :is(.thp-body, .rdl-tool) {
+  .k-lab { font: 600 14px/1.3 var(--sans); letter-spacing: normal; text-transform: none; color: var(--mut); }
+  .k-switch {
+    display: flex; inline-size: 100%; min-block-size: 52px; gap: 12px; font: 400 16px/1.3 var(--sans); color: var(--fg);
+    border-block-start: 1px solid var(--line2);
+    .k-cap { margin-inline-start: 0; font: 400 14px/1.3 var(--sans); letter-spacing: normal; text-transform: none; color: var(--dim); }
+    .k-track {
+      order: 1; margin-inline-start: auto; inline-size: 48px; block-size: 29px; border-radius: 15px;
+      &::after { inset-block-start: 3px; inline-size: 23px; block-size: 23px; background: #fff; box-shadow: 0 1px 3px color-mix(in oklab, #000 30%, transparent); transition: transform var(--dur) var(--ease); }
+    }
+    &[aria-checked="true"] .k-track::after { inset-inline-start: 3px; transform: translateX(19px); }
+  }
+}
+.k-sheet .thp-body {
+  gap: 22px;
+  .thp-fld { gap: 10px; justify-items: stretch; }
+  .k-lab + .k-switch { border-block-start: 0; margin-block-start: -6px; }
+  .k-switch + .k-switch { margin-block-start: -10px; }
+  .thp-seg {
+    padding: 4px; border: 0; border-radius: 14px; background: var(--raise);
+    button { block-size: 42px; border-radius: 11px; font-size: 15px; color: var(--mut); &.on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1.5px var(--acc); } }
+  }
+  // The themes are one row that runs off the edge, so the next is a flick away and none is left alone on a line of its own.
+  .thp-g {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: 10px; margin-inline: -16px; padding: 3px 16px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+  .thc {
+    gap: 9px; padding: 8px 8px 10px; border-radius: 14px; scroll-snap-align: start;
+    &:hover { transform: none; }
+    .sw2 { block-size: 70px; border-radius: 9px; &::before { inset: 13px auto auto 10px; block-size: 7px; } &::after { inset: 28px auto auto 10px; block-size: 5px; box-shadow: 0 10px 0 var(--tf); } i { inline-size: 18px; block-size: 18px; inset: auto 9px 9px auto; } }
+    b { display: grid; gap: 2px; justify-content: start; padding-inline: 2px; font-size: 14px; }
+    small { font: 400 13px/1.2 var(--sans); }
+  }
+  .k-accents { display: grid; grid-template-columns: repeat(auto-fill, 44px); justify-content: space-between; gap: 14px 10px; padding: 4px; button { inline-size: 44px; block-size: 44px; &.on { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--sw); } } }
+  .k-accent-custom small { font: 400 13px/1.3 var(--sans); }
+}
+.k-sheet .rdl-tool {
+  .rdl-row, .rdl-pair { grid-template-columns: 92px minmax(0, 1fr); .k-lab { font: 600 14px/1.3 var(--sans); letter-spacing: normal; } }
+  :is(.k-seg, .rdl-gl) {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); inline-size: 100%; justify-self: stretch; gap: 2px; padding: 4px; border: 0; border-radius: 14px; background: var(--raise);
+    button { min-inline-size: 0; block-size: 40px; padding: 0 4px; border: 0; border-radius: 11px; background: none; font: 600 14px/1 var(--sans); color: var(--mut); &.on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1.5px var(--acc); } }
+  }
+  // One of the captions is the pair of signs a ligature joins, so it must not be joined itself.
+  .k-switch .k-cap { font-variant-ligatures: none; }
+  :is(.rdl-chip, .rdl-chip-in) { block-size: 40px; font: 500 14px/1 var(--sans); }
+  .rdl-chip-in { font-size: 16px; }
+}
+// The words of the other panels that open in the same sheet.
+.k-sheet .rdl-tool {
+  .rdl-spacing { justify-content: stretch; }
+  .ls-play { inline-size: 52px; block-size: 52px; svg { inline-size: 20px; block-size: 20px; } }
+  .ls-now { b { font: 600 16px/1.3 var(--sans); } span { font: 400 14px/1.3 var(--sans); } }
+  .cmp-prog { b { font-size: 24px; } }
+  .cmp-sel .cmp-sel-v { font-size: 15px; }
+  .cmp-chip { font: 500 14px/1 var(--sans); }
+  .k-empty { h4 { font-size: 16px; } p { max-inline-size: 300px; font-size: 14px; line-height: 1.5; } }
+  .hitem { q { font-size: 16px; } p { font-size: 15px; } small { font-size: 12px; } }
+}

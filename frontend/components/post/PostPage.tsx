@@ -15,6 +15,10 @@ import { CtfBanner } from "../CtfBanner";
 import { PostTopicAccent } from "../PostTopicAccent";
 import TopicPill from "../ui/TopicPill";
 import { HeaderPlace } from "../header/HeaderPlace";
+import { PhoneAsides } from "../reader/PhoneAsides";
+import { ReaderHero } from "../reader/ReaderHero";
+import { ReadNext } from "../reader/ReadNext";
+import { nextRead } from "../../lib/nextRead";
 import { ReadingTools } from "../ReadingTools";
 import AskPostCard from "../companion/AskPostCard";
 import { LikeCount, LikeProvider } from "./Like";
@@ -32,9 +36,7 @@ import { PostReferences } from "./PostReferences";
 import { PostSubscribe } from "./PostSubscribe";
 import { PostFrame } from "./PostFrame";
 import { NoteStack } from "./NoteStack";
-import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
-import { HeadingScrubber } from "./HeadingScrubber";
 import { TabRing } from "./TabRing";
 import { SeriesPanel } from "./SeriesPanel";
 import { changeDay } from "../../lib/changes";
@@ -202,15 +204,16 @@ export function PostPage({
       {backlinks.length > 0 && <LinkedHere backlinks={backlinks} />}
       {related.length > 0 && <Related slug={doc.slug} related={related} />}
       {!preview && <GithubLinks slug={doc.slug} />}
+      <PhoneAsides slug={doc.slug} />
     </>
   );
+
+  const next = nextRead(doc, posts, series, related[0]?.post ?? null);
 
   return (
     <LikeProvider slug={doc.slug}>
       <HeaderPlace
         here={doc.title}
-        minutes={doc.reading_min}
-        headings={doc.headings}
         trail={[
           { label: topic, href: `/topics/${encodeURIComponent(topic)}` },
           ...(series ? [{ label: series.name, href: `/series/${series.slug}` }] : []),
@@ -221,6 +224,7 @@ export function PostPage({
       <NoteStack>
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>
         <article id="reading-target" className="post-main" data-panel-main>
+          <ReaderHero image={doc.cover_image} alt={(doc.metadata?.coverAlt as string) || doc.title} metadata={bySlug.get(doc.slug)?.metadata} color={topicClr} />
           {series && (
             <div className="ly-crumb" style={{ "--c": "var(--vio)" } as React.CSSProperties}>
               <Link href={`/series/${series.slug}`}>{series.name}</Link>
@@ -268,22 +272,21 @@ export function PostPage({
           <PostReferences references={references} />
           {doc.changes.length > 0 && <ChangesList slug={doc.slug} changes={doc.changes} published={doc.date} />}
           <TabRing />
-          <HeadingScrubber headings={doc.headings} />
           <ReadAhead
             hrefs={[doc.series_next ? postPath(doc.series_next.slug) : null, related[0] ? postPath(related[0].post.slug) : null].filter(
               (href): href is string => href !== null,
             )}
           />
-          <div className="post-end">
+          <div className="post-end" data-reading-end>
             {!preview && <FinishMoment slug={doc.slug} title={doc.title} minutes={doc.reading_min} series={series} seriesList={seriesList} />}
             <PostEndbar title={doc.title} slug={doc.slug} citation={{ title: doc.title, url: `${SITE_URL}${postPath(doc.slug)}`, published: doc.date, site: brand }} related={related} />
             <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe slug={doc.slug} nextPart={doc.series_next} />
-            <NextUp doc={doc} posts={posts} series={series} />
+            <NextUp doc={doc} series={series} />
           </div>
           {commentsEnabled && <PostDiscussion key={doc.slug} slug={doc.slug} />}
+          {next && <ReadNext next={next} />}
         </article>
-        {series && <PartStepper previous={series.parts[position - 2] ?? null} next={series.parts[position] ?? null} position={position} total={series.parts.length} />}
         <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} series={series ? { name: series.name, href: `/series/${series.slug}`, position, total: series.parts.length } : null} />
       </PostFrame>
       </NoteStack>

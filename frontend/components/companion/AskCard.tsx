@@ -3,7 +3,8 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import type { Heading } from "../../lib/api";
-import { fetchCompanionState, type CompanionRequest } from "../../lib/companion/client";
+import { useCompanionReady } from "../../hooks/useCompanionReady";
+import type { CompanionRequest } from "../../lib/companion/client";
 import AnswerSlot from "../ai/AnswerSlot";
 import { useCompanion } from "./useCompanion";
 
@@ -29,7 +30,7 @@ export default function AskCard({
   request: (text: string) => CompanionRequest;
   headings?: Heading[];
 }) {
-  const [ready, setReady] = useState(false);
+  const ready = useCompanionReady();
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const id = useId();
@@ -45,14 +46,6 @@ export default function AskCard({
     },
     [ask, busy, request],
   );
-
-  useEffect(() => {
-    let alive = true;
-    void fetchCompanionState().then((state) => alive && setReady(state === "ready"));
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   if (!ready) return null;
   const submit = (event: FormEvent) => {

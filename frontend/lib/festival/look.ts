@@ -1,0 +1,55 @@
+/**
+ * What every festival drawing starts from: the page's own ground colour, moved a little towards an ink, so a drawing
+ * belongs to whichever theme the reader has. All of it is flat canvas drawing; there are no image files.
+ */
+export type Pen = CanvasRenderingContext2D;
+export type Rgb = readonly number[];
+/** A repeatable stream of numbers from 0 to 1: the same seed draws the same picture on every visit. */
+export type Rand = () => number;
+/** A part of the page, in page pixels; `r` is its corner radius. */
+export type Box = { x: number; y: number; w: number; h: number; r: number };
+
+export type Look = {
+  light: boolean;
+  /** Sharpness of the canvases, so a shadow's blur (which ignores the pen's scale) can be sized. */
+  dpr: number;
+  ground: string;
+  /** The ground moved `amount` (0 to 1) towards `ink`. */
+  tone: (amount: number, ink?: Rgb) => string;
+};
+
+export const TAU = Math.PI * 2;
+
+export function lookOf(light: boolean, ground: Rgb, dpr: number): Look {
+  const ownInk = light ? [38, 48, 72] : [196, 208, 232];
+  return {
+    light,
+    dpr,
+    ground: `rgb(${ground.join()})`,
+    tone: (amount, ink = ownInk) => `rgb(${ground.map((v, i) => Math.round(v + (ink[i] - v) * amount)).join()})`,
+  };
+}
+
+/** mulberry32. */
+export function seeded(seed: number): Rand {
+  let s = seed;
+  return () => {
+    s |= 0;
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 0 to 1 with a soft start and end; anything outside is held at the ends. */
+export const smooth = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+/** Lamplight on something: strongest at x, y and gone at `R`. */
+export function glow(g: Pen, x: number, y: number, R: number, ink: Rgb, alpha: number) {
+  const G = g.createRadialGradient(x, y, 0, x, y, R);
+  G.addColorStop(0, `rgba(${ink},${alpha})`);
+  G.addColorStop(1, `rgba(${ink},0)`);
+  g.fillStyle = G;
+  g.fillRect(x - R, y - R, R * 2, R * 2);
+}

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { fetchCompanionState } from "../../lib/companion/client";
+import { useState } from "react";
+import { useCompanionReady } from "../../hooks/useCompanionReady";
 import AskCard from "./AskCard";
 
 const STARTERS = ["How consensus protocols work", "Writing fast Rust"];
@@ -11,15 +11,8 @@ const STARTERS = ["How consensus protocols work", "Writing fast Rust"];
  * answers with three to six posts in reading order, each linked. Nothing is drawn while the companion is off.
  */
 export default function MakePathCard() {
-  const [ready, setReady] = useState(false);
+  const ready = useCompanionReady();
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void fetchCompanionState().then((state) => alive && setReady(state === "ready"));
-    return () => {
-      alive = false;
-    };
-  }, []);
   if (!ready) return null;
   if (!open) {
     return (

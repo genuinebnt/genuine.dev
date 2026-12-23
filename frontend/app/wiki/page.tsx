@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getWikiBooks } from "../../lib/api";
+import { fetchTopics } from "../../lib/topic";
 import WikiShelf from "../../components/wiki/WikiShelf";
 
 export const dynamic = "force-dynamic";
@@ -10,5 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default async function WikiIndex() {
-  return <WikiShelf books={await getWikiBooks()} />;
+  const [books, topics] = await Promise.all([getWikiBooks(), fetchTopics()]);
+  return <WikiShelf books={books} topics={topics} />;
 }

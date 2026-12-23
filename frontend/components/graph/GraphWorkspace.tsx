@@ -37,7 +37,6 @@ import { topicColor } from "../../lib/topic";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { graphNodeSuggestions } from "@/lib/search/suggestSources";
-import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import GraphList, { type GraphView } from "./GraphList";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 import { KeyHint } from "../KeyHint";
@@ -383,7 +382,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     setHideRead(false);
   };
 
-  if (graph.nodes.length < MIN_GRAPH_PAGES) return <GraphEmpty graph={graph} />;
 
   const counts = node ? linkCounts(graph.edges, node.slug) : null;
   const mix = node ? topicMix(neighbours.map(([slug]) => slug), bySlug) : [];

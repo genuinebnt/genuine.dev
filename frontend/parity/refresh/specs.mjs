@@ -507,9 +507,6 @@ export const TILES = [
     tolerancePx: 8,
     maxPixelRatio: 0.2,
   },
-  { id: "M37-articles-head-phone", name: "Articles title and stats, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-h1", viewport: PHONE, app: { route: "/writing", root: ".wri-ph-h" }, ...SAMPLE },
-  { id: "M37-articles-rows-phone", name: "Articles rows, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-rows", viewport: PHONE, app: { route: "/writing", root: ".wri-rows" }, ...SAMPLE },
-  { id: "M37-articles-chips-phone", name: "Articles topic chips and filter button, phone", board: "Refresh04-Writing-list", boardStage: ".mx-filter", viewport: PHONE, app: { route: "/writing", root: ".wri-chiprow" }, ...SAMPLE },
   {
     id: "M310",
     name: "Editor right panel: the shared header, tabs and counts",

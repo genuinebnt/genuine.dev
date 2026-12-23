@@ -1,5 +1,6 @@
 /** What the layout check and the click-through check share: signing in, opening a screen, waiting for it, judging it. */
 import { enterAs, signIn } from "../owner.mjs";
+import { plainSite } from "../plainSite.mjs";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
 
 const args = process.argv.slice(2);
@@ -28,6 +29,7 @@ export async function login() {
 export async function openPage(browser, screen, width, owner) {
   const phone = width <= TOUCH_MAX_WIDTH;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
+  await plainSite(context);
   if (owner) await enterAs(context, owner, base);
   await context.addInitScript((storage) => {
     localStorage.setItem("folio-mode", "light");

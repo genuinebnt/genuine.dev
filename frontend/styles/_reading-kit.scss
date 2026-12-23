@@ -391,6 +391,7 @@ button.rail-row { display: block; }
   border: 1px solid color-mix(in oklab, var(--c) 38%, var(--line2)); background: color-mix(in oklab, var(--c) 12%, transparent);
   font: 700 11.5px var(--mono); letter-spacing: 0.02em; color: var(--c); white-space: nowrap;
   &::before { content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--c); }
+  @media (max-width: $phone-max) { font-size: 13px; letter-spacing: 0; }
 }
 .k-chip {
   text-decoration: none;
@@ -1059,7 +1060,18 @@ a.cp-x { text-decoration: none; }
       .pl-say { position: relative; padding-inline-end: 36px; }
       [data-cp-say] { display: block; }
     }
-    &[data-pane="code"]:not(.say-open) .cp-narr [data-cp-say] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    // Closed, the words have the line to themselves: the code above already shows which lines the step is about.
+    &[data-pane="code"]:not(.say-open) .cp-narr {
+      [data-cp-say] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .where:not([data-away]) { display: none; }
+    }
+    // Open, they are as wide as the box, under the step's number and its lines.
+    &[data-pane="code"].say-open .cp-narr .pl-say {
+      flex-wrap: wrap; row-gap: 8px;
+      > .cp-say-stack:not(:has(> .where)) {
+        order: 1; flex: 1 0 100%; margin-inline-end: -24px; max-block-size: 40dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; }
+      }
+    }
     .cp-grp { padding: 0; border: 0; background: none; gap: 0; }
     .cp-grip { display: none; }
     .cp-body { grid-row: 3; grid-template-columns: minmax(0, 1fr); }
@@ -1160,6 +1172,16 @@ a.cp-x { text-decoration: none; }
   .cp-tab .x { inline-size: 32px; block-size: 32px; opacity: 1; }
   .cp-h .cp-x, .cp-grp .cp-x { inline-size: 40px; block-size: 40px; }
   .cp-narr .pl-ctl button { block-size: 44px; }
+  // What opens over the code is a list to press as well, in words a thumb does not cover.
+  .cp .cp-menu {
+    inline-size: 288px; font-size: 15px;
+    .o { block-size: 44px; }
+    :is(.seg, .sz), .seg button { font-size: 13px; }
+    .seg button { padding: 7px 12px; }
+    .sz button { min-inline-size: 38px; block-size: 34px; }
+  }
+  .cp .qo { .in { block-size: 48px; } .r { block-size: 44px; font-size: 14px; small { font-size: 12px; } } .ft { display: none; } }
+  .cp .cp-findp { .res { font-size: 13.5px; } .f { block-size: 40px; font-size: 14px; } .m { block-size: 40px; } .fbar { min-block-size: 48px; b { font-size: 15px; } .n { font-size: 12px; } } .tg button { block-size: 34px; min-inline-size: 34px; font-size: 12px; } }
 }
 html[data-motion="reduce"] .cp :is([data-act="play"], .spd) { display: none; }
 @media (prefers-reduced-motion: reduce) { .cp :is([data-act="play"], .spd) { display: none; } }

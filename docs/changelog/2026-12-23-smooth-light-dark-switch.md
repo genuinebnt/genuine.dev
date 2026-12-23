@@ -4,3 +4,4 @@
 - It opens from the button that was pressed, in Safari too (which does not focus a clicked button), and from the header's corner for `T` and the palette. Picking System when the look is already the device's plays nothing.
 - Only the parts with a transition name are restyled before it starts, not every element on the page.
 - Diagrams are redrawn in the new colours once the circle has finished. Redrawing them while it opened held the page still for over a second in an article with diagrams.
+- Festival drawings measure every card first and place their drawings after. Measuring and placing in turn laid the page out again for each card, which held a long article still for over a second at every switch (and when it opened).

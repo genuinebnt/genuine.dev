@@ -17,6 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compareTiles, measureInPage, STYLE_PROPS } from "./measure.mjs";
 import { enterAs, signIn } from "../owner.mjs";
+import { plainSite } from "../plainSite.mjs";
 
 export const here = dirname(fileURLToPath(import.meta.url));
 const boardsDir = resolve(here, "../../../docs/redesign");
@@ -41,6 +42,7 @@ async function boardRoot(page, spec) {
 
 async function loadSide(browser, { url, viewport, theme, owner, setup, root, boardTile }) {
   const context = await browser.newContext({ viewport, colorScheme: theme, deviceScaleFactor: 1, hasTouch: viewport.width <= 820, isMobile: false });
+  await plainSite(context);
   await context.addInitScript((mode) => {
     try { localStorage.setItem("folio-mode", mode); } catch { /* a page without storage */ }
   }, theme);

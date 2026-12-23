@@ -38,6 +38,7 @@ export const ADMIN_PAGES: readonly { path: string; shows: string }[] = [
   { path: "/admin/settings/featured", shows: "featured articles on Home" },
   { path: "/admin/settings/features", shows: "optional features and what they are called" },
   { path: "/admin/settings/feeds", shows: "feeds" },
+  { path: "/admin/settings/festivals", shows: "which festivals the site dresses up for" },
   { path: "/admin/settings/history", shows: "settings changes, with Undo" },
   { path: "/admin/settings/home", shows: "Home's sections and their order" },
   { path: "/admin/settings/insights", shows: "which insight checks run" },

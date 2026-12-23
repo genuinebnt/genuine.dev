@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
-import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
+import { festivalMoves, readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
   currentTheme,
   familyOfVariant,
@@ -25,7 +25,7 @@ const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Light" },
 ];
 
-type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs };
+type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs; festival: boolean };
 
 function readLook(): Look {
   return {
@@ -35,7 +35,57 @@ function readLook(): Look {
     accent: readerAccent(),
     motion: readMotionPrefs(),
     comfort: readComfortPrefs(),
+    festival: document.documentElement.dataset.festival !== undefined,
   };
+}
+
+/** The look as it is now, whoever changes it: this panel, the mode button, `T` or the palette. */
+function useLook(): Look {
+  const [look, setLook] = useState<Look>(readLook);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setLook(readLook()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-accent", "data-accent-default", "data-accent-words", "data-motion", "data-festival", "data-festival-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return look;
+}
+
+function ModeField({ mode: current, label }: { mode: ThemeMode; label: string }) {
+  return (
+    <div className="thp-fld">
+      <span className="k-lab">{label}</span>
+      <div className="thp-seg" role="group" aria-label={label}>
+        {MODES.map(({ mode, label }) => (
+          <button key={mode} type="button" className={current === mode ? "on" : ""} aria-pressed={current === mode} onClick={(event) => setReaderMode(mode, event.currentTarget)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AccentField({ accent }: { accent: string }) {
+  return (
+    <div className="thp-fld">
+      <span className="k-lab">Accent</span>
+      <AccentSwatches label="Accent" accent={accent} onChange={setReaderAccent} />
+    </div>
+  );
+}
+
+/** The two choices people change most, for a phone's "You" sheet; `AppearancePanel` is one row further. */
+export function QuickLook() {
+  const look = useLook();
+  return (
+    <div className="thp-body">
+      <ModeField mode={look.mode} label="Page" />
+      <AccentField accent={look.accent} />
+    </div>
+  );
 }
 
 /**
@@ -43,46 +93,17 @@ function readLook(): Look {
  * defaults live in Settings → Appearance. It is drawn only once someone has opened it, so it can read the browser straight away.
  */
 export function AppearancePanel() {
-  const [look, setLook] = useState<Look>(readLook);
-
-  useEffect(() => {
-    // Another control (the mode button, `T`, the palette) can change these while it's open.
-    const observer = new MutationObserver(() => setLook(readLook()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme", "data-accent", "data-accent-default", "data-accent-words", "data-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
-    });
-    return () => observer.disconnect();
-  }, []);
-
+  const look = useLook();
   const accentWords = look.motion.accentWords ?? siteAccentWords();
 
   return (
     <div className="thp-body">
-      <div className="thp-fld">
-        <span className="k-lab">Mode</span>
-        <div className="thp-seg" role="group" aria-label="Mode">
-          {MODES.map(({ mode, label }) => (
-            <button
-              key={mode}
-              type="button"
-              className={look.mode === mode ? "on" : ""}
-              aria-pressed={look.mode === mode}
-              onClick={(event) => setReaderMode(mode, event.currentTarget)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <ModeField mode={look.mode} label="Mode" />
       <div className="thp-fld">
         <span className="k-lab">Theme</span>
         <FamilyCards label="Theme" families={pickableFamilies()} light={look.light} value={look.family} onChange={setReaderFamily} />
       </div>
-      <div className="thp-fld">
-        <span className="k-lab">Accent</span>
-        <AccentSwatches label="Accent" accent={look.accent} onChange={setReaderAccent} />
-      </div>
+      <AccentField accent={look.accent} />
       <div className="thp-fld">
         <span className="k-lab">Motion</span>
         <button
@@ -95,6 +116,18 @@ export function AppearancePanel() {
           <span className="k-track" />
           Animated accent words
         </button>
+        {look.festival && (
+          <button
+            type="button"
+            className="k-switch"
+            role="switch"
+            aria-checked={festivalMoves(look.motion)}
+            onClick={() => writeMotionPrefs({ festivalAnimation: !festivalMoves(look.motion) }, siteAccentWords())}
+          >
+            <span className="k-track" />
+            Festival animation
+          </button>
+        )}
         <button
           type="button"
           className="k-switch"

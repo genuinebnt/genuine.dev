@@ -146,9 +146,9 @@
   td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
 }
 // A phone cannot hold what a desktop column can. Two columns share the width; more are each as wide as their text up to a
-// readable line, and the table scrolls. Words stay whole: a hyphen in every line of a narrow cell is harder to read than a scroll.
+// readable line, and the table scrolls (unless it is one that stacks, _phone-article.scss). Words stay whole: a hyphen in every line of a narrow cell is harder to read than a scroll.
 @media (max-width: $phone-max) {
-  :is(.comm-matrix-wrap, .tbl-x) {
+  :is(.comm-matrix-wrap, .tbl-x):not(.stack) {
     hyphens: manual;
     :is(th, td) { padding-inline: 12px; max-inline-size: 26ch; }
     // Room for a 19 letter name such as `certificate_expired`; a longer word breaks before it runs into the next column.
@@ -160,7 +160,7 @@
   .tbl-x[data-fade-start] { --fade-a: 0px; }
   // When the edge falls between two columns no word is cut, and the fade alone reads as the end of the table. An arrow in the
   // head says there is more. It shares the table's grid cell, which is as wide as the table, so it can stay at the edge.
-  :is(.comm-matrix-wrap, .tbl-x):has(:is(th, td):nth-child(3)) {
+  :is(.comm-matrix-wrap, .tbl-x):not(.stack):has(:is(th, td):nth-child(3)) {
     display: grid; grid-template-columns: minmax(100%, max-content);
     > table, &::before { grid-area: 1 / 1; }
     &::before {

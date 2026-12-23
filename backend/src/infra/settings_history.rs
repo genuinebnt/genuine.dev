@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::error::AppError;
 
 /// Settings the owner edits on their own pages, none of which carries a secret.
-const TRACKED_KEYS: [&str; 20] = [
+const TRACKED_KEYS: [&str; 21] = [
     "site_profile",
     "site_theme",
     "site_fonts",
@@ -20,6 +20,7 @@ const TRACKED_KEYS: [&str; 20] = [
     "navigation",
     "home_featured",
     "site_reading",
+    "festivals",
     "home_layout",
     "analytics_rules",
     "feed_settings",

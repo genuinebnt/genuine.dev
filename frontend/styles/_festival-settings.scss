@@ -1,0 +1,54 @@
+// Settings → Festivals (docs/redesign Refresh57): the year as a bar, the list of festivals, and one of them up close.
+.fst-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px; align-items: start; }
+
+.fst-year { inline-size: 100%; min-block-size: 52px; padding-block-start: 4px; }
+.fst-yb {
+  position: relative; block-size: 26px; border-radius: 8px; background: color-mix(in oklab, var(--fg) 5%, transparent);
+  button {
+    position: absolute; inset-block: 0; min-inline-size: 5px; padding: 0; border: 0; border-inline: 1px solid var(--panel); border-radius: 6px;
+    background: color-mix(in oklab, var(--c) 55%, var(--panel)); cursor: pointer; transition: background var(--dur-fast);
+    &:is(:hover, .on) { background: var(--c); }
+  }
+  // Today.
+  i { position: absolute; inset-block: -5px; inline-size: 2px; border-radius: 2px; background: var(--fg); box-shadow: 0 0 0 2px var(--panel); pointer-events: none; }
+}
+.fst-ym { position: relative; block-size: 22px; font: 500 11px var(--mono); color: var(--dim); span { position: absolute; inset-block-start: 7px; } }
+
+.ly-pn.fst-list { padding: 8px; gap: 2px; }
+.fst-item {
+  display: flex; align-items: center; gap: 8px; padding-inline-end: 12px; border: 1px solid transparent; border-radius: 12px;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+  &:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
+  &.on { background: color-mix(in oklab, var(--c) 9%, transparent); border-color: color-mix(in oklab, var(--c) 38%, transparent); }
+  &.off :is(.fst-pic, .fst-nm) { opacity: 0.5; }
+}
+.fst-pick {
+  flex: 1; min-inline-size: 0; min-block-size: 60px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px;
+  border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.fst-pic { display: grid; place-items: center; inline-size: 48px; block-size: 44px; border-radius: 10px; background: color-mix(in oklab, var(--c) 11%, transparent); svg { inline-size: 40px; block-size: 36px; } }
+.fst-nm {
+  display: grid; gap: 2px; min-inline-size: 0;
+  b { font-weight: 600; font-size: 14px; color: var(--fg); }
+  small { font-size: 12.5px; color: var(--mut); }
+}
+.fst-st { font: 500 11.5px var(--mono); color: var(--dim); &.now { color: var(--c); } }
+
+.fst-det > .ly-pnh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fst-view {
+  overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  img { display: block; inline-size: 100%; block-size: auto; }
+}
+.fst-does {
+  margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px;
+  div { display: grid; gap: 2px; align-content: start; }
+  dt { font-size: 12px; color: var(--dim); }
+  dd { margin: 0; font-size: 13px; line-height: 1.4; color: var(--fg); }
+}
+.fst-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; > span { font-size: 13px; color: var(--mut); } }
+.fst-day { display: inline-flex; gap: 4px; .k-select { min-inline-size: 64px; } }
+.fst-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+@container room (max-width: 1100px) { .fst-two { grid-template-columns: minmax(0, 1fr); } }
+// Every other month has room for its name.
+@container room (max-width: 560px) { .fst-ym span:nth-child(even) { display: none; } }
