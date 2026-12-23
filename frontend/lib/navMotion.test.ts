@@ -40,7 +40,7 @@ describe("leadsToPage", () => {
 describe("untilSlow", () => {
   it("keeps the skeleton back until the change of page has been slow", async () => {
     vi.useFakeTimers();
-    startWaiting();
+    startWaiting("/writing");
     let slow = false;
     void untilSlow()?.then(() => (slow = true));
     await vi.advanceTimersByTimeAsync(LOADING_LINE_DELAY_MS - 1);

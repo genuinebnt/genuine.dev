@@ -20,7 +20,7 @@ A reader far from the server waits 150 ms or more for one trip there and back, w
 - `components/motion/PageLinks.tsx` fetches the whole page (`WHOLE_PAGE`) once the mouse or the focus has rested on a link for 60 ms, or
   a finger touches it. It does nothing for readers who save data or are on a slow connection, like `ReadAhead`. Fetched pages are kept
   for a minute (`staleTimes` in `next.config.mjs`).
-- Every `loading.tsx` wraps its skeleton in `components/motion/OnceSlow.tsx`, which suspends for the first 300 ms of a navigation. React
+- (Public pages since then: 2026-12-23-nothing-waits-in-front-of-the-first-page.) Every `loading.tsx` wraps its skeleton in `components/motion/OnceSlow.tsx`, which suspends for the first 300 ms of a navigation. React
   then leaves the page one came from in place, and goes straight to the next one if that arrives first. `instrumentation-client.ts`
   starts the wait, so it holds for ⌘K and for code that calls the router as well as for links.
 - A page's screen has no `<Suspense>` of its own.

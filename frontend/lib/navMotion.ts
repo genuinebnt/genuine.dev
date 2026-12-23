@@ -36,10 +36,18 @@ const NOT_A_PAGE = /^\/(api|uploads|social|healthz)(\/|$)|\.[a-z0-9]+$/i;
 export const leadsToPage = (pathname: string) => !NOT_A_PAGE.test(pathname);
 
 let slowAt: Promise<void> | null = null;
+const leaving = new Set<(path: string) => void>();
 
-/** Called when a change of page starts, by a link or by code: until it has been slow, `untilSlow` keeps the skeleton back. */
-export function startWaiting() {
+/** Called when a change of page starts, by a link or by code: until it has been slow, the skeleton is kept back. */
+export function startWaiting(path: string) {
   slowAt = new Promise((resolve) => setTimeout(resolve, LOADING_LINE_DELAY_MS));
+  leaving.forEach((tell) => tell(path));
+}
+
+/** Tells `listener` where to as each change of page starts. Returns how to stop. */
+export function onLeaving(listener: (path: string) => void): () => void {
+  leaving.add(listener);
+  return () => leaving.delete(listener);
 }
 
 export const untilSlow = () => slowAt;

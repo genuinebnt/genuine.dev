@@ -1,13 +1,11 @@
 "use client";
 
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
 import { getPendingHeadline, subscribePendingHeadline } from "../../lib/navMotion";
 
 /** In a loading skeleton: the clicked title, already where the page's headline will be, under the line that names its series if it has
- * one, or `fallback` when it is not known. */
-export default function PendingHeadline({ fallback }: { fallback: ReactNode }) {
-  const path = usePathname();
+ * one, or `fallback` when it is not known. `path` is the page being waited for. */
+export default function PendingHeadline({ path, fallback }: { path: string; fallback: ReactNode }) {
   const pending = useSyncExternalStore(subscribePendingHeadline, getPendingHeadline, () => null);
   if (pending?.path !== path) return fallback;
   return (
