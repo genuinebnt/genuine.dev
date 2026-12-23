@@ -174,10 +174,7 @@ fn wrap_block<'a>(node: &'a AstNode<'a>, arena: &'a Arena<'a>, before: &str, aft
     let line = node.data().sourcepos.start;
     let html_block = |html: &str| {
         arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
-            NodeValue::HtmlBlock(NodeHtmlBlock {
-                block_type: 6,
-                literal: format!("{html}\n"),
-            }),
+            NodeValue::HtmlBlock(NodeHtmlBlock::new(format!("{html}\n"))),
             line,
         ))))
     };

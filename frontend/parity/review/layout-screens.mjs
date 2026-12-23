@@ -104,6 +104,35 @@ const beside = (name, route) =>
     }),
   );
 
+/** Zen is only the words, so they stand in the middle of the room the page has, under a bar that does too. */
+const wordsInTheMiddle = (words, bar) => async (p) => {
+  await p.locator(bar).waitFor();
+  const middle = await p.evaluate(() => {
+    const { paddingRight } = getComputedStyle(document.body);
+    return (document.body.clientWidth - parseFloat(paddingRight)) / 2;
+  });
+  for (const selector of [words, bar]) {
+    const box = await p.locator(selector).first().boundingBox();
+    const off = Math.round(box.x + box.width / 2 - middle);
+    if (Math.abs(off) > 1) throw new Error(`${selector} is ${off}px off the middle of the page`);
+  }
+};
+const IN_ZEN = { readingPrefs: JSON.stringify({ focusMode: true }) };
+const readInZen = wordsInTheMiddle("#reading-target .px", ".zen-bar");
+const ZEN = [
+  page("zen-post", MVCC, { storage: IN_ZEN, open: readInZen }),
+  page("zen-wiki", "/wiki/distributed-systems-primer/cap-theorem-and-consistency-models", { storage: IN_ZEN, open: readInZen }),
+  ...beside("zen-post", MVCC).map((row) => ({ ...row, storage: { ...row.storage, ...IN_ZEN }, open: (p) => row.open(p).then(() => readInZen(p)) })),
+  admin("zen-editor", EDITOR, {
+    widths: WIDE,
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").waitFor();
+      await p.keyboard.press("Control+.");
+      await wordsInTheMiddle(".ed-ws .ProseMirror", ".ed-zen")(p);
+    },
+  }),
+];
+
 /** The bell with an assistant's long answer and a long error in it, which a seeded site does not have. */
 const LONG_ANSWER = "Here are **two** series.\n\n---\n\n### Series 1: Distributed storage and database internals\n\n* **Why:** the posts `how-a-b-tree-survives-a-crash` and `postgres-mvcc-dead-tuples-and-vacuum` belong together.\n\n1. Connection pooling\n2. Write-ahead logging\n\n| Part | Gap |\n|---|---|\n| 4 | WAL |\n\n```rust\nfn sync(file: &File) -> io::Result<()> { file.sync_data() }\n```";
 const LONG_ERROR = "/api/posts/{slug}/comments: error returned from database: column \"reader_id\" of relation \"comments\" does not exist at character 214 while inserting a row";
@@ -297,6 +326,7 @@ export const SCREENS = [
   ...beside("home", "/"),
   ...beside("writing", "/writing"),
   ...beside("post", MVCC),
+  ...ZEN,
   ...beside("graph", "/graph"),
   ...beside("library", "/admin"),
   ...beside("analytics", "/admin/analytics"),

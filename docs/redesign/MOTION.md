@@ -31,6 +31,7 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Count-up (`CountUp`, 900ms ease-out cubic) | `components/ui/CountUp.tsx`, `countUpValue` in `lib/motion.ts`; first user: Analytics server tiles | `lib/motion.ts` |
 | Tooltip `hinted` | `data-tip` on any element, drawn by `components/ui/TooltipLayer.tsx` (`.k-tip`); never the native `title` | `_kit.scss` |
 | RGB accent words | `.rgb` | `_motion.scss` |
+| Page strip: the colours flow (9 s a round, up to 8 times faster with the scroll speed), the tip's glow swells, light runs along it once at the page's end | `PageStrip`, `useScrollProgressLine` (`--rush`, `data-filled`, `data-full`), `stripRush` | `components/header/`, `lib/scrollProgress.ts`, `_header.scss` |
 | Toast entrance, popover/palette `nt-in`/`hd-pop-in`, view transitions | already ported | `_kit`, `_notifications`, `_header`, `_post` |
 | Skeleton shimmer | `k-shim` | `_kit.scss` |
 | Footer timeline: bars grow once when first on screen, oldest first; the "today" cursor blinks | `ft2-grow`, `ft2-blink` | `components/footer/Timeline.tsx`, `_footer.scss` |

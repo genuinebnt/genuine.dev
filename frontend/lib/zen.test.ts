@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { paragraphAt } from "./zen";
+import { marginHoldsNotes, paragraphAt } from "./zen";
+
+describe("marginHoldsNotes", () => {
+  it("counts one margin, as the words stay in the middle", () => {
+    expect(marginHoldsNotes(1280, 720)).toBe(true);
+    expect(marginHoldsNotes(1100, 720)).toBe(false);
+  });
+
+  it("follows a wider column", () => {
+    expect(marginHoldsNotes(1280, 860)).toBe(false);
+    expect(marginHoldsNotes(1440, 860)).toBe(true);
+  });
+});
 
 describe("paragraphAt", () => {
   it("picks the paragraph crossing the reading line", () => {

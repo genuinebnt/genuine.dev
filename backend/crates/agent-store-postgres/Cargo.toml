@@ -16,7 +16,7 @@ uuid = "1"
 [dev-dependencies]
 agent-runtime = { path = "../agent-runtime" }
 agent-testkit = { path = "../agent-testkit" }
-testcontainers = "0.28"
+testcontainers = "0.29"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 uuid = { version = "1", features = ["v7"] }
 

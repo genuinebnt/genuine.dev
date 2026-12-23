@@ -380,7 +380,7 @@
 .ed-ws.zen .ed-doc { padding: 84px 96px 40vh; }
 @media (max-width: 900px) { .ed-ws.zen .ed-doc { padding-inline: 24px; } }
 .ed-zen {
-  position: fixed; inset-block-start: 14px; inset-inline: 0; margin-inline: auto; z-index: 30; inline-size: fit-content; max-inline-size: calc(100vw - 32px);
+  position: fixed; inset-block-start: 14px; inset-inline: 0 var(--side-taken, 0px); margin-inline: auto; z-index: 30; inline-size: fit-content; max-inline-size: calc(var(--room-w) - 32px);
   display: flex; align-items: center; gap: 10px; padding-block: 6px; padding-inline: 8px; border: 1px solid var(--line2); border-radius: 999px;
   background: color-mix(in oklab, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; transition: opacity var(--dur) var(--ease);
@@ -1006,7 +1006,7 @@
 // ── the phone's bars (Mobile board): shown only at phone width, below ───────
 .ed-ws .ed-mh, .ed-ws .ed-mtool { display: none; }
 .ed-ws .ed-mh {
-  flex: none; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line2);
+  position: relative; flex: none; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line2);
   background: color-mix(in oklab, var(--bg) 90%, transparent);
   .sp { flex: 1; }
   .hd-ib { font-size: 18px; text-decoration: none; }
