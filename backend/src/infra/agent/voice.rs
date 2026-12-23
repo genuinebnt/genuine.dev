@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use sqlx::PgPool;
 
+use crate::cpu;
 use crate::error::AppError;
 
 /// Fewer posts than this is an anecdote, not a voice.
@@ -403,8 +404,11 @@ pub async fn read(pool: &PgPool) -> Result<Voice, AppError> {
     .bind(MAX_POSTS)
     .fetch_all(pool)
     .await?;
-    let borrowed: Vec<&str> = posts.iter().map(String::as_str).collect();
-    Ok(measure(&borrowed))
+    let measured = move || {
+        let borrowed: Vec<&str> = posts.iter().map(String::as_str).collect();
+        measure(&borrowed)
+    };
+    Ok(cpu::run(measured).await?)
 }
 
 #[cfg(test)]

@@ -62,7 +62,7 @@ async fn refresh_if_renderer_changed(pool: &PgPool) -> Result<(), AppError> {
             .replace_code_blocks(*id, &rendered.code_blocks)
             .await?;
         index
-            .replace_claims(*id, &render::claims::extract(markdown))
+            .replace_claims(*id, &cpu::in_place(|| render::claims::extract(markdown)))
             .await?;
     }
 

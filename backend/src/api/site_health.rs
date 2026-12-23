@@ -13,6 +13,7 @@ use time::{Duration, OffsetDateTime};
 use crate::api::auth::AuthUser;
 use crate::api::{ApiError, site_blob};
 use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository, SiteSettingsRepository};
+use crate::cpu;
 use crate::domain::site_health::{
     Check, Detail, Finding, PageFacts, PageRef, SeriesFacts, SeriesPartFacts, SiteHealthSettings,
     evaluate,
@@ -21,8 +22,8 @@ use crate::domain::{Kind, is_outdated, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::health::{
-    PgContentHealth, SeriesPartRow, images_without_alt, link_index, own_host, page_links,
-    versions_named,
+    PgContentHealth, PublishedCodeBlock, PublishedPage, SeriesPartRow, images_without_alt,
+    link_index, own_host, page_links, versions_named,
 };
 use crate::infra::linkcheck::LinkState;
 use crate::infra::repo::{PgDocumentAdjacencyRepository, PgSiteSettingsRepository};
@@ -92,8 +93,77 @@ async fn build_board(
         .into_iter()
         .map(|version| (version.name, version.latest))
         .collect();
+    let mut old_versions = cpu::in_place(|| old_versions(&pages, &blocks, &latest));
+    let mut lonely = link_suggestions(pool, orphans).await?;
+    let views: HashMap<String, i64> = views.into_iter().collect();
+
+    let facts = |page: PublishedPage| {
+        let mut broken_links = Vec::new();
+        let mut unreachable_links = Vec::new();
+        for url in page_links(&page, host.as_deref()) {
+            let Some(check) = checks.get(&url) else {
+                continue;
+            };
+            match LinkState::from_stored(check.status, check.outcome.as_deref()) {
+                LinkState::Broken => broken_links.push(Detail {
+                    text: check
+                        .status
+                        .map_or_else(|| "gone".to_owned(), |s| s.to_string()),
+                    url: Some(url),
+                }),
+                state => {
+                    if let Some(why) = unanswered(state) {
+                        unreachable_links.push(Detail {
+                            text: why.to_owned(),
+                            url: Some(url),
+                        });
+                    }
+                }
+            }
+        }
+        let kind = Kind::parse(&page.kind);
+        let views_30d = kind
+            .and_then(|kind| public_path(kind, &page.slug, &page.metadata))
+            .and_then(|path| views.get(&path).copied())
+            .unwrap_or(0);
+        PageFacts {
+            broken_links,
+            unreachable_links,
+            old_versions: old_versions
+                .remove(page.slug.as_str())
+                .into_iter()
+                .flatten()
+                .map(|text| Detail { text, url: None })
+                .collect(),
+            in_search: page.in_search,
+            views_30d,
+            images_without_alt: images_without_alt(&page.body_html),
+            no_inbound_links: lonely.remove(&page.slug),
+            is_post: kind == Some(Kind::Post),
+            updated_at: page.updated_at,
+            has_cover: page.has_cover,
+            slug: page.slug,
+            title: page.title,
+        }
+    };
+    let pages: Vec<PageFacts> = cpu::in_place(|| pages.into_iter().map(facts).collect());
+
+    Ok(SiteHealthBoard {
+        findings: evaluate(&pages, &series_facts(parts), &settings, now),
+        settings,
+        links_checked_at,
+        backups: restore_drill::status(pool, now).await?,
+    })
+}
+
+/// What each page's pinned or named crate versions lag behind, by the page's slug.
+fn old_versions(
+    pages: &[PublishedPage],
+    blocks: &[PublishedCodeBlock],
+    latest: &HashMap<String, String>,
+) -> HashMap<String, BTreeSet<String>> {
     let mut old_versions: HashMap<String, BTreeSet<String>> = HashMap::new();
-    for one in versions_named(&pages, &blocks, &latest) {
+    for one in versions_named(pages, blocks, latest) {
         let newest = &latest[&one.named.name];
         if is_outdated(&one.named.version, newest) {
             old_versions
@@ -107,68 +177,7 @@ async fn build_board(
                 ));
         }
     }
-    let mut lonely = link_suggestions(pool, orphans).await?;
-    let views: HashMap<String, i64> = views.into_iter().collect();
-
-    let pages: Vec<PageFacts> = pages
-        .into_iter()
-        .map(|page| {
-            let mut broken_links = Vec::new();
-            let mut unreachable_links = Vec::new();
-            for url in page_links(&page, host.as_deref()) {
-                let Some(check) = checks.get(&url) else {
-                    continue;
-                };
-                match LinkState::from_stored(check.status, check.outcome.as_deref()) {
-                    LinkState::Broken => broken_links.push(Detail {
-                        text: check
-                            .status
-                            .map_or_else(|| "gone".to_owned(), |s| s.to_string()),
-                        url: Some(url),
-                    }),
-                    state => {
-                        if let Some(why) = unanswered(state) {
-                            unreachable_links.push(Detail {
-                                text: why.to_owned(),
-                                url: Some(url),
-                            });
-                        }
-                    }
-                }
-            }
-            let kind = Kind::parse(&page.kind);
-            let views_30d = kind
-                .and_then(|kind| public_path(kind, &page.slug, &page.metadata))
-                .and_then(|path| views.get(&path).copied())
-                .unwrap_or(0);
-            PageFacts {
-                broken_links,
-                unreachable_links,
-                old_versions: old_versions
-                    .remove(page.slug.as_str())
-                    .into_iter()
-                    .flatten()
-                    .map(|text| Detail { text, url: None })
-                    .collect(),
-                in_search: page.in_search,
-                views_30d,
-                images_without_alt: images_without_alt(&page.body_html),
-                no_inbound_links: lonely.remove(&page.slug),
-                is_post: kind == Some(Kind::Post),
-                updated_at: page.updated_at,
-                has_cover: page.has_cover,
-                slug: page.slug,
-                title: page.title,
-            }
-        })
-        .collect();
-
-    Ok(SiteHealthBoard {
-        findings: evaluate(&pages, &series_facts(parts), &settings, now),
-        settings,
-        links_checked_at,
-        backups: restore_drill::status(pool, now).await?,
-    })
+    old_versions
 }
 
 /// Why a link that is not dead still needs a look, or nothing when it is fine or not judged yet.
