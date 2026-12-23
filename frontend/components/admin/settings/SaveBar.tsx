@@ -17,11 +17,11 @@ export default function SaveBar({
   const text = error ? `Not saved · ${error}` : saving ? "Saving…" : changesText(changes);
   return (
     <div className="set-save" role="region" aria-label="Unsaved changes" data-tile="save-bar">
-      {text}
+      <span className="t">{text}</span>
       <span className="k-spoken" aria-live="polite">
         {text}
       </span>
-      <button type="button" className="set-btn push" onClick={onDiscard} disabled={saving}>
+      <button type="button" className="set-btn" onClick={onDiscard} disabled={saving}>
         Discard
       </button>
       <button type="button" className="set-btn p" onClick={onSave} disabled={saving}>
