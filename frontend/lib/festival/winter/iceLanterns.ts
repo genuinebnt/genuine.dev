@@ -4,7 +4,7 @@ import { winterInks } from "./inks";
 
 type Lantern = { x: number; y: number; size: number };
 
-/** Blocks of ice with a candle in them, one for each finished post: first round the rink, whose middle is at `rinkX`, `rinkY`, then along the near bank. */
+/** Blocks of ice with a candle in them, lit in the dark theme, one for each finished post: first round the rink, whose middle is at `rinkX`, `rinkY`, then along the near bank. */
 export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: number) => number) {
   const { light, tone } = look;
   const { ice } = winterInks(look);
@@ -19,18 +19,20 @@ export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: 
 
   /** One lantern, its foot at 0, 0. */
   const lantern = (g: Pen) => {
-    g.save();
-    g.scale(1, 0.34);
-    const pool = g.createRadialGradient(0, 0, 0, 0, 0, 17);
-    pool.addColorStop(0, light ? "rgba(255,190,90,.3)" : "rgba(255,196,110,.42)");
-    pool.addColorStop(1, "rgba(255,190,110,0)");
-    g.fillStyle = pool;
-    g.fillRect(-18, -18, 36, 36);
-    g.restore();
+    if (!light) {
+      g.save();
+      g.scale(1, 0.34);
+      const pool = g.createRadialGradient(0, 0, 0, 0, 0, 17);
+      pool.addColorStop(0, "rgba(255,196,110,.42)");
+      pool.addColorStop(1, "rgba(255,190,110,0)");
+      g.fillStyle = pool;
+      g.fillRect(-18, -18, 36, 36);
+      g.restore();
+    }
     const body = g.createLinearGradient(0, -8, 0, 0);
-    body.addColorStop(0, light ? tone(0.42, ice) : "rgba(210,226,246,.6)");
-    body.addColorStop(0.5, light ? "#ffe3ae" : "#ffd792");
-    body.addColorStop(1, light ? "#ffc766" : "#ffb95e");
+    body.addColorStop(0, light ? tone(0.3, ice) : "rgba(210,226,246,.6)");
+    body.addColorStop(0.5, light ? "#ffffff" : "#ffd792");
+    body.addColorStop(1, light ? tone(0.36, ice) : "#ffb95e");
     g.fillStyle = body;
     g.beginPath();
     g.moveTo(-3.2, 0);
@@ -45,11 +47,21 @@ export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: 
     g.beginPath();
     g.ellipse(0, -6.7, 2.7, 0.8, 0, 0, TAU);
     g.stroke();
+    if (light) {
+      // The candle waits for the dark.
+      g.fillStyle = "#fdf6e6";
+      g.fillRect(-1, -3.4, 2, 3.2);
+      g.strokeStyle = tone(0.8, ice);
+      g.beginPath();
+      g.moveTo(0, -3.4);
+      g.lineTo(0, -4.6);
+      g.stroke();
+      return;
+    }
     g.fillStyle = "#fff6dc";
     g.beginPath();
     g.ellipse(0, -2.6, 0.8, 1.7, 0, 0, TAU);
     g.fill();
-    if (light) return;
     const halo = g.createRadialGradient(0, -3, 0, 0, -3, 10);
     halo.addColorStop(0, "rgba(255,200,120,.42)");
     halo.addColorStop(1, "rgba(255,200,120,0)");

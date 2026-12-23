@@ -304,6 +304,7 @@ export const SCREENS = [
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
   page("writing-christmas", "/writing?festival=christmas"),
+  page("writing-winter", "/writing?festival=winter"),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {

@@ -1,0 +1,5 @@
+## Every festival grows as you read, and Winter's ice looks like ice
+- The other eight festivals grow on Home with each post or wiki page the reader finishes, as the Christmas village does: a boat in New Year's harbour lights its lamp (by day it raises its sail), an ice lantern stands on Winter's lake, a water lily opens for Valentine's, more of Spring's cherry is in flower, Easter's eggs are painted, a star shines for the night sky, Autumn's maples turn red, and a Halloween pumpkin is carved. Each looks complete with nothing read, stops at some point and shows no count.
+- Winter: cards are clear ice instead of having frost in a corner. The cracks are drawn after photographs of real lake ice, a bright line at the surface with a pale face slanting down from it, and some cards have the mark of an ice pick. They lie only where a card is empty, never behind words or a drawing.
+- Winter: Articles has a scene of its own beside the title, standing on the Insights card: someone fishing through the ice, two skaters far out, birches, and a lantern after dark. A phone has a small one.
+- Pointing at a card in Winter no longer melts its frost.
