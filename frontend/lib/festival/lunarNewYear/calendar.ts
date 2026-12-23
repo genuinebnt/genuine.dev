@@ -16,10 +16,9 @@ export function moonOfTheYear(day: Day): number {
 
 const ANIMALS = ["rat", "ox", "tiger", "rabbit", "dragon", "snake", "horse", "goat", "monkey", "rooster", "dog", "pig"] as const;
 export type Animal = (typeof ANIMALS)[number];
-/** Whose year is being welcomed on a day: this one's until its Lantern Festival, and then the next one's. */
+/** Whose year is being welcomed on a day: that of the next New Year whose Lantern Festival is still to come. */
 export function animalOfTheYear(day: Day): Animal {
-  const year = yearOf(day);
-  const start = newYearsDay(year);
-  const welcomed = start !== null && day > start + after ? year + 1 : year;
+  const next = Object.entries(days).find(([year, date]) => inYear(Number(year), date) + after >= day);
+  const welcomed = next ? Number(next[0]) : yearOf(day);
   return ANIMALS[(welcomed - 4) % 12];
 }
