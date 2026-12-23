@@ -67,8 +67,9 @@ export function wood(look: Look) {
     g.restore();
   };
 
-  /** A tree in leaf, made of small dabs. `k` is its colour in `leaves`, `a` how strong it stands out. */
-  const tree = (g: Pen, seed: number, x: number, y: number, h: number, k: number, a: number) => {
+  /** A tree in leaf, made of small dabs. `k` is its colour in `leaves`, `a` how strong it stands out. One that is still `green` has not turned yet. */
+  const tree = (g: Pen, seed: number, x: number, y: number, h: number, k: number, a: number, green = false) => {
+    const summer = light ? [[132, 150, 80], [164, 172, 94]] : [[126, 138, 78], [156, 164, 92]];
     const q = seeded(seed),
       w = h * 0.36,
       tr = tone(a * 0.9, bark);
@@ -118,7 +119,7 @@ export function wood(look: Look) {
           if (pass && Math.sin(A) * d > 0.4 - pass * 0.3) continue;
           g.fillStyle = tone(
             a * (pass === 0 ? 0.74 : pass === 1 ? 0.92 : 1.12) + q() * 0.05,
-            pass === 2 ? leaves[k === 2 ? 0 : k === 0 ? 1 : 3] : leaves[k],
+            green ? summer[pass === 2 ? 1 : 0] : pass === 2 ? leaves[k === 2 ? 0 : k === 0 ? 1 : 3] : leaves[k],
           );
           g.beginPath();
           g.ellipse(X, Y, h * 0.018 + q() * h * 0.012, h * 0.011 + q() * h * 0.008, q() * 3, 0, TAU);

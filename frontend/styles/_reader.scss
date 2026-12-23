@@ -194,9 +194,30 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   [data-part] { transition: opacity var(--dur-slow) var(--ease); > :is(rect[stroke], path[marker-end]) { transition: stroke-width var(--dur); } }
   [data-named] { cursor: pointer; @include lit { > rect { stroke-width: 2.4; } } }
   [data-lighting] [data-part]:not([data-lit]) { opacity: 0.24; }
-  [data-lit] > :is(rect[stroke], path[marker-end]) { stroke-width: 2.6; }
+  [data-lit]:not([data-part^="box-"]) > :is(rect[stroke], path[marker-end]) { stroke-width: 2.6; }
   [data-lit] > path[marker-end] { stroke: var(--fg); }
+  .flow-dot { fill: var(--acc); stroke: var(--bg); stroke-width: 2.5; pointer-events: none; }
 }
+
+// A drawing that follows its text (`lib/followText.ts`): it stays under the header while its steps go by as paragraphs, and the one
+// being read stands out. Until the script runs, all of it is plain to read.
+.along {
+  margin-block: 26px;
+  .diagram-wrap.flow { margin: 0; row-gap: 2px; > .al-rail { grid-area: 2 / 1 / auto / -1; } > .fig-open { grid-row: 3; } > figcaption { grid-row: 3; } }
+}
+.al-stage {
+  @include under-header; z-index: 1; background: var(--bg); padding-block: 14px 2px;
+  // An article's header leaves on a wide screen too.
+  html[data-chrome="away"] & { inset-block-start: var(--safe-top); }
+  &::after { content: ""; position: absolute; inset: 100% 0 auto; block-size: 30px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
+}
+.al-rail {
+  display: flex; gap: 6px; justify-content: center; padding-block-start: 12px;
+  > i { inline-size: 18px; block-size: 4px; border-radius: 9px; background: var(--line); transition: background var(--dur-slow); &.on { background: var(--acc); } }
+}
+.al-step { margin: 0; padding-block: 34px; transition: color var(--dur-slow); [data-following] > &:not(.on) { color: var(--dim); :is(strong, .dw) { color: inherit; } } }
+// A drawing that follows its text stands still in the editor, over the paragraphs it will follow in the post.
+.nv-render { .al-stage { position: static; &::after { content: none; } } .al-rail { display: none; } .al-step { padding-block: 8px; } }
 
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
 .mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }

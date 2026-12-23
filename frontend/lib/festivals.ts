@@ -130,7 +130,7 @@ export const partsOf = (day: Day) => {
   return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
 };
 /** `MM-DD` in one year. 29 February is the 28th in a year without one. */
-function inYear(year: number, monthDay: string): Day {
+export function inYear(year: number, monthDay: string): Day {
   const [month, day] = monthDay.split("-").map(Number);
   return Math.min(dayOf(year, month, day), dayOf(year, month + 1, 0));
 }

@@ -3,7 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Direction, EdgeSpec, NodeSpec, Spec, StepSpec, Tone, edge_ids, steps};
+use super::{
+    Direction, EdgeSpec, GroupSpec, NodeSpec, Spec, StepSpec, Tone, edge_ids, groups, steps,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(tag = "do", rename_all = "lowercase")]
@@ -46,6 +48,15 @@ pub enum Edit {
         to: String,
         label: String,
     },
+    /// A box with a name round some of the others. One of that name is replaced, and what it goes round leaves the box it was in.
+    Box {
+        name: String,
+        around: Vec<String>,
+    },
+    /// Takes the box round others away; they stay.
+    Unbox {
+        name: String,
+    },
     /// What the drawing shows, for a reader who cannot see it.
     About {
         text: String,
@@ -56,6 +67,10 @@ pub enum Edit {
     /// The order the drawing is told in; an empty list takes the steps away.
     Steps {
         steps: Vec<StepSpec>,
+    },
+    /// Whether the drawing follows the text, or has a Play button.
+    Follow {
+        on: bool,
     },
 }
 
@@ -116,6 +131,30 @@ fn make(spec: &mut Spec, edit: &Edit) -> Result<(), String> {
             spec.nodes.retain(|node| node.id != *id);
             spec.edges.retain(|edge| edge.from != *id && edge.to != *id);
             steps::forget_missing(spec);
+            groups::forget_missing(spec);
+        }
+        Edit::Box { name, around } => {
+            let mut told = spec.clone();
+            told.groups.retain(|group| !same_name(&group.name, name));
+            for group in &mut told.groups {
+                group.around.retain(|id| !around.contains(id));
+            }
+            told.groups.retain(|group| !group.around.is_empty());
+            told.groups.push(GroupSpec {
+                name: name.trim().to_owned(),
+                around: around.clone(),
+            });
+            if let Some(problem) = groups::problems(&told).into_iter().next() {
+                return Err(problem);
+            }
+            *spec = told;
+        }
+        Edit::Unbox { name } => {
+            let before = spec.groups.len();
+            spec.groups.retain(|group| !same_name(&group.name, name));
+            if spec.groups.len() == before {
+                return Err(format!("there is no box round others named `{name}`"));
+            }
         }
         Edit::Connect {
             from,
@@ -152,6 +191,7 @@ fn make(spec: &mut Spec, edit: &Edit) -> Result<(), String> {
         }
         Edit::About { text } => spec.desc = Some(text.clone()),
         Edit::Direction { direction } => spec.direction = *direction,
+        Edit::Follow { on } => spec.follow = *on,
         Edit::Steps { steps } => {
             let told = Spec {
                 steps: steps.clone(),
@@ -164,6 +204,10 @@ fn make(spec: &mut Spec, edit: &Edit) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn same_name(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
 }
 
 fn node<'a>(spec: &'a mut Spec, id: &str) -> Result<&'a mut NodeSpec, String> {
@@ -202,10 +246,19 @@ fn parts(spec: &Spec, edit: &Edit) -> Vec<String> {
             };
             id.into_iter().collect()
         }
+        Edit::Box { name, .. } => spec
+            .groups
+            .iter()
+            .zip(groups::drawn_ids(spec))
+            .filter(|(group, _)| same_name(&group.name, name))
+            .map(|(_, id)| id)
+            .collect(),
         Edit::Remove { .. }
+        | Edit::Unbox { .. }
         | Edit::Disconnect { .. }
         | Edit::About { .. }
         | Edit::Direction { .. }
+        | Edit::Follow { .. }
         | Edit::Steps { .. } => Vec::new(),
     }
 }

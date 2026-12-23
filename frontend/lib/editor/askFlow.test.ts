@@ -4,6 +4,7 @@ import type { DiagramProblem, FlowEdit, FlowEdited, FlowSpec } from "./renderWas
 
 const jobs = (): FlowSpec => ({
   direction: "right",
+  follow: false,
   title: "How a job runs",
   desc: null,
   nodes: [
@@ -17,6 +18,7 @@ const jobs = (): FlowSpec => ({
     { from: "queue", to: "worker", label: "take", dashed: false },
     { from: "worker", to: "db", label: null, dashed: false },
   ],
+  groups: [],
   steps: [],
 });
 const edgeIds = (spec: FlowSpec) => spec.edges.map((edge) => `edge-${edge.from}-${edge.to}`);
@@ -155,4 +157,10 @@ describe("previewProposal", () => {
     expect(previewProposal(renderer(), proposal, new Set([0, 1]))?.edited.spec.desc).toBe("With dead letters.");
     expect(previewProposal(renderer(), proposal, new Set([0]))?.edited.spec.desc).toBeNull();
   });
+});
+
+it("says which boxes a new box goes round", () => {
+  const spec = jobs();
+  expect(describeEdit({ do: "box", name: "One machine", around: ["queue", "worker"] }, spec, spec)).toMatch(/^Draw a box round “.+” and “.+”, “One machine”$/);
+  expect(describeEdit({ do: "box", name: "Server", around: ["api"] }, spec, spec)).toBe(`Draw a box round “${spec.nodes.find((node) => node.id === "api")?.label}”, “Server”`);
 });

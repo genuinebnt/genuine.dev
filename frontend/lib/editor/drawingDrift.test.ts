@@ -4,6 +4,7 @@ import type { FlowSpec } from "./renderWasm";
 
 const drawing = (labels: { box?: string; arrow?: string; step?: string; about?: string }): FlowSpec => ({
   direction: "right",
+  follow: false,
   title: "x",
   desc: labels.about ?? null,
   nodes: [
@@ -11,6 +12,7 @@ const drawing = (labels: { box?: string; arrow?: string; step?: string; about?: 
     { id: "dead", label: "Dead letters", tone: "bad" },
   ],
   edges: [{ from: "queue", to: "dead", label: labels.arrow ?? null, dashed: true }],
+  groups: [],
   steps: labels.step ? [{ parts: ["dead"], text: labels.step }] : [],
 });
 

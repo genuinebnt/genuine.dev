@@ -6,7 +6,7 @@ import type { Node } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
 import { useState, type CSSProperties } from "react";
 import { soleImage } from "../../lib/editor/blocks";
-import { cleanSetting, readSettings, settingsOf, writeSetting, type Setting } from "../../lib/editor/blockSettings";
+import { cleanSetting, readSettings, settingsOf, TWO_WAYS, writeSetting, type Setting } from "../../lib/editor/blockSettings";
 import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { Segmented } from "../admin/settings/controls";
@@ -37,7 +37,7 @@ export function useSelectedBlock(editor: Editor | null): SelectedBlock | null {
 /** Up to this many choices sit side by side in the panel; more go in a list. */
 const SIDE_BY_SIDE = 3;
 
-const settingsOfNode = (node: Node): Setting[] => (node.type.name === "directive" && node.attrs.name !== "codebase" ? settingsOf(String(node.attrs.name ?? "")) : []);
+const settingsOfNode = (node: Node): Setting[] => (node.type.name === "directive" && node.attrs.name !== "codebase" ? settingsOf(String(node.attrs.name ?? ""), String(node.attrs.source ?? "")) : []);
 
 /** Whether the block has anything to set besides its words. */
 export const hasBlockSettings = (node: Node): boolean =>
@@ -191,6 +191,16 @@ function DirectiveSetting({ setting, directive, source, onChange }: { setting: S
   const write = (next: string | true | null) => onChange(writeSetting(directive, source, name, next));
   const id = `ins-set-${name}`;
 
+  const ways = TWO_WAYS[name];
+  if (ways) {
+    const options = [{ value: "on", label: ways.on }, { value: "off", label: ways.off }];
+    return (
+      <div className="k-fld">
+        <span className="k-fld-l">{label}</span>
+        <Segmented label={label} value={value === true ? "on" : "off"} options={options} onChange={(way) => write(way === "on" || null)} />
+      </div>
+    );
+  }
   if (typeof kind === "object" && "flag" in kind) {
     return (
       <Switch on={value === true} onChange={(on) => write(on || null)}>

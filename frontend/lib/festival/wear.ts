@@ -1,7 +1,9 @@
 import { SCENE } from "./backdrop";
+import { onBoxes } from "./boxes";
 import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
+import { gusts } from "./gust";
 import { lookOf, type Look, type ReaderLook } from "./look";
-import { adminParts, headerParts, headlineEnd, layerOf, measureAir, measureFooter, pageParts, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
+import { headlineEnd, layerOf, measureAir, measureFooter, partsHere, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
 
 /** Under this width the headline takes the whole row and nothing can stand beside it: neither Home's scene nor its other corner. */
@@ -39,9 +41,13 @@ function groundColour(): number[] {
   return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)];
 }
 
+/** `motion` is what the reader wants; the admin keeps still in any case, but for a sign that something is going on. */
+type Options = ReaderLook & { home: boolean; admin: boolean; motion: boolean; slowdown: number };
+
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
-export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderLook & { home: boolean; admin: boolean; moving: boolean; slowdown: number }): Dressing {
-  const { home, admin, moving } = options;
+export function wear(make: MakeCostume, { back, front }: Hosts, options: Options): Dressing {
+  const { home, admin, motion } = options;
+  const moving = motion && !admin;
   const look: Look = lookOf(groundColour(), sharpness(), options);
   const costume: Costume = make(look, moving);
   const time = clock(costume.period, options.slowdown);
@@ -76,7 +82,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderL
     { rootMargin: READY_WITHIN },
   );
   const put = (host: Element, drawing: ConstructorParameters<typeof Piece>[1]) => {
-    const piece = new Piece(host, drawing, time, watcher, moving);
+    const piece = new Piece(host, drawing, time, watcher, moving || (motion && drawing.isSign === true));
     pieces.set(piece.element, piece);
     return piece;
   };
@@ -87,6 +93,11 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderL
   };
 
   // ── Parts ──
+  const undress = (element: Element, { piece }: Worn) => {
+    drop(piece);
+    worn.delete(element);
+    element.removeAttribute("data-worn");
+  };
   /** How far a card has been lifted, so its resting place can be told. */
   const liftOf = (element: Element) => {
     const { transform } = getComputedStyle(element);
@@ -99,25 +110,23 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderL
    */
   const dressParts = (found: Found[], sheetLeft: number) => {
     const layered = found.flatMap((part) => {
-      const layer = layerOf(part.element) ?? front;
+      const layer = layerOf(part) ?? front;
       return layer === "leave" ? [] : [{ part, layer, lift: part.kind === "card" ? liftOf(part.element) : { x: 0, y: 0 } }];
     });
     const origins = new Map([...new Set(layered.map(({ layer }) => layer))].map((layer) => [layer, placeOf(layer)]));
     const drawn = layered.map((at) => {
-      const { element, box, share, rows, room, kind, place } = at.part;
-      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${rows.map(({ y, read }) => `${y}${read ? "+" : ""}`)} ${room?.x} ${room?.w} ${element.textContent && kind === "numeral" ? element.textContent : ""}`;
+      const { element, box, share, rows, room, row, kind, place } = at.part;
+      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${rows.map(({ y, read }) => `${y}${read ? "+" : ""}`)} ${room?.x} ${room?.w} ${room?.floor} ${row?.x} ${row?.w} ${row?.after} ${element.textContent && kind === "numeral" ? element.textContent : ""}`;
       const wear = worn.get(element);
       const kept = wear?.signature === signature ? wear : undefined;
       return { ...at, signature, old: kept ? undefined : wear, kept, drawing: kept ? null : costume.dress({ ...at.part, sheetX: place.left - sheetLeft } as Part) };
     });
     for (const { part, layer, lift, signature, old, kept, drawing } of drawn) {
-      if (old) {
-        drop(old.piece);
-        worn.delete(part.element);
-      }
+      if (old) undress(part.element, old);
       const wear = kept ?? (drawing && { piece: put(layer, drawing), part, signature });
       if (!wear) continue;
       worn.set(part.element, wear);
+      if (drawing?.replaces) part.element.setAttribute("data-worn", "");
       const from = origins.get(layer)!;
       wear.piece.moveTo(part.place.left - from.left - lift.x, part.place.top - from.top - lift.y);
     }
@@ -248,17 +257,18 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderL
     dressAir(main);
     const at = placeOf(main);
     const sheetLeft = at.left + at.width - SCENE.sheet;
-    const header = document.querySelector<HTMLElement>(".hdr");
-    const found = [...(admin ? adminParts(costume.day) : pageParts()), ...(header ? headerParts(header) : [])];
+    const found = partsHere(admin, costume.day);
     dressParts(found, sheetLeft);
     // What a reader has finished is known a moment after the page is, and shows in the names of a list's rows, not in its shape.
-    for (const { kind, element } of found) if (kind === "parts") reading.observe(element, { subtree: true, attributes: true, attributeFilter: ["class", "data-state"] });
-    const present = new Set<Element>(found.map(({ element }) => element));
-    for (const [element, { piece }] of worn)
-      if (!present.has(element)) {
-        drop(piece);
-        worn.delete(element);
+    for (const { kind, element } of found) {
+      if (kind === "parts") reading.observe(element, { subtree: true, attributes: true, attributeFilter: ["class", "data-state"] });
+      if (kind === "panel" && !panels.has(element)) {
+        panels.add(element);
+        sizes.observe(element);
       }
+    }
+    const present = new Set<Element>(found.map(({ element }) => element));
+    for (const [element, wear] of worn) if (!present.has(element)) undress(element, wear);
     root.dataset.festivalReady = "";
   };
   const queue = () => {
@@ -266,18 +276,22 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderL
   };
   const settled = (event: Event) => {
     if (event instanceof TransitionEvent && !MOVES.test(event.propertyName)) return;
-    if ((event.target as Element).closest?.(".fest-layer, .fest-front, .fest-back")) return;
+    if ((event.target as Element).closest?.(".fest-layer, .fest-behind, .fest-front, .fest-back")) return;
     queue();
   };
 
+  const forgetBoxes = onBoxes(queue);
+  const forgetWords = moving && costume.gust ? gusts(costume.gust, time) : undefined;
   const reading = new MutationObserver(queue);
+  /** The panels whose size is watched already: watching one again would report it again. */
+  const panels = new WeakSet<Element>();
   const sizes = new ResizeObserver(queue);
   sizes.observe(document.body);
   const main = document.getElementById("main");
   if (main) sizes.observe(main);
   // Nothing lies on the text being written, and measuring the page at every letter would be felt.
   const content = new MutationObserver((changes) => {
-    if (changes.some(({ target }) => !(target as Element).closest?.(".fest-layer, .ProseMirror, .cm-editor"))) queue();
+    if (changes.some(({ target }) => !(target as Element).closest?.(".fest-layer, .fest-behind, .ProseMirror, .cm-editor"))) queue();
   });
   if (main) content.observe(main, { childList: true, subtree: true });
   const header = document.querySelector<HTMLElement>(".hdr");
@@ -321,6 +335,8 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderL
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("animationend", settled, true);
       document.removeEventListener("transitionend", settled, true);
+      forgetBoxes();
+      forgetWords?.();
       sizes.disconnect();
       content.disconnect();
       reading.disconnect();
@@ -329,6 +345,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderL
       cancelAnimationFrame(making);
       time.stop();
       air?.stop();
+      for (const [element, wear] of worn) undress(element, wear);
       [...pieces.values()].forEach(drop);
       header?.style.removeProperty("--fest-avatar");
       delete root.dataset.festivalReady;

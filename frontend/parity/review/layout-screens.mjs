@@ -118,7 +118,7 @@ async function openInspector(p, { tab, sheet }) {
 }
 
 /** What a browser holds of a reader who has finished a post. */
-const readBefore = (slug) => ({ "folio-progress": JSON.stringify({ [slug]: { percent: 100, updatedAt: 1 } }) });
+const readBefore = (slug, percent = 100) => ({ "folio-progress": JSON.stringify({ [slug]: { percent, updatedAt: 1 } }) });
 
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
@@ -319,24 +319,72 @@ const attachFiles = async (p) => {
   await p.locator(".cz-file").first().waitFor();
 };
 
+/** The pages where a festival has drawings of its own besides Home, and the admin's. */
+const dressed = (festival) => {
+  const name = festival.replace("_", "-");
+  return [
+    page(`writing-${name}`, `/writing?festival=${festival}`),
+    page(`search-${name}`, `/?festival=${festival}`, {
+      open: async (p) => {
+        await p.keyboard.press("Control+k");
+        await p.getByRole("dialog", { name: "Search" }).waitFor();
+        await p.keyboard.type("qzxvw gribble");
+        await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
+      },
+    }),
+    // With a post half read ⌘K has two cards, and the drawing has the least room.
+    page(`search-cards-${name}`, `/?festival=${festival}`, {
+      storage: readBefore("crafting-a-parser-lexer", 42),
+      open: async (p) => {
+        await p.keyboard.press("Control+k");
+        await p.locator(".sp-now .fest-behind canvas").nth(1).waitFor();
+      },
+    }),
+    page(`series-${name}`, `/series/crafting-a-parser-in-rust?festival=${festival}`, { storage: readBefore("crafting-a-parser-lexer") }),
+    page(`post-finished-${name}`, `/writing/crafting-a-parser-lexer?festival=${festival}`, {
+      storage: readBefore("crafting-a-parser-lexer"),
+      // The card comes when the end of the post is on the screen.
+      open: async (p) => {
+        await p.locator("main .fm").evaluate((end) => end.scrollIntoView({ block: "center" }));
+        await p.locator("main .done .fmed").waitFor();
+      },
+    }),
+    page(`not-found-${name}`, `/nothing-here?festival=${festival}`, { status: 404 }),
+  ];
+};
+const dressedAdmin = (festival) => {
+  const name = festival.replace("_", "-");
+  return [
+    admin(`library-${name}`, `/admin?festival=${festival}`),
+    admin(`calendar-${name}`, `/admin/calendar?festival=${festival}`),
+  ];
+};
+
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
   ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
-  page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
-  page("post-christmas", `${MVCC}?festival=christmas`),
-  page("series-christmas", "/series/crafting-a-parser-in-rust?festival=christmas", { storage: readBefore("crafting-a-parser-lexer") }),
-  page("post-finished-christmas", "/writing/crafting-a-parser-lexer?festival=christmas", {
-    storage: readBefore("crafting-a-parser-lexer"),
-    // The card comes when the end of the post is on the screen.
+  ...["christmas", "new_year", "winter"].flatMap(dressed),
+  // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
+  page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
-      await p.locator("main .fm").evaluate((end) => end.scrollIntoView({ block: "center" }));
-      await p.locator("main .done .fmed").waitFor();
+      for (let step = 1; step <= 8; step++) await p.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), step * 300);
+      await p.locator("html[data-chrome='away']").waitFor();
+      await p.locator(".fest-behind canvas").first().waitFor();
     },
   }),
-  page("not-found-christmas", "/nothing-here?festival=christmas", { status: 404 }),
+  page("timer-christmas", "/?festival=christmas", {
+    // A narrower header keeps only the timer's ring.
+    widths: [DESKTOP],
+    open: async (p) => {
+      await p.locator(".hd-ttime").click();
+      await p.getByRole("dialog", { name: "Focus timer" }).waitFor();
+      await p.locator(".ft-ring .fest-layer canvas").waitFor();
+    },
+  }),
+  page("post-christmas", `${MVCC}?festival=christmas`),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
   // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
@@ -344,6 +392,14 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator(".pl:has(.flow) .pl-next").first().click();
       await p.locator(".pl:has(.flow) [data-lit]").filter({ visible: true }).first().waitFor();
+    },
+  }),
+  // A drawing that follows its text, half way through: it has gone past its first paragraph and stays under the header.
+  page("post-drawing-follows", "/writing/what-skip-locked-actually-does", {
+    open: async (p) => {
+      await p.locator(".al-step").nth(2).evaluate((step) => step.scrollIntoView({ block: "center" }));
+      await p.locator(".al-rail > i.on").nth(1).waitFor();
+      await p.locator(".along [data-lit]").filter({ visible: true }).first().waitFor();
     },
   }),
   // The card of a link, which only resting on the link opens (holding it, without a mouse).
@@ -430,8 +486,13 @@ export const SCREENS = [
   admin("editor", EDITOR),
   admin("settings", "/admin/settings", { widths: [DESKTOP, PHONE] }),
   ...["account", "agents", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "festivals", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),
-  admin("library-christmas", "/admin?festival=christmas"),
-  admin("calendar-christmas", "/admin/calendar?festival=christmas"),
+  admin("assistant-dock-christmas", "/admin?festival=christmas", {
+    widths: [DESKTOP],
+    storage: { "genuine:assistant.dock": "open", "genuine:assistant.dock.mode": "docked", "genuine:assistant.dock.width": "380" },
+    mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
+    open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
+  }),
+  ...["christmas", "new_year", "winter"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {

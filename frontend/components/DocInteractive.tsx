@@ -16,6 +16,7 @@ import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
 import { attachVideos } from "../lib/videoBlocks";
 import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/diagramPlayer";
+import { attachFollowers } from "../lib/followText";
 import { fitFormulas } from "../lib/formulaFit";
 import { drawFormula, loadKatex } from "../lib/katex";
 import { drawMermaid } from "../lib/mermaidBlocks";
@@ -219,6 +220,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const deactivateTraces = activateTraceBlocks(root);
 
   const detachPlayers = attachPlayers(root);
+  const stopFollowing = attachFollowers(root);
 
   // Delegated interactivity for directive blocks (concept tabs, drawings).
   // One listener on the root survives async render, and stays isolated from any
@@ -258,6 +260,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     root.removeEventListener("click", handleDirectiveClick);
     tabLists.forEach((list) => list.removeEventListener("keydown", handleTabKey));
     detachPlayers();
+    stopFollowing();
     stopMermaid();
   };
 }

@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
 import type { Pt } from "../branches";
+import { iceLanterns } from "./iceLanterns";
 import { winterInks } from "./inks";
 import { shore } from "./shore";
 
@@ -236,7 +237,8 @@ export function lake(look: Look) {
     : [
         { ray: ribbon([110, 226, 176], [96, 150, 226]), dy: 0, f: 0.011, speed: 1 },
         { ray: ribbon([126, 214, 206], [170, 130, 226]), dy: -16, f: 0.016, speed: 2 },
-      ];
+        { ray: ribbon([226, 150, 190], [150, 120, 230]), dy: -30, f: 0.013, speed: 1 },
+      ].slice(0, 1 + Math.floor(look.finished / 12));
   const aurora = (g: Pen, t: number, y0: number, h: number, x0: number, x1: number, A: number) => {
     const w = (t / 12) * TAU;
     for (const [i, { ray, dy, f, speed }] of ribbons.entries())
@@ -255,6 +257,7 @@ export function lake(look: Look) {
     g.globalAlpha = 1;
   };
 
+  const lanterns = iceLanterns(look, 1090, hz + 23, bank);
   const near = (g: Pen, t: number, moving: boolean) => {
     const q = (t / 6) * TAU;
     if (!light) {
@@ -262,9 +265,10 @@ export function lake(look: Look) {
       g.beginPath();
       g.rect(0, 0, W, 96);
       g.clip();
-      aurora(g, t, 86, 82, 850, W + 20, 0.3);
+      aurora(g, t, 86, 82, 850, W + 20, ribbons.length > 1 ? 0.3 : 0.24);
       g.restore();
     }
+    lanterns.behindSkaters(g);
     const u = q / 2;
     for (const [cx, cy, rx, ry, s, k, o] of [
       [1090, hz + 22, 96, 7, 0.95, light ? [190, 74, 82] : [220, 116, 122], 0],
@@ -284,6 +288,7 @@ export function lake(look: Look) {
       g.globalAlpha = 1;
       skater(g, x, y, s * (1 + Math.sin(a) * 0.1), d, k, Math.sin(q * 4 + o) * 1.4);
     }
+    lanterns.beforeSkaters(g);
     fox(g, 1318, bank(1318) + 4, 0.92, q);
     if (!moving) return;
     const s = seeded(3);

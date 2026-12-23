@@ -9,6 +9,7 @@ import { dockAvailable, dockPlacements, openAssistant, restoreDock, setDockMode,
 import { pageKind } from "../../../lib/agent/looking";
 import { clampDockWidth, DOCK_DEFAULT_PX, saveDockWidth, savedDockWidth } from "../../../lib/agent/dockWidth";
 import { usePhone } from "../../../lib/phone";
+import { FestivalLayer } from "../../FestivalLayer";
 import AgentMark from "../../ui/AgentMark";
 import { Icon } from "./icons";
 import FloatingFrame from "../../ui/FloatingFrame";
@@ -231,6 +232,7 @@ export default function AssistantDock() {
         </button>
       </div>
       <DockChat phone={false} />
+      <FestivalLayer />
     </aside>
   );
 }

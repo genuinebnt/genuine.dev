@@ -48,6 +48,9 @@
     // One drawing for all the steps is shown whole, with what each step says under it.
     .pl > figcaption { order: 99; }
     [data-part] { opacity: 1 !important; }
+    :is(.flow-dot, .al-rail) { display: none; }
+    .al-stage { position: static; }
+    .al-step { padding-block: 0; margin-block: 0 10px; color: inherit !important; }
 
     // A code project as its walkthrough, then every file in full.
     :is(.cp-grp, .cp-pseg, .cp-tree, .cp-tabs, .cp-grip, .cp-empty, .cp-sheet, .cp-live, .cp-leave, .cp > .statusb, .cp-narr > :not(.cp-steps)) { display: none !important; }
