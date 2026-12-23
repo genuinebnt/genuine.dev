@@ -26,6 +26,7 @@ use agent_testkit::{
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+use super::open_tools::{AtHand, OPEN_TOOL, OpenTools, ToolIndex};
 use super::*;
 
 type TestRuntime = Runtime<ScriptedModel, Arc<InMemoryRunStore>, ScriptedAdmission, FakeClock>;
@@ -3721,6 +3722,73 @@ async fn a_provider_that_numbers_its_calls_from_the_start_again_gets_each_of_the
         changes.load(Ordering::SeqCst),
         3,
         "none was taken for another"
+    );
+    ended_once_and_replays(&store, &finished, &config).await;
+}
+
+#[tokio::test]
+async fn a_closed_tool_is_shown_from_the_step_after_it_was_opened_and_runs_however_its_name_was_spelt()
+ {
+    let index = ToolIndex::default();
+    index.list(["docs.check".to_owned(), "docs.move_block".to_owned()].into());
+    let mut closed = descriptor("docs.move_block", EffectClass::Read, Site::Server);
+    closed.description = "Moves a block. ".repeat(1_000);
+    let tools = tools(vec![
+        Arc::new(OpenTools::new(index).expect("the opener")),
+        read_tool("docs.check", json!("fine")),
+        Arc::new(FnTool::new(closed, |_| {
+            Ok(ToolOutput::content(json!("moved")))
+        })),
+    ])
+    .with_at_hand(AtHand {
+        tools: [name("docs.check")].into(),
+        ..AtHand::default()
+    });
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer(
+            "",
+            vec![call(
+                "c1",
+                OPEN_TOOL,
+                json!({ "names": ["docs:move_block"] }),
+            )],
+        ),
+        answer("", vec![call("c2", "docs_move_block", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(tools, model, store.clone(), ScriptedAdmission::default());
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    let shown: Vec<bool> = runtime
+        .model
+        .requests()
+        .iter()
+        .map(|request| {
+            request
+                .tools
+                .iter()
+                .any(|tool| tool.name.as_str() == "docs.move_block")
+        })
+        .collect();
+    assert_eq!(shown, [false, true, true]);
+    assert!(
+        finished
+            .messages
+            .iter()
+            .flat_map(|message| &message.parts)
+            .any(|part| matches!(part, Part::ToolResult { content, is_error: false, .. } if content == "moved"))
     );
     ended_once_and_replays(&store, &finished, &config).await;
 }

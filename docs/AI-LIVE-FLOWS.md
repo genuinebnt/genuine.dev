@@ -132,6 +132,31 @@ run costs about 25,000 tokens a step, so on the free tier wait 45 seconds betwee
 What the small model still gets wrong: whether two things overlap in time, and where in a sequence a step belongs. The comparison
 finds about half of it. Not run live: the comparison with a model that reads no pictures.
 
+## Lighter steps, before and after, 2026-12-23
+
+The same four asks in the chat with `gemini-3.1-flash-lite`, first with every tool in every step (`run.open_tools` switched off), then
+with the tools a step needs (ADR 2026-12-23-a-step-shows-the-tools-it-needs). Input tokens as Gemini counted them.
+
+| Ask | Every tool | The tools it needs |
+|---|---|---|
+| Save an idea for a post | 5 steps, 127,513 | 2 steps, 21,634 |
+| Set the due date of a draft to next Friday | 2 steps, 50,665 | 3 steps, 30,752 |
+| Latest version of a crate, and its advisories | 3 steps, 76,402 | 4 steps, 42,045 |
+| A diagram of who does what on a commit | 5 steps, 134,965 | 4 steps, 49,066 |
+| **Together** | **15 steps, 389,545** | **13 steps, 143,497** |
+
+One run each, so the number of steps is partly chance; the size of a step is not (25,970 tokens on average before, 11,038 after).
+
+- The free key counts three things for each model: 15 requests a minute, 250,000 input tokens a minute, 500 requests a day. The old
+  steps used up the tokens after about ten; the new ones leave room for all 15 requests. The requests are the limit now, so a step
+  saved is worth more than a smaller one, and a day of trials uses up the owner's day.
+- The first round, twenty asks with `gemini-3.5-flash-lite` (glossary, tags, theme, series, grammar, publishing, backup and so on):
+  16 used the right tool. Two were fixed and right in the next round (a due date, where the model wrote `calendar:set_due`; an idea it
+  said it had saved and had not). Two had other causes: 503 from Gemini, and a `:::explore` with a condition inside its formula, which
+  that block does not have.
+- Changed because of it: names are listed in full and understood in any spelling (`calendar:set_due`); an opened tool leaves the
+  list, because a small model opens whatever it reads there; the assistant is told today's date.
+
 ## Mocked runs and live runs
 
 A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,

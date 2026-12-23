@@ -22,6 +22,7 @@ pub mod limit;
 pub mod line;
 mod masked;
 pub mod offload;
+pub mod open_tools;
 pub mod panel;
 pub mod router;
 pub mod shelf;
@@ -38,9 +39,9 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, EffectClass, ErrorClass, Event, Finding, Idempotency, Message, Part,
-    Provenance, Role, Run, RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName,
-    ToolOutcome, Verdict, WaitReason, step,
+    CallId, Config, ErrorClass, Event, Finding, Idempotency, Message, Part, Provenance, Role, Run,
+    RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict,
+    WaitReason, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
@@ -51,6 +52,7 @@ use agent_ports::{
 use std::panic::AssertUnwindSafe;
 
 use backoff::{after_tries, jittered, what_failed};
+use open_tools::Offer;
 
 use futures_util::FutureExt;
 use futures_util::stream::{FuturesUnordered, StreamExt};
@@ -64,6 +66,7 @@ pub struct Tools {
     ledger: Option<Arc<dyn Ledger>>,
     hooks: hooks::Hooks,
     verifier: Option<Arc<dyn Verifier>>,
+    at_hand: open_tools::AtHand,
 }
 
 impl Tools {
@@ -83,6 +86,7 @@ impl Tools {
             ledger: None,
             hooks: hooks::Hooks::new(),
             verifier: None,
+            at_hand: open_tools::AtHand::default(),
         })
     }
 
@@ -108,6 +112,14 @@ impl Tools {
     #[must_use]
     pub fn with_verifier(mut self, verifier: Arc<dyn Verifier>) -> Self {
         self.verifier = Some(verifier);
+        self
+    }
+
+    /// Shows the model only these tools in full, and names the others for it to open (see [`open_tools`]). Without it, or
+    /// with none, every step shows every tool the run may call.
+    #[must_use]
+    pub fn with_at_hand(mut self, at_hand: open_tools::AtHand) -> Self {
+        self.at_hand = at_hand;
         self
     }
 
@@ -170,6 +182,23 @@ fn give_each_call_its_own_id(calls: &mut [ToolCall], conversation: &[Message]) {
             }
         }
         taken.insert(call.id.clone());
+    }
+}
+
+/// Gives a call the name of the tool it means when only the spelling is off (`docs_move_block` for `docs.move_block`), which is
+/// how models get a name wrong that they read in a sentence. The policy then judges it like any other call.
+fn correct_the_spelling(calls: &mut [ToolCall], registry: &Registry) {
+    for call in calls {
+        if registry.get(&call.tool).is_some() {
+            continue;
+        }
+        let asked = open_tools::spelling(call.tool.as_str());
+        let mut meant = registry
+            .iter()
+            .filter(|tool| open_tools::spelling(tool.name.as_str()) == asked);
+        if let (Some(tool), None) = (meant.next(), meant.next()) {
+            call.tool = tool.name.clone();
+        }
     }
 }
 
@@ -376,7 +405,7 @@ where
         inbox: &mut impl Inbox,
         sink: &mut dyn ChunkSink,
     ) -> Result<Finished, DriverError> {
-        let offered = self.offered_tools(config);
+        let offer = Offer::new(self.allowed_tools(config), &self.tools.at_hand);
         let mut in_flight: FuturesUnordered<ToolDone<'_>> = FuturesUnordered::new();
         // Tools stop when the run stops: this token is cancelled when the driver returns, however it returns.
         let run_cancel = CancellationToken::new();
@@ -421,7 +450,7 @@ where
                 sink.effect(&effect);
                 match effect {
                     Effect::CallModel { step, nudge } => {
-                        self.model_step(config, &mut state, &offered, step, nudge, inbox, sink)
+                        self.model_step(config, &mut state, &offer, step, nudge, inbox, sink)
                             .await?;
                     }
                     Effect::RunTool {
@@ -599,20 +628,20 @@ where
         }
     }
 
-    /// The tools the model is shown: those its role may call.
-    fn offered_tools(&self, config: &Config) -> Vec<ToolDescriptor> {
+    /// The tools the run's role may call. Which of them a step shows is [`open_tools`]' to say.
+    fn allowed_tools(&self, config: &Config) -> Vec<ToolDescriptor> {
         let Some(role) = config.policy.role(&config.role) else {
             return Vec::new();
         };
-        let mut offered: Vec<ToolDescriptor> = config
+        let mut allowed: Vec<ToolDescriptor> = config
             .registry
             .iter()
             .filter(|tool| role.allowed_tools.contains(&tool.name))
             .cloned()
             .collect();
         // Every role may end its own run; the core handles the call, so it is never in the registry or a policy.
-        offered.extend(ToolDescriptor::give_up());
-        offered
+        allowed.extend(ToolDescriptor::give_up());
+        allowed
     }
 
     /// One model call: asks the budget gate, streams the answer, and listens for Stop while it runs.
@@ -621,7 +650,7 @@ where
         &self,
         config: &Config,
         state: &mut State,
-        offered: &[ToolDescriptor],
+        offer: &Offer,
         step_number: u32,
         nudge: Option<Nudge>,
         inbox: &mut impl Inbox,
@@ -669,7 +698,7 @@ where
         let request = ModelRequest {
             step: step_number,
             messages,
-            tools: offered.to_vec(),
+            tools: offer.for_step(&state.messages),
         };
         // Every call made to a model for this step: the first, the chain's second tries and fallbacks, and the retries here.
         let mut calls = 0_u32;
@@ -682,7 +711,7 @@ where
                 let activity = Notify::new();
                 let mut watched = Watched {
                     inner: sink,
-                    offered,
+                    offer,
                     activity: &activity,
                     spoke: &spoke,
                     again: &again,
@@ -788,6 +817,7 @@ where
                     }
                 }
                 give_each_call_its_own_id(&mut response.calls, &state.messages);
+                correct_the_spelling(&mut response.calls, &config.registry);
                 let mut parts = Vec::new();
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
@@ -1321,8 +1351,8 @@ enum Answer {
 /// Passes the answer on and marks that the provider is still sending, for the idle timeout.
 struct Watched<'a> {
     inner: &'a mut dyn ChunkSink,
-    /// The tools of this step; only the arguments of one that proposes a change are worth showing while they are written.
-    offered: &'a [ToolDescriptor],
+    /// The run's tools; only the arguments of one that proposes a change are worth showing while they are written.
+    offer: &'a Offer,
     activity: &'a Notify,
     /// Set once any text has gone out: a call that failed after that cannot be tried again without repeating it.
     spoke: &'a AtomicBool,
@@ -1341,10 +1371,7 @@ impl ChunkSink for Watched<'_> {
     fn arguments(&mut self, tool: &ToolName, call: u32, json: &str, first: bool) {
         // A long change is written without a word of text: it is still the provider answering.
         self.activity.notify_one();
-        let proposes = |offered: &ToolDescriptor| {
-            offered.name == *tool && offered.effect == EffectClass::Propose
-        };
-        if self.offered.iter().any(proposes) {
+        if self.offer.proposes(tool) {
             self.inner.arguments(tool, call, json, first);
         }
     }
