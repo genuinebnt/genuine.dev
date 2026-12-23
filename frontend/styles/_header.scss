@@ -63,6 +63,8 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 .hd-prog {
   position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 2; pointer-events: none;
   container-type: inline-size; transition: opacity calc(400ms * var(--motion-scale)) var(--ease);
+  // At the end the tip and its glow reach past the bar. Left there, a bar inside a clipped shell (the phone editor's) could be scrolled sideways to them.
+  overflow-x: clip;
 }
 .hd-prog-fill {
   position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--sp, 0));
