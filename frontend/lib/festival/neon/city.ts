@@ -7,6 +7,9 @@ const STREET = 168;
 const RAIL = 116;
 const STATION = 1236;
 
+/** So many burn before anything is read: a city with all its signs dark is no city at night. */
+const ALWAYS_LIT = 4;
+
 /** Every sign of the city in the order a reader switches them on, one for each post finished. */
 export const SIGNS: Sign[] = [
   { x: 1287, y: 84, kind: "tall", says: "RUST", ink: "pink", size: 8.6 },
@@ -27,11 +30,11 @@ export const SIGNS: Sign[] = [
   { x: 1296, y: 150, kind: "round", says: "?", ink: "violet", size: 6.6 },
 ];
 
-/** A city at the edge of the water in the rain: its signs come on as a reader finishes posts, and a fish of light swims over it. */
-export function city(look: Look, { ink, tube, sign }: Signs) {
+/** A city at the edge of the water in the rain: its signs come on as a reader finishes posts, and an airship with an advert hangs over it. */
+export function city(look: Look, { ink, tube, sign, letters, box }: Signs) {
   const { light, tone, ground, finished } = look;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
-  const lit = (i: number) => (i < finished ? 1 : 0);
+  const lit = (i: number) => (i < finished + ALWAYS_LIT ? 1 : 0);
   const line = (k: number) => tone(k, ink.line);
 
   /** Small windows in rows, some of them lit. */
@@ -398,81 +401,48 @@ export function city(look: Look, { ink, tube, sign }: Signs) {
   };
 
   // ── What moves ──
-  /** A fish made of light. `swim` is where its tail is in its stroke. */
-  const fish = (g: Pen, x: number, y: number, s: number, turn: number, swim: number) => {
-    const spine = (u: number) => Math.sin(swim - u * 3.1) * (0.6 + u * u * 6.4);
-    const thick = (u: number) => 8.4 * Math.sin(Math.PI * Math.min(1, u * 0.92 + 0.03)) ** 0.62 * (1 - u * 0.5);
-    const at = (u: number, side: number) => [-(u - 0.42) * 62, spine(u) + side * thick(u)] as const;
+  /** An airship that sells something. Whoever looks up has a blocker on. */
+  const advert = (g: Pen, x: number, y: number, s: number, q: number) => {
     g.save();
     g.translate(x, y);
-    g.rotate(turn);
     g.scale(s, s);
-    if (!light) glow(g, 0, 0, 52, ink.cyan, 0.16);
-    const body = () => {
-      g.beginPath();
-      for (let i = 0; i <= 20; i++) g.lineTo(...at(i / 20, -1));
-      for (let i = 20; i >= 0; i--) g.lineTo(...at(i / 20, 1));
-      g.closePath();
+    g.lineJoin = "round";
+    const hull = (k: number) => tone(light ? k : k * 0.8, ink.wall);
+    const shape = (d: string, colour: string) => {
+      const path = new Path2D(d);
+      g.fillStyle = colour;
+      g.fill(path);
+      g.strokeStyle = line(light ? 0.6 : 0.34);
+      g.lineWidth = 0.6;
+      g.stroke(path);
     };
-    const colours = g.createLinearGradient(28, 0, -44, 0);
-    colours.addColorStop(0, `rgba(${ink.pink},${light ? 0.5 : 0.62})`);
-    colours.addColorStop(0.5, `rgba(${ink.violet},${light ? 0.3 : 0.4})`);
-    colours.addColorStop(1, `rgba(${ink.cyan},${light ? 0.34 : 0.4})`);
-    const edge = `rgba(${ink.cyan},${light ? 0.75 : 0.85})`;
-    // Tail and fins, like thin cloth.
-    const tail = spine(1);
-    const flick = Math.cos(swim - 3.1) * 5;
-    for (const side of [-1, 1]) {
-      g.fillStyle = `rgba(${side < 0 ? ink.cyan : ink.pink},.22)`;
-      g.beginPath();
-      g.moveTo(-34, tail);
-      g.bezierCurveTo(-46, tail + side * 4, -52, tail + side * 16 + flick, -64, tail + side * 15 + flick);
-      g.bezierCurveTo(-57, tail + side * 7 + flick, -50, tail + side * 2, -34, tail);
-      g.fill();
-      g.strokeStyle = edge;
-      g.lineWidth = 0.5;
-      g.stroke();
-      g.beginPath();
-      const [fx, fy] = at(0.36, side);
-      g.moveTo(fx, fy);
-      g.quadraticCurveTo(fx - 7, fy + side * 9, fx - 17, fy + side * 9 + Math.sin(swim) * 2);
-      g.quadraticCurveTo(fx - 11, fy + side * 3, fx - 11, fy - side);
-      g.fill();
-      g.stroke();
-    }
-    body();
-    g.fillStyle = colours;
-    g.fill();
-    g.save();
-    g.clip();
-    // Scales, and the lines the light is made of.
-    g.strokeStyle = `rgba(255,255,255,${light ? 0.55 : 0.28})`;
-    g.lineWidth = 0.45;
-    for (let i = 5; i < 17; i++)
-      for (let k = -2; k <= 2; k++) {
-        const [sx] = at(i / 20, 0);
-        g.beginPath();
-        g.arc(sx, spine(i / 20) + k * 3.4 + (i % 2) * 1.7, 2.1, -1.2, 1.2);
-        g.stroke();
-      }
-    g.fillStyle = light ? "rgba(255,255,255,.34)" : "rgba(8,9,12,.3)";
-    for (let v = -14; v < 14; v += 2) g.fillRect(-40, v, 80, 0.6);
-    g.restore();
-    body();
-    g.strokeStyle = edge;
-    g.lineWidth = 0.7;
-    g.stroke();
-    g.fillStyle = light ? tone(0.9, ink.line) : "#fff";
+    if (!light) glow(g, 2, 0, 50, ink.pink, 0.2);
+    shape("M-32-2L-43-13L-37-13L-25-5ZM-32 2L-43 13L-37 13L-25 5Z", hull(0.5));
+    shape("M-39 0C-32-11-12-14.6 6-14.6C25-14.6 38-8 41 0C38 8 25 14.6 6 14.6C-12 14.6-32 11-39 0Z", hull(0.34));
+    g.strokeStyle = line(light ? 0.36 : 0.22);
+    g.lineWidth = 0.4;
+    g.stroke(new Path2D("M-37-3C-20-8.4 24-9.4 39.6-3M-37 3C-20 8.4 24 9.4 39.6 3"));
+    shape("M-6 14.4L-4.6 19.4L14.6 19.4L17 14.2Z", hull(0.5));
+    g.fillStyle = light ? "#fff" : `rgb(${ink.lamp})`;
+    for (let i = 0; i < 4; i++) g.fillRect(-2 + i * 4.2, 15.8, 2.6, 1.7);
+    // The screen along its side.
+    g.fillStyle = box;
     g.beginPath();
-    g.arc(20.4, spine(0.08) - 2, 1.1, 0, TAU);
+    g.roundRect(-24, -6.4, 53, 12.8, 1.6);
     g.fill();
-    g.strokeStyle = edge;
-    g.lineWidth = 0.5;
-    for (const side of [-1, 1]) {
+    tube(g, ink.pink, 1, 0.5, () => {
       g.beginPath();
-      g.moveTo(26, spine(0) + side);
-      g.quadraticCurveTo(31, spine(0) + side * 3, 33, spine(0) + side * 6);
+      g.roundRect(-23.2, -5.6, 51.4, 11.2, 1.2);
       g.stroke();
+    });
+    letters(g, "ad blocked", 2.6, 0.4, 7.4, ink.cyan, 1);
+    // A lamp on its nose and one on its tail, as any aircraft has.
+    for (const [lx, on] of [[41, Math.sin(q * 20) > 0.2], [-40, Math.sin(q * 20) < -0.6]] as const) {
+      g.fillStyle = `rgba(${ink.pink},${on ? 1 : 0.35})`;
+      g.beginPath();
+      g.arc(lx, 0, 1.1, 0, TAU);
+      g.fill();
+      if (on && !light) glow(g, lx, 0, 9, ink.pink, 0.5);
     }
     g.restore();
   };
@@ -515,7 +485,7 @@ export function city(look: Look, { ink, tube, sign }: Signs) {
     g.restore();
   };
 
-  /** Three cars on one beam, their middle at x. */
+  /** Three cars on one beam at y 0, their middle at x. */
   const train = (g: Pen, x: number) => {
     for (const [i, dx] of [-24, 0, 24].entries()) {
       g.fillStyle = light ? "#fff" : tone(0.5, [208, 206, 236]);
@@ -523,18 +493,18 @@ export function city(look: Look, { ink, tube, sign }: Signs) {
       g.lineWidth = 0.6;
       g.beginPath();
       if (i === 2) {
-        g.moveTo(x + dx - 11.4, RAIL - 10);
-        g.lineTo(x + dx + 3, RAIL - 10);
-        g.quadraticCurveTo(x + dx + 13, RAIL - 8, x + dx + 14, RAIL + 0.6);
-        g.lineTo(x + dx - 11.4, RAIL + 0.6);
+        g.moveTo(x + dx - 11.4, -10);
+        g.lineTo(x + dx + 3, -10);
+        g.quadraticCurveTo(x + dx + 13, -8, x + dx + 14, 0.6);
+        g.lineTo(x + dx - 11.4, 0.6);
         g.closePath();
-      } else g.roundRect(x + dx - 11.4, RAIL - 10, 22.8, 10.6, i ? 1 : [4, 1, 1, 4]);
+      } else g.roundRect(x + dx - 11.4, -10, 22.8, 10.6, i ? 1 : [4, 1, 1, 4]);
       g.fill();
       g.stroke();
       g.fillStyle = light ? tone(0.66, ink.wall) : `rgb(${ink.lamp})`;
-      for (let k = 0; k < 4; k++) g.fillRect(x + dx - 9 + k * 4.4, RAIL - 7.8, 3.2, 3.2);
+      for (let k = 0; k < 4; k++) g.fillRect(x + dx - 9 + k * 4.4, -7.8, 3.2, 3.2);
       g.fillStyle = `rgb(${ink.pink})`;
-      g.fillRect(x + dx - 11, RAIL - 3, i === 2 ? 23.6 : 22, 1);
+      g.fillRect(x + dx - 11, -3, i === 2 ? 23.6 : 22, 1);
     }
   };
 
@@ -553,10 +523,11 @@ export function city(look: Look, { ink, tube, sign }: Signs) {
     if (x !== null) {
       g.save();
       g.globalAlpha = smooth((x - 900) / 90);
+      g.translate(0, RAIL);
       train(g, x);
       g.restore();
     }
-    fish(g, 1050 + Math.sin(q) * 30, 31 + Math.sin(q * 2) * 5, 0.92, Math.cos(q * 2) * 0.05 - 0.05, q * 8);
+    advert(g, 1052 + Math.sin(q) * 14, 32 + Math.sin(q * 2) * 2, 0.84, q);
     if (!moving) return;
     for (const [i, [y, way, s, colour, at]] of ([[22, 1, 0.8, ink.cyan, 0], [30, -1, 0.66, ink.amber, 0.3], [23, 1, 0.7, ink.lime, 0.62]] as const).entries()) {
       const u = (t / period + at) % 1;
@@ -581,5 +552,5 @@ export function city(look: Look, { ink, tube, sign }: Signs) {
     g.stroke();
   };
 
-  return { still, move, person, car, train, windows, roof, tower, fish, tube };
+  return { still, move, person, car, train, windows, roof, tower, tube };
 }

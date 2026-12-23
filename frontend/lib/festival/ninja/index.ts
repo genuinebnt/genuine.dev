@@ -19,13 +19,15 @@ export const ninja: MakeCostume = (look, moving) => {
   const lit = Math.min(LANTERNS, finished);
 
   // ── The village ──
-  const CLIFF_A = "M1050 200C1052 176 1046 160 1054 148C1058 138 1066 132 1080 131L1154 130C1166 131 1170 140 1168 152C1172 168 1166 180 1170 200Z";
-  const CLIFF_B = "M1212 200C1214 170 1206 146 1214 122C1216 108 1226 101 1242 100L1344 98C1360 100 1366 110 1362 128C1368 150 1360 176 1366 200Z";
-  const CLIFF_C = "M1386 200C1388 160 1380 120 1390 84C1394 72 1404 68 1420 67L1450 66L1450 200Z";
+  const CLIFF_A = "M1050 262L1050 200C1052 176 1046 160 1054 148C1058 138 1066 132 1080 131L1154 130C1166 131 1170 140 1168 152C1172 168 1166 180 1170 200L1170 262Z";
+  const CLIFF_B = "M1212 262L1212 200C1214 170 1206 146 1214 122C1216 108 1226 101 1242 100L1344 98C1360 100 1366 110 1362 128C1368 150 1360 176 1366 200L1366 262Z";
+  const CLIFF_C = "M1386 262L1386 200C1388 160 1380 120 1390 84C1394 72 1404 68 1420 67L1450 66L1450 200L1450 262Z";
   /** The way up: along the first cliff, over a bridge, along the second, over another. */
   const way: readonly (readonly [number, number])[] = [
     [1060, 119], [1077, 118], [1132, 117], [1152, 117], [1172, 116], [1187, 114], [1202, 108], [1222, 90], [1240, 87], [1303, 85], [1324, 85], [1348, 85], [1366, 82], [1380, 73], [1396, 55], [1414, 53],
   ];
+  /** How far over the ground a lantern hangs. */
+  const POST = 13;
   const cliff = (c: Pen, d: string, k: number, seed: number, box: readonly [number, number, number]) => {
     form(c, d, tone(k, ink.cliff), 0.6);
     inside(c, d, () => {
@@ -49,11 +51,14 @@ export const ninja: MakeCostume = (look, moving) => {
     });
     draw(c, d, 0.6);
   };
-  const bridge = (c: Pen, x1: number, y1: number, x2: number, y2: number, sag: number) => {
-    const path = (u: number, up: number): [number, number] => [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u) - up];
+  /** The two bridges, from cliff to cliff. */
+  const BRIDGES = [{ x1: 1164, y1: 132, x2: 1218, y2: 104, sag: 9 }, { x1: 1358, y1: 100, x2: 1394, y2: 72, sag: 6 }] as const;
+  const onBridge = ({ x1, y1, x2, y2, sag }: (typeof BRIDGES)[number], u: number) => [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u)] as const;
+  const bridge = (c: Pen, over: (typeof BRIDGES)[number]) => {
+    const { x1, y1, x2, y2 } = over;
     const n = Math.round((x2 - x1) / 4);
     for (let i = 0; i <= n; i++) {
-      const [x, y] = path(i / n, 0);
+      const [x, y] = onBridge(over, i / n);
       if (i % 2 === 0) draw(c, `M${x.toFixed(1)} ${y.toFixed(1)}l0 -8`, 0.4);
       if (i < n) plate(c, x + 0.4, y - 0.4, 3.2, 1.6, 0.3, wash(ink.wood, 0.8), 0.35);
     }
@@ -61,10 +66,18 @@ export const ninja: MakeCostume = (look, moving) => {
       c.strokeStyle = line;
       c.lineWidth = 0.8;
       c.beginPath();
-      for (let i = 0; i <= 20; i++) c.lineTo(...path(i / 20, up));
+      for (let i = 0; i <= 20; i++) {
+        const [x, y] = onBridge(over, i / 20);
+        c.lineTo(x, y - up);
+      }
       c.stroke();
     }
     for (const [x, y] of [[x1, y1], [x2, y2]]) plate(c, x - 1.2, y - 12, 2.4, 13, 0.4, wash(ink.wood, 0.9), 0.5);
+  };
+  /** Where a lantern's post stands: on the bridge, where it is over one. */
+  const footAt = (x: number, y: number) => {
+    const over = BRIDGES.find(({ x1, x2 }) => x > x1 && x < x2);
+    return over ? onBridge(over, (x - over.x1) / (over.x2 - over.x1))[1] : y + POST;
   };
   const FALL = { x: 1376, top: 74 };
   const still = (g: Pen) =>
@@ -91,8 +104,15 @@ export const ninja: MakeCostume = (look, moving) => {
           form(c, d, tone(light ? k : k * 1.1, ink.cliff), 0);
           for (let x = 920; x < 1444; x += 110) haze(c, x + (k * 400) % 60, my, 84, 11, 0, tone(light ? 0.06 : 0.22, light ? ink.dusk : ink.cliff), 0.7);
         }
-        // The waterfall comes down between the last two cliffs.
-        form(c, `M${FALL.x - 9} ${FALL.top}C${FALL.x - 4} ${FALL.top - 3} ${FALL.x + 6} ${FALL.top - 3} ${FALL.x + 12} ${FALL.top}L${FALL.x + 15} 204L${FALL.x - 13} 204Z`, tone(light ? 0.42 : 0.5, ink.water), 0.5);
+        // The waterfall comes over the edge of a cliff further back, between the last two.
+        const behind = "M1326 262C1330 180 1326 110 1336 84C1340 74 1350 71 1362 71L1366 74L1388 74L1392 71L1420 70L1420 262Z";
+        form(c, behind, tone(light ? 0.24 : 0.3, ink.cliff), 0.5);
+        inside(c, behind, () => {
+          c.strokeStyle = tone(light ? 0.46 : 0.42, ink.moss);
+          c.lineWidth = 6;
+          c.stroke(new Path2D(behind));
+        });
+        form(c, `M${FALL.x - 10} ${FALL.top}L${FALL.x + 12} ${FALL.top}L${FALL.x + 15} 262L${FALL.x - 13} 262Z`, tone(light ? 0.42 : 0.5, ink.water), 0.5);
         pine(c, 1066, 131, 0.94);
         pine(c, 1340, 99, 1.12);
         house(c, 1104, 131, 38, 2, ink.roof, 1);
@@ -101,9 +121,16 @@ export const ninja: MakeCostume = (look, moving) => {
         cliff(c, CLIFF_A, light ? 0.3 : 0.36, 3, [1050, 1170, 132]);
         cliff(c, CLIFF_B, light ? 0.34 : 0.4, 6, [1212, 1366, 101]);
         cliff(c, CLIFF_C, light ? 0.38 : 0.44, 9, [1386, 1450, 68]);
-        bridge(c, 1164, 132, 1218, 104, 9);
-        bridge(c, 1358, 100, 1394, 72, 6);
-        // A teahouse under the cliffs. What is on its curtain is a shell.
+        for (const over of BRIDGES) bridge(c, over);
+        // Steps down the face of the cliff, to the ledge the teahouse stands on.
+        const steps = [[1238, 106], [1254, 124], [1224, 148], [1264, 177]] as const;
+        for (const [i, [x1, y1]] of steps.slice(1).entries()) {
+          const [x0, y0] = steps[i];
+          const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 4.4);
+          for (let k = 0; k <= n; k++) plate(c, x0 + ((x1 - x0) * k) / n - 3, y0 + ((y1 - y0) * k) / n, 6, 1.7, 0.3, tone(light ? 0.12 : 0.6, ink.cliff), 0.4);
+        }
+        cliff(c, "M1252 262C1254 230 1246 204 1251 190C1254 180 1262 178 1274 178L1346 177C1356 178 1360 184 1357 194C1361 214 1355 236 1358 262Z", light ? 0.4 : 0.46, 12, [1250, 1360, 179]);
+        // The teahouse. What is on its curtain is a shell.
         at(c, 1300, 178, 1, () => {
           house(c, 0, 0, 54, 1, ink.red, 1);
           for (let i = 0; i < 4; i++) {
@@ -115,13 +142,14 @@ export const ninja: MakeCostume = (look, moving) => {
           form(c, "M33-5L33.4-8L37-8L37.4-5Z", white, 0.4);
         });
         for (const [x, h, lean] of [[944, 128, 16], [958, 150, 12], [972, 118, 20], [928, 142, -6], [990, 100, 14], [1002, 122, 10]]) cane(c, x, 184, h, lean);
-        for (const [x, h, lean] of [[1420, 74, -8], [1434, 92, -12]]) cane(c, x, 190, h, lean);
+        for (const [x, h, lean] of [[1420, 88, -9], [1434, 106, -13]]) cane(c, x, 204, h, lean);
         // Mist round the feet of everything.
         for (const [x, y, w, a] of [[1010, 180, 110, 0.8], [1190, 182, 70, 0.9], [1120, 190, 100, 0.8], [1378, 188, 60, 0.9], [1250, 194, 130, 0.7]]) haze(c, x, y, w, 13, 0, light ? "rgb(255,255,255)" : tone(0.3, ink.dusk), a);
         way.forEach(([x, y], i) => {
-          const [from, to] = i > 3 && i < 7 ? [0, 0] : [0, 14];
-          if (to) draw(c, `M${x + 4} ${y + from + 13}L${x + 4} ${y - 4}L${x - 0.4} ${y - 4}L${x - 0.4} ${y - 2}`, 0.9);
-          lantern(c, x, y, 0.74, i < lit);
+          const foot = footAt(x + 4, y);
+          const top = foot - POST;
+          draw(c, `M${x + 4} ${foot}L${x + 4} ${top - 4}L${x - 0.4} ${top - 4}L${x - 0.4} ${top - 2}`, 0.9);
+          lantern(c, x, top, 0.74, i < lit);
         });
         // Those who live here. Count them: there are eight.
         figure(c, 1189, 123.4, 0.62, ink.cloth, "stand", 0.6);
@@ -135,7 +163,7 @@ export const ninja: MakeCostume = (look, moving) => {
           for (const dx of [-2, 2]) disc(c, x + dx, y, 1.1, "#fff", 0, 1.3);
         }
         figure(c, 1337, 174.4, 0.7, ink.cloth, "sit", 0.4);
-        fadeScene(c, fadeLeft, 190);
+        fadeScene(c, fadeLeft, 164);
       }),
     );
   const move = (g: Pen, t: number) => {
@@ -174,7 +202,7 @@ export const ninja: MakeCostume = (look, moving) => {
       const i = Math.min(2, Math.floor(w * 3));
       const k = w * 3 - i;
       const [a, b] = [stops[i], stops[i + 1]];
-      figure(g, a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 16, 0.58, ink.cloth, "stand", -1.4);
+      figure(g, a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 16, 0.58, ink.cloth, "leap", -1.4);
     }
   };
 
@@ -197,11 +225,10 @@ export const ninja: MakeCostume = (look, moving) => {
       },
     },
     tile: (g, box, i) => {
-      // Bamboo along one corner.
-      const y = box.r + 14;
-      cane(g, 0.4, y, y - box.r + 2, 0, 0.6);
-      for (const [dx, dy, a] of [[box.r * 0.5, box.r * 0.3, -0.5], [box.r * 0.9, 0.4, 0.3], [box.r * 0.2, box.r * 0.9, 1.2]]) at(g, dx, dy, 1, () => form(g, "M0 0C3-2.6 7-2.4 11 0C7 1.6 3 1.6 0 0Z", tone(light ? 0.6 : 0.54, ink.bamboo), 0.35), a);
-      if (i % 2) star(g, box.w - box.r - 8, 0, 3.4, 0.4);
+      // Somebody left a scroll on one of them, and a star in another.
+      const x = box.w - box.r - 10;
+      if (i % 4) star(g, x, 0, 3.4, 0.4);
+      else at(g, x, 0.4, 0.62, () => scroll(g, 0, 0, 0));
     },
     button: (g, x) => star(g, x + 3, -1.4, 3.8, 0.5),
     bar: (g, x, big, i) => {

@@ -27,7 +27,7 @@ export function wayFlown({ finished, series }: Pick<Look, "finished" | "series">
 /** The view from the bridge of a small ship: the worlds ahead, the way between them, and the desk the page's tiles stand on. */
 export function bridge(look: Look, ship: Craft) {
   const { light, tone, ground } = look;
-  const { aside, stamp, fadeLeft, sky, cloud } = backdrop(look);
+  const { aside, stamp, fadeLeft, sky } = backdrop(look);
   const { world, nebula, white, outline } = planets(look);
   const { ink, line, shell, panel, dark, wash, stroke, fill, lamp } = ship;
   const done = wayFlown(look);
@@ -86,11 +86,43 @@ export function bridge(look: Look, ship: Craft) {
     }
     g.globalAlpha = 1;
   };
-  /** By day the ship is low over a world: its clouds pass below and the others hang pale in its sky. */
-  const cloudSea = (g: Pen) => {
+  /** The world the ship goes round: its edge, bright where its air is, with thin weather along it. */
+  const below = (g: Pen) => {
+    const [cx, cy, R] = [1170, 1548, 1406];
+    g.save();
+    g.beginPath();
+    g.rect(SCENE.left, 0, SCENE.width, DESK);
+    g.clip();
+    const arc = (r: number) => {
+      g.beginPath();
+      g.arc(cx, cy, r, 0, TAU);
+    };
+    for (const [up, k] of [[9, 0.1], [5, 0.16], [2, 0.3]]) {
+      arc(R + up);
+      g.fillStyle = light ? `rgba(255,255,255,${k * 2})` : wash(ink.blue, k);
+      g.fill();
+    }
+    arc(R);
+    g.fillStyle = tone(light ? 0.44 : 0.2, ink.blue);
+    g.fill();
+    g.save();
+    g.clip();
     const q = seeded(12);
-    for (const [y, k, n] of [[148, 0.5, 12], [156, 0.8, 11], [165, 1, 10]])
-      for (let i = 0; i < n; i++) cloud(g, 850 + ((i + q() * 0.6) * 620) / n, y + q() * 7, 48 + q() * 34, k * 0.8);
+    for (let i = 0; i < 34; i++) {
+      const [turn, deep, long] = [(q() - 0.5) * 0.42, 3 + q() ** 1.6 * 26, 0.008 + q() * 0.024];
+      g.strokeStyle = light ? `rgba(255,255,255,${0.5 + q() * 0.4})` : `rgba(190,206,255,${0.1 + q() * 0.14})`;
+      g.lineWidth = 0.8 + deep * 0.07;
+      g.lineCap = "round";
+      g.beginPath();
+      g.arc(cx, cy, R - deep, -Math.PI / 2 + turn, -Math.PI / 2 + turn + long);
+      g.stroke();
+    }
+    g.restore();
+    arc(R);
+    g.strokeStyle = light ? "rgba(255,255,255,.95)" : wash(ink.blue, 0.8);
+    g.lineWidth = 0.9;
+    g.stroke();
+    g.restore();
   };
 
   const strut = (g: Pen, top: number, foot: number, w: number) => {
@@ -237,8 +269,6 @@ export function bridge(look: Look, ship: Craft) {
       aside((g) => {
         if (light) {
           nebula(g, 3, [[1320, 90, 190, 50, ink.coral, 0.026], [1060, 90, 170, 46, ink.violet, 0.03]]);
-          cloud(g, 1008, 26, 34, 0.7);
-          cloud(g, 1176, 40, 30, 0.7);
         } else {
           nebula(g, 3, [[1290, 70, 190, 80, ink.violet, 0.055], [1080, 96, 200, 60, ink.blue, 0.05], [1390, 120, 120, 40, ink.coral, 0.022], [1180, 40, 130, 44, ink.teal, 0.03]]);
           starfield(g);
@@ -248,7 +278,7 @@ export function bridge(look: Look, ship: Craft) {
         // Two moons of the garden world.
         world(g, "moon", 1361, 92, 3, isReached(4), 9);
         world(g, "ice", 1314, 130, 2.2, isReached(4), 10);
-        if (light) cloudSea(g);
+        below(g);
         fadeLeft(g, 820, 960);
       }),
     );

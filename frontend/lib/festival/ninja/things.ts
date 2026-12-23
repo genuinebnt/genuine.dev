@@ -34,7 +34,7 @@ export function ninjaThings(look: Look) {
   const skin = light ? "#f0c9a4" : "#cfa483";
 
   // ── The people: hoods, no faces but the eyes ──
-  type Pose = "stand" | "sit" | "hang";
+  type Pose = "stand" | "sit" | "leap";
   /** Sizes as if about 24 tall; the feet (or, hanging, the rope's foot) at x, y. */
   const figure = (g: Pen, x: number, y: number, s: number, colour: Rgb, pose: Pose = "stand", tail = 0, blink = 0) =>
     at(g, x, y, s, () => {
@@ -48,11 +48,29 @@ export function ninjaThings(look: Look) {
         for (const dx of [-2, 2.2]) disc(g, dx, hy - 0.4, 0.75, dark, 0, Math.max(0.12, 0.95 - blink));
       };
       if (pose === "sit") {
-        form(g, "M-8.4 0C-9.6-3-5-4.6 0-4.6C5-4.6 9.6-3 8.4 0Z", cloth, 0.6);
-        form(g, "M-4.6-3C-5.4-9-4-12.6 0-12.6C4-12.6 5.4-9 4.6-3Z", cloth, 0.6);
-        draw(g, "M-4-10.6C-6-7-3-5.6 0-6M4-10.6C6-7 3-5.6 0-6", 1.5, wash(colour, 1));
-        draw(g, "M-4.6-4.4L4.6-4.4", 1.1, band);
+        form(g, "M-4.4-3C-5-9-3.8-12.8 0-12.8C3.8-12.8 5-9 4.4-3Z", cloth, 0.6);
+        draw(g, "M-1.8-12.2L2.2-6.6M1.8-12.2L-2.2-6.6", 0.45);
+        draw(g, "M-4.4-5.6L4.4-5.6", 1.1, band);
+        // One shin over the other, and a hand on each knee.
+        for (const side of [1, -1]) {
+          form(g, `M${side * 10.6}-1.4C${side * 11}-4.4 ${side * 7}-5.4 ${side * 3.4}-4C${side * -1}-2.6 ${side * -5}-1.6 ${side * -6.4}-.8C${side * -6.8} 0 ${side * -5} 0 ${side * -4} 0L${side * 8.6} 0C${side * 10} 0 ${side * 10.5}-.6 ${side * 10.6}-1.4Z`, cloth, 0.55);
+          disc(g, side * -5.6, -0.9, 1.2, skin, 0.4);
+          const arm = `M${side * 3.8}-11C${side * 7.4}-10 ${side * 8.4}-7.6 ${side * 8}-5`;
+          draw(g, arm, 2.8, line);
+          draw(g, arm, 1.9, wash(colour, 1));
+          disc(g, side * 8, -4.2, 1.3, skin, 0.4);
+        }
         head(-16);
+        return;
+      }
+      if (pose === "leap") {
+        // One knee up, the other leg and both arms behind.
+        form(g, "M-1-9.6L-9.6-3.4L-12.6-4.4L-11.8-2L-8.4-1.2L2-6.2Z", cloth, 0.55);
+        form(g, "M-1-9C2-10 7-10.6 8-8.4C8.6-6.6 6.4-4.6 5-2L2.8-2.4C3-4.4 4-6 3.6-7L-.6-5.8Z", cloth, 0.55);
+        form(g, "M-3.4-7.6C-3-13 0-16.6 3.4-15.6C6.4-14.4 5.4-10 2.6-6.4Z", cloth, 0.6);
+        draw(g, "M-3-8.6L3-7", 1.2, band);
+        draw(g, "M1-14.4C-3-14.6-6-13-9.4-13.8M2-13C-2-12.4-5-10.6-8.6-10.8", 1.7, wash(colour, 1));
+        at(g, 3.6, 0, 1, () => head(-19));
         return;
       }
       form(g, "M-3.6-9L-4-.6L-1-.6L-.2-6L.2-6L1-.6L4-.6L3.6-9Z", cloth, 0.55);
