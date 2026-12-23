@@ -164,10 +164,9 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 // M241: the dot beats once for each message the socket delivers, and goes grey while it reconnects.
 .ax-live {
   display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font: 500 11px var(--mono); text-transform: none; letter-spacing: 0;
-  i { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); transition: background 0.3s var(--ease); &.beat { animation: ax-beat 0.9s var(--ease); } }
+  i { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); transition: background var(--dur) var(--ease); &.beat { @include dot-beat(7px); } }
   &.connecting i, &.offline i, &.off i { background: var(--dim); }
 }
-@keyframes ax-beat { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--grn) 70%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
 // Last half hour of views as bars (M237); each new minute slides in from the right.
 .ax-pulse {
   display: grid; gap: 4px; margin-bottom: 8px; overflow: hidden;

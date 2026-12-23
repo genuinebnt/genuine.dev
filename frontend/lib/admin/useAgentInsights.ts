@@ -12,6 +12,7 @@ import {
   refreshInsights,
   seenInsight,
   snoozeInsight,
+  writtenForHere,
   type AgentInsight,
   type AgentInsights,
   type InsightSubject,
@@ -35,17 +36,18 @@ export type AgentInsightsState =
 /**
  * The owner's insights for one surface (docs/AGENT-PLAN.md §38). A visitor has no token, so nothing is requested and
  * the page keeps its reader insights; the same happens if the request fails. `enabled` false holds the request back
- * (the palette asks only while it is open).
+ * (the palette asks only while it is open). `drawn` is the list the server already put in the page: nothing is asked for
+ * then, unless its times are written for another zone than this browser's.
  */
-export function useAgentInsights(surface: string, subject?: InsightSubject, enabled = true) {
+export function useAgentInsights(surface: string, { subject, enabled = true, drawn }: { subject?: InsightSubject; enabled?: boolean; drawn?: AgentInsights } = {}) {
   // Compared by value: callers build the subject inline, and a new object every render must not refetch.
   const subjectKind = subject?.kind;
   const subjectId = subject?.id;
   const narrowed = useMemo(() => (subjectKind && subjectId ? { kind: subjectKind, id: subjectId } : undefined), [subjectKind, subjectId]);
-  const [state, setState] = useState<AgentInsightsState>({ mode: "checking" });
+  const [state, setState] = useState<AgentInsightsState>(() => (drawn ? { mode: "agent", data: drawn, fetchedAt: Date.now(), busy: false } : { mode: "checking" }));
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || (drawn && writtenForHere(drawn))) return;
     if (!hasSession()) {
       setState({ mode: "reader" });
       return;
@@ -58,7 +60,7 @@ export function useAgentInsights(surface: string, subject?: InsightSubject, enab
     return () => {
       live = false;
     };
-  }, [surface, narrowed, enabled]);
+  }, [surface, narrowed, enabled, drawn]);
 
   // A card counts as shown once it is on screen; the engine hears it once per card.
   useEffect(() => {

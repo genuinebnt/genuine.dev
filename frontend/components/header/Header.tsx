@@ -37,7 +37,8 @@ import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { isAssistantScreen } from "../../lib/agent/dock";
 import { PHONE_QUERY, useReadingBar } from "../../lib/phone";
-import { useScrollProgress } from "../../lib/useReadingPosition";
+import { usePageFrame } from "../../lib/useReadingPosition";
+import { whenStill } from "../../lib/whenStill";
 import { useLightMode } from "../../lib/useLightMode";
 import { toggleMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
@@ -186,6 +187,9 @@ function SubTabs({ tabs, current, color }: { tabs: HeaderTab[]; current: HeaderT
   );
 }
 
+/** How far the reader has got, stored when a scroll has ended. */
+const reached = whenStill(({ slug, percent }: { slug: string; percent: number }) => recordProgress(slug, percent));
+
 /**
  * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
  * Public pages show the reader's areas with read-progress rings; /admin shows the owner's. A visitor who opens an
@@ -200,7 +204,6 @@ export default function Header() {
   const admin = isAdminPath(pathname) && !shutOut;
   const area = shutOut ? "home" : areaForPath(pathname);
   const light = useLightMode();
-  const progress = useScrollProgress(pathname);
   const latency = useApiLatency(admin && signedIn);
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
@@ -241,9 +244,17 @@ export default function Header() {
 
   // How far the reader gets is remembered; finishing marks it read and counts it in its area's tab.
   const readable = readableSlug(pathname);
-  useEffect(() => {
-    if (readable) recordProgress(readable, progress);
-  }, [readable, progress]);
+  const furthest = useRef(0);
+  usePageFrame((place) => Math.round(place.percent), (percent) => {
+    if (!readable || percent <= furthest.current) return;
+    furthest.current = percent;
+    reached.later({ slug: readable, percent });
+  }, pathname);
+  // Before the next page looks up what has been read.
+  useEffect(() => () => {
+    reached.now();
+    furthest.current = 0;
+  }, [readable]);
 
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const writing = useMemo(() => new Set(summary?.writing), [summary]);

@@ -103,41 +103,57 @@ pub async fn gather(
             .collect()
     })
     .await?;
-    let orphans = PgContentHealth::new(pool.clone())
-        .orphans()
-        .await?
-        .into_iter()
-        .map(|page| page.slug)
-        .collect();
-    let runs = backups::recent(pool, BACKUP_LOOKBACK).await?;
-    let last_good_backup = runs
-        .iter()
-        .filter(|run| run.ok)
-        .map(|run| run.finished_at)
-        .max();
-    let features = ai_usage::load_features(pool).await;
     let now = OffsetDateTime::now_utc();
-    let assistant = or_empty("assistant", assistant::gather(pool, now).await);
-    draft_cases_for_clusters(pool, &assistant).await;
+    let health = PgContentHealth::new(pool.clone());
     let clock = owner_clock::load(pool).await?;
+    // The groups do not read each other's answers, so the slowest one sets the time and not their sum. Two at a time: a
+    // run is the hourly job or one owner waiting, and visitors need the other connections.
+    let (own, readers) = tokio::join!(
+        async {
+            let orphans = health.orphans().await?;
+            let runs = backups::recent(pool, BACKUP_LOOKBACK).await?;
+            let features = ai_usage::load_features(pool).await;
+            let spent = ai_usage::month_spend(pool).await?;
+            let assistant = or_empty("assistant", assistant::gather(pool, now).await);
+            draft_cases_for_clusters(pool, &assistant).await;
+            let operations = or_empty("operations", operations::gather(pool, metrics, now).await);
+            let usage = or_empty("usage", usage::gather(pool, now, &clock).await);
+            Ok::<_, AppError>((orphans, runs, features, spent, assistant, operations, usage))
+        },
+        async {
+            (
+                or_empty(
+                    "analytics",
+                    super::gather_analytics::analytics(pool, now, &clock).await,
+                ),
+                or_empty("links", graph::gather(pool).await),
+                or_empty("community", community::gather(pool, now).await),
+                or_empty("calendar", calendar::gather(pool, now).await),
+                or_empty("claims", contradictions::gather(pool).await),
+            )
+        }
+    );
+    let (orphans, runs, features, ai_spent_usd, assistant, operations, usage) = own?;
+    let (analytics, links, community, calendar, claims) = readers;
     Ok(InsightInput {
         documents,
-        orphans,
-        last_good_backup,
+        orphans: orphans.into_iter().map(|page| page.slug).collect(),
+        last_good_backup: runs
+            .iter()
+            .filter(|run| run.ok)
+            .map(|run| run.finished_at)
+            .max(),
         backup_runs: runs.len(),
-        ai_spent_usd: ai_usage::month_spend(pool).await?,
+        ai_spent_usd,
         ai_cap_usd: f64::from(features.monthly_cap_cents) / 100.0,
-        analytics: or_empty(
-            "analytics",
-            super::gather_analytics::analytics(pool, now, &clock).await,
-        ),
-        links: or_empty("links", graph::gather(pool).await),
-        operations: or_empty("operations", operations::gather(pool, metrics, now).await),
-        community: or_empty("community", community::gather(pool, now).await),
+        analytics,
+        links,
+        operations,
+        community,
         assistant,
-        calendar: or_empty("calendar", calendar::gather(pool, now).await),
-        claims: or_empty("claims", contradictions::gather(pool).await),
-        usage: or_empty("usage", usage::gather(pool, now, &clock).await),
+        calendar,
+        claims,
+        usage,
         clock,
     })
 }

@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/precompress.mjs",
     "start": "next start",
     "clean": "rm -rf .next",
     "lint": "eslint . && npm run -s lint:css",
@@ -13,6 +13,7 @@
     "parity:mobile": "node parity/run.mjs --widths 820,390,360",
     "parity:shots": "node parity/shots.mjs",
     "perf": "node perf/budget.mjs",
+    "perf:audit": "node perf/audit.mjs",
     "parity:legacy": "node parity/legacy.mjs",
     "parity:leaks": "node parity/leaks.mjs",
     "review": "node parity/review/run.mjs",

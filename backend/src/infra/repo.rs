@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::app::ports::{Backlink, ChangeNote, ContentRepository, DueScheduledPost};
+use crate::app::ports::{Backlink, ChangeNote, ContentRepository, DueScheduledPost, Listing};
 use crate::domain::{
     Document, DocumentVersion, Kind, Lifecycle, Related, RelatedReason, SeriesPlacement, Slug,
     Status, merge_related,
@@ -389,7 +389,7 @@ impl ContentRepository for PgContentRepository {
         Ok(row.map(Document::from))
     }
 
-    async fn list_published_posts(&self) -> Result<Vec<Document>, AppError> {
+    async fn list_published_posts(&self) -> Result<Listing, AppError> {
         let rows = sqlx::query_as::<_, DocumentRow>(concat!(
             "select ",
             select_cols!(),
@@ -417,7 +417,7 @@ impl ContentRepository for PgContentRepository {
         Ok(rows.into_iter().map(Document::from).collect())
     }
 
-    async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError> {
+    async fn list_published_by_kind(&self, kind: &str) -> Result<Listing, AppError> {
         let rows = sqlx::query_as::<_, DocumentRow>(concat!(
             "select ",
             select_cols!(),

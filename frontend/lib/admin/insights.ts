@@ -25,7 +25,14 @@ export type AgentInsights = {
   insights: AgentInsight[];
   /** Why the list is empty: too little history to judge, or nothing worth saying. */
   quiet: "not_enough_data" | "nothing" | null;
+  /** The browser zone the times are written in; null while Settings names one. */
+  browser_zone: string | null;
 };
+
+const thisZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** Whether times written for `answer` read right in this browser, which is what a page drawn on the server cannot know. */
+export const writtenForHere = (answer: AgentInsights) => answer.browser_zone === null || answer.browser_zone === thisZone();
 
 /** The query that lists one surface's insights, narrowed to what they are about when a subject is given. */
 export function insightsQuery(surface: string, subject?: InsightSubject): string {
@@ -39,7 +46,7 @@ export function insightsQuery(surface: string, subject?: InsightSubject): string
 
 /** The list's query as this browser asks it: with its zone, which times are written in while Settings names none. */
 function fromThisBrowser(surface: string, subject?: InsightSubject): string {
-  return `${insightsQuery(surface, subject)}&${new URLSearchParams({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone })}`;
+  return `${insightsQuery(surface, subject)}&${new URLSearchParams({ tz: thisZone() })}`;
 }
 
 export type InsightSubject = { kind: string; id: string };

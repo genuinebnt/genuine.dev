@@ -1,12 +1,12 @@
+@use "tokens" as *;
+
 // Loading placeholders: the Skeletons board (docs/redesign/Skeletons.dc.html) and folio.css `.sk`.
 .k-sk {
   display: block; height: 12px; border-radius: 7px;
-  background: linear-gradient(100deg, var(--inset) 30%, color-mix(in oklab, var(--acc) 14%, var(--inset)) 50%, var(--inset) 70%);
-  background-size: 300% 100%;
-  animation: k-sk-shim 1.6s var(--ease) infinite;
+  @include waiting(var(--inset), color-mix(in oklab, var(--acc) 14%, var(--inset)));
 }
-@keyframes k-sk-shim { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .k-sk { animation: none; } }
+@keyframes waiting { from { transform: translateX(-84%); } to { transform: translateX(84%); } }
+@media (prefers-reduced-motion: reduce) { .k-sk::after { animation: none; } }
 .k-sk-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 // A post's loading column: the same place as the article, with air between the lines.
 .post-frame[aria-busy] .post-main { display: flex; flex-direction: column; gap: 14px; align-self: start; }

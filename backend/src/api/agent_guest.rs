@@ -250,13 +250,12 @@ async fn series_reading(
 
 /// The note that gives the helper every published post, one line each, to build a reading path from.
 async fn catalogue_reading(content_repo: &SharedContentRepo) -> Result<String, ApiError> {
-    let posts: Vec<Document> = content_repo
-        .list_published_posts()
-        .await?
-        .into_iter()
+    let published = content_repo.list_published_posts().await?;
+    let posts: Vec<&Document> = published
+        .iter()
         .filter(|doc| crate::domain::Retirement::from_metadata(&doc.metadata).is_none())
         .collect();
-    let hrefs: Vec<String> = posts.iter().map(href_of).collect();
+    let hrefs: Vec<String> = posts.iter().map(|doc| href_of(doc)).collect();
     let topics: Vec<String> = posts
         .iter()
         .map(|doc| metadata_topic(&doc.metadata))

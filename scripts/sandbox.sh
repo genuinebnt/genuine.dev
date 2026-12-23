@@ -100,7 +100,7 @@ build_wasm() {
     load_env
     say "building the editor's renderer WASM"
     (cd "$ROOT/backend" && cargo build --locked -p genuine-render-wasm --target wasm32-unknown-unknown --profile wasm)
-    rm -f "$WASM_FILE.gz"
+    rm -f "$WASM_FILE".{gz,br}
 }
 
 install_frontend() {

@@ -60,7 +60,12 @@ pub fn blank_directives(markdown: &str) -> String {
 pub(crate) fn fence_marker(line: &str) -> Option<char> {
     ['`', '~']
         .into_iter()
-        .find(|marker| line.starts_with(&marker.to_string().repeat(3)))
+        .find(|marker| closes_fence(line, *marker))
+}
+
+/// Whether `line` closes a fence that was opened with `marker`.
+pub(crate) fn closes_fence(line: &str, marker: char) -> bool {
+    line.len() >= 3 && line.chars().take(3).all(|character| character == marker)
 }
 
 fn push_blank(out: &mut String, line: &str) {

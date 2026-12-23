@@ -12,25 +12,12 @@ pub struct PgGlossary {
     pool: PgPool,
 }
 
-/// A term as stored, with how many published posts use it.
-#[derive(Debug, Clone, sqlx::FromRow)]
+/// A term as stored.
+#[derive(Debug, Clone, Hash, sqlx::FromRow)]
 pub struct StoredTerm {
     pub id: Uuid,
     pub term: String,
     pub definition: String,
-    pub used_in: i64,
-}
-
-/// "Used in N posts": the term standing alone in a published post's markdown, case aside. Regex
-/// metacharacters in the term are escaped so "C++" or "a.b" mean themselves, and lookarounds stand
-/// in for `\m`/`\M` word edges, which cannot sit beside a non-word character like the plus signs.
-/// A macro so the query stays a static string.
-macro_rules! used_in_sql {
-    () => {
-        "(select count(*) from documents d \
-         where d.kind = 'post' and d.status = 'published' \
-           and d.body_markdown ~* ('(?<![[:alnum:]_])' || regexp_replace(g.term, '([.^$*+?(){}|\\\\\\[\\]])', '\\\\\\1', 'g') || '(?![[:alnum:]_])'))::int8"
-    };
 }
 
 impl PgGlossary {
@@ -40,11 +27,9 @@ impl PgGlossary {
 
     /// Every term A to Z.
     pub async fn list(&self) -> Result<Vec<StoredTerm>, AppError> {
-        Ok(sqlx::query_as::<_, StoredTerm>(concat!(
-            "select g.id, g.term, g.definition, ",
-            used_in_sql!(),
-            " as used_in from glossary_terms g order by lower(g.term)"
-        ))
+        Ok(sqlx::query_as::<_, StoredTerm>(
+            "select id, term, definition from glossary_terms order by lower(term)",
+        )
         .fetch_all(&self.pool)
         .await?)
     }

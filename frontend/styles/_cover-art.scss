@@ -58,7 +58,6 @@
   .a-drain { transform-origin: 0 50%; animation-name: cva-drain; animation-timing-function: linear; }
   .a-flash { animation-name: cva-flash; }
   .a-third { animation-name: cva-third; }
-  &[data-off] * { animation-play-state: paused; }
 }
 @keyframes cva-spin { to { transform: rotate(360deg); } }
 @keyframes cva-ping { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }

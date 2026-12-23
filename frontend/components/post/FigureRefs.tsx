@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { figureId, figureToPin, splitFigureRefs, type FigureBox, shownDrawing } from "../../lib/figures";
+import { followPage } from "../../lib/pageFrame";
 import { placeCard } from "../../lib/placement";
 
 const OPEN_DELAY_MS = 200;
@@ -132,13 +133,12 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
+    const find = () => {
       const figures = [...root.querySelectorAll<HTMLElement>("figure[data-figure]")];
-      if (figures.length === 0) return;
+      const links = [...root.querySelectorAll<HTMLAnchorElement>("a.fig-ref")];
+      if (figures.length === 0 || links.length === 0) return null;
       const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 0;
-      const mentions = [...root.querySelectorAll<HTMLAnchorElement>("a.fig-ref")].map((link) => ({
+      const mentions = links.map((link) => ({
         n: Number(link.hash.replace("#figure-", "")),
         top: link.getBoundingClientRect().top,
       }));
@@ -147,19 +147,11 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
         return { n: Number(figure.dataset.n), top: rect.top, bottom: rect.bottom };
       });
       const n = figureToPin(mentions, boxes, window.innerHeight, nav + 24, window.innerHeight * ZONE_FRACTION + nav);
-      const next = n === null ? null : (figures.find((f) => f.dataset.n === String(n)) ?? null);
-      setPinned((current) => (current === next ? current : next));
+      return n === null ? null : (figures.find((f) => f.dataset.n === String(n)) ?? null);
     };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    onScroll();
+    const stop = followPage(find, setPinned);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (frame) cancelAnimationFrame(frame);
+      stop();
       setPinned(null);
     };
   }, [rootRef, html]);

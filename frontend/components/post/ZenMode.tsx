@@ -6,6 +6,7 @@ import { applyTheme, showInMode } from "../../lib/theme";
 import type { ReadingPrefs } from "../../lib/siteExtras";
 import { minutesLeft } from "../../lib/postOutline";
 import { useScrollProgress } from "../../lib/useReadingPosition";
+import { followPage } from "../../lib/pageFrame";
 import { READING_TARGET_ID } from "../../lib/scrollProgress";
 import { roomWidth } from "../../lib/room";
 import { marginHoldsNotes, paragraphAt } from "../../lib/zen";
@@ -17,31 +18,24 @@ const CURRENT = "zcur";
 function useFocusedParagraph(active: boolean) {
   useEffect(() => {
     if (!active) return;
-    let frame = 0;
     let current: Element | null = null;
-    const mark = () => {
-      frame = 0;
+    const find = () => {
       const paragraphs = [...document.querySelectorAll(PARAGRAPHS)];
       const index = paragraphAt(
         paragraphs.map((p) => p.getBoundingClientRect()),
         window.innerHeight,
       );
-      const next = paragraphs[index] ?? null;
+      return paragraphs[index] ?? null;
+    };
+    const mark = (next: Element | null) => {
       if (next === current) return;
       current?.classList.remove(CURRENT);
       next?.classList.add(CURRENT);
       current = next;
     };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(mark);
-    };
-    mark();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const stop = followPage(find, mark);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (frame) cancelAnimationFrame(frame);
+      stop();
       current?.classList.remove(CURRENT);
     };
   }, [active]);
@@ -112,13 +106,15 @@ export function ZenMode({
   onExit: () => void;
 }) {
   const active = prefs.focusMode;
-  const progress = useScrollProgress();
   useZenMark(active);
   useMarginNotes(active, prefs.proseWidth);
   useFocusedParagraph(active && prefs.focusParagraph);
   useZenPage(active, prefs.zenPage);
-  if (!active) return null;
+  return active ? <ZenBar title={title} readingMin={readingMin} onExit={onExit} /> : null;
+}
 
+function ZenBar({ title, readingMin, onExit }: { title?: string; readingMin?: number; onExit: () => void }) {
+  const progress = useScrollProgress();
   const left = readingMin ? minutesLeft(readingMin, progress) : null;
   return (
     <>

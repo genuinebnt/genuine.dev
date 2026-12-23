@@ -17,7 +17,7 @@ use crate::infra::ai::embeddings;
 use crate::infra::ai_usage::log::{self, Filter, Log, Went};
 use crate::infra::ai_usage::report::{self, Asked, Range, Report};
 use crate::infra::ai_usage::{StartedBy, background, limits, month_spend};
-use crate::infra::insights::owner_clock;
+use crate::infra::insights::owner_clock::KeptClock;
 
 #[derive(Deserialize)]
 pub struct ReportQuery {
@@ -46,10 +46,11 @@ fn who_of(key: Option<&str>) -> Result<Option<StartedBy>, ApiError> {
 
 /// The zone the owner's days are counted in: the saved one, else the one the browser names.
 async fn zone_of(pool: &PgPool, browser: Option<&str>) -> Result<String, ApiError> {
+    let mut kept = KeptClock::read(pool).await?;
     if let Some(zone) = browser {
-        owner_clock::remember_browser_zone(pool, zone).await?;
+        kept.hear_browser(pool, zone).await?;
     }
-    Ok(owner_clock::load(pool).await?.zone_name().to_owned())
+    Ok(kept.clock().zone_name().to_owned())
 }
 
 fn day_of(day: Option<&str>) -> Result<Option<Date>, ApiError> {

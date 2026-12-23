@@ -1,5 +1,7 @@
 //! Ports — the seams where implementations are swapped (storage, rendering).
 
+use std::sync::Arc;
+
 use serde_json::Value as JsonValue;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -115,6 +117,10 @@ pub trait EmbeddingProvider: Send + Sync {
     async fn embed(&self, texts: Vec<String>) -> Result<Embedded, AppError>;
 }
 
+/// Published documents with all their text, shared by everyone who reads the list: a site's posts weigh megabytes, and most
+/// readers want their titles.
+pub type Listing = Arc<[Document]>;
+
 /// Persistence for content. Swappable (read replica / cache) behind this port.
 /// `async fn` in trait is intentional — this is an internal port (static dispatch).
 #[allow(async_fn_in_trait)]
@@ -154,13 +160,13 @@ pub trait ContentRepository {
     /// By slug, any status (admin edit — drafts included).
     async fn get_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError>;
     async fn get_published_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError>;
-    async fn list_published_posts(&self) -> Result<Vec<Document>, AppError>;
+    async fn list_published_posts(&self) -> Result<Listing, AppError>;
     /// Newest-first, capped at `limit` in the query itself — for callers that
     /// only ever want a handful (e.g. the chat agent's `list_recent_posts`
     /// tool), rather than fetching every published post to discard most of
     /// them in application code.
     async fn list_recent_published_posts(&self, limit: i64) -> Result<Vec<Document>, AppError>;
-    async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError>;
+    async fn list_published_by_kind(&self, kind: &str) -> Result<Listing, AppError>;
     async fn search_published(&self, query: &str) -> Result<Vec<Document>, AppError>;
     async fn count(&self) -> Result<i64, AppError>;
     /// Scheduled documents whose time has passed — the scheduled-publish
