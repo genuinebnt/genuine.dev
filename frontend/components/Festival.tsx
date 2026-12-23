@@ -13,7 +13,7 @@ import { isLightTheme } from "../lib/theme";
 const LOOK = ["data-theme", "data-motion", "data-festival-motion", "data-slow-motion", "data-zoom"];
 
 /**
- * Dresses the public site for the festival that is on, by the reader's own calendar. Nothing is loaded or drawn on any
+ * Dresses the site for the festival that is on, by the reader's own calendar. Nothing is loaded or drawn on any
  * other day. The drawings lie over the page in two layers that take no clicks and are not read out: one behind
  * everything, for Home's scene and what falls through the air, and one that rests on the page's cards.
  */
@@ -25,13 +25,14 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
   useEffect(() => {
     const root = document.documentElement;
     const festival = previewedFestival() ?? festivalOn(settings, today());
-    if (!festival || festival === "none" || isAdminPath(path) || isSeriesPrintPath(path)) {
+    if (!festival || festival === "none" || isSeriesPrintPath(path)) {
       delete root.dataset.festival;
       return;
     }
     root.dataset.festival = festival;
 
     const home = path === "/";
+    const admin = isAdminPath(path);
     const readerNow = () => ({ time: timeOfDay(new Date().getHours(), isLightTheme()), finished: readSlugs().size });
     let shown = readerNow();
     let stop = () => {};
@@ -41,8 +42,9 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       if (gone || !back.current || !front.current) return;
       stop();
       shown = readerNow();
-      const moving = festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, moving, slowdown: motionScale() }).stop;
+      // Nothing moves in the admin: it is a place to work.
+      const moving = !admin && festivalMoves(readMotionPrefs()) && !motionIsReduced();
+      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, moving, slowdown: motionScale() }).stop;
     };
     void dress();
     const look = new MutationObserver(() => void dress());

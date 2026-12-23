@@ -112,6 +112,9 @@ async function openInspector(p, { tab, sheet }) {
   while (await closed.count()) await closed.first().click();
 }
 
+/** What a browser holds of a reader who has finished a post. */
+const readBefore = (slug) => ({ "folio-progress": JSON.stringify({ [slug]: { percent: 100, updatedAt: 1 } }) });
+
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
 
@@ -297,6 +300,15 @@ export const SCREENS = [
   ),
   page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
   page("post-christmas", `${MVCC}?festival=christmas`),
+  page("series-christmas", "/series/crafting-a-parser-in-rust?festival=christmas", { storage: readBefore("crafting-a-parser-lexer") }),
+  page("post-finished-christmas", "/writing/crafting-a-parser-lexer?festival=christmas", {
+    storage: readBefore("crafting-a-parser-lexer"),
+    // The card comes when the end of the post is on the screen.
+    open: async (p) => {
+      await p.locator("main .fm").evaluate((end) => end.scrollIntoView({ block: "center" }));
+      await p.locator("main .done .fmed").waitFor();
+    },
+  }),
   page("not-found-christmas", "/nothing-here?festival=christmas", { status: 404 }),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
@@ -391,6 +403,9 @@ export const SCREENS = [
   admin("editor", EDITOR),
   admin("settings", "/admin/settings", { widths: [DESKTOP, PHONE] }),
   ...["account", "agents", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "festivals", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),
+  admin("library-christmas", "/admin?festival=christmas"),
+  admin("calendar-christmas", "/admin/calendar?festival=christmas"),
+  admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // The festivals whose dates are not two days of the year.
   ...["Easter", "Night sky"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {

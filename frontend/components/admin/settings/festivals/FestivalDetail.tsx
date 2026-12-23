@@ -15,7 +15,10 @@ const DOES: Record<Festival, { where: string; what: string }[]> = {
     { where: "Home", what: "Snowy village, a window lit for each post read" },
     { where: "Cards", what: "Snow, which slides off when you point at it" },
     { where: "Progress ring", what: "A wreath with red berries" },
+    { where: "Series", what: "A strand of fir, with holly at each part read" },
+    { where: "Finished post", what: "A wreath that gets its berries and a bow" },
     { where: "Footer", what: "Snow and a row of small firs" },
+    { where: "Admin", what: "Snow and firs by the title, a tree on the 25th; nothing moves" },
   ],
   new_year: [
     { where: "Home", what: "A harbour at five to twelve, with fireworks" },

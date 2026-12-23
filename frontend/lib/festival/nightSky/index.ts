@@ -334,6 +334,11 @@ export const nightSky: MakeCostume = (look, moving) => {
       case "ring":
         return orbit(part);
       case "lost":
+      case "medal":
+      case "parts":
+      case "heading":
+      case "calendar":
+      case "day":
         return null;
       case "tools":
         return planetButton(part);

@@ -307,10 +307,12 @@ export function sleighRide(look: Look) {
     g.restore();
   };
 
+  // Santa comes at night: from late afternoon until the sky turns blue before sunrise.
+  const flies = !["dawn", "morning", "day"].includes(look.time);
   return (c: Pen, t: number, q: number, where: "near" | "beyond") => {
     const u = ((t / EVERY + 0.3) % 1) / RIDES;
     const s = alongAt(u);
-    if (u < 1 && s < BEYOND === (where === "near")) {
+    if (flies && u < 1 && s < BEYOND === (where === "near")) {
       const [x, y] = wayAt(s);
       const [x2, y2] = wayAt(s + 0.01);
       const size = sizeAt(s);
