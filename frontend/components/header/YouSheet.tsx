@@ -9,11 +9,11 @@ import { featureIsOn } from "../../lib/siteFeatures";
 import { word } from "../../lib/words";
 import Sheet from "../ui/Sheet";
 import { SheetMenu, type SheetAction } from "../ui/SheetMenu";
-import { AppearancePanel, QuickLook } from "./AppearancePanel";
+import { AppearancePanel, QuickLook, SceneryGallery } from "./AppearancePanel";
 import { TimerCard } from "./HeaderTimer";
 
-type View = "you" | "look" | "timer";
-const TITLES: Record<View, string> = { you: "You", look: "Theme and accent", timer: "Focus timer" };
+type View = "you" | "look" | "scenery" | "timer";
+const TITLES: Record<View, string> = { you: "You", look: "Theme and accent", scenery: "Scenery", timer: "Focus timer" };
 
 /** The phone's place for what a desktop keeps in the header and the footer besides reading: the look, the timer, and the ways out. */
 export function YouSheet({ initials, signedIn, edit, widgets }: { initials: string; signedIn: boolean; edit: string | null; widgets: HeaderWidgets }) {
@@ -41,8 +41,9 @@ export function YouSheet({ initials, signedIn, edit, widgets }: { initials: stri
       <button type="button" className="hd-you" aria-label="You and settings" aria-haspopup="dialog" aria-expanded={open} onClick={() => (setView("you"), setOpen(true))}>
         <span className="k-av" data-initials={initials} />
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={TITLES[view]} view={view} onBack={view === "you" ? undefined : () => setView("you")} className={view === "timer" ? "you-sheet" : "you-sheet look-sheet"}>
-        {view === "look" && <AppearancePanel />}
+      <Sheet open={open} onClose={() => setOpen(false)} title={TITLES[view]} view={view} onBack={view === "you" ? undefined : () => setView(view === "scenery" ? "look" : "you")} className={view === "timer" ? "you-sheet" : "you-sheet look-sheet"}>
+        {view === "look" && <AppearancePanel onScenery={() => setView("scenery")} />}
+        {view === "scenery" && <SceneryGallery />}
         {view === "timer" && <TimerCard />}
         {view === "you" && (
           <>

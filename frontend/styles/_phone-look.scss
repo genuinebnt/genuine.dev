@@ -45,6 +45,12 @@
     b { display: grid; gap: 2px; justify-content: start; padding-inline: 2px; font-size: 14px; }
     small { font: 400 13px/1.2 var(--sans); }
   }
+  // A gallery has a page of its own in the sheet, so its pictures stand in rows and all of them can be seen.
+  .thp-groups { gap: 22px; }
+  // While a holiday hides the pick, what says so stays in sight of the picture that was pressed.
+  .thp-over { position: sticky; inset-block-start: 0; z-index: 1; margin-inline: -4px; padding-inline: 4px; background: var(--panel); &:has(.thp-note) { border-block-end: 1px solid var(--line2); } .k-switch { border-block-start: 0; margin-block-start: -6px; } }
+  .thp-groups .thp-g { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: 0; padding: 0; overflow: visible; }
+  .thp-now { border-radius: 14px; b { padding: 13px 14px; font-size: 16px; } small { font-size: 14px; } svg { inline-size: 15px; block-size: 15px; } }
   .k-accents { display: grid; grid-template-columns: repeat(auto-fill, 44px); justify-content: space-between; gap: 14px 10px; padding: 4px; button { inline-size: 44px; block-size: 44px; &.on { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--sw); } } }
   .k-accent-custom small { font: 400 13px/1.3 var(--sans); }
 }
