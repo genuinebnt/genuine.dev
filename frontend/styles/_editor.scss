@@ -1541,7 +1541,6 @@
   .pad { padding-inline: 12px; }
 }
 @keyframes ed-sheet-in { from { transform: translateY(24px); opacity: 0; } }
-.ed-ws .ed-msh .ed-codes { margin: 0 12px 8px; }
 .ed-ws .ed-mck {
   margin: 0 12px 8px; border: 1px solid var(--line2); border-radius: 12px; padding: 12px; display: grid; gap: 6px;
   .t { display: flex; gap: 8px; align-items: center; font: 600 13.5px var(--sans); color: var(--fg); i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; } }

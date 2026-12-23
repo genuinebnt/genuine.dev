@@ -201,6 +201,8 @@ $tile: 32px;
   display: grid; grid-template-columns: minmax(0, 1fr); min-block-size: 0; overflow: hidden; background: color-mix(in oklab, var(--bg) 55%, transparent); > * { min-inline-size: 0; border-block-start: 1px solid var(--line2); }
   > :not(.ed-prop, .ed-prop-set, .ed-prop-sw, .ed-line) { padding: $pad; }
 }
+// The line above each part of a fold parts it from the next, so an assistant's card in there is a part, not a box of its own.
+.ed-ws .ed-fold-b > .ag-cardx { border-inline-width: 0; border-block-end-width: 0; border-color: var(--line2); border-radius: 0; padding-inline: $pad; background: none; }
 
 .ed-refs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; > * { min-inline-size: 0; } }
 .ed-refs-acts {

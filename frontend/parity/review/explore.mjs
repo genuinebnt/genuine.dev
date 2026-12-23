@@ -161,6 +161,8 @@ async function explore(cell) {
   const start = async () => {
     trail = [];
     latest = null;
+    // What the presses so far left in the browser (an assistant opened over the page) is not where the way to a control began.
+    await page.evaluate(() => localStorage.clear()).catch(() => {});
     await revisit(page, screen.route);
     await openPanel();
   };

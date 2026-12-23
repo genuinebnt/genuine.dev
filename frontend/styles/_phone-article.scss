@@ -59,14 +59,14 @@
     }
 
     // ── edge to edge ─────────────────────────────────────────────────────────
-    // Code, figures and tables have the whole screen; the words keep the text's own margin.
-    > .px-body > :is(.cb, .cp, .pl, .trace, .tbl-x, .comm-matrix-wrap, .mermaid-wrap, .diagram-wrap, .math-block):not(.stack) {
+    // Code, figures and tables have the whole screen; the words keep the text's own margin. An expanded project is a layer of its own.
+    > .px-body > :is(.cb, .cp, .pl, .trace, .tbl-x, .comm-matrix-wrap, .mermaid-wrap, .diagram-wrap, .math-block):not(.stack, .expanded) {
       margin-inline: -20px; max-inline-size: none; inline-size: auto; border-inline-width: 0; border-radius: 0;
     }
     > .px-body > .cb { .cb-h { padding-inline: 20px 12px; } .ln { padding-inline: 20px; } }
     > .px-body > :is(.tbl-x, .comm-matrix-wrap):not(.stack) :is(th, td) { &:first-child { padding-inline-start: 20px; } &:last-child { padding-inline-end: 20px; } }
     > .px-body > :is(.diagram-wrap, .mermaid-wrap) figcaption { padding-inline: 20px; }
-    > .px-body > :is(.pl, .cp) > :is(.pl-h, .pl-foot, .pl-say, .cp-h, .cp-narr, .statusb), > .px-body > .trace > * { padding-inline: 20px; }
+    > .px-body > :is(.pl, .cp):not(.expanded) > :is(.pl-h, .pl-foot, .pl-say, .cp-h, .cp-narr, .statusb), > .px-body > .trace > * { padding-inline: 20px; }
     > .px-body > .math-block { padding-inline: 20px; scroll-padding-inline: 20px; }
   }
   .endbar { padding: 18px 16px; }
