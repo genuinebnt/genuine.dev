@@ -116,7 +116,10 @@ See [COVERAGE.md](COVERAGE.md) for app surfaces without a board and board elemen
 Built: the popover (reader's, header) and the live sample post (owner's, Settings → Appearance, `ThemePreview`). No board
 class is missing. What is left are first-element-wins matches: the app has earlier `.ly-pn`, `.sm` and `.ln` elements
 than the preview's, and the renderer's code block differs from the board's `.cb` (a Post-board item). The board's
-embedded header is not drawn in the preview. Accent and mode stay session-scoped per the existing picker rules.
+embedded header is not drawn in the preview. A reader's mode, theme and accent are kept in their browser.
+
+SettingsMore draws one "Default theme" row. The owner asked for light and dark apart (2026-12-23), so the app has a row for each
+mode instead, made of this board's theme cards and accent dots.
 
 ## Update: ReaderPlus and Extras (2026-11-02)
 

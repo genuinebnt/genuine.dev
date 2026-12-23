@@ -9,6 +9,16 @@
 .set-pn .k-fld { min-width: 0; }
 .set-pn .k-switch { white-space: normal; }
 
+// One mode's default look: the theme cards, all in one row where there is room, then the accents.
+.set-look { display: grid; gap: 14px; --thc-cols: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); }
+
+// Its Reset stands at the end of the label's line: beside the cards it would take their room and move them.
+.set-f:has(> .c > .set-look) {
+  position: relative;
+  > b { min-block-size: 28px; }
+  > .c > .set-btn { position: absolute; inset-block-start: 4px; inset-inline-end: 0; }
+}
+
 // A topic colour and how it reads against every theme.
 .set-colour {
   display: grid; grid-template-columns: 16px 20px minmax(0, 1fr) 110px minmax(90px, auto) auto; gap: 12px; align-items: center;
