@@ -58,8 +58,6 @@ html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidde
   display: grid; gap: 6px;
   .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); }
   .t b { color: var(--fg); font-weight: 500; }
-  i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
-  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
 // The rail bar is the link's ::after: touch screens give every link in a side rail a 44px ::before hit area (_a11y.scss).
 // M113: one marker slides along the rail to the section in view; it is positioned by `PostContents` (`--mk-y`), and only
@@ -582,7 +580,7 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
 html[data-finish="playing"] {
   .post-pnav { animation: fm-next calc(280ms * var(--motion-scale)) var(--ease) calc(1180ms * var(--motion-scale)) both; }
   .nlp { animation: fm-next var(--dur-slow) var(--ease) calc(1180ms * var(--motion-scale)) both; } // motion: the delay is the Finished moment's length, as for .post-pnav
-  .hd-prog { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
+  .hdr > .k-line { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .done > *) { animation-delay: 0s; }
@@ -901,7 +899,6 @@ html.ambient:not([data-contrast="high"]) {
   b { font: 700 13px var(--mono); color: var(--fg); }
   span { font: 500 11px var(--mono); color: var(--dim); }
 }
-.ls-bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s var(--ease); } }
 .ls-say { border-radius: 6px; background: var(--acc-bg); box-shadow: 0 0 0 6px var(--acc-bg); transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
 
 // History slider (board 29, M266): the kit's slider over the dates, the day labels under it, then the update's words.
@@ -1309,13 +1306,12 @@ html.focus-mode[data-zen] {
   b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); font-weight: 600; }
   .k-btn { height: 26px; }
 }
-.zprog {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: 3px; background: var(--line2);
-  u {
-    display: block; height: 100%;
-    // The gradient spans the viewport, so a growing bar uncovers copper → violet → blue → green.
-    background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)) 0 0 / 100vw 100% no-repeat;
-  }
+// The header's line, along the bottom while the header is away. A theme's traveller has the page's colour behind it there, so that it
+// does not read as part of the words.
+.k-line.zen-line {
+  position: fixed; inset: auto 0 0; z-index: 30;
+  &::before { display: block; }
+  &[data-worn]::before { inset-block: -15px 0; border-radius: 0; background: var(--bg); }
 }
 html.focus-mode[data-zen].focus-para :is(.px-lede, .px-body > p, .prose > p) {
   opacity: 0.3; transition: opacity 0.45s var(--ease);
@@ -1346,10 +1342,10 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]), .rdr-opts [data-page
 // Nothing floats over the text on a phone (Refresh board 5): the pill's tools are in the contents sheet, and so are its panels.
 @media (max-width: $phone-max), #{$landscape-phone} { .rdl { display: none; } }
 @media print {
-  .post-rail, .rdl, .zen-bar, .zprog, .post-end, .endbar, .keep-reading, section.done, .post-pnav, .post-comments { display: none !important; }
+  .post-rail, .rdl, .zen-bar, .zen-line, .post-end, .endbar, .keep-reading, section.done, .post-pnav, .post-comments { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .hc, .ed-pop, .hdr, .ft2 { transition: none; animation: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }

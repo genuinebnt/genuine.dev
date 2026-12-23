@@ -1,19 +1,21 @@
 import type { Drawing, Part } from "./costume";
 import { seeded, smooth, type Pen } from "./look";
 
-/** Draws along the line across a page's top: `w` is its length, `p` how much of it is filled. The line's top edge is y 0, and nothing is taller than 13. */
+/** Draws along the site's progress line: `w` is its length, `p` how much of it is filled. The line's top edge is y 0, and nothing is taller than 13. */
 export type AlongStrip = (g: Pen, w: number, p: number) => void;
 
 /** Room over the line, and the line itself. */
 const ABOVE = 22;
 const LINE = 2;
+/** Room before its start and after its end. A line that goes from edge to edge of the screen is clipped there (`.k-line.edge`). */
+const BESIDE = 14;
 const shareRead = (strip: HTMLElement) => Number(strip.style.getPropertyValue("--sp")) || 0;
 
 /** What goes along the line with the reader. Before the first scroll there is nothing on it. */
 export const onStrip =
   (draw: AlongStrip) =>
   ({ box, element }: Part): Drawing => ({
-    area: { x: 0, y: -ABOVE, w: box.w, h: ABOVE + LINE },
+    area: { x: -BESIDE, y: -ABOVE, w: box.w + BESIDE * 2, h: ABOVE + LINE },
     replaces: true,
     follows: { element, read: shareRead, draw: (g, p) => p > 0 && draw(g, box.w, p) },
   });

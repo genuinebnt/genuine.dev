@@ -163,6 +163,7 @@ const IN_ZEN = { readingPrefs: JSON.stringify({ focusMode: true }) };
 const readInZen = wordsInTheMiddle("#reading-target .px", ".zen-bar");
 const ZEN = [
   page("zen-post", MVCC, { storage: IN_ZEN, open: readInZen }),
+  page("zen-post-christmas", `${MVCC}?festival=christmas`, { storage: IN_ZEN, open: readInZen }),
   page("zen-wiki", "/wiki/distributed-systems-primer/cap-theorem-and-consistency-models", { storage: IN_ZEN, open: readInZen }),
   ...beside("zen-post", MVCC).map((row) => ({ ...row, storage: { ...row.storage, ...IN_ZEN }, open: (p) => row.open(p).then(() => readInZen(p)) })),
   admin("zen-editor", EDITOR, {

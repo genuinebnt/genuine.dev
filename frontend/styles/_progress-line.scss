@@ -1,0 +1,72 @@
+@use "tokens" as *;
+
+// The site's one progress line (`components/ui/ProgressLine.tsx`): how far someone is through what they read or hear. A place says
+// where it lies and how thick it is (`--line-h`), and nothing else about it.
+// Compositor-only: the fill scales and the tip travels, both eased by elapsed time so 60, 120 and 144 Hz displays all look the same
+// (the easing lives in lib/smoothScale.ts). `--sp`, `--tipc` and `--rush` are written by `driveLine`.
+.k-line {
+  --line-h: 4px;
+  position: relative; isolation: isolate; block-size: var(--line-h); pointer-events: none; container-type: inline-size;
+  &::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: 2px; background: var(--line2); }
+  // Along the lower edge of the bar it is in, whose border is its track. Behind the bar's words, for what a theme sends along it.
+  &.edge {
+    --line-h: 2px;
+    position: absolute; inset: auto 0 -1px; z-index: -1; transition: opacity calc(400ms * var(--motion-scale)) var(--ease);
+    // At the end the tip and its glow reach past the bar. Left there, a bar inside a clipped shell (the phone editor's) could be scrolled sideways to them.
+    overflow-x: clip;
+    &::before { display: none; }
+  }
+}
+.k-line-fill {
+  position: absolute; inset: 0; border-radius: inherit; transform-origin: left; transform: scaleX(var(--sp, 0));
+  background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--tipc, var(--acc)) 55%, transparent);
+  will-change: transform;
+}
+.k-line-tip {
+  position: absolute; inset-inline-start: -3px; inset-block-start: calc(var(--line-h) / 2 - 3px); inline-size: 6px; block-size: 6px;
+  transform: translateX(calc(var(--sp, 0) * 100cqw)); opacity: 0; transition: opacity var(--dur);
+  will-change: transform;
+  i { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--tipc, var(--acc)); }
+  // The glow: a comet's head round the tip.
+  b {
+    position: absolute; inset-block: -7px; inset-inline: -17px; overflow: hidden; opacity: 0.55; background: var(--tipc, var(--acc));
+    // Half as strong on a light page, where the darker colours would stain the words under them.
+    --core: light-dark(color-mix(in srgb, black 45%, transparent), black);
+    -webkit-mask: radial-gradient(closest-side, var(--core), transparent); mask: radial-gradient(closest-side, var(--core), transparent);
+  }
+}
+.k-line[data-filled] .k-line-tip { opacity: 1; }
+
+// ── with a theme on ─────────────────────────────────────────────────────────
+// What travels along the line stands on it, so a line among other rows has as much room over it. The boot script names the theme before
+// the first paint, so nothing moves.
+html[data-festival] :where(.k-line:not(.edge)) { margin-block-start: 12px; }
+.k-line[data-worn] .k-line-tip i { visibility: hidden; }
+
+// The line is alive: its colours flow as in the `.rgb` words, faster while the page moves, the glow swells with the speed
+// (`--rush`, 0 to 1), and light runs along it once when the end is reached. Two rounds of the wave slide by one inside the fill,
+// and the tip and its glow are windows on the same wave, so they have the colour of its end.
+// Transform and opacity only, and nothing runs while nothing is filled.
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .k-line[data-filled] {
+    .k-line-fill { overflow: hidden; }
+    .k-line-fill::before, .k-line-tip > ::before {
+      content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 200%;
+      // Blended through the hues between them, so no stretch goes grey or brown.
+      background: linear-gradient(90deg in oklch, var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc)) 0 0 / 50% 100%;
+      animation: k-line-flow 9s linear infinite; // motion: a texture at the pace of `.rgb`, not a speed
+    }
+    .k-line-tip > ::before { inline-size: 1200px; }
+    .k-line-tip b { transform: scale(calc(1 + var(--rush, 0)), calc(1 + var(--rush, 0) * 0.4)); opacity: calc(0.55 + var(--rush, 0) * 0.45); }
+    &[data-full] .k-line-fill::after {
+      content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 30%; transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, light-dark(var(--bg), var(--fg)), transparent);
+      animation: k-line-sweep 0.9s var(--ease) both; // motion: one pass over the whole length of the line
+    }
+    &[data-full] .k-line-tip b { animation: k-line-arrive 0.9s var(--ease); } // motion: as long as the sweep
+  }
+}
+@keyframes k-line-flow { to { transform: translateX(50%); } }
+@keyframes k-line-sweep { to { transform: translateX(334%); } }
+@keyframes k-line-arrive { 40% { transform: scale(2.2, 1.4); opacity: 1; } }

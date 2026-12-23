@@ -1,6 +1,6 @@
 "use client";
 
-import { SmoothFill } from "../SmoothFill";
+import { PageLine } from "../ui/ProgressLine";
 import { useEffect } from "react";
 import { applyTheme, showInMode } from "../../lib/theme";
 import type { ReadingPrefs } from "../../lib/siteExtras";
@@ -128,9 +128,7 @@ function ZenBar({ title, readingMin, onExit }: { title?: string; readingMin?: nu
           Esc
         </button>
       </div>
-      <div className="zprog" aria-hidden="true">
-        <SmoothFill percent={progress} />
-      </div>
+      <PageLine edge className="zen-line" />
     </>
   );
 }

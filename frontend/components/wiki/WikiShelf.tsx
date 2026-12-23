@@ -1,6 +1,6 @@
 "use client";
 
-import { SmoothFill } from "../SmoothFill";
+import Meter from "../ui/Meter";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type CSSProperties } from "react";
@@ -156,17 +156,7 @@ function BookCard({
           </li>
         ))}
       </ol>
-      <div className="rdbar">
-        <div className="t">
-          <span>
-            {done} of {total} read
-          </span>
-          <b>{done === total ? "complete" : book.updated ? `updated ${shortDay(book.updated)}` : ""}</b>
-        </div>
-        <i>
-          <SmoothFill percent={total ? Math.round((done / total) * 100) : 0} />
-        </i>
-      </div>
+      <Meter flat label={`${done} of ${total} read`} value={done === total ? "complete" : book.updated ? `updated ${shortDay(book.updated)}` : undefined} fraction={total ? done / total : 0} />
     </div>
   );
 }
