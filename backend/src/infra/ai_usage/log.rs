@@ -108,12 +108,11 @@ pub struct Log {
 }
 
 /// `%` and `_` in the owner's words are words, not patterns.
-fn pattern(words: &str) -> String {
-    let escaped = words
+fn escaped(words: &str) -> String {
+    words
         .replace('\\', "\\\\")
         .replace('%', "\\%")
-        .replace('_', "\\_");
-    format!("%{escaped}%")
+        .replace('_', "\\_")
 }
 
 pub async fn page(pool: &PgPool, filter: &Filter) -> Result<Log, AppError> {
@@ -170,7 +169,7 @@ pub async fn page(pool: &PgPool, filter: &Filter) -> Result<Log, AppError> {
          left join agent_thread_turns t on t.run_id = l.run_id \
          where ($10::timestamptz is null or l.at < $10) \
            and ($11 = 'all' or ($11 = 'badly' and l.failed > 0) or ($11 = 'slowly' and l.slow)) \
-           and ($12 = '%%' or l.label ilike $12 or d.title ilike $12 or l.\"group\" = any($13)) \
+           and ($12 = '' or ' ' || l.label ilike '% ' || $12 || '%' or d.title ilike '%' || $12 || '%' or l.\"group\" = any($13)) \
          order by l.at desc, l.id desc limit $14",
     )
     .bind(&features)
@@ -188,7 +187,7 @@ pub async fn page(pool: &PgPool, filter: &Filter) -> Result<Log, AppError> {
         Went::Badly => "badly",
         Went::Slowly => "slowly",
     })
-    .bind(pattern(words))
+    .bind(escaped(words))
     .bind(AiGroup::named(words))
     .bind(PAGE as i64 + 1)
     .fetch_all(pool)

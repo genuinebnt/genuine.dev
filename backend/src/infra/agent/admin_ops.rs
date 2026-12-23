@@ -234,7 +234,7 @@ pub const READS: &[ReadOp] = &[
         query: &[
             (
                 "surface",
-                "articles, library, home, analytics, editor, graph, calendar, settings or palette",
+                "articles, library, home, analytics, ai, editor, graph, calendar, settings or palette",
             ),
             (
                 "subject_kind",

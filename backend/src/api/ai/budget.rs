@@ -46,7 +46,9 @@ fn default_web_searches_per_day() -> u32 {
 use crate::infra::agent::assistant::Audience;
 use crate::infra::agent::route_choice;
 use crate::infra::ai;
+use crate::infra::ai::reindex::{ReindexScope, Reindexer};
 use crate::infra::ai_usage::{self, Call, CallKind};
+use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::PgSiteSettingsRepository;
 
@@ -146,15 +148,28 @@ pub async fn get_features(_user: AuthUser, State(pool): State<PgPool>) -> Json<A
 pub async fn put_features(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
+    State(reindexer): State<Reindexer>,
     Json(view): Json<AiFeaturesView>,
 ) -> Result<StatusCode, ApiError> {
     let features = AiFeatures::from(view);
     features.validate()?;
+    let searched_before = ai_usage::load_features(&pool)
+        .await
+        .is_on(AiFeature::Passages);
     let value = serde_json::to_value(&features)
         .map_err(|_| ApiError::BadRequest("could not encode AI features".to_owned()))?;
-    PgSiteSettingsRepository::new(pool)
+    PgSiteSettingsRepository::new(pool.clone())
         .put(ai_usage::SETTINGS_KEY, &value)
         .await?;
+    // Pages saved while the index was switched off are not in it.
+    let has_key = ai::embeddings::resolve_api_key(&ai::embeddings::load_settings(&pool).await);
+    if !searched_before && features.is_on(AiFeature::Passages) && has_key.is_some() {
+        let started = reindexer.start(pool, hub, ReindexScope::ChangedOnly).await;
+        if let Err(error) = started {
+            tracing::warn!(%error, "the pages saved meanwhile could not be indexed");
+        }
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

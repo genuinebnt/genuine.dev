@@ -619,6 +619,13 @@ pub(crate) fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document
     let embed_doc_slug = doc.slug.clone();
     let embed_doc_title = doc.title.clone();
     tokio::spawn(async move {
+        // Nothing searches the index while its switch is off; switching it on brings it up to date (`put_features`).
+        if !crate::infra::ai_usage::load_features(&embed_pool)
+            .await
+            .is_on(crate::domain::AiFeature::Passages)
+        {
+            return;
+        }
         let settings = crate::infra::ai::embeddings::load_settings(&embed_pool).await;
         if let Err(err) =
             crate::infra::ai::pipeline::reembed_document(&embed_pool, &settings, &embed_doc).await

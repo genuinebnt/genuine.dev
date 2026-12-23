@@ -77,12 +77,13 @@ impl AiGroup {
             .unzip()
     }
 
-    /// The keys of the groups whose name holds `words`, for the log's search box.
+    /// The keys of the groups whose name has a word that starts with `words`, for the log's search box: "raft" finds the
+    /// post about Raft and not every draft.
     pub fn named(words: &str) -> Vec<&'static str> {
-        let words = words.to_lowercase();
+        let words = format!(" {}", words.to_lowercase());
         AI_GROUPS
             .iter()
-            .filter(|group| group.name.to_lowercase().contains(&words))
+            .filter(|group| format!(" {}", group.name.to_lowercase()).contains(&words))
             .map(|group| group.key)
             .collect()
     }
@@ -103,7 +104,7 @@ mod tests {
     }
 
     #[test]
-    fn a_group_is_found_by_part_of_its_name() {
+    fn a_group_is_found_by_the_start_of_a_word_of_its_name() {
         assert_eq!(AiGroup::named("MEANING"), ["search"]);
         assert!(AiGroup::named("raft").is_empty());
     }
