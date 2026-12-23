@@ -589,6 +589,14 @@ export const SCREENS = [
   }),
   ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
+  // The save bar shows once a field has changed; the change is not saved.
+  admin("settings-save-bar", "/admin/settings/site", {
+    widths: [DESKTOP, PHONE],
+    open: async (p) => {
+      await p.fill("#site-name-input", "Another name");
+      await p.waitForSelector("[data-tile=save-bar]");
+    },
+  }),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {
     widths: [DESKTOP, PHONE],
