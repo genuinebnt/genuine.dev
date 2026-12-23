@@ -53,7 +53,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | AiUsage | Analytics → AI, Overview and Log, desktop and phone; usage cards leave Settings → AI | approved 2026-12-23 ("Build it as drawn"); built 2026-12-23 | AI usage thread |
 | SpeedPage | Analytics → Speed, Overview and Log, desktop and phone; server and network in the admin header | approved 2026-12-23 ("Build it as drawn"); built 2026-12-23. The header drops the words "Server" and "Network" on windows up to 1560px | Speed thread |
 | AssistantScreens | AI settings in six tabs with Data; what a suggestion was based on; Start a post from files and code; note for one post or series; waiting message | approved 2026-12-23 ("Build all of them"); all five built 2026-12-23 | Agent thread |
-| DrawingAndMedia | a drawing that follows the text; numbered steps; a box round boxes; missing cases run in the sandbox; a cover from a chat; a small working toy | approved 2026-12-23 ("Build all six"); being built | Agent thread |
+| DrawingAndMedia | a drawing that follows the text; numbered steps; a box round boxes; missing cases run in the sandbox; a cover from a chat; a small working toy | approved 2026-12-23 ("Build all six"); built 2026-12-23 | Agent thread |
 | EditorRoom | Editor window with three rows and a page-only Zen, AI tab by stage, cuttings in History, purpose lines in Outline, 390 px | approved 2026-12-22 ("Build all four as drawn"); all four built | Editor review thread |
 | Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`), redrawn with the links as small buttons on `Refresh55-Links.html` | n/a |
 | Extras | Glossary (A–Z page, hovercards) | not built | Extras/ReaderPlus |

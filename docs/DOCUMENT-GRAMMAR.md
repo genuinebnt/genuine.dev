@@ -125,6 +125,7 @@ is the standard complement, and pairing the two is the mainstream design.
 | `:::signals` / `:::signal` | `Signals` / `TitledNote` |
 | `:::tabs` / `:::tab` / `:::concept` | `Tabs` / `Tab` / `ConceptCard` |
 | `:::steps` / `:::step` | `Steps` / `Step` |
+| `:::toy` (words, then one `html` fence) | `Toy` |
 | `:::timeline` | `Timeline` / `TimelineItem` |
 | `:::icon-cards` | `IconCards` / `IconCardItem` |
 | `:::uses-section` | `UsesSection` / `UsesItem` |

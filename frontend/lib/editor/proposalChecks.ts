@@ -1,9 +1,10 @@
 /**
  * The checks a model's proposal must pass before its card is shown (AGENT-PLAN §34 W12): a new Mermaid diagram is read by
- * Mermaid's own parser, and new runnable code is run in the sandbox. A proposal that fails goes back to the model with the
+ * Mermaid's own parser, new runnable code is run in the sandbox, and a new toy is tried in its sealed frame. A proposal that fails goes back to the model with the
  * reason, and one that still fails is never shown.
  */
 import type { ProposalReport } from "../admin/client";
+import type { Tried } from "../toy/trial";
 import type { MermaidLint } from "./rustTypes";
 
 export type ProposalChecks = {
@@ -12,19 +13,26 @@ export type ProposalChecks = {
   lint: (source: string) => Promise<MermaidLint>;
   /** Runs what `proposed` makes runnable and `replaced` did not. */
   run: (proposed: string, replaced: string) => Promise<ProposalReport>;
+  /** Uses a toy the way a reader would. */
+  tryToy: (source: string) => Promise<Tried>;
 };
 
-export type Checking = "diagram" | "demo";
+export type Checking = "diagram" | "demo" | "toy";
 
 export type CheckResult =
   /** `passed` says what was checked, in words for the card; empty when there was nothing to check. */
   { ok: true; passed: string[] } | { ok: false; what: Checking; why: string; retryable: boolean };
 
-const unescapeHtml = (text: string) => text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const unescapeHtml = (text: string) => text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 
 /** The sources the page's Mermaid would draw, read from the renderer's HTML so every directive and nesting is covered. */
 export function mermaidSources(html: string): string[] {
   return [...html.matchAll(/<pre class="mermaid">([\s\S]*?)<\/pre>/g)].map((match) => unescapeHtml(match[1]));
+}
+
+/** The toys in the renderer's HTML, as their frames get them. */
+export function toySources(html: string): string[] {
+  return [...html.matchAll(/\sdata-toy="([^"]*)"/g)].map((match) => unescapeHtml(match[1]));
 }
 
 /** Why a diagram `proposed` writes, and `replaced` did not hold, cannot be read; `null` when each can. */
@@ -46,6 +54,14 @@ export async function checkProposed(proposed: string, replaced: string, checks: 
   const diagrams = await diagramProblem(proposed, replaced, checks, () => onStep?.("diagram"));
   if (diagrams.problem) return { ok: false, what: "diagram", why: diagrams.problem, retryable: true };
   if (diagrams.checked > 0) passed.push("Mermaid checked");
+  const already = new Set(toySources(checks.render(replaced)));
+  const toys = toySources(html).filter((source) => !already.has(source));
+  if (toys.length > 0) onStep?.("toy");
+  for (const source of toys) {
+    const { problem } = await checks.tryToy(source);
+    if (problem) return { ok: false, what: "toy", why: problem, retryable: true };
+  }
+  if (toys.length > 0) passed.push("tried on a small phone, with the keyboard and with animation off");
   if (/\sdata-run="/.test(html)) {
     onStep?.("demo");
     const report = await checks.run(proposed, replaced);

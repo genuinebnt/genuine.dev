@@ -288,7 +288,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Blocks
 
-28 blocks a post can hold. The form and an example of each are in the editor's Insert menu, and the assistant reads them with `editor.describe_directive`.
+29 blocks a post can hold. The form and an example of each are in the editor's Insert menu, and the assistant reads them with `editor.describe_directive`.
 
 | Block | What it is | Arguments | Holds |
 |---|---|---|---|
@@ -305,6 +305,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `:::chart` | A bar chart drawn from a table of numbers | title (quoted words); unit (a word, optional); better (lower, higher, optional) |  |
 | `:::memory` | A struct's fields drawn byte by byte, with offsets, padding and size worked out from the types | caption (quoted words, optional) |  |
 | `:::explore` | Sliders a reader moves, with dots, computed numbers and a verdict that follow from them | title (quoted words) |  |
+| `:::toy` | A small working page the reader plays with: HTML, CSS and JavaScript in a sealed frame | title (quoted words) |  |
 | `:::math` | A display equation in LaTeX |  |  |
 | `:::trace` | A recorded run of the assistant that readers step through | hash (a word); caption (quoted words, optional) |  |
 | `:::codebase` | A small program as files in tabs, with an optional walkthrough | title (quoted words, optional) | `step` |

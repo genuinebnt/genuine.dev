@@ -244,7 +244,7 @@ seed.* The plan is to extend that rule, not to relax it, because `:::svg` today 
 | Header image | An SVG or animated cover in the design language. Raster image models are out of scope unless the owner wants one (open question) | Same as above |
 | Block from the catalogue (callout, tabs, timeline, diagram-sequence, accordion…) | Model writes directive Markdown | The WASM codec parses it before the card is shown; a parse error goes back to the model, not the owner |
 | Interactive element, safe tier | Fill in the existing interactive directives (tabs, accordion, diagram steps, runnable code) | Same codec check |
-| Interactive element, free-form tier (phase 5) | The model writes HTML, CSS and JS for a one-off widget | Rendered **only** in a sandboxed iframe: `sandbox="allow-scripts"` without `allow-same-origin`, `srcdoc`, its own restrictive CSP, theme tokens in by `postMessage`, owner reviews source before accepting, size cap. It never runs in the page origin. |
+| Interactive element, free-form tier (phase 5) | The model writes HTML, CSS and JS for a one-off widget | Rendered **only** in a sandboxed iframe: `sandbox="allow-scripts"` without `allow-same-origin`, on a page of its own with its own restrictive CSP (not `srcdoc`, which inherits the post's; ADR 2026-12-23-toys-in-a-sealed-frame), theme tokens in by `postMessage`, owner reviews source before accepting, size cap. It never runs in the page origin. |
 | New cover motif or new UI component code | The agent writes a TS module or SCSS | **A pull request against the repo**, reviewed and run through the parity harness, never applied at runtime |
 
 ### 4.8 UI/UX edits in the reader and editor
@@ -370,7 +370,7 @@ If any of these was not meant, say so and it is reversed here and in the plan.
 |---|---|
 | 1 | Rust only (already decided) |
 | 2 | No live code changes; agent-drafted pull requests for new primitives (plan §43) |
-| 3 | Existing interactive blocks first; sandboxed widgets only in phase 6 with their own ADR |
+| 3 | Existing interactive blocks first; sandboxed widgets only in phase 6 with their own ADR (built 2026-12-23 as `:::toy`) |
 | 4 | Animated SVG and the catalogue covers; no raster image model |
 | 5 | Hardened fetch plus provider search; no hosted Firecrawl for now |
 | 6 | No server memory for the reader helper |

@@ -48,7 +48,7 @@ that every block-related feature depends on.
 | 29 | "Use the right block syntax" | Block arguments come from the registry, so they cannot be invalid | T1 | P3 (registry P1) | Real syntax is `:::callout warn "Title"` |
 | 30 | "Does this prose want a block?" | Suggests steps, tabs, matrix, accordion, callout, aside as a diff; "never suggest" is remembered | T1 | P3 | At most three per article |
 | 31 | "Fix my directives" | Deterministic repairs first, then up to three model rounds; every proposal is linted before you see it | T1 | P1 verifier; P3 editor-wide | Syntax only |
-| 32 | "Make me a runnable demo or a widget" | Runnable fence with tests, Mermaid, or (later) a sandboxed widget whose tests pass first | T1 | P3 demo; **P6 widget** | Widget needs its own ADR |
+| 32 | "Make me a runnable demo or a widget" | Runnable fence with tests, Mermaid, or a `:::toy` in a sealed frame whose checks pass first | T1 | P3 demo; **P6 widget** (built) | ADR 2026-12-23-toys-in-a-sealed-frame |
 | 33 | "Write this up from commit or PR abc" | Summarises files, drafts with steps, callouts, diffs; **every snippet must exist in the source** | T1 | P3 code project; **P5 GitHub** | Read-only token and repo allowlist; local folders come via the browser |
 | 34 | "Draw this as a diagram" | Writes a diagram spec; Rust lays it out and emits SVG in your tokens, light and dark | T1 | P3 | Boxes and arrows, not freehand art |
 | 35 | "Animate this step by step" | Choreography on motion tokens, compiled to CSS or stepper frames, reduced-motion version included, scrubber preview | T1 | P3 | No infinite autoplay, no flashing |

@@ -22,7 +22,7 @@ import PullToRefresh from "../../ui/PullToRefresh";
 import RefreshButton from "../../ui/RefreshButton";
 import RefusedNote from "../../ui/RefusedNote";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
-import { useDiagramGate } from "./useDiagramGate";
+import { useBrowserChecks } from "./useBrowserChecks";
 import { failureWords } from "../../../lib/failureWords";
 
 /**
@@ -40,9 +40,9 @@ export default function Inbox() {
   const [accepted, setAccepted] = useState<string[]>([]);
   const { jobs } = useJobs();
   const rows = useMemo<InboxRow[]>(() => rowsOf(items ?? []), [items]);
-  const diagramGate = useDiagramGate(rows);
-  // A change that can no longer be made, or whose diagram cannot be read, is shown but not offered; neither goes into the one-by-one deck.
-  const current = rows.filter((row) => !row.out_of_date && !diagramGate(row).blocked);
+  const checked = useBrowserChecks(rows);
+  // A change that can no longer be made, or that this browser finds broken, is shown but not offered; neither goes into the one-by-one deck.
+  const current = rows.filter((row) => !row.out_of_date && !checked(row).blocked);
   // An edit to a live post opens the editor when it is accepted, so each of those is pressed for itself.
   const together = useMemo(
     () => rows.filter((row) => !row.out_of_date && !row.stages).map((row) => ({ id: row.call, tool: row.tool, args: row.args, row })),
@@ -177,14 +177,14 @@ export default function Inbox() {
                   )}
                 </small>
                 {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
-                {!row.out_of_date && diagramGate(row).finding && <small className="old">{diagramGate(row).finding?.detail}</small>}
+                {!row.out_of_date && checked(row).finding && <small className="old">{checked(row).finding?.detail}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
                 {open === row.call && <BasedOn askers={[row]} />}
                 {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
               </span>
               <span className="acts">
                 {!row.out_of_date && (
-                  <button type="button" className="k-btn xs go" disabled={diagramGate(row).blocked} onClick={() => void (row.stages ? stage(row) : answer(row, true))}>
+                  <button type="button" className="k-btn xs go" disabled={checked(row).blocked} onClick={() => void (row.stages ? stage(row) : answer(row, true))}>
                     {row.stages ? "Stage in editor" : "Accept"}
                   </button>
                 )}

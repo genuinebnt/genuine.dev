@@ -1020,7 +1020,7 @@ html[data-motion="reduce"] .k-swipe .k-swipe-body { transition: none; }
   }
   &[data-end] summary { padding-inline-end: 56px; }
 }
-.k-disc-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block-end: 14px; }
+.k-disc-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block-end: 14px; > .nv-render { > :first-child { margin-block-start: 0; } > :last-child { margin-block-end: 0; } } }
 .k-disc-end { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: flex; align-items: center; block-size: 52px; }
 
 // ── accent swatches (Themes board `.thp-acs`) ───────────────────────────────

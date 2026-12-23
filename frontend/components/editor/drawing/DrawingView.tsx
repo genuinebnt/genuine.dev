@@ -81,7 +81,7 @@ export function DrawingView({ node, selected, updateAttributes, editor, getPos }
               {[["Now", drawing.source], ["New", phase.block]].map(([label, markdown]) => (
                 <div key={label}>
                   <span className="k-cap">{label}</span>
-                  <Rendered markdown={markdown} />
+                  <Rendered markdown={markdown} interactive={drawing.name === "toy"} />
                 </div>
               ))}
             </div>

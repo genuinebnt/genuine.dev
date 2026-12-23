@@ -11,7 +11,7 @@ import RefusedNote from "../../../ui/RefusedNote";
 import { Bar } from "../../../ui/Skeleton";
 import { useFocusTrap } from "../../../ui/useFocusTrap";
 import OpenFindings from "../OpenFindings";
-import { useDiagramGate } from "../useDiagramGate";
+import { useBrowserChecks } from "../useBrowserChecks";
 import FinishedText from "./FinishedText";
 import { useFinished, type FinishedReading } from "./useFinished";
 
@@ -148,9 +148,9 @@ function Side({ reading }: { reading: FinishedReading }) {
   );
 }
 
-/** Whether a change cannot be kept as things stand: it is not in the text, or its diagram cannot be read. */
+/** Whether a change cannot be kept as things stand: it is not in the text, or this browser finds it broken. */
 function useLocked({ session, apart, calls }: FinishedReading): (item: Item) => boolean {
-  const gate = useDiagramGate(session.items.flatMap((item) => calls.get(item.id) ?? []));
+  const gate = useBrowserChecks(session.items.flatMap((item) => calls.get(item.id) ?? []));
   return (item) => {
     const call = calls.get(item.id);
     return apart.some((one) => one.change === item.id) || Boolean(call && gate(call).blocked);
@@ -161,8 +161,8 @@ function useLocked({ session, apart, calls }: FinishedReading): (item: Item) => 
 function Card({ item, reading, unmarked }: { item: Item; reading: FinishedReading; unmarked: boolean }) {
   const { session, shown, apart, applied, busy, refusal, findings, calls, step, decide, put, takeBack, select } = reading;
   const call = calls.get(item.id);
-  const gate = useDiagramGate(call ? [call] : []);
-  const diagram = call ? gate(call) : { blocked: false };
+  const gate = useBrowserChecks(call ? [call] : []);
+  const checked = call ? gate(call) : { blocked: false };
   const out = apart.find((one) => one.change === item.id);
   const other = session.items.find((one) => one.id === out?.touches);
   const outcome = session.outcomes[item.id];
@@ -172,7 +172,7 @@ function Card({ item, reading, unmarked }: { item: Item; reading: FinishedReadin
   // What the page cannot show is said here: where a link goes, a picture's description, a change with no place in the text.
   const places = shown?.places.filter((place) => place.change === item.id) ?? [];
   const words = item.hidden ?? (unmarked ? { was: places.map((place) => place.was).join("\n"), now: places.map((place) => place.now).join("\n") } : null);
-  const problems = [...(findings.get(item.id) ?? []), ...(diagram.finding ? [diagram.finding] : [])];
+  const problems = [...(findings.get(item.id) ?? []), ...(checked.finding ? [checked.finding] : [])];
   const refused = refusal?.id === item.id ? refusal.reason : outcome?.state === "failed" ? outcome.reason : null;
 
   const answer = (value: boolean) => {
@@ -233,12 +233,12 @@ function Card({ item, reading, unmarked }: { item: Item; reading: FinishedReadin
             </button>
           )
         ) : applied && keep !== null ? (
-          <button type="button" className="k-btn" disabled={busy || Boolean(out) || diagram.blocked} onClick={() => void put([item])}>
+          <button type="button" className="k-btn" disabled={busy || Boolean(out) || checked.blocked} onClick={() => void put([item])}>
             Put it back
           </button>
         ) : (
           <>
-            <button type="button" className={`k-btn${keep === true ? " on" : ""}`} aria-pressed={keep === true} disabled={busy || Boolean(out) || diagram.blocked} onClick={() => answer(true)}>
+            <button type="button" className={`k-btn${keep === true ? " on" : ""}`} aria-pressed={keep === true} disabled={busy || Boolean(out) || checked.blocked} onClick={() => answer(true)}>
               Keep
             </button>
             <button type="button" className={`k-btn${keep === false ? " on" : ""}`} aria-pressed={keep === false} disabled={busy} onClick={() => answer(false)}>

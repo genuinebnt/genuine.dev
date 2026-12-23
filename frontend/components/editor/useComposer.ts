@@ -9,6 +9,7 @@ import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compo
 import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
 import { answerThatPasses, type Checking } from "../../lib/editor/proposalChecks";
 import { lintMermaid } from "../../lib/editor/rustTypes";
+import { tryToy } from "../../lib/toy/trial";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { recordOutcome } from "../../lib/admin/outcomes";
@@ -187,7 +188,7 @@ export function useComposer(deps: {
         const { answer: result, passed, corrections } = await answerThatPasses(
           safe(first),
           asked.selection,
-          { render: (text) => renderer.render(text).html, lint: lintMermaid, run: adminCheckProposal },
+          { render: (text) => renderer.render(text).html, lint: lintMermaid, run: adminCheckProposal, tryToy },
           async (previous) => safe(await adminAiCompose({ ...request, previous })),
           (checking) => ticket === latest.current && setState({ phase: "working", asked, checking }),
         );

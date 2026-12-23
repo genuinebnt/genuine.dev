@@ -252,6 +252,25 @@ fn steps_are_a_numbered_list_with_a_bold_title_over_what_each_holds() {
 }
 
 #[test]
+fn a_toy_is_its_title_its_words_and_a_link_to_the_working_one() {
+    let body = html(
+        ":::toy \"Two workers\"\nPress **Finish** and watch.\n\n```html\n<button>Finish</button>\n<script>go()</script>\n```\n:::\n",
+    );
+    let opened =
+        Opened::new(&build(&series(vec![chapter("/writing/toy", &body)])).expect("a book"));
+    let page = opened.chapter(1);
+
+    assert!(
+        page.contains(
+            "<p class=\"head\">Two workers</p><p>Press <strong>Finish</strong> and watch.</p>"
+        ),
+        "{page}"
+    );
+    assert!(page.contains("Try it on the site"));
+    assert!(!page.contains("go()") && !page.contains("<button"));
+}
+
+#[test]
 fn a_drawing_that_plays_is_drawn_once_for_each_step_with_the_other_parts_faint() {
     let body = html(
         ":::flow \"How it goes\"\n@about One after another.\nfirst: The first\nsecond: The second\nfirst -> second: a\n\

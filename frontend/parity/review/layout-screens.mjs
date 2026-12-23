@@ -198,6 +198,7 @@ const EDITS = [
   ["postgres-mvcc-dead-tuples-and-vacuum", "Vacuum is slow.", "Vacuum reads every page the visibility map cannot rule out."],
   ["how-a-b-tree-survives-a-crash", "Pages split.", "A full page splits in two and the parent learns the new key."],
 ];
+const PACELC = "pacelc-in-practice";
 const waitingFor = (changes) => ({
   "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
   "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
@@ -234,6 +235,19 @@ const REDRAWN = waitingFor([
     },
   },
   { args: { slug: "ssrf-to-internal-dashboards", quote: 'font-size="10.5">internet</text>', replacement: 'font-size="10.5">any account</text>' } },
+]);
+/** A small working toy for a post, with the checks this browser makes of it before it can be added. */
+const TOY_OFFERED = waitingFor([
+  {
+    tool: "docs.insert_block",
+    args: {
+      slug: PACELC,
+      after: "stale answer is acceptable",
+      directive: "toy",
+      args: { title: "How old is the answer?" },
+      body: "Move the replica further behind and read again.\n\n```html\n<label>Behind by <input type=\"range\" min=\"0\" max=\"50\" value=\"20\"> ms</label>\n<p class=\"say\" id=\"say\"></p>\n<script>\n  const behind = document.querySelector(\"input\"), say = document.getElementById(\"say\");\n  const read = () => { say.textContent = `A read may be ${behind.value} ms old.`; };\n  behind.oninput = read;\n  read();\n</script>\n```",
+    },
+  },
 ]);
 const openRedrawn = async (p) => {
   await p.locator("button.ag-ask").first().click();
@@ -282,7 +296,6 @@ const COVERS_OFFERED = {
 };
 
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
-const PACELC = "pacelc-in-practice";
 const TOGETHER = waitingFor([
   { args: { slug: PACELC, quote: "CAP gets the attention, but it only describes the rare minutes a network is", replacement: "CAP gets the attention, but it describes the minutes a network is" } },
   { args: { slug: PACELC, quote: "a read on another replica may not see it yet", replacement: "a read on another replica sees it 5 ms later", why: "A number says more than “may not”. It is the lag you measured in the post about replicas, so check that it still holds before you keep it." } },
@@ -422,6 +435,14 @@ export const SCREENS = [
       await tick.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
       await tick.click();
       await p.locator(".steps-top button").waitFor();
+    },
+  }),
+  // A toy at work in its sealed frame, which has told the page how tall it is.
+  page("post-toy", "/writing/what-skip-locked-actually-does", {
+    open: async (p) => {
+      const toy = p.locator("figure.toy");
+      await toy.evaluate((figure) => figure.scrollIntoView({ block: "center", behavior: "instant" }));
+      await toy.locator("iframe").contentFrame().getByRole("button", { name: "Take a job" }).first().click();
     },
   }),
   // The card of a link, which only resting on the link opens (holding it, without a mouse).
@@ -698,6 +719,14 @@ export const SCREENS = [
     open: (p) => p.getByRole("group", { name: "Covers for How a B-tree survives a crash" }).locator(".th [data-motif]").nth(2).waitFor(),
   }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
+  admin("assistant-toy", "/admin", {
+    mock: TOY_OFFERED,
+    open: async (p) => {
+      await p.locator("button.ag-ask").first().click();
+      await p.locator(".ag-drawn").getByText("Works with the keyboard").waitFor();
+      await p.getByText("What it is written as").click();
+    },
+  }),
   admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
   admin("read-finished", "/admin", readFinished()),
   admin("read-finished-changes", "/admin", readFinished((p) => p.getByRole("button", { name: "Changes", exact: true }).click())),

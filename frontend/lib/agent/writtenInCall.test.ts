@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagramsWritten } from "./diagramsInCall";
+import { diagramsWritten, toysWritten } from "./writtenInCall";
 
 const block = (source: string) => `:::mermaid\n${source}\n:::`;
 
@@ -27,5 +27,19 @@ describe("diagramsWritten", () => {
 
   it("finds none in a call that writes no text", () => {
     expect(diagramsWritten({ tool: "tags.remove", args: { tags: ["old"] } })).toEqual([]);
+  });
+});
+
+describe("toysWritten", () => {
+  const body = "Feel the wait.\n\n```html\n<button>Go</button>\n\n<script>go()</script>\n```";
+
+  it("reads what the html fence of an added toy holds", () => {
+    expect(toysWritten({ tool: "docs.insert_block", args: { directive: "toy", args: { title: "Two workers" }, body } })).toEqual(["<button>Go</button>\n\n<script>go()</script>"]);
+  });
+
+  it("finds a toy in text, and leaves one the replaced words already held to the author", () => {
+    const toy = `:::toy "Two workers"\n${body}\n:::`;
+    expect(toysWritten({ tool: "docs.append_text", args: { markdown: `## Try it\n\n${toy}` } })).toHaveLength(1);
+    expect(toysWritten({ tool: "docs.replace_text", args: { quote: toy, replacement: `${toy}\n\n${toy.replace("Go<", "Stop<")}` } })).toEqual(["<button>Stop</button>\n\n<script>go()</script>"]);
   });
 });

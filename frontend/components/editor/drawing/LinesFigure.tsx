@@ -10,6 +10,7 @@ import { numberedDrawing } from "../../../lib/editor/askSvg";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { drawMermaid } from "../../../lib/mermaidBlocks";
 import { motionIsReduced } from "../../../lib/motion";
+import { attachToys } from "../../../lib/toy/frame";
 
 /** What a tap would move or open rather than ask about: the figure stands still here, but for the steps of a sequence. */
 const CONTROLS = "a, button:not(.tab, .pl *), [role='slider']";
@@ -172,9 +173,11 @@ export function LinesFigure({ directive, markdown, picked, fresh, onDrawn, onPic
           calls.current.onDrawn(null);
         });
     const detachPlayers = attachPlayers(root);
+    const detachToys = attachToys(root);
     return () => {
       stopped = true;
       detachPlayers();
+      detachToys();
       stop();
     };
   }, [directive, markdown]);

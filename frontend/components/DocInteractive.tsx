@@ -15,6 +15,7 @@ import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
 import { attachVideos } from "../lib/videoBlocks";
+import { attachToys } from "../lib/toy/frame";
 import { attachSteps } from "../lib/stepTicks";
 import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/diagramPlayer";
 import { attachFollowers } from "../lib/followText";
@@ -240,7 +241,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
 
   const detachCodeEnds = attachCodeEnds(root);
   const detachCodeToggles = attachCodeToggles(root);
-  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos, attachSteps].map((attach) => attach(root));
+  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos, attachSteps, attachToys].map((attach) => attach(root));
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);

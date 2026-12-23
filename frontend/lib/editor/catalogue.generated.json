@@ -83,6 +83,12 @@
       "content": true
     },
     {
+      "name": "toy",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "math",
       "aliases": [],
       "children": [],

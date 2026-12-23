@@ -274,6 +274,85 @@ Postgres-native queue — Graphile Worker, River, and NotiQ.
 </svg>
 :::
 
+:::toy "Two workers, one queue"
+Let both workers take a job, then switch the lock and do it again. The difference is what the second one does.
+
+```html
+<style>
+  main { display: grid; gap: 16px; }
+  ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  li { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 4px; text-align: center; font: 600 14px/1.35 var(--mono); transition: background .3s, border-color .3s, opacity .3s; }
+  li small { display: block; font: 500 12.5px var(--mono); color: var(--dim); }
+  li.held { border-color: var(--c); background: color-mix(in oklab, var(--c) 16%, transparent); }
+  li.held small { color: var(--c); }
+  li.done { opacity: .45; text-decoration: line-through; text-decoration-color: var(--dim); }
+  .workers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .worker { border: 1.5px solid color-mix(in oklab, var(--c) 60%, var(--line2)); border-radius: 12px; padding: 12px; display: grid; gap: 10px; align-content: space-between; }
+  .worker b { font: 700 14px var(--mono); color: var(--c); display: block; }
+  .worker span { font-size: 14.5px; line-height: 1.4; color: var(--mut); display: block; min-height: 41px; }
+  .worker.waits { border-style: dashed; }
+  .worker.waits span { color: var(--warn); }
+  .worker button { width: 100%; padding-inline: 8px; }
+</style>
+<main></main>
+<script>
+  const colour = { A: "fnc", B: "vio" };
+  let lock = "skip", jobs, workers;
+
+  function reset() {
+    jobs = [1, 2, 3, 4, 5].map((n) => ({ n, by: null, done: false }));
+    workers = { A: { job: null, waits: null }, B: { job: null, waits: null } };
+  }
+  function take(name) {
+    const open = jobs.filter((job) => !job.done);
+    const job = lock === "skip" ? open.find((each) => !each.by) : open[0];
+    workers[name].waits = null;
+    if (!job) return;
+    if (job.by) workers[name].waits = job.n;
+    else { job.by = name; workers[name].job = job.n; }
+  }
+  function finish(name) {
+    const job = jobs[workers[name].job - 1];
+    Object.assign(job, { done: true, by: null });
+    workers[name].job = null;
+    for (const other of "AB") if (workers[other].waits === job.n) take(other);
+  }
+
+  const act = { lock: (kind) => { lock = kind; reset(); }, take, finish, reset };
+  const button = (what, whom, text, more = "") => `<button data-do="${what}" data-to="${whom}" ${more}>${text}</button>`;
+
+  function draw() {
+    const left = jobs.some((job) => !job.done);
+    const free = lock === "skip" ? jobs.some((job) => !job.done && !job.by) : left;
+    const kinds = [["skip", "SKIP LOCKED"], ["wait", "FOR UPDATE"]];
+    const row = kinds.map(([kind, text]) => button("lock", kind, text, `aria-pressed="${lock === kind}"`)).join("");
+    const list = jobs.map((job) => `<li class="${job.done ? "done" : job.by ? "held" : ""}" style="--c: var(--${colour[job.by] ?? "line"})">job ${job.n}<small>${job.done ? "done" : job.by ? `with ${job.by}` : "free"}</small></li>`).join("");
+    const cards = ["A", "B"].map((name) => {
+      const { job, waits } = workers[name];
+      const other = name === "A" ? "B" : "A";
+      const said = job ? `Working on job ${job}` : waits ? `Waits until ${other} lets go of job ${waits}` : free ? "Has nothing to do" : left ? "Nothing free to take" : "All jobs are done";
+      const press = job ? button("finish", name, `Finish job ${job}`) : waits ? button("", "", "Waiting", "disabled") : free ? button("take", name, "Take a job") : left ? button("", "", "Take a job", "disabled") : button("reset", name, "Start again");
+      return `<div class="worker${waits ? " waits" : ""}" style="--c: var(--${colour[name]})"><div><b>Worker ${name}</b><span aria-live="polite">${said}</span></div>${press}</div>`;
+    }).join("");
+    document.querySelector("main").innerHTML = `<div class="seg" role="group" aria-label="Kind of lock">${row}</div><ol>${list}</ol><div class="workers">${cards}</div>`;
+  }
+
+  document.querySelector("main").addEventListener("click", (event) => {
+    const pressed = event.target.closest("button");
+    if (!pressed || pressed.disabled) return;
+    const at = [...document.querySelectorAll("button")].indexOf(pressed);
+    act[pressed.dataset.do](pressed.dataset.to);
+    draw();
+    // Everything is drawn again, so the keyboard goes back to where it was, or to the first button that can be pressed.
+    const buttons = [...document.querySelectorAll("button")];
+    (buttons[at]?.disabled ? buttons.find((each) => !each.disabled) : buttons[at])?.focus({ preventScroll: true });
+  });
+  reset();
+  draw();
+</script>
+```
+:::
+
 It helps to set the three locking behaviours side by side. They differ only in what happens when the row you want is already taken.
 
 :::matrix

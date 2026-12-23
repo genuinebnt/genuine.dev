@@ -269,6 +269,7 @@ impl Writer<'_> {
             "figure" if is("chart") => return self.chart(element),
             "figure" if is("memory") => return self.memory(element),
             "figure" if is("explore") => return self.explore(element),
+            "figure" if is("toy") => return self.toy(element),
             "figure" if is("trace") => return self.trace(element),
             "figure" if is("video") => {
                 if let Some(play) = by_class(element, "vid-play").next() {
@@ -744,6 +745,24 @@ impl Writer<'_> {
         }
         self.close_figure(element, number);
         self.live_link("Move the sliders on the site", Some(&caption));
+    }
+
+    /// A toy runs only in a browser: its words, and where to try it.
+    fn toy(&mut self, element: ElementRef<'_>) {
+        let title: String = by_class(element, "toy-t").map(plain_text).collect();
+        let _ = write!(
+            self.out,
+            "<div class=\"callout\"><p class=\"head\">{}</p>",
+            escape_text(&title)
+        );
+        let words = by_class(element, "toy-off")
+            .flat_map(|words| words.child_elements())
+            .filter(|part| part.value().attr("class") != Some("toy-t"));
+        for part in words {
+            self.element(part);
+        }
+        self.live_link("Try it on the site", Some(&title));
+        self.out.push_str("</div>");
     }
 
     fn trace(&mut self, element: ElementRef<'_>) {

@@ -249,3 +249,27 @@
 .icard-stack.is-accent .icard-title { margin-bottom: 6px; font-size: calc(var(--fs-card-name) + 1px); }
 
 @media (prefers-reduced-motion: reduce) { .tabs-wrap .tab-panel.active { animation: none; } }
+
+// ── a small working toy in its sealed frame (`lib/toy/frame.ts`) ─────────────
+.toy {
+  margin: 26px 0; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); overflow: hidden;
+  iframe { display: block; inline-size: 100%; block-size: 44px; border: 0; }
+  // The words stand in for a toy that is not running, and the frame waits out of sight until it is.
+  .toy-off { padding: 20px; color: var(--mut); > :first-child { margin-block-start: 0; } > :last-child { margin-block-end: 0; } }
+  .toy-t { font-weight: 700; color: var(--fg); }
+  &.on .toy-off { display: none; }
+  &:not(.on) iframe { block-size: 0 !important; }
+}
+// Tried out of sight: it needs a size and a place in the window, or the browser lays nothing out in it.
+// In the editor the first press picks the block, as on any other; the next ones are the toy's.
+.nv-drawing .fa-figure .toy { margin-block: 0; iframe { pointer-events: none; } }
+.ProseMirror-selectednode .fa-figure .toy iframe { pointer-events: auto; }
+.toy-trial { position: fixed; inset: 0 auto auto 0; z-index: -1; border: 0; opacity: 0; pointer-events: none; }
+.toy-ck {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 4px 20px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14.5px; line-height: 1.4; color: var(--mut);
+  li { display: flex; gap: 9px; align-items: center; min-block-size: 30px; margin: 0; }
+  i { flex: none; display: grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--grn-bg); font: 800 12px var(--sans); color: var(--grn); }
+  .no { align-items: start; color: var(--fg); i { background: var(--bad-bg); color: var(--bad); } }
+  small { display: block; font-size: 13px; color: var(--bad); overflow-wrap: anywhere; }
+}
+.toy-ck-wait { margin: 12px 0 0; font-size: 14.5px; color: var(--mut); }
