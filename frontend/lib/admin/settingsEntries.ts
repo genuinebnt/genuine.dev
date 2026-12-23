@@ -86,6 +86,10 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     "images-cap": "Pictures a day",
     "journal-days": "How long Undo is kept",
     "inbox-cap": "Most suggestions waiting at once",
+    "keep-conversations": "How long conversations are kept",
+    "keep-steps": "How long the steps of an answer are kept",
+    "data-copy": "Download everything the assistant keeps",
+    "data-delete": "Delete every conversation",
   },
   newsletter: { "digest-enabled": "Newsletter digest", "digest-cadence": "How often the digest goes out", "newsletter-test": "Send a test email" },
   publish: {

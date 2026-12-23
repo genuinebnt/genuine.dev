@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authed, type AiFeature } from "../admin/client";
 import type { Reads } from "../agent/files";
 import { fetchCompanionState } from "../companion/client";
-import { budgetHint, reasonFor, stateOf, type AiAvailability, type AiState } from "./gate";
+import { budgetHint, reasonFor, settingsFor, stateOf, type AiAvailability, type AiState } from "./gate";
 
 const FRESH_FOR_MS = 30_000;
 
@@ -43,6 +43,8 @@ export interface AiGate {
   model: string | null;
   /** Why the feature cannot be used, null while it can (or while still checking). */
   reason: string | null;
+  /** The place in Settings → AI where that is changed. */
+  settings: string;
   /** "$1.20 of $10 used this month", for the cost hint. */
   budget: string | null;
   /** The owner's "Send only the selected block": the server strips the draft from every ask about a selection. */
@@ -86,6 +88,7 @@ export function useAiGate(feature: AiFeature, enabled = true): AiGate {
     ready: state === "ready",
     model: availability?.model || null,
     reason: reasonFor(state),
+    settings: settingsFor(state),
     budget: budgetHint(availability),
     selectionOnly: availability?.selection_only ?? false,
     seesPictures: availability?.reads?.pictures ?? false,

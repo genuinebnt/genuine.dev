@@ -131,6 +131,15 @@ pub async fn restore_conversations(
     )
 }
 
+/// How many conversations [`delete_conversations`] would move now.
+pub async fn conversations_to_delete(pool: &PgPool) -> Result<i64, AppError> {
+    Ok(
+        sqlx::query_scalar("select count(*) from agent_threads where deleted_at is null")
+            .fetch_one(pool)
+            .await?,
+    )
+}
+
 /// One kind of data the assistant keeps.
 #[derive(Debug, Serialize, FromRow)]
 pub struct Kept {

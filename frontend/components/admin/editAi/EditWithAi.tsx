@@ -45,7 +45,7 @@ export default function EditWithAi({
   if (gate.state === "checking") return null;
   if (!gate.ready) {
     return (
-      <Link className={`ea-off${className ? ` ${className}` : ""}`} href="/admin/settings/ai">
+      <Link className={`ea-off${className ? ` ${className}` : ""}`} href={gate.settings}>
         <Spark />
         <span>{shortReason(gate.state, "Edit with AI")}</span>
         <b>Settings → AI</b>

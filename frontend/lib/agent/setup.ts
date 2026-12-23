@@ -1,3 +1,4 @@
+import { settingsFor } from "../ai/gate";
 import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 
@@ -59,7 +60,7 @@ export function setupSteps(setup: Setup, triedSample = false): Step[] {
               : setup.availability === "switched-off"
                 ? "Added but switched off. What is sent: your draft text, the selection and retrieved posts. Never subscribers, emails or keys."
                 : `This month’s cap is reached (${money}). Raise it or wait for next month.`,
-          action: { label: "Open Settings → AI", href: "/admin/settings/ai" },
+          action: { label: "Open Settings → AI", href: settingsFor(setup.availability) },
         };
 
   const hasSheet = setup.style_sheet_bytes > 0;
@@ -116,7 +117,7 @@ export function setupSteps(setup: Setup, triedSample = false): Step[] {
     line: moved
       ? `${setup.settings_without_card ? "Settings changes are made without an Allow card. " : ""}${setup.routines_on > 0 ? `${setup.routines_on} ${setup.routines_on === 1 ? "routine runs" : "routines run"} on a schedule or event. ` : ""}Everything else asks first.`
       : "Every change asks for your Allow first, and no routine runs until you schedule it.",
-    action: moved ? { label: "Review in Settings → AI", href: "/admin/settings/ai" } : undefined,
+    action: moved ? { label: "Review in Settings → AI", href: "/admin/settings/ai?tab=permissions" } : undefined,
   };
   return [switchOn, voice, memories, tryIt, defaults];
 }

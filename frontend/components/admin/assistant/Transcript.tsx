@@ -18,6 +18,7 @@ import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "
 import Notice, { type Steps } from "./Notice";
 import PanelBanner from "./PanelBanner";
 import type { ComposerHandle } from "./Composer";
+import { useSourcesAhead } from "./useSourcesAhead";
 import type { Turn } from "./useAssistant";
 
 const ENDINGS: Record<string, string> = {
@@ -41,6 +42,7 @@ function Waiting() {
 function Bot({ turn, number, last, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, onChanged, aboutSelection, composer, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; composer?: RefObject<ComposerHandle | null>; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>; onTryAgain: (call: string) => void; onRunPlan?: () => void; onChanged?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   const asked = waitingForOwner(view);
+  useSourcesAhead(view);
   return (
     <>
       {view.status === "streaming" ? (
@@ -84,7 +86,7 @@ function Bot({ turn, number, last, steps, onStop, onKeepWaiting, onRetry, onDeci
         askedOf={(call) => askedOf(view, call)}
         card={(call) => {
           const unsent = asked.find((item) => item.call === call)?.unsent;
-          return <ProposalCard call={call} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />;
+          return <ProposalCard call={call} asker={askedOf(view, call)} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />;
         }}
         onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
       />

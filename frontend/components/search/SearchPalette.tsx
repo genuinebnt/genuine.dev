@@ -827,7 +827,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
               text={askGate.reason ?? "One moment."}
               action={
                 askGate.state === "checking" ? undefined : (
-                  <button type="button" className="k-btn" onClick={() => openPage("/admin/settings/ai")}>
+                  <button type="button" className="k-btn" onClick={() => openPage(askGate.settings)}>
                     Open Settings → AI
                   </button>
                 )

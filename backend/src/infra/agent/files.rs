@@ -291,7 +291,7 @@ pub async fn parts_for(pool: &PgPool, shown: Vec<Shown>) -> Result<Vec<Part>, Ap
             };
             parts.push(Part::Text {
                 text: format!(
-                    "<file name=\"{name}\">\n{}\n</file>",
+                    "{FILE_OPENS}{name}{FILE_NAMED}{}\n</file>",
                     String::from_utf8_lossy(&content)
                 ),
                 provenance: Some(Provenance::Outside),
@@ -308,6 +308,15 @@ pub async fn parts_for(pool: &PgPool, shown: Vec<Shown>) -> Result<Vec<Part>, Ap
         }
     }
     Ok(parts)
+}
+
+/// What stands around a file's name ahead of its words.
+const FILE_OPENS: &str = "<file name=\"";
+const FILE_NAMED: &str = "\">\n";
+
+/// The name of the file `text` holds, when it is one [`parts_for`] laid out.
+pub fn name_in(text: &str) -> Option<&str> {
+    Some(text.strip_prefix(FILE_OPENS)?.split_once(FILE_NAMED)?.0)
 }
 
 /// Names the files, tells this message's from earlier ones, and says what their content is to the model.

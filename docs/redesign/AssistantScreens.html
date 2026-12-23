@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Assistant screens to approve</title>
+<meta name="claude:search" content="Interactive design boards for an AI writing assistant inside a blog's admin area: AI settings split into six tabs with a data and privacy page, suggestion cards that name the outside text they were based on, choosing files and code when starting a post, a note scope picker and a waiting message. Desktop and phone previews, dark and light.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:oklch(0.135 0.012 262);--panel:oklch(0.158 0.013 262);--raise:oklch(0.185 0.015 262);--line:oklch(0.285 0.016 262);--line2:oklch(0.215 0.014 262);--grid:oklch(0.17 0.012 262);--fg:oklch(0.95 0.005 255);--mut:oklch(0.79 0.012 262);--dim:oklch(0.66 0.014 262);--acc:oklch(0.76 0.11 55);--acc-bg:oklch(0.76 0.11 55 / 0.14);--vio:oklch(0.70 0.13 290);--vio-bg:oklch(0.70 0.13 290 / 0.13);--grn:oklch(0.73 0.12 160);--grn-bg:oklch(0.73 0.12 160 / 0.13);--bad:oklch(0.68 0.14 26);--bad-bg:oklch(0.68 0.14 26 / 0.13);--warn:oklch(0.80 0.11 80);--warn-bg:oklch(0.80 0.11 80 / 0.12);--fnc:oklch(0.74 0.10 235);--fnc-bg:oklch(0.74 0.10 235 / 0.13);--on-acc:oklch(0.17 0.02 255);--kw:oklch(0.75 0.12 290);--ty:oklch(0.82 0.10 70);--fn:oklch(0.79 0.10 235);--str:oklch(0.79 0.11 160);--num:oklch(0.79 0.11 45);--mac:oklch(0.79 0.09 200);--lt:oklch(0.77 0.12 340);--com:oklch(0.63 0.012 255);--inlay:oklch(0.67 0.012 255);--inlay-bg:oklch(0.19 0.013 262);--sel:oklch(0.76 0.11 55 / 0.07);--shadow:oklch(0 0 0 / 0.5);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}}
+:root[data-theme=light]{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
+:root{--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Inter',system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--inset:color-mix(in oklab,var(--bg) 50%,var(--panel))}
+
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ul,dl,dd{margin:0}ul{padding:0;list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+header{padding:36px 0 8px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+header p,.lead{margin-top:10px;color:var(--mut);max-width:66ch}
+h2{font-size:clamp(23px,2.8vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.025em;margin-top:60px;text-wrap:balance}
+.lead{margin-bottom:20px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:26px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:start}
+.cap{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:10px}
+.pan{container-type:inline-size;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 24px 60px -30px var(--shadow);overflow:hidden}
+.ph .pan{border-radius:30px;height:720px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ph .pan::-webkit-scrollbar{display:none}
+.in{padding:22px 24px 26px}.ph .in{padding:18px 16px 26px}
+.hd{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hd small{display:block;font:600 12px var(--mono);color:var(--vio)}
+.hd b{font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.on{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.tabs{position:sticky;top:0;z-index:2;display:flex;gap:6px;margin:16px -24px 18px;padding:10px 24px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-bottom:1px solid var(--line2)}
+.tabs::-webkit-scrollbar{display:none}.ph .tabs{margin-inline:-16px;padding-inline:16px}
+.tabs button{flex:none;height:38px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:600;color:var(--mut)}
+.tabs button:hover{background:var(--raise)}
+.tabs button[aria-selected=true]{background:var(--vio-bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--vio)}
+.ph .tabs button{height:44px}
+.k{border:1px solid var(--line2);border-radius:14px;background:var(--panel);padding:16px 18px;margin-top:12px}
+.k h4{font-size:15px;font-weight:700;margin-bottom:2px}
+.k>p{font-size:14px;color:var(--dim)}
+.r{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line2)}
+h4+.r,p+.r{margin-top:10px}.k .r:last-child{padding-bottom:0}
+.r>div:first-child{flex:1}.r b{display:block;font-size:14.5px;font-weight:600;line-height:1.4}
+.r small{display:block;font-size:13px;line-height:1.45;color:var(--dim)}
+.r .v{font:600 13.5px var(--mono);color:var(--mut);text-align:end}
+@container(max-width:480px){.r.w{flex-direction:column;align-items:stretch;gap:8px}.r .seg{width:100%}.seg button{padding:0 6px!important;height:44px!important}.r>.b{height:44px}}
+.sw{flex:none;width:40px;height:24px;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
+.sw i{position:absolute;inset:3px auto 3px 3px;width:18px;border-radius:50%;background:var(--fg);transition:translate .15s var(--ease)}
+.sw[aria-checked=true]{background:var(--grn)}.sw[aria-checked=true] i{translate:16px;background:var(--on-acc)}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--bg)}
+.seg button{height:32px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--mut);text-align:center;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--fg);box-shadow:0 0 0 1px var(--line)}
+.b{height:38px;padding:0 15px;border-radius:10px;border:1px solid var(--line);font-size:14px;font-weight:600;background:var(--panel);text-align:center;white-space:nowrap}
+.b:hover{background:var(--raise)}.b.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}.b.bad{color:var(--bad)}
+.ph .b{height:44px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.bar{height:8px;border-radius:9px;background:var(--line2);overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--vio);border-radius:9px}
+.ask{border:1px solid var(--bad);background:var(--bad-bg);border-radius:12px;padding:14px;margin-top:12px;display:grid;gap:10px;font-size:14.5px}
+.said{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid var(--grn);background:var(--grn-bg);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14.5px}
+.said button{font-weight:700;color:var(--grn);min-height:32px}
+.pd{display:grid;gap:10px;padding:14px 16px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:12px;background:color-mix(in oklab,var(--vio) 6%,var(--panel));font-size:14.5px;color:var(--mut)}
+.pd .h{font:600 12.5px var(--mono);color:var(--vio)}
+.pd del{color:var(--bad)}.pd ins{color:var(--grn);text-decoration:none}
+.src{border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.src>button{display:flex;width:100%;align-items:center;gap:10px;padding:10px 12px;font-size:14px;color:var(--fg);min-height:44px}
+.src>button svg{flex:none;color:var(--warn)}.src>button span{flex:1}
+.src>button .cv{flex:none;color:var(--dim);transition:rotate .15s}.src>button[aria-expanded=true] .cv{rotate:180deg}
+.src ul{padding:0 12px 12px 40px;display:grid;gap:8px;font-size:13.5px}
+.src li b{display:block;color:var(--fg);font-weight:600}
+.msg{padding:18px;display:grid;gap:14px}
+.me{justify-self:end;max-width:85%;background:var(--raise);border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:15px}
+.me.wait{background:none;border:1px dashed var(--line);color:var(--mut)}
+.wt{justify-self:end;display:flex;gap:12px;align-items:center;font-size:13.5px;color:var(--dim)}.wt button{color:var(--fg);font-weight:600;min-height:32px}
+.inb{display:flex;gap:12px;align-items:center;padding:14px 16px;border-top:1px solid var(--line2)}.inb:first-child{border:0}
+.inb div{flex:1}.inb b{display:block;font-size:14.5px;line-height:1.4}.inb small{font-size:13px;color:var(--dim)}.pick .b svg{flex:none}.inb small em{font-style:normal;color:var(--warn)}
+.sp{padding:20px 22px;display:grid;gap:12px}.ph .sp{padding:18px 16px}
+.sp h3{font-size:19px;letter-spacing:-.01em}
+.sp textarea{width:100%;min-height:104px;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;font:400 14px/1.6 var(--mono)}
+.sp textarea.over{border-color:var(--vio);background:var(--vio-bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 4px 0 12px;border-radius:9px;background:var(--raise);font:500 13px var(--mono)}
+.chip button{width:28px;height:28px;border-radius:7px;text-align:center;color:var(--dim)}.chip button:hover{background:var(--line)}
+.note{font-size:13.5px;color:var(--dim)}
+.rem{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rem input{flex:1 1 220px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 14px;font-size:16px}
+.pick{position:relative}.pick>.b{height:44px;display:flex;align-items:center;gap:8px}
+.menu{position:absolute;z-index:3;inset:auto 0 calc(100% + 6px) auto;width:250px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 20px 50px -20px var(--shadow);padding:6px}
+.menu button{display:block;width:100%;padding:9px 12px;border-radius:8px;font-size:14.5px;min-height:44px}.menu button:hover,.menu button[aria-checked=true]{background:var(--raise)}
+.menu small{display:block;font-size:13px;color:var(--dim)}
+.tag{font-size:13px;color:var(--dim);margin-top:14px}
+@media(max-width:600px){.stage>div:first-child{display:none}.menu{inset-inline:0 auto}}
+@media(max-width:980px){.stage,.two{grid-template-columns:minmax(0,1fr)}.ph{max-width:390px;width:100%;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="wrap">
+<header><h1>Assistant screens to approve</h1>
+<p>Everything here works: press the tabs, switches and buttons. The numbers and names are examples. Nothing you have today is removed, it only moves.</p></header>
+
+<h2>AI settings in six tabs</h2>
+<p class="lead">Today it is one page of 16 cards, about eight screens long. Each tab holds the cards that belong together. “Data” is the only new one: what is kept, for how long, a full copy, and deleting it.</p>
+<div class="stage"><div><div class="cap">Desktop</div><div class="pan"><div class="in" data-set></div></div></div>
+<div class="ph"><div class="cap">Phone</div><div class="pan"><div class="in" data-set></div></div></div></div>
+
+<h2>A suggestion says what it was based on</h2>
+<p class="lead">When the assistant has read words that you didn’t write, the card says so before you accept. Press the line to see which ones. A suggestion made from your own posts looks as it does today.</p>
+<div class="two"><div><div class="cap">In a conversation</div><div class="pan"><div class="msg"><div class="me">Check the fsync part of my write-ahead log post against the docs</div>
+<div class="pd"><div class="h">Change “Write-ahead logs”</div>
+<p>Postgres flushes the log <del>on every write</del> <ins>when a transaction commits, unless synchronous_commit is off</ins>.</p>
+<div class="src" id="src"></div>
+<div class="acts"><button class="b go" data-done="Changed. You can undo it from the answer.">Accept</button><button class="b">Edit</button><button class="b" data-done="Left as it was.">Reject</button></div><div data-said></div></div></div></div></div>
+<div><div class="cap">In the inbox</div><div class="pan">
+<div class="inb"><div><b>Change “Write-ahead logs”</b><small>4 min ago · <em>read postgresql.org and 1 comment</em></small></div><button class="b">Review</button></div>
+<div class="inb"><div><b>Add “checkpoint” to the glossary</b><small>1 h ago · from your own posts</small></div><button class="b">Review</button></div>
+<div class="inb"><div><b>Reply to a review comment</b><small>2 h ago · <em>read 1 comment</em></small></div><button class="b">Review</button></div></div></div></div>
+
+<h2>Start a post from files and code</h2>
+<p class="lead">Dropping a file already works, but nothing says so and a phone can’t drop. A button picks files. If the post already has a code project, one press uses it.</p>
+<div class="stage"><div><div class="cap">Desktop</div><div class="pan"><div class="sp" data-start></div></div></div>
+<div class="ph"><div class="cap">Phone</div><div class="pan" style="height:auto"><div class="sp" data-start></div></div></div></div>
+
+<h2>Two small ones</h2>
+<div class="two" style="margin-top:20px"><div><div class="cap">A note for one post or one series</div><div class="pan" style="overflow:visible"><div class="sp"><div class="rem"><input id="note" aria-label="New note" value="Call it “the log”, not “WAL”"><div class="pick" id="pick"></div><button class="b go" style="height:44px" id="keep">Remember</button></div><div id="kept"></div><p class="note">Every note counts everywhere today. This keeps a rule for one series out of all the others.</p></div></div></div>
+<div><div class="cap">When four answers are already being worked on</div><div class="pan"><div class="msg" id="queue"></div></div><p class="note" style="margin-top:12px">Today the message is refused and you have to send it again.</p></div></div>
+</div>
+<script>{
+const $=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
+const row=(b,s,c,w)=>`<div class="r${w?' w':''}"><div><b>${b}</b>${s?`<small>${s}</small>`:''}</div>${c}</div>`;
+const sw=(id,l)=>`<button class="sw" role="switch" aria-label="${l}" aria-checked="${st.sw[id]!==false}" data-sw="${id}"><i></i></button>`;
+const seg=(id,o)=>`<div class="seg" role="group">${o.map(x=>`<button aria-pressed="${st.seg[id]===x}" data-seg="${id}" data-v="${x}">${x}</button>`).join('')}</div>`;
+const val=v=>`<span class="v">${v}</span>`, btn=(t,a='')=>`<button class="b" ${a}>${t}</button>`;
+const card=(h,p,rows)=>`<section class="k"><h4>${h}</h4>${p?`<p>${p}</p>`:''}${rows}</section>`;
+const st={tab:'Data',sw:{img:false},seg:{run:'30 days',chat:'Always',sel:'After a pause',web:'Gemini'},ask:false,gone:false,copy:false,pieces:['bench.txt'],scope:'Everywhere',menu:false,kept:null,wait:true,src:false};
+const tabs={
+Overview:()=>card('This month','$4.20 of the $50 you allow','<div class="bar"><i style="width:8%"></i></div>'+row('Writing help','',val('$2.60'))+row('Conversations','',val('$1.10'))+row('Readers’ questions','',val('$0.50')))+card('Right now','',row('Working','Up to 4 at once',val('1'))+row('Last call','Test it again after changing a key',val('2 min ago')))+card('Is it worth it?','Suggestions you accepted in the last 30 days',row('Rewrites','',val('18 of 24'))+row('Drawings and diagrams','',val('7 of 9'))),
+Models:()=>card('Main model','',row('Provider','',val('Gemini'))+row('Model','',val('flash-lite'))+row('Key','Stored on the server, never sent to the browser',btn('Replace'))+row('Connection','',btn('Test')))+card('More models','Others it can use beside the main one',row('Add a model','',btn('Add')))+card('Search by meaning','Finds passages that say the same in other words',row('Provider','',val('Voyage AI')))+card('Web search','',row('Provider','30 searches a day',val('Brave')))+card('Pictures','',row('Make pictures','5 a day',sw('img','Make pictures'))),
+'Where it helps':()=>card('For you','',row('In the editor','Rewrite, checks, drawings, tables',sw('ed','In the editor'))+row('Around the admin area','Insights, tags, glossary',sw('ad','Around the admin area'))+row('When you select text','',seg('sel',['After a pause','Never']),1))+card('For readers','',row('Questions about a post','20 an hour for each visitor',sw('rd','Readers'))),
+Writing:()=>card('How it should sound','',row('Your style','Measured from 12 of your posts',btn('Measure again'))+row('Warn when a rewrite drifts from it','',sw('dr','Warn on drift')))+card('Rules it always follows','',row('Style sheet','0.4 of 2 KB used',btn('Open'))+row('Notes','6 remembered',btn('Open'))),
+Permissions:()=>card('What it may do alone','It never publishes, schedules, deletes or sends. You press that button.',row('Change a preference and tell me','3 in the last 30 days',sw('pf','Change a preference'))+row('Leave suggestions in the inbox','From your routines',sw('ib','From routines'))+row('Undo','A change can be taken back for',val('30 days')))+card('Limits for one answer','',row('Steps','',val('12'))+row('Cost','',val('$0.50')))+card('Outside programs','Such as Claude Desktop. They can only read and suggest.',row('Access','',btn('Make a token'))),
+Data:()=>card('What it keeps','38 MB on your server. Nothing here is public.',row('Conversations','184, the oldest from 19 Dec',val('9.8 MB'))+row('Steps of each answer','What it read, tried and got back',val('27.4 MB'))+row('Notes','6',val('0.1 MB'))+row('Files you attached','12',val('0.7 MB')))
++card('For how long','Pinned conversations always stay.',row('Conversations','Counted from the last message',seg('chat',['Always','12 months','6 months']),1)+row('Steps of each answer','The answer itself stays',seg('run',['7 days','30 days','90 days']),1))
++card('Who else sees it','Only what a question needs, when you ask it.',row('Gemini','Your question and the passages it is about',val('answers'))+row('Voyage AI','Your posts and notes, to find them by meaning',val('search'))+row('Brave','The words it searches for',val('web')))
++card('Take it or delete it','',row('A copy of everything','One zip: conversations, notes, files, history',btn(st.copy?'Downloaded':'Download','data-copy'),1)+(st.gone?`<div class="said" role="status"><span>184 conversations moved to Deleted for 30 days.</span><button data-undo>Undo</button></div>`:row('Delete every conversation','Your posts and notes stay','<button class="b bad" data-ask>Delete…</button>',1))
++(st.ask?`<div class="ask"><span>Move all 184 conversations to Deleted? You can bring them back for 30 days.</span><div class="acts"><button class="b" data-copy>${st.copy?'Copy downloaded':'Download a copy first'}</button><button class="b bad" data-del>Delete 184</button><button class="b" data-no>Keep them</button></div></div>`:''))};
+const icon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',cv='<svg class="cv" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const code=['ring.rs','main.rs','bench.rs'];
+const draw=()=>{
+ all('[data-set]').forEach(e=>{const x=$('.tabs',e)?.scrollLeft??0;e.innerHTML=`<div class="hd"><div><small>Settings</small><b>AI</b></div><span class="on">On · 8 of 9 features · $4.20 this month</span></div><div class="tabs" role="tablist">${Object.keys(tabs).map(t=>`<button role="tab" aria-selected="${t===st.tab}" data-tab="${t}">${t}</button>`).join('')}</div>${tabs[st.tab]()}`;const s=$('.tabs',e);s.scrollLeft=x;const c=$('[aria-selected=true]',s);if(c.offsetLeft+c.offsetWidth>s.scrollLeft+s.clientWidth||c.offsetLeft<s.scrollLeft)s.scrollLeft=c.offsetLeft-s.clientWidth/2+c.offsetWidth/2});
+ $('#src').innerHTML=`<button aria-expanded="${st.src}" data-src>${icon}<span>Based partly on words you didn’t write: 1 page, 1 comment</span>${cv}</button>${st.src?'<ul><li><b>postgresql.org, “Asynchronous Commit”</b>The page it checked your sentence against</li><li><b>Comment by a reader on this post</b>“Isn’t this only true at commit?”</li></ul>':''}`;
+ const used=code.every(c=>st.pieces.includes(c));
+ all('[data-start]').forEach(e=>e.innerHTML=`<h3>What do you have?</h3><textarea aria-label="Material" placeholder="Paste notes, terminal output, numbers or a chat. Or drop files here."></textarea>${st.pieces.length?`<div class="chips">${st.pieces.map(p=>`<span class="chip">${p}<button aria-label="Remove ${p}" data-rm="${p}">✕</button></span>`).join('')}</div>`:''}<div class="acts"><button class="b" data-file>Choose files</button>${used?'':'<button class="b" data-code>Use this post’s code · 3 files</button>'}<button class="b go">Sort it</button></div><p class="note">Up to 40 files of text or code, 32 KB each. Keys and passwords in them are masked before anything is sent.</p>`);
+ const sc=[['Everywhere','Every conversation'],['This post','Write-ahead logs'],['This series','Inside Postgres']];
+ $('#pick').innerHTML=`<button class="b" aria-haspopup="menu" aria-expanded="${st.menu}" data-menu>${st.scope} ${cv}</button>${st.menu?`<div class="menu" role="menu">${sc.map(([a,b])=>`<button role="menuitemradio" aria-checked="${a===st.scope}" data-scope="${a}">${a}<small>${b}</small></button>`).join('')}</div>`:''}`;
+ $('#kept').innerHTML=st.kept?`<div class="said" role="status"><span></span><button data-forget>Undo</button></div>`:'';if(st.kept)$('#kept span').textContent=`Remembered for ${st.kept.toLowerCase()}`;
+ $('#queue').innerHTML=st.wait===null?'<button class="b" data-again style="justify-self:end">Send it again</button>':`<div class="me${st.wait?' wait':''}">Draw the checkpoint as an animation</div><div class="wt">${st.wait?'<span>Next in line. Starts when one of the 4 finishes.</span><button data-cancel>Cancel</button>':''}</div>`;
+};
+addEventListener('click',e=>{const b=e.target.closest('button');if(st.menu&&!e.target.closest('#pick')){st.menu=false;draw()}if(!b)return;const d=b.dataset;
+ if('done' in d){$('[data-said]').innerHTML='<div class="said" role="status"><span></span><button data-back>Undo</button></div>';$('[data-said] span').textContent=d.done;return}
+ if('back' in d){$('[data-said]').innerHTML='';return}
+ if(d.tab)st.tab=d.tab;else if(d.sw)st.sw[d.sw]=st.sw[d.sw]===false;else if(d.seg)st.seg[d.seg]=d.v;
+ else if('ask' in d)st.ask=true;else if('no' in d)st.ask=false;else if('del' in d){st.ask=false;st.gone=true}else if('undo' in d)st.gone=false;else if('copy' in d)st.copy=true;
+ else if('src' in d)st.src=!st.src;else if('file' in d)st.pieces.includes('notes.md')||st.pieces.push('notes.md');else if('code' in d)st.pieces=[...new Set([...st.pieces,...code])];else if(d.rm)st.pieces=st.pieces.filter(p=>p!==d.rm);
+ else if('menu' in d)st.menu=!st.menu;else if(d.scope){st.scope=d.scope;st.menu=false}else if(b.id==='keep')st.kept=st.scope;else if('forget' in d)st.kept=null;
+ else if('cancel' in d)st.wait=null;else if('again' in d)st.wait=true;else return;
+ const key=Object.entries(d)[0],host=b.closest('[data-set],[data-start],#pick,#src,#queue');draw();
+ if(host&&key)all(`[data-${key[0]}]`,host).find(x=>x.dataset[key[0]]===key[1]&&(!d.v||x.dataset.v===d.v))?.focus({preventScroll:true})});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&st.menu){st.menu=false;draw();$('[data-menu]').focus()}});
+draw();
+}</script></body></html>

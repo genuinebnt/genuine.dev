@@ -31,7 +31,7 @@ export function QualityPanel() {
   }, []);
 
   return (
-    <section className="ly-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Quality · last 30 days</span>
       </h5>

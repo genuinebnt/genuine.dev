@@ -67,7 +67,7 @@ it("sends what the owner typed on a card, and leaves out the change with no word
 });
 
 it("finds the typed words again on a card that comes back because its answer did not arrive", async () => {
-  const card = <ProposalCard call={edit("back")} onAllow={() => undefined} onRefuse={() => undefined} />;
+  const card = <ProposalCard asker={{ run: "r" }} call={edit("back")} onAllow={() => undefined} onRefuse={() => undefined} />;
   act(() => root.render(card));
   await press("Edit");
   act(() => typeWords(edit("back"), "still mine"));

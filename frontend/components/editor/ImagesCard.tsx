@@ -144,15 +144,15 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
       {state?.state === "off" && (
         <div className="ab-card">
           <b>Image generation is off</b>
-          <p>Only the vector options show. Switch it on in Settings → AI → Images to make a raster picture.</p>
-          <Link className="ab-btn sm" href="/admin/settings/ai">Open settings</Link>
+          <p>Only the vector options show. Switch it on in Settings → AI → Models to make a raster picture.</p>
+          <Link className="ab-btn sm" href="/admin/settings/ai#set-images-on">Open settings</Link>
         </div>
       )}
       {state?.state === "no-key" && (
         <div className="ab-card">
           <b>No image key yet</b>
-          <p>Add one in Settings → AI → Images.</p>
-          <Link className="ab-btn sm" href="/admin/settings/ai">Open settings</Link>
+          <p>Add one in Settings → AI → Models.</p>
+          <Link className="ab-btn sm" href="/admin/settings/ai#set-images-on">Open settings</Link>
         </div>
       )}
       {state?.state === "limit" && !made && (
