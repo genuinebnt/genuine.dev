@@ -268,6 +268,7 @@ export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
   page("home-christmas", "/?festival=christmas"),
+  page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
   page("post-christmas", `${MVCC}?festival=christmas`),
   page("home-new-year", "/?festival=new_year"),
   page("writing", "/writing"),

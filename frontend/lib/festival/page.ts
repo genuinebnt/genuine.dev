@@ -6,6 +6,8 @@ import type { Box } from "./look";
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
   ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .cr-card, .svc-card, .cb, .aside)"],
+  // The same cards as a phone's pages have them (`_phone-*.scss`).
+  ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
   ["numeral", "main .ft-num"],
   ["rule", "main .k-sech .rule"],
@@ -16,6 +18,12 @@ const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hd-ag, .hd-srch, .hd-cta, .hd-chip"],
   ["avatar", ".k-av"],
 ];
+
+/** Whether a box is drawn at all: a phone's header has the bare icon, and snow on an edge nobody sees hangs in the air. */
+function isDrawn(element: Element): boolean {
+  const { borderTopWidth, borderTopStyle, backgroundColor } = getComputedStyle(element);
+  return (parseFloat(borderTopWidth) > 0 && borderTopStyle !== "none") || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(backgroundColor);
+}
 
 /** `html[data-zoom]` zooms the page: the browser reports boxes on the glass, and a style is written in the page's own pixels. */
 const zoom = () => (document.documentElement as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
@@ -57,7 +65,7 @@ function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? (Number(element.style.getPropertyValue("--p")) || 0) / 100 : 0;
       return { kind, element, index, share, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => box.w > 20 && box.h > 6 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
+    }).filter(({ element, box }) => box.w > 20 && box.h > 6 && (kind !== "bar" || isDrawn(element)) && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
   );
 }
 
