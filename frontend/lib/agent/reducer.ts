@@ -1,6 +1,7 @@
 import { compose, type Composing } from "./composing";
 import type { Estimate } from "./estimate";
 import type { Asked } from "./finished/open";
+import type { Standing } from "./line";
 import { modelProblem, ruleProblem, type Problem, type Waiting } from "./messages";
 import type { Finding, Frame, Run, ToolCall } from "./wire";
 
@@ -23,8 +24,10 @@ export type Step = {
 };
 
 export type RunView = {
-  /** Nothing yet, the stream is open, or how it ended. */
-  status: "idle" | "streaming" | "done" | "stopped" | "failed" | "paused";
+  /** Nothing yet, waiting for a free place (`line`), the stream is open, or how it ended. `unsent` was taken out of the line. */
+  status: "idle" | "line" | "streaming" | "done" | "stopped" | "failed" | "paused" | "unsent";
+  /** Where the message stands while its status is `line`. */
+  line?: Standing;
   runId?: string;
   text: string;
   /** Text was the last thing the model sent: it is writing the answer, not waiting on the model or a tool. */
@@ -78,8 +81,8 @@ export function asPartialCard(content: unknown): PartialCard | null {
   return lines.length > 0 ? { title, items: lines } : null;
 }
 
-/** Whether the run has not ended: it is working, or it waits for budget and goes on by itself. */
-export const isGoing = (view: RunView) => view.status === "streaming" || view.status === "paused";
+/** Whether the run has not ended: it is working, or it waits for its turn or for budget and goes on by itself. */
+export const isGoing = (view: RunView) => view.status === "line" || view.status === "streaming" || view.status === "paused";
 
 /** The changes the owner is asked about, oldest first. */
 export const waitingForOwner = (view: RunView) => view.pending.filter((item): item is Extract<Pending, { kind: "owner" }> => item.kind === "owner");
@@ -106,6 +109,8 @@ export type Action =
   /** The run was over before the answer reached it. */
   | { t: "answered_late" }
   | { t: "connection_lost" }
+  /** The server had no free place: the message waits in its line. */
+  | { t: "in_line"; standing: Standing }
   /** The run never started: the server refused it, or could not be reached. */
   | { t: "refused"; problem: Problem }
   | { t: "flagged"; note: string | null }
@@ -233,9 +238,12 @@ export function reduce(view: RunView, action: Action): RunView {
       return { ...view, run: action.run, pending: [], ...ending(action.run) };
     case "failed":
       return { ...view, status: "failed", pending: [], problem: { id: "run_fault", detail: action.message } };
+    case "in_line":
+      return { ...view, status: "line", line: action.standing };
     case "refused":
       return { ...view, status: "failed", pending: [], problem: action.problem };
     case "connection_lost":
+      if (view.status === "line") return { ...view, status: "unsent", line: undefined };
       // The server's last frame never arrived: the run may still be going, but this screen can no longer follow it.
       return view.status === "streaming"
         ? { ...view, status: "failed", problem: { id: "connection_lost" } }

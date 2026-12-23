@@ -1511,7 +1511,7 @@
 // The bar sits above the keyboard toolbar; the sheet is half height in the flow, so the text stays visible above it, or full height over everything.
 .ed-ws { position: relative; }
 .ed-ws .ed-mbar {
-  flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line2); background: var(--panel);
+  flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line2); background: var(--panel);
   button {
     position: relative; height: 44px; border: 1px solid var(--line2); border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px;
     font: 600 13.5px var(--sans); color: var(--fg);

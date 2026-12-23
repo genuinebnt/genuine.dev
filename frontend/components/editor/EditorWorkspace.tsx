@@ -34,7 +34,7 @@ import { SessionGuard } from "./SessionGuard";
 import { useSaveOrPublish } from "./useSaveOrPublish";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
 import { BlockSheet } from "./BlockSheet";
-import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
+import { PhoneSheet, PhoneSheetBar, sheetFor, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
 import { PhoneRewriteBar } from "./RewriteCards";
 import { PublishDialog, takeJustPublished } from "./PublishDialog";
@@ -186,6 +186,16 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     setSeenResult(newestResult);
     if (onPhone && newestResult > seenResult) setSheet((open) => (open?.tab === "ai" ? open : { tab: "ai", size: "half" }));
   }
+  // On a phone "Start a post" opens its sheet when it is begun (a flow read back from storage waits for its button), and lets go
+  // of the page when it ends or a section is there to decide on.
+  const { flow: startFlow, loaded: startLoaded } = session.startPost;
+  const start = { loaded: startLoaded, active: startFlow.active, waits: startFlow.proposal !== null };
+  const [seenStart, setSeenStart] = useState(start);
+  if (start.loaded !== seenStart.loaded || start.active !== seenStart.active || start.waits !== seenStart.waits) {
+    setSeenStart(start);
+    if (onPhone && start.active && !seenStart.active && seenStart.loaded) setSheet(sheetFor("start"));
+    else if (sheet?.tab === "start" && (!start.active || (start.waits && !seenStart.waits))) setSheet(null);
+  }
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
@@ -281,7 +291,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   // What the actions act on: every button, shortcut, ⌘K command and assistant call goes through these.
   const showPanel = (panel: PanelId) => {
     if (onPhone && panel === "block") return setBlockSheet(true);
-    if (onPhone && (panel === "ai" || panel === "checks")) setSheet({ tab: panel, size: "half" });
+    if (onPhone && (panel === "start" || panel === "ai" || panel === "checks")) setSheet(sheetFor(panel));
     else if (onPhone && (panel === "document" || panel === "outline" || panel === "history")) setSheet({ tab: "details", size: "half", view: panel === "document" ? undefined : panel });
     else if (panel === "files" || panel === "outline" || panel === "find" || panel === "history") dispatchLayout({ type: "openLeft", panel });
     else dispatchLayout({ type: "openRight", tab: panel });
@@ -530,7 +540,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} history={history} cuttings={cuttings} purposes={purposes} onCompare={compare} aiHost={aiHost} />}
       {onPhone && <BlockSheet session={session} open={blockSheet} onClose={() => setBlockSheet(false)} />}
       {onPhone && <PhoneRewriteBar session={session} />}
-      {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
+      {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : sheetFor(tab)))} />}
       {!zen && <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} />}
       {visual && !preview && (
         <PhoneToolbar

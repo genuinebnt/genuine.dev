@@ -2,7 +2,7 @@
 
 import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addMemory,
   filterMemories,
@@ -12,6 +12,7 @@ import {
   patchMemory,
   recalledFor,
   type RecalledFor,
+  scopeChoices,
   scopeWords,
   usage,
   type MemoryFilter,
@@ -19,12 +20,35 @@ import {
   type ScopeFilter,
 } from "../../../lib/agent/memory";
 import { checkConflicts, downloadMemories, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, seedMemories, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
+import { adminGet } from "../../../lib/admin/client";
+import { parseSlugList, RECENT_STORAGE_KEY } from "../../../lib/editor/recents";
 import { Checkbox } from "../../ui/Checkbox";
+import { Select } from "../../ui/Select";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import StyleSheetPanel from "./StyleSheetPanel";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { failureWords } from "../../../lib/failureWords";
+
+/** The post opened last in the editor, which is what "This post" means here; none when it is gone. */
+function useLastPost() {
+  const [post, setPost] = useState<Parameters<typeof scopeChoices>[0]>(null);
+  useEffect(() => {
+    let slug: string | undefined;
+    try {
+      slug = parseSlugList(localStorage.getItem(RECENT_STORAGE_KEY))[0];
+    } catch {
+      // Storage blocked: a note can still count everywhere.
+    }
+    if (!slug) return;
+    let gone = false;
+    adminGet(slug).then((doc) => !gone && setPost(doc), () => undefined);
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return post;
+}
 
 /**
  * What the assistant has been asked to keep in mind (docs/AGENT-PLAN.md §5, §54): add a note by hand, edit, pin as "always",
@@ -38,6 +62,12 @@ export default function MemoryPanel() {
   const [failed, setFailed] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [always, setAlways] = useState(false);
+  const choices = scopeChoices(useLastPost());
+  const [scope, setScope] = useState<MemoryItem["scope"]>("global");
+  const about = choices.find((choice) => choice.scope === scope) ?? choices[0];
+  /** The note just kept, until the next one or Undo. */
+  const [kept, setKept] = useState<{ id: string; body: string; words: string; already: boolean } | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [known, setKnown] = useState<string[]>([]);
@@ -107,11 +137,21 @@ export default function MemoryPanel() {
     const body = draft.trim();
     if (!body) return;
     void run(async () => {
-      await addMemory(body, always);
+      // A note about one post or series is always shown there, so the box is only for the ones that count everywhere.
+      const { id, already } = await addMemory(body, always && about.scope === "global", { scope: about.scope, reference: about.reference });
+      setKept({ id, body, words: about.kept, already });
       setDraft("");
       setAlways(false);
+      field.current?.focus();
     });
   };
+  const undoKept = ({ id, body }: { id: string; body: string }) =>
+    run(async () => {
+      await patchMemory(id, { trashed: true });
+      setKept(null);
+      setDraft((typed) => typed || body);
+      field.current?.focus();
+    });
 
   const trashAll = (notes: { id: string }[]) => run(async () => {
     for (const note of notes) await patchMemory(note.id, { trashed: true });
@@ -171,6 +211,7 @@ export default function MemoryPanel() {
 
       <div className="add">
         <textarea {...areaProps("text")}
+          ref={field}
           aria-label="New memory"
           placeholder="Add a note, for example: I prefer short posts with one diagram"
           maxLength={MAX_MEMORY_CHARS}
@@ -184,18 +225,31 @@ export default function MemoryPanel() {
           }}
         />
         <div className="tb">
-          <Checkbox checked={always} onChange={setAlways}>
-            Always show it to the assistant
-          </Checkbox>
+          {about.scope === "global" && (
+            <Checkbox checked={always} onChange={setAlways}>
+              Always show it to the assistant
+            </Checkbox>
+          )}
           <span className="sp" />
           <span className="ag-cnt">
             {draft.length} / {MAX_MEMORY_CHARS}
           </span>
+          <Select className="scope" ariaLabel="Where it counts" value={about.scope} options={choices.map(({ scope: value, label, detail }) => ({ value, label, detail }))} onChange={(value) => setScope(value as MemoryItem["scope"])} />
           <button type="button" className="k-btn xs go" disabled={!draft.trim()} onClick={add}>
             Remember
           </button>
         </div>
       </div>
+      {kept && (
+        <div className="kept" role="status">
+          <span>{kept.already ? `Already remembered for ${kept.words}` : `Remembered for ${kept.words}`}</span>
+          {!kept.already && (
+            <button type="button" onClick={() => void undoKept(kept)}>
+              Undo
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="bar">
         <Typeahead listsMatches className="k-inp" aria-label="Search memories" placeholder="Search memories" value={query} onChange={setQuery} items={suggestions} recentScope="assistant-memory" />

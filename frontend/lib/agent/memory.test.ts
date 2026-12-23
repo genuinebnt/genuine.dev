@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptableTogether, describeCall, filterMemories, memoryCounts, scopeWords, usage, type MemoryItem } from "./memory";
+import { acceptableTogether, describeCall, filterMemories, memoryCounts, scopeChoices, scopeWords, usage, type MemoryItem } from "./memory";
 
 describe("describeCall", () => {
   it("shows a draft change as the words that go and the words that come", () => {
@@ -293,5 +293,18 @@ describe("what one press may accept together", () => {
   it("leaves out what goes live, leaves the site, deletes something or is not known", () => {
     const calls = [call("docs.set_status", { status: "published" }), call("docs.set_status", { status: "scheduled" }), call("newsletter.send_test"), call("docs.delete"), call("tags.remove"), call("reviews.create_link"), call("web.research"), call("asm.view"), call("drafting.suggest"), call("made.up_later")];
     expect(acceptableTogether(calls)).toEqual([]);
+  });
+});
+
+describe("where a note can count", () => {
+  const series = { slug: "inside-postgres", name: "Inside Postgres" };
+
+  it("offers the last post and its series by name, and only everywhere when there is no post", () => {
+    expect(scopeChoices({ slug: "wal", title: "Write-ahead logs", series }).map(({ scope, reference, detail }) => [scope, reference, detail])).toEqual([
+      ["global", undefined, "Every conversation"],
+      ["document", "wal", "Write-ahead logs"],
+      ["series", "inside-postgres", "Inside Postgres"],
+    ]);
+    expect(scopeChoices(null).map((choice) => choice.scope)).toEqual(["global"]);
   });
 });

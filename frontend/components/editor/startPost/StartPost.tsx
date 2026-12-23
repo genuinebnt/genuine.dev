@@ -2,14 +2,19 @@
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
-import { useEffect, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEditorState } from "@tiptap/react";
 import { checkPromise, PROMISE_EXAMPLES, PROMISE_LIMIT, summaryFromPromise } from "../../../lib/editor/startPost/promise";
 import { changeFor, changeProblem, MAX_EXTRA_NEEDS, MAX_HEADINGS } from "../../../lib/editor/startPost/recipeChanges";
 import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
-import { currentSection, factKey, liveFacts, mixChoices, pieceProblem, questionsAsked, STEPS, stepStatuses, type Fact, type Step } from "../../../lib/editor/startPost/flow";
+import { currentSection, factKey, liveFacts, mixChoices, MAX_PIECES, pieceProblem, questionsAsked, STEPS, stepStatuses, type Fact, type FlowState, type Piece, type Step } from "../../../lib/editor/startPost/flow";
 import { INTERVIEW_QUESTIONS } from "../../../lib/editor/startPost/interview";
-import { sourceFromDrop } from "../../../lib/codeProject/importRead";
-import { addDropped } from "../../../lib/editor/startPost/codeImport";
+import { fromWire } from "../../../lib/codeProject/codec";
+import { sourceFromDrop, sourceFromFiles, type ImportSource } from "../../../lib/codeProject/importRead";
+import { MAX_FILE_BYTES } from "../../../lib/codeProject/importScan";
+import { codebaseSources } from "../../../lib/editor/codeBlocks";
+import { loadedRenderer } from "../../../lib/editor/renderWasm";
+import { addDropped, addPostCode, nextNumber, unusedPostCode, type Dropped } from "../../../lib/editor/startPost/codeImport";
 import type { EditorSession } from "../useEditorSession";
 import { Working } from "../../admin/assistant/Progress";
 import type { Busy } from "./useStartPost";
@@ -485,12 +490,34 @@ function SourceReader({ session }: { session: EditorSession }) {
   );
 }
 
+const pieceName = (piece: Piece) => piece.path ?? piece.name ?? piece.id;
+
+/** The files of the draft's own `:::codebase` projects that are not in the material yet. */
+function usePostCode(session: EditorSession) {
+  const sources = useEditorState({ editor: session.editor, selector: ({ editor }) => (editor ? codebaseSources(editor.state.doc) : []) });
+  const projects = useMemo(
+    () =>
+      (sources ?? []).flatMap((source) => {
+        const parsed = loadedRenderer().parseCodebase(source);
+        return parsed ? [fromWire(parsed).project] : [];
+      }),
+    [sources],
+  );
+  const { pieces } = session.startPost.flow;
+  return useMemo(() => unusedPostCode(projects, pieces), [projects, pieces]);
+}
+
 function MaterialStep({ session }: { session: EditorSession }) {
   const { flow, dispatch, findFacts, askNext, busy, interviewDone } = session.startPost;
   const [paste, setPaste] = useState("");
   const [answer, setAnswer] = useState("");
-  /** What the last drop added and left out. */
-  const [dropped, setDropped] = useState<string | null>(null);
+  /** What was just added and left out, or removed; `undo` is the flow from before a removal. */
+  const [said, setSaid] = useState<{ text: string; undo?: FlowState } | null>(null);
+  const [over, setOver] = useState(false);
+  const files = useRef<HTMLInputElement>(null);
+  const choose = useRef<HTMLButtonElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const postCode = usePostCode(session);
   const asking = flow.way === "interview";
   const open = flow.turns.at(-1);
   const waiting = open && open.answer === null && !open.later && !interviewDone;
@@ -501,27 +528,52 @@ function MaterialStep({ session }: { session: EditorSession }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asking]);
   const addPaste = () => {
-    dispatch({ type: "addPiece", piece: { id: `m${flow.pieces.filter((piece) => piece.question === undefined).length + 1}`, text: paste } });
+    dispatch({ type: "addPiece", piece: { id: `m${nextNumber(flow.pieces, "m")}`, text: paste } });
     setPaste("");
+    setSaid(null);
   };
   const sort = () => {
     if (paste.trim()) addPaste();
+    setSaid(null);
     void findFacts();
+  };
+  const take = (added: Dropped) => {
+    dispatch({ type: "addFiles", pieces: added.pieces });
+    setSaid({ text: added.note });
+  };
+  const takeFrom = (reading: Promise<ImportSource | null>) =>
+    void reading
+      .then(async (source) => {
+        if (!source) return setSaid({ text: "Nothing to read in that drop. Drop files, a folder or a .zip." });
+        take(await addDropped(source, session.startPost.flow.pieces));
+      })
+      .catch((failure: unknown) => setSaid({ text: failureWords(failure, "That could not be read.") }));
+  const remove = (piece: Piece) => {
+    setSaid({ text: `Removed ${pieceName(piece)}.`, undo: flow });
+    dispatch({ type: "removePiece", id: piece.id });
+  };
+  const putBack = (from: FlowState) => {
+    dispatch({ type: "restorePiece", from });
+    setSaid(null);
+    choose.current?.focus();
+  };
+  // The pressed ✕ is gone with its file, so the focus goes to what takes the removal back.
+  useEffect(() => {
+    if (said?.undo) undoButton.current?.focus();
+  }, [said]);
+  const dragOver = (event: DragEvent<HTMLTextAreaElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    setOver(true);
   };
   const dropFiles = (event: DragEvent<HTMLTextAreaElement>) => {
     // Dragged text is left to the textarea.
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
     event.stopPropagation();
+    setOver(false);
     // The dropped entries can only be read while the event is being handled, so this is not put off.
-    void sourceFromDrop(event.dataTransfer)
-      .then(async (source) => {
-        if (!source) return setDropped("Nothing to read in that drop. Drop files, a folder or a .zip.");
-        const added = await addDropped(source, session.startPost.flow.pieces);
-        dispatch({ type: "addFiles", pieces: added.pieces });
-        setDropped(added.note);
-      })
-      .catch((failure: unknown) => setDropped(failureWords(failure, "That could not be read.")));
+    takeFrom(sourceFromDrop(event.dataTransfer));
   };
   const reply = (kind: "answer" | "skip" | "later") => {
     if (kind === "answer") dispatch({ type: "answer", text: answer.trim() });
@@ -541,29 +593,64 @@ function MaterialStep({ session }: { session: EditorSession }) {
       </div>
       {!asking && (
         <>
-          <textarea {...areaProps("code")} className="sp-ta sp-paste" rows={7} aria-label="Material" placeholder="Paste bullets, terminal output, an error log, benchmark numbers or a chat thread. Or drop a file." value={paste} onChange={(event) => setPaste(event.target.value)} onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()} onDrop={dropFiles} />
+          <textarea {...areaProps("code")} className={`sp-ta sp-paste${over ? " over" : ""}`} rows={4} aria-label="Material" placeholder="Paste notes, terminal output, numbers or a chat. Or drop files here." value={paste} onChange={(event) => setPaste(event.target.value)} onDragOver={dragOver} onDragLeave={() => setOver(false)} onDrop={dropFiles} />
           {flow.pieces.length > 0 && (
-            <div className="sp-chips">
+            <ul className="sp-files" aria-label="Material given">
               {flow.pieces.filter((piece) => piece.question === undefined).map((piece) => (
-                <span key={piece.id} className="sp-chip f">
-                  {piece.path ?? piece.id}
-                </span>
+                <li key={piece.id}>
+                  <span>{pieceName(piece)}</span>
+                  <button type="button" aria-label={`Remove ${pieceName(piece)}`} disabled={busy !== null} onClick={() => remove(piece)}>
+                    ✕
+                  </button>
+                </li>
               ))}
+            </ul>
+          )}
+          {said && (
+            <div className="sp-m sp-said" role="status">
+              <span>{said.text}</span>
+              {said.undo && (
+                <button ref={undoButton} type="button" className="sp-btn sm ghost" onClick={() => putBack(said.undo!)}>
+                  Undo
+                </button>
+              )}
             </div>
           )}
-          {paste.trim() === "" && flow.pieces.length === 0 && flow.facts.length === 0 && busy === null && flow.step === "material" && (
-            <span className="sp-m">Secrets in what you paste are masked on the server before anything is sent to a model.</span>
-          )}
-          {dropped && <span className="sp-m" role="status">{dropped}</span>}
           {pasteProblem && <span className="sp-m" role="alert">{pasteProblem}</span>}
           <div className="sp-btns">
+            <button ref={choose} type="button" className="sp-btn" disabled={busy !== null} onClick={() => files.current?.click()}>
+              Choose files
+            </button>
+            <input
+              ref={files}
+              type="file"
+              hidden
+              accept="*/*"
+              multiple
+              aria-label="Files"
+              onChange={(event) => {
+                if (event.target.files?.length) takeFrom(sourceFromFiles(Array.from(event.target.files)));
+                // The same file can be chosen again after it changed.
+                event.target.value = "";
+              }}
+            />
+            {postCode.length > 0 && (
+              <button type="button" className="sp-btn" disabled={busy !== null} onClick={() => take(addPostCode(postCode, flow.pieces))}>
+                Use this post&rsquo;s code · {postCode.length} {postCode.length === 1 ? "file" : "files"}
+              </button>
+            )}
+            {paste.trim() !== "" && (
+              <button type="button" className="sp-btn" disabled={pasteProblem !== null || busy !== null} onClick={addPaste}>
+                Add more
+              </button>
+            )}
             <button type="button" className="sp-btn pri" disabled={(paste.trim() === "" && flow.pieces.length === 0) || pasteProblem !== null || busy !== null} onClick={sort}>
               {busy === "facts" ? "Sorting…" : "Sort it"}
             </button>
-            <button type="button" className="sp-btn ghost" disabled={paste.trim() === "" || pasteProblem !== null} onClick={addPaste}>
-              Add more
-            </button>
           </div>
+          <span className="sp-note">
+            Up to {MAX_PIECES} files of text or code, {MAX_FILE_BYTES / 1024} KB each. Keys and passwords in them are masked before anything is sent.
+          </span>
         </>
       )}
       {asking && (
@@ -899,6 +986,11 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
   const [tweak, setTweak] = useState<string | null>(null);
   const proposal = flow.active ? flow.proposal : null;
   useEffect(() => setTweak(null), [proposal?.index]);
+  const card = useRef<HTMLDivElement>(null);
+  // The card stands at the end of the draft, which is often out of sight when the section arrives.
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: "nearest" });
+  }, [proposal?.index, column]);
   if (!proposal || !editor || !column) return null;
   const outline = flow.outline ?? [];
   const section = outline[proposal.index];
@@ -908,7 +1000,7 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
   const lines = (tweak ?? value.markdown).split("\n");
   const body = lines.filter((line, at) => !(at === 0 && line.startsWith("## "))).join("\n").trim();
   return (
-    <div className="sp-card v sp-section" role="group" aria-label="Proposed section" data-tile="start-post-section">
+    <div ref={card} className="sp-card v sp-section" role="group" aria-label="Proposed section" data-tile="start-post-section">
       <div className="sp-row">
         <span className="sp-mk" aria-hidden="true">
           ✦
