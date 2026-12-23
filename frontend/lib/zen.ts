@@ -1,6 +1,14 @@
 /**
- * Zen's focused paragraph, kept pure so it is testable without a browser.
+ * What zen works out about the page, kept pure so it is testable without a browser.
  */
+
+/** A side note, the gap before it and some air after it (`.sidenote` in _post.scss). */
+const NOTE_MARGIN_PX = 276;
+
+/** Whether the margin beside a column of words in the middle of the page is wide enough for its side notes. */
+export function marginHoldsNotes(pageWidth: number, columnWidth: number): boolean {
+  return (pageWidth - columnWidth) / 2 >= NOTE_MARGIN_PX;
+}
 
 /** A paragraph's top and bottom, in viewport pixels. */
 export type Span = { top: number; bottom: number };
