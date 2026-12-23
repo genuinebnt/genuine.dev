@@ -1,15 +1,15 @@
 import { SCENE } from "./backdrop";
-import { scaled, type Costume, type MakeCostume, type Part } from "./costume";
+import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
 import { lookOf, type Look } from "./look";
-import { headerParts, headlineEnd, layerOf, measureAir, measureFooter, pageParts, placeOf, sceneStrip, type Found, type PagePlace } from "./page";
-import { Piece, canvasOver, clock, sharpness } from "./stage";
+import { headerParts, headlineEnd, layerOf, measureAir, measureFooter, pageParts, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
+import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
 
 /** Under this width the headline takes the whole row and nothing can stand beside it: neither Home's scene nor its other corner. */
 const SCENE_FITS = 900;
 /** How much of the sheet a phone's strip shows, from its right edge: the ground with what stands on it, and some sky. */
 const STRIP_SHOWS = 600;
 /** Where the ground in the strip begins to fade and where it is gone, on the sheet. A desktop has its tiles standing there. */
-const STRIP_ENDS = [172, 208];
+const STRIP_ENDS = [172, 208] as const;
 /** Where the strip hangs what falls from the header, from its left edge. */
 const STRIP_HANGS_AT = 26;
 /** The scene fades in by itself over its first stretch, so the headline may reach this far into it. */
@@ -20,6 +20,8 @@ const READY_WITHIN = "320px 0px";
 const MAKE_MS = 6;
 /** Longer than any lift on the site, so a drawing follows its card all the way. */
 const LIFT_MS = 500;
+/** Seconds between two pictures of what drifts in the margins. It moves less than a pixel in that time, and a reader stays on an article for long. */
+const DRIFT_STEP = 1 / 32;
 /** Changes that can move or resize a part; a colour that fades cannot. */
 const MOVES = /transform|translate|scale|opacity|height|width|margin|padding|grid|inset|top/;
 
@@ -161,18 +163,14 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: { light
     const { corner } = costume;
     const fromHeader = corner ? undefined : costume.fromHeader;
     scene ??= {
-      pieces: costume.scene.map((layer) => put(back, scaled({ area, ...layer }, scale))),
+      pieces: costume.scene.map((layer) => put(back, scaled(fadedBelow({ ...layer, area, movesIn: layer.movesIn && shared(layer.movesIn, area) }, ...STRIP_ENDS), scale))),
       corner: corner && put(back, scaled(corner, scale)),
       hung: fromHeader && put(back, scaled(fromHeader, scale)),
       width,
     };
     const left = strip.left - from.left;
     const top = strip.top - from.top;
-    const [fades, gone] = STRIP_ENDS.map((y) => `${Math.round(y * scale)}px`);
-    scene.pieces.forEach((piece) => {
-      piece.moveTo(left - area.x * scale, top);
-      piece.element.style.maskImage = `linear-gradient(to bottom, #000 ${fades}, transparent ${gone})`;
-    });
+    scene.pieces.forEach((piece) => piece.moveTo(left - area.x * scale, top));
     scene.corner?.moveTo(left, top);
     if (fromHeader) scene.hung?.moveTo(left + STRIP_HANGS_AT - fromHeader.area.x * scale, top);
   };
@@ -192,32 +190,54 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: { light
     foot.pieces.forEach((piece) => piece.moveTo(at.left - from.left, at.top - from.top));
   };
   let air: { size: string; stop: () => void } | null = null;
-  let airPlace: ReturnType<typeof measureAir> | null = null;
-  const dressAir = (main: Element) => {
-    // With the motion off nothing may hang in the air, so there is nothing to draw.
-    if (!moving) return;
-    airPlace = measureAir(main, home);
-    const size = `${airPlace.w} ${airPlace.h}`;
+  let airPlace: PageAir | null = null;
+  /**
+   * What drifts. Over the scene it needs the whole window; everywhere else only the margins are free, and a canvas for each of them is a
+   * small part of a window for the browser to put together in every frame.
+   */
+  const drift = () => {
+    if (!airPlace) return;
+    const { w, h, overScene, columns } = airPlace;
+    const over = overScene ? [{ x: 0, w }] : columns;
+    const size = `${h} ${over.map((column) => `${column.x} ${column.w}`)}`;
     if (air?.size === size) return;
     air?.stop();
-    const { canvas, pen } = canvasOver({ x: 0, y: 0, w: airPlace.w, h: airPlace.h }, 1);
-    canvas.className = "fest-air";
-    back.append(canvas);
-    const frame = (t: number) => {
-      if (!airPlace) return;
-      pen.clearRect(0, 0, airPlace.w, airPlace.h);
-      airPlace.follow();
-      costume.air(pen, t, airPlace);
+    const made = over.map((column) => {
+      const { canvas, pen } = canvasOver({ x: column.x, y: 0, w: column.w, h }, 1);
+      canvas.className = "fest-air";
+      back.append(canvas);
+      return { canvas, pen, ...column };
+    });
+    let waited = DRIFT_STEP;
+    const frame = (t: number, elapsed: number) => {
+      waited += elapsed;
+      if (!airPlace || (!overScene && waited < DRIFT_STEP)) return;
+      waited = 0;
+      for (const { pen, x, w } of made) {
+        pen.clearRect(x, 0, w, h);
+        costume.air(pen, t, airPlace);
+      }
     };
     time.add(frame);
     air = {
       size,
       stop: () => {
         time.remove(frame);
-        canvas.remove();
+        made.forEach(({ canvas }) => discard(canvas));
       },
     };
   };
+  const dressAir = (main: Element) => {
+    // With the motion off nothing may hang in the air, so there is nothing to draw.
+    if (!moving) return;
+    airPlace = measureAir(main, home);
+    drift();
+  };
+  const onScroll = () => {
+    airPlace?.follow();
+    drift();
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
 
   // ── Keeping up with the page ──
   let queued = 0;
@@ -294,6 +314,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: { light
   return {
     stop() {
       document.removeEventListener("pointerover", onPointer);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("animationend", settled, true);
       document.removeEventListener("transitionend", settled, true);
       sizes.disconnect();

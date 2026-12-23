@@ -27,7 +27,7 @@ export const newYear: MakeCostume = (look, moving) => {
   const angle = (t: number) => (t / (PERIOD / 2)) * TAU;
 
   // ── Home ──
-  const scene: Costume["scene"] = [{ still: far }, { move: (g, t) => near(g, t, angle(t), moving) }];
+  const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 890, y: 0, w: 550, h: 205 }, move: (g, t) => near(g, t, angle(t), moving) }];
   /** Two paper balls under the header, folded like a fan. */
   const fromHeader: Drawing = {
     area: { x: 600, y: 0, w: 64, h: 34 },

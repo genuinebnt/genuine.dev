@@ -19,7 +19,7 @@ export const winter: MakeCostume = (look, moving) => {
   const { far, near } = lake(look);
 
   // ── Home ──
-  const scene: Costume["scene"] = [{ still: far }, { move: (g, t) => near(g, t, moving) }];
+  const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
   /** Icicles under the header: where each hangs, how long and how wide it is. */
   const ICICLES = [
     [604, 7, 2],

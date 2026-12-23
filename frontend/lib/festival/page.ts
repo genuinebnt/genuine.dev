@@ -7,7 +7,7 @@ const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
   ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .svc-card, .cb, .aside)"],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
-  ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts)"],
+  ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts, .xt-panel, .fo-email, .fo-form, .fo-past)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
   ["numeral", "main :is(.ft-num, .hp-no)"],
   ["rule", "main :is(.k-sech .rule, .pa-part > i, .post-rule)"],
@@ -129,8 +129,16 @@ export function sceneStrip(main: Element): PagePlace | null {
   return at?.width ? at : null;
 }
 
+/** How far something drifting in a margin may reach out of it. */
+const OVERHANG = 14;
+export type PageAir = Air & {
+  /** The columns something can drift in while Home's scene is out of sight. */
+  columns: { x: number; w: number }[];
+  /** Tells it that the page was scrolled. `clear` is asked about hundreds of flakes in each frame, so it does not look by itself. */
+  follow: () => void;
+};
 /** Finds the page's empty places: its margins, the gaps beside an article, and the ground behind Home's cards. */
-export function measureAir(main: Element, home: boolean): Air & { follow: () => void } {
+export function measureAir(main: Element, home: boolean): PageAir {
   const { w, h } = windowSize();
   const page = [...main.querySelectorAll(".ly-page, .php-page:not([data-side]), .hp")].find((each) => each.checkVisibility()) ?? main;
   const at = placeOf(page);
@@ -146,11 +154,18 @@ export function measureAir(main: Element, home: boolean): Air & { follow: () => 
   const sceneTop = placeOf(main).top + scroll;
   const strip = home ? sceneStrip(main) : null;
   const stripTop = strip && strip.top + scroll;
+  /** How far down the page the scene goes, with the ground under it. */
+  const sceneEnds = strip && stripTop !== null ? stripTop + strip.height : headline ? sceneTop + SCENE.height * 2.7 : 0;
   let scrolled = scroll;
-  return {
-    /** Reads how far the page is scrolled, once for a frame: `clear` is asked about hundreds of flakes in each. */
+  const air: PageAir = {
+    overScene: scroll < sceneEnds,
+    columns: [[0, left - 10], ...gaps, [w - right + 10, w]].flatMap(([from, to]) => {
+      const x = Math.max(0, Math.floor(from - OVERHANG));
+      return to > from ? [{ x, w: Math.min(w, Math.ceil(to + OVERHANG)) - x }] : [];
+    }),
     follow: () => {
       scrolled = pageScroll();
+      air.overScene = scrolled < sceneEnds;
     },
     w,
     h,
@@ -170,4 +185,5 @@ export function measureAir(main: Element, home: boolean): Air & { follow: () => 
       return inWords ? false : "scene";
     },
   };
+  return air;
 }

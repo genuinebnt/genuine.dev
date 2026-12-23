@@ -24,7 +24,7 @@ export const nightSky: MakeCostume = (look, moving) => {
   const moonInk = light ? tone(0.72, blue) : tone(0.92, moonlight);
 
   // ── Home ──
-  const scene: Costume["scene"] = [{ still: far, move: (g, t) => near(g, t, moving) }];
+  const scene: Costume["scene"] = [{ still: far, movesIn: { x: 890, y: 0, w: 540, h: 160 }, move: (g, t) => near(g, t, moving) }];
 
   const onThread = (g: Pen, x: number, length: number, swing: number, draw: () => void) => {
     g.save();

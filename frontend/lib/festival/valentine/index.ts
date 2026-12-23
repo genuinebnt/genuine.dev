@@ -21,7 +21,7 @@ export const valentine: MakeCostume = (look, moving) => {
   const { far, near } = water(look);
 
   // ── Home ──
-  const scene: Costume["scene"] = [{ still: far }, { move: (g, t) => near(g, t, moving) }];
+  const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 890, y: 0, w: 510, h: 220 }, move: (g, t) => near(g, t, moving) }];
   /** A folded paper heart, `s` big, on a thread `length` long. */
   const paperHeart = (g: Pen, x: number, length: number, s: number, swing: number, ink: Rgb) => {
     g.save();

@@ -99,24 +99,25 @@ export class Piece {
   }
 
   private paint() {
-    const { still, move, area } = this.drawing;
-    const add = () => {
-      const made = canvasOver(area);
-      made.canvas.style.left = made.canvas.style.top = "0";
+    const { still, move, area, movesIn = area } = this.drawing;
+    const add = (over: Area) => {
+      const made = canvasOver(over);
+      made.canvas.style.left = `${over.x - area.x}px`;
+      made.canvas.style.top = `${over.y - area.y}px`;
       this.canvases.push(made.canvas);
       this.element.append(made.canvas);
       return made;
     };
     if (still) {
-      const { canvas, pen } = add();
+      const { canvas, pen } = add(area);
       still(pen);
       this.stillCanvas = canvas;
     }
     if (!move) return;
-    const { pen } = add();
+    const { pen } = add(movesIn);
     if (!this.moving) return move(pen, 0);
     this.frame = (t) => {
-      pen.clearRect(area.x, area.y, area.w, area.h);
+      pen.clearRect(movesIn.x, movesIn.y, movesIn.w, movesIn.h);
       move(pen, t);
     };
     this.time.add(this.frame);

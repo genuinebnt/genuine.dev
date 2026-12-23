@@ -219,16 +219,29 @@ export function lake(look: Look) {
   };
 
   /** Northern lights: hanging curtains that sway. */
+  /** One upright ray of each ribbon, from its foot to where it is gone. A ribbon is some two hundred of them side by side. */
+  const ribbon = (low: Rgb, high: Rgb) => {
+    const image = document.createElement("canvas");
+    image.width = 3;
+    image.height = 164;
+    const pen = image.getContext("2d")!;
+    const G = pen.createLinearGradient(0, image.height, 0, 0);
+    for (const [at, ink, alpha] of [[0, low, 0], [0.14, low, 1], [0.55, high, 0.42], [1, high, 0]] as const) G.addColorStop(at, `rgba(${ink},${alpha})`);
+    pen.fillStyle = G;
+    pen.fillRect(0, 0, image.width, image.height);
+    return image;
+  };
+  const ribbons = light
+    ? []
+    : [
+        { ray: ribbon([110, 226, 176], [96, 150, 226]), dy: 0, f: 0.011, speed: 1 },
+        { ray: ribbon([126, 214, 206], [170, 130, 226]), dy: -16, f: 0.016, speed: 2 },
+      ];
   const aurora = (g: Pen, t: number, y0: number, h: number, x0: number, x1: number, A: number) => {
     const w = (t / 12) * TAU;
-    for (const [i, [k, k2, dy, f, sp]] of (
-      [
-        [[110, 226, 176], [96, 150, 226], 0, 0.011, 1],
-        [[126, 214, 206], [170, 130, 226], -16, 0.016, 2],
-      ] as [Rgb, Rgb, number, number, number][]
-    ).entries())
+    for (const [i, { ray, dy, f, speed }] of ribbons.entries())
       for (let x = x0; x < x1; x += 2.6) {
-        const s = Math.sin(x * f + w * sp + i * 2) + 0.5 * Math.sin(x * f * 2.3 - w + i),
+        const s = Math.sin(x * f + w * speed + i * 2) + 0.5 * Math.sin(x * f * 2.3 - w + i),
           y = y0 + dy + s * 9 + (x - x0) * -0.02,
           H2 = h * (0.6 + 0.4 * Math.sin(x * 0.031 - w + i * 3)),
           a =
@@ -236,14 +249,10 @@ export function lake(look: Look) {
             (0.42 + 0.34 * Math.sin(x * 0.019 + w + i) + 0.24 * Math.sin(x * 0.21 + i * 2)) *
             Math.min(1, (x - x0) / 120, (x1 - x) / 60);
         if (a <= 0) continue;
-        const G = g.createLinearGradient(0, y, 0, y - H2);
-        G.addColorStop(0, `rgba(${k},0)`);
-        G.addColorStop(0.14, `rgba(${k},${a})`);
-        G.addColorStop(0.55, `rgba(${k2},${a * 0.42})`);
-        G.addColorStop(1, `rgba(${k2},0)`);
-        g.fillStyle = G;
-        g.fillRect(x, y - H2, 2.7, H2);
+        g.globalAlpha = a;
+        g.drawImage(ray, 1, 0, 1, ray.height, x, y - H2, 2.7, H2);
       }
+    g.globalAlpha = 1;
   };
 
   const near = (g: Pen, t: number, moving: boolean) => {

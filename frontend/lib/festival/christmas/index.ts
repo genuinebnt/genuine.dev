@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, type Air, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { firs, pineInk } from "../firs";
 import { TAU, glow, seeded, smooth, type Box, type Pen, type Rand } from "../look";
 import { rimLight } from "../rim";
@@ -8,6 +8,7 @@ import { baubles } from "./baubles";
 import { santaCap } from "./cap";
 import { warmInk } from "./inks";
 import { sleighRide } from "./sleigh";
+import { snowInTheAir } from "./snowfall";
 import { train } from "./train";
 import { valley } from "./valley";
 
@@ -68,6 +69,7 @@ export const christmas: MakeCostume = (look, moving) => {
   const scene: Costume["scene"] = [
     { still: land.far },
     {
+      movesIn: { x: 740, y: 0, w: 510, h: 165 },
       move: (g, t) => {
         if (moving) rideSleigh(g, t, angle(t), "beyond");
         runTrain(g, t);
@@ -77,16 +79,18 @@ export const christmas: MakeCostume = (look, moving) => {
       still: (g) => {
         land.near(g);
         boughs(g);
+        land.lightTrees(g);
       },
     },
     {
+      movesIn: { x: 700, y: 0, w: 740, h: 190 },
       move: (g, t) => {
         const q = angle(t);
         if (moving) {
           rideSleigh(g, t, q, "near");
           land.chimneySmoke(g, t, q);
         }
-        land.treeLights(g, q);
+        land.twinkle(g, q);
         hangBaubles(g, q);
       },
     },
@@ -383,100 +387,7 @@ export const christmas: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
-  // ── The air ──
-  /** Snow far off over Home's valley: many, small, slow and faint. Drawn three strengths at a time, since there are hundreds. */
-  const farSnow = (g: Pen, t: number, { w, h, clear }: Air) => {
-    const r = seeded(47);
-    const count = Math.min(1400, (w * h) / 950);
-    const strengths = [0.26, 0.42, 0.6].map((alpha) => ({ alpha, path: new Path2D() }));
-    for (let i = 0; i < count; i++) {
-      const x = r() * w;
-      const y0 = r() * h;
-      const R = 0.4 + r() * 0.42;
-      const p = (r() + t / PERIOD) % 1;
-      const X = x + Math.sin(p * TAU + i) * 4;
-      const y = y0 + (p - 0.5) * 84;
-      if (clear(X, y) !== "scene") continue;
-      const { path } = strengths[Math.min(2, Math.floor(Math.abs(Math.sin(p * Math.PI)) * 3.6))];
-      path.moveTo(X + R, y);
-      path.arc(X, y, R, 0, TAU);
-    }
-    g.fillStyle = flakeInk;
-    for (const { alpha, path } of strengths) {
-      g.globalAlpha = alpha;
-      g.fill(path);
-    }
-  };
-  /** A few close by: large, soft at the edge and quicker, swaying as they come down. */
-  const nearSnow = (g: Pen, t: number, { w, h, clear }: Air) => {
-    const r = seeded(59);
-    const reach = Math.min(1, w / 1100);
-    for (let i = 0; i < 56; i++) {
-      const x = r() * w;
-      const y0 = r() * h;
-      const R = 1.3 + r() ** 1.8 * 1.7;
-      const p = (r() + t / HALF) % 1;
-      const X = x + Math.sin(p * TAU + i) * 13 * reach;
-      const y = y0 + (p - 0.5) * (190 + R * 34) * reach;
-      if (clear(X, y) !== "scene") continue;
-      const shown = Math.min(1, Math.sin(p * Math.PI) * 1.6);
-      g.fillStyle = flakeInk;
-      for (const [size, alpha] of [[1.45, 0.2], [1, 0.62]]) {
-        g.globalAlpha = alpha * shown;
-        g.beginPath();
-        g.arc(X, y, R * size, 0, TAU);
-        g.fill();
-      }
-    }
-  };
-  /** Fine snow, a few of them real flakes; most of it falls in front of the valley, a little down the margins. */
-  const air: Costume["air"] = (g, t, place) => {
-    farSnow(g, t, place);
-    const { w, h, clear } = place;
-    const r = seeded(31);
-    for (let i = 0; i < 430; i++) {
-      const x = r() * w;
-      const y0 = r() * h;
-      const size = r() ** 2.2;
-      const p = (r() + t / HALF) % 1;
-      const y = y0 + (p - 0.5) * (70 + size * 120);
-      const X = x + Math.sin(p * TAU + i) * 6;
-      const big = r() < 0.05;
-      const where = clear(X, y);
-      if (!where || (where === "margin" && i > 200)) continue;
-      const alpha = (0.25 + size * 0.6) * Math.min(1, Math.sin(p * Math.PI) * 1.8);
-      g.globalAlpha = big ? Math.min(0.75, alpha + 0.2) : alpha;
-      if (big) {
-        g.strokeStyle = flakeInk;
-        g.lineWidth = 0.45;
-        flake(g, X, y, 2.6 + size * 2, p * 2);
-      } else {
-        g.fillStyle = flakeInk;
-        g.beginPath();
-        g.arc(X, y, 0.45 + size * 0.95, 0, TAU);
-        g.fill();
-      }
-    }
-    nearSnow(g, t, place);
-    g.globalAlpha = 1;
-  };
-  const flake = (g: Pen, x: number, y: number, R: number, turn: number) => {
-    g.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = turn + (i * TAU) / 6;
-      const X = Math.cos(a);
-      const Y = Math.sin(a);
-      g.moveTo(x, y);
-      g.lineTo(x + X * R, y + Y * R);
-      for (const side of [-1, 1])
-        for (const along of [0.5, 0.75]) {
-          const b = a + side * 0.9;
-          g.moveTo(x + X * R * along, y + Y * R * along);
-          g.lineTo(x + X * R * along + Math.cos(b) * R * 0.26, y + Y * R * along + Math.sin(b) * R * 0.26);
-        }
-    }
-    g.stroke();
-  };
+  const air = snowInTheAir(flakeInk, look.dpr);
 
   return { period: PERIOD, avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
 };
