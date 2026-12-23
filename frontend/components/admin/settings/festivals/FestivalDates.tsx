@@ -50,11 +50,6 @@ function MovingDates({ festival, seasons, today, onChange }: { festival: MovingF
     <div className="fst-dates">
       <Select ariaLabel="Year" value={String(year)} options={years.map((each) => ({ value: String(each), label: String(each) }))} onChange={(value) => setPicked(Number(value))} />
       <MonthDayField label={MOVING[festival].day} value={corrected ?? written} onChange={(day) => onChange(day === written ? others : { ...others, [year]: day })} />
-      {corrected && (
-        <button type="button" className="k-btn xs" onClick={() => onChange(others)}>
-          Use {writtenDayWords(festival, year)}
-        </button>
-      )}
     </div>
   );
 }
@@ -62,8 +57,10 @@ function MovingDates({ festival, seasons, today, onChange }: { festival: MovingF
 function movingWords(festival: MovingFestival, seasons: Seasons, today: Day | null): string {
   const next = today === null ? null : nextSpan(seasons, festival, today);
   if (!next) return "Moves every year.";
-  const day = dayIn(seasons, festival, partsOf(next.last).year)!;
-  return `Moves every year. ${MOVING[festival].day} is ${dayWords(day)} ${partsOf(day).year}, and the site is dressed from ${spanWords(next)}. Correct a year here if your calendar says another day.`;
+  const { year } = partsOf(next.last);
+  const day = dayIn(seasons, festival, year)!;
+  const change = seasons[festival].days[year] ? `The calendar here says ${writtenDayWords(festival, year)}.` : "Correct a year here if your calendar says another day.";
+  return `Moves every year. ${MOVING[festival].day} is ${dayWords(day)} ${year}, and the site is dressed from ${spanWords(next)}. ${change}`;
 }
 
 function ShowerPicks({ picked, onChange }: { picked: Shower[]; onChange: (showers: Shower[]) => void }) {
