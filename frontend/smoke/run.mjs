@@ -132,8 +132,9 @@ const checks = [
       const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
       const code = document.querySelector(".cb pre");
       // iOS Safari reads only the prefixed property, and Chromium's computed style can't show whether the build kept
-      // it (the CSS compiler once stripped it while the unprefixed one stayed), so read the shipped stylesheets.
-      const sheets = await Promise.all([...document.querySelectorAll("link[rel='stylesheet']")].map((link) => fetch(link.href).then((r) => r.text())));
+      // it (the CSS compiler once stripped it while the unprefixed one stayed), so read the shipped stylesheets. Only the site's
+      // own: its script rule lets a page load the font host's stylesheet, not fetch it.
+      const sheets = await Promise.all([...document.querySelectorAll("link[rel='stylesheet']")].filter((link) => link.href.startsWith(location.origin)).map((link) => fetch(link.href).then((r) => r.text())));
       return {
         webkitSizeAdjust: sheets.some((css) => /-webkit-text-size-adjust:\s*100%/.test(css)),
         codeSize: code ? parseFloat(getComputedStyle(code).fontSize) : null,

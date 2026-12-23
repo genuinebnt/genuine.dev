@@ -8,8 +8,8 @@ import { capResetDate, refusalProblem, sentence } from "./messages";
 
 export type Asked = { text: string; thread: string | null };
 
-/** What goes with a question: the conversation it belongs to, what the owner has open, and how much the run may do. */
-export type AskOptions = { thread: string | null; context?: Background; open?: OpenPage; mode?: ChatMode; signal?: AbortSignal };
+/** What goes with a question: the conversation it belongs to, what the owner has open, how much the run may do and whether the smaller model answers. */
+export type AskOptions = { thread: string | null; context?: Background; open?: OpenPage; mode?: ChatMode; smallModel?: boolean; signal?: AbortSignal };
 
 /**
  * One question to the assistant from outside the chat, followed to its end. `onView` gets the run as it goes and the conversation
@@ -23,7 +23,7 @@ export async function followQuestion(prompt: string, options: AskOptions, onView
     onView(view, thread);
   };
   await startRun(
-    { prompt, thread: options.thread, context: options.context, open: options.open, mode: options.mode, onThread: (id) => (thread = id) },
+    { prompt, thread: options.thread, context: options.context, open: options.open, mode: options.mode, smallModel: options.smallModel, onThread: (id) => (thread = id) },
     (frame) => {
       show(reduce(view, frame));
       // A tool this browser runs: answered here as in the chat, or the run would wait for it forever.
@@ -68,12 +68,12 @@ export function notStarted(error: unknown): string {
 }
 
 /**
- * One question to the assistant, answered when the run ends: for a place that shows a finished answer rather than a stream.
+ * One question to the assistant, answered when the run ends: for a place that keeps the finished answer. `onView` sees the run on its way.
  * `context` is what the owner has open, background for this turn. Throws the sentence the run ended with when it did not finish,
  * so the caller can show it as it is.
  */
-export async function askAssistant(prompt: string, options: AskOptions): Promise<Asked> {
-  const { view, thread } = await followQuestion(prompt, options);
+export async function askAssistant(prompt: string, options: AskOptions, onView?: (view: RunView, thread: string | null) => void): Promise<Asked> {
+  const { view, thread } = await followQuestion(prompt, options, onView);
   const message = shortfall(view);
   if (message) throw new Error(message);
   if (!view.text.trim()) throw new Error(NO_ANSWER);

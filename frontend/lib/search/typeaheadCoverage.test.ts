@@ -13,6 +13,7 @@ const EXEMPT = new Map([
     ["components/editor/codebase/ReplacePanel.tsx", "Find and replace in the project: the hits are listed with the change drawn in place, which is the suggestion list"],
     ["components/editor/Dialogs.tsx", "the insert popover narrows its own block grid with a ranking that marks matches in place"],
     ["components/admin/settings/SettingsIndex.tsx", "the phone's Settings list narrows in place, and single settings join it: the list is the suggestions"],
+    ["components/search/ActionPanel.tsx", "⌘K's actions narrow in place: the list over the box is the suggestions"],
 ]);
 
 function sourceFiles(dir: string): string[] {

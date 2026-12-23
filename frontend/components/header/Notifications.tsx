@@ -24,6 +24,7 @@ import { recapOf, tomorrowMorning } from "../../lib/admin/notificationRecap";
 import { groupNotifications, groupTitle, needsOwner, shortDate, shortAge, splitNotifications, type NotificationGroup } from "../../lib/admin/notifications";
 import { connectAdminEvents } from "../../lib/admin/adminSocket";
 import { startRestoreDrill } from "../../lib/admin/restoreDrills";
+import { OPEN_NOTIFICATIONS_EVENT } from "../../lib/navigation";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
 import { handToAssistant, type DockRequest } from "../../lib/agent/dock";
 import { formatDay, formatTime, formatWeekday } from "../../lib/dates";
@@ -127,6 +128,12 @@ export default function Notifications() {
     const seen = updateIds.current;
     if (seen.length > 0) void adminMarkNotificationsRead(seen).then(refresh);
   }, [refresh]);
+
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_NOTIFICATIONS_EVENT, show);
+    return () => window.removeEventListener(OPEN_NOTIFICATIONS_EVENT, show);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
