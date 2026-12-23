@@ -12,7 +12,7 @@ const VIEWS = { home: ["/", 0], article: [ARTICLE, 1400], footer: ["/", Infinity
 const SETTLED_MS = 2500;
 
 const festivals = process.argv.slice(2);
-if (festivals.length === 0) festivals.push("christmas", "new_year");
+if (festivals.length === 0) festivals.push("christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween");
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 

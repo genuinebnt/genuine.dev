@@ -265,7 +265,7 @@ mod tests {
             scheduled_at: None,
             notifies: true,
             words: 900,
-            has_cover: true,
+            cover_lost: false,
             has_summary: true,
             images_without_alt: 0,
             shape: Shape::default(),

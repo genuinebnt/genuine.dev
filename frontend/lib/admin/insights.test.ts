@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actedText, bannerFor, DETECTOR_LABELS, detectorGroups, detectorLabel, factValue, insightsQuery, markedSteps, ringsOf, updatedAgo, type AgentInsight } from "./insights";
+import { actedText, bannerFor, DETECTOR_LABELS, detectorGroups, detectorLabel, factValue, insightsQuery, leadsHere, markedSteps, ringsOf, updatedAgo, type AgentInsight } from "./insights";
 
 describe("detectorGroups", () => {
   it("has a group for every check the app names", () => {
@@ -49,6 +49,12 @@ describe("insight display helpers", () => {
     expect(rings.get("a")).toBe("var(--acc)");
     expect(rings.get("b")).toBe("var(--bad)");
     expect(rings.size).toBe(2);
+  });
+
+  it("drops a link to the page the card is on, and keeps one that picks something there", () => {
+    expect(leadsHere("/admin", "/admin")).toBe(true);
+    expect(leadsHere("/admin", "/writing")).toBe(false);
+    expect(leadsHere("/admin/calendar?view=week", "/admin/calendar")).toBe(false);
   });
 
   it("shows a settings page only the finding about what that page controls", () => {
