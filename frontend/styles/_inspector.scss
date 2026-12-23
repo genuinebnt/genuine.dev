@@ -74,6 +74,7 @@ $pad: 7px; // the same, less the box's own line
 }
 .ed-prop-v {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-inline-size: 0;
+  @media (hover: none) { gap: 8px; }
   > .k-help { padding-inline: $bleed; }
   // A value is plain text until it is pointed at or written in.
   :is(.k-inp, .k-select, .k-selbtn) {
@@ -127,7 +128,10 @@ $pad: 7px; // the same, less the box's own line
 @keyframes ed-open { from { opacity: 0; transform: translateY(-4px); } }
 
 .ed-refs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; > * { min-inline-size: 0; } }
-.ed-refs-acts { display: flex; flex-wrap: wrap; gap: 6px; > :not(button) { flex-basis: 100%; min-inline-size: 0; } }
+.ed-refs-acts {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; > * { min-inline-size: 0; }
+  > :is(:not(button), button:first-of-type, button:last-of-type:nth-of-type(even)) { grid-column: 1 / -1; }
+}
 
 // ── how it looks elsewhere ──────────────────────────────────────────────────
 .ed-serp, .ed-sharecard { border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); overflow: hidden; overflow-wrap: anywhere; font: 400 12.5px/1.5 var(--sans); color: var(--mut); }
