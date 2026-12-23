@@ -25,6 +25,7 @@ import EmptyState from "../../ui/EmptyState";
 import { formatDateTime } from "../../../lib/dates";
 import { usePhone } from "../../../lib/phone";
 import { useStepPick } from "./liveHooks";
+import { FestivalLayer } from "../../FestivalLayer";
 
 /** The live log says "every 15 s"; the whole view refreshes with it. */
 const REFRESH_MS = 15_000;
@@ -125,6 +126,7 @@ export default function AnalyticsServer() {
               <p>Sampled every minute, kept for a day.</p>
             </section>
             {!phone && <Health data={data} />}
+            <FestivalLayer />
           </aside>
 
           <div className="ly-cp" data-panel-main>
@@ -285,6 +287,7 @@ export default function AnalyticsServer() {
                 </div>
               </div>
             </section>
+            <FestivalLayer />
           </aside>
         </div>
       )}

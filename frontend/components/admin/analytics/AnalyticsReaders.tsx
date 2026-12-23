@@ -51,6 +51,7 @@ import { useAnalyticsRules } from "../../../lib/useAnalyticsRules";
 import RollingNumber from "../../ui/RollingNumber";
 import EmptyState from "../../ui/EmptyState";
 import { formatDay, formatTime, twoDigits } from "../../../lib/dates";
+import { FestivalLayer } from "../../FestivalLayer";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */
 const REFRESH_MS = 30_000;
@@ -204,6 +205,7 @@ export default function AnalyticsReaders() {
                 </section>
               )}
               {!phone && ask}
+              <FestivalLayer />
             </aside>
 
             <div className="ly-cp" data-panel-main>
@@ -275,6 +277,7 @@ export default function AnalyticsReaders() {
                   </div>
                 </div>
               </section>
+              <FestivalLayer />
             </aside>
           </div>
         )}

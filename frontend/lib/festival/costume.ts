@@ -55,8 +55,11 @@ export type Part = {
   fresh: boolean;
   /** For the list of a series' parts: the middle of each, and whether the reader has finished it. */
   rows: { y: number; read: boolean }[];
-  /** For the row a page's title stands in: the stretch beside the title with nothing in it, how far down the ground is, and how far over it that row begins. */
-  room: { x: number; w: number; floor: number; tall: number } | null;
+  /**
+   * For the row a page's title stands in: the stretch beside the title with nothing in it, how far down the ground is, and how far over the
+   * ground that row begins. A scene keeps to `w`, at the end of the row; `free` is how wide it would be without that limit.
+   */
+  room: { x: number; w: number; floor: number; tall: number; free: number } | null;
   /** For a fact over ⌘K's rows: the row they stand in, from its own left edge, and how many come after it. */
   row: { x: number; w: number; after: number } | null;
   /** Whether a stretch of it holds no words, for what hangs into a card. */

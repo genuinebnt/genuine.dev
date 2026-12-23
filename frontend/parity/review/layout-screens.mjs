@@ -588,6 +588,12 @@ export const SCREENS = [
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
   ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].flatMap(dressedAdmin),
+  // Every festival draws the same parts there, so two stand for all: snow lies on an edge, and ice goes round a panel.
+  ...["christmas", "winter"].flatMap((festival) => [
+    admin(`settings-${festival}`, `/admin/settings/publish?festival=${festival}`),
+    admin(`analytics-${festival}`, `/admin/analytics/server?festival=${festival}`),
+    admin(`extend-${festival}`, `/admin/extend?festival=${festival}`),
+  ]),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {

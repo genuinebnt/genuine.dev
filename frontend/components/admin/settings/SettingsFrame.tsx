@@ -13,6 +13,7 @@ import { useUnsavedGuard } from "./useUnsavedGuard";
 import { loadRailFacts, NO_FACTS } from "../../../lib/admin/settingsFacts";
 import { PHONE_QUERY } from "../../../lib/phone";
 import { sectionsMatching, SETTINGS_GROUPS, SETTINGS_SECTIONS, type SettingsSection } from "../../../lib/admin/settingsSections";
+import { FestivalLayer } from "../../FestivalLayer";
 
 export type SettingsTile = { label: string; value: ReactNode; small?: ReactNode; hot?: boolean; color?: string };
 
@@ -136,6 +137,7 @@ export default function SettingsFrame({
                 ))}
               </div>
             ))}
+            <FestivalLayer />
           </div>
         </aside>
         <div className="ly-cp" data-panel-main>
@@ -143,7 +145,7 @@ export default function SettingsFrame({
           {children}
           {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}
         </div>
-        {aside && <aside ref={right} className="ly-rp" data-panel="right">{aside}</aside>}
+        {aside && <aside ref={right} className="ly-rp" data-panel="right">{aside}<FestivalLayer /></aside>}
       </div>
     </div>
   );

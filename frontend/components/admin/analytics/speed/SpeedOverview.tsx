@@ -31,6 +31,7 @@ import { Kpi } from "../charts";
 import { KeyItem, PartsBar, PartsKey } from "./PartsBar";
 import SpeedChart from "./SpeedChart";
 import SpeedNow from "./SpeedNow";
+import { FestivalLayer } from "../../../FestivalLayer";
 
 const PERCENTILE_NAMES = Object.fromEntries(PERCENTILES.map((name) => [name, name])) as Record<Percentile, string>;
 /** The overview: what people felt, where the time goes, what is worth doing, and which pages are slowest. */
@@ -60,6 +61,7 @@ export default function SpeedOverview({ data, compare, show, reload }: { data: S
       <aside className="ly-rp" data-panel="right">
         <SpeedNow />
         <OneTrip trips={data.trips} />
+        <FestivalLayer />
       </aside>
     </>
   );
