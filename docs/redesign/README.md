@@ -39,6 +39,7 @@ backend work, with a phased build order.
 | AI in Analytics | `AiUsage.html` (a page to try): Overview and Log of what the AI used, how close the key is to its limits, what runs by itself, what did not work and why. Desktop and phone. Approved 2026-12-23 ("Build it as drawn") |
 | Speed in Analytics | `SpeedPage.html` (a page to try): how fast pages felt, where the time went, right now, and a Log of every opened page; the two numbers in the header. Desktop and phone. Approved 2026-12-23 ("Build it as drawn") |
 | Drawing and media | `DrawingAndMedia.html` (a page to try): a drawing that follows the text, `:::steps`, a box round boxes in `:::flow`, missing cases run in the sandbox, a cover from a chat, a small working toy in a sealed frame. Approved 2026-12-23 ("Build all six") |
+| Needs a look | `NeedsALook.html`: the health findings on the admin home as cards that share one row, from one to more than fit, dark, and the phone. |
 | System | `Kit` · `States` · `Empty` (first run) · `Errors` (401 403 404 410 429 500 503, offline) · `Shortcuts` · `Header` · `Footer` |
 
 `folio.css` is the one stylesheet every board uses: anneal's tokens, header, page frame, cards,

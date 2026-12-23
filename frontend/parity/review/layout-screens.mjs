@@ -224,6 +224,30 @@ const waitingFor = (changes) => ({
     ]),
   ),
 });
+/** Findings about the site's health, as the admin home gets them, worst first. */
+const FAULTS = [
+  ["failed_deploy", "act", "Deploy 4f2a91c was rolled back", "The site is running the version before it.", "Open deploys", "/admin/settings/deploy"],
+  ["backup_age", "warn", "No database backup has been recorded", "The server has not reported one; it needs the nightly job and OPS_TOKEN set.", "Open backups", "/admin/analytics/server#backups"],
+  ["disk_space", "warn", "The disk is 84% full", "A full disk stops the database, and with it every save and every backup.", "Open the server page", "/admin/analytics/server"],
+  ["failure_clusters", "note", "3 assistant runs stopped: the AI key hit its request limit", "Nothing is broken: a key allows only so many requests. The AI page shows what used them.", "See AI use", "/admin/analytics/ai"],
+  ["memories_waiting", "note", "2 memories wait for your approval", "The oldest has waited 5 days.", "Review them", "/admin/assistant"],
+  ["speed_distance", "note", "Distance is most of what you wait for", "The server answers fast; the road to it is long.", "Open Speed", "/admin/analytics/speed"],
+  ["missing_alt", "note", "3 images across 2 posts have no alt text", "Screen readers skip them, and search engines cannot tell what they show.", "Open site health", "/admin/health?open=missing_alt"],
+];
+const needsALook = (count) => ({
+  "/api/admin/insights?surface=home&*": {
+    insights: FAULTS.slice(0, count).map(([detector, severity, headline, body, label, href]) => ({
+      key: detector, detector, severity, state: "seen", headline, body, action: { label, href }, ask: null, subject: { kind: "site", id: detector }, phrased: false, facts: [],
+    })),
+    quiet: null,
+    browser_zone: null,
+  },
+});
+const openNeeds = async (p) => {
+  await p.locator(".nal-card").first().waitFor({ state: "attached" });
+  const closed = p.locator(".nal-fold > summary, .nal-more").first();
+  if (await closed.count()) await closed.click();
+};
 const WAITING = waitingFor(EDITS.map(([slug, quote, replacement]) => ({ args: { slug, quote, replacement } })));
 /** A change to each kind of drawing: the boxes of a `:::flow`, and words in the pasted SVG of a step-by-step one. */
 const REDRAWN = waitingFor([
@@ -580,6 +604,9 @@ export const SCREENS = [
   ...ZEN,
   ...beside("graph", "/graph"),
   ...beside("library", "/admin"),
+  // From one card up, more than fit, and the rest opened; on a phone the line opens to the cards.
+  ...[1, 2, 4, 7].map((count) => admin(`needs-a-look-${count}`, "/admin", { mock: needsALook(count), open: openNeeds })),
+  ...beside("needs-a-look", "/admin", needsALook(7)),
   ...beside("analytics", "/admin/analytics"),
   ...beside("analytics-ai", "/admin/analytics/ai", AI_USE),
   ...beside("analytics-ai-log", "/admin/analytics/ai?view=log", AI_USE),

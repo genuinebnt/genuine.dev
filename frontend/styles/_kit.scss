@@ -584,7 +584,7 @@ textarea.k-inp {
 // Agent insight card controls (Refresh board 41, A): the action as a button, then Why, Snooze and Dismiss as icon buttons.
 .ins-acts {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 6px;
-  .sp { flex: 1; }
+  .ins-ibs { display: flex; gap: 8px; margin-inline-start: auto; }
 }
 .ins-acts .ins-go {
   display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 9px; white-space: nowrap; text-decoration: none;
