@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { FestivalLayer } from "../FestivalLayer";
+import { SearchRide } from "./SearchRide";
 import { SuggestTopic } from "./SuggestTopic";
 import { useLayer } from "../../hooks/useLayer";
 import { closeTopLayer } from "../../lib/layerHistory";
@@ -755,6 +756,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
           <Icon name="close" />
         </button>
       )}
+      <SearchRide typed={state.query.length} />
     </div>
   );
 

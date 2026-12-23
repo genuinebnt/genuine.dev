@@ -15,7 +15,7 @@ const BEATS = 9;
 const FOLDS = 26;
 
 /** New Year on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunting }: ReturnType<typeof people>, lying: Place) {
+export function tools(look: Look, { sparks, pair, popper, hat, rockets, lampPost, bunting }: ReturnType<typeof people>, lying: Place) {
   const { light, tone } = look;
   const { gold, rose, blue, mint, cream, paper, lamp } = partyInks(look);
   const { bit, ribbon, balloon } = partyPaper(look);
@@ -142,6 +142,21 @@ export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunt
         if (!hangs) return;
         ribbon(g, box.w - 28, -0.6, 21, paper[0]);
         ribbon(g, box.w - 42, -0.6, 15, paper[1]);
+      },
+    };
+  };
+  /** Two people see the year in from ⌘K's top edge, on their bench under a lamp. */
+  const partySearch = (part: Part): Drawing => {
+    const { box } = part;
+    const right = box.w - 34;
+    const paper = paperPanel(part);
+    return {
+      area: { x: -8, y: -76, w: box.w + 16, h: 110 },
+      still: (g) => {
+        at(g, right, 0, 0, 1, () => lampPost(g));
+        at(g, right - 34, -1, 0, 0.94, () => pair(g));
+        at(g, right - 84, 0, 0, 0.8, () => rockets(g));
+        paper.still!(g);
       },
     };
   };
@@ -291,5 +306,5 @@ export function tools(look: Look, { sparks, popper, hat, rockets, lampPost, bunt
     };
   };
 
-  return { timerFuse, thinking, welcome, newYearDate, paperPanel, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay };
+  return { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay };
 }

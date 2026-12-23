@@ -230,7 +230,7 @@ export function clearing(look: Look, moving: boolean) {
   };
 
   /** A snowy clearing along the foot of its card. Tracks come in from the left, reach a signpost that says nothing, and end where a fox has gone to sleep. */
-  return (part: Part): Drawing => {
+  const lostInTheSnow = (part: Part): Drawing => {
     const { w, h, phone, area, ground: top, besideNumber, clip } = footOf(part, DEEP, HEADROOM);
     const s = phone ? 0.82 : 1.12;
     const deep = h - top;
@@ -340,4 +340,6 @@ export function clearing(look: Look, moving: boolean) {
       },
     };
   };
+
+  return { lostInTheSnow, foxAsleep };
 }

@@ -220,5 +220,5 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     };
   };
 
-  return { besideTitle, morningAfter };
+  return { besideTitle, morningAfter, farSide, stones };
 }

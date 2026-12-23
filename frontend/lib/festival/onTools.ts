@@ -78,3 +78,39 @@ export const footOf = ({ kind, box, element }: Part, deep: { phone: number; wide
     },
   };
 };
+
+/** How high the ground's band is under the words of a fact over ⌘K's rows (`_search.scss`), and what fits on it at full size. */
+const BAND = 38;
+const FULL = 58;
+/** Half of what stands there, across, and how far apart they stand where a fact has the row to itself. */
+const HALF = 30;
+const APART = 150;
+const ROOMY = 600;
+/** What a festival draws on the facts over ⌘K's rows. */
+type OnFacts = {
+  /** The ground along the foot of all of them, from `x`, `w` wide: they are windows on one landscape. */
+  ground: (g: Pen, x: number, w: number, floor: number) => void;
+  /** What stands on it, one in each from the last to the first, about 50 high with its foot at 0, 0. */
+  stands: ((g: Pen) => void)[];
+};
+/** One landscape under the words of the facts over ⌘K's rows, however many there are. */
+export const onFacts = ({ box, row, isBare }: Part, { ground, stands }: OnFacts): Drawing | null => {
+  if (!row) return null;
+  const { x, w, after } = row;
+  const placed = stands.slice(after, box.w > ROOMY ? undefined : after + 1).map((stand, i) => {
+    const middle = box.w - HALF - 14 - i * APART;
+    return { stand, middle, size: isBare({ x: middle - HALF, y: box.h - FULL, w: HALF * 2, h: FULL }) ? 1 : BAND / FULL };
+  });
+  return {
+    area: { x: 0, y: 0, w: box.w, h: box.h },
+    still: (g) => {
+      g.save();
+      g.beginPath();
+      g.roundRect(0, 0, box.w, box.h, box.r);
+      g.clip();
+      ground(g, x, w, box.h);
+      for (const { stand, middle, size } of placed) at(g, middle, box.h - 4, 0, size, () => stand(g));
+      g.restore();
+    },
+  };
+};

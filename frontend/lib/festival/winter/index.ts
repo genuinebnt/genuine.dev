@@ -1,6 +1,8 @@
 import { around, edge, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Box, type Pen } from "../look";
+import { onFacts } from "../onTools";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown } from "../scatter";
 import { onStrip } from "../strip";
@@ -17,8 +19,9 @@ import { tools } from "./tools";
 const PERIOD = 12;
 /** Where ice hangs from the header over Home's scene. */
 const HEADER_ICE = { x: 586, y: 0, w: 92, h: 58 };
-/** The ice on a button or a bar. */
+/** The ice on a button or a bar, and on one key. */
 const SMALL = { longest: 5.4, thick: 1.7 };
+const TINY = { longest: 3.6, thick: 1.2 };
 /** What a box with ice on it takes up. */
 const iced = ({ w, h }: Box): Area => ({ x: -4, y: -6, w: w + 8, h: h + 22 });
 
@@ -36,11 +39,11 @@ export const winter: MakeCostume = (look, moving) => {
   const { pane } = clear;
   const lakeside = lakeBeside(look);
   const hut = iceHut(look, moving, clear, onShore);
-  const { timerIce, thinking, welcome, frostedPanel, gust, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
+  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, gust, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
-  /** Icicles under the header. */
+  /** Icicles under the header: where each hangs, how long and how wide it is. */
   const gutter = hang(5, [HEADER_ICE.x + 4, HEADER_ICE.x + HEADER_ICE.w - 6], 21, (share) => Math.sin(Math.min(1, Math.max(0, share)) * Math.PI) ** 0.6);
   const longest = gutter.icicles.reduce((a, b) => (b.long > a.long ? b : a));
   const fromHeader: Drawing = {
@@ -62,6 +65,27 @@ export const winter: MakeCostume = (look, moving) => {
   };
 
   // ── The parts of the page ──
+  /** The lake lies along the foot of the facts over ⌘K's rows. */
+  const frozenLead = (part: Part) =>
+    onFacts(part, {
+      // Lower than beside a title: its hills end under the words.
+      ground: (g, x, w, floor) => {
+        g.save();
+        g.translate(0, floor);
+        g.scale(1, 0.8);
+        lakeside.acrossLake(g, x, w, 0);
+        g.restore();
+      },
+      stands: [
+        (g) => at(g, -14, 1, 0, 1.12, () => lakeside.fisher(g)),
+        (g) => {
+          birch(g, seeded(5), 12, 0, 45, 3.6, 0.04);
+          lakeside.bank(g, 10, 2, 38, 6);
+          at(g, -10, 0, 0, 1.2, () => lakeside.lantern(g));
+        },
+        (g) => at(g, 0, 0, 0, 1.5, () => hut.skates(g)),
+      ],
+    });
   const card = (part: Part): Drawing => ({
     area: iced(part.box),
     still: (g) => {
@@ -254,6 +278,12 @@ export const winter: MakeCostume = (look, moving) => {
       case "lost":
       case "empty":
         return hut.nobodyIn(part);
+      case "search":
+        return frostedSearch(part);
+      case "lead":
+        return frozenLead(part);
+      case "key":
+        return { area: iced(box), still: (g) => glaze(g, box, index + 80, TINY) };
       case "panel":
         return frostedPanel(part);
       case "welcome":

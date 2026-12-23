@@ -33,7 +33,11 @@ const ADMIN_PARTS: [PartKind, string][] = [
 ];
 /** What a reader or the owner opens over any page, and the header's timer. */
 const TOOL_PARTS: [PartKind, string][] = [
-  ["panel", ".sp-pal, :is(.sp-sheet, .ag-sheet) .k-sheet, .ag-dk, .ag-fl"],
+  ["search", ".sp-pal"],
+  ["panel", ":is(.sp-sheet, .ag-sheet) .k-sheet, .ag-dk, .ag-fl"],
+  // The live facts over ⌘K's rows.
+  ["lead", ".sp-now > li > .sp-fact"],
+  ["key", ".sp-foot .sp-foot-l > kbd"],
   ["empty", ".sp-main:has(.sp-none)"],
   ["welcome", ".ag-wl > .orb"],
   ["thinking", ".bot.working > .av"],
@@ -128,10 +132,18 @@ function shelfOn(row: HTMLElement, place: PagePlace) {
   return { ...roomIn(row, place), floor: Math.round(placeOf(card).top - place.top) };
 }
 
+/** The row that a fact over ⌘K's rows stands in, from its own left edge, and how many facts come after it. */
+function rowOf(fact: HTMLElement, { left }: PagePlace): Part["row"] {
+  const facts = Array.from(fact.closest("ul")?.querySelectorAll<HTMLElement>(".sp-fact") ?? []).filter((one) => one.checkVisibility());
+  if (!facts.includes(fact)) return null;
+  const [first, last] = [placeOf(facts[0]), placeOf(facts[facts.length - 1])];
+  return { x: Math.round(first.left - left), w: Math.round(last.left + last.width - first.left), after: facts.length - 1 - facts.indexOf(fact) };
+}
+
 /** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them: snow there would hang in the air. */
 const LAIN_ON = new Set<PartKind>(["card", "tile", "bar"]);
 /** The parts whose drawing goes behind the words of the box they are in (`FestivalLayer behind`). */
-const BEHIND = new Set<PartKind>(["strip", "empty"]);
+const BEHIND = new Set<PartKind>(["strip", "empty", "lead"]);
 const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
 
 function find(kinds: [PartKind, string][]): Found[] {
@@ -144,8 +156,9 @@ function find(kinds: [PartKind, string][]): Found[] {
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = kind === "shelf" ? shelfOn(element, place) : kind === "heading" || kind === "calendar" ? roomIn(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, place, isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+      const row = kind === "lead" ? rowOf(element, place) : null;
+      return { kind, element, index, share, fresh, rows, room, row, place, isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+    }).filter(({ element, box }) => (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
@@ -161,7 +174,7 @@ export function partsHere(admin: boolean, day?: string): Found[] {
   if (admin && day) own.push(["day", `main .c-day[data-day$="-${day}"]`]);
   if (day === monthDay()) own.push(["date", ".hd-clock"]);
   // The admin is a place to work: nothing goes along with a scroll there.
-  if (!admin) own.push(["strip", ".hdr > .hd-prog"]);
+  if (!admin) own.push(["strip", ".hdr > .hd-prog, .sp-in > .sp-ride"]);
   return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
 }
 

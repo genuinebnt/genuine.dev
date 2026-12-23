@@ -22,6 +22,12 @@ export type PartKind =
   | "shelf"
   /** What opens over a page: ⌘K, the assistant. */
   | "panel"
+  /** ⌘K itself, whose top edge has room over it for something to stand on. */
+  | "search"
+  /** One of the facts over ⌘K's rows. */
+  | "lead"
+  /** The keys named along ⌘K's foot. */
+  | "key"
   /** ⌘K with nothing found. */
   | "empty"
   /** The assistant's sign before a conversation, and while it works. */
@@ -51,6 +57,8 @@ export type Part = {
   rows: { y: number; read: boolean }[];
   /** For the row a page's title stands in: the stretch beside the title with nothing in it, and how far down the ground is. */
   room: { x: number; w: number; floor: number } | null;
+  /** For a fact over ⌘K's rows: the row they stand in, from its own left edge, and how many come after it. */
+  row: { x: number; w: number; after: number } | null;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
   isEmpty: (area: Area) => boolean;
   /** Whether it holds nothing at all there: no words, no card in it and no part of a drawing. */

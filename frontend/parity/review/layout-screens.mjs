@@ -118,7 +118,7 @@ async function openInspector(p, { tab, sheet }) {
 }
 
 /** What a browser holds of a reader who has finished a post. */
-const readBefore = (slug) => ({ "folio-progress": JSON.stringify({ [slug]: { percent: 100, updatedAt: 1 } }) });
+const readBefore = (slug, percent = 100) => ({ "folio-progress": JSON.stringify({ [slug]: { percent, updatedAt: 1 } }) });
 
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
@@ -330,6 +330,14 @@ const dressed = (festival) => {
         await p.getByRole("dialog", { name: "Search" }).waitFor();
         await p.keyboard.type("qzxvw gribble");
         await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
+      },
+    }),
+    // With a post half read ⌘K has two cards, and the drawing has the least room.
+    page(`search-cards-${name}`, `/?festival=${festival}`, {
+      storage: readBefore("crafting-a-parser-lexer", 42),
+      open: async (p) => {
+        await p.keyboard.press("Control+k");
+        await p.locator(".sp-now .fest-behind canvas").nth(1).waitFor();
       },
     }),
     page(`series-${name}`, `/series/crafting-a-parser-in-rust?festival=${festival}`, { storage: readBefore("crafting-a-parser-lexer") }),

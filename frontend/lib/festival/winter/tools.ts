@@ -17,7 +17,7 @@ const GROWS = 3;
 type Drawn = { frost: ReturnType<typeof crystals>; shore: ReturnType<typeof shore>; hut: ReturnType<typeof iceHut>; lakeside: ReturnType<typeof lakeBeside> };
 
 /** Winter on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake } }: Drawn) {
+export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake } }: Drawn) {
   const { light, tone, ground: paper } = look;
   const { ice, snow, scarf } = winterInks(look);
   const crystal = growingCrystal(look);
@@ -91,6 +91,23 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, reed
     area: { x: -8, y: -8, w: box.w + 16, h: box.h + 28 },
     still: (g) => glaze(g, box, index + 5, { longest: 15, thick: 2.6 }),
   });
+  /** On ⌘K's top edge stand two birches and reeds, and the fox has come to look. */
+  const frostedSearch = (part: Part): Drawing => {
+    const { box } = part;
+    const right = box.w - 30;
+    return {
+      area: { x: -8, y: -76, w: box.w + 16, h: box.h + 96 },
+      still: (g) => {
+        const q = seeded(8);
+        birch(g, q, right - 4, 0, 66, 4.4, -0.04);
+        birch(g, q, right - 22, 0, 48, 3.4, 0.05);
+        reeds(g, 24, right - 118, right - 92, () => 0, 8, 14);
+        bank(g, right - 34, 0.6, 104, 6);
+        fox(g, right - 62, -4, 0.74);
+        frostedPanel(part).still!(g);
+      },
+    };
+  };
   const gust: Costume["gust"] = { words: ["snow", "winter", "ice"], lasts: 2.6, draw: flurry(look) };
 
   // ── What reading earns ──
@@ -198,5 +215,5 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, reed
       at(g, put(0.42).x - 40, put(0).y, 0, 0.95, () => skates(g));
     });
 
-  return { timerIce, thinking, welcome, frostedPanel, gust, partsFrost, medalIce, besideLibrary, besideCalendar };
+  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, gust, partsFrost, medalIce, besideLibrary, besideCalendar };
 }

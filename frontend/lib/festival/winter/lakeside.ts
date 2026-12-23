@@ -156,5 +156,5 @@ export function lakeBeside(look: Look) {
     const { x, w, floor } = room;
     return { area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 }, still: (g) => (w < WIDE ? small : large)(g, x, w, floor - 0.5) };
   };
-  return { besideTitle, acrossLake: sheet, bank, fisher, kit };
+  return { besideTitle, acrossLake: sheet, bank, fisher, kit, lantern };
 }
