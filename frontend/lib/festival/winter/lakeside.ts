@@ -13,7 +13,7 @@ const TALLEST = 124;
 /** How far up the lake's other shore is from the card's edge. */
 const ACROSS = 17;
 
-/** Beside the Articles page's title, on the card under it: a small frozen lake, somebody fishing through the ice and two people skating. */
+/** A small frozen lake seen from its bank, somebody fishing through the ice and two people skating: beside the Articles page's title, on the card under it, and in the admin. */
 export function lakeBeside(look: Look) {
   const { light, tone } = look;
   const { ice, snow } = winterInks(look);
@@ -151,9 +151,10 @@ export function lakeBeside(look: Look) {
     at(g, seat + 45, y - 1.4, 0, 1.05, () => lantern(g));
   };
 
-  return ({ room }: Part): Drawing | null => {
+  const besideTitle = ({ room }: Part): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
     const { x, w, floor } = room;
     return { area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 }, still: (g) => (w < WIDE ? small : large)(g, x, w, floor - 0.5) };
   };
+  return { besideTitle, acrossLake: sheet, bank, fisher, kit };
 }

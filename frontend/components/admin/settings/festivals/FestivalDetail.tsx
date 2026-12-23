@@ -45,7 +45,13 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
     { where: "Articles", what: "A fisher and skaters on a frozen lake beside the title" },
     { where: "Progress ring", what: "Ice, with ferns of frost" },
     { where: "Progress line", what: "A skater, with frost growing behind" },
+    { where: "Focus timer", what: "The ring freezes, with crystals at the end" },
+    { where: "Search", what: "A fishing hut on the ice, when nothing is found" },
+    { where: "Series", what: "A frosted thread, a crystal at each part read" },
+    { where: "Finished post", what: "The medal set in ice" },
     { where: "Footer", what: "Birches, reeds and a fox" },
+    { where: "Admin", what: "Skaters and a hut by the title; nothing moves" },
+    { where: "Assistant", what: "A snowflake that grows while it works" },
   ],
   valentine: [
     { where: "Home", what: "Two swans; a water lily opens for each post read" },

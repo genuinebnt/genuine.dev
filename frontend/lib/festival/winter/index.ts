@@ -5,12 +5,14 @@ import { rimLight } from "../rim";
 import { driftDown } from "../scatter";
 import { onStrip } from "../strip";
 import { crystals } from "./frost";
+import { iceHut } from "./hut";
 import { lakeIce } from "./ice";
 import { winterInks } from "./inks";
 import { lake } from "./lake";
 import { lakeBeside } from "./lakeside";
 import { shore } from "./shore";
 import { winterStrip } from "./strip";
+import { tools } from "./tools";
 
 const PERIOD = 12;
 
@@ -19,11 +21,16 @@ export const winter: MakeCostume = (look, moving) => {
   const strip = onStrip(winterStrip(look));
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
-  const { fern, frost, flake } = crystals(look);
-  const { birch, fox, reeds } = shore(look);
+  const frosty = crystals(look);
+  const { fern, frost, flake } = frosty;
+  const onShore = shore(look);
+  const { birch, fox, reeds } = onShore;
   const { far, near } = lake(look);
-  const { pane } = lakeIce(look);
+  const clear = lakeIce(look);
+  const { pane } = clear;
   const lakeside = lakeBeside(look);
+  const hut = iceHut(look, moving, clear, onShore);
+  const { timerIce, thinking, welcome, frostedPanel, gust, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
@@ -262,7 +269,26 @@ export const winter: MakeCostume = (look, moving) => {
       case "tools":
         return snowGlobe(part);
       case "shelf":
-        return lakeside(part);
+        return lakeside.besideTitle(part);
+      case "lost":
+      case "empty":
+        return hut.nobodyIn(part);
+      case "panel":
+        return frostedPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerIce(part);
+      case "parts":
+        return partsFrost(part);
+      case "medal":
+        return medalIce(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
       case "strip":
         return strip(part);
       default:
@@ -354,5 +380,5 @@ export const winter: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, place) =>
     driftDown(g, t, place, 10, PERIOD, (pen, x, y, q, i, p) => flake(pen, x, y, 2.6 + q() * 2.6, p * 3 + i, 0.9));
 
-  return { period: PERIOD, avatarMargin: "0 14px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, gust, avatarMargin: "0 14px", scene, fromHeader, dress, footer, air };
 };
