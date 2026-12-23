@@ -1,7 +1,7 @@
 import type { Box, Look, Pen } from "./look";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
-export type PartKind = "card" | "tile" | "button" | "numeral" | "rule" | "ring" | "tools" | "bar" | "avatar" | "mark" | "lost";
+export type PartKind = "card" | "tile" | "button" | "numeral" | "rule" | "ring" | "tools" | "bar" | "avatar" | "mark" | "lost" | "medal" | "parts" | "heading" | "calendar" | "day";
 
 export type Part = {
   kind: PartKind;
@@ -14,6 +14,12 @@ export type Part = {
   sheetX: number;
   /** 0 to 1, for a progress ring. */
   share: number;
+  /** For the medal of a finished post: whether it was finished just now, so what comes with it may play once. */
+  fresh: boolean;
+  /** For the list of a series' parts: the middle of each, and whether the reader has finished it. */
+  rows: { y: number; read: boolean }[];
+  /** For the row an admin page's title stands in: the stretch beside the title with nothing in it. */
+  room: { x: number; w: number } | null;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
   isEmpty: (area: Area) => boolean;
 };
@@ -28,6 +34,8 @@ export type Drawing = {
   move?: (g: Pen, t: number) => void;
   /** The part of `area` that `move` stays in, where that is much less: the browser puts together every pixel of a canvas that changes. */
   movesIn?: Area;
+  /** What comes once and stays, over `still`: `p` runs from 0 to 1 in `lasts` seconds where it `plays`, and is 1 from the start where not. */
+  arrives?: { lasts: number; plays: boolean; draw: (g: Pen, p: number) => void };
   /**
    * What happens when a reader points at the part. `away` goes from 0 to 1 while they do and back again after; `since`
    * is the seconds since they first did. It is drawn in place of `still` until both have run out.
@@ -68,6 +76,8 @@ export type Costume = {
   corner?: Drawing;
   /** What hangs from the header over Home, from the header's bottom edge. */
   fromHeader?: Drawing;
+  /** The festival's own day in the admin's calendar, as the end of its date: `12-25`. */
+  day?: string;
   dress: (part: Part) => Drawing | null;
   footer: (footer: Footer) => Drawing[];
   air: (g: Pen, t: number, air: Air) => void;

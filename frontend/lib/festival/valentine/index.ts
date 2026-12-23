@@ -297,6 +297,11 @@ export const valentine: MakeCostume = (look, moving) => {
       case "ring":
         return roseRing(part);
       case "lost":
+      case "medal":
+      case "parts":
+      case "heading":
+      case "calendar":
+      case "day":
         return null;
       case "tools":
         return seal(part);

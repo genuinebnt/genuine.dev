@@ -12,10 +12,22 @@ const PARTS: [PartKind, string][] = [
   ["numeral", "main :is(.ft-num, .hp-no)"],
   ["rule", "main :is(.k-sech .rule, .pa-part > i, .post-rule)"],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
+  // The end of a post: its card, and the medal on it.
+  ["card", "main section.done"],
+  ["medal", "main .done .fmed"],
+  ["parts", "main :is(.sr-parts, .sq-parts)"],
   ["tools", ".rdl-fab"],
   // The card of a page that is not there.
   ["lost", "main .st-frame:has(.st-code)"],
   ["bar", ".dock, .rdr-bar, .post-rail .rdbar > i"],
+];
+/** The admin's: little, and none of it in a table, a chart or the text being written. */
+const ADMIN_PARTS: [PartKind, string][] = [
+  ["tile", "main .ly-tl"],
+  ["card", "main :is(.lb-bar, .c-tile)"],
+  ["heading", "main .ly-page:has(.lb-bar) > .ly-head"],
+  ["calendar", "main .c-title"],
+  ["bar", ".dock, .statusb"],
 ];
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hd-ag, .hd-srch, .hd-cta, .hd-chip"],
@@ -58,6 +70,24 @@ function holdsNothing(element: Element, area: Area): boolean {
 /** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
 const shareOf = (ring: HTMLElement) => (Number(ring.style.getPropertyValue("--p")) || 0) / (ring.matches(".ly-bigring") ? 100 : 1);
 
+/** The parts of a series in a list: a computer's page and a phone's name them differently. */
+const rowsOf = (list: HTMLElement, { top }: PagePlace) =>
+  Array.from(list.querySelectorAll<HTMLElement>(".k-part, .sq-part"), (row) => {
+    const at = placeOf(row);
+    return { y: Math.round(at.top - top + at.height / 2), read: row.matches(".done, [data-state='done']") };
+  });
+/** Space kept clear on both sides of what stands beside a title. */
+const ROOM_MARGIN = 22;
+/** The room between a title and whatever else its row holds. */
+function roomIn(row: HTMLElement, { left, width }: PagePlace) {
+  const [title, next] = row.children;
+  const words = document.createRange();
+  words.selectNodeContents(title.querySelector("h1") ?? title);
+  const x = words.getBoundingClientRect().right / zoom() - left + ROOM_MARGIN;
+  const ends = next ? placeOf(next).left - left : width;
+  return { x: Math.round(x), w: Math.round(ends - ROOM_MARGIN - x) };
+}
+
 /** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them: snow there would hang in the air. */
 const LAIN_ON = new Set<PartKind>(["card", "tile", "bar"]);
 const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
@@ -69,12 +99,17 @@ function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
       const { width: w, height: h } = place;
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? shareOf(element) : 0;
-      return { kind, element, index, share, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
+      const rows = kind === "parts" ? rowsOf(element, place) : [];
+      const room = kind === "heading" || kind === "calendar" ? roomIn(element, place) : null;
+      return { kind, element, index, share, fresh, rows, room, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
 export const pageParts = () => find(document, PARTS);
+/** `day` is the festival's own, which the calendar marks. */
+export const adminParts = (day?: string) => find(document, day ? [...ADMIN_PARTS, ["day", `main .c-day[data-day$="-${day}"]`]] : ADMIN_PARTS);
 export const headerParts = (header: Element) => find(header, HEADER_PARTS);
 
 /**

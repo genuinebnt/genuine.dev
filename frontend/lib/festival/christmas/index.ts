@@ -7,11 +7,13 @@ import { snowInks, snowfall } from "../snow";
 import { baubles } from "./baubles";
 import { santaCap } from "./cap";
 import { clearing } from "./clearing";
+import { holly } from "./holly";
 import { warmInk } from "./inks";
 import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
 import { train } from "./train";
 import { valley } from "./valley";
+import { yard } from "./yard";
 
 const PERIOD = 12;
 /** Snow, smoke and lights go round twice in one crossing of the train. */
@@ -28,6 +30,8 @@ export const christmas: MakeCostume = (look, moving) => {
   const { ball, bells } = baubles(look);
   const cap = santaCap(look);
   const lostInTheSnow = clearing(look, moving);
+  const { berry, strand, finishWreath } = holly(look);
+  const { besideLibrary, besideCalendar, christmasDay } = yard(look);
   const land = valley(look);
   const runTrain = train(look, land.track);
   const rideSleigh = sleighRide(look);
@@ -114,16 +118,6 @@ export const christmas: MakeCostume = (look, moving) => {
         g.stroke();
       }
   };
-  const berry = (g: Pen, x: number, y: number, R = 1.5) => {
-    g.fillStyle = light ? "#b8323c" : tone(0.8, [226, 86, 86]);
-    g.beginPath();
-    g.arc(x, y, R, 0, TAU);
-    g.fill();
-    g.fillStyle = "rgba(255,255,255,.75)";
-    g.beginPath();
-    g.arc(x - R * 0.3, y - R * 0.35, R * 0.28, 0, TAU);
-    g.fill();
-  };
   const snowyCard = ({ box, index }: Part): Drawing => {
     const depth = box.h > 150 ? 6 : box.h > 70 ? 4.8 : 3.8;
     const ice = box.w > 500 ? 5 : box.w > 240 ? 3 : 1;
@@ -179,14 +173,14 @@ export const christmas: MakeCostume = (look, moving) => {
     };
   };
 
-  /** A wreath in place of the progress ring. */
-  const wreath = ({ box }: Part): Drawing => {
+  /** A wreath in place of a progress ring, or round the medal of a finished post, where its berries come with the end of the post. */
+  const wreath = ({ box, kind, fresh }: Part): Drawing => {
     const cx = box.w / 2;
     const cy = box.h / 2;
     const R = box.w / 2 - 2.2;
     const at = (a: number, by: number) => [cx + Math.cos(a) * (R + by), cy + Math.sin(a) * (R + by)] as const;
     return {
-      area: around(box, 10),
+      area: around(box, 13),
       still: (g) => {
         const q = seeded(12);
         for (let i = 0; i < 150; i++) {
@@ -194,9 +188,10 @@ export const christmas: MakeCostume = (look, moving) => {
           const [x, y] = at(a, (q() - 0.5) * 3.4);
           needles(g, q, x, y, a + Math.PI / 2 + (q() - 0.5) * 0.5, 5, 1);
         }
-        for (const a of [0.5, 2.3, 3.9, 5.3]) for (let i = 0; i < 3; i++) berry(g, ...at(a + i * 0.11, (i % 2) * 2.4), 1.4);
+        if (kind === "ring") for (const a of [0.5, 2.3, 3.9, 5.3]) for (let i = 0; i < 3; i++) berry(g, ...at(a + i * 0.11, (i % 2) * 2.4), 1.4);
         snowOnCircle(g, cx, cy, R + 3.4, 2.6, 9);
       },
+      arrives: kind === "medal" ? { lasts: 1.4, plays: fresh, draw: (g, p) => finishWreath(g, cx, cy, R, p) } : undefined,
     };
   };
 
@@ -281,7 +276,16 @@ export const christmas: MakeCostume = (look, moving) => {
       case "rule":
         return garland(part);
       case "ring":
+      case "medal":
         return wreath(part);
+      case "parts":
+        return strand(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
+      case "day":
+        return christmasDay(part);
       case "tools":
         return glassBall(part);
       case "lost":
@@ -362,5 +366,5 @@ export const christmas: MakeCostume = (look, moving) => {
 
   const air = snowInTheAir(flakeInk, look.dpr);
 
-  return { period: PERIOD, avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
+  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
 };
