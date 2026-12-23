@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { PageLine } from "../ui/ProgressLine";
 import type { Heading } from "../../lib/api";
 import { scrubSections, sectionAt, type ScrubSection } from "../../lib/readerSections";
 import { scrollPlaceAt, shareAt } from "../../lib/scrollProgress";
@@ -12,7 +13,7 @@ const HEADING_LINE_PX = 72;
 const sameSections = (a: ScrubSection[], b: ScrubSection[]) => a.length === b.length && a.every((section, at) => Math.abs(section.from - b[at].from) < 0.002);
 
 /**
- * The article as one line, a stretch for each section, filled as far as it is read (Refresh board 55). A finger drags it to move
+ * The article as the site's progress line, cut where a section begins (Refresh board 55). A finger drags it to move
  * through the article; the arrow keys go from section to section.
  */
 export function ReaderScrub({
@@ -98,8 +99,10 @@ export function ReaderScrub({
         onPointerCancel={release}
       >
         <div ref={track} className="rdr-track">
-          {sections.map((section, at) => (
-            <i key={at} className={at === now ? "on" : undefined} style={{ "--from": section.from, "--to": section.to } as CSSProperties} />
+          {sections[now] && <i className="on" style={{ "--from": sections[now].from, "--to": sections[now].to } as CSSProperties} />}
+          <PageLine held />
+          {sections.slice(1).map(({ from: at }) => (
+            <i key={at} className="cut" style={{ "--from": at } as CSSProperties} />
           ))}
           <b className="rdr-knob" />
         </div>

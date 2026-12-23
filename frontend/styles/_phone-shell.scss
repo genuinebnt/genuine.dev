@@ -43,7 +43,7 @@
     .hdr.paged:not(:has(:focus-visible, [aria-expanded="true"])) {
       transform: translateY(-$row);
       .hd-t1 { opacity: 0; }
-      .hd-prog { inset-block: auto -1px; }
+      > .k-line { inset-block: auto -1px; }
     }
   }
 
