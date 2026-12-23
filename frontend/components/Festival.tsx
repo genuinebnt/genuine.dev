@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getNavSummary } from "../lib/api";
-import { isWorld, loadCostume, outfitOn, previewedFestival, today, type FestivalSettings } from "../lib/festivals";
+import { daysOf, isMoving, isWorld, loadCostume, outfitOn, previewedFestival, today, type FestivalSettings } from "../lib/festivals";
 import { timeOfDay, untilNextHour } from "../lib/festival/timeOfDay";
 import { festivalMoves, motionIsReduced, motionScale, readMotionPrefs } from "../lib/motion";
 import { finishedSeries, isAdminPath, isSeriesPrintPath, type NavSummary } from "../lib/navigation";
@@ -39,6 +39,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     root.dataset.festival = outfit;
 
     const home = path === "/";
+    const days = !isWorld(outfit) && isMoving(outfit) ? daysOf(settings.seasons, outfit) : undefined;
     // Only the space scene goes by whole series, and which posts those have is the server's to say.
     let site: NavSummary | null = null;
     const siteKnown = home && outfit === "space" ? getNavSummary().then((summary) => void (site = summary), () => undefined) : null;
@@ -56,7 +57,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       stop();
       shown = readerNow();
       const motion = festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, motion, slowdown: motionScale() }).stop;
+      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, motion, slowdown: motionScale(), days }).stop;
     };
     void dress();
     const look = new MutationObserver(() => void dress());

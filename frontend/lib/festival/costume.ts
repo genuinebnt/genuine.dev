@@ -125,7 +125,9 @@ export type Costume = {
   corner?: Drawing;
   /** What hangs from the header over Home, from the header's bottom edge. */
   fromHeader?: Drawing;
-  /** The festival's own day in the admin's calendar, as the end of its date: `12-25`, or a whole one where it moves from year to year. */
+  /** Leaves `fromHeader` out on a phone, for a scene that needs that corner of its strip for itself. */
+  fillsStrip?: boolean;
+  /** The festival's own day in the admin's calendar, as the end of its date: `12-25`, or a whole one where it moves by a rule. One whose days are kept in the settings leaves it out. */
   day?: string;
   dress: (part: Part) => Drawing | null;
   footer: (footer: Footer) => Drawing[];
