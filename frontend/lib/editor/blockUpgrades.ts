@@ -10,7 +10,7 @@ import { ignoreIdAt } from "./ignoredIssues";
 export type Upgrade = {
   /** The dismissal key: the kind of block and the words it starts with. */
   key: string;
-  directive: "timeline" | "tabs" | "matrix" | "accordion" | "callout" | "aside";
+  directive: "steps" | "tabs" | "matrix" | "accordion" | "callout" | "aside";
   from: number;
   to: number;
   title: string;
@@ -48,7 +48,16 @@ type Found = { directive: Upgrade["directive"]; blocks: Block[]; title: string; 
 
 function sequence(blocks: Block[], at: number): Found | null {
   const found = run(blocks, at, (block) => isParagraph(block) && SEQUENCE_WORD.test(block.text));
-  return found.length >= 3 ? { directive: "timeline", blocks: found, title: "These steps could be a timeline", detail: `${found.length} paragraphs in order` } : null;
+  return found.length >= 3 ? { directive: "steps", blocks: found, title: "This could be numbered steps", detail: `${found.length} paragraphs in order` } : null;
+}
+
+/** A numbered list where an item holds more than its line (code, a picture, a second paragraph). */
+function procedure(blocks: Block[], at: number): Found | null {
+  const block = blocks[at];
+  if (block.node.type.name !== "orderedList" || block.node.childCount < 2) return null;
+  let rich = false;
+  block.node.forEach((item) => (rich ||= item.childCount > 1));
+  return rich ? { directive: "steps", blocks: [block], title: "This list could be numbered steps", detail: "a step has room for code and pictures, and a reader can tick it off" } : null;
 }
 
 function variants(blocks: Block[], at: number): Found | null {
@@ -90,7 +99,7 @@ function definition(blocks: Block[], at: number): Found | null {
   return { directive: "aside", blocks: [block], title: "This definition could be an aside", detail: "out of the main line, still in view" };
 }
 
-const RULES = [sequence, variants, comparison, questions, warning, definition];
+const RULES = [sequence, procedure, variants, comparison, questions, warning, definition];
 
 /** The offers for `doc`, in reading order, without the dismissed ones; a block is offered at most once. */
 export function blockUpgrades(doc: Node, dismissed: ReadonlySet<string> = new Set(), limit = MAX_UPGRADES): Upgrade[] {

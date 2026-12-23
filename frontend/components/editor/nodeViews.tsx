@@ -13,6 +13,7 @@ import { isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
 import { DrawingView } from "./drawing/DrawingView";
 import { useCodeAsk } from "./drawing/useCodeAsk";
+import { useCaseFix } from "./useCaseFix";
 import { SourceBox } from "./SourceBox";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
@@ -154,7 +155,9 @@ export function ImageView({ node, updateAttributes, editor, getPos, selected }: 
 
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
 export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
-  const { line: asked, tapLine, proposal, box } = useCodeAsk({ node, editor, getPos });
+  const { line: asked, tapLine, proposal: asWritten, box } = useCodeAsk({ node, editor, getPos });
+  const fixed = useCaseFix({ node, editor, getPos });
+  const proposal = asWritten ?? fixed;
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlight = String(node.attrs.highlight ?? "");
   const lineNumbers = node.attrs.lineNumbers !== false;

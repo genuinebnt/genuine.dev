@@ -287,7 +287,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Blocks
 
-27 blocks a post can hold. The form and an example of each are in the editor's Insert menu, and the assistant reads them with `editor.describe_directive`.
+28 blocks a post can hold. The form and an example of each are in the editor's Insert menu, and the assistant reads them with `editor.describe_directive`.
 
 | Block | What it is | Arguments | Holds |
 |---|---|---|---|
@@ -308,6 +308,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `:::trace` | A recorded run of the assistant that readers step through | hash (a word); caption (quoted words, optional) |  |
 | `:::codebase` | A small program as files in tabs, with an optional walkthrough | title (quoted words, optional) | `step` |
 | `:::timeline` | Dated entries down a vertical line, newest first |  |  |
+| `:::steps` | Instructions in numbered steps, each with room for text, code and pictures |  | `step` |
 | `:::tabs` | Versions of one thing, in tabs or side by side | side-by-side (the word side-by-side, or nothing, optional) | `tab`, `concept` |
 | `:::link-card` | One link as a card: its title, a line about it and its site | address (quoted words); title (quoted words) |  |
 | `:::accordion` | A numbered phase that opens to its decisions | phase (a number); title (quoted words); subtitle (quoted words, optional); colour (blue, teal, green, purple, amber, pink, optional); open (the word open, or nothing, optional) | `decision` |

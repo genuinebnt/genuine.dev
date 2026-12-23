@@ -876,9 +876,11 @@ mod tests {
                 .contains("tone")
         );
         let unknown = describe
-            .call(context(), json!({ "name": "steps" }))
+            .call(context(), json!({ "name": "slideshow" }))
             .await
             .expect_err("refused");
-        assert!(unknown.message.contains("callout") && unknown.message.contains("no `:::steps`"));
+        assert!(
+            unknown.message.contains("callout") && unknown.message.contains("no `:::slideshow`")
+        );
     }
 }

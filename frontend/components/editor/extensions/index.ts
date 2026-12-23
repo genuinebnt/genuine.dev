@@ -12,6 +12,7 @@ import { DrawingAsk } from "./drawingAsk";
 import { SourceView } from "./sourceView";
 import { BlockEscape, BlockKeys } from "./blockKeys";
 import { Bridge } from "./bridge";
+import { CaseTrials } from "./caseTrials";
 import { CodeResults } from "./codeResults";
 import { COLUMN_MIN_WIDTH, TableCells } from "./tableCells";
 import { TableLines } from "./tableLines";
@@ -65,6 +66,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     BlockFocus,
     SourceView,
     DrawingAsk,
+    CaseTrials,
     Typewriter,
     SmartQuotes,
     BlockCommands,

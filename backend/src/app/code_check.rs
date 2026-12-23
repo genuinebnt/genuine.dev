@@ -860,7 +860,11 @@ fn candidate_code(reply: &str) -> Option<String> {
     Some(reply[after_info..closing].trim_end().to_owned())
 }
 
-fn usable_candidate(reply: &str, original: &str, attempts: &[Attempt]) -> Result<String, FixError> {
+pub(crate) fn usable_candidate(
+    reply: &str,
+    original: &str,
+    attempts: &[Attempt],
+) -> Result<String, FixError> {
     let code = candidate_code(reply).ok_or(FixError::NoUsableCandidate("no fenced code block"))?;
     if code.trim().is_empty() {
         return Err(FixError::NoUsableCandidate("the block was empty"));

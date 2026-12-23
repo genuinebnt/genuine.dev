@@ -30,6 +30,7 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 | Which of those parts live together: on one machine, in one database, in one service | The same `:::flow` with an `@box` round them (`groups`) |
 | Something that happens in three or more steps, on the same parts, or any animation of boxes and arrows | `:::flow` with one `@step` per stage (`docs.insert_diagram` with `steps`) |
 | The same, where the steps are the explanation and each needs two or three sentences | The same `:::flow` with `follow`: the steps are the paragraphs, so leave out the prose that would say them again |
+| Something the reader does in order, where a step needs a command, code or a warning | `:::steps` with one `:::step` for each; when every step is one line, a numbered list |
 | Steps that each need a drawing of their own | `:::diagram-sequence` |
 | A state machine, or a shape `flow` has no form for | `:::mermaid` |
 | Four or more measured values in one unit | One `:::chart` |

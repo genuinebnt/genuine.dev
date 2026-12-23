@@ -22,6 +22,14 @@ describe("the words of a block made of cards", () => {
     expect(words(name, source)).toEqual(found);
   });
 
+  it("are a step's title, and its text when that is one paragraph of words", () => {
+    const source = ':::steps\n:::step "Install"\nGet the\n`cli`.\n:::\n:::step "Run"\nFirst:\n\n```sh\n:::\ngo\n```\n\n:::callout tip "T"\nx\n:::\n:::\n:::step "Check"\n:::\n:::';
+    expect(words("steps", source)).toEqual([["Install", "Get the `cli`."], ["Run"], ["Check", ""]]);
+    expect(writeWord(cards("steps", source), 1, 0, 'Run "it"')).toBe(source.replace('"Run"', "\"Run 'it'\""));
+    expect(writeWord(cards("steps", source), 2, 1, "Look at it.")).toBe(source.replace('"Check"\n', '"Check"\nLook at it.\n'));
+    expect(words("steps", addCard(cards("steps", source))).at(-1)).toEqual(["New step", ""]);
+  });
+
   it("change one card and leave the others as written", () => {
     expect(writeWord(cards("grid", GRID), 0, 0, "Spin lock ")).toBe(GRID.replace("Mutex", "Spin lock"));
     expect(writeWord(cards("grid", GRID), 0, 1, "")).toBe(GRID.replace("One lock.\n", ""));

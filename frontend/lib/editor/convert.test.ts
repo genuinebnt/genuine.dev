@@ -64,6 +64,32 @@ describe("convertShapeOnly", () => {
   });
 });
 
+describe("steps", () => {
+  const RICH = "1. **Add an index**\n\n   Every worker reads the table without it.\n\n   ```sql\n   CREATE INDEX a\n     ON b (c);\n   ```\n\n2. **Try it**";
+  const BLOCK = ':::steps\n:::step "Add an index"\nEvery worker reads the table without it.\n\n```sql\nCREATE INDEX a\n  ON b (c);\n```\n:::\n:::step "Try it"\n:::\n:::';
+
+  it("take a numbered list with code in it, and give the same list back", () => {
+    expect(convertShapeOnly(RICH, "steps")).toBe(BLOCK);
+    expect(convertShapeOnly(BLOCK, "numbers")).toBe(RICH);
+    expect(shapeOnlyTargets(BLOCK)).toEqual(["numbers"]);
+  });
+
+  it("take a plain list, its label as the title, and go on to any other shape", () => {
+    const steps = convertShapeOnly(LIST, "steps")!;
+    expect(steps).toContain(':::step "Mutex"\nguards one value\n:::');
+    expect(convertShapeOnly(steps, "bullets")).toBe(LIST);
+  });
+
+  it("hold a block and code that shows one without ending early", () => {
+    const inside = ':::steps\n:::step "Warn"\n:::callout tip "T"\nx\n:::\n\n```md\n:::\n```\n:::\n:::';
+    expect(convertShapeOnly(inside, "numbers")).toBe('1. **Warn**\n\n   :::callout tip "T"\n   x\n   :::\n\n   ```md\n   :::\n   ```');
+  });
+
+  it("leave a list alone when its text is not under an item", () => {
+    expect(convertShapeOnly("1. One\nloose words\n2. Two", "steps")).toBeNull();
+  });
+});
+
 describe("code and its project", () => {
   const FENCE = "```rust\nfn main() {}\n```";
   const PROJECT = ':::codebase "main.rs"\n```rust filename="main.rs"\nfn main() {}\n```\n:::';

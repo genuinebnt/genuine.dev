@@ -98,6 +98,36 @@
     .fa-in { .go { width: 44px; height: 44px; } input { height: 44px; } button.fa-tok { min-height: 44px; } }
   }
 }
+// The cases tried on a code block, in a card of its own under it (board DrawingAndMedia.html, section 4).
+.ed-ws .ed-cases {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 14px;
+  background: color-mix(in oklab, var(--vio) 5%, var(--panel)); font: 400 15px/1.45 var(--sans); color: var(--fg); text-align: start; scroll-margin-block: 16px; animation: nt-in var(--dur) var(--ease) both;
+  :is(p, ul, h4) { margin: 0; padding: 0; font: inherit; color: inherit; }
+  .ed-cases-h { display: flex; gap: 12px; align-items: start; > div { flex: 1; min-width: 0; } }
+  .ed-cases-h h4 { font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--fg); }
+  .ed-cases-h p { margin-block-start: 3px; font-size: 14.5px; color: var(--mut); }
+  .ed-cases-x { flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; margin: -6px -6px 0 0; border-radius: 8px; color: var(--dim); @include lit { background: var(--raise); color: var(--fg); } }
+  ul { list-style: none; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); }
+  li {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.35fr); gap: 4px 12px; align-items: start; margin: 0; padding: 12px 14px; border-block-start: 1px solid var(--line2); font: inherit; color: var(--fg);
+    &:first-child { border: 0; }
+    &::before, &::marker { content: none; }
+    small { display: block; font: 500 13px var(--mono); color: var(--dim); }
+    .r { font-size: 14.5px; color: var(--mut); overflow-wrap: anywhere; }
+  }
+  .ic {
+    flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--raise); color: var(--dim); font: normal 800 13px var(--sans);
+    &.g { background: var(--grn-bg); color: var(--grn); }
+    &.x { background: var(--bad-bg); color: var(--bad); }
+    &.w { border: 2px solid var(--line); border-block-start-color: var(--vio); background: none; animation: ag-spin calc(800ms * var(--motion-scale)) linear infinite; } /* motion: shows the case is running */
+  }
+  .ed-cases-now { display: flex; align-items: center; gap: 10px; color: var(--mut); }
+  .k-ai-acts { flex-wrap: wrap; margin: 0; }
+  .k-ai-acts button { min-height: 44px; padding-inline: 16px; border-radius: 10px; font-size: 14.5px; &.go { background: var(--vio); color: var(--on-acc); } &:disabled { opacity: 0.45; } }
+  .ed-cases-added { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--mut); .k-btn { color: var(--acc); } }
+  @media (max-width: 560px) { li { grid-template-columns: 24px minmax(0, 1fr); .r { grid-column: 2; } } }
+  @media (pointer: coarse) { .ed-cases-added .k-btn { min-height: 44px; } .ed-cases-x { inline-size: 44px; block-size: 44px; margin: -12px -12px 0 0; } }
+}
 // The text and the drawing no longer say the same number.
 .ed-ws .fa-drift {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-block-start: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--fg); font: 400 15px/1.5 var(--sans);
@@ -105,4 +135,4 @@
   @media (pointer: coarse) { .k-btn { min-height: 44px; } }
 }
 @keyframes fa-pulse { to { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { .ed-ws .fa-box { animation: none; .fa-now i { animation: none; } } }
+@media (prefers-reduced-motion: reduce) { .ed-ws :is(.fa-box, .ed-cases) { animation: none; .fa-now i, .ic.w { animation: none; } } }

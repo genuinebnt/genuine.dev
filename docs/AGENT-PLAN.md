@@ -724,7 +724,7 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 - [ ] Tuned stagnation thresholds (§17)
 - [x] Run programs on drafts, create and fix code and tests, indicative benchmarks (§31, AGENT-USE-CASES.md) (2026-12-22)
 - [ ] B9 and B10; ghost-text latency class; re-measure and record (§8)
-- [ ] Run-all code blocks, state explorer, contradiction judge and claim index, LLM review, scrollytelling after approval (§34: W4, W5, W7, W17, W18)
+- [x] Run-all code blocks, state explorer, contradiction judge and claim index, LLM review, scrollytelling after approval (§34: W4, W5, W7, W17, W18) (2026-12-23)
 - [ ] Specs for `verifier`, `researcher`, `coder`; eval gates; prompt registry; policy dry run; golden traces; `agentctl` (§35, §36)
 - [ ] Adaptive concurrency, load shedding, hedged reads, map-reduce, candidate race, chaos in CI (§37)
 - [x] Insights learning from dismissals; contradiction, outdated and dead-link detectors (§38)
@@ -916,7 +916,7 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 `:::callout warn "Title"`, **not** `{type="warning"}`), `quote`, `details`, `diagram` and `svg`, `diagram-sequence` with `:::step`
 (this is the owner's "stepper"), `stack`, `section`, `cards`, `matrix`, `accordion`, `grid`, `signals`, `tabs`, `timeline`,
 `icon-cards`, `mermaid`, `math`, plus the home and now blocks, and `run=true` on code fences. **The code-project directives
-(`:::codebase`) exist only as a design board, not in the renderer.** **Do not exist:** `steps`, `code-group`, `diff`, `stepper`
+(`:::codebase`) exist only as a design board, not in the renderer.** **Built since:** `:::steps` (2026-12-23). **Do not exist:** `code-group`, `diff`, `stepper`
 (as a name), `fallback`.
 
 | Owner's name | Decision proposed | Why |
@@ -931,7 +931,7 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 - [x] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift (2026-12-21, lane H, ADR-210: `frontend/lib/editor/directives.generated.json`, a cargo test fails when stale)
 - *Listed once, in §34.0.1: the registry as data, codec and diagnostics reading it, the generated slash menu.*
   - *2026-12-22:* the menus are generated from the registry, icons and groups included.
-- [ ] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry (2026-12-23: `steps` is drawn on `redesign/DrawingAndMedia.html`; `:::flow` has `@about`)
+- [x] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry (2026-12-23: `:::steps` is built from `redesign/DrawingAndMedia.html` section 2, `crates/render/src/steps.rs` and `lib/stepTicks.ts`; a drawing's `desc` and a `:::flow`'s `@about` are what a feed gets)
 
 ### 34.0.1 Adding a directive: one entry, and the agent supports it
 
@@ -1050,7 +1050,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P3 W16 Cleaner (a bounded reader of its own instead of quick-xml, allowlist sanitizer, token mapping, semantic ids, targets list) (2026-12-21, lane H, ADR 2026-12-21-svg-cleaner-and-sanitizer: `render::svg`, WASM `clean_svg`, tool `clean-svg` and its AI-tab card; checked in a browser against the real WASM: a Figma-style paste became tokens, `node-producer`/`node-queue`/`edge-producer-queue`, an accepted title, and replaced only the `<svg>` in its `:::svg` block)
 - [x] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg`, and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`) (2026-12-22: the "Clean this SVG" card asks a model for the title and `<desc>`; ids are already named by rule. `:::diagram`, `:::svg`, player steps and the animation card's frames all go through `render::svg::publishable`; the owner agreed, and 851 existing drawings come out the same, ADR 2026-12-22-drawings-are-made-safe-on-the-page)
 - [x] P4 W17 Board addition and owner approval first; then narration linking (2026-12-23: `redesign/DrawingAndMedia.html` section 1, "Build all six"; `:::flow … follow`, one paragraph per `@step`, `lib/followText.ts`; the assistant writes and changes it with `docs.insert_diagram` and `docs.change_diagram`)
-- [ ] P4 W18 State matrix proposal and sandbox runs (2026-12-23: the sandbox runs are drawn on `redesign/DrawingAndMedia.html`)
+- [x] P4 W18 State matrix proposal and sandbox runs (2026-12-23: `redesign/DrawingAndMedia.html` section 4; `app::case_check`, `POST /admin/code/cases`, `/cases/try` and `/cases/fix`, the card under the block; Rust, Python and JavaScript. Seen in a browser with the code really run and stand-ins for the model's answers)
   - *2026-12-21 partial, not ticked (lane H):* the `state-matrix` tool proposes the missing states as a `:::matrix` through the composer (registry and unit tests only, not yet seen in the browser); the sandbox runs of the proposed inputs are not built.
 - [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-210: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
 - *Dropped by the owner 2026-12-22:* P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
@@ -2759,7 +2759,7 @@ Asked on 2026-12-19 (owner): "detecting references and adding related or relevan
 
 ### 65.4 Convert content and make it visual
 
-- **C1 Conversion matrix in the catalogue.** For each directive, which kinds it converts to and what is lost: prose, list, steps (once `:::steps` exists), timeline, matrix, cards, icon-cards, tabs, accordion, callout, aside, quote, mermaid, diagram, diagram-sequence; a code fence to a code project and back. Shape-only conversions (list to matrix, matrix to cards) run without a model.
+- **C1 Conversion matrix in the catalogue.** For each directive, which kinds it converts to and what is lost: prose, list, steps, timeline, matrix, cards, icon-cards, tabs, accordion, callout, aside, quote, mermaid, diagram, diagram-sequence; a code fence to a code project and back. Shape-only conversions (list to matrix, matrix to cards) run without a model.
 - **C2 Make it visual.** Select a section, or the whole post, and ask: the assistant proposes two or three layouts using only existing directives and tokens, rendered live side by side through the WASM renderer, each a W1 diff. It never invents a directive or a colour.
 - **C3 Visual pass.** On a whole post, at most three places where a richer block would help (W10), plus a diagram or cover suggestion.
 - **C4 Meaning is kept.** A deterministic check compares the text before and after, ignoring markup, and lists any dropped or added sentence on the card; the linter (W11) and the accessibility and motion audit (W21) must pass.
