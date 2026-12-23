@@ -36,9 +36,9 @@ pub enum Pattern {
         /// How many times.
         count: u32,
     },
-    /// Many tokens spent with nothing new to show for them.
+    /// Much written with nothing new to show for it.
     TokenGrowth {
-        /// Tokens since anything new appeared.
+        /// Tokens the model wrote since anything new appeared.
         tokens: u64,
     },
 }
@@ -51,7 +51,8 @@ pub struct DetectorConfig {
     pub repeat_threshold: u32,
     /// Model steps without progress that count as stuck.
     pub no_progress_steps: u32,
-    /// Tokens without progress that count as stuck.
+    /// Tokens the model wrote without progress that count as stuck. What it reads does not count: every step reads the whole
+    /// conversation again, so one step over a long draft would look like a stuck run.
     pub no_progress_tokens: u64,
     /// Proposals on the same range that count as a loop.
     pub same_range_threshold: u32,
@@ -157,10 +158,14 @@ impl Detector {
         (count >= config.same_range_threshold).then_some(Pattern::SameRange { count })
     }
 
-    /// Records the end of a model step and reports steps or tokens spent without progress.
-    pub fn observe_step(&mut self, config: &DetectorConfig, step_tokens: u64) -> Option<Pattern> {
+    /// Records the end of a model step and reports steps or written tokens spent without progress.
+    pub fn observe_step(
+        &mut self,
+        config: &DetectorConfig,
+        written_tokens: u64,
+    ) -> Option<Pattern> {
         self.steps_since_progress += 1;
-        self.tokens_since_progress = self.tokens_since_progress.saturating_add(step_tokens);
+        self.tokens_since_progress = self.tokens_since_progress.saturating_add(written_tokens);
         if self.steps_since_progress >= config.no_progress_steps {
             return Some(Pattern::NoProgress {
                 steps: self.steps_since_progress,

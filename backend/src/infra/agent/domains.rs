@@ -1946,7 +1946,7 @@ stop = ["budget", "owner_cancel"]
         assert!(guest.limits.max_tokens < admin.limits.max_tokens);
         assert!(guest.memory.read.is_empty() && !guest.memory.propose);
         assert!(admin.memory.propose);
-        assert_eq!(admin.limits.max_steps, 12);
+        assert_eq!(admin.limits.max_steps, 24);
     }
 
     #[tokio::test]

@@ -69,6 +69,16 @@ pub(super) fn paragraphs(markdown: &str) -> Vec<Paragraph> {
             flush(&mut open);
             continue;
         }
+        let fields = fields_of(trimmed);
+        if fields.len() > 1 {
+            // A row of cards or signals: read as one paragraph, its rows would run together into a sentence nobody wrote.
+            flush(&mut open);
+            for field in fields {
+                open = Some((number, false, vec![field]));
+                flush(&mut open);
+            }
+            continue;
+        }
         let (quoted, body) = strip_quote(trimmed);
         let (starts_item, body) = strip_list_marker(body);
         if starts_item {
@@ -85,6 +95,28 @@ pub(super) fn paragraphs(markdown: &str) -> Vec<Paragraph> {
     }
     flush(&mut open);
     found
+}
+
+/// The parts of `name | what it is`, as blocks such as `:::icon-cards` write their rows. The bar has a space on both sides,
+/// which the one in `[[post|label]]` does not, and one inside inline code is text.
+fn fields_of(line: &str) -> Vec<&str> {
+    let mut fields = Vec::new();
+    let mut in_code = false;
+    let mut start = 0;
+    for (at, character) in line.char_indices() {
+        in_code ^= character == '`';
+        if character == '|'
+            && !in_code
+            && line[..at].ends_with(' ')
+            && line[at + 1..].starts_with(' ')
+        {
+            fields.push(line[start..at].trim());
+            start = at + 1;
+        }
+    }
+    fields.push(line[start..].trim());
+    fields.retain(|field| !field.is_empty());
+    fields
 }
 
 fn strip_quote(line: &str) -> (bool, &str) {

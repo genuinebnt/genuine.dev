@@ -52,7 +52,8 @@ pub struct Limits {
     pub max_steps: u32,
     /// Longest a run may take, in milliseconds, from its start.
     pub max_wall_ms: u64,
-    /// Most tokens (input plus output) in one run.
+    /// Most tokens (input plus output) in one run. Every step reads the instructions and the tools again (about 24,000 tokens
+    /// for the owner's assistant), so this has to leave room for all of `max_steps`.
     pub max_tokens: u64,
     /// Most the run may cost, in millionths of a dollar.
     pub max_cost_micros: u64,
@@ -71,9 +72,9 @@ fn default_model_idle_ms() -> u64 {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            max_steps: 12,
-            max_wall_ms: 360_000,
-            max_tokens: 120_000,
+            max_steps: 24,
+            max_wall_ms: 720_000,
+            max_tokens: 900_000,
             max_cost_micros: 500_000,
             max_consecutive_tool_errors: 3,
             max_model_idle_ms: default_model_idle_ms(),

@@ -138,15 +138,23 @@ fn split_request(req: AiRequest) -> (String, Vec<Message>, Message) {
 }
 
 /// How long to wait before asking again after the `tried`-th failure, when waiting can help: the provider limits a free key per
-/// minute, or says it is overloaded. `None` when asking again would only fail the same way.
-fn worth_waiting(err: &PromptError, tried: usize) -> Option<std::time::Duration> {
+/// minute, or says it is overloaded. `None` when asking again would only fail the same way, or when the owner has `waited` long
+/// enough already.
+fn worth_waiting(
+    err: &PromptError,
+    tried: usize,
+    waited: std::time::Duration,
+) -> Option<std::time::Duration> {
     let report = report_of(err)?;
     match report.http_status {
-        Some(429) if tried == 0 => {
-            let asked = report
-                .retry_after(std::time::SystemTime::now())
-                .unwrap_or(RATE_LIMIT_DEFAULT_WAIT);
-            (asked <= PER_MINUTE_LIMIT).then_some(asked.min(RATE_LIMIT_MAX_WAIT))
+        Some(429) => {
+            let asked = report.retry_after(std::time::SystemTime::now());
+            // One guess when the provider gives no time; it may be a bill unpaid, which no wait clears.
+            if asked.is_none() && tried > 0 {
+                return None;
+            }
+            let wait = asked.unwrap_or(RATE_LIMIT_DEFAULT_WAIT) + RATE_LIMIT_MARGIN;
+            (waited + wait <= RATE_LIMIT_MAX_WAITED).then_some(wait)
         }
         Some(status) if OVERLOADED.contains(&status) => OVERLOADED_WAITS.get(tried).copied(),
         _ => None,
@@ -171,7 +179,11 @@ fn rate_limit_sentence(
     resets_in: Option<std::time::Duration>,
     raw: &str,
 ) -> String {
-    match resets_in.filter(|wait| *wait > PER_MINUTE_LIMIT) {
+    match resets_in {
+        Some(wait) if wait <= PER_MINUTE_LIMIT => format!(
+            "{provider} takes only so many requests a minute on this key, and they are used up. Try again in {} s.",
+            wait.as_secs() + 1
+        ),
         Some(wait) => {
             let minutes = wait.as_secs().div_ceil(60);
             let resets = if minutes < 90 {
@@ -190,9 +202,12 @@ fn rate_limit_sentence(
     }
 }
 
-/// A free provider key is limited per minute; one short wait often clears it, a long one is better told to the owner.
+/// A free provider key is limited per minute, to 15 requests on Gemini's, and one check in the editor asks up to eight times:
+/// waiting as long as the provider asks clears it, up to this long over all tries. More is better told to the owner.
+const RATE_LIMIT_MAX_WAITED: std::time::Duration = std::time::Duration::from_secs(40);
 const RATE_LIMIT_DEFAULT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
-const RATE_LIMIT_MAX_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+/// Asking on the very moment the provider names is often refused once more.
+const RATE_LIMIT_MARGIN: std::time::Duration = std::time::Duration::from_millis(300);
 /// What providers answer while they have more requests than they can serve (529 is Anthropic's).
 const OVERLOADED: [u16; 2] = [503, 529];
 const OVERLOADED_WAITS: [std::time::Duration; 2] = [
@@ -369,6 +384,7 @@ pub async fn complete_with(
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens);
     let mut tried = 0;
+    let mut waited = std::time::Duration::ZERO;
     loop {
         let result = agent.prompt(prompt.clone()).history(history.clone()).await;
         match result {
@@ -378,9 +394,10 @@ pub async fn complete_with(
                     text: response.output(),
                 });
             }
-            Err(err) => match worth_waiting(&err, tried) {
+            Err(err) => match worth_waiting(&err, tried, waited) {
                 Some(wait) => {
                     tried += 1;
+                    waited += wait;
                     tracing::warn!(
                         wait_ms = wait.as_millis() as u64,
                         "the AI provider is rate limiting or overloaded; asking again"
@@ -509,11 +526,19 @@ mod tests {
         let told = rate_limit_sentence("Gemini", Some(hours), raw);
         assert!(told.contains("about 3 hours"), "{told}");
         assert!(!told.contains('{'), "{told}");
-        let brief = rate_limit_sentence("Gemini", Some(std::time::Duration::from_secs(30)), raw);
+        let unknown = rate_limit_sentence("Gemini", None, raw);
         assert_eq!(
-            brief,
+            unknown,
             "Gemini rate-limited this request: You exceeded your current quota."
         );
+    }
+
+    #[test]
+    fn a_limit_for_the_minute_is_told_with_the_seconds_left_and_no_address_to_read() {
+        let raw = "You exceeded your current quota, please check your plan and billing details. https://example.com/limits";
+        let told = rate_limit_sentence("Gemini", Some(std::time::Duration::from_millis(848)), raw);
+        assert!(told.ends_with("Try again in 1 s."), "{told}");
+        assert!(!told.contains("billing"), "{told}");
     }
 
     #[test]

@@ -41,6 +41,8 @@ const MAX_CANDIDATES: i64 = 200;
 /// Notes held against the style sheet in one call, the newest first.
 const MAX_SHEET_NOTES: i64 = 60;
 const SHEET_MAX_TOKENS: u32 = 900;
+/// How many notes a proposal is held against; the oldest are past the point of being asked again.
+const NOTES_SHOWN: i64 = 80;
 
 /// `site_settings` key holding when the last suggestion run stopped reading, so a turn is never read twice.
 const READ_UNTIL_KEY: &str = "agent_memory_suggested_until";
@@ -184,12 +186,24 @@ fn parse_proposals(answer: &str, reading: Reading, sources: &[Source]) -> Vec<Pr
     proposals
 }
 
-/// Asks the model what is worth remembering from `sources`. `None` when it could not be asked; an empty list when nothing is.
+/// Asks the model what is worth remembering from `sources`, shown the notes the owner already answered (`answered`) so that it
+/// does not propose one again in other words. `None` when it could not be asked; an empty list when nothing is.
 pub async fn propose<M: TextModel>(
     model: &M,
     reading: Reading,
     sources: &[Source],
+    answered: &[String],
 ) -> Option<Vec<Proposal>> {
+    let mut system = reading.system();
+    if !answered.is_empty() {
+        system.push_str(
+            "\n\nThe owner has already kept or turned down these notes. Never propose one that says the same in other words:",
+        );
+        for note in answered {
+            system.push_str("\n- ");
+            system.push_str(note);
+        }
+    }
     let text: String = sources
         .iter()
         .enumerate()
@@ -200,7 +214,7 @@ pub async fn propose<M: TextModel>(
             messages: vec![
                 AiMessage {
                     role: Role::System,
-                    content: reading.system(),
+                    content: system,
                 },
                 AiMessage {
                     role: Role::User,
@@ -246,6 +260,16 @@ async fn move_read_until(pool: &PgPool, key: &str, until: OffsetDateTime) -> Res
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// The newest notes in any state, a rejected one included: what a proposal must not repeat.
+async fn answered_notes(pool: &PgPool) -> Result<Vec<String>, AppError> {
+    Ok(
+        sqlx::query_scalar("select body from agent_memories order by created_at desc limit $1")
+            .bind(NOTES_SHOWN)
+            .fetch_all(pool)
+            .await?,
+    )
 }
 
 /// Adds each proposal as a proposed memory unless the same text is held in any state (approved, rejected or trashed), so a
@@ -311,7 +335,8 @@ pub async fn suggest<M: TextModel>(
         })
         .collect();
 
-    let Some(proposals) = propose(model, Reading::Chats, &said).await else {
+    let answered = answered_notes(pool).await?;
+    let Some(proposals) = propose(model, Reading::Chats, &said, &answered).await else {
         return Ok(None);
     };
     let proposed = add_proposed(pool, proposals).await?;
@@ -352,7 +377,8 @@ pub async fn seed<M: TextModel>(pool: &PgPool, model: &M) -> Result<Option<Sugge
         })
         .collect();
 
-    let Some(proposals) = propose(model, Reading::Posts, &read).await else {
+    let answered = answered_notes(pool).await?;
+    let Some(proposals) = propose(model, Reading::Posts, &read, &answered).await else {
         return Ok(None);
     };
     let proposed = add_proposed(pool, proposals).await?;
@@ -740,10 +766,14 @@ mod tests {
 
     impl TextModel for Scripted {
         async fn complete(&self, request: AiRequest) -> Result<ModelAnswer, AppError> {
-            self.1
-                .lock()
-                .expect("asked")
-                .push(request.messages[1].content.clone());
+            self.1.lock().expect("asked").push(
+                request
+                    .messages
+                    .iter()
+                    .map(|one| one.content.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            );
             let text = self.0.lock().expect("script").pop().unwrap_or("{}");
             Ok(ModelAnswer {
                 text: text.to_owned(),
@@ -901,12 +931,15 @@ mod tests {
         ]);
         let messages = [said("Always open with the result, then the method.")];
 
-        let proposals = propose(&model, Reading::Chats, &messages)
+        let kept = ["Never uses exclamation marks.".to_owned()];
+        let proposals = propose(&model, Reading::Chats, &messages, &kept)
             .await
             .expect("answered");
 
         assert_eq!(proposals.len(), 1);
-        assert!(model.1.lock().expect("asked")[0].contains("Message 1: Always open with"));
+        let asked = &model.1.lock().expect("asked")[0];
+        assert!(asked.contains("Message 1: Always open with"));
+        assert!(asked.contains("- Never uses exclamation marks."), "{asked}");
     }
 
     #[test]

@@ -1130,7 +1130,7 @@
           "type": "integer"
         },
         "max_tokens": {
-          "description": "Most tokens (input plus output) in one run.",
+          "description": "Most tokens (input plus output) in one run. Every step reads the instructions and the tools again (about 24,000 tokens\nfor the owner's assistant), so this has to leave room for all of `max_steps`.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -1396,14 +1396,14 @@
           "type": "object"
         },
         {
-          "description": "Many tokens spent with nothing new to show for them.",
+          "description": "Much written with nothing new to show for it.",
           "properties": {
             "pattern": {
               "const": "token_growth",
               "type": "string"
             },
             "tokens": {
-              "description": "Tokens since anything new appeared.",
+              "description": "Tokens the model wrote since anything new appeared.",
               "format": "uint64",
               "minimum": 0,
               "type": "integer"

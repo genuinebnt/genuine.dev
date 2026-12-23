@@ -291,6 +291,9 @@ async fn research(
     }))
 }
 
+/// The free indexes match every word, so a search that found nothing was mostly too long.
+const NOTHING_FOUND: &str = "nothing matched all of these words: search again for the name of the thing alone, or with one more word";
+
 #[derive(Deserialize)]
 struct SearchArgs {
     query: String,
@@ -332,9 +335,13 @@ async fn search(
             })
         })
         .collect();
+    let note = [hits.note, results.is_empty().then_some(NOTHING_FOUND)]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>();
     Ok(ToolOutput::outside(json!({
         "results": results,
-        "note": hits.note,
+        "note": note.join("; "),
         "left": desk.left(),
     })))
 }
@@ -502,8 +509,8 @@ pub fn helper_tools(research_desk: Arc<Research>) -> Result<Vec<Arc<dyn Tool>>, 
         tool(
             descriptor(
                 "web.search",
-                "Searches the web and returns titles, addresses and short summaries. Use a few telling words, as you would in a \
-                 search engine.",
+                "Searches the web and returns titles, addresses and short summaries. Use two to four telling words, the name \
+                 of the thing first.",
                 json!({
                     "type": "object",
                     "properties": {

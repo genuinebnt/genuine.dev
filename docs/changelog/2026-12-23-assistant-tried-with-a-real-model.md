@@ -1,0 +1,17 @@
+## The assistant, tried whole with a real model
+- Every assistant feature was run with real Gemini on a test copy with sample posts; what was tried, what came back and what is left is in `docs/AI-LIVE-FLOWS.md`.
+- A run may take 24 steps, 12 minutes, 900,000 tokens and $0.50 (was cut off before the block it was asked for was written), and "stuck" counts only what the model writes. A step that passes a limit still finishes the calls it asked for.
+- `docs.insert_diagram` takes `steps`, so an animation is a `:::flow` with steps and no longer a row of hand-drawn SVGs. An SVG that uses a colour or an arrowhead nobody defined is refused with the reason.
+- Code to be read a few lines at a time becomes a `:::codebase` with steps.
+- A question about selected text is answered in the panel. Before, the answer was offered in place of the text.
+- An answer for which no page was read says so, and cannot claim a source.
+- When a free key's minute is full, the assistant waits up to 40 seconds by itself, and otherwise says how many seconds are left. The editor's cards show the same sentence instead of "wait a moment".
+- A model that is busy is asked twice more, not once: a free model often refuses two times in a row.
+- The same note is not suggested again in other words.
+- A chart with numbers that are in neither the notes nor the sources is followed by a line to check them.
+- `editor.run_tool` works on a post that is in no series; every call failed with a 422.
+- "Describe it" for a routine shows the draft to the server first and asks once more with its reasons when a placeholder does not exist.
+- "Check against my other posts" reads the rows of a card block one by one, not as one long sentence.
+- The visual pass counts a `:::flow` as a diagram the post has.
+- Beside a conversation, older waiting changes are folded into one line, so the answer stays in view.
+- An edit whose words arrive with a backslash before each quotation mark (a small model copies `:::flow "Title"` that way) is told so, so its second try works; before, the run ended without a word.

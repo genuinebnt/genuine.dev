@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, fit};
 use crate::cpu;
+use crate::domain::block_ops::{OVER_ESCAPED, is_over_escaped};
 
 pub const TOOL_NAME: &str = "editor.run_tool";
 pub const DESCRIBE_TOOL_NAME: &str = "editor.describe_directive";
@@ -131,6 +132,13 @@ struct Job {
     after: String,
 }
 
+/// The text at `pointer`, empty when there is none.
+fn text_at<'a>(doc: &'a Value, pointer: &str) -> &'a str {
+    doc.pointer(pointer)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+}
+
 fn char_floor(text: &str, mut index: usize) -> usize {
     while !text.is_char_boundary(index) {
         index -= 1;
@@ -165,6 +173,7 @@ fn plan_job(tool: &EditorTool, body: &str, quote: &str) -> Result<Job, ToolError
         )));
     }
     let at = match body.matches(quote).count() {
+        0 if is_over_escaped(body, quote) => return Err(invalid(OVER_ESCAPED)),
         0 => {
             return Err(invalid(
                 "`quote` is not in the draft exactly as written; read the draft again and copy the words exactly",
@@ -270,11 +279,12 @@ impl RunTool {
             "document": body,
             "text_only": tool.is_text_only(),
             "meta": {
-                "title": doc.get("title"),
-                "summary": doc.get("summary"),
-                "kind": doc.get("kind"),
+                "title": text_at(&doc, "/title"),
+                "summary": text_at(&doc, "/summary"),
+                "kind": text_at(&doc, "/kind"),
                 "tags": doc.pointer("/metadata/tags").cloned().unwrap_or_else(|| json!([])),
-                "series": doc.pointer("/series/name"),
+                // A post in no series has none to name, and the editor reads these as text, never as null.
+                "series": text_at(&doc, "/series/name"),
             },
         });
         let (status, answer) = self

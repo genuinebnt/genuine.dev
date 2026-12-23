@@ -23,7 +23,7 @@ Plan reference: docs/AGENT-PLAN.md §59 (R9). Ids are never reused.
 | I15 | With a ledger, a finished call is answered from the record and runs once. | `agent-runtime/src/runtime_tests.rs::with_a_ledger_a_call_that_already_finished_answers_from_the_record_and_runs_once` |
 | I16 | A result over the tool's size cap is refused, never silently cut. | `agent-runtime/src/runtime_tests.rs::a_result_over_the_tools_size_cap_is_refused_not_truncated` |
 | I17 | A tool that runs past its timeout comes back as a timeout error. | `agent-runtime/src/runtime_tests.rs::a_tool_that_runs_past_its_timeout_comes_back_as_a_timeout_error` |
-| I18 | The step limit stops the run. | `agent-core/src/run_tests.rs::the_step_limit_stops_the_run` |
+| I18 | The step limit stops the run. | `agent-core/src/run_tests.rs::the_calls_of_the_step_that_reaches_a_limit_run_before_the_run_stops` |
 | I19 | The cost limit stops the run and a long run cannot overshoot it. | `agent-core/src/run_tests.rs::the_cost_limit_stops_the_run_and_cannot_be_overshot_by_a_long_run` |
 | I20 | What a tool spends counts against the run and can end it before the next model call. | `agent-runtime/src/runtime_tests.rs::a_tool_that_spends_the_runs_budget_ends_the_run_before_the_model_is_asked_again` |
 | I21 | Three failing tool calls in a row stop the run; a success resets the count. | `agent-core/src/run_tests.rs::three_failing_tool_calls_in_a_row_stop_the_run` |

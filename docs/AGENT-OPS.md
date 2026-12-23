@@ -26,7 +26,7 @@ A tool or model that is switched off refuses at its next call, also in runs that
 | Money per month, all AI | $10 | Budget |
 | Readers' part of it | 25% | Audiences |
 | Questions per visitor and hour | 20 | Audiences |
-| One run | 12 steps, 6 minutes, 120,000 tokens, $0.50 | Limits; an agent's own numbers win where it has some |
+| One run | 24 steps, 12 minutes, 900,000 tokens, $0.50 | Limits; an agent's own numbers win where it has some |
 | Preference changes a day | 30 | Changes |
 | Reference searches, web searches a day | 20, 40 | Budget |
 

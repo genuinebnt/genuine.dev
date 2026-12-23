@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedPart, diagramHint, invalidReason, layoutReport, remember, reportLine, visualCandidates, withoutRemembered } from "./visual";
+import { changedPart, diagramHint, hasFigure, invalidReason, layoutReport, remember, reportLine, visualCandidates, withoutRemembered } from "./visual";
 
 const SECTION = "Mutex guards one value. RwLock allows many readers.";
 
@@ -87,6 +87,13 @@ describe("diagramHint", () => {
   it("says nothing when the post already has a figure or the section is short", () => {
     expect(diagramHint([{ heading: "x", markdown: flowing }], true)).toBeNull();
     expect(diagramHint([{ heading: "x", markdown: "The client sends a request." }], false)).toBeNull();
+  });
+});
+
+describe("hasFigure", () => {
+  it("counts the boxes and arrows the assistant draws as a diagram the post has", () => {
+    expect(hasFigure('Text.\n\n:::flow "The request path"\nclient -> gateway\n:::')).toBe(true);
+    expect(hasFigure("Text about a flow.")).toBe(false);
   });
 });
 

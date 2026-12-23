@@ -4,15 +4,16 @@
 //! carries the draft out is how injected instructions leak it). A published page has such parts taken out anyway; a model
 //! that offers one is told instead, so nothing it tried reaches the post's source. It is judged on the HTML the renderer
 //! makes before anything is taken out, so one walk covers every directive, argument and raw HTML block, and only what
-//! the change adds counts: what the post already had is the owner's. A drawing whose words collide or run out of it is
-//! refused the same way, with the words named, so a model redraws it before anyone sees it.
+//! the change adds counts: what the post already had is the owner's. A drawing whose words collide or run out of it, or
+//! that names a colour or an arrowhead that is not there, is refused the same way, with the fault named, so a model redraws it before
+//! anyone sees it.
 
 use std::collections::HashMap;
 
 use crate::address::{as_an_address, decode};
 use crate::catalogue::{self, Scope};
 use crate::directive::{self, Node};
-use crate::svg::geometry;
+use crate::svg::{geometry, references};
 use crate::tag;
 use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
 
@@ -111,7 +112,11 @@ fn drawing_offences(html: &str, found: &mut Vec<String>) {
         let Some(end) = rest.find("</svg>") else {
             continue;
         };
-        for fault in geometry::problems(&rest[..end + "</svg>".len()]) {
+        let svg = &rest[..end + "</svg>".len()];
+        for fault in geometry::problems(svg)
+            .into_iter()
+            .chain(references::problems(svg))
+        {
             let fault = format!("a drawing where {fault}");
             if !faults.contains(&fault) {
                 faults.push(fault);

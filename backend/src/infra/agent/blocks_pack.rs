@@ -402,14 +402,14 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         )?,
         operation(
             INSERT_DIAGRAM,
-            "Draws a diagram from nodes and edges and adds it, as a `:::flow`, after the block that holds `after`. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
+            "Draws a diagram from nodes and edges and adds it, as a `:::flow`, after the block that holds `after`. With `steps` it is an animation. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
             generated::diagram_properties(&slug, &after),
             &["slug", "after", "caption", "nodes"],
             Operation::InsertDiagram,
         )?,
         operation(
             ANIMATE,
-            "Turns the `:::flow` or `:::diagram` that holds `quote` into a `:::diagram-sequence` the reader steps through, one frame per step (steps marked `with_previous` share the frame before). The figure's caption is not carried over, so give each step one.",
+            "Makes the `:::flow` or `:::diagram` that holds `quote` something the reader plays or steps through, one frame per step (steps marked `with_previous` share the frame before). Give each step a caption. A `:::flow` keeps its short form unless a part has to vanish or move.",
             generated::animation_properties(&slug, &quote),
             &["slug", "quote", "steps"],
             Operation::Animate,
@@ -504,6 +504,22 @@ mod tests {
     }
 
     #[test]
+    fn a_diagram_given_steps_is_told_in_that_order() {
+        let draw = json!({ "after": "Intro", "caption": "Write path",
+            "nodes": [{ "id": "api", "label": "API" }, { "id": "log", "label": "Log" }],
+            "edges": [{ "from": "api", "to": "log" }],
+            "steps": [{ "parts": ["api", "api -> log"], "text": "The API writes to the log." }] });
+
+        let (drawn, _) = proposed(Operation::InsertDiagram, DRAFT, &draw).expect("drawn");
+
+        let after = applied(DRAFT, &drawn);
+        assert!(
+            after.contains("@step api, api -> log: The API writes to the log.\n:::"),
+            "{after}"
+        );
+    }
+
+    #[test]
     fn a_diagram_is_drawn_from_its_nodes_and_then_stepped_through() {
         let draw = json!({ "after": "Intro", "caption": "Write path",
             "nodes": [{ "id": "api", "label": "API" }, { "id": "log", "label": "Log" }],
@@ -515,11 +531,20 @@ mod tests {
             "{body}"
         );
 
-        let animate = json!({ "quote": ":::flow \"Write path\"",
-            "steps": [{ "do": "show", "targets": ["node-log"], "caption": "The log appears" }] });
+        let shown = json!({ "do": "show", "targets": ["node-log", "edge-api-log"], "caption": "The log is written" });
+        let animate = json!({ "quote": ":::flow \"Write path\"", "steps": [shown] });
         let (stepped, _) = proposed(Operation::Animate, &body, &animate).expect("stepped");
         let after = applied(&body, &stepped);
+        assert!(
+            after.contains("api -> log\n@step log, api -> log: The log is written\n:::"),
+            "a flow stays a short list: {after}"
+        );
 
+        let moved =
+            json!({ "do": "move", "targets": ["node-log"], "dx": 8, "caption": "The log moves" });
+        let animate = json!({ "quote": ":::flow \"Write path\"", "steps": [moved] });
+        let (stepped, _) = proposed(Operation::Animate, &body, &animate).expect("stepped");
+        let after = applied(&body, &stepped);
         assert!(
             after.contains(":::diagram-sequence\n:::step \"Start\""),
             "{after}"

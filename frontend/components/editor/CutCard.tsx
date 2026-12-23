@@ -56,7 +56,7 @@ export function CutCard({ session }: { session: EditorSession }) {
       const place = places.current.get(block)?.now();
       if (!place || place.changed) continue;
       const content = inlineAnswer(session, text);
-      if (typeof content !== "string") rewrites.push(createRewrite(editor.state.doc, { from: place.from, to: place.to, content, kind: "Cut to N", cutAs: cutAs.current }));
+      if (typeof content !== "string") rewrites.push(createRewrite(editor.state.doc, { from: place.from, to: place.to, content, kind: "Cut", cutAs: cutAs.current }));
     }
     if (rewrites.length > 0) editor.commands.putRewrites(rewrites);
     return rewrites.length;

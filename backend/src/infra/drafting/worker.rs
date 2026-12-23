@@ -14,6 +14,7 @@ use time::OffsetDateTime;
 use tokio::sync::Notify;
 use uuid::Uuid;
 
+use super::honest;
 use super::prompts::{self, SectionAsk};
 use super::sources::{self, Reader, WebReader};
 use super::store::{self, Job, SectionState};
@@ -377,6 +378,16 @@ impl Worker {
             return Ok(None);
         }
         let (text, references) = sources::linked(&text, &research);
+        let given = [
+            &job.brief.idea,
+            &job.brief.notes,
+            material.as_deref().unwrap_or_default(),
+        ]
+        .join("\n");
+        let text = honest::with_unsourced_charts_marked(
+            &honest::without_repeated_todos(&text, &body),
+            &given,
+        );
         let addition = Addition {
             markdown: &text,
             references,

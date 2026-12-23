@@ -3192,8 +3192,9 @@ async fn drive<M: ModelPort>(tools: Tools, model: M) -> (M, Finished, RecordingS
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_passing_model_fault_is_retried_once_and_then_ends_the_run() {
+async fn a_passing_model_fault_is_retried_twice_and_then_ends_the_run() {
     let script = [
+        fault(ErrorClass::Transient),
         fault(ErrorClass::Transient),
         fault(ErrorClass::Transient),
         answer("never reached", vec![]),
@@ -3201,9 +3202,9 @@ async fn a_passing_model_fault_is_retried_once_and_then_ends_the_run() {
 
     let (model, finished, sink) = drive(tools(vec![]), ScriptedModel::new(script)).await;
 
-    assert_eq!(model.requests().len(), 2);
-    assert_eq!(finished.run.wire_attempts, 2, "both are in the record");
-    assert_eq!(sink.waits, [WaitReason::Retrying]);
+    assert_eq!(model.requests().len(), 3);
+    assert_eq!(finished.run.wire_attempts, 3, "all are in the record");
+    assert_eq!(sink.waits, [WaitReason::Retrying, WaitReason::Retrying]);
     assert_eq!(
         finished.run.state,
         RunState::Failed(Failure::Model {

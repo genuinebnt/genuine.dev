@@ -43,8 +43,8 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 - [x] Assistant page: delete a glossary term, schedule a draft, delete a draft; each Allow card is the press, Undo and Redo checked (2026-12-20)
 - [x] Assistant page: approve a guestbook note, delete a guestbook note, delete a comment, close a review link; Allow, Undo and Redo checked (2026-12-20; the free key needs spacing between steps)
 - [x] Assistant page: a test mail with no sender set is refused before any card (2026-12-20)
-- [ ] Assistant page: run the content backup, Allow, no Undo offered (step written; the free key was rate limited when it ran, the journal and Undo refusal are covered by `assistant_undo`)
-- [ ] Assistant page: remove a change note (step written; the free key was rate limited for 4 minutes when it ran, the same journal path is covered by `assistant_undo` and `moderation_restore`)
+- [x] Assistant page: run the content backup, Allow, no Undo offered (2026-12-23)
+- [x] Assistant page: remove a change note; Allow, Undo and Redo checked (2026-12-23)
 - [x] Assistant page: with "turn on and tell me" on, a setting is applied with no card and Undo takes it back (2026-12-20; the settings panel has no sideways overflow at 390 px)
 - [x] Inbox: a change left waiting is listed and Accept applies it (2026-12-20)
 - [x] Assistant page: copy a post into a draft, turn an idea into a draft, start a series from a template; Allow, Undo (draft removed, idea back on the lane), Redo (2026-12-20)
@@ -84,6 +84,31 @@ doubled word, an unlinked claim and a wrong statement planted in it.
 
 The small model misses doubled words and figures that disagree inside one draft; the grammar check underlines the first.
 
+## Everything, run live 2026-12-23
+
+A free Gemini key (`gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` when the first model's day was spent), sample posts only,
+every step of `ai-flows.mjs` and the tools below. All of it answers; the last column is what had to change first.
+
+| Feature | What came back | Fixed because of it |
+|---|---|---|
+| Chat: a diagram, an animation, an SVG, a chart, a demo with a slider, a memory layout, a code walkthrough, a table | each a block that renders, waiting for Allow | runs stopped at the token limit before the block was written; animations were hand-drawn SVGs, now `docs.insert_diagram` takes `steps`; arrowheads that no marker defined and colours the site lacks are refused; a walkthrough is a `:::codebase` with steps |
+| Start a post, Make from an idea, notes from an address, the promise check | a draft with its figures and references | a chart could show numbers nobody gave; a line to check now follows it. The same to-do was written once per section |
+| Selected text: Shorten, Ask, Make block, a question | a word diff, an answer | a question was answered in place of the text; it is answered in the panel now |
+| `editor.run_tool` in the chat | the tool's own card | a post in no series failed every call with a 422 |
+| Web research, package and advisory lookup, statistics, grammar | right, with sources when there were any | an answer from memory said "according to the man page"; it now says it was not checked |
+| Memory: remember, suggest, seed, conflicts | sensible notes | the same note was suggested again in other words |
+| 27 changes on the assistant page and in the inbox, with Allow, then Undo and Redo where the change has them | all right | old waiting changes pushed the answer out of view |
+| A routine from a description ("Describe it") | saved, ran, told the owner | a placeholder that does not exist; it is asked once more with the server's reasons |
+| Check against my other posts | one real clash of figures | the rows of a card block were read as one sentence |
+| Split into a series, Read it as a skimmer, series continuity, Make the whole post visual, Visual pass | right; Split says when a post is too short | Visual pass said a post with a `:::flow` had no diagram |
+| Drawing from a photo | four boxes and three arrows, every word right | open: the second look reports that an arrow is curved, and the drawing is made once more for nothing |
+| Picture and text file on a message, microphone (Gemini, English, a robot's voice) | both understood; two names misheard | |
+| Readers' helper: question, summary, explain, reading path; asked to list the drafts | quotes with their section; refused the last | |
+| The free key's limits (15 requests a minute, a daily one per model) | it waits up to 40 s by itself, then says how many seconds are left | the raw answer of the provider was shown, or "wait a moment" when an hour was left |
+
+Not tried: files in PDF, an OpenAI or Anthropic key, an iPhone's microphone, image generation (its own quota), running code (needs the
+runner), "Animate this diagram", "Rewrite to my voice", a web search service (only the open sources: Hacker News, Wikipedia, MDN, docs.rs).
+
 ## Mocked runs and live runs
 
 A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,
@@ -98,20 +123,15 @@ The switch is the provider in Settings > AI: with a key and a feature on, the ed
 with none (or a feature off, or over its cap) the model is not available and callers fall back to rules or say so. A mock never replaces a live run in a tick: say "mocked model"
 in the note, as the plan's ticks do.
 
-### Flows never run live (mock only, 2026-12-21)
+### Flows never run live (mock only, 2026-12-23)
 
 Each needs a pass with a real key before its box is called done in the live column above.
 
-- Code tools: Error decoder; Types to diagram (no model: parsed by hand), Version stamp (no model: package lookup).
-- TL;DR and Consistency.
 - "Rewrite to my voice" from the voice-drift check (Checks tab).
-- `grammar.check` called by the assistant (scripted model only).
-- Files on an assistant message (2026-12-22): a picture and a PDF with a model of each provider, a follow-up about the same
-  picture, and `media.add_attached` after "put this picture in the draft".
-- The microphone: `POST /admin/ai/transcribe` with a Gemini key and with an OpenAI key, a sentence with names from the glossary,
-  on an iPhone (Safari and the installed app) and on a desktop.
-- `pictures` on `POST /admin/ai/compose`: "Add a diagram for it" (three kinds from one paragraph, then the second look) and "Drawing from a
-  photo" (a real whiteboard, a screenshot, a photo with no boxes in it). See that a fine drawing gets an empty list of problems.
+- A PDF on an assistant message, files with a model of OpenAI and Anthropic, and `media.add_attached` after "put this picture in the draft".
+- The microphone with an OpenAI key, on an iPhone (Safari and the installed app), with names from the glossary.
+- "Add a diagram for it" (three kinds from one paragraph, then the second look) and "Drawing from a photo" with a real whiteboard and a
+  photo with no boxes in it.
 - Run no model at all, so nothing to run live: missing directive arguments, "Fix N directives", the style checks and
   the voice measurement.
 
