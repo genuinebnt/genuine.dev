@@ -826,6 +826,8 @@ textarea.k-inp {
   &:hover { background: color-mix(in oklab, var(--acc) 26%, var(--bg)); text-decoration: none; &::after { translate: 3px 0; } }
   &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 }
+// The button does it here, so it has no arrow to somewhere else.
+.ins-acts .ins-go.here { cursor: pointer; &::after { content: none; } &:disabled { opacity: 0.6; cursor: default; } }
 .ins-ib {
   appearance: none; position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; cursor: pointer;
   border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); color: var(--mut);

@@ -6,10 +6,10 @@ use sqlx::PgPool;
 
 use super::chunking::chunk_markdown;
 use super::embeddings::{RigEmbeddingProvider, rate_limit_pause, reindex_batch_size};
-use crate::app::ports::{AiUsage, Embedded, EmbeddingProvider};
+use crate::app::ports::{Embedded, EmbeddingProvider};
 use crate::domain::{Document, EmbeddingSettings};
 use crate::error::AppError;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::embeddings_repo::{self, EmbeddingRow};
 
 /// Brings one document's stored chunks up to date with what it says now, and tells why when it could not.
@@ -22,11 +22,8 @@ pub async fn reembed_document(
     doc: &Document,
 ) -> Result<(), AppError> {
     let documents = std::slice::from_ref(doc);
-    let outcome = reembed_all(pool, settings, documents, Stored::Reuse, |_| true).await;
-    if outcome.chunks > 0 {
-        let label = format!("embed · {}", doc.title);
-        ai_usage::record(pool, CallKind::Embeddings, &label, &outcome.usage).await;
-    }
+    let call = Call::by_owner(pool, CallKind::Embeddings, "Indexed again").about(doc.id);
+    let outcome = reembed_all(pool, settings, call, documents, Stored::Reuse, |_| true).await;
     match outcome.problem {
         Some(problem) => Err(AppError::Ai(problem)),
         None => Ok(()),
@@ -61,22 +58,22 @@ pub struct ReindexOutcome {
     pub failed: usize,
     /// Chunks sent to the provider; the ones stored already are not among them.
     pub chunks: usize,
-    pub usage: AiUsage,
     /// What went wrong last, in the provider's words.
     pub problem: Option<String>,
 }
 
-/// [`embed_pages`] with the provider and model of `settings`.
+/// [`embed_pages`] with the provider and model of `settings`, every request written down for `call`.
 pub async fn reembed_all(
     pool: &PgPool,
     settings: &EmbeddingSettings,
+    call: Call,
     documents: &[Document],
     stored: Stored,
     on_group: impl FnMut(&ReindexOutcome) -> bool,
 ) -> ReindexOutcome {
     let target = Target {
         pool,
-        provider: &RigEmbeddingProvider::new(settings.clone()),
+        provider: &RigEmbeddingProvider::new(settings.clone(), call),
         model: &settings.model,
         batch_size: reindex_batch_size(settings),
     };
@@ -184,7 +181,6 @@ async fn embed_group<P: EmbeddingProvider>(
     for batch in missing.chunks(target.batch_size) {
         match embed_batch(target.provider, batch).await {
             Ok(embedded) => {
-                add_usage(&mut outcome.usage, &embedded.usage);
                 outcome.chunks += batch.len();
                 new.extend(batch.iter().cloned().zip(embedded.vectors));
             }
@@ -230,13 +226,4 @@ async fn embed_group<P: EmbeddingProvider>(
         outcome.done += 1;
     }
     true
-}
-
-fn add_usage(total: &mut AiUsage, call: &AiUsage) {
-    total.input_tokens += call.input_tokens;
-    total.output_tokens += call.output_tokens;
-    total.cost_usd = match (total.cost_usd, call.cost_usd) {
-        (None, None) => None,
-        (a, b) => Some(a.unwrap_or(0.0) + b.unwrap_or(0.0)),
-    };
 }

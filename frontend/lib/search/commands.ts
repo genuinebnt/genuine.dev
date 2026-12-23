@@ -69,6 +69,8 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Library", "/admin", ["posts", "drafts", "all documents"], "G L"],
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
   ["Server analytics", "/admin/analytics/server", ["errors", "uptime", "load", "cpu", "memory", "disk", "vps", "requests", "database backups", "jobs"]],
+  ["AI use", "/admin/analytics/ai", ["tokens", "requests", "spend", "cost", "model", "log", "rate limit", "background jobs"]],
+  ["AI log", "/admin/analytics/ai?view=log", ["requests", "failed calls", "recent calls"]],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Images", "/admin/images", ["media library", "pictures", "uploads", "unused", "photos"]],
   ["Trash", "/admin/trash", ["deleted", "restore", "undo", "bin", "recycle", "library"]],

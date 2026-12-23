@@ -11,11 +11,11 @@ use sqlx::PgPool;
 
 use super::embeddings;
 use super::hold_off::HoldOff;
-use super::pipeline::{self, ReindexOutcome, Stored, Target};
-use crate::app::ports::{ContentRepository, EmbeddingProvider};
-use crate::domain::{Document, Slug};
+use super::pipeline::{self, Stored};
+use crate::app::ports::ContentRepository;
+use crate::domain::{AiFeature, Document, Slug};
 use crate::error::AppError;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::embeddings_repo;
 use crate::infra::jobs::{JobOutcome, counted};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
@@ -51,21 +51,26 @@ impl SavedPages {
         if embeddings::resolve_api_key(&settings).is_none() {
             return Ok(String::new());
         }
-        match ai_usage::admit_upkeep(&self.pool).await {
+        // Nothing searches the index while its switch is off; switching it on brings it up to date.
+        match ai_usage::admit(&self.pool, AiFeature::Passages).await {
             Err(AppError::AiPaused(reason)) => return Ok(reason),
-            admitted => admitted?,
+            Err(error) => return Err(error),
+            Ok(_) => {}
         }
         let documents = due(&self.pool, &settings.model, SETTLED).await?;
         if documents.is_empty() {
             return Ok(String::new());
         }
-        let target = Target {
-            pool: &self.pool,
-            provider: &embeddings::RigEmbeddingProvider::new(settings.clone()),
-            model: &settings.model,
-            batch_size: embeddings::reindex_batch_size(&settings),
-        };
-        let outcome = index(&target, &documents).await;
+        let call = self.call_for(&documents);
+        let outcome = pipeline::reembed_all(
+            &self.pool,
+            &settings,
+            call,
+            &documents,
+            Stored::Reuse,
+            |_| true,
+        )
+        .await;
         let Some(problem) = outcome.problem else {
             self.hold_off().worked();
             return Ok(format!(
@@ -79,6 +84,15 @@ impl SavedPages {
             self.tell(&documents[0], &problem).await;
         }
         Err(AppError::Ai(problem))
+    }
+
+    /// One page is named in the usage log; the parts of several may share a request.
+    fn call_for(&self, documents: &[Document]) -> Call {
+        let call = |label| Call::by_itself(&self.pool, CallKind::Embeddings, label);
+        match documents {
+            [page] => call("Saved").about(page.id),
+            _ => call("Saved pages"),
+        }
     }
 
     fn hold_off(&self) -> std::sync::MutexGuard<'_, HoldOff> {
@@ -114,17 +128,4 @@ pub async fn due(pool: &PgPool, model: &str, settled: Duration) -> Result<Vec<Do
         }
     }
     Ok(documents)
-}
-
-/// Brings `documents` up to date and writes down what it used.
-pub async fn index<P: EmbeddingProvider>(
-    target: &Target<'_, P>,
-    documents: &[Document],
-) -> ReindexOutcome {
-    let outcome = pipeline::embed_pages(target, documents, Stored::Reuse, |_| true).await;
-    if outcome.chunks > 0 {
-        let label = format!("saved pages · {}", counted(outcome.chunks, "part", "parts"));
-        ai_usage::record(target.pool, CallKind::Embeddings, &label, &outcome.usage).await;
-    }
-    outcome
 }

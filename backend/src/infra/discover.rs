@@ -30,6 +30,7 @@ use crate::domain::{
 };
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
+use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::connect::{Centroid, cosine_distance, load_centroids};
 use crate::infra::search::{MATCH_END, MATCH_START};
 
@@ -467,7 +468,8 @@ async fn semantic_question(
     if embeddings::resolve_api_key(settings).is_none() {
         return Ok(None);
     }
-    let vector = pgvector::Vector::from(embeddings::embed_query(settings, question).await?);
+    let call = Call::by_reader(pool, CallKind::Embeddings, "Question in Discover");
+    let vector = pgvector::Vector::from(embeddings::embed_query(settings, question, &call).await?);
     let Some(mut outcome) = semantic(pool, &vector, None, candidates, k, &settings.model).await?
     else {
         return Ok(None);

@@ -18,6 +18,7 @@ use sqlx::PgPool;
 use crate::app::ports::{Embedded, EmbeddingProvider, SiteSettingsRepository};
 use crate::domain::{AiProviderKind, AiSettings, EmbeddingProviderKind, EmbeddingSettings};
 use crate::error::AppError;
+use crate::infra::ai_usage::{Call, Outcome};
 use crate::infra::embeddings_repo::{self, RetrievedChunk, Scope};
 use crate::infra::repo::PgSiteSettingsRepository;
 
@@ -134,36 +135,62 @@ pub fn rate_limit_pause(err: &AppError) -> Option<Duration> {
     let AppError::Ai(message) = err else {
         return None;
     };
-    if !message.contains("429") || message.contains(DAILY_QUOTA) {
+    if !message.contains(TOO_MANY) || message.contains(DAILY_QUOTA) {
         return None;
     }
-    let asked = message
+    let asked = asked_to_wait(message).unwrap_or(DEFAULT_RATE_LIMIT_PAUSE);
+    (asked <= MAX_RATE_LIMIT_PAUSE).then(|| asked.max(Duration::from_secs(1)))
+}
+
+/// The wait a refusal names, when it does.
+fn asked_to_wait(message: &str) -> Option<Duration> {
+    message
         .split_once("\"retryDelay\": \"")
         .and_then(|(_, rest)| rest.split_once('s'))
         .and_then(|(seconds, _)| seconds.trim().parse::<f64>().ok())
         .map(Duration::from_secs_f64)
-        .unwrap_or(DEFAULT_RATE_LIMIT_PAUSE);
-    (asked <= MAX_RATE_LIMIT_PAUSE).then(|| asked.max(Duration::from_secs(1)))
 }
+
+/// The status of a refusal over a limit.
+const TOO_MANY: &str = "429";
 
 /// In the name of the quota Gemini says was used up, when it is the day's.
 const DAILY_QUOTA: &str = "PerDay";
 const DEFAULT_RATE_LIMIT_PAUSE: Duration = Duration::from_secs(30);
 const MAX_RATE_LIMIT_PAUSE: Duration = Duration::from_secs(65);
 
+/// One request to the embedding provider, written down for `call`.
 async fn embed_texts(
     settings: &EmbeddingSettings,
     texts: Vec<String>,
+    call: &Call,
 ) -> Result<Embedded, AppError> {
-    let response = embedding_model(settings)?.call(texts).await.map_err(|e| {
-        AppError::Ai(format!(
-            "{} embedding request failed: {e}",
-            provider_name(settings)
-        ))
-    })?;
+    let model = embedding_model(settings)?;
+    let sent = call
+        .sent(settings.provider.key(), &settings.model)
+        .with_text(texts.iter().map(String::as_str));
+    let response = match model.call(texts).await {
+        Ok(response) => response,
+        Err(error) => {
+            let words = error.to_string();
+            let error = AppError::Ai(format!(
+                "{} embedding request failed: {words}",
+                provider_name(settings)
+            ));
+            let outcome = if words.contains(TOO_MANY) {
+                Outcome::of_limit(asked_to_wait(&words), &words)
+            } else {
+                Outcome::Failed
+            };
+            sent.refused(outcome, &words).await;
+            return Err(error);
+        }
+    };
+    let usage = super::usage_of(&response.usage);
+    sent.ended(Outcome::Ok, &usage, &[]).await;
     // pgvector stores f32; the providers return f64 for precision they don't actually carry.
     Ok(Embedded {
-        usage: super::usage_of(&response.usage),
+        usage,
         vectors: response
             .embeddings
             .into_iter()
@@ -172,19 +199,21 @@ async fn embed_texts(
     })
 }
 
+/// The configured provider, with every request written down for one [`Call`].
 pub struct RigEmbeddingProvider {
     settings: EmbeddingSettings,
+    call: Call,
 }
 
 impl RigEmbeddingProvider {
-    pub fn new(settings: EmbeddingSettings) -> Self {
-        Self { settings }
+    pub fn new(settings: EmbeddingSettings, call: Call) -> Self {
+        Self { settings, call }
     }
 }
 
 impl EmbeddingProvider for RigEmbeddingProvider {
     async fn embed(&self, texts: Vec<String>) -> Result<Embedded, AppError> {
-        embed_texts(&self.settings, texts).await
+        embed_texts(&self.settings, texts, &self.call).await
     }
 }
 
@@ -196,14 +225,19 @@ pub async fn search_similar(
     query: &str,
     limit: i64,
     scope: Scope,
+    call: &Call,
 ) -> Result<Vec<RetrievedChunk>, AppError> {
-    let query_vector = embed_query(settings, query).await?;
+    let query_vector = embed_query(settings, query, call).await?;
     embeddings_repo::nearest_chunks(pool, query_vector, &settings.model, limit, scope).await
 }
 
 /// One query's vector, in the configured model's space.
-pub async fn embed_query(settings: &EmbeddingSettings, query: &str) -> Result<Vec<f32>, AppError> {
-    embed_texts(settings, vec![query.to_owned()])
+pub async fn embed_query(
+    settings: &EmbeddingSettings,
+    query: &str,
+    call: &Call,
+) -> Result<Vec<f32>, AppError> {
+    embed_texts(settings, vec![query.to_owned()], call)
         .await?
         .vectors
         .pop()

@@ -1,6 +1,7 @@
 // What only the pages under /admin draw. It loads after `globals.scss`, and the order here is the cascade order. A class that a reader's
 // page also shows, or the owner's own controls on one, belongs to a partial in `globals.scss`.
 @use "login" as *;
+@use "ai-usage" as *;
 @use "settings" as *;
 @use "festival-settings" as *;
 @use "library" as *;

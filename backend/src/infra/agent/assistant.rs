@@ -6,10 +6,7 @@ use std::time::Instant;
 
 use agent_core::{Config, DetectorConfig, Message, Part, Policy, Provenance, Role};
 use agent_domain::Quota;
-use agent_ports::{
-    Admission, Admit, BoxFuture, ChunkSink, Clock, ModelError, ModelPort, ModelRequest,
-    ModelResponse,
-};
+use agent_ports::{Admission, Admit, Clock, ModelPort};
 use agent_runtime::activity::OwnerActivity;
 use agent_runtime::capacity::Class;
 use agent_runtime::card_scrub::CardScrubber;
@@ -27,11 +24,10 @@ use super::domains::Roster;
 use super::figure_look::{Figures, Shown};
 use super::governor::Governor;
 use super::quota;
-use crate::app::ports::AiUsage;
 use crate::domain::{AiFeature, AiSettings};
 use crate::error::AppError;
 use crate::infra::ai::resolve_api_key;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 
 /// Verbs no tool name may start with: the app never gives the assistant these (docs/AGENT-COMPANION.md §8).
 pub const RESERVED_VERBS: &[&str] = &["publish", "schedule", "delete", "send", "deploy"];
@@ -134,48 +130,9 @@ impl Admission for HostAdmission {
     }
 }
 
-/// Writes every model call into the AI usage log as it happens, so the cap sees a run's spend while the run is going.
-pub struct MeteredModel<M> {
-    inner: M,
-    pool: PgPool,
-    feature: AiFeature,
-    /// Whose call it is, for the spend by agent.
-    agent: String,
-}
-
-impl<M: ModelPort> ModelPort for MeteredModel<M> {
-    fn complete<'a>(
-        &'a self,
-        request: ModelRequest,
-        sink: &'a mut dyn ChunkSink,
-    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
-        Box::pin(async move {
-            let step = request.step;
-            let response = self.inner.complete(request, sink).await?;
-            let usage = AiUsage {
-                input_tokens: response.usage.input_tokens,
-                output_tokens: response.usage.output_tokens,
-                // Millionths of a dollar fit a float exactly far beyond any real cost.
-                cost_usd: Some(response.usage.cost_micros as f64 / 1_000_000.0),
-                cache_read_tokens: response.usage.cache_read_tokens,
-                cache_write_tokens: response.usage.cache_write_tokens,
-            };
-            ai_usage::record_for(
-                &self.pool,
-                CallKind::Feature(self.feature),
-                &format!("assistant step {step}"),
-                &usage,
-                Some(&self.agent),
-            )
-            .await;
-            Ok(response)
-        })
-    }
-}
-
 /// The runtime type the app drives.
 pub type AssistantRuntime =
-    Runtime<MeteredModel<Limited<Escalating>>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
+    Runtime<Limited<Escalating>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
 
 /// Everything one run needs.
 pub struct Assistant {
@@ -289,11 +246,9 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
 /// How many proposals in a row the verifier turns back before an agent that may move up a size asks the next one for its next step.
 const ESCALATE_AFTER_REJECTIONS: usize = 2;
 
-/// The model that judges proposals, on the route the owner gave the `verifier` agent (its contract's own otherwise), and
-/// metered like every other call. None when the critic is switched off, no route is left, or the model cannot be built: the
+/// The model that judges proposals, on the route the owner gave the `verifier` agent (its contract's own otherwise). None when the critic is switched off, no route is left, or the model cannot be built: the
 /// rules still run, and the proposal is never held up by a fault in the critic.
 fn critic_model(
-    pool: &PgPool,
     models: &agent_runtime::router::Models,
     roster: &Roster,
     chosen: &super::route_choice::Choices,
@@ -311,12 +266,7 @@ fn critic_model(
     let (primary, fallback) =
         super::route_choice::without_switched_off(primary, fallback, routes_off)?;
     let chain = models.chain(&primary, &fallback).ok()?;
-    Some(Arc::new(MeteredModel {
-        inner: chain,
-        pool: pool.clone(),
-        feature: AiFeature::Agent,
-        agent: super::verify::AGENT.to_owned(),
-    }))
+    Some(Arc::new(chain))
 }
 
 /// The route names of the owner's main model and of the small one.
@@ -339,7 +289,8 @@ fn one_route(models: &agent_runtime::router::Models, only: &str) -> Result<Strin
 }
 
 /// Builds the assistant for `audience` from its roster (what the contracts give that audience) and the provider settings.
-/// Its runs are of `class`, and share `governor`'s limit on model calls and its view of whether the owner is typing.
+/// Its runs are of `class`, and share `governor`'s limit on model calls and its view of whether the owner is typing. What it
+/// asks the model is written down for `call`.
 pub async fn assemble(
     pool: &PgPool,
     settings: &AiSettings,
@@ -347,11 +298,13 @@ pub async fn assemble(
     roster: Roster,
     class: Class,
     governor: &Governor,
+    call: Call,
 ) -> Result<Assistant, AppError> {
+    let call = call.by_agent(&roster.agent.name);
     let route = &roster.agent.route;
     let extras = crate::infra::ai::load_extra_models(pool).await?;
     let shown = Shown::before(Arc::new(super::files::PgFiles(pool.clone())));
-    let models = super::models_from_settings(settings, &extras, shown.clone())
+    let models = super::models_from_settings(settings, &extras, shown.clone(), &call)
         .await?
         .guarded(governor.breakers().clone());
     // The owner may have chosen another model, and a fallback, for their own agents; visitors' agents keep what their contract says.
@@ -402,7 +355,15 @@ pub async fn assemble(
     let model = Escalating::new(usual, stronger, ESCALATE_AFTER_REJECTIONS);
     let checker = match audience {
         Audience::Admin => {
-            let critic = critic_model(pool, &models, &roster, &chosen, &offered, &routes_off);
+            let critics = super::models_from_settings(
+                settings,
+                &extras,
+                shown.clone(),
+                &call.clone().by_agent(super::verify::AGENT),
+            )
+            .await?
+            .guarded(governor.breakers().clone());
+            let critic = critic_model(&critics, &roster, &chosen, &offered, &routes_off);
             let checker = super::verify::Checker::new(critic).comparing(Figures {
                 dispatch: roster.drafts.clone(),
                 shown,
@@ -459,12 +420,7 @@ pub async fn assemble(
         untrusted_context: false,
     };
     let runtime = Runtime {
-        model: MeteredModel {
-            inner: Limited::new(model, governor.model_limit().clone(), class),
-            pool: pool.clone(),
-            feature: audience.feature(),
-            agent: compiled.name.clone(),
-        },
+        model: Limited::new(model, governor.model_limit().clone(), class),
         store: Arc::new(super::run_store(pool.clone())),
         admission: HostAdmission {
             pool: pool.clone(),

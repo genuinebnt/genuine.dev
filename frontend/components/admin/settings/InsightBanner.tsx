@@ -1,6 +1,6 @@
 "use client";
 
-import { bannerFor, SETTINGS_BANNER_DETECTORS } from "../../../lib/admin/insights";
+import { bannerFor, headlineSentence, SETTINGS_BANNER_DETECTORS } from "../../../lib/admin/insights";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
 import { InsightActions, InsightFolded } from "../InsightActions";
 
@@ -20,12 +20,12 @@ function BannerLine({ section }: { section: string }) {
   const insight = bannerFor(section, state.data.insights);
   if (!insight) return null;
   const folded = pending[insight.key];
-  if (folded) return <InsightFolded what={folded.what} days={folded.days} onUndo={() => undo(insight.key)} />;
+  if (folded) return <InsightFolded folded={folded} onUndo={() => undo(insight.key)} />;
   return (
     <div className={`set-insight ${insight.severity}`} role="status">
       <i aria-hidden="true" />
       <span>
-        <b>{insight.headline}</b> {insight.body}
+        <b>{headlineSentence(insight.headline)}</b> {insight.body}
       </span>
       <InsightActions insight={insight} onAct={() => void answer(insight, "acted")} onSnooze={(days) => defer(insight, "snooze", days)} onDismiss={() => defer(insight, "dismiss")} />
     </div>

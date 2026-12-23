@@ -10,6 +10,7 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 
 use super::pack::InsightInput;
+use crate::domain::AiGroup;
 use crate::error::AppError;
 use crate::infra::agent::failure_causes::describe;
 
@@ -99,11 +100,11 @@ impl Detector<InsightInput> for CostFocus {
                 "${total:.2} is spent so far; a smaller model or a tighter limit on that feature saves most."
             ),
             action: Some(Action {
-                label: "Open AI settings".to_owned(),
-                href: "/admin/settings/ai".to_owned(),
+                label: "See what used it".to_owned(),
+                href: "/admin/analytics/ai".to_owned(),
             }),
             ask: None,
-            surfaces: screens(),
+            surfaces: vec!["articles".to_owned(), "home".to_owned(), "ai".to_owned()],
             value: 0.4,
             confidence: 0.9,
             valid_until: None,
@@ -320,12 +321,16 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
 
 /// Reads the usage log, the memories and the run log.
 pub async fn gather(pool: &PgPool, now: OffsetDateTime) -> Result<AssistantFacts, AppError> {
+    let (features, groups) = AiGroup::columns();
     let costs: Vec<(String, f64)> = sqlx::query_as(
-        "select feature, sum(cost_usd)::float8 from ai_calls \
-         where created_at >= date_trunc('month', $1::timestamptz) and cost_usd is not null \
-         group by feature order by 2 desc",
+        "select g.grp, sum(c.cost_usd)::float8 from ai_calls c \
+         join unnest($2::text[], $3::text[]) as g(feature, grp) on g.feature = c.feature \
+         where c.created_at >= date_trunc('month', $1::timestamptz) and c.cost_usd is not null \
+         group by g.grp order by 2 desc",
     )
     .bind(now)
+    .bind(features)
+    .bind(groups)
     .fetch_all(pool)
     .await?;
     let memories: (i64, Option<OffsetDateTime>) = sqlx::query_as(
@@ -364,7 +369,11 @@ pub async fn gather(pool: &PgPool, now: OffsetDateTime) -> Result<AssistantFacts
             .collect(),
         feature_costs: costs
             .into_iter()
-            .map(|(feature, usd)| FeatureCost { feature, usd })
+            .map(|(group, usd)| FeatureCost {
+                feature: AiGroup::by_key(&group)
+                    .map_or(group.clone(), |known| known.name.to_owned()),
+                usd,
+            })
             .collect(),
         memories_waiting: memories.0,
         oldest_memory_days: memories

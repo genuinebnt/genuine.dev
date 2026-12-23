@@ -313,7 +313,11 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/features",
             get(ai::get_features).put(ai::put_features),
         )
-        .route("/admin/ai/usage", get(ai::usage))
+        .route("/admin/ai/usage", get(ai::usage_month))
+        .route("/admin/ai/report", get(ai::usage_report))
+        .route("/admin/ai/log", get(ai::usage_log))
+        .route("/admin/ai/limits", get(ai::get_limits).put(ai::put_limits))
+        .route("/admin/ai/background", put(ai::put_background))
         .route(
             "/admin/ai/images/settings",
             get(ai::get_image_settings).put(ai::put_image_settings),

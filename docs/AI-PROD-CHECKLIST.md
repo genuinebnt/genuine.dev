@@ -17,6 +17,6 @@ Run after a deploy, signed in as the owner. About ten minutes; costs a few cents
 
 **5. Other places** — ⌘K → Ask: a question answers with sources. Analytics → Ask your analytics, and "Explain the trend". Library: the "This week" card. Comments/Guestbook: Draft a reply, edit, Copy.
 
-**6. Usage** — Settings → AI → Overview lists each call under its feature, and the month's spend matches the hint in the tooltips.
+**6. Usage** — Analytics → AI → Log has a line for each call under its feature, and the month's spend in Settings → AI matches the hint in the tooltips.
 
 Anything that fails: note the control and the message shown.

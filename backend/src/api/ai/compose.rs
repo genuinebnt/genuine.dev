@@ -32,12 +32,12 @@ use super::{
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiFile, AiMessage, AiRequest, AiUsage, Role};
+use crate::app::ports::{AiFile, AiMessage, AiRequest, Role};
 use crate::cpu;
 use crate::domain::attached_file::FileKind;
 use crate::domain::{AiFeature, AiSettings};
 use crate::infra::ai::{self, Completed};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
 /// One first answer and up to two repairs.
@@ -154,9 +154,6 @@ pub struct ComposeOut {
     directives: Vec<String>,
 }
 
-/// How much of the request names a call in the usage list.
-const USAGE_LABEL_CHARS: usize = 80;
-
 pub async fn compose(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -209,31 +206,25 @@ pub async fn compose(
         return text_task(&pool, &settings, feature, &style, req, pictures).await;
     }
     let settings = Arc::new(settings);
+    let call = call_for(&pool, feature, &req.meta);
     let replaced = req.selection;
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
         compose_rounds(&replaced, first, MAX_ATTEMPTS, |messages| {
             let settings = Arc::clone(&settings);
             let pictures = pictures.clone();
+            let call = call.clone();
             Box::pin(async move {
                 let request = AiRequest {
                     messages,
                     max_tokens: MAX_TOKENS,
                 };
-                Ok(ai::complete_with(&settings, request, pictures).await?)
+                Ok(ai::complete_with(&settings, request, pictures, &call).await?)
             })
         })
         .await
     })
     .await?;
 
-    // The usage list shows one line per call; a pasted request would fill the screen.
-    let label = format!(
-        "{} · compose",
-        super::leading_chars(req.instruction.trim(), USAGE_LABEL_CHARS)
-    );
-    for usage in &outcome.usage {
-        ai_usage::record(&pool, CallKind::Feature(feature), &label, usage).await;
-    }
     refuse_if(&outcome.refused)?;
     Ok(Json(ComposeOut {
         directives: directives_used(&outcome.markdown),
@@ -241,6 +232,15 @@ pub async fn compose(
         diagnostics: outcome.diagnostics,
         attempts: outcome.attempts,
     }))
+}
+
+/// What the usage log says of a request: which of the two kinds of help it was and for which post, never the instruction.
+fn call_for(pool: &PgPool, feature: AiFeature, meta: &PostBrief) -> Call {
+    let label = match feature {
+        AiFeature::Continue => "Continue",
+        _ => "Rewrite",
+    };
+    Call::owners(pool, feature, label).about_slug(&meta.slug)
 }
 
 const TEXT_TASK_PROMPT: &str = "You are a writing assistant inside a technical blog's editor. The author gives an \
@@ -261,6 +261,7 @@ async fn text_task(
     pictures: Vec<AiFile>,
 ) -> Result<Json<ComposeOut>, ApiError> {
     let user = text_task_prompt(&req);
+    let call = call_for(pool, feature, &req.meta);
     let request = AiRequest {
         messages: vec![
             AiMessage {
@@ -275,14 +276,9 @@ async fn text_task(
         max_tokens: TEXT_TASK_MAX_TOKENS,
     };
     let completed = super::within_budget(super::REQUEST_BUDGET, async {
-        Ok(ai::complete_with(settings, request, pictures).await?)
+        Ok(ai::complete_with(settings, request, pictures, &call).await?)
     })
     .await?;
-    let label = format!(
-        "{} · text",
-        super::leading_chars(req.instruction.trim(), USAGE_LABEL_CHARS)
-    );
-    ai_usage::record(pool, CallKind::Feature(feature), &label, &completed.usage).await;
     Ok(Json(ComposeOut {
         markdown: completed.text.trim().to_owned(),
         diagnostics: Vec::new(),
@@ -547,7 +543,6 @@ pub(super) struct Outcome {
     /// What the last answer would still add that a proposal may not; such an answer is never handed to the editor.
     pub(super) refused: Vec<String>,
     pub(super) attempts: usize,
-    pub(super) usage: Vec<AiUsage>,
 }
 
 pub(super) type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
@@ -561,12 +556,10 @@ pub(super) async fn compose_rounds(
     max_attempts: usize,
     mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
 ) -> Result<Outcome, ApiError> {
-    let mut usage = Vec::new();
     let mut attempts = 0;
     loop {
         attempts += 1;
         let completed = ask(messages.clone()).await?;
-        usage.push(completed.usage);
         // What a rule can put right (a misspelt name, a fence that never closes) costs no second model call.
         let (markdown, diagnostics, refused) = cpu::in_place(|| {
             let answer = unwrap_answer(&completed.text);
@@ -581,7 +574,6 @@ pub(super) async fn compose_rounds(
                 diagnostics,
                 refused,
                 attempts,
-                usage,
             });
         }
         let list = diagnostics
@@ -610,6 +602,7 @@ pub(super) async fn compose_rounds(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ports::AiUsage;
     use std::sync::Mutex;
 
     type SeenPrompts = Arc<Mutex<Vec<Vec<AiMessage>>>>;
@@ -714,7 +707,6 @@ mod tests {
         let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
         assert_eq!(outcome.attempts, 3);
         assert!(!outcome.diagnostics.is_empty());
-        assert_eq!(outcome.usage.len(), 3);
     }
 
     #[tokio::test]

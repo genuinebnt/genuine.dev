@@ -299,3 +299,24 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
   &::placeholder { color: var(--mut); }
   &:focus { color: var(--fg); }
 }
+
+// The assistant on this server: what its runs hold, and what was refused or held back.
+.cap-of { font-weight: 500; color: var(--dim); }
+.cap-h { margin: 0; font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--dim); }
+.cap-bars { display: grid; gap: 10px; }
+.cap-bar {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: center;
+  font: 500 11.5px var(--mono); color: var(--mut);
+  span { text-transform: capitalize; color: var(--fg); }
+  small { color: var(--dim); font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.cap-log {
+  display: grid; font: 400 11px/1 var(--mono-code);
+  div {
+    display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; align-items: center;
+    height: 28px; padding: 0 6px; border-radius: 5px; color: var(--mut); white-space: nowrap;
+    &:hover { background: var(--raise); }
+  }
+  span { overflow: hidden; text-overflow: ellipsis; }
+  span:nth-child(2) { color: var(--fg); }
+}

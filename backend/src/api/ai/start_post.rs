@@ -29,14 +29,14 @@ use super::{
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
+use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::start_post::{
     self, DraftBlock, DraftedSection, MaterialKind, SourceFact, SourceFile,
 };
 use crate::domain::{AiFeature, AiSettings};
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::ai::{self, Completed};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::web::Web;
 
@@ -86,14 +86,12 @@ async fn rounds<T>(
     max_attempts: usize,
     mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
     judge: impl Fn(&str) -> Result<T, String>,
-) -> Result<(T, Vec<AiUsage>), ApiError> {
-    let mut usage = Vec::new();
+) -> Result<T, ApiError> {
     let mut reason = String::new();
     for attempt in 1..=max_attempts {
         let completed: Completed = ask(messages.clone()).await?;
-        usage.push(completed.usage);
         match judge(&completed.text) {
-            Ok(value) => return Ok((value, usage)),
+            Ok(value) => return Ok(value),
             Err(why) => reason = why,
         }
         if attempt < max_attempts {
@@ -173,12 +171,14 @@ async fn judged<T: Send>(
             content: user,
         },
     ];
-    let (value, usage) = within_budget(super::REQUEST_BUDGET, async {
+    let call = Call::owners(pool, AiFeature::Rewrite, label);
+    within_budget(super::REQUEST_BUDGET, async {
         rounds(
             first,
             MAX_ATTEMPTS,
             |messages| {
                 let settings = Arc::clone(settings);
+                let call = call.clone();
                 Box::pin(async move {
                     Ok(ai::complete(
                         &settings,
@@ -186,6 +186,7 @@ async fn judged<T: Send>(
                             messages,
                             max_tokens: MAX_TOKENS,
                         },
+                        &call,
                     )
                     .await?)
                 })
@@ -194,11 +195,7 @@ async fn judged<T: Send>(
         )
         .await
     })
-    .await?;
-    for each in &usage {
-        ai_usage::record(pool, CallKind::Feature(AiFeature::Rewrite), label, each).await;
-    }
-    Ok(value)
+    .await
 }
 
 fn clean_line(text: &str) -> String {
@@ -478,7 +475,7 @@ async fn read_batches(
             let asked = judged(
                 pool,
                 settings,
-                "start a post: facts",
+                "Start a post: facts",
                 system,
                 facts_prompt(req, &batch),
                 |answer| {
@@ -858,7 +855,7 @@ pub async fn source(
         &pool,
         &limiter,
         &headers,
-        "start a post: read a source",
+        "Start a post: read a source",
         format!("{SOURCE_SYSTEM}\n\n{TRACE_RULE}"),
         user,
         |answer| judge_notes(answer, &read),
@@ -1051,7 +1048,7 @@ pub async fn question(
         &pool,
         &limiter,
         &headers,
-        "start a post: question",
+        "Start a post: question",
         format!("{INTERVIEW_SKILL}\n{QUESTION_ANSWER}\n\n{TRACE_RULE}"),
         user,
         |answer| judge_question(answer, &earlier),
@@ -1194,7 +1191,7 @@ pub async fn outlines(
         &pool,
         &limiter,
         &headers,
-        "start a post: outlines",
+        "Start a post: outlines",
         format!("{OUTLINES_SYSTEM}\n\n{TRACE_RULE}"),
         user,
         |answer| judge_shapes(answer, &known),
@@ -1337,7 +1334,7 @@ pub async fn section(
         &pool,
         &limiter,
         &headers,
-        "start a post: section",
+        "Start a post: section",
         format!("{SECTION_SYSTEM}\n\n{TRACE_RULE}"),
         user,
         |answer| judge_section(answer, &req.title, &req.facts),
@@ -1546,7 +1543,7 @@ pub async fn promise_check(
         &pool,
         &limiter,
         &headers,
-        "start a post: promise check",
+        "Start a post: promise check",
         PROMISE_SYSTEM.to_owned(),
         user,
         |answer| judge_review(answer, &req.sections, &asking),
@@ -1660,6 +1657,7 @@ fn assemble_review(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ports::AiUsage;
     use crate::infra::web::WebPage;
     use agent_ports::BoxFuture;
     use std::sync::Mutex;
@@ -1804,11 +1802,11 @@ mod tests {
             "no json here",
             r#"{"question":"What broke?","done":false}"#,
         ]);
-        let (out, usage) = rounds(vec![], 2, ask, |answer| judge_question(answer, &[]))
+        let out = rounds(vec![], 2, ask, |answer| judge_question(answer, &[]))
             .await
             .unwrap();
         assert_eq!(out.question.as_deref(), Some("What broke?"));
-        assert_eq!((*calls.lock().unwrap(), usage.len()), (2, 2));
+        assert_eq!(*calls.lock().unwrap(), 2);
 
         let (_, ask) = scripted(vec!["x", "y"]);
         let Err(ApiError::AiProvider(message)) =

@@ -22,7 +22,8 @@ use crate::domain::term_harvest::{Asked, MAX_NEW_PER_PAGE, TermSuggestion, judge
 use crate::error::AppError;
 use crate::infra::ai;
 use crate::infra::ai::hold_off::HoldOff;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai::model::MeteredModel;
+use crate::infra::ai_usage::{Call, CallKind, background};
 use crate::infra::repo::PgSiteSettingsRepository;
 use crate::infra::search_text::reader_paragraphs;
 
@@ -86,7 +87,14 @@ async fn tick(pool: &PgPool) -> Result<Scan, AppError> {
     if ai::resolve_api_key(&settings).is_none() {
         return Ok(Scan::Off);
     }
-    scan_next(pool, &ai::ConfiguredModel(settings.fast_route())).await
+    let kind = CallKind::Feature(AiFeature::Glossary);
+    let call = Call::by_itself(pool, kind, "Looked for glossary terms").judged();
+    let model = MeteredModel::new(settings.fast_route(), call.clone());
+    let scan = scan_next(pool, &model).await?;
+    if let Scan::Read { suggested } = scan {
+        call.was_useful(suggested > 0).await;
+    }
+    Ok(scan)
 }
 
 #[derive(FromRow)]
@@ -137,7 +145,7 @@ async fn mark(pool: &PgPool, page: &Page, hash: &str, failed: bool) -> Result<()
 
 /// Whether the owner lets pages be read now.
 async fn allowed(pool: &PgPool) -> Result<bool, AppError> {
-    match ai_usage::admit(pool, AiFeature::Glossary).await {
+    match background::admit_by_itself(pool, AiFeature::Glossary).await {
         Ok(_) => {}
         Err(AppError::AiPaused(_)) => return Ok(false),
         Err(error) => return Err(error),
@@ -282,14 +290,6 @@ pub async fn scan_next<M: TextModel>(pool: &PgPool, model: &M) -> Result<Scan, A
             return Err(error);
         }
     };
-    let label = format!("Glossary terms · {}", page.title);
-    ai_usage::record(
-        pool,
-        CallKind::Feature(AiFeature::Glossary),
-        &label,
-        &answer.usage,
-    )
-    .await;
 
     let Some(found) = judge(&answer.text, &paragraphs, &glossary, &asked(pool).await?) else {
         mark(pool, &page, &hash, true).await?;

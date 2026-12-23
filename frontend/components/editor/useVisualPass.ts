@@ -120,7 +120,7 @@ export function useVisualPass(deps: {
     }
     setState({ phase: "working" });
     try {
-      const answer = await adminAiVisualPass({ title: fields().title, outline: outlineOf(doc), candidates: found.map((candidate, id) => ({ id, markdown: candidate.markdown })) });
+      const answer = await adminAiVisualPass({ title: fields().title, slug: fields().slug, outline: outlineOf(doc), candidates: found.map((candidate, id) => ({ id, markdown: candidate.markdown })) });
       if (ticket !== latest.current) return;
       const drawn = { render: (text: string) => renderer.render(text).html, lint: lintMermaid };
       const unreadable = await Promise.all(answer.places.map(async (place) => (await diagramProblem(place.markdown, found[place.id]?.markdown ?? "", drawn)).problem !== null));

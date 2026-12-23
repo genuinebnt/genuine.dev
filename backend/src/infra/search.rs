@@ -10,7 +10,7 @@ use crate::domain::search::{contains_pattern, first_matching_line};
 use crate::domain::{AiFeature, Kind};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
-use crate::infra::ai_usage;
+use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::embeddings_repo::Scope;
 
 /// Delimiters `ts_headline` wraps matched terms in.
@@ -213,6 +213,7 @@ pub async fn meaning(pool: &PgPool, typed: &str) -> Option<Vec<MeaningHit>> {
         typed,
         MEANING_CHUNKS,
         Scope::PublishedOnly,
+        &Call::by_reader(pool, CallKind::Embeddings, "Search on the site"),
     )
     .await
     {

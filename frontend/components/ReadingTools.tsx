@@ -16,7 +16,7 @@ import { isLightTheme } from "../lib/theme";
 import { useReadingBar } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useReadingPrefs } from "./post/useReadingPrefs";
-import { AppearancePanel } from "./header/AppearancePanel";
+import { AppearancePanel, SceneryGallery } from "./header/AppearancePanel";
 import { ReadingPresets } from "./post/ReadingPresets";
 import { ContentsLeft, ContentsOutline, type SeriesPlace } from "./post/ContentsOutline";
 import { ExportHighlights, HighlightsPanel } from "./post/HighlightsPanel";
@@ -255,11 +255,12 @@ function leaveZen() {
   writeReadingPrefs({ focusMode: false });
 }
 
-type PanelName = "settings" | "appearance" | "highlights" | "companion" | "listen" | "text" | "menu";
+type PanelName = "settings" | "appearance" | "scenery" | "highlights" | "companion" | "listen" | "text" | "menu";
 
 const PANEL_TITLES: Record<PanelName, string> = {
   settings: "Reading settings",
   appearance: "Theme and accent",
+  scenery: "Scenery",
   highlights: "My highlights",
   companion: "Reading companion",
   listen: "Listen",
@@ -268,7 +269,7 @@ const PANEL_TITLES: Record<PanelName, string> = {
 };
 
 /** The panels whose choices show on the page behind them, which their sheet therefore leaves in sight. */
-const LOOK_PANELS: ReadonlySet<PanelName | "contents" | null> = new Set(["text", "settings", "appearance"]);
+const LOOK_PANELS: ReadonlySet<PanelName | "contents" | null> = new Set(["text", "settings", "appearance", "scenery"]);
 
 /** Sepia lives on this reading page only (`html[data-page-tone]`): it never follows the reader to another page. */
 function usePageTone(tone: ReadingPrefs["pageTone"]) {
@@ -435,7 +436,13 @@ export function ReadingTools({
       case "appearance":
         return (
           <div className={shell}>
-            <AppearancePanel />
+            <AppearancePanel onScenery={() => setPanel("scenery")} />
+          </div>
+        );
+      case "scenery":
+        return (
+          <div className={shell}>
+            <SceneryGallery />
           </div>
         );
       case "companion":
@@ -481,7 +488,7 @@ export function ReadingTools({
         view={sheetView ?? undefined}
         className={LOOK_PANELS.has(sheetView) ? "look-sheet" : undefined}
         title={sheetView === null || sheetView === "contents" ? "Contents" : PANEL_TITLES[sheetView]}
-        onBack={cameFrom && sheetView !== "contents" ? () => (setPanel(cameFrom), setCameFrom(null)) : undefined}
+        onBack={sheetView === "scenery" ? () => setPanel("appearance") : cameFrom && sheetView !== "contents" ? () => (setPanel(cameFrom), setCameFrom(null)) : undefined}
         aside={
           sheetView === "contents" ? (
             <ContentsLeft headings={headings} readingMin={readingMin} />

@@ -1,39 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { judge, judgeAgents, type AgentOutcomes } from "./outcomes";
+import { keptRows, type AgentOutcomes, type KindOutcomes } from "./outcomes";
 
-describe("judge", () => {
-  it("says nothing before ten decisions", () => {
-    expect(judge([{ kind: "Shorten", accepted: 0, rejected: 9 }])[0]).toMatchObject({ decided: 9, verdict: "too-early" });
+const kinds = (...rows: KindOutcomes[]) => keptRows({ days: 30, kinds: rows, agents: [] });
+
+describe("what was kept", () => {
+  it("counts every preset as a rewrite and names the rest, most decided first", () => {
+    const rows = kinds({ kind: "Shorten", accepted: 2, rejected: 1 }, { kind: "Fix tone", accepted: 1, rejected: 0 }, { kind: "Write a block", accepted: 7, rejected: 2 });
+    expect(rows.map((row) => [row.label, row.kept, row.decided])).toEqual([["Blocks and drawings", 7, 9], ["Rewrites", 3, 4]]);
   });
 
-  it("marks a kind accepted under 30% of the time as below the bar", () => {
-    expect(judge([{ kind: "Tone", accepted: 2, rejected: 18 }])[0]).toMatchObject({ rate: 0.1, verdict: "below" });
+  it("doubts what is kept under 30% of the time, but only after ten decisions", () => {
+    expect(kinds({ kind: "Suggest", accepted: 0, rejected: 9 })[0].doubt).toBeNull();
+    expect(kinds({ kind: "Suggest", accepted: 2, rejected: 8 })[0].doubt).toBe("Few were worth keeping");
+    expect(kinds({ kind: "Suggest", accepted: 3, rejected: 7 })[0].doubt).toBeNull();
   });
 
-  it("keeps a kind at the bar and orders the most decided first", () => {
-    const rows = judge([
-      { kind: "A", accepted: 3, rejected: 7 },
-      { kind: "B", accepted: 20, rejected: 5 },
-    ]);
-    expect(rows.map((row) => [row.kind, row.verdict])).toEqual([["B", "keep"], ["A", "keep"]]);
-  });
-});
-
-describe("judging the assistant's agents", () => {
-  const agent = (over: Partial<AgentOutcomes> = {}): AgentOutcomes => ({ agent: "assistant", accepted: 8, rejected: 4, cost_usd: 0.4, accepted_before: 10, cost_before_usd: 0.4, ...over });
-  const verdict = (over: Partial<AgentOutcomes>) => judgeAgents([agent(over)])[0].verdict;
-
-  it("prices one accepted proposal, and says nothing when the cost is unknown or none was accepted", () => {
-    expect(judgeAgents([agent()])[0].each).toBeCloseTo(0.05);
-    expect(judgeAgents([agent({ cost_usd: null })])[0].each).toBeNull();
-    expect(judgeAgents([agent({ accepted: 0, rejected: 12 })])[0].each).toBeNull();
-  });
-
-  it("flags an agent below the bar, or twice as dear as the month before, but only after enough decisions", () => {
-    expect(verdict({})).toBe("keep");
-    expect(verdict({ accepted: 2, rejected: 10 })).toBe("below");
-    expect(verdict({ cost_usd: 0.64 })).toBe("dearer");
-    expect(verdict({ cost_usd: 0.64, cost_before_usd: null })).toBe("keep");
-    expect(verdict({ accepted: 1, rejected: 2 })).toBe("too-early");
+  it("doubts an agent that costs twice what it did the month before", () => {
+    const doubt = (over: Partial<AgentOutcomes>) =>
+      keptRows({ days: 30, kinds: [], agents: [{ agent: "assistant", accepted: 8, rejected: 4, cost_usd: 0.64, accepted_before: 10, cost_before_usd: 0.4, ...over }] })[0].doubt;
+    expect(doubt({})).toBe("Each cost twice last month’s");
+    expect(doubt({ cost_usd: 0.4 })).toBeNull();
+    expect(doubt({ cost_before_usd: null })).toBeNull();
+    expect(doubt({ accepted: 2, rejected: 1 })).toBeNull();
   });
 });

@@ -16,3 +16,4 @@ pub mod phrase;
 pub mod run;
 pub mod shape;
 pub mod store;
+pub mod usage;

@@ -9,6 +9,7 @@ use crate::app::ports::{AiFile, AiMessage, AiRequest, Role};
 use crate::domain::voice_clip::VoiceClip;
 use crate::domain::{AiProviderKind, AiSettings, ExtraModel};
 use crate::error::AppError;
+use crate::infra::ai_usage::{Call, Outcome};
 
 /// The older ones (whisper-1, gpt-4o-transcribe) stop on 2027-02-26.
 const OPENAI_SPEECH_MODEL: &str = "gpt-transcribe";
@@ -40,10 +41,11 @@ pub async fn transcribe(
     settings: &AiSettings,
     clip: VoiceClip,
     vocabulary: &[String],
+    call: &Call,
 ) -> Result<Completed, AppError> {
     let mut heard = match settings.provider {
-        AiProviderKind::OpenAi => with_speech_model(settings, clip, vocabulary).await?,
-        _ => with_chat_model(settings, clip, vocabulary).await?,
+        AiProviderKind::OpenAi => with_speech_model(settings, clip, vocabulary, call).await?,
+        _ => with_chat_model(settings, clip, vocabulary, call).await?,
     };
     heard.text = match heard.text.trim() {
         NOTHING_SAID => String::new(),
@@ -56,6 +58,7 @@ async fn with_chat_model(
     settings: &AiSettings,
     clip: VoiceClip,
     vocabulary: &[String],
+    call: &Call,
 ) -> Result<Completed, AppError> {
     let request = AiRequest {
         messages: vec![
@@ -74,7 +77,7 @@ async fn with_chat_model(
         media_type: "audio/wav",
         content: clip.into_bytes(),
     };
-    complete_with(settings, request, vec![recording]).await
+    complete_with(settings, request, vec![recording], call).await
 }
 
 fn instructions(vocabulary: &[String]) -> String {
@@ -96,6 +99,7 @@ async fn with_speech_model(
     settings: &AiSettings,
     clip: VoiceClip,
     vocabulary: &[String],
+    call: &Call,
 ) -> Result<Completed, AppError> {
     let key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
@@ -107,16 +111,28 @@ async fn with_speech_model(
             vocabulary.join(", ")
         ));
     }
+    let sent = call.sent(settings.provider.key(), OPENAI_SPEECH_MODEL);
     let heard = openai::OpenAIConfig::new(key)
         .client()
         .transcription(OPENAI_SPEECH_MODEL)
         .call(request.build())
-        .await
-        .map_err(|error| super::map_prompt_error("OpenAI", super::PromptError::Provider(error)))?;
-    Ok(Completed {
-        usage: usage_of(&heard.usage),
-        text: heard.text,
-    })
+        .await;
+    match heard {
+        Ok(heard) => {
+            let usage = usage_of(&heard.usage);
+            sent.ended(Outcome::Ok, &usage, &[]).await;
+            Ok(Completed {
+                usage,
+                text: heard.text,
+            })
+        }
+        Err(error) => {
+            let error = super::PromptError::Provider(error);
+            sent.refused(super::failure(&error), &error.to_string())
+                .await;
+            Err(super::map_prompt_error("OpenAI", error))
+        }
+    }
 }
 
 #[cfg(test)]

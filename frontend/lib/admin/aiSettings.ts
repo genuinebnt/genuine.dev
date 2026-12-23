@@ -1,85 +1,71 @@
 import { ApiRequestError, type AiFeature } from "./client";
-import { monthName as monthNameOf } from "../dates";
 
 /** How each AI feature is described in Settings → AI (copy from the `Settings` board). */
 export const FEATURE_COPY: Record<
   AiFeature,
-  { title: string; detail: string; where: string; readersSee: boolean; usageLabel: string }
+  { title: string; detail: string; where: string; readersSee: boolean }
 > = {
   rewrite: {
     title: "Rewrite, shorten, expand, fix tone",
     detail: "On a selection or the whole draft, shown as a diff to accept or discard.",
     where: "editor",
     readersSee: false,
-    usageLabel: "Editor actions",
   },
   continue: {
     title: "Continue writing",
     detail: "New text at the cursor from an instruction, using what the site already says.",
     where: "editor",
     readersSee: false,
-    usageLabel: "Continue writing",
   },
   passages: {
     title: "Matches by meaning in search",
     detail: "Embedding search over paragraphs, below the title and text matches.",
     where: "public · ⌘K",
     readersSee: true,
-    usageLabel: "Meaning search",
   },
   analytics: {
     title: "Ask your analytics",
     detail: "Plain-language questions over the readers data.",
     where: "analytics",
     readersSee: false,
-    usageLabel: "Ask your analytics",
   },
   brief: {
     title: "Insight wording",
     detail: "Rewords the insight cards on Articles, the Library and the admin home. The sentences work without it; every number is checked against the facts.",
     where: "articles · library · home",
     readersSee: false,
-    usageLabel: "Insight wording",
   },
   companion: {
     title: "Reading companion",
     detail: "Readers can ask about a post, get a TL;DR or have a passage explained. Off until you switch it on; it spends from the cap below.",
     where: "public · every post",
     readersSee: true,
-    usageLabel: "Reading companion",
   },
   reply: {
     title: "Draft replies",
     detail: "A first reply to a comment or guestbook note for you to edit. Only that message and the post's title are sent.",
     where: "comments · guestbook",
     readersSee: false,
-    usageLabel: "Reply drafts",
   },
   agent: {
     title: "Assistant",
     detail: "Runs that read, propose and prepare for you to apply; it never publishes, deletes or sends. Off until you switch it on; it spends from the cap below.",
     where: "admin · every page",
     readersSee: false,
-    usageLabel: "Assistant",
   },
   glossary: {
     title: "Glossary suggestions",
     detail: "Reads each published page once, and again when its words change, and leaves terms to define for your yes. Nothing is added to the glossary by itself.",
     where: "glossary · inbox",
     readersSee: false,
-    usageLabel: "Glossary suggestions",
   },
 };
 
-/** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */
+/** Dollars as the AI pages show them: cents under a dollar, two decimals above. */
 export function formatCost(usd: number): string {
   if (usd > 0 && usd < 0.01) return `${(usd * 100).toFixed(1)}¢`;
   if (usd > 0 && usd < 1) return `${Math.round(usd * 100)}¢`;
   return `$${usd.toFixed(2).replace(/\.00$/, "")}`;
-}
-
-export function monthName(date: Date): string {
-  return monthNameOf(date.getUTCMonth() + 1);
 }
 
 /** What the connection test tells the owner when it fails: the server's own sentence when it sent one, else the likely cause by status. */

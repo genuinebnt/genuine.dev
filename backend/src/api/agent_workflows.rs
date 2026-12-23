@@ -1191,6 +1191,7 @@ async fn run_agent(
     quota::admit_start(pool, Audience::Admin, &roster.quota)
         .await
         .map_err(|error| error.to_string())?;
+    let run = RunId(Uuid::now_v7());
     let mut assistant = assistant::assemble(
         pool,
         &settings,
@@ -1198,6 +1199,7 @@ async fn run_agent(
         roster,
         Class::Background,
         domains.governor(),
+        super::agent::call_of(pool, Class::Background).in_run(run.0),
     )
     .await
     .map_err(|_| "the assistant could not be set up".to_owned())?;
@@ -1205,7 +1207,6 @@ async fn run_agent(
         let limits = &mut assistant.config.limits;
         limits.max_cost_micros = limits.max_cost_micros.min(cap);
     }
-    let run = RunId(Uuid::now_v7());
     run_index::register(pool, run.0, run_index::Audience::Admin, Some(owner), agent)
         .await
         .map_err(|error| error.to_string())?;

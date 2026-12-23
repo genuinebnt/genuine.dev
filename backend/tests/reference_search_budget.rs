@@ -28,16 +28,14 @@ async fn searches_are_counted_per_day_and_refused_at_the_limit() {
         .await
         .expect("old search");
 
-    let first = ai_usage::take_reference_search(&pool, "one")
-        .await
-        .expect("first");
-    let second = ai_usage::take_reference_search(&pool, "two")
+    let first = ai_usage::take_reference_search(&pool).await.expect("first");
+    let second = ai_usage::take_reference_search(&pool)
         .await
         .expect("second");
     assert_eq!(first, SearchBudget { used: 1, limit: 2 });
     assert_eq!(second, SearchBudget { used: 2, limit: 2 });
 
-    let third = ai_usage::take_reference_search(&pool, "three").await;
+    let third = ai_usage::take_reference_search(&pool).await;
     assert!(
         matches!(third, Err(AppError::AiPaused(message)) if message.contains("all 2 reference searches"))
     );
@@ -53,9 +51,7 @@ async fn searches_are_counted_per_day_and_refused_at_the_limit() {
 #[tokio::test]
 async fn the_default_limit_is_twenty_a_day() {
     let pool = fresh_database().await;
-    let budget = ai_usage::take_reference_search(&pool, "first")
-        .await
-        .expect("first");
+    let budget = ai_usage::take_reference_search(&pool).await.expect("first");
     assert_eq!(budget, SearchBudget { used: 1, limit: 20 });
 }
 
@@ -69,13 +65,13 @@ async fn searches_of_the_web_have_a_limit_of_their_own() {
         )
         .await
         .expect("limits saved");
-    ai_usage::take_reference_search(&pool, "references")
+    ai_usage::take_reference_search(&pool)
         .await
         .expect("the reference search");
 
-    ai_usage::take_web_search(&pool, "one")
+    ai_usage::take_web_search(&pool)
         .await
         .expect("the references do not count against the web");
-    let second = ai_usage::take_web_search(&pool, "two").await;
+    let second = ai_usage::take_web_search(&pool).await;
     assert!(matches!(second, Err(AppError::AiPaused(message)) if message.contains("web search")));
 }

@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { insightDoes, type InsightDoes } from "../../lib/admin/insightDoes";
 import { leadsHere, type AgentInsight } from "../../lib/admin/insights";
+import type { FoldedCard } from "../../lib/admin/useAgentInsights";
 import { askAbout } from "../../lib/agent/askAbout";
 import { Tip } from "../ui/Tip";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
@@ -46,6 +48,7 @@ export function InsightActions({
   why,
   onWhy,
   onAct,
+  onDo,
   onSnooze,
   onDismiss,
 }: {
@@ -54,6 +57,8 @@ export function InsightActions({
   why?: boolean;
   onWhy?: () => void;
   onAct: () => void;
+  /** Does what the card offers without leaving the page, for a card that can (`insightDoes`). Without it the button is a link. */
+  onDo?: (does: InsightDoes) => Promise<void>;
   onSnooze: (days: number) => void;
   onDismiss: () => void;
 }) {
@@ -84,9 +89,26 @@ export function InsightActions({
     event.preventDefault();
   };
 
+  const does = onDo ? insightDoes(insight) : null;
+  const [doing, setDoing] = useState(false);
+
   return (
     <span className="ins-acts">
-      {insight.action && !leadsHere(insight.action.href, pathname) && (
+      {insight.action && does && onDo && (
+        <button
+          type="button"
+          className="ins-go here"
+          aria-busy={doing}
+          disabled={doing}
+          onClick={() => {
+            setDoing(true);
+            void onDo(does).finally(() => setDoing(false));
+          }}
+        >
+          {insight.action.label}
+        </button>
+      )}
+      {insight.action && !does && !leadsHere(insight.action.href, pathname) && (
         <Link className="ins-go" href={insight.action.href} onClick={onAct}>
           {insight.action.label}
         </Link>
@@ -157,12 +179,14 @@ export function InsightActions({
   );
 }
 
-/** The one line a snoozed or dismissed card folds into, with the Undo that cancels the answer. */
-export function InsightFolded({ what, days, onUndo }: { what: "snooze" | "dismiss"; days?: number; onUndo: () => void }) {
+const foldedWords = (folded: FoldedCard) => (folded.what === "did" ? folded.said : folded.what === "snooze" ? `Snoozed until ${snoozeEnds(folded.days ?? 14)}` : "Dismissed");
+
+/** The one line an answered card folds into, with the Undo that cancels the answer or takes back what was done. */
+export function InsightFolded({ folded, onUndo }: { folded: FoldedCard; onUndo: () => void }) {
   return (
     <div className="ins-done" role="status">
       <span aria-hidden="true">✓</span>
-      <b>{what === "snooze" ? `Snoozed until ${snoozeEnds(days ?? 14)}` : "Dismissed"}</b>
+      <b>{foldedWords(folded)}</b>
       <button type="button" onClick={onUndo}>
         Undo
       </button>

@@ -127,15 +127,31 @@ impl OwnerClock {
         format!("{}{}", self.time(hour, 0), self.unnamed_suffix())
     }
 
+    /// A moment of today or the next hours, by its time alone: `17:05`.
+    pub fn time_of(&self, at: OffsetDateTime) -> String {
+        let wall = self.wall(at);
+        // To five minutes: a forecast to the minute promises what it cannot keep.
+        format!(
+            "{}{}",
+            self.time(wall.hour, wall.minute / 5 * 5),
+            self.unnamed_suffix()
+        )
+    }
+
+    /// A day: `Thu 24 Dec`.
+    pub fn day_of(&self, date: Date) -> String {
+        match self.dates {
+            DateStyle::DayMonth => day_label(date),
+            DateStyle::Iso => format!("{} {date}", &date.weekday().to_string()[..3]),
+        }
+    }
+
     /// A moment: `Thu 24 Dec, 17:00`.
     pub fn when(&self, at: OffsetDateTime) -> String {
         let wall = self.wall(at);
-        let day = match self.dates {
-            DateStyle::DayMonth => day_label(wall.date),
-            DateStyle::Iso => format!("{} {}", &wall.date.weekday().to_string()[..3], wall.date),
-        };
         format!(
-            "{day}, {}{}",
+            "{}, {}{}",
+            self.day_of(wall.date),
             self.time(wall.hour, wall.minute),
             self.unnamed_suffix()
         )

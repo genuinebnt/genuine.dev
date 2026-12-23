@@ -16,6 +16,7 @@ import {
 } from "../../../lib/admin/analytics";
 import AnalyticsHead from "./AnalyticsHead";
 import BackupsPanel from "./BackupsPanel";
+import { CapacityPanel } from "./CapacityPanel";
 import ErrorsPanel from "./ErrorsPanel";
 import JobsPanel from "./JobsPanel";
 import { Gauge, Kpi, LineChart } from "./charts";
@@ -179,6 +180,7 @@ export default function AnalyticsServer() {
               <Database data={data} />
             </div>
             <ResponseTime data={data} range={range} />
+            <CapacityPanel />
             {now && (
               <section className="k-pn">
                 <h5 className="k-pnh">
