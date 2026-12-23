@@ -5,7 +5,7 @@
 - Supersedes: the save hook of ADR-026 ("every save re-embeds")
 
 ## Context
-The owner saw 21,924,381 input tokens in 3,025 Gemini requests in a month and asked where they went. ADR-026 embedded the whole document after every save. That was written before drafts saved themselves; since then an open draft saves after each 2.5 second pause, and each of those saves sent the whole draft. On a free key those requests also run into the limits, and every refused one was asked again up to four times.
+The owner asked which parts of the site use the most Gemini input tokens. ADR-026 embedded the whole document after every save. That was written before drafts saved themselves; since then an open draft saves after each 2.5 second pause, and each of those saves sent the whole draft. On a free key those requests also run into the limits, and every refused one was asked again up to four times.
 
 ## Decision
 - A background job looks every minute for documents saved in the last day whose stored chunks are older than their text and that nobody has saved for two minutes (`infra/ai/saved_pages.rs`). Saving itself calls no provider.
