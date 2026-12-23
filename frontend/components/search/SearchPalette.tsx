@@ -4,7 +4,7 @@ import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
 import { useLayer } from "../../hooks/useLayer";
 import { closeTopLayer } from "../../lib/layerHistory";
@@ -17,10 +17,9 @@ import { showToast } from "../../lib/toast";
 import { isEditor, paletteCommands } from "../../lib/search/commands";
 import { headingCommands, readPageHeadings, type PageHeading } from "../../lib/search/headings";
 import { fuzzyMatch, highlightRuns } from "../../lib/search/fuzzy";
-import { parseIntent } from "../../lib/search/intent";
+import { parseIntent, plainIntent } from "../../lib/search/intent";
 import {
   buildGroups,
-  commandGroup,
   commandsFor,
   CLOSED,
   onlyTopic,
@@ -29,17 +28,18 @@ import {
   scopeCounts,
   scopeOfGroup,
   tallyText,
-  type CountedScope,
   type PaletteGroup,
   topicHits,
   type Command,
   type PaletteItem,
   type GroupInput,
+  type ResultScope,
   type Scope,
 } from "../../lib/search/palette";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
 import { readPins, withPinToggled, writePins } from "../../lib/search/pins";
+import { useAskConversation } from "../../lib/search/useAskConversation";
 import { useSiteShape } from "../../lib/search/useSiteShape";
 import { useSettingsFacts } from "../../lib/search/useSettingsFacts";
 import { useLifecycleItems } from "../../lib/search/useLifecycleItems";
@@ -57,14 +57,10 @@ import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
 import { useAskPublish } from "../../hooks/useAskPublish";
 import { useAiGate } from "../../lib/ai/useAiGate";
-import { AskPanel, type AskQuestion } from "./AskPanel";
-import { InlineAnswer, type InlineAsk } from "./InlineAnswer";
+import { AskPanel } from "./AskPanel";
 import { actionsFor, type AgentAction } from "../../lib/agent/actions";
 import { useAssistantOn } from "../../lib/agent/available";
-import { askAssistant } from "../../lib/agent/ask";
 import { dockAvailable, openAssistant } from "../../lib/agent/dock";
-import { sourcesOf } from "../../lib/agent/sources";
-import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { KeyHint } from "../KeyHint";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
@@ -130,6 +126,8 @@ function MarkedRuns({ text, at }: { text: string; at: number[] }) {
   );
 }
 
+const RESULT_TABS: ResultScope[] = ["all", "post", "wiki", "code", "cmd"];
+
 /** How much a command's past use lifts it above others that match the query as well. */
 const FRECENCY_WEIGHT = 40;
 
@@ -138,7 +136,7 @@ const FRECENCY_WEIGHT = 40;
 function pinIdOf(item: PaletteItem): string | null {
   if (item.type === "doc") return `doc:${item.doc.slug}`;
   if (item.type !== "command") return null;
-  return ["ask", "change", "headings"].includes(item.command.section) ? null : `cmd:${item.command.id}`;
+  return ["change", "headings", "next"].includes(item.command.section) ? null : `cmd:${item.command.id}`;
 }
 
 /** `keys` is what to press instead of the row, so a phone leaves it out; `meta` is a fact about it. */
@@ -257,7 +255,7 @@ function Preview({ item, insertable }: { item: PaletteItem | undefined; insertab
 }
 
 /** What a group is and how much of it is here: "Posts · 5 of 11" opens the tab that lists the rest. */
-function GroupHead({ group, onOpen }: { group: PaletteGroup; onOpen: (tab: CountedScope) => void }) {
+function GroupHead({ group, onOpen }: { group: PaletteGroup; onOpen: (tab: ResultScope) => void }) {
   const tab = scopeOfGroup(group.key);
   if (group.found === undefined || tab === null) return <span className="sp-grp">{group.label} · {group.items.length}</span>;
   return (
@@ -273,7 +271,7 @@ function GroupHead({ group, onOpen }: { group: PaletteGroup; onOpen: (tab: Count
  * browser; full text, code and meaning arrive from the server a moment later,
  * and the tiers are fused into one ranked list per group.
  */
-export default function SearchPalette({ openedByLauncher, onMounted }: { openedByLauncher: boolean; onMounted: () => void }) {
+export default function SearchPalette({ openedByLauncher, onListening }: { openedByLauncher: boolean; onListening: (listening: boolean) => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const signedIn = useSignedIn();
@@ -288,23 +286,23 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
   const [pins, setPins] = useState<string[]>([]);
   // Read from the page when the palette opens, so the list matches what is on screen.
   const [headings, setHeadings] = useState<PageHeading[]>([]);
-  const [question, setQuestion] = useState<AskQuestion | null>(null);
-  // A question asked from the Ask row of All: its answer sits under that row, and the results stay below it.
-  const [inline, setInline] = useState<InlineAsk | null>(null);
-  const inlineRun = useRef<AbortController | null>(null);
+  const talk = useAskConversation();
+  // A question on its way: sent once the site has said the assistant can answer and any answer in progress is in.
+  const [waiting, setWaiting] = useState<string | null>(null);
   // The type-ahead runs in the keystroke handler, where it can be timed.
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const intent = useMemo(() => parseIntent(state.query, new Date(), signedIn), [state.query, signedIn]);
+  const asking = state.scope === "ask";
+  const intent = useMemo(() => (asking ? plainIntent(state.query) : parseIntent(state.query, new Date(), signedIn)), [asking, state.query, signedIn]);
   const query = intent.text;
   const editing = signedIn && isEditor(pathname);
   const insertable = editing;
   // Recomputed per keystroke: cheap, and the clock is read once per answer.
   const tools = useMemo(() => {
-    if (!state.open || intent.commandsOnly) return null;
+    if (!state.open || asking || intent.commandsOnly) return null;
     return runTools(state.query, { now: new Date(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, uuid: () => crypto.randomUUID() });
-  }, [state.open, state.query, intent.commandsOnly]);
+  }, [state.open, asking, state.query, intent.commandsOnly]);
   // Hashes are the one utility that waits (Web Crypto is asynchronous).
   const [hashed, setHashed] = useState<{ query: string; result: ToolResult } | null>(null);
   useEffect(() => {
@@ -323,11 +321,10 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
   // A leading `>` is the commands scope typed from the keyboard.
   const scope: Scope = intent.commandsOnly ? "cmd" : state.scope;
   const askGate = useAiGate("agent", signedIn);
-  const scopes: Scope[] = askGate.ready ? ["all", "post", "wiki", "code", "cmd", "ask"] : ["all", "post", "wiki", "code", "cmd"];
-  // The Ask tab stays visible to the owner while AI can't answer, disabled with the reason.
-  const tabs: Scope[] = signedIn ? [...scopes.filter((tab) => tab !== "ask"), "ask"] : scopes;
+  // The owner's Ask tab stays while AI can't answer: it opens on the reason.
+  const tabs: Scope[] = signedIn ? [...RESULT_TABS, "ask"] : RESULT_TABS;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -337,12 +334,28 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
     const onOpen = () => dispatch({ type: "open" });
     window.addEventListener("keydown", onKey);
     window.addEventListener("open-cmdk", onOpen);
-    onMounted();
+    onListening(true);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("open-cmdk", onOpen);
+      onListening(false);
     };
-  }, [onMounted]);
+  }, [onListening]);
+
+  const { reset: endTalk, send: sendQuestion, sending } = talk;
+  // Each opening of the palette starts a new conversation; the last one is under Earlier.
+  useEffect(() => {
+    if (state.open) return;
+    endTalk();
+    setWaiting(null);
+    setTopicChoice(null);
+  }, [state.open, endTalk]);
+
+  useEffect(() => {
+    if (!waiting || !asking || !askGate.ready || sending) return;
+    setWaiting(null);
+    void sendQuestion(waiting);
+  }, [waiting, asking, askGate.ready, sending, sendQuestion]);
 
   // Every open revalidates the index: a 304 unless something was published since.
   useEffect(() => {
@@ -350,7 +363,6 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
     setRecent(readRecentSearches());
     setUsage({ entries: readUsage(), now: Date.now() });
     setPins(readPins());
-    setQuestion(null);
     setHeadings(readableSlug(pathname) ? readPageHeadings() : []);
     getSearchIndex().then(setIndex, () => undefined);
   }, [state.open, pathname]);
@@ -358,10 +370,16 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
   const phone = usePhone();
   // On a phone the sheet is the layer.
   useLayer(state.open && !phone, close);
-  // Turning the phone swaps the sheet for the panel or back, which draws the field again.
-  useEffect(() => {
+  // Turning the phone swaps the sheet for the panel or back, which draws the field again. Before the paint, so a
+  // key pressed as the box appears lands in it.
+  useLayoutEffect(() => {
     if (state.open) inputRef.current?.focus();
   }, [state.open, phone]);
+
+  // "Try again" and "New conversation" take the focus with them when they go. A phone is left alone: focus there raises the keyboard.
+  useEffect(() => {
+    if (state.open && !phone) inputRef.current?.focus();
+  }, [talk.messages, state.open, phone]);
 
   const { palette: paletteRef, chip: sizeChipRef, style: paletteStyle, startDrag, reset: resetSize, onKey: onResizeKey } = usePaletteResize();
 
@@ -392,7 +410,7 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
   const assistantOn = useAssistantOn();
-  const nextUp = useAgentInsights("palette", undefined, signedIn && state.open);
+  const nextUp = useAgentInsights("palette", undefined, signedIn && state.open && asking);
   const { navigation, summary } = useSiteShape(state.open);
   const settingsFacts = useSettingsFacts(state.open, signedIn);
   const saved = useSavedPosts();
@@ -434,11 +452,9 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
     const ranked = [...scored].sort(([, a], [, b]) => b - a).flatMap(([id]) => byCommandId.get(id) ?? []);
     return { commands: ranked, marks };
   }, [query, commands, commandIndex, usage, intent.commandFilter]);
-  // What is typed can always be asked instead (board 16): the first row of All, for the owner, while the assistant can answer.
-  // When it can't answer, the row is still there and says why, so a press is never silent: it opens Settings → AI.
-  // "What should I do next?": the engine's top findings, offered while nothing is typed (board 38 N).
+  // "What should I do next?": the engine's top findings, offered in the assistant while nothing is typed (board 38 N).
   const nextRows = useMemo<Command[]>(() => {
-    if (query || scope !== "all" || nextUp.state.mode !== "agent") return [];
+    if (!asking || query || nextUp.state.mode !== "agent") return [];
     return nextUp.state.data.insights.flatMap((insight): Command[] => {
       const action = insight.action;
       if (!action) return [];
@@ -455,12 +471,7 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
         },
       ];
     });
-  }, [query, scope, nextUp, router]);
-  const askRow: Command[] = useMemo(() => {
-    if (!query || (scope !== "all" && !intent.ask) || !signedIn || askGate.state === "checking") return [];
-    if (askGate.ready) return [{ id: "ask-query", section: "ask", label: `Ask: ${query}`, run: () => undefined }];
-    return [{ id: "ask-off", section: "ask", label: `Ask: ${query}`, sub: `${askGate.reason ?? "The assistant can't answer right now."} Press to open Settings → AI.`, run: () => undefined }];
-  }, [query, scope, intent.ask, signedIn, askGate.ready, askGate.state, askGate.reason]);
+  }, [asking, query, nextUp, router]);
 
   // "publish …", "unpublish …", "schedule … friday 9am": the documents the verb applies to, above the search results.
   const lifecycleItems = useLifecycleItems(state.open && !!intent.lifecycle);
@@ -480,7 +491,8 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
       scope,
       filter: { kind: intent.kind, tag: intent.tag, since: intent.since },
       recentDocs: topUsed(entries, "doc:", now, 4).map((id) => id.slice(4)),
-      recentCommands: topUsed(entries, "cmd:", now, 3).map((id) => id.slice(4)),
+      // More than are shown, because the assistant's own are left out of the results.
+      recentCommands: topUsed(entries, "cmd:", now, 20).map((id) => id.slice(4)),
       pinned: pins,
       pinnable: commands,
       documents,
@@ -488,18 +500,22 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
       typeahead: ahead.query === query ? ahead.hits : query ? typeahead.search(query) : [],
       tags: query ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
-      commands: [...askRow, ...nextRows, ...lifecycleRows, ...workflowRows, ...found.commands],
+      commands: [...nextRows, ...lifecycleRows, ...workflowRows, ...found.commands],
       tools: scope === "all" ? toolAnswer : null,
     };
-  }, [query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, nextRows, lifecycleRows, workflowRows, toolAnswer]);
-  // `!` is a question, not a search: the Ask row alone.
-  const allGroups = useMemo(() => (intent.ask ? commandGroup("cmd-ask", "Ask", askRow) : buildGroups(groupInput)), [intent.ask, askRow, groupInput]);
+  }, [query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, nextRows, lifecycleRows, workflowRows, toolAnswer]);
+  // Words typed in the assistant are the question, so what it offers to do is listed only before anything is typed or asked.
+  // Its findings need no model, so they stay while it can't answer; its actions do not.
+  const allGroups = useMemo(() => {
+    if (asking && (query || talk.active)) return [];
+    return buildGroups(groupInput).filter((group) => askGate.ready || group.key !== "cmd-agent");
+  }, [asking, query, talk.active, askGate.ready, groupInput]);
   // What each tab would list for the words typed; with nothing typed there is nothing to count.
   const typed = state.query.trim() !== "";
-  const counts = useMemo(() => (typed && !intent.ask ? scopeCounts({ ...groupInput, tools: toolAnswer }) : null), [typed, intent.ask, groupInput, toolAnswer]);
+  const counts = useMemo(() => (typed && !asking ? scopeCounts({ ...groupInput, tools: toolAnswer }) : null), [typed, asking, groupInput, toolAnswer]);
 
   // The topic row (board 42, M451): under a typed query, the topics the results belong to; a chosen one narrows the list to its documents.
-  const topicHitList = useMemo(() => (query ? topicHits(allGroups, topicOf) : []), [query, allGroups]);
+  const topicHitList = useMemo(() => (query && !asking ? topicHits(allGroups, topicOf) : []), [query, asking, allGroups]);
   const activeTopic = topicChoice && topicHitList.some((hit) => hit.topic === topicChoice) ? topicChoice : null;
   const groups = useMemo(() => (activeTopic ? onlyTopic(allGroups, activeTopic, topicOf) : allGroups), [allGroups, activeTopic]);
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
@@ -511,46 +527,43 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
   }, [selectedIndex]);
 
   function typeQuery(value: string) {
+    if (asking) {
+      dispatch({ type: "type", query: value });
+      return;
+    }
+    const read = parseIntent(value, new Date(), signedIn);
+    // `!` goes to the assistant, and what follows it is the question.
+    if (read.ask) {
+      dispatch({ type: "toggleAssistant" });
+      dispatch({ type: "type", query: read.text });
+      return;
+    }
     dispatch({ type: "type", query: value });
-    const q = parseIntent(value).text;
+    const q = read.text;
     const started = performance.now();
     const hits = q ? typeahead.search(q) : [];
     setAhead({ query: q, hits, ms: performance.now() - started });
   }
 
   function close() {
-    inlineRun.current?.abort();
-    setInline(null);
-    setTopicChoice(null);
     dispatch({ type: "close" });
   }
 
-  /** Asks the assistant what was typed and shows the answer under the Ask row, with the pages it used as sources. */
-  function askInline(text: string) {
-    const asked = text.trim();
-    if (!asked || (inline?.phase === "asking" && inline.query === asked)) return;
-    inlineRun.current?.abort();
-    const run = new AbortController();
-    inlineRun.current = run;
-    const id = (inline?.id ?? 0) + 1;
-    setInline({ id, query: asked, phase: "asking" });
-    const open = window.__getEditorDoc?.();
-    askAssistant(asked, { thread: null, context: open ? { text: `Title: ${open.title}\n\n${open.body}`, outside: open.outside } : undefined, signal: run.signal })
-      .then((answer) => {
-        if (run.signal.aborted) return;
-        const pages = documents.map((doc) => ({ title: doc.title, href: doc.href }));
-        setInline({ id, query: asked, phase: "done", text: answer.text, thread: answer.thread, sources: sourcesOf(answer.text, pages) });
-      })
-      .catch((error: unknown) => {
-        if (run.signal.aborted) return;
-        setInline({ id, query: asked, phase: "failed", error: aiErrorMessage(error) });
-      });
+  /** ⇥ and the ✦ Ask tab: words already typed are asked straight away, and going back brings the search back. */
+  function toggleAssistant() {
+    if (!asking) setWaiting(state.query.trim() || null);
+    dispatch({ type: "toggleAssistant" });
   }
 
-  /** The answer shown for what is typed now: typing something else puts it away. */
-  const askedText = intent.ask ? intent.text : state.query.trim();
-  const inlineShown = inline && inline.query === askedText && (scope === "all" || intent.ask) ? inline : null;
-  const panelThread = inlineShown?.phase === "done" && inlineShown.thread && dockAvailable(pathname) ? inlineShown.thread : null;
+  function askTyped() {
+    if (!query || sending) return;
+    setWaiting(query);
+    dispatch({ type: "type", query: "" });
+  }
+
+  const openPage = (href: string) => void closeTopLayer().then(() => router.push(href));
+
+  const panelThread = !sending && talk.thread && dockAvailable(pathname) ? talk.thread : null;
   function openInPanel() {
     if (!panelThread) return;
     close();
@@ -572,15 +585,6 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
       }
       return;
     }
-    if (item.type === "command" && item.command.id === "ask-off") {
-      void closeTopLayer().then(() => router.push("/admin/settings/ai"));
-      return;
-    }
-    if (item.type === "command" && item.command.section === "ask") {
-      // Asking stays in the palette: the answer arrives under the Ask row, and ✦ Ask is still one ⇥ away for a conversation.
-      askInline(askedText);
-      return;
-    }
     if (item.type === "command") {
       recordUse(`cmd:${item.command.id}`);
       // Commands navigate; the palette's history entry is gone first so the page it opens is not the one popped.
@@ -594,7 +598,7 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
     if (newTab) {
       close();
       window.open(href, "_blank", "noopener");
-    } else void closeTopLayer().then(() => router.push(href));
+    } else openPage(href);
   }
 
   /** Pins or unpins the place a row opens. */
@@ -622,20 +626,15 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
         break;
       case "Enter":
         e.preventDefault();
-        if (scope === "ask") {
-          if (query) {
-            setQuestion((q) => ({ id: (q?.id ?? 0) + 1, text: query }));
-            typeQuery("");
-          }
-        } else if (selected) {
-          activate(selected, e.metaKey || e.ctrlKey);
-        }
+        if (asking && (e.metaKey || e.ctrlKey) && panelThread) openInPanel();
+        else if (asking && query) askTyped();
+        else if (selected) activate(selected, e.metaKey || e.ctrlKey);
         break;
       case "Tab":
         e.preventDefault();
-        // With an answer showing, ⇥ carries it to the panel (board 20); otherwise it moves between scopes.
-        if (panelThread && !e.shiftKey) openInPanel();
-        else dispatch({ type: "cycle", scopes, by: e.shiftKey ? -1 : 1 });
+        // The owner's ⇥ is the way to the assistant and back, so their results tabs turn with ⇧⇥; a reader has only the tabs.
+        if (signedIn && !e.shiftKey) toggleAssistant();
+        else dispatch({ type: "cycle", scopes: RESULT_TABS, by: signedIn || !e.shiftKey ? 1 : -1 });
         break;
       case "Escape":
         e.preventDefault();
@@ -643,9 +642,9 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
         break;
       case "?":
         // An empty box and `?` switch to asking, the board's shortcut for it.
-        if (!state.query && askGate.ready) {
+        if (!state.query && signedIn && !asking) {
           e.preventDefault();
-          dispatch({ type: "scope", scope: "ask" });
+          toggleAssistant();
         }
         break;
     }
@@ -654,8 +653,7 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
   if (!state.open && !phone) return null;
 
   const scopeLabel: Record<Scope, string> = { all: "All", post: "Posts", wiki: "Wiki", code: "Code", cmd: "Commands", ask: "✦ Ask" };
-  const asking = scope === "ask";
-  const total = activeTopic || asking || !counts ? { count: items.length, more: false } : counts[scope];
+  const total = activeTopic || scope === "ask" || !counts ? { count: items.length, more: false } : counts[scope];
   const countText = asking ? `answering from ${documents.length} pages` : typed ? `${tallyText(total)} ${total.count === 1 ? "result" : "results"}` : null;
   let position = -1;
 
@@ -672,7 +670,7 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
         role="combobox"
         aria-expanded="true"
         aria-controls="sp-results"
-        aria-activedescendant={!asking && selected ? `sp-opt-${selectedIndex}` : undefined}
+        aria-activedescendant={selected ? `sp-opt-${selectedIndex}` : undefined}
       />
       {countText && <span className="sp-ct">{countText}</span>}
       <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
@@ -680,6 +678,76 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
         <CloseIcon />
       </button>
     </div>
+  );
+  const rows = groups.map((group) => (
+    <li key={group.key} role="presentation">
+      <GroupHead group={group} onOpen={(tab) => dispatch({ type: "scope", scope: tab })} />
+      <ul role="group" aria-label={group.label}>
+        {group.items.map((item) => {
+          position += 1;
+          const at = position;
+          const row = rowOf(item);
+          // A phone has no room beside the title, so the row's fact leads the line under it.
+          const below = phone ? [row.meta, row.sub].filter(Boolean).join(" · ") : row.sub;
+          const aside = phone ? null : (row.meta ?? row.keys);
+          const [before, match, after] = marked(row.title, query);
+          const commandMarks = item.type === "command" ? found.marks.get(item.command.id) : undefined;
+          const how = item.type === "doc" ? item.match : null;
+          const pinId = pinIdOf(item);
+          const isPinned = pinId !== null && pins.includes(pinId);
+          return (
+            <li key={at} id={`sp-opt-${at}`} role="option" aria-selected={at === selectedIndex} className={pinId ? "sp-pinnable" : undefined}>
+              <button
+                type="button"
+                tabIndex={-1}
+                className={`sp-opt${at === selectedIndex ? " sp-sel" : ""}`}
+                style={{ "--c": row.color } as CSSProperties}
+                onMouseMove={() => at !== selectedIndex && dispatch({ type: "select", index: at })}
+                onClick={(e) => activate(item, e.metaKey || e.ctrlKey)}
+              >
+                {item.type === "tool" && item.tool.swatch ? <span className="ic tl-swatch" style={{ "--sw": item.tool.swatch } as CSSProperties} /> : <span className="ic">{row.icon}</span>}
+                <span className="tx">
+                  <span className={item.type === "code" ? "sp-code" : undefined}>
+                    {commandMarks ? (
+                      <MarkedRuns text={row.title} at={commandMarks} />
+                    ) : (
+                      <>
+                        {before}
+                        {match && <mark>{match}</mark>}
+                        {after}
+                      </>
+                    )}
+                  </span>
+                  {below && <small>{below}</small>}
+                </span>
+                {how && !phone && <span className={`k-pill${how === "meaning" ? " c" : ""}`} style={how === "meaning" ? ({ "--c": "var(--fnc)" } as CSSProperties) : undefined}>{how}</span>}
+                {aside && <small>{aside}</small>}
+              </button>
+              {pinId && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  className={`sp-pin${isPinned ? " on" : ""}`}
+                  aria-pressed={isPinned}
+                  aria-label={isPinned ? `Unpin ${row.title}` : `Pin ${row.title}`}
+                  data-tip={isPinned ? "Unpin" : "Pin to the top"}
+                  onClick={() => togglePin(pinId)}
+                >
+                  <svg viewBox="0 0 16 16" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                    <path d="M8 1.6l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4l-4 2.3.9-4.4L1.6 6.2l4.5-.5z" />
+                  </svg>
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </li>
+  ));
+  const offers = asking && rows.length > 0 && (
+    <ul id="sp-results" className="sp-offers" role="listbox" aria-label="What the assistant can do">
+      {rows}
+    </ul>
   );
   const results = (
     <>
@@ -691,10 +759,11 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
             role="tab"
             aria-selected={scope === tab}
             data-tip={tab === "ask" ? (askGate.reason ?? undefined) : undefined}
-            className={`k-chip sm${scope === tab ? " on" : ""}${tab === "ask" && !askGate.ready ? " off" : ""}`}
+            className={`k-chip sm${scope === tab ? " on" : ""}${tab === "ask" ? ` sp-to-ask${askGate.ready ? "" : " off"}` : ""}`}
             style={{ "--c": tab === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
             onClick={() => {
-              dispatch({ type: "scope", scope: tab });
+              if (tab !== "ask") dispatch({ type: "scope", scope: tab });
+              else if (!asking) toggleAssistant();
               inputRef.current?.focus();
             }}
           >
@@ -726,27 +795,32 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
       )}
 
       {asking && !askGate.ready ? (
-        <EmptyState
-          className="sp-none"
-          title={askGate.state === "checking" ? "Checking the assistant…" : "The assistant can't answer yet"}
-          text={askGate.reason ?? "One moment."}
-          action={
-            askGate.state === "checking" ? undefined : (
-              <Link
-                className="k-btn"
-                href="/admin/settings/ai"
-                onClick={(event) => {
-                  event.preventDefault();
-                  void closeTopLayer().then(() => router.push("/admin/settings/ai"));
-                }}
-              >
-                Open Settings → AI
-              </Link>
-            )
-          }
-        />
+        <div className="sp-ans">
+          <EmptyState
+            className="sp-none"
+            title={askGate.state === "checking" ? "Checking the assistant…" : "The assistant can't answer yet"}
+            text={askGate.reason ?? "One moment."}
+            action={
+              askGate.state === "checking" ? undefined : (
+                <Link
+                  className="k-btn"
+                  href="/admin/settings/ai"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    void closeTopLayer().then(() => router.push("/admin/settings/ai"));
+                  }}
+                >
+                  Open Settings → AI
+                </Link>
+              )
+            }
+          />
+          {offers}
+        </div>
       ) : asking ? (
-        <AskPanel question={question} onClose={close} />
+        <AskPanel talk={talk} pages={documents} onClose={close} onOpenPage={openPage} onOpenPanel={panelThread ? openInPanel : null}>
+          {offers}
+        </AskPanel>
       ) : (
         <div className="sp-main">
           <ul id="sp-results" role="listbox" aria-label="Results">
@@ -766,80 +840,7 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
                 </li>
               </>
             )}
-            {groups.map((group) => (
-              <li key={group.key} role="presentation">
-                <GroupHead group={group} onOpen={(tab) => dispatch({ type: "scope", scope: tab })} />
-                <ul role="group" aria-label={group.label}>
-                  {group.items.map((item) => {
-                    position += 1;
-                    const at = position;
-                    const row = rowOf(item);
-                    // A phone has no room beside the title, so the row's fact leads the line under it.
-                    const below = phone ? [row.meta, row.sub].filter(Boolean).join(" · ") : row.sub;
-                    const aside = phone ? null : (row.meta ?? row.keys);
-                    const [before, match, after] = marked(row.title, query);
-                    const commandMarks = item.type === "command" ? found.marks.get(item.command.id) : undefined;
-                    const how = item.type === "doc" ? item.match : null;
-                    const pinId = pinIdOf(item);
-                    const isPinned = pinId !== null && pins.includes(pinId);
-                    return (
-                      <li key={at} id={`sp-opt-${at}`} role="option" aria-selected={at === selectedIndex} className={pinId ? "sp-pinnable" : undefined}>
-                        <button
-                          type="button"
-                          tabIndex={-1}
-                          className={`sp-opt${at === selectedIndex ? " sp-sel" : ""}`}
-                          style={{ "--c": row.color } as CSSProperties}
-                          onMouseMove={() => at !== selectedIndex && dispatch({ type: "select", index: at })}
-                          onClick={(e) => activate(item, e.metaKey || e.ctrlKey)}
-                        >
-                          {item.type === "tool" && item.tool.swatch ? <span className="ic tl-swatch" style={{ "--sw": item.tool.swatch } as CSSProperties} /> : <span className="ic">{row.icon}</span>}
-                          <span className="tx">
-                            <span className={item.type === "code" ? "sp-code" : undefined}>
-                              {commandMarks ? (
-                                <MarkedRuns text={row.title} at={commandMarks} />
-                              ) : (
-                                <>
-                                  {before}
-                                  {match && <mark>{match}</mark>}
-                                  {after}
-                                </>
-                              )}
-                            </span>
-                            {below && <small>{below}</small>}
-                          </span>
-                          {how && !phone && <span className={`k-pill${how === "meaning" ? " c" : ""}`} style={how === "meaning" ? ({ "--c": "var(--fnc)" } as CSSProperties) : undefined}>{how}</span>}
-                          {aside && <small>{aside}</small>}
-                        </button>
-                        {pinId && (
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            className={`sp-pin${isPinned ? " on" : ""}`}
-                            aria-pressed={isPinned}
-                            aria-label={isPinned ? `Unpin ${row.title}` : `Pin ${row.title}`}
-                            data-tip={isPinned ? "Unpin" : "Pin to the top"}
-                            onClick={() => togglePin(pinId)}
-                          >
-                            <svg viewBox="0 0 16 16" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-                              <path d="M8 1.6l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4l-4 2.3.9-4.4L1.6 6.2l4.5-.5z" />
-                            </svg>
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {group.key === "cmd-ask" && inlineShown && (
-                  <InlineAnswer
-                    ask={inlineShown}
-                    onOpenPanel={panelThread ? openInPanel : null}
-                    onOpen={(href) => {
-                      void closeTopLayer().then(() => router.push(href));
-                    }}
-                  />
-                )}
-              </li>
-            ))}
+            {rows}
             {server?.query === query && server.response.close_matches && items.length > 0 && (
               <li role="presentation">
                 <small className="sp-close">No exact match for “{query}”. Showing close ones.</small>
@@ -854,7 +855,7 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
                   action={
                     <div style={{ display: "flex", gap: 8 }}>
                       {askGate.ready && (
-                        <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
+                        <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={toggleAssistant}>
                           ✦ Ask instead
                         </button>
                       )}
@@ -875,28 +876,28 @@ export default function SearchPalette({ openedByLauncher, onMounted }: { openedB
           </KeyHint>
         )}
         <KeyHint as="span">
-          <KeyHint>↵</KeyHint> {asking ? "ask" : "open"}
+          <KeyHint>↵</KeyHint> {asking && (query || talk.active) ? "ask" : "open"}
         </KeyHint>
+        <KeyHint as="span">
+          <KeyHint>⇥</KeyHint> {asking ? "results" : signedIn ? "ask AI" : "next tab"}
+        </KeyHint>
+        {asking && panelThread && (
+          <KeyHint as="span">
+            <KeyHint>⌘↵</KeyHint> open in panel
+          </KeyHint>
+        )}
         {!asking && (
           <KeyHint as="span">
             <KeyHint>⌘D</KeyHint> pin
           </KeyHint>
         )}
-        <KeyHint as="span">
-          <KeyHint>⇥</KeyHint> {panelThread && !asking ? "open in panel" : "scope"}
-        </KeyHint>
         {!asking && (
           <KeyHint as="span">
             <KeyHint>&gt;</KeyHint> commands · <KeyHint>#</KeyHint> tag · <KeyHint>@</KeyHint> series{signedIn && <> · <KeyHint>/</KeyHint> settings</>} · <KeyHint>=</KeyHint> tools
           </KeyHint>
         )}
-        {signedIn && !asking && (
-          <KeyHint as="span">
-            <KeyHint>?</KeyHint> <KeyHint>!</KeyHint> ask
-          </KeyHint>
-        )}
         <span className="sp-ms">
-          {query && !asking ? (ahead.ms < 1 ? "typed ahead in under 1 ms" : `typed ahead in ${Math.round(ahead.ms)} ms`) : ""}
+          {query && !asking ? (ahead.ms < 1 ? "under 1 ms" : `${Math.round(ahead.ms)} ms`) : ""}
         </span>
       </div>
     </>

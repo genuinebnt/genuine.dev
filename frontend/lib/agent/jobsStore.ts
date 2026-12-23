@@ -112,6 +112,15 @@ export function refreshJobs() {
   window.dispatchEvent(new Event(REFRESH_JOBS));
 }
 
+type Answered = Asked & { approve: boolean };
+const answerListeners = new Set<(answer: Answered) => void>();
+
+/** Told of every answer that reached the server, whichever place on the page gave it. Returns what stops it. */
+export function onAnswered(listener: (answer: Answered) => void): () => void {
+  answerListeners.add(listener);
+  return () => void answerListeners.delete(listener);
+}
+
 /** Whether the owner answered this call in this browser. */
 export const answeredHere = (run: string, call: string) => answered.has(nameOf({ run, call }));
 
@@ -124,6 +133,7 @@ export async function answerWaiting(item: Asked, approve: boolean, words?: strin
   show(snapshot);
   try {
     await sendAnswer(item, approve, words);
+    answerListeners.forEach((listener) => listener({ run: item.run, call: item.call, proposal: item.proposal, approve }));
   } catch (error) {
     if (!wasAnswered(error)) answered.delete(nameOf(item));
     throw error;

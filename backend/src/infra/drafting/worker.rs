@@ -381,6 +381,7 @@ impl Worker {
             markdown: &text,
             references,
             from_outside: material.is_some(),
+            call: None,
         };
         docs_pack::append_to_draft(dispatch.as_ref(), &slug, addition, run).await?;
         let to_check = text

@@ -16,6 +16,8 @@ pub enum JournalNote {
     Made {
         #[serde(default)]
         id: Option<Uuid>,
+        #[serde(default)]
+        call: Option<String>,
         tool: String,
         target_kind: String,
         target_id: String,
@@ -45,6 +47,7 @@ impl JournalNote {
         Ok(match self {
             JournalNote::Made {
                 id,
+                call,
                 tool,
                 target_kind,
                 target_id,
@@ -56,6 +59,7 @@ impl JournalNote {
                     ChangeNote::Made(MadeChange {
                         id,
                         run,
+                        call,
                         tool,
                         target_kind,
                         target_id,

@@ -16,7 +16,7 @@ import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } f
 import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import type { Given } from "../../../lib/agent/given";
-import { answeredHere, answerWaiting } from "../../../lib/agent/jobsStore";
+import { answeredHere, answerWaiting, onAnswered } from "../../../lib/agent/jobsStore";
 import { unreadableDiagram } from "./useDiagramGate";
 import { keepQueued, queuedFor, type Outgoing, type Place } from "../../../lib/agent/queued";
 import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
@@ -317,6 +317,19 @@ export function useAssistant() {
       return !over;
     },
     [apply, join, turns],
+  );
+
+  // A change of this conversation can be answered elsewhere on the page (the inbox, the post read finished): its card goes, and
+  // a run whose connection had dropped is followed again.
+  useEffect(
+    () =>
+      onAnswered(({ run, call }) => {
+        const turn = turnsNow.current.find((item) => item.role === "bot" && item.view.runId === run && item.view.pending.some((waiting) => waiting.call.id === call));
+        if (!turn) return;
+        apply(turn.id, { t: "answered", call });
+        if (!active.current) void join(turn.id, run);
+      }),
+    [apply, join],
   );
 
   // Leaving the admin closes the stream. The run finishes on the server and its answer is kept in the conversation.

@@ -145,6 +145,7 @@ pub fn change_note(
         let change = ChangeNote::Made(MadeChange {
             id,
             run,
+            call: None,
             tool: text(made, "tool"),
             target_kind: text(made, "target_kind"),
             target_id: text(made, "target_id"),

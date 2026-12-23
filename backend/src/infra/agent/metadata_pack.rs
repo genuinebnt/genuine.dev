@@ -18,7 +18,9 @@ use crate::domain::metadata_registry::{self, SUMMARY_MAX, TAGS_MAX, TITLE_MAX};
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
-use super::docs_pack::{Posted, SAVE_TRIES, failed, invalid, kept_moving, post_save, save_request};
+use super::docs_pack::{
+    Posted, SAVE_TRIES, failed, invalid, kept_moving, post_save, save_request, why_property,
+};
 use super::journal;
 use super::undo::Reversal;
 
@@ -28,18 +30,18 @@ const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 
 #[derive(Deserialize)]
-struct Args {
+pub(super) struct Args {
     slug: String,
-    title: Option<String>,
-    summary: Option<String>,
-    tags: Option<Vec<String>>,
-    alt_text: Option<Vec<AltText>>,
+    pub(super) title: Option<String>,
+    pub(super) summary: Option<String>,
+    pub(super) tags: Option<Vec<String>>,
+    pub(super) alt_text: Option<Vec<AltText>>,
 }
 
 #[derive(Deserialize, Clone)]
-struct AltText {
-    src: String,
-    alt: String,
+pub(super) struct AltText {
+    pub(super) src: String,
+    pub(super) alt: String,
 }
 
 /// The fields a proposal touches, as they are or as they would be. A field the call leaves out is `None` on both sides.
@@ -105,7 +107,7 @@ impl Fields {
 
 /// One image's alt text in Markdown, found by its address. Every `![alt](src)` is looked at; an address that is not there,
 /// or is there twice, is refused so the change is never a guess about which picture was meant.
-fn image_alt(body: &str, src: &str) -> Result<(usize, usize, String), String> {
+pub(super) fn image_alt(body: &str, src: &str) -> Result<(usize, usize, String), String> {
     let mut found = Vec::new();
     let mut at = 0;
     while let Some(start) = body[at..].find("![").map(|offset| offset + at) {
@@ -395,6 +397,7 @@ impl Tool for SetMetadata {
             for _ in 0..SAVE_TRIES {
                 let planned = plan(&*self.dispatch, &args).await?;
                 let note = json!({ "made": {
+                    "call": context.call.as_str(),
                     "tool": SET,
                     "target_kind": "document",
                     "target_id": planned.slug,
@@ -446,7 +449,8 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
                     "alt_text": {
                         "type": "array",
                         "items": { "type": "object", "properties": { "src": { "type": "string" }, "alt": { "type": "string" } }, "required": ["src", "alt"] }
-                    }
+                    },
+                    "why": why_property()
                 },
                 "required": ["slug"]
             }),
@@ -612,6 +616,7 @@ mod tests {
         let entry = |after_title: &str| journal::Entry {
             id: uuid::Uuid::nil(),
             run_id: None,
+            call_id: None,
             tool: SET.to_owned(),
             target_kind: "document".to_owned(),
             target_id: "wal".to_owned(),

@@ -1,42 +1,64 @@
 // @vitest-environment jsdom
-import { act, useEffect } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+interface PaletteProps {
+  openedByLauncher: boolean;
+  onListening: (listening: boolean) => void;
+}
+
+const script = vi.hoisted(() => ({ arrived: false }));
+vi.mock("next/dynamic", () => ({
+  default: () =>
+    function Palette({ openedByLauncher, onListening }: PaletteProps) {
+      const { arrived } = script;
+      useLayoutEffect(() => {
+        if (arrived) onListening?.(true);
+      }, [arrived, onListening]);
+      return arrived ? <p>{openedByLauncher ? "open" : "closed"}</p> : null;
+    },
+}));
+
 import PaletteLauncher from "./PaletteLauncher";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+let host: HTMLElement;
+let root: Root;
 
-const code = vi.hoisted(() => {
-  let arrive = () => {};
-  return { arrived: new Promise<void>((resolve) => (arrive = resolve)), arrive: () => arrive() };
+const waitUntilIdle = () => act(() => void vi.advanceTimersByTime(3000));
+
+function pressCommandK(): boolean {
+  const event = new KeyboardEvent("keydown", { key: "k", ctrlKey: true, cancelable: true });
+  act(() => void window.dispatchEvent(event));
+  return event.defaultPrevented;
+}
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.useFakeTimers();
+  script.arrived = false;
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+  act(() => root.render(<PaletteLauncher />));
 });
 
-vi.mock("./SearchPalette", async () => {
-  await code.arrived;
-  return {
-    default: function Palette({ openedByLauncher, onMounted }: { openedByLauncher: boolean; onMounted: () => void }) {
-      useEffect(onMounted, [onMounted]);
-      return <p>{openedByLauncher ? "open" : "closed"}</p>;
-    },
-  };
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
 });
 
-let root: Root | null = null;
-afterEach(() => act(() => root?.unmount()));
+it("opens the palette for a ⌘K pressed while its script is on the way", () => {
+  waitUntilIdle();
+  pressCommandK();
+  script.arrived = true;
+  act(() => root.render(<PaletteLauncher />));
+  expect(host.textContent).toBe("open");
+});
 
-it("opens the palette that was asked for while its code was still on the way", async () => {
-  vi.stubGlobal("requestIdleCallback", (run: () => void) => window.setTimeout(run));
-  vi.stubGlobal("cancelIdleCallback", (id: number) => window.clearTimeout(id));
-  const page = document.createElement("div");
-  root = createRoot(page);
-  await act(async () => root?.render(<PaletteLauncher />));
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
-
-  await act(async () => window.dispatchEvent(new Event("open-cmdk")));
-  code.arrive();
-
-  await vi.waitFor(async () => {
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
-    expect(page.textContent).toBe("open");
-  });
+it("leaves ⌘K to the palette once that listens", () => {
+  script.arrived = true;
+  waitUntilIdle();
+  expect(host.textContent).toBe("closed");
+  expect(pressCommandK()).toBe(false);
 });
