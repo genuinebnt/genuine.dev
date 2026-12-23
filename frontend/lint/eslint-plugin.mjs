@@ -49,4 +49,6 @@ const usePlural = {
   },
 };
 
-export default { rules: { "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
+const plugin = { rules: { "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
+
+export default plugin;

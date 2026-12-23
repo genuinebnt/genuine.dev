@@ -92,8 +92,8 @@ const eslintConfig = [
     rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, ...SHARED_HELPERS, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
   },
   {
-    // Where the shared helpers are written, and tests that stand in for the browser's clipboard.
-    files: ["lib/copyCheck.ts", "lib/dates.ts", "lib/listeners.ts", "**/*.test.{ts,tsx}"],
+    // Where the shared helpers are written, tests that stand in for the browser's clipboard, and scripts, which Node runs without the app's TypeScript.
+    files: ["lib/copyCheck.ts", "lib/dates.ts", "lib/listeners.ts", "**/*.test.{ts,tsx}", "**/*.mjs"],
     rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP] },
   },
 ];
