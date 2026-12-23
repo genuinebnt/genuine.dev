@@ -24,6 +24,7 @@ use sqlx::PgPool;
 
 use super::context::Carried;
 use super::domains::Roster;
+use super::figure_look::{Figures, Shown};
 use super::governor::Governor;
 use super::quota;
 use crate::app::ports::AiUsage;
@@ -349,13 +350,10 @@ pub async fn assemble(
 ) -> Result<Assistant, AppError> {
     let route = &roster.agent.route;
     let extras = crate::infra::ai::load_extra_models(pool).await?;
-    let models = super::models_from_settings(
-        settings,
-        &extras,
-        Arc::new(super::files::PgFiles(pool.clone())),
-    )
-    .await?
-    .guarded(governor.breakers().clone());
+    let shown = Shown::before(Arc::new(super::files::PgFiles(pool.clone())));
+    let models = super::models_from_settings(settings, &extras, shown.clone())
+        .await?
+        .guarded(governor.breakers().clone());
     // The owner may have chosen another model, and a fallback, for their own agents; visitors' agents keep what their contract says.
     let chosen = match audience {
         Audience::Admin | Audience::Researcher => super::route_choice::load(pool).await,
@@ -403,14 +401,14 @@ pub async fn assemble(
     };
     let model = Escalating::new(usual, stronger, ESCALATE_AFTER_REJECTIONS);
     let checker = match audience {
-        Audience::Admin => Some(Arc::new(super::verify::Checker::new(critic_model(
-            pool,
-            &models,
-            &roster,
-            &chosen,
-            &offered,
-            &routes_off,
-        ))) as Arc<dyn agent_ports::Verifier>),
+        Audience::Admin => {
+            let critic = critic_model(pool, &models, &roster, &chosen, &offered, &routes_off);
+            let checker = super::verify::Checker::new(critic).comparing(Figures {
+                dispatch: roster.drafts.clone(),
+                shown,
+            });
+            Some(Arc::new(checker) as Arc<dyn agent_ports::Verifier>)
+        }
         // Neither can propose anything, so there is nothing to check.
         Audience::Guest | Audience::Researcher => None,
     };

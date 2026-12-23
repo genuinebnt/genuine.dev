@@ -2984,3 +2984,13 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 - [x] A photo of a whiteboard becomes a `:::flow`
 - [x] The model looks at a picture of the result; a box or number that is not in the text is marked
 - [x] From a paragraph, three different kinds of picture to choose from, each with its reason
+
+**70.5 A suggestion has to be better, not only different** (2026-12-23)
+
+Asked by the owner: does the AI know enough to suggest a change to a drawing, and is what it suggests better?
+
+- [x] An ask about a figure reads the whole section it stands in and the outline, and looks at a picture of the figure as it is drawn now (one picture of all steps for a sequence)
+- [x] "Make it clearer" on every figure: says first what the text explains and the figure does not, then fixes that and nothing else
+- [x] Before a change is shown, the two drawings are compared without saying which one is new (`lib/editor/clearer.ts`); a change that is not better is tried once more, and then the figure is left alone and the reason shown
+- [x] The same ask box on step-by-step drawings and pasted SVGs: add, change or drop a step, or a shape inside one (`lib/editor/askSvg.ts`)
+- [x] The assistant changes part of a figure (`docs.change_diagram`) instead of rewriting it, and its figure changes are compared the same way before the card appears (`infra/agent/figure_look.rs`)

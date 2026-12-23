@@ -64,6 +64,9 @@ const COMPOSE = [
   })],
   [/photo or a screenshot of a drawing/, () => JSON.stringify({ ...SPEC, unsure: ["Disk"] })],
   [/^The picture is a drawing in an article|^The first picture is what the author photographed/, () => JSON.stringify({ problems: [] })],
+  // The longest a comparison gets, with a warning under it: both have to fit a narrow column.
+  [/^Two versions of one figure/, () => JSON.stringify({ better: "V1", why: "V1 shows what happens to a job that fails five times, which the text spends most of its words on, and V2 stops at the worker.", wrong: [{ in: "V1", what: "The arrow back to the queue crosses the words on the one above it." }] })],
+  [/a sequence of drawings in it/, () => JSON.stringify({ answer: "", changes: [{ words: "Say in the first caption what the reader should look at", edits: [{ do: "caption", step: 1, text: "Look at the box on the left: nothing else moves yet" }] }] })],
   [/one drawing of boxes and arrows/, (recipe) => {
     const [, id, label] = /^(\S+) \w+: (.+)$/m.exec(recipe) ?? [];
     return JSON.stringify({ answer: id ? "" : WHY, changes: id ? [{ do: "rename", id, label: `${label.slice(0, 20)}, again` }, { do: "colour", id, tone: "warn" }] : [] });

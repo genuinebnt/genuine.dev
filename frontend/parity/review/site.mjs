@@ -35,7 +35,7 @@ export async function openPage(browser, screen, width, owner) {
     localStorage.setItem("folio-mode", "light");
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
   }, screen.storage ?? {});
-  for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
+  for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: typeof body === "function" ? body(route.request().postDataJSON()) : body }));
   const blocked = new Set();
   await context.exposeBinding("reportBlocked", (_source, what) => blocked.add(what));
   await context.addInitScript(() => addEventListener("securitypolicyviolation", (event) => window.reportBlocked(`${event.effectiveDirective} ${event.blockedURI} ${event.sourceFile ?? ""}:${event.lineNumber}`)));

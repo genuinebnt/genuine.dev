@@ -147,6 +147,18 @@
       }
     },
     {
+      "name": "docs.change_diagram",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.animate_diagram",
       "tier": "T1",
       "effect": "propose",

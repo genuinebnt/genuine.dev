@@ -1,7 +1,7 @@
 //! Typed block operations and the outline (docs/AGENT-PLAN.md §63 H5, §2): `docs.wrap_in_directive`,
 //! `docs.set_directive_args`, `docs.move_block` and `docs.split_section` change a draft by its structure, each block addressed
-//! by a quote from inside it; `docs.insert_block`, `docs.insert_demo`, `docs.insert_diagram` and `docs.animate_diagram` add what the server writes
-//! from data ([`generated`]); `docs.outline` reads the headings.
+//! by a quote from inside it; `docs.insert_block`, `docs.insert_demo`, `docs.insert_diagram`, `docs.change_diagram` and `docs.animate_diagram`
+//! write what the server works out from data ([`generated`]); `docs.outline` reads the headings.
 //!
 //! The operations are proposals like `docs.replace_text`: each works out one exact change of a few blocks
 //! (`domain::block_ops`), checks the result adds no directive problem, and asks the owner with the same Allow card, the same
@@ -29,6 +29,7 @@ pub const SPLIT: &str = "docs.split_section";
 pub const INSERT_BLOCK: &str = "docs.insert_block";
 pub const INSERT_DEMO: &str = "docs.insert_demo";
 pub const INSERT_DIAGRAM: &str = "docs.insert_diagram";
+pub const CHANGE_DIAGRAM: &str = "docs.change_diagram";
 pub const ANIMATE: &str = "docs.animate_diagram";
 pub const OUTLINE: &str = "docs.outline";
 
@@ -44,6 +45,7 @@ enum Operation {
     InsertBlock,
     InsertDemo,
     InsertDiagram,
+    ChangeDiagram,
     Animate,
 }
 
@@ -94,6 +96,7 @@ fn edit_for(operation: Operation, body: &str, args: &Args) -> Result<Edit, ToolE
         Operation::InsertBlock
         | Operation::InsertDemo
         | Operation::InsertDiagram
+        | Operation::ChangeDiagram
         | Operation::Animate => {
             return Err(failed("this operation reads its own arguments"));
         }
@@ -111,6 +114,7 @@ fn proposed(
         Operation::InsertBlock => generated::block(body, args)?,
         Operation::InsertDemo => generated::demo(body, args)?,
         Operation::InsertDiagram => generated::drawing(body, args)?,
+        Operation::ChangeDiagram => generated::changed_drawing(body, args)?,
         Operation::Animate => generated::animation(body, args)?,
         _ => {
             let args: Args = Args::deserialize(args).map_err(|error| invalid(error.to_string()))?;
@@ -155,6 +159,7 @@ pub(super) fn edit_of(tool: &str, body: &str, args: &Value) -> Option<Result<Edi
         INSERT_BLOCK => Operation::InsertBlock,
         INSERT_DEMO => Operation::InsertDemo,
         INSERT_DIAGRAM => Operation::InsertDiagram,
+        CHANGE_DIAGRAM => Operation::ChangeDiagram,
         ANIMATE => Operation::Animate,
         _ => return None,
     };
@@ -408,6 +413,13 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
             Operation::InsertDiagram,
         )?,
         operation(
+            CHANGE_DIAGRAM,
+            "Changes parts of the `:::flow` that holds `quote` by small edits (add, rename or remove a box, connect or relabel an arrow, set the steps), and lays it out again. What you do not name stays as it is. The change is held against the drawing there now and comes back to you when it shows a reader no more.",
+            generated::changes_properties(&slug, &quote),
+            &["slug", "quote", "edits"],
+            Operation::ChangeDiagram,
+        )?,
+        operation(
             ANIMATE,
             "Makes the `:::flow` or `:::diagram` that holds `quote` something the reader plays or steps through, one frame per step (steps marked `with_previous` share the frame before). Give each step a caption. A `:::flow` keeps its short form unless a part has to vanish or move.",
             generated::animation_properties(&slug, &quote),
@@ -550,6 +562,36 @@ mod tests {
             "{after}"
         );
         assert!(after.ends_with(":::\n\nLast paragraph.\n"), "{after}");
+    }
+
+    const FLOW: &str =
+        "Intro.\n\n:::flow \"Write path\"\napi: API\nlog: Log\napi -> log: append\n:::\n";
+
+    #[test]
+    fn a_drawing_is_changed_by_its_parts_and_keeps_the_rest() {
+        let change = json!({ "quote": "api -> log", "edits": [
+            { "do": "connect", "from": "log", "to": "disk", "label": "every second" },
+            { "do": "add", "id": "disk", "label": "Disk", "tone": "grn" },
+        ] });
+
+        let (edit, _) = proposed(Operation::ChangeDiagram, FLOW, &change).expect("changed");
+
+        let after = applied(FLOW, &edit);
+        assert!(
+            after.contains("api -> log: append\nlog -> disk: every second"),
+            "{after}"
+        );
+        assert!(after.contains("disk grn: Disk"), "{after}");
+    }
+
+    #[test]
+    fn an_edit_that_cannot_be_made_says_which_and_changes_nothing() {
+        let change = json!({ "quote": "api -> log", "edits": [{ "do": "rename", "id": "logg", "label": "Log" }] });
+        let refused = proposed(Operation::ChangeDiagram, FLOW, &change).expect_err("no such box");
+        assert!(refused.message.contains("logg"), "{}", refused.message);
+
+        let not_a_flow = json!({ "quote": "Intro", "edits": [{ "do": "remove", "id": "log" }] });
+        assert!(proposed(Operation::ChangeDiagram, FLOW, &not_a_flow).is_err());
     }
 
     #[test]

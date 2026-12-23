@@ -28,6 +28,15 @@ const DRAWING_ANSWER = JSON.stringify({
   ],
 });
 
+/** Answers a question about a figure with `changes`, and the comparison that follows with a verdict and something to check. */
+const comparedAnswer = (changes) => ({ instruction }) => ({
+  markdown: /^Two versions of one figure/.test(instruction)
+    ? JSON.stringify({ better: "V1", why: "V1 shows what happens to a job when its worker stops, which the text spends most of its words on, and V2 leaves it out.", wrong: [{ in: "V1", what: "The arrow back to the queue crosses the words on the one above it." }, { in: "V2", what: "Nothing says who puts a job back." }] })
+    : changes,
+  diagnostics: [],
+  attempts: 1,
+});
+
 /** Pastes text into the editor, as a real clipboard would. */
 const paste = (p, text) =>
   p.locator(".ed-ws .ProseMirror").evaluate((dom, pasted) => {
@@ -677,7 +686,7 @@ export const SCREENS = [
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
-      "/api/admin/ai/compose": { markdown: DRAWING_ANSWER, diagnostics: [], attempts: 1 },
+      "/api/admin/ai/compose": comparedAnswer(DRAWING_ANSWER),
     },
     open: async (p) => {
       await p.locator('.fa-figure [data-part="node-claimed"]').filter({ visible: true }).first().click();
@@ -685,6 +694,19 @@ export const SCREENS = [
       await p.locator(".fa-in button.go").click();
       await p.locator(".fa-ticks").waitFor();
       await p.locator(".fa-ticks .k-check").first().click();
+    },
+  }),
+  // A drawing in steps, opened at the step an answer changed.
+  admin("editor-ask-sequence", "/admin/edit/what-skip-locked-actually-does", {
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/ai/compose": comparedAnswer(linesAnswer({ words: "Say what the reader should look at in the second step", edits: [{ do: "caption", step: 2, text: "Look at the second job: nobody waits for the first one any more" }] })),
+    },
+    open: async (p) => {
+      await p.locator(".fa-lines .pl-h").first().click({ timeout: 30_000 });
+      await p.locator(".ed-bar button.ask").click();
+      await p.locator(".fa-sug", { hasText: "Make it clearer" }).click();
+      await p.locator(".fa-ticks").waitFor();
     },
   }),
   // Two sides, a link card and a video, with the choices a pasted address gets under them.

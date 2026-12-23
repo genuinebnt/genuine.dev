@@ -119,6 +119,7 @@ function wordChange(was: string, now: string, spelling: boolean): Told {
 
 const BY_TOOL: Record<string, Told> = {
   "docs.insert_diagram": { kind: "look", name: "Adds a drawing", why: "Look at the drawing before you keep it." },
+  "docs.change_diagram": { kind: "look", name: "Changes the drawing", why: "Look at the drawing before you keep it." },
   "docs.animate_diagram": { kind: "look", name: "Animates the drawing", why: "Play it once before you keep it." },
   "docs.insert_demo": { kind: "look", name: "Adds a demo", why: "Read the code before you keep it." },
   "docs.move_block": { kind: "look", name: "Moves a block", why: "The words stay the same and stand somewhere else." },

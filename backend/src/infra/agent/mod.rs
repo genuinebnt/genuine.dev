@@ -28,6 +28,7 @@ pub mod drafts_pack;
 pub mod editor_pack;
 pub mod eval_cases;
 pub mod failure_causes;
+pub mod figure_look;
 pub mod files;
 pub mod findings;
 pub mod finished;

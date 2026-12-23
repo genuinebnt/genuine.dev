@@ -1,5 +1,7 @@
 import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
+import { describeEdit } from "../editor/askFlow";
+import type { FlowEdit, FlowSpec } from "../editor/renderWasm";
 import { diffWords, type DiffOp } from "../editor/wordDiff";
 import type { ToolCall } from "./wire";
 
@@ -153,6 +155,13 @@ function describeAddition(call: ToolCall): CallDescription {
     ];
     return { title: `Add a diagram to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the diagram", refuse };
   }
+  if (call.tool === "docs.change_diagram") {
+    const edits = list(args.edits).map((edit) => ({ ...edit, label: text(edit.label), steps: list(edit.steps) }) as unknown as FlowEdit);
+    // The drawing itself is not here, so a box it already has goes by its id.
+    const known: FlowSpec = { title: null, desc: null, direction: "right", nodes: edits.flatMap((edit) => (edit.do === "add" ? [{ id: edit.id, label: edit.label, tone: "dim" as const }] : [])), edges: [], steps: [] };
+    const lines = edits.map((edit) => describeEdit(edit, known, known));
+    return { title: `Change a drawing in${where}`, detail: lines.join("\n") || undefined, allow: "Change the drawing", refuse };
+  }
   const steps = list(args.steps).map((step, at) => `${at + 1}. ${text(step.caption) || `${text(step.do)} ${list(step.targets).join(", ")}`}`);
   return { title: `Animate a diagram in${where}`, detail: steps.join("\n") || undefined, allow: "Animate it", refuse };
 }
@@ -192,7 +201,7 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
-  if (["docs.insert_block", "docs.insert_demo", "docs.insert_diagram", "docs.animate_diagram"].includes(call.tool)) return describeAddition(call);
+  if (["docs.insert_block", "docs.insert_demo", "docs.insert_diagram", "docs.change_diagram", "docs.animate_diagram"].includes(call.tool)) return describeAddition(call);
   if (call.tool === "ideas.add" || call.tool === "ideas.update") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");

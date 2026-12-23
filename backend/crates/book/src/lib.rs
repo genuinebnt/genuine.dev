@@ -6,6 +6,7 @@
 mod cover;
 mod drawing;
 mod figures;
+mod look;
 mod notation;
 mod page;
 mod photo;
@@ -20,6 +21,7 @@ use time::macros::format_description;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
+pub use look::picture_of;
 pub use page::upload_names;
 use page::{Asset, ChapterPlace, Page, Surroundings};
 use xml::{escape_attribute, escape_text};
