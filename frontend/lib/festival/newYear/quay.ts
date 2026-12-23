@@ -1,5 +1,5 @@
 import type { Drawing, Part } from "../costume";
-import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { TAU, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { footOf } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { sailingBoat } from "./boats";

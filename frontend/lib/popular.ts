@@ -1,4 +1,4 @@
-import { API } from "./api";
+import { askApi } from "./speed/answers";
 
 /** A post on the "Most read" list: its view count, and `share`, its views over the top post's (1 for #1). */
 export type PopularPost = {
@@ -14,7 +14,7 @@ export type PopularPost = {
 /** The most-read published posts over the last `days`. Empty when the API is unreachable. */
 export async function fetchPopular(days = 30, limit = 3): Promise<PopularPost[]> {
   try {
-    const res = await fetch(`${API}/api/popular?days=${days}&limit=${limit}`, { cache: "no-store" });
+    const res = await askApi(`/api/popular?days=${days}&limit=${limit}`);
     if (!res.ok) return [];
     return (await res.json()) as PopularPost[];
   } catch {

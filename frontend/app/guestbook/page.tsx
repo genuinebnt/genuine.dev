@@ -5,13 +5,14 @@ import { ExtrasPage } from "../../components/extras/ExtrasPage";
 import { GuestbookBoard } from "../../components/guestbook/GuestbookBoard";
 import { fetchGuestbook } from "../../lib/guestbook";
 import { fetchSiteFeatures, fetchSiteWords } from "../../lib/siteTheme";
+import { timed } from "../../lib/speed/timed";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await fetchSiteWords()).guestbook };
 }
 export const dynamic = "force-dynamic";
 
-export default async function Guestbook() {
+export default timed(async function Guestbook() {
   const [features, words] = await Promise.all([fetchSiteFeatures(), fetchSiteWords()]);
   if (!features.guestbook) notFound();
   const notes = await fetchGuestbook();
@@ -27,4 +28,4 @@ export default async function Guestbook() {
       <GuestbookBoard notes={notes} />
     </ExtrasPage>
   );
-}
+});

@@ -6,8 +6,10 @@ import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, type Place } from "../scatter";
 import { onStrip } from "../strip";
 import { bay } from "./bay";
+import { garden } from "./garden";
 import { springInks } from "./inks";
 import { springStrip } from "./strip";
+import { tools } from "./tools";
 
 const PERIOD = 12;
 
@@ -16,7 +18,8 @@ export const spring: MakeCostume = (look, moving) => {
   const strip = onStrip(springStrip(look));
   const { light, tone } = look;
   const { vermilion, lamp } = springInks(look);
-  const { blossom, bud, petal, twig, pinks, bark } = cherry(look);
+  const flowers = cherry(look);
+  const { blossom, bud, petal, twig, pinks, bark } = flowers;
   const { far, near } = bay(look);
 
   // ── Home ──
@@ -104,6 +107,8 @@ export const spring: MakeCostume = (look, moving) => {
     const turn = 0.5 + q() * 0.5;
     petal(g, x, y - size * 0.24 * turn - q() * 1.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : turn);
   };
+  const grounds = garden(look, moving, flowers);
+  const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
   const card = ({ box, index, isEmpty }: Part): Drawing => {
     const reach = box.w > 300 ? 54 : 42;
     const hasSprig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
@@ -321,6 +326,33 @@ export const spring: MakeCostume = (look, moving) => {
         return lanternButton(part);
       case "strip":
         return strip(part);
+      case "shelf":
+        return grounds.besideTitle(part);
+      case "lost":
+      case "empty":
+        return grounds.adrift(part);
+      case "search":
+        return gardenSearch(part);
+      case "lead":
+        return gardenFacts(part);
+      case "key":
+        return petalKey(part);
+      case "panel":
+        return petalPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerBranch(part);
+      case "parts":
+        return partsTwig(part);
+      case "medal":
+        return medalFlower(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
       default:
         return null;
     }

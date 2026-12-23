@@ -1,5 +1,6 @@
-import { API, type PostItem, type PostNavItem } from "./api";
+import type { PostItem, PostNavItem } from "./api";
 import { deriveTopic } from "./topic";
+import { askApi } from "./speed/answers";
 
 /** A note with its rendered text, and the post that links to it with `[[slug]]` when it grew into one. */
 export type TilNote = PostItem & { grew_into: PostNavItem | null; body_html: string };
@@ -7,7 +8,7 @@ export type TilNote = PostItem & { grew_into: PostNavItem | null; body_html: str
 /** Every published TIL, newest first (`GET /api/til`); empty when the API is unreachable. */
 export async function fetchTils(): Promise<TilNote[]> {
   try {
-    const res = await fetch(`${API}/api/til`, { cache: "no-store" });
+    const res = await askApi("/api/til");
     if (!res.ok) return [];
     return (await res.json()) as TilNote[];
   } catch {

@@ -90,7 +90,7 @@ export const newYear: MakeCostume = (look, moving) => {
 
   const out = people(look);
   const { besideTitle, morningAfter, farSide, stones } = quay(look, moving, out);
-  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, gust, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, lying);
+  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, lying);
 
   /** A few cards have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
@@ -403,5 +403,5 @@ export const newYear: MakeCostume = (look, moving) => {
 
   const air: Costume["air"] = (g, t, place) => driftDown(g, t, place, 12, PERIOD, (pen, x, y, q, i, p) => bit(pen, x, y, q, p * 9 + i, Math.cos(p * 22 + i)));
 
-  return { period: PERIOD, day: "01-01", gust, avatarMargin: "0 14px 0 6px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, fromHeader, dress, footer, air };
 };

@@ -57,6 +57,7 @@ mod newsletter;
 mod notifications;
 mod ops;
 pub(crate) mod owner_cookie;
+mod page_speed;
 mod passkeys;
 mod pins;
 mod popular;
@@ -635,6 +636,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/import/github-zip", post(import::repo_zip))
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/admin/docs/{slug}/due", put(library::set_due_date))
+        .route("/admin/docs/{slug}/cover", put(library::set_cover))
         .route(
             "/admin/docs/{slug}/staged",
             get(staged::list).post(staged::add),
@@ -663,6 +665,8 @@ fn api_routes() -> Router<AppState> {
             get(analytics::post_performance),
         )
         .route("/admin/analytics/server", get(analytics::server))
+        .route("/admin/analytics/speed", get(page_speed::speed))
+        .route("/admin/analytics/speed/log", get(page_speed::speed_log))
         .route("/admin/analytics/live", get(analytics_live::live))
         .route("/admin/analytics/ask", post(ai::ask_analytics))
         .route("/admin/notifications", get(notifications::list))

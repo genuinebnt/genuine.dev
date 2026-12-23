@@ -23,6 +23,7 @@ export const ADMIN_PAGES: readonly { path: string; shows: string }[] = [
   { path: "/admin/analytics", shows: "reader analytics" },
   { path: "/admin/analytics/server", shows: "server analytics" },
   { path: "/admin/analytics/ai", shows: "what the AI used, how close the key is to its limits, and the log of requests" },
+  { path: "/admin/analytics/speed", shows: "how fast opened pages felt, what held them up, and the log of visits" },
   { path: "/admin/assistant", shows: "the assistant, full screen" },
   { path: "/admin/assistant/inbox", shows: "changes waiting for the owner to accept" },
   { path: "/admin/assistant/changes", shows: "everything the assistant changed, with undo" },

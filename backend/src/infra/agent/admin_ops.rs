@@ -106,6 +106,15 @@ impl ReadOp {
     }
 }
 
+/// What the Speed figures and their log are narrowed to.
+const SPEED_FILTERS: [(&str, &str); 5] = [
+    ("range", "24h, 7d, 30d or 90d (default 30d)"),
+    ("who", "owner or readers (default both)"),
+    ("device", "phone or computer"),
+    ("page", "a page's key from the report, such as /writing/*"),
+    ("country", "a two-letter code from the report"),
+];
+
 const RANGE: (&str, &str) = ("range", "7d, 30d or 90d (default 30d)");
 
 /// The reads (plan §60 batch 1).
@@ -327,6 +336,30 @@ pub const READS: &[ReadOp] = &[
         path: "/admin/analytics/server",
         summary: "The server's own figures: CPU, memory, disk, requests and errors.",
         query: &[RANGE],
+    },
+    ReadOp {
+        name: "analytics.speed",
+        path: "/admin/analytics/speed",
+        summary: "How fast opened pages felt to the people who opened them, and where the wait went: connecting, network, server, database, the page's code, drawing. At p50, p90, p95 and p99, by page, country and device. Use it to tell a slow server from a slow network.",
+        query: &SPEED_FILTERS,
+    },
+    ReadOp {
+        name: "analytics.speed_log",
+        path: "/admin/analytics/speed/log",
+        summary: "Single opened pages, newest first: where each one's time went step by step, how it felt and what held it up.",
+        query: &[
+            SPEED_FILTERS[0],
+            SPEED_FILTERS[1],
+            SPEED_FILTERS[2],
+            SPEED_FILTERS[3],
+            SPEED_FILTERS[4],
+            ("shown", "all, not_fast or slow"),
+            (
+                "held_up_by",
+                "connecting, network, server, database, code or drawing",
+            ),
+            ("before", "the id of the last line read, for older ones"),
+        ],
     },
     ReadOp {
         name: "writing.goal",
@@ -720,6 +753,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "PUT",
+        "/admin/docs/{slug}/cover",
+        "the owner's own pick on the cover card, which docs.offer_covers puts in front of them",
+    ),
     (
         "POST",
         "/admin/newsletter/audience",

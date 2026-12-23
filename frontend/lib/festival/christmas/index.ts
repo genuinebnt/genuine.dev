@@ -39,7 +39,7 @@ export const christmas: MakeCostume = (look, moving) => {
   const { berry, strand, finishWreath } = holly(look);
   const { besideLibrary, besideCalendar, christmasDay, letterBox, sledge } = yard(look);
   const { besideTitle: bookshop, snowman } = bookshopBeside(look);
-  const { timerWreath, welcome, thinking, christmasDate, gust } = tools(look);
+  const { timerWreath, welcome, thinking, christmasDate } = tools(look);
   const strip = onStrip(christmasStrip(look));
   const land = valley(look);
   const runTrain = train(look, land.track);
@@ -432,5 +432,5 @@ export const christmas: MakeCostume = (look, moving) => {
 
   const air = snowInTheAir(flakeInk, look.dpr);
 
-  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air, gust };
+  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
 };

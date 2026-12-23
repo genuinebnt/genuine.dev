@@ -11,6 +11,9 @@ const COMPILE_MS = 30_000;
  * reader's page uses for something else; `set-…` is the id of a row in Settings. */
 const OWNER_ONLY = [/^\.(board-main|editor-fullbleed)$/, /^\.ed-dialog \.(st|k-ai-acts)\b/, /^#set-/];
 
+/** In the header everyone has, but drawn only under /admin. */
+const OWNERS_PARTS = [join(root, "components/header/SpeedPill.tsx")];
+
 const files = new Map(["app", "components", "lib"].flatMap((folder) =>
   readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
     .map((name) => join(root, folder, name))
@@ -23,7 +26,7 @@ function reachedFrom(pages: string[]): Set<string> {
   const waiting = [...pages];
   for (let file = waiting.pop(); file; file = waiting.pop()) {
     const source = files.get(file);
-    if (source === undefined || reached.has(file)) continue;
+    if (source === undefined || reached.has(file) || OWNERS_PARTS.includes(file)) continue;
     reached.add(file);
     for (const [, , wanted] of source.matchAll(/(from|import\(?)\s*"(\.[^"]+)"/g)) {
       const path = join(dirname(file), wanted);

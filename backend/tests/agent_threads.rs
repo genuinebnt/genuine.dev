@@ -173,12 +173,18 @@ async fn a_conversation_that_held_outside_words_stays_marked_whichever_way_it_go
     assert!(!seen(&pool, thread).await.outside_text);
     let read = turn_at(&pool, thread, Place::End, "read this page").await;
     let strangers = TookIn {
-        findings: Vec::new(),
         outside_text: true,
+        covers: vec!["wal".to_owned()],
+        ..TookIn::default()
     };
     threads::end_turn(&pool, read, "It says…", Ending::Finished, &strangers)
         .await
         .expect("end");
+    let (_, turns) = threads::get(&pool, thread)
+        .await
+        .expect("get")
+        .expect("exists");
+    assert_eq!(turns[1].covers, ["wal"], "its cover card comes back");
 
     turn_at(&pool, thread, Place::After(first), "another way").await;
 
@@ -200,7 +206,7 @@ async fn what_the_owner_left_out_is_not_given_to_the_model() {
             tool: "admin.find".into(),
             found: r#"{"posts":["raft"]}"#.into(),
         }],
-        outside_text: false,
+        ..TookIn::default()
     };
     threads::end_turn(&pool, run, "Two posts.", Ending::Finished, &found)
         .await
@@ -286,7 +292,7 @@ async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
             tool: "admin.find".into(),
             found: r#"{"posts":["wal","raft"]}"#.into(),
         }],
-        outside_text: false,
+        ..TookIn::default()
     };
     threads::end_turn(&pool, run, "Two posts.", Ending::Finished, &found)
         .await

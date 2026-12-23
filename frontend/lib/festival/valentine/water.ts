@@ -10,7 +10,7 @@ import { roses } from "./roses";
 export function water(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
-  const { petals: RS, leaf: GRN, lamp: LAMP } = valentineInks(look);
+  const { lamp: LAMP } = valentineInks(look);
   const { petal, spray } = roses(look);
   const { swan } = birds(look);
   const { lantern, balloon } = lights(look);

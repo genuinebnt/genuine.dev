@@ -41,6 +41,7 @@ import SiteNoticeBar from "../components/SiteNoticeBar";
 import Analytics from "../components/Analytics";
 import BrowserColor from "../components/BrowserColor";
 import ErrorReporter from "../components/ErrorReporter";
+import SpeedRecorder from "../components/speed/SpeedRecorder";
 import TimeSettingsBoot from "../components/TimeSettingsBoot";
 import { setTimeSettings } from "../lib/dates";
 import { SITE_URL } from "../lib/site";
@@ -169,6 +170,7 @@ export default async function RootLayout({
         <BrowserColor />
         <ErrorReporter />
         <ServiceWorkerRegister />
+        <SpeedRecorder />
       </body>
     </html>
   );

@@ -6,11 +6,12 @@ import { GlossaryShelf } from "../../components/glossary/GlossaryShelf";
 import { fetchAppearances, fetchGlossary } from "../../lib/glossary";
 import { fetchSiteFeatures } from "../../lib/siteTheme";
 import { fetchTopics, topicInk } from "../../lib/topic";
+import { timed } from "../../lib/speed/timed";
 
 export const metadata: Metadata = { title: "Glossary" };
 export const dynamic = "force-dynamic";
 
-export default async function Glossary() {
+export default timed(async function Glossary() {
   if (!(await fetchSiteFeatures()).glossary) notFound();
   const [terms, appearances, topics] = await Promise.all([fetchGlossary(), fetchAppearances(), fetchTopics()]);
   return (
@@ -24,4 +25,4 @@ export default async function Glossary() {
       <GlossaryShelf terms={terms} appearances={appearances} topicInks={Object.fromEntries(topics.map((topic) => [topic.key, topicInk(topic)]))} />
     </ExtrasPage>
   );
-}
+});

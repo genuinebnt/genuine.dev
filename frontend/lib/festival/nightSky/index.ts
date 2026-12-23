@@ -4,11 +4,13 @@ import { TAU, seeded, type Pen } from "../look";
 import { phase } from "../moon";
 import { rimLight } from "../rim";
 import { onStrip } from "../strip";
+import { camp } from "./camp";
 import { standing } from "./hilltop";
 import { nightInks } from "./inks";
 import { nightScene } from "./sky";
 import { FIGURES, stars } from "./stars";
 import { nightSkyStrip } from "./strip";
+import { tools } from "./tools";
 
 const PERIOD = 12;
 /** How far the orbit round the avatar leans. */
@@ -19,8 +21,10 @@ export const nightSky: MakeCostume = (look, moving) => {
   const strip = onStrip(nightSkyStrip(look));
   const { light, tone, ground } = look;
   const { blue, violet, gold, lamp, moonlight, coat } = nightInks(look);
-  const { spark, figure, meteor, chain, drawChain, dust } = stars(look);
-  const { pines, watcher } = standing(look);
+  const sky = stars(look);
+  const { spark, figure, meteor, chain, drawChain, dust } = sky;
+  const hill = standing(look);
+  const { pines, watcher } = hill;
   const { far, near } = nightScene(look);
   const goldStar = light ? tone(0.7, gold) : `rgb(${gold})`;
   const blueStar = light ? tone(0.6, blue) : "#dfe8ff";
@@ -82,6 +86,8 @@ export const nightSky: MakeCostume = (look, moving) => {
   };
 
   // ── The parts of the page ──
+  const site = camp(look, moving, sky, hill);
+  const { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
   const card = ({ box, index }: Part): Drawing => {
     const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 26 : 14);
     const resting = index % 2 ? null : chain(box, index + 4, box.w > 500 ? 6 : box.w > 250 ? 5 : 4);
@@ -340,6 +346,33 @@ export const nightSky: MakeCostume = (look, moving) => {
         return planetButton(part);
       case "strip":
         return strip(part);
+      case "shelf":
+        return site.besideTitle(part);
+      case "lost":
+      case "empty":
+        return site.offTheChart(part);
+      case "search":
+        return domeSearch(part);
+      case "lead":
+        return campFacts(part);
+      case "key":
+        return starKey(part);
+      case "panel":
+        return starPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerMoons(part);
+      case "parts":
+        return partsFigure(part);
+      case "medal":
+        return medalStar(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
       default:
         return null;
     }
@@ -349,7 +382,7 @@ export const nightSky: MakeCostume = (look, moving) => {
   const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     /** The hill's height at `x` along a page 1440 wide, or near the left edge. */
-    const hill = (x: number) => -(Math.max(0, 1 - Math.abs(x - fromRight(1250)) / 170) ** 1.3) * 17 - Math.max(0, 1 - x / 90) * 5;
+    const slope = (x: number) => -(Math.max(0, 1 - Math.abs(x - fromRight(1250)) / 170) ** 1.3) * 17 - Math.max(0, 1 - x / 90) * 5;
     const hillInk = light ? [96, 112, 150] : [130, 150, 200];
     return [
       {
@@ -381,10 +414,10 @@ export const nightSky: MakeCostume = (look, moving) => {
           g.fillStyle = tone(light ? 0.32 : 0.2, hillInk);
           g.beginPath();
           g.moveTo(-4, 1);
-          for (let x = -4; x <= w + 4; x += 3) g.lineTo(x, hill(x));
+          for (let x = -4; x <= w + 4; x += 3) g.lineTo(x, slope(x));
           g.lineTo(w + 4, 1);
           g.fill();
-          watcher(g, fromRight(1258), hill(fromRight(1258)) + 1, 1.25, coat);
+          watcher(g, fromRight(1258), slope(fromRight(1258)) + 1, 1.25, coat);
           if (field) dust(g, field, 91, 16);
           const tops = bars.map((bar) => [bar.x + bar.w / 2, bar.y - 3.4] as const).sort((a, b) => a[0] - b[0]);
           g.strokeStyle = tone(light ? 0.42 : 0.46, blue);

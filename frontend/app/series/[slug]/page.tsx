@@ -9,6 +9,7 @@ import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCa
 import { SeriesPage } from "../../../components/series/SeriesPage";
 import { seriesCovers } from "../../../components/series/seriesCovers";
 import { topicLabels } from "../../../components/series/topicLabel";
+import { timed } from "../../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -41,11 +42,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-export default async function SeriesDetail({ params }: Params) {
+export default timed(async function SeriesDetail({ params }: Params) {
   const { slug } = await params;
   const [list, topics, posts] = await Promise.all([fetchSeriesList(), fetchTopics(), getPosts()]);
   const current = list.find((s) => s.slug === slug);
   if (!current) notFound();
   const covers = seriesCovers(list, withDefaultCovers(posts, topics));
   return <SeriesPage list={list} current={current} topics={topicLabels(topics)} covers={covers} />;
-}
+});

@@ -10,7 +10,7 @@ use super::pack::{DocFact, InsightInput, detectors};
 use super::shape::shape;
 use super::store::PgInsightStore;
 use super::{
-    assistant, calendar, community, contradictions, graph, operations, owner_clock, usage,
+    assistant, calendar, community, contradictions, graph, operations, owner_clock, speed, usage,
 };
 use crate::app::ports::ContentRepository;
 use crate::cpu;
@@ -118,7 +118,10 @@ pub async fn gather(
             draft_cases_for_clusters(pool, &assistant).await;
             let operations = or_empty("operations", operations::gather(pool, metrics, now).await);
             let usage = or_empty("usage", usage::gather(pool, now, &clock).await);
-            Ok::<_, AppError>((orphans, runs, features, spent, assistant, operations, usage))
+            let speed = or_empty("speed", speed::gather(pool, now).await);
+            Ok::<_, AppError>((
+                orphans, runs, features, spent, assistant, operations, usage, speed,
+            ))
         },
         async {
             (
@@ -133,7 +136,7 @@ pub async fn gather(
             )
         }
     );
-    let (orphans, runs, features, ai_spent_usd, assistant, operations, usage) = own?;
+    let (orphans, runs, features, ai_spent_usd, assistant, operations, usage, speed) = own?;
     let (analytics, links, community, calendar, claims) = readers;
     Ok(InsightInput {
         documents,
@@ -154,6 +157,7 @@ pub async fn gather(
         calendar,
         claims,
         usage,
+        speed,
         clock,
     })
 }

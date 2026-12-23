@@ -10,6 +10,7 @@ import { fetchSeriesList } from "../../lib/series";
 import { fetchTagDescriptions, fetchTopics } from "../../lib/topic";
 import { buildTopicRail, rankTopics, topicCards } from "../../lib/topicPage";
 import WritingPage from "../../components/writing/WritingPage";
+import { timed } from "../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   description: "Every post, by topic and series: as a list, a grid or a timeline.",
 };
 
-export default async function Writing() {
+export default timed(async function Writing() {
   const [posts, topics, series, popular, featured, tagNotes, ownerInsights] = await Promise.all([
     getPosts(),
     fetchTopics(),
@@ -35,4 +36,4 @@ export default async function Writing() {
       <WritingPage posts={withDefaultCovers(posts, topics)} topics={topics} series={series} popular={popular} ranked={ranked} featured={featured} tagNotes={tagNotes} ownerInsights={ownerInsights ?? undefined} />
     </Suspense>
   );
-}
+});

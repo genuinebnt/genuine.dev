@@ -1,4 +1,4 @@
-import { API } from "./api";
+import { askApi } from "./speed/answers";
 
 /** One written part of a series, in reading order. */
 export type SeriesPart = {
@@ -48,7 +48,7 @@ export type SeriesOutcome = { label: string; part: number; text: string; diagram
  *  the other listings in `lib/api.ts`. */
 export async function fetchSeriesList(): Promise<SeriesRecord[]> {
   try {
-    const res = await fetch(`${API}/api/series`, { cache: "no-store" });
+    const res = await askApi("/api/series");
     if (!res.ok) return [];
     return (await res.json()) as SeriesRecord[];
   } catch {
@@ -58,7 +58,7 @@ export async function fetchSeriesList(): Promise<SeriesRecord[]> {
 
 /** One series, or `null` when there is no series at that address. */
 export async function fetchSeries(slug: string): Promise<SeriesRecord | null> {
-  const res = await fetch(`${API}/api/series/${encodeURIComponent(slug)}`, { cache: "no-store" });
+  const res = await askApi(`/api/series/${encodeURIComponent(slug)}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GET /api/series/${slug} → ${res.status}`);
   return (await res.json()) as SeriesRecord;

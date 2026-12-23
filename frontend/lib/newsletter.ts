@@ -1,5 +1,6 @@
 import { API } from "./api";
 import { formatDay } from "./dates";
+import { askApi } from "./speed/answers";
 
 export type SubscribeResult =
   | { kind: "check_email" }
@@ -133,7 +134,7 @@ export type DigestCadence = "weekly" | "monthly";
 /** What a sign-up form can offer: the digest and how often, or `null` while the owner has it off. Never throws. */
 export async function fetchDigestOffer(): Promise<DigestCadence | null> {
   try {
-    const res = await fetch(`${API}/api/newsletter/options`, { cache: "no-store" });
+    const res = await askApi("/api/newsletter/options");
     if (!res.ok) return null;
     return ((await res.json()) as { digest: DigestCadence | null }).digest;
   } catch {
@@ -165,7 +166,7 @@ export type NewsletterIssue = {
 /** The archive of sent emails; empty when the API is unreachable, like the other listings. */
 export async function fetchNewsletterIssues(): Promise<NewsletterIssue[]> {
   try {
-    const res = await fetch(`${API}/api/newsletter/issues`, { cache: "no-store" });
+    const res = await askApi("/api/newsletter/issues");
     if (!res.ok) return [];
     return (await res.json()) as NewsletterIssue[];
   } catch {

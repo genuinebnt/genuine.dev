@@ -8,10 +8,11 @@ import { fetchSeriesList } from "../lib/series";
 import { fetchSiteProfile } from "../lib/siteProfile";
 import { fetchHomeLayout } from "../lib/siteTheme";
 import { fetchTopics } from "../lib/topic";
+import { timed } from "../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+export default timed(async function Home() {
   const [profile, intro, posts, topics, series, featuredOrder, popular, layout] = await Promise.all([
     fetchSiteProfile(),
     getDoc("pages", "home"),
@@ -39,7 +40,7 @@ export default async function Home() {
       now={new Date()}
     />
   );
-}
+});
 
 /** The lead story's like and comment counts; the line is left out if either can't be read. */
 async function loadLeadStats(slug: string): Promise<LeadStats | null> {

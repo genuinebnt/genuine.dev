@@ -9,12 +9,13 @@ import { fetchChangelog } from "../../lib/changelog";
 import { dayKey } from "../../lib/dates";
 import { fetchExtrasCounts } from "../../lib/extras";
 import { fetchTopics, topicInk } from "../../lib/topic";
+import { timed } from "../../lib/speed/timed";
 
 export const metadata: Metadata = { title: "Changelog", alternates: { types: { "application/rss+xml": "/changelog.xml" } } };
 export const dynamic = "force-dynamic";
 
 /** "Everything that moved" (docs/redesign board 53): the change notes of every published post, newest first. */
-export default async function Changelog({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default timed(async function Changelog({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { topic: rawTopic } = await searchParams;
   const topic = typeof rawTopic === "string" && rawTopic ? rawTopic : undefined;
   const [first, topics, counts] = await Promise.all([fetchChangelog(topic), fetchTopics(), fetchExtrasCounts()]);
@@ -43,4 +44,4 @@ export default async function Changelog({ searchParams }: { searchParams: Promis
       )}
     </ExtrasPage>
   );
-}
+});

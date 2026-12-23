@@ -3,10 +3,13 @@
 //! Deterministic (fixed-seed LCG). Every row is written with `is_demo`, so real
 //! traffic can always be told apart (ADR-067); `seed_demo` runs it once.
 
+use sqlx::types::Json;
 use sqlx::{PgPool, QueryBuilder};
 use time::{Duration, OffsetDateTime};
 
+use crate::domain::page_speed::{Parts, Step, StepKind};
 use crate::error::AppError;
+use crate::infra::page_speed::NewVisit;
 
 /// Writes the demo page views and request logs, dated back from now.
 pub async fn seed(pool: &PgPool) -> Result<(), AppError> {
@@ -14,6 +17,7 @@ pub async fn seed(pool: &PgPool) -> Result<(), AppError> {
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
     seed_page_views(pool, &content_paths, &mut rng).await?;
     seed_request_logs(pool, &content_paths, &mut rng).await?;
+    seed_page_speed(pool, &content_paths, &mut rng).await?;
     Ok(())
 }
 
@@ -178,6 +182,151 @@ async fn seed_request_logs(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Re
         qb.build().execute(pool).await?;
     }
     Ok(())
+}
+
+/// Where a demo visitor opens the site from, how often, and the way to the server and back in milliseconds.
+const DISTANCES: &[(&str, u32, f32)] = &[
+    ("IN", 46, 138.0),
+    ("US", 20, 104.0),
+    ("DE", 17, 19.0),
+    ("JP", 10, 228.0),
+    ("BR", 7, 196.0),
+];
+/// The owner's own pages, with how long the server and the database take and how much there is to draw.
+const OWNER_PAGES: &[(&str, f32, f32, f32)] = &[
+    ("/admin/posts", 7.0, 16.0, 40.0),
+    ("/admin/edit/raft-leader-election", 18.0, 9.0, 75.0),
+    ("/admin/health", 190.0, 95.0, 38.0),
+    ("/admin/analytics", 14.0, 22.0, 60.0),
+];
+
+/// Demo visits for Analytics → Speed: mostly fast, with a slow tail, and a page that asks for three things in a row.
+async fn seed_page_speed(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Result<(), AppError> {
+    let now = OffsetDateTime::now_utc();
+    let mut rows: Vec<(OffsetDateTime, NewVisit)> = Vec::new();
+    for day in 0..60i64 {
+        for _ in 0..20 + rng.below(16) {
+            let at = now - Duration::days(day) - Duration::minutes(rng.range(0, 24 * 60));
+            rows.push((at, demo_visit(paths, rng)));
+        }
+    }
+    for chunk in rows.chunks(400) {
+        let mut qb = QueryBuilder::new(
+            "insert into page_speed (occurred_at, path, first_page, by_owner, phone, country, connecting_ms, network_ms, \
+                 server_ms, database_ms, code_ms, drawing_ms, trips, trip_ms, press_ms, frames_kept, shift, steps, is_demo) ",
+        );
+        qb.push_values(chunk, |mut b, (at, visit)| {
+            b.push_bind(at)
+                .push_bind(&visit.path)
+                .push_bind(visit.first)
+                .push_bind(visit.by_owner)
+                .push_bind(visit.phone)
+                .push_bind(&visit.country)
+                .push_bind(visit.parts.connecting)
+                .push_bind(visit.parts.network)
+                .push_bind(visit.parts.server)
+                .push_bind(visit.parts.database)
+                .push_bind(visit.parts.code)
+                .push_bind(visit.parts.drawing)
+                .push_bind(visit.trips)
+                .push_bind(visit.trip_ms)
+                .push_bind(visit.press_ms)
+                .push_bind(visit.frames_kept)
+                .push_bind(visit.shift)
+                .push_bind(Json(&visit.steps))
+                .push_bind(true);
+        });
+        qb.build().execute(pool).await?;
+    }
+    Ok(())
+}
+
+fn demo_visit(paths: &[String], rng: &mut Rng) -> NewVisit {
+    let by_owner = rng.below(100) < 35;
+    let (path, server, database, draws) = if by_owner {
+        let (path, server, database, draws) = OWNER_PAGES[rng.weighted([5, 4, 1, 2].into_iter())];
+        (path.to_owned(), server, database, draws)
+    } else {
+        (weighted_path(paths, rng), 10.0, 4.0, 45.0)
+    };
+    let (country, _, distance) = if by_owner {
+        DISTANCES[0]
+    } else {
+        DISTANCES[rng.weighted(DISTANCES.iter().map(|d| d.1))]
+    };
+    let first = rng.below(100) < if by_owner { 20 } else { 60 };
+    let phone = rng.below(100) < 45;
+    // Six in a hundred meet a bad connection, and a phone's is a little slower than a computer's.
+    let mut about = |value: f32| value * (0.75 + rng.below(60) as f32 / 100.0);
+    let mut trip = about(distance) * if phone { 1.25 } else { 1.0 };
+    let (server, database, code, drawing) = (
+        about(server),
+        about(database),
+        about(draws),
+        about(draws * 1.3),
+    );
+    if rng.below(100) < 6 {
+        trip *= 2.0 + rng.below(20) as f32 / 10.0;
+    }
+    let slower = if phone { 1.9 } else { 1.0 } * if first { 3.5 } else { 1.0 };
+    let trips: i16 = match (first, path.as_str()) {
+        (true, _) | (false, "/admin/health") => 3,
+        (false, _) => 1,
+    };
+
+    let mut steps = Vec::new();
+    let mut at = 0.0;
+    let mut step = |kind, took: f32| {
+        steps.push(Step(kind, at, took));
+        at += took;
+    };
+    let mut parts = Parts {
+        code: code * slower,
+        drawing: drawing * slower,
+        ..Parts::default()
+    };
+    if first {
+        parts.connecting = trip * 1.6;
+        step(StepKind::Connecting, parts.connecting);
+    }
+    for number in 0..trips {
+        let kind = match (first, number) {
+            (true, 0) => StepKind::Page,
+            (true, 1) => StepKind::Files,
+            _ => StepKind::Asked,
+        };
+        // A file is served from close by and asks nothing of the server.
+        let way = if kind == StepKind::Files {
+            trip * 0.3
+        } else {
+            trip
+        };
+        step(kind, way / 2.0);
+        if kind != StepKind::Files {
+            step(StepKind::Server, server);
+            step(StepKind::Database, database);
+            parts.server += server;
+            parts.database += database;
+        }
+        step(StepKind::Downloading, way / 2.0);
+        parts.network += way;
+    }
+    step(StepKind::Code, parts.code);
+    step(StepKind::Drawing, parts.drawing);
+    NewVisit {
+        path,
+        first,
+        by_owner,
+        phone,
+        country: Some(country.to_owned()),
+        parts,
+        trips,
+        trip_ms: Some(trip),
+        press_ms: Some(if phone { 88.0 } else { 56.0 }),
+        frames_kept: Some(0.97),
+        shift: Some(0.01),
+        steps,
+    }
 }
 
 /// Map a public path to the backend API request its SSR render triggers.

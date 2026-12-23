@@ -17,7 +17,7 @@ export function wood(look: Look) {
     g.scale(s, s);
     const sp = tone(light ? 0.72 : 0.6, [104, 80, 66]),
       sp2 = tone(light ? 0.44 : 0.84, [176, 148, 122]),
-      f = tone(light ? 0.6 : 0.78, [206, 170, 130]),
+      f = tone(light ? 0.86 : 0.78, light ? [198, 154, 112] : [206, 170, 130]),
       n = Math.sin(t * 2) > 0.7 ? 0.5 : 0;
     g.fillStyle = tone(0.66, [140, 104, 76]);
     for (const X of [-7, -3.4, 6, 9]) {

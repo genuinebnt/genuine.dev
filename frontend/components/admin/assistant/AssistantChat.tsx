@@ -34,6 +34,7 @@ import Closable from "./Closable";
 import PanelBanner from "./PanelBanner";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
+import CoverOffers from "./covers/CoverOffers";
 import { useHandedRequest } from "./useHandedRequest";
 import { showToast } from "../../../lib/toast";
 import type { Turn } from "./useAssistant";
@@ -134,6 +135,7 @@ function Bot({
         {view.denied.length > 0 && (
           <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>
         )}
+        <CoverOffers view={view} />
         {drafting}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
         <TurnProblem turn={turn} over={over} steps={{ retry: onRetry, ask_again: onRetry, stop, ...steps }} />

@@ -47,6 +47,8 @@ export type RunView = {
   waiting?: Waiting;
   /** The server said this ended run changed nothing, so its changes are not asked for. */
   changedNothing?: boolean;
+  /** The posts it offered covers for, by slug, on a stored answer; while a run is on screen its steps say so. */
+  covers?: string[];
   /** The owner paused it: what was running has finished, and nothing new starts until Resume. */
   held?: boolean;
   /** The server speaks a newer contract than this page was built for. */

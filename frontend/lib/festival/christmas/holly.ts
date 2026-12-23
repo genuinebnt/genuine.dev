@@ -1,4 +1,4 @@
-import type { Drawing, Part } from "../costume";
+import type { Part } from "../costume";
 import { pineInk } from "../firs";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { besideParts } from "../onTools";

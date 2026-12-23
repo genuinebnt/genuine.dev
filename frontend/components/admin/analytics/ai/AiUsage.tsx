@@ -3,18 +3,21 @@
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { usePageContext } from "../../../../hooks/usePageContext";
-import { USAGE_RANGES, WHO_WORDS, countText, type StartedBy, type UsageReport, type UsageView } from "../../../../lib/admin/aiUsage";
+import { WHO_WORDS, type StartedBy, type UsageReport, type UsageView } from "../../../../lib/admin/aiUsage";
+import { RANGES, countText } from "../../../../lib/admin/figures";
 import { usePhone } from "../../../../lib/phone";
 import EmptyState from "../../../ui/EmptyState";
 import PullToRefresh from "../../../ui/PullToRefresh";
 import ScrollStrip from "../../../ui/ScrollStrip";
 import { Switch } from "../../../ui/Switch";
 import AnalyticsHead from "../AnalyticsHead";
+import Segments from "../Segments";
 import AiLog from "./AiLog";
 import AiOverview from "./AiOverview";
 import { useUsageReport, useUsageView } from "./useAiUsage";
 
 const fnc = { "--c": "var(--fnc)" } as CSSProperties;
+const VIEWS: Record<UsageView["view"], string> = { overview: "Overview", log: "Log" };
 const WHO: readonly (StartedBy | null)[] = [null, "owner", "reader", "itself"];
 const whoText = (who: StartedBy | null) => (who ? WHO_WORDS[who] : "Everyone");
 
@@ -38,7 +41,7 @@ export default function AiUsage() {
   const log = view.view === "log";
   const ranges = (
     <div className="k-seg mono ax-seg" role="group" aria-label="Range">
-      {USAGE_RANGES.map((range) => (
+      {RANGES.map((range) => (
         // A day or an hour picked in the chart may lie outside another range.
         <button key={range} type="button" className={range === view.range ? "on" : ""} aria-pressed={range === view.range} style={fnc} onClick={() => show({ range, day: null, hour: null })}>
           {range}
@@ -59,15 +62,7 @@ export default function AiUsage() {
         <AnalyticsHead
           view="ai"
           aside={
-            data?.connected && (
-              <div className="k-seg aiu-view" role="group" aria-label="View">
-                {(["overview", "log"] as const).map((name) => (
-                  <button key={name} type="button" className={name === view.view ? "on" : ""} aria-pressed={name === view.view} style={fnc} onClick={() => show({ view: name })}>
-                    {name === "log" ? "Log" : "Overview"}
-                  </button>
-                ))}
-              </div>
-            )
+            data?.connected && <Segments className="aiu-view" label="View" names={VIEWS} value={view.view} onChange={(name) => show({ view: name })} />
           }
         />
         {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}

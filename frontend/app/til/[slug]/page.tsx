@@ -6,6 +6,7 @@ import { getDoc } from "../../../lib/api";
 import { formatDay } from "../../../lib/dates";
 import { fetchSiteFeatures, fetchSiteWords } from "../../../lib/siteTheme";
 import { fetchTils } from "../../../lib/til";
+import { timed } from "../../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return note ? { title: note.title, description: note.summary ?? undefined } : { title: "Not found" };
 }
 
-export default async function TilNote({ params }: Params) {
+export default timed(async function TilNote({ params }: Params) {
   const { slug } = await params;
   const [features, words] = await Promise.all([fetchSiteFeatures(), fetchSiteWords()]);
   const note = features.til ? await getDoc("til", slug) : null;
@@ -54,4 +55,4 @@ export default async function TilNote({ params }: Params) {
       </article>
     </div>
   );
-}
+});

@@ -9,6 +9,7 @@
  */
 import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
+import { SPEED_USE } from "./speedUse.mjs";
 
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
@@ -270,6 +271,16 @@ const CUT_OFF = {
   "/api/admin/agent/threads/cut-off": CUT_OFF_THREAD,
 };
 
+/** An answer that offers three covers for a post, picked by the post's own words. */
+const COVERS_OFFERED = {
+  "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/covers": {
+    ...CUT_OFF_THREAD, id: "covers", title: "A cover for the B-tree post", turns: 1,
+    turns_list: [{ run_id: "covers-0", prompt: "Find a cover for the B-tree post", answer: "These three fit what the post is about.", status: "finished", created_at: "2026-12-23T09:50:00Z", covers: ["how-a-b-tree-survives-a-crash"] }],
+  },
+};
+
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
 const PACELC = "pacelc-in-practice";
 const TOGETHER = waitingFor([
@@ -368,7 +379,7 @@ export const SCREENS = [
     page(`home-${festival.replaceAll("_", "-")}`, `/?festival=${festival}`),
   ),
   // The eight worlds share the code and the styles of these parts (`lib/festival/worldTools.ts`), so two stand for all.
-  ...["christmas", "new_year", "winter", "lunar_new_year", "quest", "slice"].flatMap(dressed),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "slice"].flatMap(dressed),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
@@ -491,6 +502,15 @@ export const SCREENS = [
   ].map(([name, route]) => admin(name, route)),
   admin("analytics-ai", "/admin/analytics/ai", { mock: AI_USE, open: (p) => p.locator(".aiu-pl").waitFor() }),
   admin("analytics-ai-log", "/admin/analytics/ai?view=log&features=assistant,search,editor", { mock: AI_USE, open: (p) => p.locator(".aiu-lr").first().waitFor() }),
+  admin("analytics-speed", "/admin/analytics/speed", { mock: SPEED_USE, open: (p) => p.locator(".spd-chart").waitFor() }),
+  admin("analytics-speed-log", "/admin/analytics/speed?view=log&shown=slow", { mock: SPEED_USE, open: (p) => p.locator(".aiu-lr").first().waitFor() }),
+  admin("analytics-speed-log-line", "/admin/analytics/speed?view=log", {
+    mock: SPEED_USE,
+    open: async (p) => {
+      await p.locator(".aiu-lr").first().click();
+      await p.locator(".spd-steps").waitFor();
+    },
+  }),
   admin("analytics-ai-log-line", "/admin/analytics/ai?view=log", {
     mock: AI_USE,
     open: async (p) => {
@@ -515,7 +535,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year", "winter", "lunar_new_year"].flatMap(dressedAdmin),
+  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
   // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
   admin("settings-festivals-scenery", "/admin/settings/festivals", {
@@ -541,6 +561,8 @@ export const SCREENS = [
   ...beside("analytics", "/admin/analytics"),
   ...beside("analytics-ai", "/admin/analytics/ai", AI_USE),
   ...beside("analytics-ai-log", "/admin/analytics/ai?view=log", AI_USE),
+  ...beside("analytics-speed", "/admin/analytics/speed", SPEED_USE),
+  ...beside("analytics-speed-log", "/admin/analytics/speed?view=log", SPEED_USE),
   ...beside("calendar", "/admin/calendar"),
   ...beside("editor", EDITOR),
 
@@ -670,6 +692,11 @@ export const SCREENS = [
       await p.getByText("This answer was not finished").waitFor();
       await p.getByText("That answer was not finished").waitFor();
     },
+  }),
+  admin("assistant-covers", "/admin/assistant", {
+    mock: COVERS_OFFERED,
+    storage: { "genuine:assistant.thread": "covers" },
+    open: (p) => p.getByRole("group", { name: "Covers for How a B-tree survives a crash" }).locator(".th [data-motif]").nth(2).waitFor(),
   }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),

@@ -1,6 +1,8 @@
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
+import { DAY_MS, easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { onStrip } from "../strip";
 import { animals } from "./animals";
@@ -8,18 +10,32 @@ import { eggs } from "./eggs";
 import { hills } from "./hills";
 import { easterInks } from "./inks";
 import { meadow } from "./meadow";
+import { nest } from "./nest";
+import { orchard } from "./orchard";
 import { easterStrip } from "./strip";
+import { tools, type Growth } from "./tools";
 
 const PERIOD = 12;
+
+/** The next Easter Sunday there is, as `2027-03-28`. */
+const comingSunday = () => {
+  const [now, year] = [today(), new Date().getFullYear()];
+  const sunday = easterSunday(year) < now ? easterSunday(year + 1) : easterSunday(year);
+  return new Date(sunday * DAY_MS).toISOString().slice(0, 10);
+};
 
 /** Grass along every edge, with daisies and painted eggs in it. Point at a card and a chick looks over. */
 export const easter: MakeCostume = (look, moving) => {
   const strip = onStrip(easterStrip(look));
   const { light, tone } = look;
   const { paints, grass, caneRed, caneGreen } = easterInks(look);
-  const { egg, cane } = eggs(look);
-  const { blades, daisy } = meadow(look);
-  const { rabbit, chick, fly, firefly } = animals(look);
+  const shells = eggs(look);
+  const { egg, cane } = shells;
+  const grown = meadow(look);
+  const { blades, daisy } = grown;
+  const living = animals(look);
+  const { rabbit, chick, fly, firefly } = living;
+  const twigs = nest(look);
   const { far, near, hung } = hills(look);
 
   // ── Home ──
@@ -34,20 +50,19 @@ export const easter: MakeCostume = (look, moving) => {
   };
 
   // ── The parts of the page ──
-  type Growth = { length?: number; h?: number; eggs?: number; eggHeight?: number; canes?: number; fromRight?: boolean };
   /** A strip of meadow along the top of a box, thick at one end: grass, daisies, sometimes eggs or two candy canes pushed into the ground. */
   const grow = (g: Pen, box: Box, seed: number, growth: Growth = {}) => {
     const q = seeded(seed * 29 + 11);
     const { length = Math.min(box.w * 0.42, 150), h = 7, eggs: count = 1, eggHeight = 12, canes = 0 } = growth;
     const fromRight = growth.fromRight ?? q() < 0.5;
-    const at = (u: number) => (fromRight ? box.x + box.w - box.r * 0.7 - 3 - u : box.x + box.r * 0.7 + 3 + u);
+    const along = (u: number) => (fromRight ? box.x + box.w - box.r * 0.7 - 3 - u : box.x + box.r * 0.7 + 3 + u);
     const y = box.y + 0.6;
     for (let u = 0; u < length; u += 1.5) {
       const thick = (1 - u / length) ** 0.8;
       if (q() > thick + 0.12) continue;
       const l = h * (0.35 + 0.75 * thick) * (0.6 + q() * 0.6);
       const lean = (q() - 0.5) * l * 0.7;
-      const x = at(u);
+      const x = along(u);
       g.strokeStyle = tone((light ? 0.5 : 0.4) + q() * 0.34, grass);
       g.lineWidth = 0.65 + q() * 0.4;
       g.beginPath();
@@ -55,19 +70,22 @@ export const easter: MakeCostume = (look, moving) => {
       g.quadraticCurveTo(x + lean * 0.15, y - l * 0.6, x + lean, y - l);
       g.stroke();
     }
-    for (let k = 0; k < Math.ceil(length / 42); k++) daisy(g, at(6 + q() * length * 0.8), y, h * (0.6 + q() * 0.55), 2.5 + q() * 0.7, q);
+    for (let k = 0; k < Math.ceil(length / 42); k++) daisy(g, along(6 + q() * length * 0.8), y, h * (0.6 + q() * 0.55), 2.5 + q() * 0.7, q);
     if (canes) {
       const w = 3.1;
-      cane(g, at(21), y - canes - w * 1.45 + 1.4, canes, w, -0.12, 1, caneRed);
-      cane(g, at(30), y - canes - w * 1.45 + 1.4, canes, w, 0.16, -1, caneGreen);
+      cane(g, along(21), y - canes - w * 1.45 + 1.4, canes, w, -0.12, 1, caneRed);
+      cane(g, along(30), y - canes - w * 1.45 + 1.4, canes, w, 0.16, -1, caneGreen);
     }
     for (let k = 0; k < count; k++) {
       const size = eggHeight * (k ? 0.82 : 1);
-      const x = at(12 + k * (size + 3) + (canes ? 26 : 0) + q() * 4);
+      const x = along(12 + k * (size + 3) + (canes ? 26 : 0) + q() * 4);
       egg(g, x, y, size, (q() - 0.5) * 0.36, seed + k * 3);
       blades(g, x, y + 0.4, 5, size * 0.36, q);
     }
   };
+
+  const garden = orchard(look, moving, { shells, grown, living });
+  const { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, partsEggs, medalNest, besideLibrary, besideCalendar, easterDay, easterDate } = tools(look, { shells, grown, living, twigs, garden, grow });
 
   const card = ({ box, index }: Part): Drawing => {
     const isLarge = box.w > 500;
@@ -99,50 +117,7 @@ export const easter: MakeCostume = (look, moving) => {
   };
 
   /** The progress ring is a nest, with eggs in it. */
-  const nest = ({ box }: Part): Drawing => ({
-    area: around(box, 9),
-    still: (g) => {
-      const q = seeded(8);
-      const x = box.w / 2;
-      const y = box.h / 2;
-      const R = box.w / 2 - 3;
-      const twigInk = light ? [132, 98, 66] : [178, 140, 104];
-      const at = (a: number, r: number): [number, number] => [x + Math.cos(a) * r, y + Math.sin(a) * r];
-      for (let i = 0; i < 230; i++) {
-        const a = q() * TAU;
-        const d = R + (q() - 0.5) * 7;
-        const l = 0.18 + q() * 0.34;
-        const end = (q() - 0.5) * 3.4;
-        g.strokeStyle = tone((light ? 0.4 : 0.3) + q() * 0.5, q() < 0.14 ? grass : twigInk);
-        g.lineWidth = 0.6 + q() * 0.6;
-        g.beginPath();
-        g.moveTo(...at(a, d));
-        g.quadraticCurveTo(...at(a + l / 2, d + 1.4), ...at(a + l, d + end));
-        g.stroke();
-      }
-      const floor = y + R + 3.4;
-      for (const [dx, h, lean, design] of [
-        [-9.5, 11.5, -0.3, 1],
-        [9.6, 11.5, 0.3, 4],
-        [0, 13, 0.04, 0],
-      ])
-        egg(g, x + dx, floor - Math.abs(dx) * 0.22, h, lean, design);
-      for (let i = 0; i < 34; i++) {
-        const sx = x + (q() - 0.5) * 32;
-        const sy = floor + 1.6 - Math.abs(sx - x) * 0.24;
-        g.strokeStyle = tone((light ? 0.4 : 0.34) + q() * 0.45, twigInk);
-        g.lineWidth = 0.8;
-        g.beginPath();
-        g.moveTo(sx - 4, sy + (q() - 0.5) * 3);
-        g.quadraticCurveTo(sx, sy + 1.4, sx + 4, sy - 1 + (q() - 0.5) * 3);
-        g.stroke();
-      }
-      for (const a of [-2.4, -0.7]) {
-        const [dx, dy] = at(a, R + 2);
-        daisy(g, dx, dy + 3, 3, 2.9, seeded(3));
-      }
-    },
-  });
+  const nestRing = ({ box }: Part): Drawing => ({ area: around(box, 9), still: (g) => at(g, box.w / 2, box.h / 2, 0, 1, () => twigs(g, box.w / 2 - 3)) });
 
   /** A section's line is grass with flowers, and an egg here and there. */
   const grassLine = ({ box, index }: Part): Drawing => ({
@@ -307,11 +282,42 @@ export const easter: MakeCostume = (look, moving) => {
       case "rule":
         return grassLine(part);
       case "ring":
-        return nest(part);
+        return nestRing(part);
       case "tools":
         return eggButton(part);
       case "strip":
         return strip(part);
+      case "shelf":
+        return garden.besideTitle(part);
+      case "lost":
+      case "empty":
+        return garden.downTheHole(part);
+      case "search":
+        return huntSearch(part);
+      case "lead":
+        return huntFacts(part);
+      case "key":
+        return grassKey(part);
+      case "panel":
+        return grassPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerMeadow(part);
+      case "date":
+        return easterDate(part);
+      case "parts":
+        return partsEggs(part);
+      case "medal":
+        return medalNest(part);
+      case "heading":
+        return besideLibrary(part);
+      case "calendar":
+        return besideCalendar(part);
+      case "day":
+        return easterDay(part);
       default:
         return null;
     }
@@ -423,5 +429,5 @@ export const easter: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 12px 0 20px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, fromHeader, dress, footer, air };
 };

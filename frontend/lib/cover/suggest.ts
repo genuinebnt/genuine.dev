@@ -25,7 +25,8 @@ export type CoverContext = {
   topicCover?: string;
 };
 
-export type CoverSuggestion = { spec: CoverSpec; reason: string };
+/** `matched` are the post's own words the motif stands for, at most three; none when it is only a fresh look. */
+export type CoverSuggestion = { spec: CoverSpec; matched: string[]; reason: string };
 
 export const LANGUAGE_HINTS: Record<string, CoverMotif> = {
   sql: "db-planner", asm: "sys-pipeline", c: "sys-malloc", bash: "sys-pipeline", sh: "sys-pipeline", shell: "sys-pipeline", http: "web-http-versions", diff: "tip-git-branch",
@@ -108,9 +109,7 @@ export function scoreMotifs(context: CoverContext): Scored[] {
 
 const seedFor = (context: CoverContext, motif: CoverMotif, round: number) => hashText(`${context.slug}|${motif}|${round}`);
 
-function reasonFor({ matched }: Scored): string {
-  return matched.length ? `Mentions ${matched.slice(0, 3).map((term) => `“${term}”`).join(", ")}` : "A fresh look";
-}
+const reasonFor = (matched: string[]) => (matched.length ? `Mentions ${matched.map((term) => `“${term}”`).join(", ")}` : "A fresh look");
 
 /**
  * Up to `count` distinct options, best match first. Round 0 is the default list; each later
@@ -125,10 +124,10 @@ export function suggestCovers(context: CoverContext, count = 4, round = 0): Cove
     .map((entry) => ({ entry, order: hashText(`${context.slug}|${entry.motif}|${round}`) }))
     .sort((a, b) => b.entry.score - a.entry.score || a.order - b.order)
     .map(({ entry }) => entry);
-  return [...matches, ...shuffled].slice(0, count).map((entry) => ({
-    spec: { motif: entry.motif, seed: seedFor(context, entry.motif, round) },
-    reason: reasonFor(entry),
-  }));
+  return [...matches, ...shuffled].slice(0, count).map(({ motif, matched }) => {
+    const said = matched.slice(0, 3);
+    return { spec: { motif, seed: seedFor(context, motif, round) }, matched: said, reason: reasonFor(said) };
+  });
 }
 
 const stripMarkdown = (text: string) =>

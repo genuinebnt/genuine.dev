@@ -71,6 +71,8 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Server analytics", "/admin/analytics/server", ["errors", "uptime", "load", "cpu", "memory", "disk", "vps", "requests", "database backups", "jobs"]],
   ["AI use", "/admin/analytics/ai", ["tokens", "requests", "spend", "cost", "model", "log", "rate limit", "background jobs"]],
   ["AI log", "/admin/analytics/ai?view=log", ["requests", "failed calls", "recent calls"]],
+  ["Speed", "/admin/analytics/speed", ["performance", "slow", "latency", "network", "page load", "percentiles", "p99", "trips"]],
+  ["Speed log", "/admin/analytics/speed?view=log", ["slow pages", "slow visits", "waterfall"]],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Images", "/admin/images", ["media library", "pictures", "uploads", "unused", "photos"]],
   ["Trash", "/admin/trash", ["deleted", "restore", "undo", "bin", "recycle", "library"]],

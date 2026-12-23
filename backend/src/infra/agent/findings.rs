@@ -6,6 +6,8 @@ use agent_core::{CallId, Part, ToolOutcome};
 use agent_ports::StepRecord;
 use serde::{Deserialize, Serialize};
 
+use super::cover_pack;
+
 /// The most findings kept for one turn; the latest, because they are what the answer was built on.
 const MAX_FINDINGS: usize = 10;
 /// How much of one tool result is kept.
@@ -26,6 +28,8 @@ pub struct TookIn {
     /// Whether it held text people outside wrote. Its answer may repeat that text, so whoever reads the answer later has
     /// read it too.
     pub outside_text: bool,
+    /// The posts it offered covers for, by slug: each has a card under the answer.
+    pub covers: Vec<String>,
 }
 
 /// What a run took in, from its step log.
@@ -37,7 +41,37 @@ pub fn took_in(records: &[StepRecord]) -> TookIn {
             // A step nobody can read may have held anything.
             Err(_) => true,
         }),
+        covers: covers_offered(records),
     }
+}
+
+/// The posts covers were offered for, each once. An offer the tool refused made no card.
+fn covers_offered(records: &[StepRecord]) -> Vec<String> {
+    let mut asked: Vec<(CallId, String)> = Vec::new();
+    let mut offered: Vec<String> = Vec::new();
+    for (_, messages) in records.iter().filter_map(|record| record.decode().ok()) {
+        for part in messages.into_iter().flat_map(|message| message.parts) {
+            match part {
+                Part::ToolCall { call } if call.tool.as_str() == cover_pack::OFFER => {
+                    if let Some(slug) = call.args["slug"].as_str() {
+                        asked.push((call.id.clone(), slug.to_owned()));
+                    }
+                }
+                Part::ToolResult {
+                    call,
+                    is_error: false,
+                    ..
+                } => {
+                    let slug = asked.iter().find(|(id, _)| *id == call);
+                    if let Some((_, slug)) = slug.filter(|(_, slug)| !offered.contains(slug)) {
+                        offered.push(slug.clone());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    offered
 }
 
 fn brought_outside_text(event: &Event) -> bool {
@@ -204,6 +238,29 @@ mod tests {
                 found: r#"{"posts":["wal"]}"#.into()
             }]
         );
+    }
+
+    #[test]
+    fn a_post_whose_covers_were_offered_twice_is_kept_once_and_a_refused_offer_not_at_all() {
+        let offer = |id: &str, slug: &str| ToolCall {
+            args: json!({ "slug": slug }),
+            ..call(id, cover_pack::OFFER)
+        };
+        let log = [
+            asked(0, vec![offer("c1", "wal"), offer("c2", "no-such-post")]),
+            answered(1, "c1", json!({ "offered": "The log" }), false, false),
+            answered(
+                2,
+                "c2",
+                json!({ "error": "there is no document" }),
+                false,
+                true,
+            ),
+            asked(3, vec![offer("c3", "wal")]),
+            answered(4, "c3", json!({ "offered": "The log" }), false, false),
+        ];
+
+        assert_eq!(took_in(&log).covers, ["wal"]);
     }
 
     #[test]

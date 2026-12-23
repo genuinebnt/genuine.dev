@@ -1,0 +1,126 @@
+@use "tokens" as *;
+
+// Analytics → Speed (docs/redesign/SpeedPage.html): what people felt, where the time went, and every opened page. The frame, the chart,
+// the tables and the log are the AI view's (`aiu-*`); here is what only waits have: a bar in the colours of its parts.
+
+p.spd-say { margin: 0; font-size: 15px; line-height: 1.5; color: var(--mut); b { color: var(--fg); } &.big { font-size: 20px; line-height: 1.35; } }
+
+.spd-bar {
+  display: flex; gap: 2px; block-size: 26px; min-inline-size: 0;
+  i {
+    flex: none; inline-size: max(2px, calc(var(--w) - 2px)); border-radius: 2px; background: var(--c); overflow: hidden;
+    font: 600 12px/26px var(--mono); font-style: normal; color: var(--on-acc); text-align: center; white-space: nowrap;
+    transition: inline-size var(--dur-slow) var(--ease); container: spd-part / inline-size;
+    &:first-child { border-start-start-radius: 6px; border-end-start-radius: 6px; }
+    &:last-child { border-start-end-radius: 6px; border-end-end-radius: 6px; }
+  }
+  // Its number shows once there is room for all of it.
+  @container spd-part (max-width: 51px) { span { display: none; } }
+  &[data-thin] { block-size: 8px; i { border-radius: 1px; } }
+}
+.spd-keys { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--mut); > span { display: inline-flex; align-items: center; gap: 8px; } }
+
+// ── what people felt ────────────────────────────────────────────────────────
+.spd-two {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; align-items: start; margin-block-start: 4px;
+  h6 { margin: 0 0 9px; font: 600 13.5px/1.5 var(--sans); color: var(--fg); }
+}
+.spd-held {
+  display: grid; gap: 9px;
+  h6 { margin: 0; }
+  button {
+    inline-size: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: start;
+    &:hover .spd-mt { color: var(--fg); }
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 4px; }
+  }
+}
+.spd-mt { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--mut); }
+
+// ── where the time goes ─────────────────────────────────────────────────────
+.spd-rows {
+  display: grid; gap: 14px;
+  > div { display: grid; grid-template-columns: 104px minmax(0, 1fr) 74px; gap: 14px; align-items: center; }
+  b { font: 600 14px var(--sans); color: var(--fg); }
+  small { display: block; font: 400 12.5px/1.35 var(--sans); color: var(--dim); white-space: nowrap; }
+  u { font: 600 13px var(--mono); color: var(--fg); text-decoration: none; text-align: end; }
+}
+.spd-none { font-size: 13px; color: var(--dim); }
+
+// ── slowest first ───────────────────────────────────────────────────────────
+.spd-tr { grid-template-columns: minmax(0, 1.5fr) 62px minmax(0, 1.5fr) 66px 66px; }
+
+// ── right now, in the page and in the header ────────────────────────────────
+.spd-halves {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  > div { padding: 10px 12px; border: 1px solid var(--line2); border-radius: 11px; background: var(--bg); }
+  b { display: block; font: 700 22px/1.25 var(--mono); }
+  span { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--mut); }
+}
+.spd-now p b { color: var(--fg); }
+
+.hd-speed {
+  position: relative;
+  > button {
+    display: inline-flex; align-items: center; gap: 8px; block-size: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer;
+    font: 600 13px var(--mono); color: var(--mut); white-space: nowrap; transition: background var(--dur-fast);
+    &:is(:hover, [aria-expanded="true"]) { background: var(--raise); }
+    b { color: var(--fg); + i { margin-inline-start: 6px; } }
+    // With the clock and the timer beside it, the words would push the search down to an icon.
+    @media (max-width: 1560px) { span { display: none; } }
+    i { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--c); transition: background var(--dur); }
+  }
+}
+.hd-speed-pop {
+  position: absolute; z-index: 40; inset-block-start: calc(100% + 10px); inset-inline-end: 0; inline-size: 340px; padding: 16px; display: grid; gap: 12px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 18px 40px -16px var(--shadow);
+  .spd-say { font-size: 14px; }
+}
+
+// ── the log ─────────────────────────────────────────────────────────────────
+.spd-lr { grid-template-columns: 46px minmax(0, 1fr) minmax(90px, 0.7fr) 62px 74px; }
+.spd-steps {
+  display: grid; margin: 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--mut);
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; + li { border-block-start: 1px solid var(--line2); } }
+  b { font: 600 12.5px/1.6 var(--mono); color: var(--fg); }
+  s { position: relative; grid-column: 1 / -1; block-size: 6px; border-radius: 3px; background: var(--line2); }
+  // The shortest step still shows, and the last one ends inside its track.
+  i { position: absolute; inset-block: 0; inset-inline-start: min(var(--at), calc(100% - 3px)); inline-size: var(--w); min-inline-size: 3px; border-radius: 3px; background: var(--c); }
+}
+
+// ── less room ───────────────────────────────────────────────────────────────
+@media (max-width: $phone-max) {
+  // The order of the board's phone: how it felt, where it went, what to do about it, then the figures behind them.
+  .spd-felt, .spd-where { order: 2; }
+  .spd-do, .spd-now { order: 3; }
+  .spd-tiles { order: 4; }
+  .spd-chart { order: 5; }
+  .spd-slowest { order: 6; }
+  .spd-trip { order: 7; }
+  .spd-two { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .spd-held button { min-block-size: 44px; align-content: center; }
+  .spd-where {
+    .k-pnh { flex-wrap: wrap; }
+    .k-seg { inline-size: 100%; }
+  }
+  .spd-bar { block-size: 28px; i { line-height: 28px; } }
+  .spd-rows {
+    > div { grid-template-columns: minmax(0, 1fr) auto; }
+    small { display: inline; margin-inline-start: 7px; white-space: normal; }
+    .spd-bar, .spd-none { grid-area: 2 / 1 / auto / -1; }
+  }
+  .spd-tr {
+    grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px;
+    > span:nth-child(2) { display: none; }
+    > .spd-bar { grid-area: 2 / 1 / auto / -1; }
+    > span:nth-child(4) { grid-area: 1 / 2; font-weight: 600; color: var(--fg); }
+    > span:nth-child(5) { grid-area: 3 / 1 / auto / -1; text-align: start; }
+  }
+}
+@container aiu-log (max-width: 560px) {
+  .spd-lr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    > .spd-bar { grid-area: 3 / 1 / auto / -1; margin-block-start: 6px; }
+    > .spd-total { grid-area: 2 / 2; justify-self: end; font-weight: 600; color: var(--fg); }
+    > .spd-res { grid-area: 2 / 1; justify-self: start; }
+  }
+}

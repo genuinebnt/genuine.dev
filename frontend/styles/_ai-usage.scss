@@ -1,7 +1,8 @@
 @use "tokens" as *;
 
 // Analytics → AI (docs/redesign/AiUsage.html): what used the model, how close the key is to its limits, and the log. The page frame,
-// panels and controls are the kit's, the figures and their sparklines the other two views' (`ax-*`).
+// panels and controls are the kit's, the figures and their sparklines the other views' (`ax-*`). The Speed view is built of the same
+// parts, with its own in `_speed.scss`.
 
 // The pill that slides between the segments takes its colour from the group.
 .aiu .k-seg { --c: var(--fnc); }
@@ -40,13 +41,16 @@
 .aiu-pl {
   display: flex; align-items: flex-end; block-size: 190px; border-block-end: 1px solid var(--line);
   background: linear-gradient(var(--line2) 0 0) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line2) 0 0) 0 50% / 100% 1px no-repeat;
+  // Lines over the bars, for figures that do not add up. The bars above them take the presses.
+  position: relative;
+  > svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; } }
   > button {
     position: relative; flex: 1; min-inline-size: 0; block-size: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; border-radius: 4px 4px 0 0;
     background: none; cursor: pointer;
     &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
     &[aria-pressed="true"] { background: color-mix(in oklab, var(--fg) 6%, transparent); }
     @media (hover: hover) { &:hover { background: color-mix(in oklab, var(--fg) 6%, transparent); } }
-    &:is(:hover, :focus-visible) .aiu-tip { display: grid; }
+    &:is(:hover, :focus-visible, [aria-pressed="true"]) .aiu-tip { display: grid; }
     &.start .aiu-tip { inset-inline-start: 0; translate: 0; }
     &.end .aiu-tip { inset-inline: auto 0; translate: 0; }
   }
@@ -212,9 +216,9 @@ button.aiu-tr { cursor: pointer; &:hover b { color: var(--acc); } &:focus-visibl
     > [data-after]::after { content: attr(data-after); }
     > [data-before]::before { content: attr(data-before); }
     > .aiu-br { grid-row: 2; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; }
-    &:not(.job) > span:nth-child(4) { grid-area: 3 / 1; text-align: start; }
-    &:not(.job) > span:nth-child(5) { grid-area: 3 / 2; }
-    &:not(.job) > span:nth-child(6) { display: none; }
+    &.use > span:nth-child(4) { grid-area: 3 / 1; text-align: start; }
+    &.use > span:nth-child(5) { grid-area: 3 / 2; }
+    &.use > span:nth-child(6) { display: none; }
     &.job {
       grid-template-columns: minmax(0, 1fr) auto;
       > span:is(:nth-child(2), :nth-child(3)) { display: none; }
