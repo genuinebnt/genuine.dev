@@ -270,6 +270,7 @@ export const SCREENS = [
   ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
+  page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
   page("post-christmas", `${MVCC}?festival=christmas`),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
