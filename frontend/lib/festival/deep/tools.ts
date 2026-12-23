@@ -106,10 +106,6 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: C
     for (const [i, [x, h]] of [[-13, 19], [0, 26], [12, 16], [20, 10]].entries()) coral(g, x, 0, h, i + seed, colours[(i + seed) % 5]);
     pebbles(g, 2, 0, 44, seed);
   };
-  const shellHome = (g: Pen) => {
-    hermit(g, -10, 0, 1.2, 0, 0);
-    board(g, "zsh", 15, 11, 4.6, 0.05);
-  };
   const pearl = (g: Pen) => {
     clam(g, -10, 0, 1.24, light ? 0.3 : 0.5);
     board(g, "perl", 14, 11, 4.6, -0.05);
@@ -302,7 +298,11 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: C
     const each = 6;
     for (const side of [-1, 1]) for (let i = 0; i < each; i++) {
       const up = smooth(p * (each + 3) - i - 1);
-      if (up) at(g, 0, 0, 1, () => coral(g, 0, -R - 4.4, 13 - i * 1.3, i + (side < 0 ? 1 : 0), colours[(i * 2 + (side < 0 ? 1 : 0)) % 5], up), side * (Math.PI - 0.56 - i * 0.36));
+      if (!up) continue;
+      const a = side * (Math.PI - 0.56 - i * 0.36);
+      // Low where the words begin.
+      const high = (13 - i * 1.3) * (1 - 0.7 * Math.max(0, Math.sin(a)) ** 2);
+      at(g, 0, 0, 1, () => coral(g, 0, -R - 4.4, high, i + (side < 0 ? 1 : 0), colours[(i * 2 + (side < 0 ? 1 : 0)) % 5], up), a);
     }
     if (p > 0.6) {
       const come = smooth((p - 0.6) / 0.3);
@@ -317,21 +317,21 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: C
   return {
     land,
     shelf: {
+      // The town's own port: a boat over the quay, and a diver who has found something at the end of it.
       stands: [
-        [0.1, town, 1.16],
-        [0.235, (g) => reef(g, 0), 1.2],
-        [0.36, harbour, 1.24],
-        [0.5, (g) => (submarine(g, 0, -9, 1, 0, 0.9), bubble(g, -25, -16, 1.4), bubble(g, -29, -23, 2)), 1.5],
-        [0.62, shellHome, 1.5],
-        [0.75, (g) => (diver(g, 0, 0, 1, 0, 0), coral(g, 15, 0, 13, 1, ink.violet)), 1.7],
-        [0.9, pearl, 1.6],
+        [-120, town, 1.2],
+        [-22, harbour, 1.24],
+        [44, (g) => (submarine(g, 0, -26, 1, 0, 0.9), bubble(g, -25, -33, 1.4), bubble(g, -29, -40, 2)), 1.5],
+        [48, (g) => reef(g, 0), 0.9],
+        [104, (g) => diver(g, 0, 0, 1, 0, 0), 1.6],
+        [146, (g) => clam(g, 0, 0, 1, light ? 0.3 : 0.5), 1.6],
       ],
-      few: [[0.17, (g) => reef(g, 1), 1], [0.5, (g) => octopus(g, 0, 0, 1, 0, 0), 1.3], [0.82, (g) => diver(g, 0, 0, 1, 0, 0), 1.2]],
+      few: [[-40, (g) => reef(g, 1), 0.9], [4, (g) => octopus(g, 0, 0, 1, 0, 0), 1.3], [42, (g) => diver(g, 0, 0, 1, 0, 0), 1.2]],
       moves: (g, put, t, wide) => {
         if (!wide) return;
         const u = (t / 60) % 1;
         g.globalAlpha = Math.min(1, u * 12, (1 - u) * 12);
-        put(0.88 - u * 0.8, () => at(g, 0, -72, 1, () => {
+        put(180 - u * 380, () => at(g, 0, -92, 1, () => {
           for (const [i, [dx, dy]] of [[0, 0], [13, -5], [15, 6], [27, 1], [38, -4]].entries()) fish(g, dx, dy + Math.sin(u * TAU * 5 + i) * 2, -0.8, i % 2 ? ink.brass : ink.coral, Math.sin(t * 7 + i));
         }));
         g.globalAlpha = 1;

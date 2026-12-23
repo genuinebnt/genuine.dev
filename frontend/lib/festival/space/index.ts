@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, cardEnd, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { worldTools } from "../worldTools";
 import { bridge } from "./bridge";
@@ -20,28 +20,6 @@ export const space: MakeCostume = (look, moving) => {
   const onTools = worldTools(tools);
 
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 900, y: 0, w: 540, h: 188 }, move: (g, t) => near(g, t, moving) }];
-
-  /** Somebody is outside, on a line. */
-  const fromHeader: Drawing = {
-    area: { x: 596, y: 0, w: 76, h: 46 },
-    move: (g, t) => {
-      const q = (t / 12) * TAU;
-      const [x, y] = [648 + Math.sin(q) * 3, 33 + Math.sin(q * 2) * 1.6];
-      g.strokeStyle = tone(light ? 0.6 : 0.6, ink.amber);
-      g.lineWidth = 0.9;
-      g.beginPath();
-      g.moveTo(606, 0);
-      g.bezierCurveTo(604, 26 + Math.sin(q) * 3, 626, 6, 630, 22 + Math.sin(q * 2) * 2);
-      g.quadraticCurveTo(634, 32, x - 4, y - 9);
-      g.stroke();
-      g.save();
-      g.translate(x, y - 9);
-      g.rotate(0.3 + Math.sin(q) * 0.09);
-      g.translate(0, 9);
-      astronaut(g, 0, 0, 1.12, ink.coral, Math.sin(q * 6) * 0.22 * Math.max(0, Math.sin(q)));
-      g.restore();
-    },
-  };
 
   // ── The parts of the page ──
   /** A landing place let into the edge: a plate, a stripe at each end and a lamp. */
@@ -76,8 +54,10 @@ export const space: MakeCostume = (look, moving) => {
       }
     g.globalAlpha = 1;
   };
-  const card = ({ box, index }: Part): Drawing => {
-    const x = cardEnd(box, index + 3);
+  const card = (part: Part): Drawing | null => {
+    const { box, index } = part;
+    const x = standingRoom(part, cardEnd(box, index + 3), 25, 31);
+    if (x === null) return null;
     const kind = index % 4;
     const under = (g: Pen) => {
       plating(g, box, x, index);
@@ -425,5 +405,5 @@ export const space: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 10px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px 0 10px", scene, dress, footer, air };
 };

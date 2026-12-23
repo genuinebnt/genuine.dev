@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
 import { driftDown } from "../scatter";
 import { worldTools } from "../worldTools";
@@ -14,7 +14,7 @@ const PERIOD = 12;
 export const quest: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const drawn = icons(look);
-  const { ink, pencil, wash, stroke, paint } = drawn;
+  const { ink, pencil, wash, stroke } = drawn;
   const out = things(look, drawn);
   const { grass, signpost, chest, lantern, books, cross, hat, traveller, fire } = out;
   const tools = questTools(look, drawn, out);
@@ -24,58 +24,6 @@ export const quest: MakeCostume = (look, moving) => {
 
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 200 }, move: (g, t) => near(g, t, moving) }];
 
-  const onCord = (g: Pen, x: number, length: number, swing: number, draw: () => void) => {
-    g.save();
-    g.translate(x, 0);
-    g.rotate(swing);
-    stroke(g, [[0, 0], [0, length]], true, 0.6);
-    g.translate(0, length);
-    draw();
-    g.restore();
-  };
-  const key = (g: Pen) => {
-    g.strokeStyle = wash(ink.gold, 0.96);
-    g.lineWidth = 1.3;
-    g.beginPath();
-    g.arc(0, 2.6, 2.4, 0, TAU);
-    g.stroke();
-    stroke(g, [[0, 5], [0, 14]], true, 1.3, wash(ink.gold, 0.96));
-    stroke(g, [[0, 13.4], [2.8, 13.4]], true, 1.2, wash(ink.gold, 0.96));
-    stroke(g, [[0, 10.8], [2.2, 10.8]], true, 1.2, wash(ink.gold, 0.96));
-  };
-  const banner = (g: Pen) => {
-    stroke(g, [[-6, 0], [6, 0]], true, 1.1);
-    g.beginPath();
-    g.moveTo(-5, 0);
-    g.lineTo(5, 0);
-    g.lineTo(5, 13);
-    g.lineTo(0, 9.6);
-    g.lineTo(-5, 13);
-    g.closePath();
-    paint(g, true, ink.trail, 0.88, 0.5);
-    g.strokeStyle = wash(ink.gold, 0.96);
-    g.lineWidth = 0.8;
-    g.beginPath();
-    g.arc(0, 5, 2.4, 0, TAU);
-    g.moveTo(0, 2);
-    g.lineTo(0, 8);
-    g.moveTo(-3, 5);
-    g.lineTo(3, 5);
-    g.stroke();
-  };
-  const fromHeader: Drawing = {
-    area: { x: 592, y: 0, w: 82, h: 44 },
-    move: (g, t) => {
-      const q = (t / 6) * TAU;
-      onCord(g, 612, 5, Math.sin(q) * 0.05, () => banner(g));
-      onCord(g, 632, 8, Math.sin(q + 1) * 0.07, () => key(g));
-      onCord(g, 652, 6, Math.sin(q + 2.1) * 0.06, () => {
-        g.translate(0, 13.6);
-        lantern(g, 0, 0, 0.96);
-      });
-    },
-  };
-
   // ── The parts of the page ──
   /** Which end of a part its things stand at, and how far in. */
   const spot = (box: Box, seed: number, room: number) => {
@@ -83,8 +31,11 @@ export const quest: MakeCostume = (look, moving) => {
     const inset = box.r + room + q() * Math.min(40, box.w * 0.08);
     return q() < 0.62 ? { x: box.w - inset, side: 1 } : { x: inset, side: -1 };
   };
-  const card = ({ box, index }: Part): Drawing => {
-    const { x, side } = spot(box, index + 2, 18);
+  const card = (part: Part): Drawing | null => {
+    const { box, index } = part;
+    const x = standingRoom(part, spot(box, index + 2, 18).x, 20, 27);
+    if (x === null) return null;
+    const side = x > box.w / 2 ? 1 : -1;
     const kind = index % 4;
     const draw = (g: Pen, away: number) => {
       if (kind === 0) signpost(g, x, 0.4);
@@ -407,5 +358,5 @@ export const quest: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 12px 0 10px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 12px 0 10px", scene, dress, footer, air };
 };

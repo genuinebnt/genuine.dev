@@ -162,18 +162,7 @@ export const sky: MakeCostume = (look, moving) => {
     beyond: skyTools(look, things),
     avatarMargin: "0 16px 0 14px",
     scene: { still, movesIn: { x: 900, y: 0, w: 540, h: 176 }, move },
-    fromHeader: {
-      area: { x: 578, y: 0, w: 96, h: 50 },
-      still: (g) => {
-        // A planter that hangs, and what grows out of it.
-        draw(g, "M600 0L604 16M650 0L646 16", 0.7);
-        plate(g, 596, 16, 58, 6, 3, white, 0.6);
-        draw(g, "M602 19L648 19", 0.7, `rgb(${ink.teal})`);
-        for (const [x, r] of [[603, 2.6], [612, 3.4], [622, 2.8], [632, 3.6], [643, 3]]) bush(g, x, 16, r, x === 622 ? ink.coral : ink.leaf);
-        vines(g, 626, 22, 11, 50, 3);
-      },
-    },
-    cards: { half: 22, tall: 32, things: [gardener, turbine, pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, _, x) => strip(g, x, 56) },
+    cards: { half: 24, tall: 44, things: [gardener, turbine, pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, _, x) => strip(g, x, 56) },
     tile: (g, box, i) => {
       vines(g, box.r + 16, 0.5, 8, 26, i + 3);
       for (const [dx, r] of [[box.r + 4, 2], [box.r + 13, 2.8], [box.r + 24, 2.1]]) bush(g, dx, 0.6, r, i === 1 && r > 2.5 ? ink.coral : ink.leaf);

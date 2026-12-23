@@ -1,4 +1,4 @@
-import { TAU, seeded, smooth, type Look, type Pen, type Rand } from "../look";
+import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME } from "../onTools";
 import { passed, places, traveller } from "../strip";
 import type { WorldTools } from "../worldTools";
@@ -90,14 +90,15 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
           const gapAt = Math.round((phone ? w - 176 : Math.min(w - 420, besideNumber - 130)) / size);
           const over = gapAt + MISSING;
           const q = seeded(33);
-          hills(g, 0, wide + 40, y + 2, 17, 4, far);
-          hills(g, 0, wide + 40, y + 2, 10, 9, nearer);
-          const fading: (seed: Rand, x: number, w: number) => void = (seed, x, w) => earth(g, x, y, w, high - y, seed);
-          fading(q, Math.round(wide * 0.16), gapAt - Math.round(wide * 0.16));
-          fading(q, over, wide - over);
           // The ground comes in out of nothing at its far end.
-          for (let i = 0; i < wide * 0.2; i++)
-            for (let j = -2; j < high - y; j++) if (!dithered(i, j, i / (wide * 0.2))) g.clearRect(Math.round(wide * 0.16) + i, y + j, 1, 1);
+          const [from, fades] = [Math.round(wide * 0.14), Math.round(wide * 0.3)];
+          earth(g, from, y, gapAt - from, high - y, q);
+          for (let i = 0; i < fades; i++) for (let j = -2; j < high - y; j++) if (!dithered(i, j, (i / fades) ** 1.6)) g.clearRect(from + i, y + j, 1, 1);
+          earth(g, over, y, wide - over, high - y, q);
+          g.globalCompositeOperation = "destination-over";
+          hills(g, from, wide + 40 - from, y, 10, 9, nearer);
+          hills(g, from, wide + 40 - from, y, 17, 4, far);
+          g.globalCompositeOperation = "source-over";
           for (const x of [gapAt - 1, over]) cell(g, x, y + 1, 1, high - y, ink.edge);
           // Where the blocks should be are only their corners, and the number of what is not found.
           for (let k = 0; k < 3; k++) {
@@ -245,23 +246,15 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
   return {
     land,
     shelf: {
-      stands: [
-        [0.08, wood],
-        [0.21, (g) => inCells(g, () => sprite(g, sign, -6, -1))],
-        [0.34, ledge],
-        [0.6, stack],
-        [0.79, (g) => inCells(g, () => [0, 11, 22, 33].forEach((dx, i) => row(g, dx - 22, -1 - i * 0, brick)))],
-        [0.93, end(1.4)],
-      ],
-      few: [[0.24, (g) => inCells(g, () => sprite(g, tree, -8, -1))], [0.84, (g) => inCells(g, () => goal(g, -8, -1, 1.4), 1.5)]],
+      // One level: over the gap in the wood, up the crates, and there is the flag.
+      stands: [[-150, wood], [-94, (g) => inCells(g, () => sprite(g, sign, -6, -1))], [-34, ledge], [66, stack], [124, end(1.4)]],
+      few: [[-44, (g) => inCells(g, () => sprite(g, tree, -8, -1))], [42, (g) => inCells(g, () => goal(g, -8, -1, 1.4), 1.5)]],
       moves: (g, put, t, wide) => {
         const there = (t / 12) * 2;
         const back = there > 1;
         const u = back ? 2 - there : there;
-        const share = wide ? 0.4 + u * 0.13 : 0.5;
         const hop = Math.max(0, Math.sin(((u * 2) % 1) * Math.PI * 2.2)) * (u > 0.04 && u < 0.96 ? 1 : 0);
-        put(share, (g) => inCells(g, () => sprite(g, hop > 0.12 ? fox.jumps : Math.floor(t * 6) % 2 && u > 0.03 && u < 0.97 ? fox.steps : fox.stands, -8, -1 - Math.round(hop * 7), back), wide ? CELL : 1.5));
-        if (wide) put(0.72, (g) => inCells(g, () => sprite(g, snail(Math.floor(t * 2) % 7 !== 0), -6, -1)));
+        put(wide ? Math.round(-58 + u * 62) : 0, (g) => inCells(g, () => sprite(g, hop > 0.12 ? fox.jumps : Math.floor(t * 6) % 2 && u > 0.03 && u < 0.97 ? fox.steps : fox.stands, -8, -1 - Math.round(hop * 4), back), wide ? CELL : 1.5));
       },
     },
     facts: [

@@ -85,8 +85,8 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
     g.globalAlpha = 1;
     land(g);
     const soil = g.createLinearGradient(0, 0, 0, 240);
-    soil.addColorStop(0, tone(light ? 0.42 : 0.24, ink.paper));
-    soil.addColorStop(0.7, tone(light ? 0.36 : 0.2, ink.paper));
+    soil.addColorStop(0, tone(light ? 0.42 : 0.34, ink.paper));
+    soil.addColorStop(0.7, tone(light ? 0.36 : 0.3, ink.paper));
     soil.addColorStop(1, ground);
     g.fillStyle = soil;
     g.fill();
@@ -264,6 +264,22 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
     g.globalAlpha = 1;
   };
 
+  /** By night the map lies under a lamp, which stands where the reader is and lights the road behind them. */
+  const lamplight = (g: Pen) => {
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    const pool = (x: number, y: number, r: number, alpha: number) => {
+      const G = g.createRadialGradient(x, y, 0, x, y, r);
+      for (const [at, k] of [[0, 1], [0.35, 0.72], [0.7, 0.24], [1, 0]]) G.addColorStop(at, `rgba(${ink.lamp},${alpha * k})`);
+      g.fillStyle = G;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    const [x, y] = PLACES[reached - 1];
+    pool(x + 40, y - 24, 210, 0.2);
+    for (const [px, py] of PLACES.slice(0, reached)) pool(px, py - 8, 62, 0.16);
+    g.restore();
+  };
+
   const far = (c: Pen) => {
     if (!light) stars(c, 20);
     stamp(
@@ -286,6 +302,7 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
             draw(g, inked);
             g.restore();
           });
+        if (!light) lamplight(g);
         // Down where the tiles stand the map ends in the page.
         g.globalCompositeOperation = "destination-in";
         const down = g.createLinearGradient(0, 176, 0, 236);

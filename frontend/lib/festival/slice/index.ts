@@ -234,23 +234,8 @@ export const slice: MakeCostume = (look, moving) => {
     beyond: sliceTools(look, things),
     avatarMargin: "0 10px 0 8px",
     scene: { still, movesIn: { x: 870, y: 0, w: 570, h: 192 }, move },
-    fromHeader: {
-      area: { x: 578, y: 0, w: 92, h: 50 },
-      still: (g) => {
-        // Wind chimes. Each one says something when the wind asks.
-        for (const [x, y, colour, word, turn] of [[602, 8, ink.teal, "ping", 0.14], [642, 4, ink.pink, "pong", 0.08]] as const) {
-          draw(g, `M${x} 0L${x} ${y}`, 0.7);
-          form(g, `M${x - 9} ${y + 11}C${x - 11} ${y + 3} ${x - 5} ${y} ${x} ${y}C${x + 5} ${y} ${x + 11} ${y + 3} ${x + 9} ${y + 11}Z`, light ? `rgba(${colour},.3)` : `rgba(${colour},.36)`, 0.65);
-          draw(g, `M${x - 7} ${y + 8}C${x - 7.6} ${y + 4} ${x - 5} ${y + 2.4} ${x - 3} ${y + 2}`, 1, "rgba(255,255,255,.95)");
-          disc(g, x + 3, y + 6.6, 1.7, wash(colour, 0.9), 0);
-          draw(g, `M${x} ${y + 3}L${x} ${y + 15}`, 0.5);
-          disc(g, x, y + 13, 1.3, wash(ink.yellow, 1), 0.35);
-          at(g, x, y + 15, 1, () => (plate(g, -4.2, 0, 8.4, 19, 0.4, white, 0.5), plate(g, -4.2, 15, 8.4, 4, 0.3, wash(colour, 0.6), 0), at(g, 0, 7.6, 1, () => label(g, word, 0, 0, 4.4), Math.PI / 2)), turn);
-        }
-      },
-    },
     cards: {
-      half: 21, tall: 36,
+      half: 21, tall: 42,
       things: [(g, x, on, since) => cat(g, x + 2, 0.4, 1.06, ink.ginger, on, since), (g, x, on, since) => vending(g, x - 2, 0.4, 0.98, on, since), (g, x, on, since) => bicycle(g, x, 0.4, 1.04, on, since), fan, noodles],
       edge: (g, box, x, i) => {
         // Grass in the joints, and daisies.

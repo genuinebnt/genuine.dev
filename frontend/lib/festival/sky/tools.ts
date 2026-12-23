@@ -10,7 +10,7 @@ const ROUND = 2.6;
 /** Sky city on the pages beyond Home and on the site's own tools: a quay of it, with its gardens and its wind. */
 export function skyTools(look: Look, things: SkyThings): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, needle, greenhouse, strip } = things;
+  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, terrarium, balloon, needle, greenhouse, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
 
   /** Words on a dark plate with a light in them, their middle at x, y. */
@@ -109,7 +109,7 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
       const y = (top + h) / 2 - (phone ? 2 : 6);
       const from = phone ? 0 : w * 0.12;
       far(g, from, w * 1.2 - from, y, 40 * s, 9);
-      bank(g, from, w * 1.2 - from, y + 4 * s, 26 * s, 21, light ? 0.2 : 0.22);
+      bank(g, from, w * 1.2 - from, y + 4 * s, 26 * s, 21, light ? 0.2 : 0.36);
       const edgeAt = phone ? w - 128 : Math.min(w - 360, besideNumber - 60);
       // The quay with what waits on it, up to where the city stops.
       const comes = (colour: Rgb, alpha: number) => {
@@ -149,7 +149,7 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
         sign(g, "404-west-1", 0, 13, 4.4);
       });
       else at(g, edgeAt + 47 * s, y + 11 * s, s, () => sign(g, "404-west-1", 0, 0, 4.4));
-      bank(g, from + w * 0.1, w * 1.1 - from, h + 2, 22 * s, 33, light ? 0.24 : 0.26);
+      bank(g, from + w * 0.1, w * 1.1 - from, h + 2, 26 * s, 33, light ? 0.24 : 0.4);
     },
   };
 
@@ -309,16 +309,16 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
       g.arc(0, 0, R + 2.4, 0, TAU);
       g.stroke();
     }
-    const each = 9;
+    const each = 13;
     for (const side of [-1, 1]) for (let i = 0; i < each; i++) {
       const up = smooth(p * (each + 3) - i - 1);
       if (!up) continue;
       const a = side * (Math.PI - 0.46 - (i / each) * 2.5);
-      at(g, 0, 0, 1, () => at(g, 0, -R - 4.6, up * (1 - i * 0.03), () => {
+      at(g, 0, 0, 1, () => at(g, 0, -R - 3.6, up * 0.56, () => {
         g.scale(-side, 1);
         form(g, "M0 1C1-5 5-8.4 9.6-8.6C9.4-3.4 6 1.6 0 3Z", wash(ink.leaf, 0.7), 0.5);
         form(g, "M0 2C-3-1-3.4-5-1.6-8.4C1-6 1.6-2 0 2Z", wash(ink.leaf, 0.54), 0.45);
-        if (i % 3 === 1) disc(g, 3.4, -9.4, 1.7, wash(ink.coral, 0.9), 0.4);
+        if (i % 4 === 1) disc(g, 3.4, -7.6, 1.9, wash(ink.coral, 0.9), 0.4);
       }), a);
     }
     if (p > 0.6) at(g, 0, R + 9, smooth((p - 0.6) / 0.3), () => sign(g, "LGTM", 0, 0, 6));
@@ -327,22 +327,20 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
   return {
     land,
     shelf: {
+      // One quay: the towers, the garden that feeds them and what keeps them level.
       stands: [
-        [0.09, garden, 1.05],
-        [0.225, (g) => balloon(g, 0, 0, 1, 0, 0), 1.5],
-        [0.36, towers, 1],
-        [0.5, balancer, 1.7],
-        [0.635, (g) => pod(g, 0, 0, 1, 0, 0), 1.4],
-        [0.76, (g) => (turbine(g, 0, 0, 1, 0, 0), turbine(g, 20, 0, 0.7, 0, 0.4)), 1.7],
-        [0.9, (g) => (terrarium(g, 0, 0, 1, 0, 0), tree(g, 19, 0, 4, ink.coral)), 1.5],
+        [124, (g) => (turbine(g, 0, 0, 1, 0, 0), turbine(g, 19, 0, 0.7, 0, 0.4)), 1.8],
+        [-26, towers, 1.06],
+        [-100, garden, 1.1],
+        [54, balancer, 1.6],
       ],
-      few: [[0.18, (g) => greenhouse(g, 0, 0, 20), 1], [0.5, (g) => gardener(g, 0, 0, 1, 0, 0), 1.1], [0.82, (g) => turbine(g, 0, 0, 1, 0, 0), 1.3]],
+      few: [[-34, (g) => greenhouse(g, 0, 0, 20), 1], [4, (g) => gardener(g, 0, 0, 1, 0, 0), 1.1], [42, (g) => turbine(g, 0, 0, 1, 0, 0), 1.3]],
       moves: (g, put, t, wide) => {
         if (!wide) return;
         // A ferry over the gardens, up in the wind.
         const u = (t / 60) % 1;
         g.globalAlpha = Math.min(1, u * 12, (1 - u) * 12);
-        put(0.08 + u * 0.84, () => at(g, 0, -78 + Math.sin(u * TAU * 3) * 2, 0.44, () => {
+        put(-190 + u * 380, () => at(g, 0, -96 + Math.sin(u * TAU * 3) * 2, 0.44, () => {
           form(g, "M-14-4C-14-7-9-8-5-8.4C-3-13 5-14 9-9C13-8.4 15-7 15-4.4C15-1.4 9-.6 0-.6C-9-.6-14-1.4-14-4Z", white, 1);
           form(g, "M-3.4-8.2C-1.6-12 5-12.6 7.8-8.8C4-8-1-7.8-3.4-8.2Z", glass, 0.7);
           lamp(g, 15, -4.4, 1.4, ink.lamp, 1, 12);
