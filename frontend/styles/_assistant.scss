@@ -41,7 +41,7 @@
 .ag-cb .code{border:1px solid var(--line2);border-radius:10px;background:var(--inset);overflow:hidden}
 .ag-cb .code .ch{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
 .ag-cb .code .ch .sp{flex:1}
-.ag-cb .code pre{margin:0;padding:10px 12px;font:500 12.5px/1.65 var(--code);color:var(--fg);overflow:hidden;white-space:pre}
+.ag-cb .code pre{margin:0;padding:10px 12px;font:500 12.5px/1.65 var(--mono-code);color:var(--fg);overflow:hidden;white-space:pre}
 .ag-cb .code pre i{font-style:normal;color:var(--vio)}
 .ag-cb .code pre s{text-decoration:none;color:var(--dim)}
 .ag-cb .srcs{display:flex;flex-wrap:wrap;gap:6px}
@@ -102,7 +102,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ans > * { margin: 0; }
 .ag-rich { display: grid; gap: 10px; min-width: 0; }
 // A `:::` block still being written waits as the plain lines the model sent, until its closing line arrives (board 39, M434).
-.ag-held { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 12.5px/1.6 var(--code); color: var(--mut); }
+.ag-held { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 12.5px/1.6 var(--mono-code); color: var(--mut); }
 .ag-held.streaming::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; } /* motion: caret blink is a texture, not a response to input */
 .ag-ans :is(h1, h2, h3, h4) { margin: 6px 0 0; font: 600 15px/1.4 var(--sans); color: var(--fg); }
 .ag-ans :is(b, strong) { color: var(--fg); font-weight: 600; }
@@ -119,7 +119,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ans .cb .cb-h { height: 30px; gap: 8px; padding-block: 0; padding-inline: 10px 6px; font-size: 11px; background: none; }
 .ag-ans .cb .cb-h .lang { padding: 0; background: none; font-size: 11px; letter-spacing: 0; }
 .ag-ans .cb .cb-cp { height: 22px; }
-.ag-ans .cb pre { padding: 10px 0; font: 500 12.5px/1.65 var(--code); }
+.ag-ans .cb pre { padding: 10px 0; font: 500 12.5px/1.65 var(--mono-code); }
 .ag-ans .cb.nolines .ln { padding-inline: 12px; }
 .ag-ans .cb { @include hljs-tokens; }
 .ag-ans.streaming > :last-child::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
