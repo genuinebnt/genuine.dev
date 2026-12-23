@@ -10,7 +10,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
 
 .st-frame {
   --grid: color-mix(in oklab, var(--bg) 95%, var(--fg));
-  position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; align-items: center;
+  position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 28px; align-items: center;
   min-height: 440px; padding: 44px; border: 1px solid var(--line2); border-radius: 18px; overflow: hidden;
   background: radial-gradient(70% 70% at 85% 30%, color-mix(in oklab, var(--c) 12%, transparent), transparent 70%), var(--bg);
   &::before {
@@ -23,8 +23,11 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   h1 { margin: 14px 0 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
   p { margin: 10px 0 0; max-width: 460px; font-size: 15px; line-height: 1.6; color: var(--mut); }
 }
+// Room for the ground a festival draws along the foot of the card (`lib/festival/christmas/clearing.ts`), so it never lies behind the words.
+html[data-festival="christmas"] .st-frame:has(.st-code) { padding-block-end: 158px; }
 .st-code {
-  font: 800 132px/0.9 var(--sans); letter-spacing: -0.06em; text-align: right;
+  // The gradient is painted inside the box only, and the tight letter spacing lets the last digit reach past it.
+  padding-inline-end: 0.06em; font: 800 132px/0.9 var(--sans); letter-spacing: -0.06em; text-align: end;
   small {
     display: block; margin-top: 10px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--c); -webkit-text-fill-color: var(--c);

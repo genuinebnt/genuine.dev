@@ -269,6 +269,8 @@ export const winter: MakeCostume = (look, moving) => {
         return frozenLine(part);
       case "ring":
         return iceRing(part);
+      case "lost":
+        return null;
       case "tools":
         return snowGlobe(part);
       case "numeral":

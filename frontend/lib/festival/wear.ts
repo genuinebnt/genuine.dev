@@ -40,9 +40,9 @@ function groundColour(): number[] {
 }
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
-export function wear(make: MakeCostume, { back, front }: Hosts, options: { light: boolean; home: boolean; moving: boolean; slowdown: number }): Dressing {
+export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Look, "light" | "time" | "finished"> & { home: boolean; moving: boolean; slowdown: number }): Dressing {
   const { home, moving } = options;
-  const look: Look = lookOf(options.light, groundColour(), sharpness());
+  const look: Look = lookOf(groundColour(), sharpness(), options);
   const costume: Costume = make(look, moving);
   const time = clock(costume.period, options.slowdown);
   const root = document.documentElement;

@@ -57,9 +57,9 @@ async function open(page, route) {
 }
 
 /** Loads a screen and waits until it can be measured. */
-export async function visit(page, route) {
+export async function visit(page, { route, status = 200 }) {
   const response = await open(page, route);
-  if (!response?.ok()) throw new Error(`${route} answered ${response?.status()}`);
+  if (response?.status() !== status) throw new Error(`${route} answered ${response?.status()}`);
   await settle(page);
 }
 

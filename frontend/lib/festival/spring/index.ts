@@ -314,6 +314,8 @@ export const spring: MakeCostume = (look, moving) => {
         return flowerLine(part);
       case "ring":
         return branchRing(part);
+      case "lost":
+        return null;
       case "tools":
         return lanternButton(part);
       case "numeral":

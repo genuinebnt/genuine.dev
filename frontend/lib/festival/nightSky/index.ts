@@ -333,6 +333,8 @@ export const nightSky: MakeCostume = (look, moving) => {
         return moonLine(part);
       case "ring":
         return orbit(part);
+      case "lost":
+        return null;
       case "tools":
         return planetButton(part);
       case "numeral":
