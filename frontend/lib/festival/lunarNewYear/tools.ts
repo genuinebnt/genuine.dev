@@ -1,7 +1,7 @@
-import { around, type Drawing, type Part } from "../costume";
-import { TAU, glow, haze, smooth, type Look, type Pen } from "../look";
+import { around, type Costume, type Drawing, type Part } from "../costume";
+import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
 import { at, fill, line } from "../pen";
-import { onFacts } from "../onTools";
+import { besideSign, onFacts, thinningOut, timerRing } from "../onTools";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
 import { courtyard } from "./courtyard";
 import { dragons } from "./dragon";
@@ -11,12 +11,10 @@ import { palace } from "./palace";
 import { pieces } from "./pieces";
 import { plum } from "./plum";
 
-const SMALL_RING = 40;
 /** A box narrower than this has no room for the dragon on it. */
 const ROOMY = 420;
 /** How long the dragon on the progress line is. */
 const DRAGON = 66;
-const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
 
 /** Chinese New Year on the site's own tools: the timer, the assistant, the clock, ⌘K and the progress line. */
 export function tools(look: Look) {
@@ -30,48 +28,36 @@ export function tools(look: Look) {
   const { longWall } = palace(look);
 
   /** A red cord winds round the timer with the time that has gone by, and is tied in a knot at the end. */
-  const timerCord = ({ box, element }: Part): Drawing => ({
-    area: around(box, 18),
-    replaces: true,
-    follows: {
-      element,
-      read: timeSpent,
-      draw: (g, p) =>
-        at(g, box.w / 2, box.h / 2, 0, 1, () => {
-          const small = box.w < SMALL_RING;
-          const R = box.w / 2 - (small ? 1.5 : 0.5);
-          g.strokeStyle = tone(light ? 0.4 : 0.34, gold);
-          g.lineWidth = small ? 0.9 : 1.4;
-          g.beginPath();
-          g.arc(0, 0, R, 0, TAU);
-          g.stroke();
-          if (p > 0) cord(g, (u) => [Math.sin(u * p * TAU) * R, -Math.cos(u * p * TAU) * R], R * TAU * p, small ? 1.9 : 3.4);
-          if (!small)
-            for (const share of [0.12, 0.38, 0.62, 0.88].filter((each) => p > each)) {
-              const open = smooth((p - share) * 40);
-              const [x, y] = [Math.sin(share * TAU) * R, -Math.cos(share * TAU) * R];
-              flower(g, x, y, 5.4 * open, share * 9);
-              bud(g, x + Math.cos(share * TAU) * 6.4, y + Math.sin(share * TAU) * 6.4, 1.8 * open);
-            }
-          if (p >= 1) at(g, 0, R + (small ? 1 : 2), 0, small ? 0.5 : 1.15, () => (knot(g, 0, 0, 1), tassel(g, 0, 7, 9)));
-        }),
-    },
+  const timerCord = (part: Part): Drawing => ({
+    ...timerRing(part, (g, R, p, small) => {
+      g.strokeStyle = tone(light ? 0.4 : 0.34, gold);
+      g.lineWidth = small ? 0.9 : 1.4;
+      g.beginPath();
+      g.arc(0, 0, R, 0, TAU);
+      g.stroke();
+      if (p > 0) cord(g, (u) => [Math.sin(u * p * TAU) * R, -Math.cos(u * p * TAU) * R], R * TAU * p, small ? 1.9 : 3.4);
+      if (!small)
+        for (const share of [0.12, 0.38, 0.62, 0.88].filter((each) => p > each)) {
+          const open = smooth((p - share) * 40);
+          const [x, y] = [Math.sin(share * TAU) * R, -Math.cos(share * TAU) * R];
+          flower(g, x, y, 5.4 * open, share * 9);
+          bud(g, x + Math.cos(share * TAU) * 6.4, y + Math.sin(share * TAU) * 6.4, 1.8 * open);
+        }
+      if (p >= 1) at(g, 0, R + (small ? 1 : 2), 0, small ? 0.5 : 1.15, () => (knot(g, 0, 0, 1), tassel(g, 0, 7, 9)));
+    }),
+    // The knot's tassel hangs lower than the ring's own surroundings.
+    area: around(part.box, 18),
   });
 
-  const welcome = ({ box }: Part): Drawing => ({
-    area: { x: box.w / 2 - 130, y: -14, w: 260, h: box.h + 26 },
-    still: (g) =>
-      at(g, box.w / 2, box.h + 6, 0, 1, () => {
-        const G = g.createLinearGradient(-120, 0, 120, 0);
-        for (const [share, alpha] of [[0, 0], [0.2, light ? 0.34 : 0.3], [0.8, light ? 0.34 : 0.3], [1, 0]]) G.addColorStop(share, `rgba(${stone},${alpha})`);
-        g.fillStyle = G;
-        g.fillRect(-120, 0, 240, 2.6);
-        if (!light) haze(g, 0, 1, 80, 7, 0, `rgb(${lamp})`, 0.3);
-        at(g, -74, 0.6, 0, 0.92, () => kumquat(g, 4));
-        at(g, 74, 0.6, 0, 0.92, () => kumquat(g, 6));
-        for (const m of [-1, 1]) at(g, m * 48, 0.6, 0, 0.9, () => (g.scale(-m, 1), standing(g)));
-      }),
-  });
+  const welcome = (part: Part): Drawing =>
+    besideSign(part, (g) => {
+      g.fillStyle = thinningOut(g, -120, 240, stone, light ? 0.34 : 0.3);
+      g.fillRect(-120, 0, 240, 2.6);
+      if (!light) haze(g, 0, 1, 80, 7, 0, `rgb(${lamp})`, 0.3);
+      at(g, -74, 0.6, 0, 0.92, () => kumquat(g, 4));
+      at(g, 74, 0.6, 0, 0.92, () => kumquat(g, 6));
+      for (const m of [-1, 1]) at(g, m * 48, 0.6, 0, 0.9, () => (g.scale(-m, 1), standing(g)));
+    });
   /** In place of the assistant's star while it works: a lantern that brightens and dims. */
   const thinking = ({ box }: Part): Drawing => ({
     area: { x: box.w / 2 - 15, y: box.h / 2 - 17, w: 30, h: 36 },
@@ -182,5 +168,37 @@ export function tools(look: Look) {
     fill(g, gilt, `M${x - 6} -.4 h2 v.8 h-2 z`);
   };
 
-  return { timerCord, welcome, thinking, theDate, panel, search, lead, key, strip: onStrip(along) };
+  /** The dragon flies once through the window behind ⌘K after its pearl: in from the left, under ⌘K, up its right side and away, with plum petals coming down after it. */
+  const flypast = (g: Pen, w: number, h: number, p: number) => {
+    const long = Math.min(560, w * 0.7);
+    const wave = p * TAU * 2.4;
+    const turns: readonly (readonly [number, number])[] = [[-0.08 * w, 0.72 * h], [0.5 * w, 1.16 * h], [1.02 * w, 0.92 * h], [0.93 * w, -0.2 * h]];
+    const way = (u: number, axis: 0 | 1) => {
+      const v = 1 - u;
+      const [a, b, c, d] = turns.map((turn) => turn[axis]);
+      return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d;
+    };
+    const far = w + h * 0.8;
+    const head = p * (1 + (long + 90) / far);
+    const q = seeded(31);
+    for (let i = 0; i < 54; i++) {
+      const [when, dx, dy, turn, size] = [0.05 + q() * 0.95, (q() - 0.5) * 120, (q() - 0.5) * 90, q() * 6, 5 + q() * 4];
+      const since = head - when;
+      if (since <= 0) continue;
+      g.globalAlpha = Math.min(1, since * 12) * Math.min(1, (1 - p) * 4);
+      petal(g, way(when, 0) + dx + since * 50, way(when, 1) + dy + since * h * 0.26, turn + since * 7, size, Math.cos(since * 14 + turn));
+    }
+    g.globalAlpha = 1;
+    /** Where something `along` behind the head is, swaying across the way it flies. */
+    const behind = (along: number): readonly [number, number] => {
+      const u = head - along / far;
+      const [dx, dy] = [way(u + 0.01, 0) - way(u - 0.01, 0), way(u + 0.01, 1) - way(u - 0.01, 1)];
+      const sway = (Math.sin(along * 0.03 - wave) * 20 * Math.min(1, Math.max(0, along) / 90)) / Math.hypot(dx, dy);
+      return [way(u, 0) - dy * sway, way(u, 1) + dx * sway];
+    };
+    pearl(g, ...behind(-78), 1.4, wave);
+    dragon(g, behind, long, 12, wave);
+  };
+  const gust: Costume["gust"] = { words: ["new year", "dragon", "lantern"], lasts: 4.2, draw: flypast };
+  return { timerCord, welcome, thinking, theDate, panel, search, lead, key, gust, strip: onStrip(along) };
 }

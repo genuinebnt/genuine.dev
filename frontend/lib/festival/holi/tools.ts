@@ -1,63 +1,50 @@
-import { around, type Drawing, type Part } from "../costume";
+import { around, type Costume, type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, smooth, type Look, type Pen } from "../look";
 import { at } from "../pen";
-import { onFacts } from "../onTools";
+import { besideSign, onFacts, thinningOut, timerRing } from "../onTools";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
 import { ghat } from "./ghat";
 import { POWDERS, holiInks } from "./inks";
 import { powder } from "./powder";
 import { yard } from "./yard";
 
-const SMALL_RING = 40;
 /** A box narrower than this has no room for what stands on it. */
 const ROOMY = 420;
-const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
 
 /** Holi on the site's own tools: the timer, the assistant, the clock, ⌘K and the progress line. */
 export function tools(look: Look) {
   const { light, tone } = look;
   const { stone, lamp } = holiInks(look);
-  const { ring, puff, plate, bowl, pot, drift, heap } = powder(look);
+  const { ring, puff, plate, bowl, pot, drift, heap, plume } = powder(look);
   const { blossoms } = yard(look, false);
   const { parakeet } = ghat(look);
 
   /** Colour is let fall round the timer as its time goes by. */
-  const timerRing = ({ box, element }: Part): Drawing => ({
-    area: around(box, 18),
-    replaces: true,
-    follows: {
-      element,
-      read: timeSpent,
-      draw: (g, p) => {
-        const small = box.w < SMALL_RING;
-        const [x, y, R] = [box.w / 2, box.h / 2, box.w / 2 - (small ? 1.5 : 0.5)];
-        g.strokeStyle = tone(light ? 0.16 : 0.18);
-        g.lineWidth = small ? 1.2 : 2.4;
-        g.beginPath();
-        g.arc(x, y, R, 0, TAU);
-        g.stroke();
-        ring(g, x, y, R, p, small ? 3 : 5.4, 4);
-        if (p >= 1 && !small) POWDERS.slice(0, 5).forEach((ink, i) => puff(g, x + Math.cos(i * 1.257) * (R + 5), y + Math.sin(i * 1.257) * (R + 5), 9, ink, 0.6, i + 2));
-      },
-    },
+  const timerPowder = (part: Part): Drawing => ({
+    ...timerRing(part, (g, R, p, small) => {
+      g.strokeStyle = tone(light ? 0.16 : 0.18);
+      g.lineWidth = small ? 1.2 : 2.4;
+      g.beginPath();
+      g.arc(0, 0, R, 0, TAU);
+      g.stroke();
+      ring(g, 0, 0, R, p, small ? 3 : 5.4, 4);
+      if (p >= 1 && !small) POWDERS.slice(0, 5).forEach((ink, i) => puff(g, Math.cos(i * 1.257) * (R + 5), Math.sin(i * 1.257) * (R + 5), 9, ink, 0.6, i + 2));
+    }),
+    // The last puffs reach further than the ring's own surroundings.
+    area: around(part.box, 18),
   });
-  const welcome = ({ box }: Part): Drawing => ({
-    area: { x: box.w / 2 - 130, y: -14, w: 260, h: box.h + 30 },
-    still: (g) =>
-      at(g, box.w / 2, box.h + 6, 0, 1, () => {
-        const G = g.createLinearGradient(-120, 0, 120, 0);
-        for (const [share, alpha] of [[0, 0], [0.2, light ? 0.4 : 0.3], [0.8, light ? 0.4 : 0.3], [1, 0]]) G.addColorStop(share, `rgba(${stone},${alpha})`);
-        g.fillStyle = G;
-        g.fillRect(-120, 0, 240, 2.6);
-        if (!light) haze(g, 0, 1, 80, 7, 0, `rgb(${lamp})`, 0.2);
-        drift(g, -104, 104, 0.6, 2.2, 5, 5);
-        at(g, -76, 0.8, 0, 0.9, () => blossoms(g, 1));
-        at(g, 78, 0.8, 0, 0.9, () => blossoms(g, 2));
-        plate(g, 0, 1.4, 56, ["rose", "yellow", "teal", "orange", "violet"]);
-        at(g, -44, 0.8, 0, 0.62, () => pot(g, "teal", 3));
-        at(g, 44, 0.8, 0, 1, () => bowl(g, "rose", 5));
-      }),
-  });
+  const welcome = (part: Part): Drawing =>
+    besideSign(part, (g) => {
+      g.fillStyle = thinningOut(g, -120, 240, stone, light ? 0.4 : 0.3);
+      g.fillRect(-120, 0, 240, 2.6);
+      if (!light) haze(g, 0, 1, 80, 7, 0, `rgb(${lamp})`, 0.2);
+      drift(g, -104, 104, 0.6, 2.2, 5, 5);
+      at(g, -76, 0.8, 0, 0.9, () => blossoms(g, 1));
+      at(g, 78, 0.8, 0, 0.9, () => blossoms(g, 2));
+      plate(g, 0, 1.4, 56, ["rose", "yellow", "teal", "orange", "violet"]);
+      at(g, -44, 0.8, 0, 0.62, () => pot(g, "teal", 3));
+      at(g, 44, 0.8, 0, 1, () => bowl(g, "rose", 5));
+    });
   /** In place of the assistant's star while it works: a pinch of colour goes up from a bowl, each time another one. */
   const thinking = ({ box }: Part): Drawing => ({
     area: { x: box.w / 2 - 17, y: box.h / 2 - 20, w: 34, h: 34 },
@@ -163,5 +150,12 @@ export function tools(look: Look) {
       }
     });
   };
-  return { timerRing, welcome, thinking, theDate, panel, search, lead, key, strip: onStrip(along) };
+  /** Handfuls thrown in from both sides of the window behind ⌘K and from under it, one after another. */
+  const thrownAcross = (g: Pen, w: number, h: number, p: number) => {
+    const size = Math.min(3.2, w / 420);
+    for (const [i, [x, y, dx, dy]] of ([[-0.01, 0.9, 40, -92], [1.01, 0.82, -44, -96], [0.3, 1.04, 26, -40], [0.99, 0.42, -34, -60], [0.02, 0.5, 38, -70], [0.7, 1.05, -30, -42]] as const).entries())
+      at(g, w * x, h * y, 0, size, () => plume(g, [0, 0], dx, dy, 36, POWDERS[i % 5], (p - i * 0.07) / 0.65, i + 1));
+  };
+  const gust: Costume["gust"] = { words: ["holi", "colour", "color"], lasts: 4.2, draw: thrownAcross };
+  return { timerPowder, welcome, thinking, theDate, panel, search, lead, key, gust, strip: onStrip(along) };
 }
