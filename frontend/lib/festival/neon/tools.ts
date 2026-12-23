@@ -1,0 +1,342 @@
+import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { WELCOME, assistantStar, thinningOut } from "../onTools";
+import { at, fill, line } from "../pen";
+import { passed, places, traveller } from "../strip";
+import type { WorldTools } from "../worldTools";
+import type { city } from "./city";
+import type { gear } from "./gear";
+import type { Sign, Signs } from "./signs";
+
+/** Seconds the light round the assistant's star takes. */
+const ROUND = 1.8;
+/** How long the street's front is lit from, in pixels, before a pool of a sign's light is gone. */
+const POOL = 22;
+
+/** Neon city on the pages beyond Home and on the site's own tools: one street of it, after the rain. */
+export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, things: ReturnType<typeof gear>, town: ReturnType<typeof city>): WorldTools {
+  const { light, tone, ground } = look;
+  const { steel, dark, plate, stroke, dot, stall, machine, cooler, drone } = things;
+  const night: Rgb = light ? [92, 94, 140] : ink.wall;
+
+  /** Somebody under an umbrella, light enough at night to be seen against the page. */
+  const walker = (g: Pen, x: number, y: number, colour: Rgb) => town.person(g, x, y, colour, light ? undefined : tone(0.5, ink.line));
+  /** A sign with its middle at 0, `y`. */
+  const says = (g: Pen, y: number, what: Omit<Sign, "x" | "y">, on = 1) => sign(g, { x: 0, y, ...what }, on);
+  /** Houses side by side, `high` at the most, thinning out at both ends. */
+  const row = (g: Pen, x: number, w: number, y: number, high: number, seed: number, face: number, isLit: boolean) => {
+    const q = seeded(seed);
+    for (let from = x + 4; from < x + w - 6; ) {
+      const wide = 12 + q() * 18;
+      const u = (from + wide / 2 - x) / w;
+      const h = high * (0.45 + q() * 0.6) * smooth(u * 5) * smooth((1 - u) * 5);
+      if (h > 4) {
+        g.fillStyle = tone(face, ink.wall);
+        g.fillRect(from, y - h, wide, h);
+        if (isLit && h > 9) town.windows(g, from, y - h - 1, wide, h, Math.round(from) + seed, 0.8, light ? 0.4 : 0.34);
+        if (q() < 0.3) g.fillRect(from + wide * 0.3, y - h - 4, 1, 4);
+      }
+      from += wide + (q() < 0.3 ? 3 + q() * 8 : 0);
+    }
+  };
+  const land: WorldTools["land"] = (g, x, w, y, high) => {
+    row(g, x, w, y, high * 1.3, 3, light ? 0.1 : 0.09, false);
+    row(g, x, w, y, high * 0.8, 8, light ? 0.19 : 0.16, true);
+    g.fillStyle = thinningOut(g, x, w, night, light ? 0.5 : 0.34, 0.1);
+    g.fillRect(x, y - 1.6, w, 2.6);
+    // What the wet street gives back.
+    const q = seeded(6);
+    for (let i = 0; i < w / 26; i++) {
+      const at = x + w * (0.1 + q() * 0.78);
+      g.fillStyle = `rgba(${[ink.pink, ink.cyan, ink.amber, ink.violet][i % 4]},${light ? 0.5 : 0.7})`;
+      g.fillRect(at, y - 1, 4 + q() * 9, 0.9);
+    }
+  };
+  /** A house at the corner with a sign down its side. */
+  const house = (g: Pen, wide: number, high: number, seed: number, face = light ? 0.3 : 0.22) => {
+    g.fillStyle = tone(face, ink.wall);
+    g.fillRect(-wide / 2, -high, wide, high);
+    g.fillStyle = tone(face * (light ? 1.26 : 0.7), ink.wall);
+    g.fillRect(wide * 0.24, -high, wide * 0.26, high);
+    town.windows(g, -wide / 2, -high, wide * 0.72, high - 8, seed, 1, light ? 0.44 : 0.4);
+    g.fillStyle = tone(face * 1.6, ink.wall);
+    g.fillRect(-wide / 2 - 1.2, -high - 1, wide + 2.4, 2);
+  };
+  const corner = (g: Pen) => {
+    house(g, 38, 82, 12);
+    town.roof(g, -4, -83, 2, light ? 0.3 : 0.22);
+    at(g, -22, 0, 0, 1, () => says(g, -52, { kind: "tall", says: "sudo", ink: "pink", size: 9.4 }));
+    at(g, 2, 0, 0, 1, () => says(g, -11, { kind: "flat", says: "/bin", ink: "amber", size: 7 }));
+  };
+  const teaHouse = (g: Pen) => {
+    stall(g, 0, 0, 1, 0, 0);
+    at(g, 0, 0, 0, 1, () => says(g, -29.5, { kind: "flat", says: "418", ink: "amber", size: 7 }));
+  };
+  const kiosk = (g: Pen) => {
+    machine(g, 0, 0, 1, 0.7);
+    walker(g, 17, 0, ink.cyan);
+  };
+
+  // ── A street that leads nowhere ──
+  const deadEnd: WorldTools["lost"] = {
+    deep: { phone: 40, wide: 78 },
+    headroom: { phone: 46, empty: 94, lost: 118 },
+    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+      const curb = (top + h) / 2 - (phone ? 4 : 8);
+      const from = phone ? 0 : w * 0.12;
+      const beyond = w * 1.22 - from;
+      row(g, from, beyond, curb, 46 * s, 3, light ? 0.09 : 0.08, false);
+      row(g, from, beyond, curb, 27 * s, 8, light ? 0.17 : 0.14, true);
+      const wet = g.createLinearGradient(0, curb, 0, h);
+      wet.addColorStop(0, tone(light ? 0.3 : 0.2, ink.wall));
+      wet.addColorStop(1, tone(light ? 0.18 : 0.1, ink.wall));
+      g.fillStyle = wet;
+      g.fillRect(0, curb, w, h - curb);
+      g.fillStyle = tone(light ? 0.46 : 0.34, ink.wall);
+      g.fillRect(0, curb, w, phone ? 1.6 : 2.4);
+      // A sign's light on the wet street, straight down from it.
+      const pool = (x: number, colour: Rgb, across: number) => {
+        const G = g.createLinearGradient(0, curb, 0, curb + POOL * s);
+        G.addColorStop(0, `rgba(${colour},${light ? 0.34 : 0.42})`);
+        G.addColorStop(1, `rgba(${colour},0)`);
+        g.fillStyle = G;
+        for (let i = 0; i < 5; i++) g.fillRect(x - across / 2 + i * 1.5, curb + 3 + i * 4.4 * s, across - i * 3, 2.2 * s);
+      };
+      const postAt = phone ? w - 118 : Math.min(w - 330, besideNumber - 70);
+      pool(postAt + 1 * s, ink.cyan, 26 * s);
+      pool(postAt + 96 * s, ink.pink, 22 * s);
+      pool(postAt + 58 * s, ink.cyan, 15 * s);
+      const q = seeded(19);
+      for (let i = 0; i < w / 34; i++) {
+        g.fillStyle = `rgba(${light ? [255, 255, 255] : [190, 200, 255]},${light ? 0.6 : 0.16})`;
+        g.fillRect(q() * w, curb + 6 + q() * (h - curb - 8), 8 + q() * 24, 0.8);
+      }
+      at(g, postAt, curb + 4, 0, s, () => {
+        stroke(g, [[0, 0], [0, -40]], 1.4, steel);
+        says(g, -39, { kind: "flat", says: "NULL ST", ink: "cyan", size: 7.4 });
+        plate(g, -13, -29, 26, 7.4, 1.2, dark, 0.6);
+        letters(g, "no way out", 0, -25.2, 3.6, ink.amber, 1);
+        at(g, -26, 1, 0, 1.6, () => walker(g, 0, 0, ink.pink));
+        machine(g, 58, 0, 1.1, 0.6);
+        at(g, 96, 0, 0, 1, () => {
+          house(g, 30, 50, 31);
+          says(g, -30, { kind: "tall", says: "404", ink: "pink", size: 9 });
+        });
+      });
+      if (!phone) at(g, postAt - 130 * s * 0.8, curb + 2, 0, s, () => cooler(g, 0, 0, 1, 0, 0));
+    },
+  };
+
+  // ── The assistant ──
+  const welcome = (g: Pen) => {
+    const half = WELCOME / 2;
+    row(g, -half, WELCOME, 0, 21, 5, light ? 0.13 : 0.12, true);
+    g.fillStyle = thinningOut(g, -half, WELCOME, night, light ? 0.55 : 0.4);
+    g.fillRect(-half, -1, WELCOME, 2);
+    machine(g, -84, -1, 1.1, 0.7);
+    walker(g, -58, -1, ink.pink);
+    at(g, 62, -1, 0, 1, () => {
+      stroke(g, [[0, 0], [0, -20]], 1, steel);
+      says(g, -23, { kind: "flat", says: ">_", ink: "cyan", size: 8 });
+    });
+    cooler(g, 90, -1, 1, 0, 0);
+  };
+  /** Two tubes chase each other round the assistant's star. */
+  const working = (g: Pen, t: number) => {
+    const turn = (t / ROUND) * TAU;
+    const arc = (from: number, long: number) => () => {
+      g.beginPath();
+      g.arc(0, 0, 11, from, from + long);
+      g.stroke();
+    };
+    g.strokeStyle = tone(0.2, ink.wall);
+    g.lineWidth = 1;
+    arc(0, TAU)();
+    const long = 1.5 + Math.sin(turn * 0.5) * 0.7;
+    tube(g, ink.cyan, 1, 1, arc(turn, long));
+    tube(g, ink.pink, 1, 1, arc(turn + Math.PI, long));
+    if (!light) glow(g, 0, 0, 9, ink.violet, 0.4);
+    at(g, 0, 0, 0, 1.2, () => assistantStar(g, look));
+  };
+
+  // ── The focus timer: a tube that fills with light ──
+  const timer: WorldTools["timer"] = (g, R, share, small) => {
+    const top = -Math.PI / 2;
+    const end = top + TAU * share;
+    const ring = (from: number, to: number, r = R + (small ? 0 : 1.4)) => () => {
+      g.beginPath();
+      g.arc(0, 0, r, from, to);
+      g.stroke();
+    };
+    const width = small ? 0.9 : 1.4;
+    if (share < 1) tube(g, ink.cyan, 0, width, ring(end, top + TAU));
+    if (share > 0) {
+      const half = top + (end - top) / 2;
+      tube(g, ink.cyan, 1, width, ring(top, half));
+      tube(g, ink.pink, 1, width, ring(half, end));
+    }
+    if (small) return;
+    for (let i = 0; i < 8; i++)
+      at(g, 0, 0, (i * TAU) / 8 + TAU / 16, 1, () => {
+        plate(g, -1.4, -R - 5.2, 2.8, 6.6, 0.8, steel, 0.5);
+        dot(g, 0, -R - 6.4, 0.7, ink.lime, share > ((i + 0.5) / 8) ? 1 : 0);
+      });
+  };
+
+  // ── Along the top of the page ──
+  const strip: WorldTools["strip"] = (g, w, p) => {
+    const tip = w * p;
+    places(6, w, 15, (x, q, i) => {
+      const up = passed(x, tip - 14, 30);
+      if (!up || x > w - 46) return;
+      const [wide, high] = [6 + q() * 7, (3 + q() * 6.4) * up];
+      g.fillStyle = tone(light ? 0.22 : 0.24, ink.wall);
+      g.fillRect(x - wide / 2, -high, wide, high);
+      g.fillStyle = light ? "rgba(255,255,255,.8)" : `rgba(${[ink.lamp, ink.cyan, ink.pink][i % 3]},.8)`;
+      for (let u = 1.4; u < wide - 1.6; u += 2.4) if (q() < 0.6 && high > 4) g.fillRect(x - wide / 2 + u, -high + 1.8, 1.1, 1.2);
+    });
+    at(g, w - 16, -6.6, 0, 1, () => says(g, 0, { kind: "flat", says: "EOF", ink: "pink", size: 7 }, smooth((p - 0.985) / 0.015)));
+    const x = traveller(w, p, 44);
+    const trail = g.createLinearGradient(x - 54, 0, x - 8, 0);
+    trail.addColorStop(0, `rgba(${ink.pink},0)`);
+    trail.addColorStop(1, `rgba(${ink.pink},.85)`);
+    g.fillStyle = trail;
+    g.fillRect(x - 54, -6.2, 46, 1.1);
+    town.car(g, x, -5.4, 1, 0.98, ink.cyan);
+  };
+
+  // ── What reading earns ──
+  /** A conduit down the side: current runs as far as the last part that is read. */
+  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
+    const reached = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
+    const quiet = tone(light ? 0.36 : 0.34, ink.wall);
+    /** The trace steps aside between two parts and comes back. */
+    const way = (from: number, to: number) => {
+      const step = phone ? 1.6 : 2.6;
+      g.beginPath();
+      for (let y = from; y <= to; y += 1) {
+        const next = rows.findIndex((row) => row.y > y);
+        const [a, b] = [next > 0 ? rows[next - 1].y : -14, next < 0 ? foot : rows[next].y];
+        const near = Math.min(y - a, b - y);
+        const out = (next % 2 ? 1 : -1) * step * Math.min(1, Math.max(0, (near - 16) / step));
+        g.lineTo(x + out, y);
+      }
+      g.stroke();
+    };
+    g.lineJoin = "round";
+    g.strokeStyle = quiet;
+    g.lineWidth = 1;
+    way(reached, foot);
+    if (reached) tube(g, ink.cyan, 1, phone ? 0.6 : 0.8, () => way(-4, reached));
+    for (const [i, { y, read }] of rows.entries()) {
+      const R = phone ? 3.2 : 4.2;
+      const ring = () => {
+        g.beginPath();
+        g.arc(x, y, R, 0, TAU);
+        g.stroke();
+      };
+      g.fillStyle = ground;
+      g.beginPath();
+      g.arc(x, y, R + 1, 0, TAU);
+      g.fill();
+      if (!read) {
+        g.strokeStyle = quiet;
+        g.lineWidth = 1.1;
+        ring();
+        continue;
+      }
+      const colour = [ink.pink, ink.violet, ink.amber][i % 3];
+      if (!light) glow(g, x, y, R * 3, colour, 0.4);
+      tube(g, colour, 1, 0.9, ring);
+      fill(g, `rgb(${colour})`, `M${x - 1.4} ${y} a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0`);
+    }
+  };
+  /** Two tubes round the medal that light up one after the other, and what every program hopes to say at its end. */
+  const medal: WorldTools["medal"] = (g, R, p) => {
+    g.strokeStyle = light ? tone(0.86, [44, 42, 70]) : tone(0.07, ink.wall);
+    g.lineWidth = 11;
+    g.beginPath();
+    g.arc(0, 0, R + 3, 0, TAU);
+    g.stroke();
+    const ring = (r: number, from: number, to: number) => () => {
+      g.beginPath();
+      g.arc(0, 0, r, from, to);
+      g.stroke();
+    };
+    const first = Math.min(1, p * 2);
+    const second = Math.max(0, p * 2 - 1);
+    if (!light) glow(g, 0, 0, R + 22, ink.pink, 0.3 * p);
+    if (first > 0) tube(g, ink.cyan, 1, 1, ring(R + 0.6, -Math.PI / 2, -Math.PI / 2 + TAU * first));
+    if (second > 0) tube(g, ink.pink, 1, 1, ring(R + 5.4, -Math.PI / 2, -Math.PI / 2 + TAU * second));
+    for (let i = 0; i < 6; i++) at(g, 0, 0, (i * TAU) / 6, 1, () => plate(g, -1.3, -R - 8.6, 2.6, 4, 0.7, steel, 0.45));
+    at(g, -6, R + 10, 0, 1, () => says(g, 0, { kind: "flat", says: "exit 0", ink: "lime", size: 6.6 }, second));
+  };
+
+  return {
+    land,
+    shelf: {
+      stands: [
+        [0.09, (g) => machine(g, 0, 0, 1, 0.7), 1.5],
+        [0.29, corner, 1.05],
+        [0.5, teaHouse, 1.7],
+        [0.615, (g) => walker(g, 0, 0, ink.violet), 1.7],
+        [0.2, (g) => walker(g, 0, 0, ink.cyan), 1.7],
+        [
+          0.77,
+          (g) => {
+            house(g, 34, 60, 27);
+            town.roof(g, 8, -61, 1, light ? 0.3 : 0.22);
+            at(g, -18, 0, 0, 1, () => says(g, -36, { kind: "tall", says: "NaN", ink: "cyan", size: 9 }));
+            at(g, 5, 0, 0, 1, () => says(g, -10, { kind: "flat", says: "2>&1", ink: "violet", size: 6.4 }));
+          },
+          1.05,
+        ],
+        [0.9, (g) => cooler(g, 0, 0, 1, 0, 0), 1.5],
+      ],
+      few: [[0.24, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [0.5, (g) => walker(g, 0, 0, ink.pink), 1.3], [0.8, teaHouse, 1.02]],
+      moves: (g, put, t, wide) => {
+        if (wide) put(0.655 + Math.sin((t / 20) * TAU) * 0.03, (g) => at(g, 0, -34, 0, 1, () => drone(g, 0, 0, 1, 1, t)), 1.5);
+      },
+    },
+    facts: [
+      teaHouse,
+      kiosk,
+      (g) => {
+        house(g, 24, 44, 9);
+        at(g, -12, 0, 0, 1, () => says(g, -26, { kind: "tall", says: "ok", ink: "lime", size: 9 }));
+        walker(g, 21, 0, ink.pink);
+      },
+    ],
+    perch: (g) => {
+      cooler(g, -22, 0, 1.36, 0, 0);
+      walker(g, -50, 0, ink.pink);
+      for (const x of [-98, -68]) stroke(g, [[x, 0], [x, -20]], 1.2, steel);
+      stroke(g, [[-98, -8], [-68, -8]], 0.7, steel);
+      at(g, -83, 0, 0, 1, () => says(g, -26, { kind: "flat", says: "^C ^V", ink: "cyan", size: 11 }));
+      at(g, -118, 0, 0, 1, () => town.roof(g, 0, 0, 0, light ? 0.4 : 0.32));
+    },
+    panel: (g, { w, r }) => {
+      for (const [from, to, colour] of [[r + 8, r + 74, ink.pink], [w - r - 60, w - r - 8, ink.cyan]] as const) {
+        tube(g, colour, 0.9, 0.8, () => {
+          g.beginPath();
+          g.moveTo(from, 0);
+          g.lineTo(to, 0);
+          g.stroke();
+        });
+        for (const u of [from, to]) plate(g, u - 1.4, -1.3, 2.8, 2.6, 0.7, steel, 0.4);
+      }
+    },
+    key: (g, w, index) => {
+      const x = index % 2 ? w - 6 : 6;
+      plate(g, x - 2.4, -1.6, 4.8, 2, 0.6, steel, 0.4);
+      dot(g, x, -2.2, 0.8, [ink.lime, ink.amber, ink.pink, ink.cyan][index % 4]);
+      line(g, tone(0.4, ink.wall), 0.6, `M${x + (index % 2 ? -2.4 : 2.4)} -.6 H${index % 2 ? w * 0.3 : w * 0.7}`);
+    },
+    lost: deadEnd,
+    welcome,
+    working,
+    timer,
+    strip,
+    parts,
+    medal,
+  };
+}

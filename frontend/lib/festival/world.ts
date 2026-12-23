@@ -1,6 +1,7 @@
 import { SCENE } from "./backdrop";
 import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type Part } from "./costume";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
+import { worldTools, type WorldTools } from "./worldTools";
 
 /** Something that stands on a card with its feet at x, 0. `on` from 0 to 1 is how awake it is, `since` the seconds it has been. */
 export type Standing = (g: Pen, x: number, on: number, since: number) => void;
@@ -37,10 +38,13 @@ export type WorldParts = {
   bars: (g: Pen, bar: Box, index: number) => void;
   /** What drifts in the page's margins: rounds of the period it takes, up or down. */
   air: { count: number; rounds: number; rises: boolean; draw: (g: Pen, x: number, y: number, index: number, size: number, turn: number) => void };
+  /** The pages beyond Home, and the site's own tools. */
+  beyond: WorldTools;
 };
 
 /** The costume of a world that lasts all year. It keeps to the rules every world has in common: nothing over words, nothing on the admin. */
 export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
+  const beyond = worldTools(parts.beyond);
   const spot = (box: Box, seed: number) => {
     const q = seeded(seed * 41 + 7);
     const inset = box.r + 28 + q() * Math.min(46, box.w * 0.1);
@@ -78,8 +82,11 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
         return { area: around(box, 8), still: (g) => parts.tile(g, box, index) };
       case "button":
         return index % 2 ? null : { area: edge(box, 14, 5), still: (g) => parts.button(g, box.r + 6) };
-      case "bar":
-        return { area: edge(box, 17, 7), still: (g) => parts.bar(g, index % 2 ? box.r + 12 : box.w - box.r - 16, box.w > 200, index) };
+      case "bar": {
+        const big = box.w > 200;
+        const x = standingRoom(part, index % 2 ? box.r + 12 : box.w - box.r - 16, 12, 16);
+        return x === null ? null : { area: edge(box, 17, 7), still: (g) => parts.bar(g, x, big, index) };
+      }
       case "avatar":
         return fromMiddle(part, 16, (g) => {
           g.scale(box.w / 34, box.w / 34);
@@ -100,7 +107,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
       case "tools":
         return fromMiddle(part, 13, (g) => parts.tools(g, box.w / 2));
       default:
-        return null;
+        return beyond(part);
     }
   };
 

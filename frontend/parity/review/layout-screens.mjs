@@ -367,7 +367,8 @@ export const SCREENS = [
   ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
-  ...["christmas", "new_year", "winter"].flatMap(dressed),
+  // The eight worlds share the code and the styles of these parts (`lib/festival/worldTools.ts`), so two stand for all.
+  ...["christmas", "new_year", "winter", "quest", "slice"].flatMap(dressed),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
