@@ -40,8 +40,8 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 export function TextSheet({ prefs, onMore }: { prefs: ReadingPrefs; onMore: () => void }) {
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const page = prefs.pageTone === "sepia" ? "sepia" : readerMode();
-  const pickPage = (id: ThemeMode | "sepia") => {
-    if (id !== "sepia") setReaderMode(id);
+  const pickPage = (id: ThemeMode | "sepia", control: Element) => {
+    if (id !== "sepia") setReaderMode(id, control);
     writeReadingPrefs({ pageTone: id === "sepia" ? "sepia" : "site" });
   };
   const step = (delta: -1 | 1) => writeReadingPrefs({ fontScale: FONT_SCALES[scale + delta] });
@@ -64,7 +64,7 @@ export function TextSheet({ prefs, onMore }: { prefs: ReadingPrefs; onMore: () =
       <Group label="Page">
         <div className="rdr-opts" style={pageColours()}>
           {PAGES.map(({ id, label }) => (
-            <button key={id} type="button" className="pg" data-page={id} aria-pressed={page === id} onClick={() => pickPage(id)}>
+            <button key={id} type="button" className="pg" data-page={id} aria-pressed={page === id} onClick={(event) => pickPage(id, event.currentTarget)}>
               <b aria-hidden="true">Aa</b>
               <span>{label}</span>
             </button>
