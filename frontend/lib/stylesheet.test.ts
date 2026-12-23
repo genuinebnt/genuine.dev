@@ -9,9 +9,19 @@ import { describe, expect, it } from "vitest";
  * for every menu that opens and every label Mermaid measures, on pages the rule has nothing to do with.
  */
 function restylesThePage(selector: string): boolean {
+  if (looksForAnything(selector)) return true;
   const compounds = split(selector);
   const asks = compounds.findLastIndex((compound) => compound.includes(":has("));
   return asks >= 0 && compounds.slice(asks + 1).some((compound) => !namesAnElement(compound));
+}
+
+/** `.name:has(+ :not(.tones))` asks about any element at all, so whatever is added anywhere might be the answer. */
+function looksForAnything(selector: string): boolean {
+  return selector.split(":has(").slice(1).some((rest) => {
+    let depth = 1;
+    const end = [...rest].findIndex((letter) => (depth += letter === "(" ? 1 : letter === ")" ? -1 : 0) === 0);
+    return split(rest.slice(0, end)).some((compound) => /^:not\(/.test(compound) && !namesAnElement(compound));
+  });
 }
 
 /** The parts of a selector between its combinators, leaving what is in brackets whole. */
@@ -42,6 +52,9 @@ describe("the stylesheet", () => {
     expect(restylesThePage(".row:has(> .switch) > .label")).toBe(false);
     expect(restylesThePage(".row:has(> .switch) :is(img, video)")).toBe(false);
     expect(restylesThePage(".row > *:has(.switch)")).toBe(false);
+    expect(restylesThePage(".name:has(+ :not(.tones))")).toBe(true);
+    expect(restylesThePage(":root:has(.hdr:not(.reading)) .row")).toBe(false);
+    expect(restylesThePage(".bar:not(:has(:focus-visible))")).toBe(false);
   });
 
   it("has no rule that restyles the whole page when an element is added", { timeout: COMPILE_MS }, () => {

@@ -120,7 +120,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ans .cb .cb-h .lang { padding: 0; background: none; font-size: 11px; letter-spacing: 0; }
 .ag-ans .cb .cb-cp { height: 22px; }
 .ag-ans .cb pre { padding: 10px 0; font: 500 12.5px/1.65 var(--mono-code); }
-.ag-ans .cb.nolines .ln { padding-inline: 12px; }
+.ag-ans .cb.nolines .ln { padding-inline: var(--sign-room, 12px) 12px; }
 .ag-ans .cb { @include hljs-tokens; }
 .ag-ans.streaming > :last-child::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
 // On a phone the chat fills what the header (with its tab strip) and the dock leave, and drops the hint.

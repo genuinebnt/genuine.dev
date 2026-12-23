@@ -422,12 +422,13 @@ window.__siteTheme=${scriptSafeJson(published(site))};
 var __sr=${scriptSafeJson(readerDefaults)};
 window.__siteReading=__sr;
 // Swapping light and dark recolours the whole page in one step: otherwise every control fades at its own speed and the page
-// is a patchwork of both. Measuring the page settles the new colours while \`data-recolour\` holds the fades off.
+// is a patchwork of both. Measuring the page settles the new colours while \`data-recolour\` holds the fades off. Lifting it restyles
+// every element once more, so while a circle opens (\`data-reveal\`) that is left to lib/motion.ts, for when the circle is done.
 function __setTheme(t){
   var r=document.documentElement,l=/light$/.test(t),scheme=l?'light':'dark',swaps=r.dataset.scheme&&r.dataset.scheme!==scheme&&document.body;
   if(swaps)r.dataset.recolour='';
   r.setAttribute('data-theme',t);r.dataset.scheme=scheme;__browserBar(l);
-  if(swaps){void document.body.offsetHeight;delete r.dataset.recolour;}
+  if(swaps){void document.body.offsetHeight;if(r.dataset.reveal===undefined)delete r.dataset.recolour;}
 }
 // The browser bar before the stylesheet can be read; components/BrowserColor swaps in the page's real colour.
 function __browserBar(l){var h=document.head;if(!h)return;var m=document.getElementById('${BROWSER_COLOR_META_ID}');if(!m){m=document.createElement('meta');m.id='${BROWSER_COLOR_META_ID}';m.name='theme-color';h.appendChild(m);}m.content=l?'${FALLBACK_BROWSER_COLOR.light}':'${FALLBACK_BROWSER_COLOR.dark}';var i=document.getElementById('${BROWSER_COLOR_META_ID}-ios');if(!i){i=document.createElement('meta');i.id='${BROWSER_COLOR_META_ID}-ios';i.name='apple-mobile-web-app-status-bar-style';h.appendChild(i);}i.content=l?'default':'black-translucent';}

@@ -44,13 +44,8 @@
 // listed: `body *` made the browser restyle every element before the circle could start.
 html[data-reveal] :is(.hdr, .vt-headline, [data-vt-title]) { view-transition-name: none !important; }
 html[data-reveal]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-// Slow at both ends: `--ease` starts at full speed, which threw the circle over the page in its first few frames.
-html[data-reveal]::view-transition-new(root) { mix-blend-mode: normal; animation: vt-reveal calc(var(--dur-slow) * 2) cubic-bezier(0.35, 0, 0.25, 1) both; }
-// 142% is the page's diagonal, so the circle covers it from any corner and is never still growing out of sight.
-@keyframes vt-reveal {
-  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
-  to { clip-path: circle(142% at var(--reveal-x) var(--reveal-y)); }
-}
+// `revealChange` cuts the circle out of the new look (lib/motion.ts).
+html[data-reveal]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 // Light and dark swap in one step (`__setTheme`), in the circle and without it.
 html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
