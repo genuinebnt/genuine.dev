@@ -1,55 +1,72 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FESTIVALS, FESTIVALS, dayOfYear, daysUntil, festivalOn, isInSeason, seasonLength, yearAhead, type FestivalSettings } from "./festivals";
+import { DEFAULT_FESTIVALS, FESTIVALS, easterSunday, festivalOn, nextSpan, partsOf, spanLength, yearAhead, type FestivalSettings, type Seasons } from "./festivals";
 
-const having = (change: Partial<FestivalSettings["seasons"]>): FestivalSettings => ({ ...DEFAULT_FESTIVALS, seasons: { ...DEFAULT_FESTIVALS.seasons, ...change } });
+const having = (change: Partial<Seasons>): FestivalSettings => ({ ...DEFAULT_FESTIVALS, seasons: { ...DEFAULT_FESTIVALS.seasons, ...change } });
+const on = (iso: string) => Date.parse(iso) / 86_400_000;
+const iso = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+const { seasons } = DEFAULT_FESTIVALS;
 
-describe("a season", () => {
-  it("holds both of its ends", () => {
-    const season = { on: true, from: "12-01", to: "12-26" };
-    expect(["11-30", "12-01", "12-26", "12-27"].map((day) => isInSeason(season, day))).toEqual([false, true, true, false]);
+describe("the days a festival has", () => {
+  it("hold both ends", () => {
+    expect(["2026-11-30", "2026-12-01", "2026-12-26", "2026-12-27"].map((day) => festivalOn(having({}), on(day)))).toEqual(["autumn", "christmas", "christmas", "new_year"]);
   });
 
-  it("runs over New Year", () => {
-    const season = { on: true, from: "12-27", to: "01-03" };
-    expect(["12-31", "01-01", "01-03", "01-04"].map((day) => isInSeason(season, day))).toEqual([true, true, true, false]);
-    expect(seasonLength(season)).toBe(8);
+  it("run over New Year", () => {
+    expect(["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"].map((day) => festivalOn(having({}), on(day)))).toEqual(["new_year", "new_year", "new_year", "winter"]);
+    expect(spanLength(nextSpan(seasons, "new_year", on("2027-01-02"))!)).toBe(8);
   });
 
-  it("counts the days until it starts, over New Year too", () => {
-    expect(daysUntil("12-23", "12-27")).toBe(4);
-    expect(daysUntil("12-23", "01-03")).toBe(11);
+  it("follow Easter Sunday from year to year", () => {
+    expect([2024, 2025, 2026, 2027, 2038].map((year) => iso(easterSunday(year)))).toEqual(["2024-03-31", "2025-04-20", "2026-04-05", "2027-03-28", "2038-04-25"]);
+    const { first, last } = nextSpan(seasons, "easter", on("2026-12-23"))!;
+    expect([iso(first), iso(last)]).toEqual(["2027-03-26", "2027-03-29"]);
+    expect(iso(nextSpan({ ...seasons, easter: { on: true, lasts: "week" } }, "easter", on("2026-12-23"))!.first)).toBe("2027-03-21");
   });
 
-  it("knows a day no month has", () => {
-    expect(dayOfYear("02-30")).toBeNaN();
-    expect(dayOfYear("02-29")).toBe(59);
+  it("are the next meteor shower's for the night sky, and none without one", () => {
+    expect(nextSpan(seasons, "night_sky", on("2026-12-23"))).toEqual({ first: on("2027-04-22"), last: on("2027-04-23"), shower: "lyrids" });
+    expect(nextSpan({ ...seasons, night_sky: { on: true, showers: [] } }, "night_sky", on("2026-12-23"))).toBeNull();
+  });
+
+  it("end on the 28th in a year without a 29 February", () => {
+    const winter = { on: true, from: "01-04", to: "02-29" };
+    expect(iso(nextSpan({ ...seasons, winter }, "winter", on("2027-01-10"))!.last)).toBe("2027-02-28");
+    expect(iso(nextSpan({ ...seasons, winter }, "winter", on("2028-01-10"))!.last)).toBe("2028-02-29");
   });
 });
 
 describe("the festival that shows", () => {
   it("is the shorter one where two overlap", () => {
-    const settings = having({ new_year: { on: true, from: "12-24", to: "12-25" } });
-    expect(festivalOn(settings, "12-24")).toBe("new_year");
-    expect(festivalOn(settings, "12-26")).toBe("christmas");
+    expect(["2027-02-14", "2027-03-28", "2027-04-22", "2027-10-31"].map((day) => festivalOn(having({}), on(day)))).toEqual(["valentine", "easter", "night_sky", "halloween"]);
   });
 
   it("is none when it, or all of them, are switched off", () => {
-    expect(festivalOn(having({ christmas: { on: false, from: "12-01", to: "12-26" } }), "12-24")).toBeNull();
-    expect(festivalOn({ ...DEFAULT_FESTIVALS, on: false }, "12-24")).toBeNull();
+    expect(festivalOn(having({ christmas: { ...seasons.christmas, on: false } }), on("2026-12-24"))).toBeNull();
+    expect(festivalOn({ ...DEFAULT_FESTIVALS, on: false }, on("2026-12-24"))).toBeNull();
   });
 });
 
 describe("the year ahead", () => {
   it("starts with this month and cuts a season where a shorter one shows", () => {
-    const settings = having({ new_year: { on: true, from: "12-24", to: "12-25" } });
-    expect(yearAhead(settings, "12-23")).toEqual([
-      { festival: "christmas", from: 0, days: 23 },
-      { festival: "new_year", from: 23, days: 2 },
-      { festival: "christmas", from: 25, days: 1 },
+    const { first, days, parts } = yearAhead(having({}), on("2026-12-23"));
+    expect([iso(first), days]).toEqual(["2026-12-01", 365]);
+    expect(parts.slice(0, 5).map(({ festival, from, days: length }) => [festival, from, length])).toEqual([
+      ["christmas", 0, 12],
+      ["night_sky", 12, 2],
+      ["christmas", 14, 12],
+      ["new_year", 26, 8],
+      ["winter", 34, 40],
     ]);
   });
 
   it("shows every festival that is on, whatever month it is", () => {
-    for (const today of ["01-15", "06-01", "12-31"]) expect(new Set(yearAhead(DEFAULT_FESTIVALS, today).map((part) => part.festival))).toEqual(new Set(FESTIVALS));
+    for (const day of ["2027-01-15", "2027-06-01", "2027-12-31"]) {
+      const { parts } = yearAhead(DEFAULT_FESTIVALS, on(day));
+      expect(new Set(parts.map((part) => part.festival))).toEqual(new Set(FESTIVALS));
+    }
+  });
+
+  it("splits a day into its parts", () => {
+    expect(partsOf(on("2027-02-28"))).toEqual({ year: 2027, month: 2, day: 28 });
   });
 });

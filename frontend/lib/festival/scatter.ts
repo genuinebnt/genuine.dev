@@ -1,18 +1,61 @@
-import type { Air } from "./costume";
+import type { Air, Drawing } from "./costume";
 import { seeded, type Box, type Pen, type Rand } from "./look";
 
-/** Puts one small thing down at x, y. `q` is its own stream, so it keeps its shape while others come and go. */
-export type Place = (g: Pen, x: number, y: number, q: Rand, i: number) => void;
+/** Puts one small thing down at x, y. `q` is its own stream, so it keeps its shape while others come and go; `wind` goes from 0, at rest, to 1 as it is blown off. */
+export type Place = (g: Pen, x: number, y: number, q: Rand, i: number, wind: number) => void;
+type Spread = { pile?: number; run?: number };
 
-/** Small things lying along the top of a box, `pile` of them in a drift `run` wide at one end. */
-export function scatter(g: Pen, box: Box, count: number, seed: number, place: Place, { pile = 0.6, run = 54 } = {}) {
+/** Where they lie: along the top of a box, `pile` of them in a drift `run` wide at one end. */
+function restingPlaces(box: Box, count: number, seed: number, { pile = 0.6, run = 54 }: Spread): number[] {
   const q = seeded(seed * 37 + 5);
   const fromRight = q() < 0.5;
-  for (let i = 0; i < count; i++) {
+  return Array.from({ length: count }, (_, i) => {
     const along = i < count * pile ? q() ** 1.5 * Math.min(run, box.w * 0.8) : q() * box.w * 0.82;
-    const x = fromRight ? box.x + box.w - box.r * 0.6 - 5 - along : box.x + box.r * 0.6 + 4 + along;
-    place(g, x, box.y, seeded(seed * 991 + i * 17), i);
-  }
+    return fromRight ? box.x + box.w - box.r * 0.6 - 5 - along : box.x + box.r * 0.6 + 4 + along;
+  });
+}
+const shapeOf = (seed: number, i: number) => seeded(seed * 991 + i * 17);
+
+/** Small things lying along the top of a box. */
+export function scatter(g: Pen, box: Box, count: number, seed: number, place: Place, spread: Spread = {}) {
+  restingPlaces(box, count, seed, spread).forEach((x, i) => place(g, x, box.y, shapeOf(seed, i), i, 0));
+}
+
+/** How long a gust lasts, in seconds, and how far it carries things. */
+const GUST = 2;
+const GUST_REACH = 90;
+
+/**
+ * Small things lying on a card that a gust takes when a reader points at it. They come to rest again once they stop.
+ * `under` is drawn beneath them and stays.
+ */
+export function gusty(box: Box, count: number, seed: number, place: Place, under?: (g: Pen) => void): Drawing {
+  const still = (g: Pen) => {
+    under?.(g);
+    scatter(g, box, count, seed, place);
+  };
+  return {
+    area: { x: 0, y: -12, w: box.w, h: Math.min(box.h, 80) + 12 },
+    still,
+    touched: {
+      area: { x: 0, y: -44, w: box.w + GUST_REACH, h: Math.min(box.h, 80) + 44 },
+      lasts: GUST,
+      draw: (g, away, since) => {
+        under?.(g);
+        g.globalAlpha = 1 - away;
+        scatter(g, box, count, seed, place);
+        restingPlaces(box, count, seed, {}).forEach((x, i) => {
+          const own = seeded(seed * 53 + i);
+          const wind = (since - own() * 0.5) / (GUST - 0.5);
+          if (wind <= 0 || wind >= 1) return;
+          g.globalAlpha = Math.min(1, wind * 6) * (1 - wind);
+          const lift = Math.sin(wind * Math.PI) * (12 + own() * 18) - wind * wind * 20;
+          place(g, x + wind * GUST_REACH * (0.4 + own() * 0.6), box.y - lift, shapeOf(seed, i), i, wind);
+        });
+        g.globalAlpha = 1;
+      },
+    },
+  };
 }
 
 /** Small things coming down the page's two margins, `seconds` from top to bottom. `p` is how far each one is. */

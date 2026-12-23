@@ -259,9 +259,11 @@ async function work() {
 
 /**
  * One start per route: a panel that is listed with steps to open it is one this check finds by itself, unless its row
- * says `explore` because no press brings it up (typing "/", selecting text, a right-click).
+ * says `explore` because no press brings it up (typing "/", selecting text, a right-click). A festival only draws on a
+ * page and brings no controls of its own, so its page is pressed through once, undressed.
  */
-const starts = [...new Map(SCREENS.filter((screen) => !screen.open || screen.explore).map((screen) => [screen.explore ? screen.name : screen.route, screen])).values()].filter((screen) => only.length === 0 || only.includes(screen.name));
+const isDressed = (screen) => screen.route.includes("?festival=");
+const starts = [...new Map(SCREENS.filter((screen) => (!screen.open || screen.explore) && !isDressed(screen)).map((screen) => [screen.explore ? screen.name : screen.route, screen])).values()].filter((screen) => only.length === 0 || only.includes(screen.name));
 if (starts.length === 0) throw new Error(`no page called ${only.join(", ")}`);
 const owner = await login();
 // A seeded site has every AI feature switched off and no key, which would hide their buttons and cards.
