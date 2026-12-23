@@ -21,3 +21,11 @@ it("does not pass off the live text as all there is when the pending changes can
   serverWith(new Response("{}", { status: 503 }));
   await expect(adminOpenDoc("wal")).rejects.toMatchObject({ status: 503 });
 });
+
+it("asks for the post and its pending changes in one trip", async () => {
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", (url: string) => (asked.push(url), new Promise(() => {})));
+  void adminOpenDoc("wal");
+  await Promise.resolve();
+  expect(asked).toHaveLength(2);
+});

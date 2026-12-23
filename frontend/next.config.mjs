@@ -15,7 +15,11 @@ const nextConfig = {
   // files it can trace, so name them.
   outputFileTracingIncludes: { "/social/[slug]": ["./assets/og/*.ttf"] },
   // `forbidden()` renders `app/forbidden.tsx` with a real 403, for drafts that are not public.
-  experimental: { authInterrupts: true },
+  experimental: {
+    authInterrupts: true,
+    // How old a page fetched ahead of the press may be (`components/motion/PageLinks.tsx`), in seconds.
+    staleTimes: { static: 60 },
+  },
   // Types are checked once, by the native TypeScript 7 compiler (`npm run typecheck`,
   // a CI step of its own), which is far faster than Next's in-build check on the
   // TS 6 API. Checking twice would only cost build time.

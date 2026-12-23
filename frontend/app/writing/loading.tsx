@@ -1,5 +1,10 @@
+import OnceSlow from "@/components/motion/OnceSlow";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 
 export default function Loading() {
-  return <ListSkeleton />;
+  return (
+    <OnceSlow>
+      <ListSkeleton />
+    </OnceSlow>
+  );
 }

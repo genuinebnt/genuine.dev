@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getPosts } from "../../lib/api";
 import { fetchSeriesList } from "../../lib/series";
@@ -34,9 +33,7 @@ export default timed(async function TopicsIndex({ searchParams }: { searchParams
   return (
     <>
       {/* On a phone the topics are one of the pages of Articles, whose filters live in the address. */}
-      <Suspense>
-        <ArticlePages posts={withDefaultCovers(posts, topics)} topics={topics} ranked={ranked} series={series} popular={popular} tagNotes={tagNotes} />
-      </Suspense>
+      <ArticlePages posts={withDefaultCovers(posts, topics)} topics={topics} ranked={ranked} series={series} popular={popular} tagNotes={tagNotes} />
       <TopicIndex topics={ranked} sort={order} postCount={posts.length} seriesCount={series.length} />
     </>
   );

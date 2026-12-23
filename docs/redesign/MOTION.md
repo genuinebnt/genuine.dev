@@ -10,6 +10,7 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Accent: `accent-color`, caret, `::selection`, `::placeholder`, focus ring, field focus border | one zero-specificity layer on `--acc` (so topic/page overrides recolour it) | `_motion.scss`, `_base.scss` |
 | Hardcoded reds/pinks/blues/greens in admin, components, editor, status pills | `--bad`, `--pink`, `--fnc`, `--vio`, `--grn`, `--warn` via `color-mix`; `--on-acc` for ink on fills | `_admin`, `_components`, `_editor-inline`, `_misc-pages` |
 | Route change (M126) | React `ViewTransition` keyed by path; header stays still | `components/motion/PageTransition.tsx`, `_transitions.scss` |
+| Loading skeleton on a route change | only after 300 ms (`LOADING_LINE_DELAY_MS`); a quicker page goes straight from old to new | `components/motion/OnceSlow.tsx`, around every `loading.tsx` |
 | Title glides into the page (M68) | `.vt-headline` on destinations, `data-vt-title` on titles | `components/motion/NavigationMotion.tsx`, `PendingHeadline.tsx`, `lib/navMotion.ts` |
 | Light and dark circle (M80), loading line (M163), header edge (M167), accordions (M139) | | `lib/motion.ts` (`revealChange`), `_transitions.scss`; `__setTheme` (`lib/theme.ts`) holds every colour fade off while light and dark swap. The circle is played by script, so nothing about it is set on `html` for every element to inherit |
 | A block below the fold rises in when scrolled to | `section`, `.ly-pn` (never the article, dialogs or the editor) | `components/motion/ScrollReveal.tsx`, `lib/reveal.ts` |
