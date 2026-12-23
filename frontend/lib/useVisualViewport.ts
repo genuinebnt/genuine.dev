@@ -1,40 +1,38 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 
-/** Surfaces that follow the visible area right now; the variables go when the last one lets go. */
-let followers = 0;
-
-function publish(viewport: VisualViewport) {
-  const root = document.documentElement.style;
-  root.setProperty("--vv-top", `${viewport.offsetTop}px`);
-  root.setProperty("--vv-height", `${viewport.height}px`);
+/** Keeps `--vv-top` and `--vv-height` on `element` at the visible area's top and height until the returned function is called. */
+function follow(viewport: VisualViewport, element: HTMLElement): () => void {
+  const update = () => {
+    // Both are read before either is written: a read after a write makes the browser restyle what the write touched, at once.
+    const { offsetTop, height } = viewport;
+    element.style.setProperty("--vv-top", `${offsetTop}px`);
+    element.style.setProperty("--vv-height", `${height}px`);
+  };
+  update();
+  viewport.addEventListener("resize", update);
+  viewport.addEventListener("scroll", update);
+  return () => {
+    viewport.removeEventListener("resize", update);
+    viewport.removeEventListener("scroll", update);
+    element.style.removeProperty("--vv-top");
+    element.style.removeProperty("--vv-height");
+  };
 }
 
 /**
- * Publishes the visual viewport's top and height as `--vv-top` / `--vv-height` on the root while
- * `active`. A phone's on-screen keyboard shrinks the visual viewport but not `100dvh` (iOS), so a
- * surface that must stay above the keyboard (the editor, the search palette, a sheet with a field)
- * sizes itself by these: `height: var(--vv-height, 100dvh)`. Shared, so every such surface reads
- * one measurement and the variables stay set until the last of them closes.
+ * Publishes the visual viewport's top and height as `--vv-top` / `--vv-height` while `active`. A phone's on-screen keyboard
+ * shrinks the visual viewport but not `100dvh` (iOS), so a surface that must stay above the keyboard (the editor, a sheet with a
+ * field) sizes itself by these: `height: var(--vv-height, 100dvh)`.
+ *
+ * They go on `surface`. Every element below inherits them, so on the root each change restyles the whole page: only a surface that
+ * is the page, the editor, leaves `surface` out.
  */
-export function useVisualViewport(active = true) {
+export function useVisualViewport(active = true, surface?: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!active || !viewport) return;
-    followers += 1;
-    const update = () => publish(viewport);
-    update();
-    viewport.addEventListener("resize", update);
-    viewport.addEventListener("scroll", update);
-    return () => {
-      viewport.removeEventListener("resize", update);
-      viewport.removeEventListener("scroll", update);
-      followers -= 1;
-      if (followers === 0) {
-        document.documentElement.style.removeProperty("--vv-top");
-        document.documentElement.style.removeProperty("--vv-height");
-      }
-    };
-  }, [active]);
+    const element = surface ? surface.current : document.documentElement;
+    if (!active || !window.visualViewport || !element) return;
+    return follow(window.visualViewport, element);
+  }, [active, surface]);
 }

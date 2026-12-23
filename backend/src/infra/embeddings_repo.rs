@@ -3,6 +3,7 @@
 //! provider's job (`infra::ai::embeddings`); finding its nearest chunks is a query.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 
 use pgvector::Vector;
 use sqlx::PgPool;
@@ -171,17 +172,28 @@ fn extract_wiki_book(metadata: &serde_json::Value) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Replaces every stored chunk for `document_id` with `rows` in one transaction —
-/// always a full delete-then-insert, never a partial update, so a document's
-/// embeddings never end up a mix of two different edits or two different
-/// embedding models.
+/// Replaces every stored chunk of a document with `rows`, all of them in one step, so its embeddings are never a mix of
+/// two edits or two models.
+///
+/// `version` is the document's `updated_at` when its text was read. When it has been saved since, nothing is written: what
+/// was embedded is no longer what it says, and the newer text is still to come. Two runs over one document can so end in
+/// any order without the older one winning.
 pub async fn replace_embeddings(
     pool: &PgPool,
     document_id: Uuid,
+    version: OffsetDateTime,
     model: &str,
     rows: Vec<EmbeddingRow>,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
+    let current: Option<OffsetDateTime> =
+        sqlx::query_scalar("select updated_at from documents where id = $1 for update")
+            .bind(document_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if current != Some(version) {
+        return Ok(());
+    }
 
     sqlx::query("delete from document_embeddings where document_id = $1")
         .bind(document_id)
@@ -206,6 +218,48 @@ pub async fn replace_embeddings(
 
     tx.commit().await?;
     Ok(())
+}
+
+/// The stored vectors of a document under `model`, by the words each one stands for.
+pub async fn stored_vectors(
+    pool: &PgPool,
+    document_id: Uuid,
+    model: &str,
+) -> Result<HashMap<String, Vec<f32>>, AppError> {
+    let rows: Vec<(String, Vector)> = sqlx::query_as(
+        "select chunk_text, embedding from document_embeddings where document_id = $1 and model = $2",
+    )
+    .bind(document_id)
+    .bind(model)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(text, vector)| (text, vector.to_vec()))
+        .collect())
+}
+
+/// The slugs of documents saved in the last day whose stored chunks are older than their text, once nobody has saved them
+/// for `settled`. Older ones are left to "Reindex": with a model just chosen that is the whole site, and what it costs is
+/// the owner's to say.
+pub async fn unindexed_saves(
+    pool: &PgPool,
+    model: &str,
+    settled: Duration,
+) -> Result<Vec<String>, AppError> {
+    Ok(sqlx::query_scalar(
+        "select d.slug from documents d \
+         where d.updated_at between now() - interval '1 day' and now() - make_interval(secs => $2) \
+           and d.body_markdown ~ '\\S' \
+           and not exists ( \
+             select 1 from document_embeddings e \
+             where e.document_id = d.id and e.model = $1 and e.created_at >= d.updated_at) \
+         order by d.updated_at",
+    )
+    .bind(model)
+    .bind(settled.as_secs_f64())
+    .fetch_all(pool)
+    .await?)
 }
 
 /// Documents whose stored chunks are missing, from another model, or older than

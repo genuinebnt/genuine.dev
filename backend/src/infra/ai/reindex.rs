@@ -10,10 +10,10 @@ use std::sync::{Arc, Mutex};
 use serde::Serialize;
 use sqlx::PgPool;
 
-use super::pipeline::{self, ReindexOutcome};
+use super::pipeline::{self, ReindexOutcome, Stored};
 use crate::app::ports::ContentRepository;
 use crate::error::AppError;
-use crate::infra::ai_usage;
+use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::embeddings_repo;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::repo::PgContentRepository;
@@ -33,6 +33,16 @@ pub struct ReindexProgress {
 pub enum ReindexScope {
     Everything,
     ChangedOnly,
+}
+
+impl ReindexScope {
+    /// The run's line in the usage log.
+    fn label(self) -> &'static str {
+        match self {
+            ReindexScope::Everything => "Indexed every page again",
+            ReindexScope::ChangedOnly => "Indexed the changed pages",
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -71,6 +81,10 @@ impl Reindexer {
         ai_usage::admit_upkeep(&pool).await?;
         let settings = super::embeddings::load_settings(&pool).await;
         let mut documents = PgContentRepository::new(pool.clone()).list_all().await?;
+        let stored = match scope {
+            ReindexScope::Everything => Stored::Replace,
+            ReindexScope::ChangedOnly => Stored::Reuse,
+        };
         if scope == ReindexScope::ChangedOnly {
             let stale = embeddings_repo::stale_document_ids(&pool, &settings.model).await?;
             documents.retain(|doc| stale.contains(&doc.id));
@@ -92,11 +106,13 @@ impl Reindexer {
 
         let job = self.clone();
         tokio::spawn(async move {
-            let outcome = pipeline::reembed_all(&pool, &settings, &documents, |so_far| {
+            let call = Call::by_owner(&pool, CallKind::Embeddings, scope.label());
+            let on_group = |so_far: &ReindexOutcome| {
                 job.report(so_far);
                 !job.pause.load(Ordering::SeqCst)
-            })
-            .await;
+            };
+            let outcome =
+                pipeline::reembed_all(&pool, &settings, call, &documents, stored, on_group).await;
             job.finish(&pool, &hub, &outcome).await;
         });
         Ok(self.progress())

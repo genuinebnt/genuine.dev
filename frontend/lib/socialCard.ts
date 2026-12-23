@@ -76,7 +76,7 @@ export function cardModel(input: {
   };
 }
 
-/** The genuine dark palette the card is drawn in (`_tokens.scss`, `genuine`). */
+/** The genuine dark palette the card is drawn in (`_theme.scss`, `genuine`). */
 export const CARD_COLORS = {
   bg: "#0a0d12",
   line: "#262a32",

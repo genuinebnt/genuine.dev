@@ -68,7 +68,7 @@ function lookOf(kind: string): NotificationLook {
 
 /**
  * Notifications of the same kind about the same page, collapsed into one row: a draft
- * that fails to re-embed on every autosave is one problem, not twenty.
+ * that keeps failing to be indexed is one problem, not twenty.
  */
 export interface NotificationGroup {
   key: string;

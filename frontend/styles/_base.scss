@@ -1,33 +1,5 @@
 @use "tokens" as *;
 
-// ── Global interaction layer ──────────────────────────────────────────────────
-// The one focus ring (accent, M161), a subtle press on interactive controls, and
-// reusable content-entrance reveals. Style-neutral: adds motion/feedback, not new looks.
-:where(a, button, input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: var(--focus-w) solid var(--acc);
-  outline-offset: var(--focus-gap);
-}
-:where(button) { font: inherit; }
-:where(button, a, summary, label[role="button"]) { transition: transform .12s var(--ease); }
-:where(button:not(:disabled), a, summary):active { transform: translateY(0.5px); }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0ms !important;
-    transition-duration: 0.001ms !important;
-  }
-}
-
-// ── Line breaking (M349) ─────────────────────────────────────────────────────
-// No one-word last lines, anywhere. Titles are balanced, summaries and running text are
-// pretty-wrapped. One global rule, so a new card or page title gets it without asking; `:where` keeps
-// the specificity at zero, so a component that really needs another wrap (a code line) says so itself.
-:where(h1, h2, h3, h4, .ly-h1, .k-ly-h1, .h-hero, .gr-title, .np-title, .pt, .pa-post b, .pa-lead > b, .pa-card > b, .rdr-next b, .hc-link b) { text-wrap: balance; }
-:where(p, li, figcaption, .k-lede, .lead, .px-lede, .pt small, .dek) { text-wrap: pretty; }
-:where(.pullquote p) { text-wrap: balance; }
-
 // Single centered reading column — keeps title, meta, and prose on one left edge.
 @mixin read-column-host {
   display: flex;
@@ -41,35 +13,6 @@
     min-width: 0;
   }
 }
-
-// No visible scrollbars anywhere: every pane (page, explorer, editor, rails, modals, code,
-// tables) still scrolls by wheel, touch and keyboard. This is the one place that says so.
-* { scrollbar-width: none; }
-::-webkit-scrollbar { display: none; width: 0; height: 0; }
-
-// Scoped to `main` (its only real usage, in AppChrome.tsx) rather than a bare
-// `.shell` — syntect/two-face emit CSS classes named after each grammar's own
-// TextMate scope suffix (e.g. bash's is literally "shell"), so a generic
-// class name here would silently apply this page-wrapper padding to every
-// highlighted token inside a shell/bash code block.
-main.shell { width: 100%; max-width: var(--page-w-index); margin-inline: auto; padding: 0 var(--gutter); }
-// Vertical rhythm only — never use padding shorthand here; it would zero out `.shell` gutters.
-// Grow the main content area so short pages still push the footer to the viewport bottom
-// (body is a min-height:100dvh flex column; main + footer are its flex children).
-// `main.page`, not bare `.page`: `main.shell`'s `padding: 0 var(--gutter)`
-// shorthand above has higher specificity (element+class beats class-only) —
-// a bare `.page` selector here silently loses padding-block to it regardless
-// of source order, zeroing out the page's vertical rhythm.
-main.page { padding-block: 40px 48px; flex: 1 0 auto; }
-// Pages drawn on the redesign's page frame bring their own width and padding (AppChrome).
-main.ly-main { flex: 1 0 auto; width: 100%; min-width: 0; }
-// Pages on the redesign's page frame: `.ly-page` brings the gutters and the owner's "Index pages" width (`lib/siteLayout.ts`).
-main.frame-main { width: 100%; flex: 1 0 auto; }
-// A page that is still loading fills the screen, so the footer does not show under its skeleton and jump away when the content comes.
-:is(main.ly-main, main.frame-main) > [aria-busy="true"] { min-block-size: 100lvh; }
-
-// Board's `.cap` (folio.css): the plain mono caption. Scoped variants (`.wri-cap`, editor, settings) set their own weight.
-.cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }
 
 // Code highlighted in the browser with lowlight (highlight.js classes): the editor's code block, the code project area and
 // the assistant's answers share these colours.

@@ -9,10 +9,10 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 
 use super::store::{InsightRow, PgInsightStore};
-use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::domain::AiFeature;
 use crate::error::AppError;
-use crate::infra::ai;
+use crate::infra::ai::{self, model::MeteredModel};
 use crate::infra::ai_usage::{Call, CallKind, background};
 
 /// The surfaces whose top cards are worth wording; each is a handful of short calls.
@@ -21,12 +21,9 @@ const CARDS_PER_SURFACE: usize = 3;
 const MAX_TOKENS: u32 = 300;
 const HEADLINE_MAX_CHARS: usize = 90;
 const BODY_MAX_CHARS: usize = 170;
-/// A free key allows a few calls a minute; a rate limit is waited out, a little longer each time.
-const RATE_LIMIT_WAITS: [Duration; 3] = [
-    Duration::from_secs(20),
-    Duration::from_secs(45),
-    Duration::from_secs(70),
-];
+/// How long a card keeps what one asking brought, a refused wording included. Its facts may change with every hourly look
+/// ("41 days since", "120 views"), and the fixed sentence says them just as well.
+const ASKED_AGAIN_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 
 const SYSTEM_PROMPT: &str = "You reword one short note for the owner of a technical blog, in plain, warm English. \
     Keep every number and every “quoted title” exactly as given; add no other number, title or claim. Do not add \
@@ -39,27 +36,57 @@ struct Wording {
     body: String,
 }
 
-/// Rewords the top cards of each surface that have no wording for their current facts. Quiet on failure.
+/// Rewords the top cards of each surface that have no wording for their current facts, each at most once in
+/// [`ASKED_AGAIN_AFTER`]. Quiet on failure.
 pub async fn phrase_pending(pool: &PgPool) {
+    let Ok(settings) = ai::load_settings(pool).await else {
+        return;
+    };
+    if ai::resolve_api_key(&settings).is_none()
+        || background::admit_by_itself(pool, AiFeature::Brief)
+            .await
+            .is_err()
+    {
+        return;
+    }
+    let kind = CallKind::Feature(AiFeature::Brief);
+    let call = Call::by_itself(pool, kind, "Worded insights").judged();
+    let model = MeteredModel::new(settings, call.clone());
+    let reworded = phrase_with(pool, &model).await;
+    call.was_useful(reworded > 0).await;
+}
+
+/// [`phrase_pending`] with `model`. Returns how many cards got a new wording.
+pub async fn phrase_with<M: TextModel>(pool: &PgPool, model: &M) -> usize {
+    let mut reworded = 0;
     let store = PgInsightStore::new(pool.clone());
     for surface in SURFACES {
-        let Ok(rows) = store.live(surface, None, OffsetDateTime::now_utc()).await else {
-            return;
+        let now = OffsetDateTime::now_utc();
+        let Ok(rows) = store.live(surface, None, now).await else {
+            return reworded;
         };
         for row in best(rows, CARDS_PER_SURFACE) {
-            if row.phrased_for_hash.as_deref() == Some(row.facts_hash.as_str()) {
+            if !wants_wording(&row, now) {
                 continue;
             }
-            match phrase_one(pool, &store, &row).await {
-                Ok(()) => {}
-                // Off, over the cap, no key, or the wait ran out: the fixed sentences stand.
+            match phrase_one(&store, model, &row).await {
+                Ok(accepted) => reworded += usize::from(accepted),
                 Err(error) => {
+                    // The fixed sentences stand, and the cards after this one would be refused too.
                     tracing::debug!(%error, "insight wording skipped");
-                    return;
+                    return reworded;
                 }
             }
         }
     }
+    reworded
+}
+
+fn wants_wording(row: &InsightRow, now: OffsetDateTime) -> bool {
+    row.phrased_for_hash.as_deref() != Some(row.facts_hash.as_str())
+        && row
+            .phrased_at
+            .is_none_or(|asked| now - asked >= ASKED_AGAIN_AFTER)
 }
 
 fn best(rows: Vec<InsightRow>, limit: usize) -> Vec<InsightRow> {
@@ -80,13 +107,12 @@ fn best(rows: Vec<InsightRow>, limit: usize) -> Vec<InsightRow> {
     agent_insights::top(scored, limit)
 }
 
-async fn phrase_one(
-    pool: &PgPool,
+/// Asks for one card's wording. `false` when what came back was refused.
+async fn phrase_one<M: TextModel>(
     store: &PgInsightStore,
+    model: &M,
     row: &InsightRow,
-) -> Result<(), AppError> {
-    background::admit_by_itself(pool, AiFeature::Brief).await?;
-    let settings = ai::load_settings(pool).await?;
+) -> Result<bool, AppError> {
     let facts = row.facts();
     let note = format!(
         "Headline: {}\nBody: {}\nFacts: {}",
@@ -94,48 +120,31 @@ async fn phrase_one(
         row.body,
         facts_text(&facts)
     );
-    let mut waits = RATE_LIMIT_WAITS.iter();
-    let kind = CallKind::Feature(AiFeature::Brief);
-    let call = Call::by_itself(pool, kind, "Worded an insight").judged();
-    let completed = loop {
-        let request = AiRequest {
-            messages: vec![
-                AiMessage {
-                    role: Role::System,
-                    content: SYSTEM_PROMPT.to_owned(),
-                },
-                AiMessage {
-                    role: Role::User,
-                    content: note.clone(),
-                },
-            ],
-            max_tokens: MAX_TOKENS,
-        };
-        match ai::complete(&settings, request, &call).await {
-            Err(AppError::AiRateLimited(_)) => match waits.next() {
-                Some(wait) => tokio::time::sleep(*wait).await,
-                None => {
-                    return Err(AppError::AiRateLimited(
-                        "the provider kept rate-limiting".to_owned(),
-                    ));
-                }
+    let request = AiRequest {
+        messages: vec![
+            AiMessage {
+                role: Role::System,
+                content: SYSTEM_PROMPT.to_owned(),
             },
-            other => break other?,
-        }
+            AiMessage {
+                role: Role::User,
+                content: note,
+            },
+        ],
+        max_tokens: MAX_TOKENS,
     };
-    let wording = accepted(&completed.text, &facts);
-    call.was_useful(wording.is_some()).await;
-    if let Some(wording) = wording {
-        store
-            .save_phrasing(
-                &row.key,
-                &facts_hash(&facts),
-                &wording.headline,
-                &wording.body,
-            )
-            .await?;
-    }
-    Ok(())
+    let answer = model.complete(request).await?;
+    let wording = accepted(&answer.text, &facts);
+    store
+        .save_phrasing(
+            &row.key,
+            &facts_hash(&facts),
+            wording
+                .as_ref()
+                .map(|wording| (wording.headline.as_str(), wording.body.as_str())),
+        )
+        .await?;
+    Ok(wording.is_some())
 }
 
 fn facts_text(facts: &[Fact]) -> String {

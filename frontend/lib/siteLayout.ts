@@ -60,7 +60,7 @@ const PANELS_GAP = 20;
 /**
  * The three page frames (Settings → Layout preview, board 17) as the CSS lays them out for a window `width` wide:
  * Read (an article), Panels (Writing, Wiki, Discover, Graph) and Plain (Home). The rail formulas mirror `--panel-l`,
- * `--panel-r` and `--read-rail-l` in `_tokens.scss`.
+ * `--panel-r` and `--read-rail-l` in `_theme.scss`.
  */
 export function framePreview(layout: SiteLayout, width = 1512): { read: PreviewBlock[]; panels: PreviewBlock[]; plain: PreviewBlock[] } {
   const readLeft = clamp(244, width * 0.17, layout.left_rail);

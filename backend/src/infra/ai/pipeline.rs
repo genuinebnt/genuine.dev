@@ -1,170 +1,165 @@
-//! Orchestrates chunking + embedding + storage for one document (RAG Phase 3).
+//! Orchestrates chunking + embedding + storage for documents (RAG Phase 3).
 
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex as StdMutex};
 
 use sqlx::PgPool;
-use tokio::sync::Mutex as AsyncMutex;
-use uuid::Uuid;
 
 use super::chunking::chunk_markdown;
 use super::embeddings::{RigEmbeddingProvider, rate_limit_pause, reindex_batch_size};
-use crate::app::ports::EmbeddingProvider;
+use crate::app::ports::{Embedded, EmbeddingProvider};
 use crate::domain::{Document, EmbeddingSettings};
 use crate::error::AppError;
 use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::embeddings_repo::{self, EmbeddingRow};
 
-/// The save hook fires `reembed_document` fire-and-forget on every save, and
-/// the embedding call it makes is a network round trip of unpredictable
-/// latency — two saves of the same document in quick succession (e.g. an
-/// autosave immediately followed by an explicit save) can run their embed
-/// calls concurrently and finish out of order, so the *older* save's
-/// slower-to-return embed response could win the final `replace_embeddings`
-/// write and leave stale chunks in place of the newer content. Serializing
-/// per document (not globally — unrelated documents must not block each
-/// other) makes the second call wait for the first's write to fully commit,
-/// so the final state always reflects whichever call was serialized last,
-/// matching save order rather than network-latency order.
-static DOCUMENT_LOCKS: LazyLock<StdMutex<HashMap<Uuid, Arc<AsyncMutex<()>>>>> =
-    LazyLock::new(|| StdMutex::new(HashMap::new()));
-
-fn document_lock(document_id: Uuid) -> Arc<AsyncMutex<()>> {
-    let mut locks = DOCUMENT_LOCKS.lock().expect("lock map poisoned");
-    locks
-        .entry(document_id)
-        .or_insert_with(|| Arc::new(AsyncMutex::new(())))
-        .clone()
-}
-
-/// Re-chunks and re-embeds `doc.body_markdown`, replacing every previously
-/// stored chunk for `doc.id`. A no-API-key `EmbeddingSettings` (the
-/// zero-config default) is treated as "retrieval not set up yet", not an
-/// error — callers that don't want that distinction can match on the error
-/// themselves, but the common caller (the save hook) just logs and moves on
-/// either way.
+/// Brings one document's stored chunks up to date with what it says now, and tells why when it could not.
 ///
-/// Takes the whole `Document`, not just its body: each stored row carries a
-/// self-contained `document` JSON payload for retrieval attribution and
-/// context (title, tags, series position, status, …) — `rig-postgres`'s
-/// search reads `(id, document, embedding)` with no join back to
-/// `documents`, so all of that has to be denormalized onto the row itself.
-/// Every save re-embeds unconditionally, so this stays fresh for free on the
-/// next edit even if only metadata changed.
+/// Which document a chunk belongs to is all a row stores of it: title, tags and series are read from the document when it
+/// is searched, so a save that changes only those sends nothing.
 pub async fn reembed_document(
     pool: &PgPool,
     settings: &EmbeddingSettings,
     doc: &Document,
 ) -> Result<(), AppError> {
-    let lock = document_lock(doc.id);
-    let _guard = lock.lock().await;
-
-    let chunks = chunk_markdown(&doc.body_markdown);
-    if chunks.is_empty() {
-        return embeddings_repo::replace_embeddings(pool, doc.id, &settings.model, Vec::new())
-            .await;
+    let documents = std::slice::from_ref(doc);
+    let call = Call::by_owner(pool, CallKind::Embeddings, "Indexed again").about(doc.id);
+    let outcome = reembed_all(pool, settings, call, documents, Stored::Reuse, |_| true).await;
+    match outcome.problem {
+        Some(problem) => Err(AppError::Ai(problem)),
+        None => Ok(()),
     }
-
-    let call = Call::by_itself(pool, CallKind::Embeddings, "Saved").about(doc.id);
-    let provider = RigEmbeddingProvider::new(settings.clone(), call);
-    let pending: Vec<PendingChunk> = chunks
-        .iter()
-        .map(|text| PendingChunk {
-            document_id: doc.id,
-            text: text.clone(),
-        })
-        .collect();
-    let mut vectors = Vec::with_capacity(chunks.len());
-    for batch in pending.chunks(reindex_batch_size(settings)) {
-        let embedded = embed_batch(&provider, batch).await?;
-        vectors.extend(embedded.vectors);
-    }
-
-    let rows = chunks
-        .into_iter()
-        .zip(vectors)
-        .map(|(chunk_text, embedding)| EmbeddingRow {
-            chunk_text,
-            embedding,
-        })
-        .collect();
-
-    embeddings_repo::replace_embeddings(pool, doc.id, &settings.model, rows).await
 }
 
-/// Chunks that came from a specific document, tracked through a batched embed
-/// call so the resulting vectors can be routed back to the right document.
-struct PendingChunk {
-    document_id: Uuid,
-    text: String,
+/// What becomes of a chunk that is stored already, word for word, under the model in use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stored {
+    /// Its vector is kept: the same words give the same vector, so asking again buys nothing.
+    Reuse,
+    /// It is asked for again, for the owner who wants the whole index built anew.
+    Replace,
 }
 
-/// A rate-limited batch is asked for again this many times before the group counts as failed.
-const REINDEX_RATE_LIMIT_RETRIES: usize = 4;
+/// A document, its chunks as they are now, and the vectors known for them.
+struct Page<'a> {
+    doc: &'a Document,
+    chunks: Vec<String>,
+    vectors: HashMap<String, Vec<f32>>,
+}
 
-/// How a reindex run ended.
+/// A batch that ran into a limit for the minute is asked for again this many times before the run counts as failed.
+const RATE_LIMIT_RETRIES: usize = 4;
+/// Documents written back together at most, so a run over pages with nothing new does not hold all their vectors at once.
+const MOST_PAGES_IN_A_GROUP: usize = 20;
+
+/// How a run ended.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ReindexOutcome {
     pub done: usize,
     pub failed: usize,
+    /// Chunks sent to the provider; the ones stored already are not among them.
+    pub chunks: usize,
+    /// What went wrong last, in the provider's words.
+    pub problem: Option<String>,
 }
 
-/// Re-embeds `documents`, batching provider calls **across** documents rather than
-/// one call per document like [`reembed_document`]: documents are taken in groups
-/// whose chunks fill about one batch, embedded together, then written back per
-/// document under the same per-document lock a save uses. `on_group` hears the
-/// running totals after each group, and returning `false` from it stops the run
-/// there, so a paused reindex keeps every group it finished.
+/// [`embed_pages`] with the provider and model of `settings`, every request written down for `call`.
 pub async fn reembed_all(
     pool: &PgPool,
     settings: &EmbeddingSettings,
+    call: Call,
     documents: &[Document],
+    stored: Stored,
+    on_group: impl FnMut(&ReindexOutcome) -> bool,
+) -> ReindexOutcome {
+    let target = Target {
+        pool,
+        provider: &RigEmbeddingProvider::new(settings.clone(), call),
+        model: &settings.model,
+        batch_size: reindex_batch_size(settings),
+    };
+    embed_pages(&target, documents, stored, on_group).await
+}
+
+/// Where vectors come from and go to.
+pub struct Target<'a, P> {
+    pub pool: &'a PgPool,
+    pub provider: &'a P,
+    pub model: &'a str,
+    /// The most chunks in one call.
+    pub batch_size: usize,
+}
+
+/// Embeds what `documents` say now, batching provider calls **across** documents: they are taken in groups whose missing
+/// chunks fill about one batch, embedded together, then written back one by one. `on_group` hears the running totals after
+/// each group, and returning `false` from it stops the run there, so a paused run keeps every group it finished. A provider
+/// that refuses for longer than a minute ends the run: the groups after it would only be refused too.
+pub async fn embed_pages<P: EmbeddingProvider>(
+    target: &Target<'_, P>,
+    documents: &[Document],
+    stored: Stored,
     mut on_group: impl FnMut(&ReindexOutcome) -> bool,
 ) -> ReindexOutcome {
-    let call = Call::by_owner(pool, CallKind::Embeddings, "Indexed every page again");
-    let provider = RigEmbeddingProvider::new(settings.clone(), call);
-    let batch_size = reindex_batch_size(settings);
     let mut outcome = ReindexOutcome::default();
-    let mut group: Vec<&Document> = Vec::new();
-    let mut pending: Vec<PendingChunk> = Vec::new();
+    let mut group: Vec<Page<'_>> = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
 
     for (index, doc) in documents.iter().enumerate() {
-        pending.extend(
-            chunk_markdown(&doc.body_markdown)
-                .into_iter()
-                .map(|text| PendingChunk {
-                    document_id: doc.id,
-                    text,
-                }),
-        );
-        group.push(doc);
+        let chunks = chunk_markdown(&doc.body_markdown);
+        let vectors = match stored {
+            Stored::Reuse => known_vectors(target, doc).await,
+            Stored::Replace => HashMap::new(),
+        };
+        for chunk in &chunks {
+            if !vectors.contains_key(chunk) && !missing.contains(chunk) {
+                missing.push(chunk.clone());
+            }
+        }
+        group.push(Page {
+            doc,
+            chunks,
+            vectors,
+        });
         let last = index + 1 == documents.len();
-        if pending.len() < batch_size && !last {
+        if missing.len() < target.batch_size && group.len() < MOST_PAGES_IN_A_GROUP && !last {
             continue;
         }
-        embed_group(pool, settings, &provider, &group, &pending, &mut outcome).await;
-        group.clear();
-        pending.clear();
-        if !on_group(&outcome) {
+        let pages = std::mem::take(&mut group);
+        let wanted = std::mem::take(&mut missing);
+        let goes_on = embed_group(target, pages, wanted, &mut outcome).await;
+        if !goes_on {
+            let left = documents.len() - outcome.done;
+            outcome.failed += left;
+            outcome.done += left;
+        }
+        if !on_group(&outcome) || !goes_on {
             break;
         }
     }
     outcome
 }
 
-/// One provider call for `batch`, waiting out a per-minute rate limit (a free key has one)
-/// instead of failing every page in the group.
-async fn embed_batch(
-    provider: &RigEmbeddingProvider,
-    batch: &[PendingChunk],
-) -> Result<crate::app::ports::Embedded, AppError> {
+/// The vectors stored for `doc` under the model in use. A failed read costs asking for them again, nothing else.
+async fn known_vectors<P>(target: &Target<'_, P>, doc: &Document) -> HashMap<String, Vec<f32>> {
+    embeddings_repo::stored_vectors(target.pool, doc.id, target.model)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(document_id = %doc.id, %error, "the stored embeddings could not be read");
+            HashMap::new()
+        })
+}
+
+/// One provider call for `texts`, waiting out a limit for the minute (a free key has one) instead of failing every page
+/// in the group.
+async fn embed_batch<P: EmbeddingProvider>(
+    provider: &P,
+    texts: &[String],
+) -> Result<Embedded, AppError> {
     let mut retries = 0;
     loop {
-        let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
-        match provider.embed(texts).await {
-            Err(err) if retries < REINDEX_RATE_LIMIT_RETRIES => match rate_limit_pause(&err) {
+        match provider.embed(texts.to_vec()).await {
+            Err(err) if retries < RATE_LIMIT_RETRIES => match rate_limit_pause(&err) {
                 Some(pause) => {
-                    tracing::info!(?pause, "reindex: rate limited, waiting");
+                    tracing::info!(?pause, "embedding: rate limited, waiting");
                     retries += 1;
                     tokio::time::sleep(pause).await;
                 }
@@ -175,47 +170,60 @@ async fn embed_batch(
     }
 }
 
-async fn embed_group(
-    pool: &PgPool,
-    settings: &EmbeddingSettings,
-    provider: &RigEmbeddingProvider,
-    group: &[&Document],
-    pending: &[PendingChunk],
+/// Embeds `missing` and writes the group's pages back. `false` when the provider refused, so the run should end.
+async fn embed_group<P: EmbeddingProvider>(
+    target: &Target<'_, P>,
+    pages: Vec<Page<'_>>,
+    missing: Vec<String>,
     outcome: &mut ReindexOutcome,
-) {
-    let mut rows_by_document: HashMap<Uuid, Vec<EmbeddingRow>> = HashMap::new();
-    for batch in pending.chunks(reindex_batch_size(settings)) {
-        match embed_batch(provider, batch).await {
+) -> bool {
+    let mut new: HashMap<String, Vec<f32>> = HashMap::new();
+    for batch in missing.chunks(target.batch_size) {
+        match embed_batch(target.provider, batch).await {
             Ok(embedded) => {
-                for (chunk, embedding) in batch.iter().zip(embedded.vectors) {
-                    rows_by_document
-                        .entry(chunk.document_id)
-                        .or_default()
-                        .push(EmbeddingRow {
-                            chunk_text: chunk.text.clone(),
-                            embedding,
-                        });
-                }
+                outcome.chunks += batch.len();
+                new.extend(batch.iter().cloned().zip(embedded.vectors));
             }
-            Err(err) => {
-                tracing::warn!(error = %err, "reindex: batch embedding call failed");
-                outcome.failed += group.len();
-                outcome.done += group.len();
-                return;
+            Err(error) => {
+                tracing::warn!(%error, "an embedding call failed");
+                outcome.failed += pages.len();
+                outcome.done += pages.len();
+                outcome.problem = Some(error.to_string());
+                return false;
             }
         }
     }
 
-    for doc in group {
-        let rows = rows_by_document.remove(&doc.id).unwrap_or_default();
-        let lock = document_lock(doc.id);
-        let _guard = lock.lock().await;
-        if let Err(err) =
-            embeddings_repo::replace_embeddings(pool, doc.id, &settings.model, rows).await
+    for page in pages {
+        let rows = page
+            .chunks
+            .into_iter()
+            .filter_map(|chunk_text| {
+                let vector = page
+                    .vectors
+                    .get(&chunk_text)
+                    .or_else(|| new.get(&chunk_text));
+                vector.cloned().map(|embedding| EmbeddingRow {
+                    chunk_text,
+                    embedding,
+                })
+            })
+            .collect();
+        let doc = page.doc;
+        if let Err(error) = embeddings_repo::replace_embeddings(
+            target.pool,
+            doc.id,
+            doc.updated_at,
+            target.model,
+            rows,
+        )
+        .await
         {
-            tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to store embeddings");
+            tracing::warn!(document_id = %doc.id, %error, "embeddings could not be stored");
             outcome.failed += 1;
+            outcome.problem = Some(error.to_string());
         }
         outcome.done += 1;
     }
+    true
 }

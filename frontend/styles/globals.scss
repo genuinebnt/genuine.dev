@@ -1,12 +1,7 @@
-// Split into partials by concern (see docs/ARCHITECTURE.md §13 "known gap" —
-// this used to be one ~5000-line file). Order here IS the cascade order: each
-// partial is @used exactly once, in this sequence, so moving a line between
-// files changes nothing about the compiled CSS, but reordering these lines
-// would. `tokens`/`base` hold the shared $themes map, functions, and
-// mixins (liquid-glass, read-column-host) every later partial
-// pulls in via `@use "tokens" as *;` / `@use "base" as *;`.
-@use "tokens" as *;
-@use "base" as *;
+// What every page needs, one partial per concern. The order here is the cascade order: `theme` holds the variables and the bare elements,
+// and `tokens` and `base` (no output of their own) the functions and mixins that later partials take from.
+// What only the owner's pages under /admin draw is in `owner.scss`, so a reader does not wait for it.
+@use "theme" as *;
 @use "header" as *;
 @use "motion" as *;
 @use "transitions" as *;
@@ -22,17 +17,13 @@
 @use "cover-art" as *;
 @use "wiki" as *;
 @use "graph" as *;
-@use "login" as *;
 @use "analytics" as *;
 @use "ai-usage" as *;
 @use "notifications" as *;
-@use "settings" as *;
-@use "festival-settings" as *;
 @use "components" as *;
 @use "editor-inline" as *;
 @use "home" as *;
 @use "admin" as *;
-@use "admin-settings" as *;
 @use "content-tools" as *;
 @use "misc-pages" as *;
 @use "reading-blocks" as *;
@@ -61,25 +52,12 @@
 @use "extras" as *;
 @use "explore" as *;
 @use "responsive" as *;
-@use "library" as *;
 @use "floating" as *;
 @use "assistant" as *;
 @use "author-tools" as *;
-@use "ops-extras" as *;
-@use "admin-tools" as *;
-@use "editor" as *;
-@use "inspector" as *;
-@use "editor-assistant" as *;
+@use "overlay" as *;
 @use "read-finished" as *;
-@use "code-window" as *;
-@use "block-settings" as *;
-@use "card-words" as *;
-@use "editor-drawing" as *;
-@use "presence" as *;
-@use "edit-with-ai" as *;
 @use "live" as *;
-@use "start-post" as *;
-@use "agent-boards" as *;
 @use "features" as *;
 @use "density" as *;
 @use "landscape" as *;

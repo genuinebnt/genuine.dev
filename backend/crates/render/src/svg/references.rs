@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-/// The site's custom properties a drawing may use (`frontend/styles/_tokens.scss`; a test keeps this in step with it).
+/// The site's custom properties a drawing may use (`frontend/styles/_tokens.scss` and `_theme.scss`; a test keeps this in step with it).
 const TOKENS: [&str; 25] = [
     "fg",
     "mut",
@@ -96,12 +96,17 @@ mod tests {
 
     #[test]
     fn every_token_is_in_the_stylesheet() {
-        let Ok(scss) = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../frontend/styles/_tokens.scss"
-        )) else {
+        // Colours come from each theme's map through a mixin; the other tokens are written out.
+        let read = |file: &str| {
+            std::fs::read_to_string(format!(
+                "{}/../../../frontend/styles/{file}",
+                env!("CARGO_MANIFEST_DIR")
+            ))
+        };
+        let (Ok(mixins), Ok(theme)) = (read("_tokens.scss"), read("_theme.scss")) else {
             return;
         };
+        let scss = mixins + &theme;
         for token in TOKENS {
             assert!(scss.contains(&format!("--{token}:")), "{token}");
         }

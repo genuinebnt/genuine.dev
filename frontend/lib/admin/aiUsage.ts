@@ -443,7 +443,7 @@ export function lineNote(line: LogLine): string {
 export function starterText(line: Pick<LogLine, "started_by" | "label">): string {
   if (line.started_by === "owner") return "You";
   if (line.started_by === "reader") return "A reader";
-  return line.label === "Saved" ? "Saving a post" : "The clock";
+  return line.label.startsWith("Saved") ? "Saving a post" : "The clock";
 }
 
 /** The same words sent again and again, in a sentence; `null` when each request had something new, or that is not known. */

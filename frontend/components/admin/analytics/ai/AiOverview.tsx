@@ -191,7 +191,7 @@ function carried(values: (number | null)[]): number[] {
 }
 
 const JOBS: Record<JobKey, { name: string; feature: AiFeature; when: string; useful: string }> = {
-  search: { name: "Search index", feature: "passages", when: "When you save a post", useful: "Text had changed in" },
+  search: { name: "Search index", feature: "passages", when: "Two minutes after you save a post", useful: "Text had changed in" },
   glossary: { name: "Glossary drafts", feature: "glossary", when: "When a published page changes", useful: "Found something in" },
   wording: { name: "Insight wording", feature: "brief", when: "Every hour, if something is new", useful: "Changed a card in" },
   assistant: { name: "Routines", feature: "agent", when: "At the times you set", useful: "" },

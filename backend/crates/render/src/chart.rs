@@ -6,7 +6,8 @@
 use std::fmt::Write as _;
 
 use crate::directive::{Args, Block};
-use crate::html::{escape_html, inline_label};
+use crate::escape::escape_html;
+use crate::html::inline_label;
 use crate::types::Diagnostic;
 
 /// The series colours the stylesheet has, kept apart for colour blind readers (`--series-1` to `--series-8`).

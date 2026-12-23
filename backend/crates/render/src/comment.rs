@@ -31,14 +31,19 @@ impl MarkdownRenderer {
         let mut html = String::new();
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
         let html = mark_links(&html);
-        code_blocks
-            .iter()
-            .enumerate()
-            .fold(html, |html, (index, (language, code))| {
-                let placeholder = format!("<pre><code>{}\n</code></pre>", code_placeholder(index));
-                let block = self.render_code_block(parse_code_fence(language), code, None);
-                html.replacen(&placeholder, &block, 1)
-            })
+        // The placeholders stand in the order the blocks were held in, so one walk puts all of them back.
+        let mut out = String::with_capacity(html.len());
+        let mut rest = html.as_str();
+        for (index, (language, code)) in code_blocks.iter().enumerate() {
+            let placeholder = format!("<pre><code>{}\n</code></pre>", code_placeholder(index));
+            let Some((before, after)) = rest.split_once(&placeholder) else {
+                continue;
+            };
+            out.push_str(before);
+            out.push_str(&self.render_code_block(parse_code_fence(language), code, None));
+            rest = after;
+        }
+        out + rest
     }
 }
 
@@ -155,6 +160,17 @@ mod tests {
             "{html}"
         );
         assert!(html.contains("epoch"), "{html}");
+        assert!(!html.contains("COMMENTCODE"), "{html}");
+    }
+
+    #[test]
+    fn puts_every_block_back_where_it_was_written() {
+        let html = render("```\none\n```\nmiddle\n\n```\ntwo\n```\nend");
+        let places = ["one", "middle", "two", "end"].map(|word| html.find(word));
+        assert!(
+            places.is_sorted() && places.iter().all(Option::is_some),
+            "{html}"
+        );
         assert!(!html.contains("COMMENTCODE"), "{html}");
     }
 

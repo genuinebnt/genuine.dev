@@ -268,20 +268,30 @@ async fn a_request_past_its_keep_time_goes_into_its_days_total_once() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_request_nobody_waits_for_any_more_is_still_written_down() {
+    let call = |pool: &PgPool| Call::owners(pool, AiFeature::Agent, "Answer in a conversation");
     let pool = fresh_database().await;
-    drop(Call::owners(&pool, AiFeature::Agent, "Answer in a conversation").sent("gemini", MODEL));
-    let mut outcome: Option<String> = None;
+    drop(call(&pool).sent("gemini", MODEL));
+    assert_eq!(only_outcome(&pool).await.as_deref(), Some("stopped"));
+
+    let pool = fresh_database().await;
+    let gave_up = std::time::Instant::now();
+    drop(call(&pool).waited_for_until(gave_up).sent("gemini", MODEL));
+    assert_eq!(only_outcome(&pool).await.as_deref(), Some("no_answer"));
+}
+
+/// The outcome of the one request in the log, once it is written.
+async fn only_outcome(pool: &PgPool) -> Option<String> {
     for _ in 0..100 {
-        outcome = sqlx::query_scalar("select outcome from ai_calls")
-            .fetch_optional(&pool)
+        let outcome = sqlx::query_scalar("select outcome from ai_calls")
+            .fetch_optional(pool)
             .await
             .expect("read");
         if outcome.is_some() {
-            break;
+            return outcome;
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
-    assert_eq!(outcome.as_deref(), Some("stopped"));
+    None
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -143,7 +143,7 @@ fn tag_offences(html: &str, found: &mut Vec<String>) {
             found.push("a tag too long to check".to_owned());
             continue;
         }
-        let element = tag.name.as_str();
+        let element = tag.name.as_ref();
         if ACTIVE_ELEMENTS.contains(&element) {
             found.push(format!("a `<{element}>` element"));
         }

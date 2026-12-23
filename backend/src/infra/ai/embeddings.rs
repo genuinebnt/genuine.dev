@@ -128,24 +128,34 @@ pub fn reindex_batch_size(settings: &EmbeddingSettings) -> usize {
     }
 }
 
-/// When an embedding call failed on the provider's rate limit, how long to wait before
-/// asking again: the provider's own `retryDelay` (Gemini sends "58s"), else a minute.
+/// When an embedding call failed on the provider's limit for the minute, how long to wait before asking again: the
+/// provider's own `retryDelay` (Gemini sends "58s"), else half a minute. `None` for every other failure, a spent day
+/// among them: asking again within minutes is only refused again.
 pub fn rate_limit_pause(err: &AppError) -> Option<Duration> {
     let AppError::Ai(message) = err else {
         return None;
     };
-    if !message.contains("429") {
+    if !message.contains(TOO_MANY) || message.contains(DAILY_QUOTA) {
         return None;
     }
-    let asked = message
+    let asked = asked_to_wait(message).unwrap_or(DEFAULT_RATE_LIMIT_PAUSE);
+    (asked <= MAX_RATE_LIMIT_PAUSE).then(|| asked.max(Duration::from_secs(1)))
+}
+
+/// The wait a refusal names, when it does.
+fn asked_to_wait(message: &str) -> Option<Duration> {
+    message
         .split_once("\"retryDelay\": \"")
         .and_then(|(_, rest)| rest.split_once('s'))
         .and_then(|(seconds, _)| seconds.trim().parse::<f64>().ok())
         .map(Duration::from_secs_f64)
-        .unwrap_or(DEFAULT_RATE_LIMIT_PAUSE);
-    Some(asked.clamp(Duration::from_secs(1), MAX_RATE_LIMIT_PAUSE))
 }
 
+/// The status of a refusal over a limit.
+const TOO_MANY: &str = "429";
+
+/// In the name of the quota Gemini says was used up, when it is the day's.
+const DAILY_QUOTA: &str = "PerDay";
 const DEFAULT_RATE_LIMIT_PAUSE: Duration = Duration::from_secs(30);
 const MAX_RATE_LIMIT_PAUSE: Duration = Duration::from_secs(65);
 
@@ -167,9 +177,10 @@ async fn embed_texts(
                 "{} embedding request failed: {words}",
                 provider_name(settings)
             ));
-            let outcome = match rate_limit_pause(&error) {
-                Some(_) => Outcome::of_limit(None, &words),
-                None => Outcome::Failed,
+            let outcome = if words.contains(TOO_MANY) {
+                Outcome::of_limit(asked_to_wait(&words), &words)
+            } else {
+                Outcome::Failed
             };
             sent.refused(outcome, &words).await;
             return Err(error);
@@ -288,9 +299,13 @@ mod rate_limit_tests {
     }
 
     #[test]
-    fn a_very_long_delay_is_capped() {
-        let err = failure("status 429: \"retryDelay\": \"900s\"");
-        assert_eq!(rate_limit_pause(&err), Some(MAX_RATE_LIMIT_PAUSE));
+    fn a_limit_that_lasts_longer_than_a_minute_is_not_waited_out() {
+        let long = failure("status 429: \"retryDelay\": \"900s\"");
+        assert_eq!(rate_limit_pause(&long), None);
+        let spent_day = failure(
+            "status 429: \"quotaId\": \"EmbedContentRequestsPerDayPerProjectPerModel-FreeTier\", \"retryDelay\": \"2s\"",
+        );
+        assert_eq!(rate_limit_pause(&spent_day), None);
     }
 
     #[test]

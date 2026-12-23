@@ -31,6 +31,7 @@ use crate::infra::jobs::Jobs;
 use crate::infra::linkcheck::LinkChecker;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
+use crate::infra::outline::KeptOutlines;
 use crate::infra::passkeys::Challenges;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
@@ -61,6 +62,7 @@ pub struct AppState {
     /// What ⌘K searches in the browser, until a published page changes.
     pub search_index: KeptSearchIndex,
     pub glossary: KeptGlossary,
+    pub outlines: KeptOutlines,
     pub link_checker: Arc<LinkChecker>,
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
@@ -152,6 +154,7 @@ impl AppState {
             books: BookShelf::default(),
             search_index: KeptSearchIndex::default(),
             glossary: KeptGlossary::default(),
+            outlines: KeptOutlines::default(),
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
             github_publisher,
@@ -248,6 +251,12 @@ impl FromRef<AppState> for Option<RunnerClient> {
 impl FromRef<AppState> for SystemMetrics {
     fn from_ref(state: &AppState) -> SystemMetrics {
         state.system_metrics.clone()
+    }
+}
+
+impl FromRef<AppState> for KeptOutlines {
+    fn from_ref(state: &AppState) -> KeptOutlines {
+        state.outlines.clone()
     }
 }
 

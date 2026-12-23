@@ -95,7 +95,7 @@ frontend/
   app/                   # Next.js App Router routes
   components/            # React components (incl. admin editor, navbar widgets)
   lib/                    # theme resolution, API clients, shared helpers
-  styles/                 # globals.scss (theme tokens + all page/component styles)
+  styles/                 # globals.scss (theme + what readers see), owner.scss (only under /admin)
 ```
 
 ## Coding conventions

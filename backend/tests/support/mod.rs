@@ -47,6 +47,16 @@ pub async fn fresh_database() -> PgPool {
         .expect("connect to the test database")
 }
 
+/// The version a stored document is at.
+#[allow(dead_code)] // Only the tests that store embeddings ask.
+pub async fn saved_at(pool: &PgPool, id: Uuid) -> time::OffsetDateTime {
+    sqlx::query_scalar("select updated_at from documents where id = $1")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .expect("a document")
+}
+
 fn shared_server() -> &'static SharedServer {
     static SHARED: OnceLock<SharedServer> = OnceLock::new();
     SHARED.get_or_init(|| {

@@ -37,7 +37,8 @@ const STAGGER_STEP_MS = numberOf(/STAGGER_STEP_MS = (\d+)/);
 const STAGGER_LIMIT = numberOf(/STAGGER_LIMIT = (\d+)/);
 const CHECK_DRAW_MS = 240;
 
-const css = sass.compile(join(root, "styles/globals.scss"), { quietDeps: true, silenceDeprecations: ["import", "global-builtin", "mixed-decls"] }).css;
+const css = ["globals", "owner"].map((sheet) =>
+  sass.compile(join(root, `styles/${sheet}.scss`), { quietDeps: true, silenceDeprecations: ["import", "global-builtin", "mixed-decls"] }).css).join("\n");
 
 async function bundleSpecimens() {
   const outDir = mkdtempSync(join(tmpdir(), "motion-"));

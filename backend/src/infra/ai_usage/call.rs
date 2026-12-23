@@ -125,6 +125,7 @@ pub struct Call {
     agent: Option<String>,
     run: Option<Uuid>,
     post: Option<Post>,
+    waited_for_until: Option<Instant>,
 }
 
 impl Call {
@@ -138,6 +139,7 @@ impl Call {
             agent: None,
             run: None,
             post: None,
+            waited_for_until: None,
         }
     }
 
@@ -182,6 +184,12 @@ impl Call {
     /// The assistant's run it is a step of. A helper's steps belong to the run that asked for the helper.
     pub fn in_run(mut self, run: Uuid) -> Self {
         self.run = Some(run);
+        self
+    }
+
+    /// When whoever asks gives up on it, for a wait shorter than most.
+    pub fn waited_for_until(mut self, deadline: Instant) -> Self {
+        self.waited_for_until = Some(deadline);
         self
     }
 
@@ -289,7 +297,11 @@ impl Drop for Sent {
     fn drop(&mut self) {
         let Some(row) = self.row.take() else { return };
         let took = self.started.elapsed();
-        let outcome = if took >= WAITED_OUT {
+        let waited_out = match row.call.waited_for_until {
+            Some(deadline) => Instant::now() >= deadline,
+            None => took >= WAITED_OUT,
+        };
+        let outcome = if waited_out {
             Outcome::NoAnswer
         } else {
             Outcome::Stopped

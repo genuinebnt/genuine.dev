@@ -246,7 +246,7 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
         // Extra signal the model can actually reason with — recency, series
         // position, tags — rather than just enough to attribute the quote.
         // Draft status especially: without it, a chunk from an unpublished
-        // draft (embeddings are generated on every save, published or not)
+        // draft (a saved page is indexed, published or not)
         // would read exactly like live content.
         let mut meta_bits = Vec::new();
         if chunk.document_status == "draft" {
