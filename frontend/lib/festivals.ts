@@ -1,11 +1,24 @@
 import type { MakeCostume } from "./festival/costume";
 
 /**
- * Which festivals the site dresses up for, and when (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
+ * Which festivals the site dresses up for, and when, and what it wears between them (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
 export const FESTIVALS = ["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"] as const;
 export type Festival = (typeof FESTIVALS)[number];
+/** The festivals that last for months. Scenery for the whole year takes their place; every other festival is a holiday and shows over it. */
+export type LongSeason = "winter" | "spring" | "autumn";
+export const isLongSeason = (festival: Festival): festival is LongSeason => festival === "winter" || festival === "spring" || festival === "autumn";
+
+/** Scenery that lasts all year, for whoever picks it: the mood of a story, with drawings of our own. */
+export const WORLDS = ["quest", "space", "arcade"] as const;
+export type World = (typeof WORLDS)[number];
+/** What the site can wear while no holiday is on. */
+export const SCENERY = [...WORLDS, "seasons", "plain"] as const;
+export type Scenery = (typeof SCENERY)[number];
+export const isWorld = (value: Festival | Scenery): value is World => (WORLDS as readonly string[]).includes(value);
+/** Everything the site has drawings for. */
+export type Outfit = Festival | World;
 /** The ones with the same dates every year. Easter moves with the moon, and the night sky comes out for meteor showers. */
 export type YearlyFestival = Exclude<Festival, "easter" | "night_sky">;
 
@@ -26,11 +39,13 @@ export const SHOWERS = {
 export type Shower = keyof typeof SHOWERS;
 export type NightSkySeason = { on: boolean; showers: Shower[] };
 export type Seasons = Record<YearlyFestival, Season> & { easter: EasterSeason; night_sky: NightSkySeason };
-export type FestivalSettings = { on: boolean; animation: boolean; seasons: Seasons };
+/** `between` is what shows while no holiday is on. */
+export type FestivalSettings = { on: boolean; animation: boolean; between: Scenery; seasons: Seasons };
 
 export const DEFAULT_FESTIVALS: FestivalSettings = {
   on: true,
   animation: true,
+  between: "seasons",
   seasons: {
     christmas: { on: true, from: "12-01", to: "12-26" },
     new_year: { on: true, from: "12-27", to: "01-03" },
@@ -45,8 +60,8 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
 };
 
 /** What the server sends: one that is older than the site, as in the middle of a deploy, does not know the newest festivals. */
-export type SentFestivals = Omit<FestivalSettings, "seasons"> & { seasons: Partial<Seasons> };
-export const withEveryFestival = (sent: SentFestivals): FestivalSettings => ({ ...sent, seasons: { ...DEFAULT_FESTIVALS.seasons, ...sent.seasons } });
+export type SentFestivals = Omit<FestivalSettings, "seasons" | "between"> & { between?: Scenery; seasons: Partial<Seasons> };
+export const withEveryFestival = (sent: SentFestivals): FestivalSettings => ({ ...DEFAULT_FESTIVALS, ...sent, seasons: { ...DEFAULT_FESTIVALS.seasons, ...sent.seasons } });
 
 export const FESTIVAL_NAME: Record<Festival, string> = {
   christmas: "Christmas",
@@ -60,7 +75,16 @@ export const FESTIVAL_NAME: Record<Festival, string> = {
   halloween: "Halloween",
 };
 
-const COSTUMES: Record<Festival, () => Promise<MakeCostume>> = {
+export const SCENERY_NAME: Record<Scenery, string> = {
+  quest: "Fantasy quest",
+  space: "Space opera",
+  arcade: "Retro arcade",
+  seasons: "Seasons",
+  plain: "Plain",
+};
+export const outfitName = (outfit: Outfit) => (isWorld(outfit) ? SCENERY_NAME[outfit] : FESTIVAL_NAME[outfit]);
+
+const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   christmas: () => import("./festival/christmas").then((m) => m.christmas),
   new_year: () => import("./festival/newYear").then((m) => m.newYear),
   winter: () => import("./festival/winter").then((m) => m.winter),
@@ -70,12 +94,15 @@ const COSTUMES: Record<Festival, () => Promise<MakeCostume>> = {
   night_sky: () => import("./festival/nightSky").then((m) => m.nightSky),
   autumn: () => import("./festival/autumn").then((m) => m.autumn),
   halloween: () => import("./festival/halloween").then((m) => m.halloween),
+  quest: () => import("./festival/quest").then((m) => m.quest),
+  space: () => import("./festival/space").then((m) => m.space),
+  arcade: () => import("./festival/arcade").then((m) => m.arcade),
 };
-export const loadCostume = (festival: Festival) => COSTUMES[festival]();
+export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 
 /** A day as a whole number: days since 1 January 1970. */
 export type Day = number;
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 const dayOf = (year: number, month: number, day: number): Day => Date.UTC(year, month - 1, day) / DAY_MS;
 /** Today by the calendar of whoever is looking. */
 export const today = (): Day => {
@@ -129,49 +156,77 @@ const spansAround = (seasons: Seasons, festival: Festival, day: Day): Span[] =>
 export const nextSpan = (seasons: Seasons, festival: Festival, day: Day): Span | null =>
   spansAround(seasons, festival, day).find(({ last }) => day <= last) ?? null;
 
-/** What shows on a day. Where two overlap the shorter one does: a holiday inside a season. */
-function showingOn(settings: FestivalSettings, day: Day): { festival: Festival; span: Span } | null {
-  if (!settings.on) return null;
-  const now = FESTIVALS.filter((festival) => settings.seasons[festival].on).flatMap((festival) => {
-    const span = spansAround(settings.seasons, festival, day).find((each) => holds(each, day));
-    return span ? [{ festival, span }] : [];
-  });
-  return now.sort((a, b) => spanLength(a.span) - spanLength(b.span))[0] ?? null;
-}
-export const festivalOn = (settings: FestivalSettings, day: Day): Festival | null => showingOn(settings, day)?.festival ?? null;
+/** A reader's own choice. `scenery` is `null` until they make one: the owner's stands. */
+export type SceneryPick = { scenery: Scenery | null; holidays: boolean };
+export const NO_PICK: SceneryPick = { scenery: null, holidays: true };
 
-export type YearPart = { festival: Festival; span: Span; from: number; days: number };
-/** Twelve months from the first of this one, cut where the festival that shows changes. `from` is in days from there. */
+/**
+ * What shows on a day. A holiday shows over any scenery, and where two overlap the shorter one does. The seasons are scenery like the
+ * others: one shows only where nothing else was picked for the time between the holidays.
+ */
+function showingOn(settings: FestivalSettings, day: Day, pick: SceneryPick): { outfit: Outfit; span: Span | null } | null {
+  const scenery = pick.scenery ?? settings.between;
+  const now = FESTIVALS.filter((festival) => settings.on && settings.seasons[festival].on && (isLongSeason(festival) ? scenery === "seasons" : pick.holidays)).flatMap((festival) => {
+    const span = spansAround(settings.seasons, festival, day).find((each) => holds(each, day));
+    return span ? [{ outfit: festival, span }] : [];
+  });
+  now.sort((a, b) => spanLength(a.span) - spanLength(b.span));
+  return now[0] ?? (isWorld(scenery) ? { outfit: scenery, span: null } : null);
+}
+export const outfitOn = (settings: FestivalSettings, day: Day, pick = NO_PICK): Outfit | null => showingOn(settings, day, pick)?.outfit ?? null;
+
+/** The first day from this one on that has no holiday, so that a reader's scenery shows again; `null` when every day of a year has one. */
+export function sceneryBack(settings: FestivalSettings, day: Day, pick: SceneryPick): Day | null {
+  const isHoliday = (each: Day) => {
+    const outfit = outfitOn(settings, each, pick);
+    return outfit !== null && !isWorld(outfit) && !isLongSeason(outfit);
+  };
+  for (let ahead = 0; ahead <= 366; ahead++) if (!isHoliday(day + ahead)) return day + ahead;
+  return null;
+}
+
+/** `span` is the festival's own days; scenery for the whole year has none. */
+export type YearPart = { outfit: Outfit; span: Span | null; from: number; days: number };
+/** Twelve months from the first of this one, cut where what shows changes. `from` is in days from there. */
 export function yearAhead(settings: FestivalSettings, day: Day): { first: Day; days: number; parts: YearPart[] } {
   const { year, month } = partsOf(day);
   const first = dayOf(year, month, 1);
   const days = dayOf(year + 1, month, 1) - first;
   const parts: YearPart[] = [];
   for (let from = 0; from < days; from++) {
-    const showing = showingOn(settings, first + from);
+    const showing = showingOn(settings, first + from, NO_PICK);
     const last = parts.at(-1);
-    if (last && last.festival === showing?.festival && last.from + last.days === from) last.days++;
+    if (last && last.outfit === showing?.outfit && last.from + last.days === from) last.days++;
     else if (showing) parts.push({ ...showing, from, days: 1 });
   }
   return { first, days, parts };
 }
 
 /**
- * Names the festival on `html` before the first paint, so the page is laid out for it from the start. The server does not know the
- * reader's date, so it sends three days and the browser picks its own. Mirrors `previewedFestival`.
+ * Names what the site wears on `html` before the first paint, so the page is laid out for it from the start. The server knows neither
+ * the reader's date nor their pick, so it sends three days, each as it is with the seasons and the holidays, with the holidays alone
+ * and with the seasons alone. Mirrors `outfitOn` and `previewedFestival`.
  */
 export function festivalBootScript(settings: FestivalSettings, serverDay: Day): string {
-  const days = Object.fromEntries([serverDay - 1, serverDay, serverDay + 1].map((day) => [day, festivalOn(settings, day)]));
-  return `(function(){try{var n=new Date(),p=new URLSearchParams(location.search).get('festival')||sessionStorage.getItem('${PREVIEW_KEY}'),f=${JSON.stringify([...FESTIVALS, "none"])}.indexOf(p)<0?${JSON.stringify(days)}[Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/${DAY_MS}]:p;if(f&&f!=='none')document.documentElement.dataset.festival=f;}catch(e){}})();`;
+  const picks: SceneryPick[] = [{ scenery: "seasons", holidays: true }, { scenery: "plain", holidays: true }, { scenery: "seasons", holidays: false }];
+  const days = Object.fromEntries([serverDay - 1, serverDay, serverDay + 1].map((day) => [day, picks.map((pick) => outfitOn(settings, day, pick))]));
+  return `(function(){try{window.__siteFestivals=${JSON.stringify(settings)};var n=new Date(),p=new URLSearchParams(location.search).get('festival')||sessionStorage.getItem('${PREVIEW_KEY}'),f=p;
+if(${JSON.stringify(PREVIEWS)}.indexOf(p)<0){var r={};try{r=JSON.parse(localStorage.getItem('${SCENERY_PICK_KEY}'))||{};}catch(e){}
+var d=${JSON.stringify(days)}[Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/${DAY_MS}],s=${JSON.stringify(SCENERY)}.indexOf(r.scenery)<0?${JSON.stringify(settings.between)}:r.scenery,h=r.holidays!==false;
+f=s==='seasons'?d&&d[h?0:2]:h&&d&&d[1]||(s==='plain'?null:s);}
+if(f&&f!=='none')document.documentElement.dataset.festival=f;}catch(e){}})();`;
 }
 
+/** Where a reader's pick is kept (`lib/scenery.ts`). */
+export const SCENERY_PICK_KEY = "sceneryPick";
 const PREVIEW_KEY = "festivalPreview";
 /** The address that shows a festival on the site in one tab, whatever the day. */
-export const previewAddress = (festival: Festival) => `/?festival=${festival}`;
+export const previewAddress = (outfit: Outfit) => `/?festival=${outfit}`;
+const PREVIEWS: readonly string[] = [...FESTIVALS, ...WORLDS, "none"];
 
-/** The festival this tab was opened to look at, or `none` for the plain site. It lasts until the tab is closed. */
-export function previewedFestival(): Festival | "none" | null {
-  const isPreview = (value: string | null): value is Festival | "none" => value === "none" || (FESTIVALS as readonly string[]).includes(value ?? "");
+/** What this tab was opened to look at, or `none` for the plain site. It lasts until the tab is closed. */
+export function previewedFestival(): Outfit | "none" | null {
+  const isPreview = (value: string | null): value is Outfit | "none" => PREVIEWS.includes(value ?? "");
   try {
     const asked = new URLSearchParams(location.search).get("festival");
     if (isPreview(asked)) sessionStorage.setItem(PREVIEW_KEY, asked);
@@ -180,4 +235,17 @@ export function previewedFestival(): Festival | "none" | null {
   } catch {
     return null;
   }
+}
+
+/** A reader who picks scenery wants to see that, so a tab that was opened to look at something stops doing so. */
+export function endPreview() {
+  try {
+    sessionStorage.removeItem(PREVIEW_KEY);
+  } catch {
+    // Storage refused: then nothing was kept either.
+  }
+  const url = new URL(location.href);
+  if (!url.searchParams.has("festival")) return;
+  url.searchParams.delete("festival");
+  history.replaceState(history.state, "", url);
 }

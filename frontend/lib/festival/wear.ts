@@ -2,7 +2,7 @@ import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
 import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
 import { gusts } from "./gust";
-import { lookOf, type Look } from "./look";
+import { lookOf, type Look, type ReaderLook } from "./look";
 import { headlineEnd, layerOf, measureAir, measureFooter, partsHere, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
 
@@ -42,7 +42,7 @@ function groundColour(): number[] {
 }
 
 /** `motion` is what the reader wants; the admin keeps still in any case, but for a sign that something is going on. */
-type Options = Pick<Look, "light" | "time" | "finished"> & { home: boolean; admin: boolean; motion: boolean; slowdown: number };
+type Options = ReaderLook & { home: boolean; admin: boolean; motion: boolean; slowdown: number };
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
 export function wear(make: MakeCostume, { back, front }: Hosts, options: Options): Dressing {

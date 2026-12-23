@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { allDone, loadSetup, setupSteps, type Setup } from "../../../lib/agent/setup";
+import { showUndoToast } from "../../../lib/toast";
 
 const HIDDEN_KEY = "assistant-setup-hidden";
 const TRIED_KEY = "assistant-setup-sample-opened";
@@ -47,6 +48,10 @@ export default function SetupCard() {
           onClick={() => {
             window.localStorage.setItem(HIDDEN_KEY, "1");
             setHidden(true);
+            showUndoToast("Closed", () => {
+              window.localStorage.removeItem(HIDDEN_KEY);
+              setHidden(false);
+            });
           }}
         >
           Skip for now

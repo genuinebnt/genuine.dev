@@ -11,7 +11,7 @@ export type Dictation =
   | { phase: "listening"; since: number; level: () => number }
   | { phase: "writing" }
   /** `again` is there when the recording is still at hand and can be sent once more. */
-  | { phase: "failed"; reason: string; again: boolean };
+  | { phase: "failed"; reason: string; again: boolean; at: number };
 
 /** One recording: what ends it, and what it leaves. */
 type Take = { stop: () => void; discard: () => void };
@@ -53,9 +53,9 @@ export function useDictation(onWords: (words: string) => void) {
       if (mine !== round.current) return;
       kept.current = null;
       if (words) tell.current(words);
-      setState(words ? { phase: "idle" } : { phase: "failed", reason: NOTHING_HEARD, again: false });
+      setState(words ? { phase: "idle" } : { phase: "failed", reason: NOTHING_HEARD, again: false, at: Date.now() });
     } catch (error) {
-      if (mine === round.current) setState({ phase: "failed", reason: failureReason(error, "Your words could not be written down. The recording is still here."), again: true });
+      if (mine === round.current) setState({ phase: "failed", reason: failureReason(error, "Your words could not be written down. The recording is still here."), again: true, at: Date.now() });
     }
   }, []);
 
@@ -95,7 +95,7 @@ export function useDictation(onWords: (words: string) => void) {
             kept.current = wav;
             void send();
           },
-          () => mine === round.current && setState({ phase: "failed", reason: NOTHING_HEARD, again: false }),
+          () => mine === round.current && setState({ phase: "failed", reason: NOTHING_HEARD, again: false, at: Date.now() }),
         );
       };
       // A phone call or a pulled-out headset ends the microphone; what was said until then is still written down.
@@ -116,7 +116,7 @@ export function useDictation(onWords: (words: string) => void) {
       });
     } catch (error) {
       void audio.close();
-      if (mine === round.current) setState({ phase: "failed", reason: microphoneProblem(error), again: false });
+      if (mine === round.current) setState({ phase: "failed", reason: microphoneProblem(error), again: false, at: Date.now() });
     }
   }, [reset, send]);
 
@@ -128,7 +128,7 @@ export function useDictation(onWords: (words: string) => void) {
   }, [reset]);
 
   /** Says why speaking cannot begin, where the owner pressed. */
-  const refuse = useCallback((reason: string) => setState({ phase: "failed", reason, again: false }), []);
+  const refuse = useCallback((reason: string) => setState({ phase: "failed", reason, again: false, at: Date.now() }), []);
 
   // Leaving the page lets go of the microphone.
   useEffect(() => reset, [reset]);

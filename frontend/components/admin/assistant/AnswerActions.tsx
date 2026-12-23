@@ -24,7 +24,7 @@ type BotTurn = Extract<Turn, { role: "bot" }>;
 /**
  * What the owner can do with a finished answer (board 30), the same in the Assistant page and the floating pane: Copy it, ask again,
  * edit the question and resend, pin the conversation, or say "This was wrong". Asking again keeps what it replaces: "‹ 2 / 3 ›" goes
- * between the ways the conversation went. More starts something from the answer: another way, a draft, an idea.
+ * between the ways the conversation went. More starts something from the answer: another way, a draft, an idea, a copy of the run for a post.
  */
 export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void }) {
   const router = useRouter();
@@ -49,6 +49,17 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
   };
 
   const outside = async () => !run || !thread || repeatsOutsideWords(thread.id, run);
+
+  const exportForPost = async () => {
+    if (!turn.view.runId) return;
+    setExportFailed(false);
+    try {
+      const { hash } = await exportRun(turn.view.runId);
+      setExported(traceDirective(hash, turn.prompt));
+    } catch {
+      setExportFailed(true);
+    }
+  };
 
   const choices: AnswerChoice[] = [
     ...(run && !last ? [{ label: "Go on from here", about: "keeps what followed", run: () => onAim({ place: { after: run }, kind: "branch", said: `Goes on after “${turn.prompt.split("\n")[0]}”` }) }] : []),
@@ -75,6 +86,11 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
     ...(run
       ? [
           {
+            label: "Export for a post",
+            about: "a copy of this run to show",
+            run: exportForPost,
+          },
+          {
             label: "Save as a test",
             about: "to play again later",
             run: () =>
@@ -98,17 +114,6 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCopied(false), 1600);
     });
-  };
-
-  const exportForPost = async () => {
-    if (!turn.view.runId) return;
-    setExportFailed(false);
-    try {
-      const { hash } = await exportRun(turn.view.runId);
-      setExported(traceDirective(hash, turn.prompt));
-    } catch {
-      setExportFailed(true);
-    }
   };
 
   const copyLine = () => {
@@ -172,11 +177,6 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
         ) : (
           <button className="k-btn xs ghost" type="button" aria-expanded={asking} onClick={() => setAsking(!asking)}>
             This was wrong
-          </button>
-        )}
-        {turn.view.runId && (
-          <button className="k-btn xs ghost" type="button" aria-expanded={exported !== null} data-tip="Make a copy of this run to show in a post" onClick={() => void exportForPost()}>
-            Export for a post
           </button>
         )}
         <AnswerMenu choices={choices} disabled={busy} />

@@ -247,6 +247,28 @@ const acceptWaiting = async (p) => {
   await p.getByRole("button", { name: "Undo all" }).waitFor();
 };
 
+/** One of the three closed: a line in its place, and its Undo. */
+const closeWaiting = async (p) => {
+  await openWaiting(p);
+  await p.getByRole("button", { name: "Close", exact: true }).nth(1).click();
+  await p.locator(".ag-folded").waitFor();
+  await p.getByRole("button", { name: "Accept all 2" }).waitFor();
+};
+/** A conversation with an answer that was cut off before a later one came, and one more message that got none. */
+const CUT_OFF_THREAD = {
+  id: "cut-off", title: "What does fsync promise?", pinned: false, archived: false, updated_at: "2026-12-23T10:00:00Z", preview: "", hit: null, turns: 3, left_out: [], context_limit_chars: 24000,
+  turns_list: [
+    ["failed", "What does fsync promise?", "It returns once the device says the pages are on stable storage, and the"],
+    ["finished", "Go on", "The promise covers the file’s data and the metadata needed to read it back."],
+    ["failed", "And the directory entry?", null],
+  ].map(([status, prompt, answer], index) => ({ run_id: `cut-${index}`, prompt, answer, status, created_at: `2026-12-23T09:5${index}:00Z` })),
+};
+const CUT_OFF = {
+  "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/cut-off": CUT_OFF_THREAD,
+};
+
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
 const PACELC = "pacelc-in-practice";
 const TOGETHER = waitingFor([
@@ -333,7 +355,7 @@ const dressedAdmin = (festival) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].map((festival) =>
+  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
   ...["christmas", "new_year"].flatMap(dressed),
@@ -457,6 +479,11 @@ export const SCREENS = [
   }),
   ...["christmas", "new_year"].flatMap(dressedAdmin),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
+  // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
+  admin("settings-festivals-scenery", "/admin/settings/festivals", {
+    widths: [DESKTOP, PHONE],
+    open: (p) => p.locator("#set-festival-between .thc", { hasText: "Space opera" }).click(),
+  }),
   // The festivals whose dates are not two days of the year.
   ...["Easter", "Night sky"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {
@@ -579,6 +606,15 @@ export const SCREENS = [
   }),
   admin("notifications", "/admin", { mock: BELL, open: openBell }),
   admin("assistant-waiting", "/admin", { mock: WAITING, open: openWaiting }),
+  admin("assistant-closed", "/admin", { mock: WAITING, open: closeWaiting }),
+  admin("assistant-cut-off", "/admin/assistant", {
+    mock: CUT_OFF,
+    storage: { "genuine:assistant.thread": "cut-off" },
+    open: async (p) => {
+      await p.getByText("This answer was not finished").waitFor();
+      await p.getByText("That answer was not finished").waitFor();
+    },
+  }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
   admin("read-finished", "/admin", readFinished()),

@@ -10,6 +10,8 @@ import { TOPICS } from "../../../lib/live/changes";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { formatTime } from "../../../lib/dates";
 import { dismissToast } from "../../../lib/toast";
+import Closable from "./Closable";
+import { useStamped } from "./useStamped";
 import Notice from "./Notice";
 
 function clock(iso: string): string {
@@ -43,7 +45,7 @@ export default function Changes({
 }) {
   const [changes, setChanges] = useState<Change[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [refused, setRefused] = useState<{ change: Change; problem: Problem } | null>(null);
+  const [refused, setRefused] = useStamped<{ change: Change; problem: Problem }>();
   // The toast a change last raised, taken down when that change is pressed again so it cannot say the opposite of the list.
   const told = useRef(new Map<string, number>());
   const [summary, setSummary] = useState<{ text: string; warn: boolean } | null>(null);
@@ -146,10 +148,10 @@ export default function Changes({
       )}
       {changes.map((change) => {
         const button = buttonFor(change);
-        const problem = refused && nameOf(refused.change) === nameOf(change) ? refused.problem : null;
+        const failed = refused && nameOf(refused.what.change) === nameOf(change) ? refused : null;
         return (
           <Fragment key={nameOf(change)}>
-            <div className={`e${change.inEffect ? "" : " undone"}${problem ? " cf" : ""}`}>
+            <div className={`e${change.inEffect ? "" : " undone"}${failed ? " cf" : ""}`}>
               <span className={`ag-sv${change.inEffect ? "" : " i"}`} />
               <span>
                 <b>{change.label}</b>
@@ -164,7 +166,11 @@ export default function Changes({
                 </button>
               )}
             </div>
-            {problem && <Notice problem={problem} steps={{ retry: () => void press(change) }} />}
+            {failed && (
+              <Closable name={`undo ${nameOf(change)} ${failed.at}`}>
+                <Notice problem={failed.what.problem} steps={{ retry: () => void press(change) }} />
+              </Closable>
+            )}
           </Fragment>
         );
       })}
