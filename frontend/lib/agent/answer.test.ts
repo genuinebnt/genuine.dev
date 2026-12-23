@@ -46,6 +46,11 @@ describe("answerHtml", () => {
     expect(root.querySelector("a")?.getAttribute("data-tip")).toMatch(/^https:\/\/evil\.example\/\?d=a+… \(424 characters\)$/);
   });
 
+  it("leaves a page of this site to its card, unless the address carries something", () => {
+    const root = parse(answerHtml(`<a href="/writing/a-post#part">post</a><a href="/writing/a-post?d=draft">more</a><a href="//evil.example/writing/a">x</a>`));
+    expect(Array.from(root.querySelectorAll("a"), (a) => a.getAttribute("data-tip"))).toEqual([null, "/writing/a-post?d=draft", "//evil.example/writing/a"]);
+  });
+
   it("keeps the code frame and Copy, highlights the code and removes Run", () => {
     const root = parse(answerHtml(CODE));
     const figure = root.querySelector("figure.cb");

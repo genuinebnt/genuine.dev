@@ -51,7 +51,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | AgentMotion | Agent-driven motion: presence banner states, target ring, pointer, streamed text, block, explorer and preference changes, Undo run, 390 px, reduced motion | drawn 2026-12-22, approved 2026-12-22 ("Build all as drawn"); all built 2026-12-22 | Agent thread |
 | AdminTools | Subscribers and sent email, Trash, Images, review requests, missing pages, bulk edit, find and replace, background jobs, publish check, image backup, 390 px | drawn 2026-12-22, approved 2026-12-22 ("Build all as drawn"); being built | Admin tools thread |
 | EditorRoom | Editor window with three rows and a page-only Zen, AI tab by stage, cuttings in History, purpose lines in Outline, 390 px | approved 2026-12-22 ("Build all four as drawn"); all four built | Editor review thread |
-| Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`) | n/a |
+| Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`), redrawn with the links as small buttons on `Refresh55-Links.html` | n/a |
 | Extras | Glossary (A–Z page, hovercards) | not built | Extras/ReaderPlus |
 | Extras | TIL notes feed (and `/til.xml`) | not built | Extras/ReaderPlus |
 | Extras | Newsletter archive on the web | not built | Extras/ReaderPlus |

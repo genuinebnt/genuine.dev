@@ -26,6 +26,48 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   @media (hover: none) { &:active { @content; } }
 }
 
+// A link in running text (Refresh board 55): a small grey button, barely raised. It has no colour of its own, so a paragraph with
+// several stays calm. Its lower edge is a border and not a shadow, so the pointer is still on the link after the link has risen.
+@mixin text-link {
+  --lift: 1px;
+  position: relative; inset-block-start: 0; padding: 0 4px 1px; border-radius: 5px; color: var(--fg); text-decoration: none; background: light-dark(var(--panel), color-mix(in oklab, var(--fg) 9%, var(--bg)));
+  border-block-end: var(--lift) solid light-dark(color-mix(in oklab, var(--fg) 20%, var(--bg)), color-mix(in oklab, var(--fg) 24%, var(--bg)));
+  box-shadow: inset 0 0 0 1px light-dark(var(--line2), color-mix(in oklab, var(--fg) 8%, transparent)), 0 1px 4px -1px light-dark(rgb(15 23 42 / 0.13), rgb(0 0 0 / 0.6));
+  // Only the lift is timed. The edge grows at once: widths go by whole pixels, and an edge that lagged behind the lift
+  // would leave a pointer on the lowest pixel, and the link would shake.
+  transition: inset-block-start var(--dur-fast) var(--ease);
+  @media (hover: hover) { &:hover { inset-block-start: -1px; --lift: 2px; } }
+  &:is(:focus-visible, [data-held]) { inset-block-start: -1px; --lift: 2px; }
+  &:active:not([data-held]) { inset-block-start: 1px; --lift: 0px; }
+  // Under a mouse the card is open before the press; under a finger the card opens during it, and the button comes back up.
+  @media (hover: hover) { &[data-held]:active { inset-block-start: 1px; --lift: 0px; } }
+  // The renderer marks the words of a short link, so two words never look like two buttons.
+  .whole { white-space: nowrap; }
+  // Code takes the button's ground instead of a chip on it.
+  code { padding: 0; background: none; color: inherit; }
+  // Another site: an arrow, in the button's own padding so a line break cannot part it from the words.
+  &[href^="http"] {
+    padding-inline-end: calc(4px + 0.72em);
+    &::after {
+      content: ""; position: absolute; inline-size: 0.5em; block-size: 0.5em; margin-block-start: calc((1lh - 0.5em) / 2); margin-inline-start: 0.22em; background: var(--dim);
+      --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10 10 2M3.5 2H10v6.5'/%3E%3C/svg%3E");
+      -webkit-mask: var(--arrow) center / contain no-repeat; mask: var(--arrow) center / contain no-repeat;
+    }
+    &:dir(rtl)::after { scale: -1 1; }
+  }
+  // Where a ground and a shadow are not drawn, the line says it.
+  @media (forced-colors: active) { text-decoration: underline; }
+  @media print { text-decoration: underline; background: none; border: 0; box-shadow: none; }
+}
+// Which links those are: not one that a component draws its own way (it has a class), a note's number, or a picture.
+$text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, svg, .rfn-ch), .rfn-ch *), .wikilink, .fig-ref)";
+
+// The matched words of a result, as the same small button.
+@mixin matched-words {
+  padding: 0 3px 1px; border-radius: 4px; background: color-mix(in oklab, var(--fg) 8%, var(--panel)); color: var(--fg); font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 8%, transparent), 0 1px 0 color-mix(in oklab, var(--fg) 24%, var(--bg)), 0 2px 4px -1px light-dark(rgb(15 23 42 / 0.13), rgb(0 0 0 / 0.4));
+}
+
 // Every character as typed. After the `font` shorthand, which resets it.
 @mixin unjoined-letters { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
 

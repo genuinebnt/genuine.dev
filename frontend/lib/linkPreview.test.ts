@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { IndexDocument } from "./api";
-import { previewTarget, wikiPageFor } from "./linkPreview";
+import type { IndexDocument, PostItem } from "./api";
+import { coversOfLinks, otherSite, previewTarget, wikiPageFor } from "./linkPreview";
 
 const ORIGIN = "https://genuine.dev";
 const queue: IndexDocument = {
@@ -44,5 +44,28 @@ describe("wikiPageFor", () => {
   it("ignores a post that happens to share the title and terms with no page", () => {
     expect(wikiPageFor("Writing a lock-free queue", pages)).toBeNull();
     expect(wikiPageFor("ABA", pages)).toBeNull();
+  });
+});
+
+describe("otherSite", () => {
+  it("names another site and the page on it", () => {
+    expect(otherSite("https://www.example.com/docs/a%20b/?q=1#top", ORIGIN)).toEqual({ host: "example.com", page: "docs/a b" });
+    expect(otherSite("https://example.com", ORIGIN)).toEqual({ host: "example.com", page: "" });
+  });
+
+  it("is nothing for this site, mail and a broken address", () => {
+    expect(otherSite("/writing/lock-free-queue", ORIGIN)).toBeNull();
+    expect(otherSite("mailto:a@example.com", ORIGIN)).toBeNull();
+    expect(otherSite("http://[", ORIGIN)).toBeNull();
+  });
+});
+
+describe("coversOfLinks", () => {
+  const post = (slug: string, metadata: PostItem["metadata"]): PostItem => ({ slug, title: slug, summary: null, reading_min: 1, date: null, updated: "", metadata });
+  const cover = { motif: "cache-cdn", seed: 7 };
+
+  it("keeps the drawings of linked posts only", () => {
+    const html = '<p><a href="/writing/a#part">a</a> <a href="/writing/plain">b</a></p>';
+    expect(coversOfLinks(html, [post("a", { cover }), post("other", { cover }), post("plain", {})])).toEqual({ "/writing/a": cover });
   });
 });

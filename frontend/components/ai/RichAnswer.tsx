@@ -6,6 +6,7 @@ import { answerHtml, type LinkPolicy } from "../../lib/agent/answer";
 import { referencesToMarkdown, settleDirectives } from "../../lib/ai/answerText";
 import { loadRenderer, rendererIfLoaded, type Renderer } from "../../lib/editor/renderWasm";
 import { activateRenderedDoc } from "../DocInteractive";
+import { LinkPreview } from "../post/LinkPreview";
 
 /**
  * One AI reply, drawn the way a post is drawn (board 39, M432): Markdown, the site's `:::` directives and highlighted code with
@@ -75,6 +76,7 @@ export default function RichAnswer({
   return (
     <div className="ag-rich">
       <div ref={root} className={`ag-ans${streaming && !held ? " streaming" : ""}`} dangerouslySetInnerHTML={prop} />
+      <LinkPreview rootRef={root} />
       {held && <p className="ag-held streaming">{held}</p>}
     </div>
   );

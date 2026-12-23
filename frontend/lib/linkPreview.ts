@@ -1,4 +1,6 @@
-import { getSearchIndex, type IndexDocument } from "./api";
+import { getSearchIndex, type IndexDocument, type PostItem } from "./api";
+import { postPath } from "./cmsPages";
+import { parseCoverSpec, type CoverSpec } from "./cover/spec";
 
 /**
  * Hover previews (Extras board): which published page a link points at. Pure, so it is
@@ -20,6 +22,38 @@ export function previewTarget(
   if (url.origin !== origin) return null;
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
   return byPath.get(path) ?? null;
+}
+
+/** Another site a link leads to: its name and the page on it, as a reader would say them. Null for a link within this site. */
+export function otherSite(href: string, origin: string): { host: string; page: string } | null {
+  let url: URL;
+  try {
+    url = new URL(href, origin);
+  } catch {
+    return null;
+  }
+  if (url.origin === origin || !/^https?:$/.test(url.protocol)) return null;
+  const path = url.pathname.replace(/\/+$/, "").slice(1);
+  return { host: url.hostname.replace(/^www\./, ""), page: decoded(path) };
+}
+
+function decoded(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/** The drawings of the posts that `html` links to, by path. Picked on the server, where the posts' covers are known. */
+export function coversOfLinks(html: string, posts: PostItem[]): Record<string, CoverSpec> {
+  return Object.fromEntries(
+    posts.flatMap((post) => {
+      const path = postPath(post.slug);
+      const cover = html.includes(`href="${path}`) ? parseCoverSpec(post.metadata?.cover) : undefined;
+      return cover ? [[path, cover]] : [];
+    }),
+  );
 }
 
 /** The wiki page whose title is the glossary term, so its card can say "Open in wiki" (M144). */

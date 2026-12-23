@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
+import type { CoverSpec } from "../../lib/cover/spec";
 import { READING_TARGET_ID } from "../../lib/scrollProgress";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { shortDay, wikiPagePath } from "../../lib/wiki";
@@ -41,6 +42,7 @@ export default function WikiPage({
   book,
   index,
   history,
+  covers,
 }: {
   doc: PostDetail;
   books: WikiBook[];
@@ -48,6 +50,8 @@ export default function WikiPage({
   /** The page's place in the book's reading order. */
   index: number;
   history: WikiHistoryEntry[];
+  /** The drawings of the posts it links to, by path. */
+  covers: Record<string, CoverSpec>;
 }) {
   const topic = deriveTopic(doc.metadata);
   const { prev, next } = steps(books, book, index);
@@ -83,6 +87,7 @@ export default function WikiPage({
           <PostBody
             lede={doc.summary}
             html={doc.body_html}
+            covers={covers}
             page={{ slug: doc.slug, title: doc.title, href: wikiPagePath(book.slug, doc.slug) }}
           />
           {(prev || next) && (
