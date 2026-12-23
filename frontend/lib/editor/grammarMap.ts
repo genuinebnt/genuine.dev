@@ -16,7 +16,7 @@ export interface TextSegment {
 const BLOCK_SEPARATOR = "\n\n";
 
 /**
- * Stands in for an inline span that is not prose (inline code, raw inline/math). Deleting the
+ * Stands in for an inline span that is not prose (inline code, a formula, raw inline). Deleting the
  * span leaves "Use  to run it", which harper reports as a double space and a missing object;
  * a plain noun keeps the sentence shaped the way the author wrote it. It starts with a
  * consonant so "a `x`" is not flipped to "an", and issues that touch it are dropped anyway.
@@ -29,6 +29,24 @@ export interface PlaceholderRange {
   to: number;
 }
 
+/** One passage of a `:::` block, in UTF-16 units: `runs` are the parts written the same way in the block's source. */
+export interface BlockPassage {
+  text: string;
+  runs: { textFrom: number; textTo: number; sourceFrom: number }[];
+  standIns: PlaceholderRange[];
+}
+
+/** A run of the extracted text that comes from the source of the `:::` block at `pos`. */
+export interface BlockSegment {
+  textFrom: number;
+  textTo: number;
+  pos: number;
+  sourceFrom: number;
+}
+
+/** A formula in running text, by the rule the site renders it with: no space inside the dollars, no digit after them. */
+const FORMULA = /\$\$[^$]+\$\$|\$(?![\s$])[^$\n]*[^\s$]\$(?!\d)|\$[^\s$]\$(?!\d)/g;
+
 const CLOSING_PUNCTUATION = /^[\s.,;:!?)\]}]/;
 
 /**
@@ -39,19 +57,22 @@ const CLOSING_PUNCTUATION = /^[\s.,;:!?)\]}]/;
  * map, and reconstructing one by re-walking the doc separately risks the two
  * traversals drifting apart. Building both together from one walk keeps them
  * correct by construction. Directive and raw blocks are atoms holding source,
- * not prose, so they contribute nothing. Inline code and raw inline spans become
+ * not prose, so they contribute nothing, unless `readBlock` takes the sentences out of a directive;
+ * those map to `blocks`, not to `segments`. Inline code, formulas and raw inline spans become
  * one {@link PLACEHOLDER} (adjacent ones collapse to a single placeholder so no
  * repeated word appears); footnote references and images are removed together with
  * the space before them.
  */
-export function extractProseWithMap(doc: ProseMirrorNode): {
+export function extractProseWithMap(doc: ProseMirrorNode, readBlock?: (directive: ProseMirrorNode) => BlockPassage[]): {
   text: string;
   segments: TextSegment[];
   placeholders: PlaceholderRange[];
+  blocks: BlockSegment[];
 } {
   let text = "";
   const segments: TextSegment[] = [];
   const placeholders: PlaceholderRange[] = [];
+  const blocks: BlockSegment[] = [];
   let endsWithPlaceholder = false;
   let removedAfterSpace = false;
 
@@ -78,11 +99,35 @@ export function extractProseWithMap(doc: ProseMirrorNode): {
     removedAfterSpace = false;
   };
 
+  const appendText = (value: string, pmFrom: number) => {
+    let read = 0;
+    for (const formula of value.matchAll(FORMULA)) {
+      if (formula.index > read) appendProse(value.slice(read, formula.index), pmFrom + read);
+      appendPlaceholder();
+      read = formula.index + formula[0].length;
+    }
+    if (read < value.length) appendProse(value.slice(read), pmFrom + read);
+  };
+
+  const appendBlock = (passages: BlockPassage[], pos: number) => {
+    for (const passage of passages) {
+      if (text.length > 0) text += BLOCK_SEPARATOR;
+      const start = text.length;
+      text += passage.text;
+      for (const { textFrom, textTo, sourceFrom } of passage.runs) blocks.push({ textFrom: start + textFrom, textTo: start + textTo, pos, sourceFrom });
+      for (const { from, to } of passage.standIns) placeholders.push({ from: start + from, to: start + to });
+    }
+  };
+
   doc.nodesBetween(0, doc.content.size, (node, pos) => {
     // Code isn't prose — grammar rules (article/verb agreement, spelling)
     // produce nothing but false positives against identifiers and syntax.
     // Returning `false` skips descending into this node's children entirely.
     if (node.type.name === "codeBlock") return false;
+    if (node.type.name === "directive" && readBlock) {
+      appendBlock(readBlock(node), pos);
+      return false;
+    }
     if (node.isBlock && pos > 0 && text.length > 0) {
       text += BLOCK_SEPARATOR;
       endsWithPlaceholder = false;
@@ -91,7 +136,7 @@ export function extractProseWithMap(doc: ProseMirrorNode): {
     if (node.isText && node.text) {
       // Inline code (single backticks) is a mark on regular text, not a separate node.
       if (node.marks?.some((m) => m.type.name === "code")) appendPlaceholder();
-      else appendProse(node.text, pos);
+      else appendText(node.text, pos);
       return true;
     }
     if (node.isInline && node.isAtom) {
@@ -106,7 +151,7 @@ export function extractProseWithMap(doc: ProseMirrorNode): {
   // removing dead whitespace, never a real text offset, so `segments` (built
   // only from actual text nodes) stays correct without adjustment.
   const trimmed = text.trimEnd();
-  return { text: trimmed, segments, placeholders: placeholders.filter((p) => p.to <= trimmed.length) };
+  return { text: trimmed, segments, placeholders: placeholders.filter((p) => p.to <= trimmed.length), blocks };
 }
 
 /**

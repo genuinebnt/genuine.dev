@@ -13,8 +13,10 @@ import {
 import { findStyleIssues, type StyleKind } from "../../../lib/editor/styleChecks";
 import { disabledStyleRules, setStyleRule } from "../../../lib/editor/styleSettings";
 import { glossaryTerms, knownGlossaryTerms } from "../../../lib/editor/glossaryTerms";
+import { blockPassages, wordsInBlock } from "../../../lib/editor/blockProse";
 import { ignoreIdAt, readIgnored, rememberIgnored, styleRuleName } from "../../../lib/editor/ignoredIssues";
 import { onOutsidePress } from "../../../lib/outsidePress";
+import { blockMarks, type BlockIssue } from "./blockMarks";
 
 export type GrammarOptions = {
   /** How many issues the latest check found, or null while it's off. */
@@ -44,6 +46,20 @@ declare module "@tiptap/core" {
   }
 }
 
+/** A marked issue, wherever it is shown, as the popover needs it. */
+type Flagged = {
+  message: string;
+  words: string;
+  kind: string;
+  rule: string;
+  ignoreKey: string;
+  /** What to put in place of the words (nothing, for words to delete), or `null` when no fix is known. */
+  fix: string | null;
+  replaceWith: (text: string) => void;
+  /** Set for a style rule: the sentence that a model could rewrite. */
+  style: { sentence: { from: number; to: number } | null } | null;
+};
+
 const key = new PluginKey<DecorationSet>("grammar");
 const styleKey = new PluginKey<DecorationSet>("style");
 const DEBOUNCE_MS = 800;
@@ -52,7 +68,8 @@ const STYLE_DEBOUNCE_MS = 350;
 /**
  * Local grammar and spelling (harper-core, through `/admin/grammar-check`): wavy underlines
  * on prose, with the suggested fix a click away. Callout and aside bodies are prose in the
- * document, so they're checked like any paragraph; code and directive sources are not prose.
+ * document, so they're checked like any paragraph. Any other `:::` block is one node that holds its source: its
+ * sentences are read out of it (`blockProse.ts`), and marked where the block shows them (`blockMarks.ts`).
  */
 export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
   name: "grammar",
@@ -71,70 +88,89 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
     let request = 0;
     let popover: HTMLDivElement | null = null;
 
+    const marks = blockMarks();
+
     const closePopover = () => {
       popover?.remove();
       popover = null;
     };
 
-    const openPopover = (target: HTMLElement, from: number, to: number) => {
+    const openPopover = (rect: DOMRect, flagged: Flagged) => {
       closePopover();
-      const rect = target.getBoundingClientRect();
       popover = document.createElement("div");
       popover.className = "ed-pop ed-list";
-      popover.style.left = `${rect.left}px`;
-      popover.style.top = `${rect.bottom + 6}px`;
       popover.style.maxWidth = "300px";
       const message = document.createElement("span");
       message.className = "gh";
       message.style.textTransform = "none";
       message.style.letterSpacing = "0";
-      message.textContent = target.dataset.message ?? "";
+      message.textContent = flagged.message;
       popover.appendChild(message);
-      const fix = target.dataset.fix;
-      const spanText = target.textContent ?? "";
-      const isStyle = target.dataset.source === "style";
-      const addAction = (label: string, run: () => Promise<void> | void) => {
+      const addButton = (label: string, run: () => void) => {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = label;
         button.onmousedown = (event) => event.preventDefault();
         button.onclick = () => {
           closePopover();
-          void Promise.resolve(run()).then(() => storage.recheck());
+          run();
         };
         popover?.appendChild(button);
       };
-      const sentenceFrom = Number(target.dataset.sentenceFrom);
-      const sentenceTo = Number(target.dataset.sentenceTo);
-      if (isStyle && target.dataset.hasFix !== "1" && sentenceTo > sentenceFrom) {
-        addAction("Rewrite the sentence", () => storage.fixSentence({ from: sentenceFrom, to: sentenceTo }, target.dataset.message ?? ""));
+      const addAction = (label: string, run: () => Promise<void> | void) =>
+        addButton(label, () => void Promise.resolve(run()).then(() => storage.recheck()));
+      const { style, fix, rule } = flagged;
+      if (style?.sentence && fix === null) {
+        const { sentence } = style;
+        addAction("Rewrite the sentence", () => storage.fixSentence(sentence, flagged.message));
       }
-      if ((isStyle && target.dataset.hasFix === "1") || (!isStyle && fix)) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = isStyle ? "Fix it" : `Change to “${fix}”`;
-        button.onmousedown = (event) => event.preventDefault();
-        button.onclick = () => {
-          // An empty fix deletes the words (a padding word); `insertContentAt` with no content would do nothing.
-          if (fix) editor.chain().focus().insertContentAt({ from, to }, fix).run();
-          else editor.chain().focus().deleteRange({ from, to }).run();
-          closePopover();
-        };
-        popover.appendChild(button);
-      }
+      if (fix !== null) addButton(style ? "Fix it" : `Change to “${fix}”`, () => flagged.replaceWith(fix));
       addAction("Ignore", () => {
         const ignored = readIgnored();
-        ignored.add(target.dataset.ignoreKey ?? "");
+        ignored.add(flagged.ignoreKey);
         rememberIgnored(ignored);
       });
-      if (target.dataset.kind === "spelling") {
-        addAction("Add to dictionary", () => adminGrammarAddWord(spanText.trim()));
-      }
-      const rule = target.dataset.rule;
-      if (rule && isStyle) addAction("Turn off this rule", () => setStyleRule(rule as StyleKind, false));
-      else if (rule) addAction("Turn off this rule", () => adminGrammarSetRule(rule, false));
+      if (flagged.kind === "spelling") addAction("Add to dictionary", () => adminGrammarAddWord(flagged.words.trim()));
+      addAction("Turn off this rule", () => (style ? setStyleRule(rule as StyleKind, false) : adminGrammarSetRule(rule, false)));
       document.body.appendChild(popover);
+      // Under the words, or over them where the window ends, and never past its side.
+      const { offsetWidth: width, offsetHeight: height } = popover;
+      const below = rect.bottom + 6;
+      popover.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - width - 8))}px`;
+      popover.style.top = `${below + height > innerHeight - 8 ? Math.max(8, rect.top - 6 - height) : below}px`;
     };
+
+    /** Opens the popover of an underline in the text, from what its decoration wrote on the element. */
+    const openUnderline = (view: EditorView, target: HTMLElement) => {
+      const { message = "", fix = "", hasFix, kind = "", rule = "", ignoreKey = "", source, sentenceFrom, sentenceTo } = target.dataset;
+      const words = target.textContent ?? "";
+      const from = view.posAtDOM(target, 0);
+      const range = { from, to: from + words.length };
+      const isStyle = source === "style";
+      const sentence = { from: Number(sentenceFrom), to: Number(sentenceTo) };
+      openPopover(target.getBoundingClientRect(), {
+        message,
+        words,
+        kind,
+        rule,
+        ignoreKey,
+        fix: (isStyle ? hasFix === "1" : fix) ? fix : null,
+        style: isStyle ? { sentence: sentence.to > sentence.from ? sentence : null } : null,
+        // An empty fix deletes the words (a padding word); `insertContentAt` with no content would do nothing.
+        replaceWith: (text) => void (text ? editor.chain().focus().insertContentAt(range, text) : editor.chain().focus().deleteRange(range)).run(),
+      });
+    };
+
+    const openBlockIssue = (view: EditorView, rect: DOMRect, issue: BlockIssue) =>
+      openPopover(rect, {
+        ...issue,
+        fix: issue.fix || null,
+        style: null,
+        replaceWith: (text) => {
+          const source = view.state.doc.nodeAt(issue.pos)?.attrs.source as string;
+          view.dispatch(view.state.tr.setNodeAttribute(issue.pos, "source", source.slice(0, issue.from) + text + source.slice(issue.to)));
+        },
+      });
 
     const check = (view: EditorView) => {
       const mine = ++request;
@@ -143,7 +179,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
         options.onIssues(null);
         return;
       }
-      const { text, segments, placeholders } = extractProseWithMap(view.state.doc);
+      const { text, segments, placeholders, blocks } = extractProseWithMap(view.state.doc, marks.supported ? blockPassages : undefined);
       if (!text.trim()) {
         view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
         options.onIssues(0);
@@ -159,8 +195,14 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
             const textFrom = utf16[issue.start] ?? issue.start;
             const textTo = utf16[issue.end] ?? issue.end;
             if (isPlaceholderArtefact({ from: textFrom, to: textTo, kind: issue.kind }, placeholders)) continue;
-            const key = ignoreIdAt(issue.rule, text, textFrom, textTo);
-            if (ignored.has(key)) continue;
+            const ignoreId = ignoreIdAt(issue.rule, text, textFrom, textTo);
+            if (ignored.has(ignoreId)) continue;
+            const inBlock = wordsInBlock(text, blocks, textFrom, textTo);
+            if (inBlock) {
+              const { message, fix, rule } = issue;
+              decorations.push(marks.decoration(view.state.doc, { ...inBlock, message, fix, rule, kind: issue.kind.toLowerCase(), ignoreKey: ignoreId }));
+              continue;
+            }
             const from = mapTextOffsetToPos(segments, textFrom);
             const to = mapTextOffsetToPos(segments, textTo);
             if (from === null || to === null || to <= from) continue;
@@ -171,7 +213,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
                 "data-fix": issue.fix ?? "",
                 "data-kind": issue.kind.toLowerCase(),
                 "data-rule": issue.rule,
-                "data-ignore-key": key,
+                "data-ignore-key": ignoreId,
               }),
             );
           }
@@ -240,8 +282,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
             mousedown(view, event) {
               const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(".style-issue");
               if (!target || (event.target as HTMLElement).closest(".grammar-issue")) return false;
-              const from = view.posAtDOM(target, 0);
-              openPopover(target, from, from + (target.textContent?.length ?? 0));
+              openUnderline(view, target);
               return false;
             },
           },
@@ -305,8 +346,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
                 if (!(event.target as HTMLElement | null)?.closest(".style-issue")) closePopover();
                 return false;
               }
-              const from = view.posAtDOM(target, 0);
-              openPopover(target, from, from + (target.textContent?.length ?? 0));
+              openUnderline(view, target);
               return false;
             },
           },
@@ -322,12 +362,15 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
             check(view);
             checkStyle(view);
           };
+          const drawn = marks.draw(view, () => key.getState(view.state), (rect, issue) => openBlockIssue(view, rect, issue));
           const stopOutside = onOutsidePress((target) => target.closest(".ed-pop, .grammar-issue, .style-issue") !== null, closePopover);
           return {
             update(updated, previous) {
               if (!updated.state.doc.eq(previous.doc)) schedule();
+              if (key.getState(updated.state) !== key.getState(previous)) drawn.update();
             },
             destroy() {
+              drawn.stop();
               if (timer) clearTimeout(timer);
               request += 1;
               closePopover();

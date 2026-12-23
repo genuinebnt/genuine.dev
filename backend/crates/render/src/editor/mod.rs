@@ -22,6 +22,7 @@ mod text;
 mod wire;
 mod write;
 
+pub(crate) use read::codec_options;
 pub use read::parse_markdown;
 pub use text::{Prose, block_texts, prose};
 pub use wire::{WireError, from_wire};

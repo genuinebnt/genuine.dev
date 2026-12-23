@@ -1,0 +1,33 @@
+# Correct lines, each of which harper marked before (ADR 2026-12-22-grammar-reads-blocks). Zero issues expected.
+Each service replies in 10 ms, except on 0.9% of calls.
+A row is 32 KiB and the cache holds 256 MiB of them.
+On a 10 Mbit/s link the queue drains in 40 ns or 3 µs.
+The reactor holds one waker per task, and Tokio drops it.
+A dominator is found by walking the worklist backwards.
+The behaviour of each neighbour is optimised, never randomised.
+The compiler rematerialises the value and parallelises the loop.
+PgBouncer sits between InnoDB and the pooler, and the ACKs pass it.
+See the work of Poletto and Sarkar on linear scan. Poletto wrote the first one.
+S. Hack, D. Grund and G. Goos describe a register allocator.
+The first five characters of its SHA-1 are sent.
+The hash map, the row lock and the cron job share a time scale.
+Otherwise a stale message still circulates.
+The leader that was cut off cannot do damage.
+You don't need this on day one.
+A stack overflow deserves special care.
+If you're CPU-bound, hand the work to another pool.
+Numbers are nanoseconds, each holding for one access.
+It keeps running. mio wakes it.
+The range is long. rust-analyzer reads it.
+A read-only replica re-checks the non-empty pages.
+A key-value store
+latency, p99 and p99.9
+Lock-free | 38 ns | 71 ns
+the write path
+The full source is in merge.py and in queue.rs.
+A lockless queue and a chordless cycle.
+i = i2 defines i, so i conflicts with n, sum and k.
+sum2 = sum + t is one move. sum conflicts with n, i and k.
+Then p awaits a and leaves its waker there.
+Polls 4 to 6: a and b take turns.
+A is stuck behind a pause.
