@@ -5,8 +5,10 @@ import { rimLight } from "../rim";
 import { driftDown } from "../scatter";
 import { onStrip } from "../strip";
 import { crystals } from "./frost";
+import { lakeIce } from "./ice";
 import { winterInks } from "./inks";
 import { lake } from "./lake";
+import { lakeBeside } from "./lakeside";
 import { shore } from "./shore";
 import { winterStrip } from "./strip";
 
@@ -20,6 +22,8 @@ export const winter: MakeCostume = (look, moving) => {
   const { fern, frost, flake } = crystals(look);
   const { birch, fox, reeds } = shore(look);
   const { far, near } = lake(look);
+  const { pane } = lakeIce(look);
+  const lakeside = lakeBeside(look);
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
@@ -71,30 +75,13 @@ export const winter: MakeCostume = (look, moving) => {
   };
 
   // ── The parts of the page ──
-  const card = ({ box, index }: Part): Drawing => {
-    const area = { x: -4, y: -8, w: box.w + 8, h: Math.min(box.h, 60) + 8 };
-    return {
-      area,
-      still: (g) => frost(g, box, index + 2),
-      touched: {
-        area,
-        lasts: 0,
-        draw: (g, away, since) => {
-          frost(g, box, index + 2, 1, 1 - away * 0.92);
-          g.fillStyle = tone(0.7, ice);
-          for (let i = 0; i < 4; i++) {
-            const u = (since - 0.4 - i * 0.5) / 2.2;
-            if (u <= 0 || u >= 1) continue;
-            g.globalAlpha = (1 - u) * 0.9 * away;
-            g.beginPath();
-            g.ellipse(box.w * (0.62 + i * 0.09), 3 + u * u * 34, 1.1, 1.7, 0, 0, TAU);
-            g.fill();
-          }
-          g.globalAlpha = 1;
-        },
-      },
-    };
-  };
+  const card = (part: Part): Drawing => ({
+    area: { x: -4, y: -8, w: part.box.w + 8, h: part.box.h + 12 },
+    still: (g) => {
+      pane(g, part);
+      frost(g, part.box, part.index + 2, 0);
+    },
+  });
 
   /** The progress ring is ice, with ferns of frost growing out of it. */
   const iceRing = ({ box }: Part): Drawing => ({
@@ -274,6 +261,8 @@ export const winter: MakeCostume = (look, moving) => {
         return iceRing(part);
       case "tools":
         return snowGlobe(part);
+      case "shelf":
+        return lakeside(part);
       case "strip":
         return strip(part);
       default:
