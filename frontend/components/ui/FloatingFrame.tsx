@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 import { useViewport } from "../../hooks/useViewport";
 import { clampFloat, defaultFloat, EDGES, expandedBox, LAYOUTS, resizeBox, snapsToDock, type Edge, type FloatBox, type FloatLayout } from "../../lib/floating/box";
 import { usePlaced, type Placed, type Placements } from "../../lib/floating/placements";
+import { FestivalLayer } from "../FestivalLayer";
 
 /** The header's height; a floating pane stays below it. */
 function navHeight(): number {
@@ -251,6 +252,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
         {EDGES.map((edge) => (
           <div key={edge} className={`fl-rz ${edge}`} aria-hidden="true" onPointerDown={(event) => begin(event, edge)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} />
         ))}
+        <FestivalLayer />
       </aside>
     </>
   );

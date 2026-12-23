@@ -3,10 +3,12 @@ import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
 import { phase } from "../moon";
 import { rimLight } from "../rim";
+import { onStrip } from "../strip";
 import { standing } from "./hilltop";
 import { nightInks } from "./inks";
 import { nightScene } from "./sky";
 import { FIGURES, stars } from "./stars";
+import { nightSkyStrip } from "./strip";
 
 const PERIOD = 12;
 /** How far the orbit round the avatar leans. */
@@ -14,6 +16,7 @@ const LEAN = -0.46;
 
 /** Stars caught on every edge. Point at a card and they join up into a figure. */
 export const nightSky: MakeCostume = (look, moving) => {
+  const strip = onStrip(nightSkyStrip(look));
   const { light, tone, ground } = look;
   const { blue, violet, gold, lamp, moonlight, coat } = nightInks(look);
   const { spark, figure, meteor, chain, drawChain, dust } = stars(look);
@@ -333,17 +336,11 @@ export const nightSky: MakeCostume = (look, moving) => {
         return moonLine(part);
       case "ring":
         return orbit(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return planetButton(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };

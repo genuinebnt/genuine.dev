@@ -42,9 +42,8 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       if (gone || !back.current || !front.current) return;
       stop();
       shown = readerNow();
-      // Nothing moves in the admin: it is a place to work.
-      const moving = !admin && festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, moving, slowdown: motionScale() }).stop;
+      const motion = festivalMoves(readMotionPrefs()) && !motionIsReduced();
+      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...shown, home, admin, motion, slowdown: motionScale() }).stop;
     };
     void dress();
     const look = new MutationObserver(() => void dress());

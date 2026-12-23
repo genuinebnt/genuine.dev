@@ -1,7 +1,38 @@
 import type { Box, Look, Pen } from "./look";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
-export type PartKind = "card" | "tile" | "button" | "numeral" | "rule" | "ring" | "tools" | "bar" | "avatar" | "mark" | "lost" | "medal" | "parts" | "heading" | "calendar" | "day";
+export type PartKind =
+  | "card"
+  | "tile"
+  | "button"
+  | "numeral"
+  | "rule"
+  | "ring"
+  | "tools"
+  | "bar"
+  | "avatar"
+  | "mark"
+  | "lost"
+  | "medal"
+  | "parts"
+  | "heading"
+  | "calendar"
+  | "day"
+  /** The room beside the Articles page's title, standing on the card under it. */
+  | "shelf"
+  /** What opens over a page: ⌘K, the assistant. */
+  | "panel"
+  /** ⌘K with nothing found. */
+  | "empty"
+  /** The assistant's sign before a conversation, and while it works. */
+  | "welcome"
+  | "thinking"
+  /** The focus timer's ring. */
+  | "timer"
+  /** The header's clock, on the festival's own day. */
+  | "date"
+  /** The line across the page's top that shows how far down a reader is. */
+  | "strip";
 
 export type Part = {
   kind: PartKind;
@@ -18,8 +49,8 @@ export type Part = {
   fresh: boolean;
   /** For the list of a series' parts: the middle of each, and whether the reader has finished it. */
   rows: { y: number; read: boolean }[];
-  /** For the row an admin page's title stands in: the stretch beside the title with nothing in it. */
-  room: { x: number; w: number } | null;
+  /** For the row a page's title stands in: the stretch beside the title with nothing in it, and how far down the ground is. */
+  room: { x: number; w: number; floor: number } | null;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
   isEmpty: (area: Area) => boolean;
 };
@@ -41,6 +72,12 @@ export type Drawing = {
    * is the seconds since they first did. It is drawn in place of `still` until both have run out.
    */
   touched?: { area: Area; lasts: number; draw: (g: Pen, away: number, since: number) => void };
+  /** What goes with a number the page keeps on an element (how far a reader is, how long a timer has run): drawn again when the number changes. */
+  follows?: { element: HTMLElement; read: (element: HTMLElement) => number; draw: (g: Pen, value: number) => void };
+  /** Drawn in place of what the site shows there, which `[data-worn]` in the stylesheet hides. */
+  replaces?: true;
+  /** A sign that something is going on, so it moves in the admin too. A reader's "no motion" still stops it. */
+  isSign?: true;
 };
 
 /** The page's empty places, in window pixels: nothing may drift over words. */
@@ -78,6 +115,8 @@ export type Costume = {
   fromHeader?: Drawing;
   /** The festival's own day in the admin's calendar, as the end of its date: `12-25`. */
   day?: string;
+  /** What blows once through the window behind ⌘K when a reader types one of `words`. `p` runs from 0 to 1. */
+  gust?: { words: readonly string[]; lasts: number; draw: (g: Pen, w: number, h: number, p: number) => void };
   dress: (part: Part) => Drawing | null;
   footer: (footer: Footer) => Drawing[];
   air: (g: Pen, t: number, air: Air) => void;

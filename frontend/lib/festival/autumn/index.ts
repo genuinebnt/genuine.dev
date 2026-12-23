@@ -4,8 +4,10 @@ import { branches, type Pt } from "../branches";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, type Place } from "../scatter";
+import { onStrip } from "../strip";
 import { autumnInks } from "./inks";
 import { litter } from "./litter";
+import { autumnStrip } from "./strip";
 import { valley } from "./valley";
 import { wood } from "./wood";
 
@@ -13,6 +15,7 @@ const PERIOD = 12;
 
 /** Fallen leaves and acorns on every edge. Point at a card and a gust takes them. */
 export const autumn: MakeCostume = (look, moving) => {
+  const strip = onStrip(autumnStrip(look));
   const { light, tone, ground } = look;
   const { leaves, bark, moss, berry, acornCup } = autumnInks(look);
   const { leafInk, maple, oak, acorn, mushroom } = litter(look);
@@ -263,17 +266,11 @@ export const autumn: MakeCostume = (look, moving) => {
         return leafyTwig(part);
       case "ring":
         return wreath(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return acornButton(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };

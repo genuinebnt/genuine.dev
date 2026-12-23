@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useViewport } from "../../../hooks/useViewport";
+import { FestivalLayer } from "../../FestivalLayer";
 import { useAssistantThread } from "./AssistantProvider";
 import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
@@ -95,6 +96,7 @@ function Bot({
     <div className={`bot${streaming ? " working" : ""}`}>
       <span className="av">
         <Spark />
+        {streaming && <FestivalLayer />}
       </span>
       <div className="tx">
         <RunLine

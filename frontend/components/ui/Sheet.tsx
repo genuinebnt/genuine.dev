@@ -8,6 +8,7 @@ import { motionIsReduced } from "../../lib/motion";
 import { releaseVelocity, withSample, type DragSample } from "../../lib/flick";
 import { shouldClose } from "../../lib/sheetPull";
 import { useVisualViewport } from "../../lib/useVisualViewport";
+import { FestivalLayer } from "../FestivalLayer";
 import IconButton from "./IconButton";
 import { useFocusTrap } from "./useFocusTrap";
 
@@ -201,6 +202,7 @@ export default function Sheet({
             {children}
           </div>
         </Held>
+        <FestivalLayer />
       </div>
     </div>,
     document.body,

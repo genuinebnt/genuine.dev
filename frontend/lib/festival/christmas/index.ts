@@ -4,13 +4,17 @@ import { firs, pineInk } from "../firs";
 import { TAU, seeded, smooth, type Box, type Pen, type Rand } from "../look";
 import { rimLight } from "../rim";
 import { snowInks, snowfall } from "../snow";
+import { onStrip } from "../strip";
 import { baubles } from "./baubles";
+import { bookshopBeside } from "./bookshop";
 import { santaCap } from "./cap";
 import { clearing } from "./clearing";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
 import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
+import { christmasStrip } from "./strip";
+import { tools } from "./tools";
 import { train } from "./train";
 import { valley } from "./valley";
 import { yard } from "./yard";
@@ -32,6 +36,9 @@ export const christmas: MakeCostume = (look, moving) => {
   const lostInTheSnow = clearing(look, moving);
   const { berry, strand, finishWreath } = holly(look);
   const { besideLibrary, besideCalendar, christmasDay } = yard(look);
+  const bookshop = bookshopBeside(look);
+  const { timerWreath, welcome, thinking, christmasDate, gust } = tools(look);
+  const strip = onStrip(christmasStrip(look));
   const land = valley(look);
   const runTrain = train(look, land.track);
   const rideSleigh = sleighRide(look);
@@ -118,9 +125,12 @@ export const christmas: MakeCostume = (look, moving) => {
         g.stroke();
       }
   };
+  const iceOn = ({ w }: Box) => (w > 500 ? 5 : w > 240 ? 3 : 1);
+  /** What opens over a page has snow on it too, which stays where it is. */
+  const snowyPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 9, 22), still: (g) => snowOn(g, box, 6, index + 5, { ice: iceOn(box) }) });
   const snowyCard = ({ box, index }: Part): Drawing => {
     const depth = box.h > 150 ? 6 : box.h > 70 ? 4.8 : 3.8;
-    const ice = box.w > 500 ? 5 : box.w > 240 ? 3 : 1;
+    const ice = iceOn(box);
     return {
       area: edge(box, 9, 22),
       still: (g) => snowOn(g, box, depth, index + 2, { ice }),
@@ -289,7 +299,22 @@ export const christmas: MakeCostume = (look, moving) => {
       case "tools":
         return glassBall(part);
       case "lost":
+      case "empty":
         return lostInTheSnow(part);
+      case "shelf":
+        return bookshop(part);
+      case "panel":
+        return snowyPanel(part);
+      case "welcome":
+        return welcome(part);
+      case "thinking":
+        return thinking(part);
+      case "timer":
+        return timerWreath(part);
+      case "date":
+        return christmasDate(part);
+      case "strip":
+        return strip(part);
     }
   };
 
@@ -366,5 +391,5 @@ export const christmas: MakeCostume = (look, moving) => {
 
   const air = snowInTheAir(flakeInk, look.dpr);
 
-  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
+  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air, gust };
 };

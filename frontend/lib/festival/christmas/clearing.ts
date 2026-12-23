@@ -11,7 +11,10 @@ const SWING = 6;
 const BREATH = 4;
 const FALL = 12;
 
-/** The page that is not there. */
+/** How far over its ground the scene reaches: a phone's card, ⌘K with nothing found, and a large one, whose number snow may fall under. */
+const HEADROOM = { phone: 24, empty: 55, lost: 170 };
+
+/** The page that is not there, and ⌘K with nothing found. */
 export function clearing(look: Look, moving: boolean) {
   const { light, tone } = look;
   const { snow, snowEdge } = snowInks(look);
@@ -227,7 +230,7 @@ export function clearing(look: Look, moving: boolean) {
   };
 
   /** A snowy clearing along the foot of its card. Tracks come in from the left, reach a signpost that says nothing, and end where a fox has gone to sleep. */
-  return ({ box, element }: Part): Drawing => {
+  return ({ kind, box, element }: Part): Drawing => {
     const { w, h, r } = box;
     const phone = w < PHONE;
     const deep = phone ? 118 : 150;
@@ -238,7 +241,8 @@ export function clearing(look: Look, moving: boolean) {
     const ground = (x: number) => h - deep * 0.42 + Math.sin(x * 0.0062 + 1.4) * (phone ? 4 : 9) + Math.sin(x * 0.017) * 2.6 - smooth((x - w * 0.5) / (w * 0.5)) * (phone ? 8 : 14);
     const back = (x: number) => ground(x) - (phone ? 13 : 24) - Math.sin(x * 0.009 + 0.4) * 8;
     post.y = ground(post.x) + 5;
-    const area = { x: 0, y: h - deep - (phone ? 24 : 170), w, h: deep + (phone ? 24 : 170) };
+    const headroom = HEADROOM[phone ? "phone" : kind === "empty" ? "empty" : "lost"];
+    const area = { x: 0, y: h - deep - headroom, w, h: deep + headroom };
     /** Snow falls from under the large number, never over it or its caption. */
     const sky = phone ? area.y : Math.max(area.y, (code ? code.offsetTop + code.offsetHeight : 0) + 14);
     const clip = (g: Pen) => {

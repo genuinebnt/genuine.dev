@@ -3,11 +3,13 @@ import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { rimLight } from "../rim";
 import { driftDown, scatter, type Place } from "../scatter";
+import { onStrip } from "../strip";
 import { fireworks } from "./fireworks";
 import { harbour } from "./harbour";
 import { houses } from "./houses";
 import { partyInks } from "./inks";
 import { partyPaper } from "./paper";
+import { newYearStrip } from "./strip";
 
 const PERIOD = 12;
 /** How long the confetti on a card stays up when someone points at it. */
@@ -17,6 +19,7 @@ const isCurl = (i: number) => i % 6 === 5;
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
 export const newYear: MakeCostume = (look, moving) => {
+  const strip = onStrip(newYearStrip(look));
   const { light, tone, ground } = look;
   const { gold, rose, blue, cream, paper, lamp } = partyInks(look);
   const { bit, curl, ribbon, balloon } = partyPaper(look);
@@ -286,17 +289,11 @@ export const newYear: MakeCostume = (look, moving) => {
         return flags(part);
       case "ring":
         return clock(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return pocketWatch(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };

@@ -298,7 +298,32 @@ export const SCREENS = [
   ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
-  page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
+  page("writing-christmas", "/writing?festival=christmas"),
+  // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
+  page("post-reading-christmas", `${MVCC}?festival=christmas`, {
+    open: async (p) => {
+      for (let step = 1; step <= 8; step++) await p.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), step * 300);
+      await p.locator("html[data-chrome='away']").waitFor();
+      await p.locator(".fest-behind canvas").first().waitFor();
+    },
+  }),
+  page("search-christmas", "/?festival=christmas", {
+    open: async (p) => {
+      await p.keyboard.press("Control+k");
+      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      await p.keyboard.type("qzxvw gribble");
+      await p.locator(".sp-main > .fest-behind canvas").first().waitFor();
+    },
+  }),
+  page("timer-christmas", "/?festival=christmas", {
+    // A narrower header keeps only the timer's ring.
+    widths: [DESKTOP],
+    open: async (p) => {
+      await p.locator(".hd-ttime").click();
+      await p.getByRole("dialog", { name: "Focus timer" }).waitFor();
+      await p.locator(".ft-ring .fest-layer canvas").waitFor();
+    },
+  }),
   page("post-christmas", `${MVCC}?festival=christmas`),
   page("series-christmas", "/series/crafting-a-parser-in-rust?festival=christmas", { storage: readBefore("crafting-a-parser-lexer") }),
   page("post-finished-christmas", "/writing/crafting-a-parser-lexer?festival=christmas", {
@@ -403,6 +428,12 @@ export const SCREENS = [
   admin("editor", EDITOR),
   admin("settings", "/admin/settings", { widths: [DESKTOP, PHONE] }),
   ...["account", "agents", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "festivals", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),
+  admin("assistant-dock-christmas", "/admin?festival=christmas", {
+    widths: [DESKTOP],
+    storage: { "genuine:assistant.dock": "open", "genuine:assistant.dock.mode": "docked", "genuine:assistant.dock.width": "380" },
+    mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
+    open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
+  }),
   admin("library-christmas", "/admin?festival=christmas"),
   admin("calendar-christmas", "/admin/calendar?festival=christmas"),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),

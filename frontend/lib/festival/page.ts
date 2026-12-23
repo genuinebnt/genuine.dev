@@ -20,6 +20,8 @@ const PARTS: [PartKind, string][] = [
   // The card of a page that is not there.
   ["lost", "main .st-frame:has(.st-code)"],
   ["bar", ".dock, .rdr-bar, .post-rail .rdbar > i"],
+  // The Articles page: a computer's title row over the insights, a phone's filter row over the newest post.
+  ["shelf", "main :is(.ly-head:has(+ .wri-ins), .pa-tools:has(+ .pa-list .pa-lead .pa-cv))"],
 ];
 /** The admin's: little, and none of it in a table, a chart or the text being written. */
 const ADMIN_PARTS: [PartKind, string][] = [
@@ -29,10 +31,18 @@ const ADMIN_PARTS: [PartKind, string][] = [
   ["calendar", "main .c-title"],
   ["bar", ".dock, .statusb"],
 ];
+/** What a reader or the owner opens over any page, and the header's timer. */
+const TOOL_PARTS: [PartKind, string][] = [
+  ["panel", ".sp-pal, :is(.sp-sheet, .ag-sheet) .k-sheet, .ag-dk, .ag-fl"],
+  ["empty", ".sp-main:has(.sp-none)"],
+  ["welcome", ".ag-wl > .orb"],
+  ["thinking", ".bot.working > .av"],
+  ["timer", ".hd-tarc, .ft-ring"],
+];
 const HEADER_PARTS: [PartKind, string][] = [
-  ["bar", ".hd-ag, .hd-srch, .hd-cta, .hd-chip"],
-  ["avatar", ".k-av"],
-  ["mark", ".k-logo .k-mk"],
+  ["bar", ".hdr :is(.hd-ag, .hd-srch, .hd-cta, .hd-chip)"],
+  ["avatar", ".hdr .k-av"],
+  ["mark", ".hdr .k-logo .k-mk"],
 ];
 
 /** `html[data-zoom]` zooms the page: the browser reports boxes on the glass, and a style is written in the page's own pixels. */
@@ -76,49 +86,76 @@ const rowsOf = (list: HTMLElement, { top }: PagePlace) =>
     const at = placeOf(row);
     return { y: Math.round(at.top - top + at.height / 2), read: row.matches(".done, [data-state='done']") };
   });
-/** Space kept clear on both sides of what stands beside a title. */
-const ROOM_MARGIN = 22;
-/** The room between a title and whatever else its row holds. */
-function roomIn(row: HTMLElement, { left, width }: PagePlace) {
-  const [title, next] = row.children;
+/** Space kept clear beside words, and beside a control, whose own edge already keeps a distance. */
+const BESIDE_WORDS = 22;
+const BESIDE_CONTROL = 6;
+const rightOfWords = (element: Element) => {
   const words = document.createRange();
-  words.selectNodeContents(title.querySelector("h1") ?? title);
-  const x = words.getBoundingClientRect().right / zoom() - left + ROOM_MARGIN;
+  words.selectNodeContents(element);
+  return words.getBoundingClientRect().right / zoom();
+};
+/** The room between a page's title and whatever else its row holds, or between the two controls of a phone's filter row. */
+function roomIn(row: HTMLElement, { left, width, height }: PagePlace) {
+  const [first, next] = row.children;
+  const controls = row.matches(".pa-tools");
+  const margin = controls ? BESIDE_CONTROL : BESIDE_WORDS;
+  const from = controls ? placeOf(first).left + placeOf(first).width : rightOfWords(first.querySelector("h1") ?? first);
+  const x = from - left + margin;
   const ends = next ? placeOf(next).left - left : width;
-  return { x: Math.round(x), w: Math.round(ends - ROOM_MARGIN - x) };
+  return { x: Math.round(x), w: Math.round(ends - margin - x), floor: height };
+}
+/** The same for a row that stands on the card under it. */
+function shelfOn(row: HTMLElement, place: PagePlace) {
+  const under = row.nextElementSibling!;
+  const card = under.querySelector(".pa-lead .pa-cv") ?? under;
+  return { ...roomIn(row, place), floor: Math.round(placeOf(card).top - place.top) };
 }
 
 /** The parts things lie on. A control that is only its icon, or a bar a phone draws without its box, has no edge for them: snow there would hang in the air. */
 const LAIN_ON = new Set<PartKind>(["card", "tile", "bar"]);
+/** The parts whose drawing goes behind the words of the box they are in (`FestivalLayer behind`). */
+const BEHIND = new Set<PartKind>(["strip", "empty"]);
 const hasEdge = ({ borderTopWidth, backgroundColor }: CSSStyleDeclaration) => parseFloat(borderTopWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
 
-function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
+function find(kinds: [PartKind, string][]): Found[] {
   return kinds.flatMap(([kind, selector]) =>
-    Array.from(root.querySelectorAll<HTMLElement>(selector), (element, index) => {
+    Array.from(document.querySelectorAll<HTMLElement>(selector), (element, index) => {
       const place = placeOf(element);
       const { width: w, height: h } = place;
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? shareOf(element) : 0;
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
       const rows = kind === "parts" ? rowsOf(element, place) : [];
-      const room = kind === "heading" || kind === "calendar" ? roomIn(element, place) : null;
+      const room = kind === "shelf" ? shelfOn(element, place) : kind === "heading" || kind === "calendar" ? roomIn(element, place) : null;
       return { kind, element, index, share, fresh, rows, room, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+    }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
-export const pageParts = () => find(document, PARTS);
-/** `day` is the festival's own, which the calendar marks. */
-export const adminParts = (day?: string) => find(document, day ? [...ADMIN_PARTS, ["day", `main .c-day[data-day$="-${day}"]`]] : ADMIN_PARTS);
-export const headerParts = (header: Element) => find(header, HEADER_PARTS);
+/** Today by the reader's calendar, as the end of a date: `12-25`. */
+const monthDay = () => {
+  const now = new Date();
+  return [now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+};
+/** `day` is the festival's own, which the admin's calendar marks, and the header's clock while it is that day. */
+export function partsHere(admin: boolean, day?: string): Found[] {
+  const page: [PartKind, string][] = admin ? ADMIN_PARTS : PARTS;
+  const own: [PartKind, string][] = [];
+  if (admin && day) own.push(["day", `main .c-day[data-day$="-${day}"]`]);
+  if (day === monthDay()) own.push(["date", ".hd-clock"]);
+  // The admin is a place to work: nothing goes along with a scroll there.
+  if (!admin) own.push(["strip", ".hdr > .hd-prog"]);
+  return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+}
 
 /**
  * The layer a part's drawing lies in: that of the nearest box that moves by itself (`components/FestivalLayer.tsx`), or `null` when the
  * part only scrolls with the page. A part in a box that moves and has no layer would leave its drawing behind, so it is left alone.
  */
-export function layerOf(element: HTMLElement): HTMLElement | "leave" | null {
+export function layerOf({ element, kind }: Found): HTMLElement | "leave" | null {
+  const inBox = BEHIND.has(kind) ? ":scope > .fest-behind" : ":scope > .fest-layer";
   for (let up: HTMLElement | null = element; up && up !== document.body; up = up.parentElement) {
-    const layer = up.querySelector<HTMLElement>(":scope > .fest-layer");
+    const layer = up.querySelector<HTMLElement>(inBox);
     if (layer) return layer;
     const style = getComputedStyle(up);
     if (style.position === "sticky" || style.position === "fixed") return "leave";
@@ -138,9 +175,7 @@ const box = (element: Element | null, from: PagePlace): Box | null => {
 export function headlineEnd(main: Element): number {
   const headline = main.querySelector(".hm-intro h1");
   if (!headline) return 0;
-  const words = document.createRange();
-  words.selectNodeContents(headline);
-  return words.getBoundingClientRect().right / zoom();
+  return rightOfWords(headline);
 }
 
 export function measureFooter(footer: Element): Footer {
