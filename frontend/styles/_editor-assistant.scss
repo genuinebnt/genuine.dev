@@ -78,7 +78,7 @@
   }
 }
 // In a section of the right panel the section is the card: two results under each other are rows of it, not frames that touch.
-.ed-ws .ed-fold-b > .ag-cardx { border-width: 1px 0 0; border-block-start-color: var(--line2); border-radius: 0; background: none; }
+.ed-ws .ed-fold-b > .ag-cardx { border-width: 1px 0 0; border-block-start-color: var(--line2); border-radius: 0; padding-inline: 12px; background: none; }
 // The Review card's list of findings (board section 37): the exact words struck through, what replaces them, and why.
 .ed-ws .ag-cardx .ag-rv {
   display: grid; gap: 8px;
