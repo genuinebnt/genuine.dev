@@ -1,13 +1,15 @@
 @use "tokens" as *;
 
-// The six Extras pages (docs/redesign board 53): glossary, guestbook, short notes, changelog,
-// newsletter and feeds. One frame (title, large number, switcher), one panel, rows inside it.
+// The Extras pages (docs/redesign board 53): glossary, guestbook, short notes and changelog, and Follow (board 58), which is
+// where the newsletter and the feeds are. One frame (title, large number, switcher), one panel, rows inside it.
 // `--c` is the page's own colour.
+
+@mixin panel { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); overflow: clip; }
 
 .xt { max-width: 1120px; margin: 0 auto; }
 .xt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .xt-head {
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-block: 6px 18px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-block: 6px 24px;
   h1 { margin: 10px 0 0; font: 800 46px/1.05 var(--sans); letter-spacing: -0.035em; }
   .k-eyebrow { flex-wrap: nowrap; .dot { flex: none; } }
 }
@@ -18,7 +20,8 @@
   small { font: 500 12px var(--mono); color: var(--dim); }
 }
 
-.xt-switch { margin-block-end: 16px; border-block-end: 1px solid var(--line2); }
+// The header lists the same pages right above on a desktop.
+.xt-switch { display: none; margin-block-end: 16px; border-block-end: 1px solid var(--line2); }
 .xt-switch-row {
   gap: 4px;
   a {
@@ -30,7 +33,7 @@
   i { margin-inline-start: 7px; font: 500 11px var(--mono); color: var(--dim); }
 }
 
-.xt-panel { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); overflow: clip; }
+.xt-panel { @include panel; }
 .xt-tools {
   display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-block-end: 14px;
 }
@@ -282,8 +285,59 @@
 .chg-since + .chg-row .chg-entry { border-block-start: 0; }
 .chg-more { display: flex; justify-content: center; padding: 12px; border-block-start: 1px solid var(--line2); }
 
-// ── newsletter archive ──────────────────────────────────────────────────────
-.nl-subscribe { flex: none; inline-size: min(360px, 100%); }
+// ── follow ──────────────────────────────────────────────────────────────────
+.fo-way {
+  scroll-margin-block-start: calc(var(--nav-h) + 14px);
+  & + & { margin-block-start: 30px; }
+  > h2 { margin: 0 0 12px; font: 700 21px/1.2 var(--sans); letter-spacing: -0.02em; }
+}
+.fo-email { @include panel; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fo-form {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 14px; padding: 28px;
+  .ft2-nl-wrap { inline-size: 100%; }
+  .ft2-nl { max-inline-size: none; }
+  .xt-meta { margin: 0; }
+}
+// Two lines, so the field does not move when a choice has a shorter sentence.
+.fo-says { margin: 0; min-block-size: 3em; max-inline-size: 44ch; font-size: 17px; line-height: 1.5; }
+.fo-series {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  .k-chip {
+    border-radius: 99px; font: 600 13px var(--sans);
+    &.on { border-color: var(--c); background: color-mix(in oklab, var(--c) 12%, var(--bg)); color: var(--fg); }
+  }
+}
+.fo-past { display: contents; }
+.fo-last {
+  padding: 24px 28px 14px; border-inline-start: 1px solid var(--line2);
+  .xt-label { margin: 0 0 14px; }
+  ul { list-style: none; margin: 16px 0 0; padding: 0; }
+  li {
+    border-block-start: 1px solid var(--line2);
+    a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 40px; color: var(--mut); font-size: 14px; text-decoration: none; }
+    a:hover { color: var(--fg); }
+    span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    small { flex: none; font: 500 12px var(--mono); color: var(--dim); }
+  }
+}
+.fo-none { margin: 0; max-inline-size: 40ch; color: var(--mut); font-size: 15px; line-height: 1.6; }
+.fo-issue {
+  display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); align-items: center; gap: 18px; color: var(--fg); text-decoration: none;
+  img { inline-size: 100%; block-size: auto; border: 1px solid var(--line2); border-radius: 10px; }
+  b { display: block; font: 700 19px/1.25 var(--sans); letter-spacing: -0.02em; transition: color var(--dur-fast) var(--ease); }
+  small { display: block; margin-block-start: 8px; font: 500 12px var(--mono); color: var(--dim); }
+  &:hover b { color: var(--c); }
+}
+.fo-older {
+  grid-column: 1 / -1; border-block-start: 1px solid var(--line2);
+  > button {
+    display: block; inline-size: 100%; min-block-size: 48px; border: 0; background: none; color: var(--mut); font: 600 13.5px var(--sans); cursor: pointer;
+    transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+    &:hover { background: var(--raise); color: var(--fg); }
+  }
+}
+
+// ── past emails ─────────────────────────────────────────────────────────────
 .nl-issue {
   display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; align-items: start;
   h2 button { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; padding: 16px 24px 16px 0; min-height: 84px; align-content: center; }
@@ -306,17 +360,14 @@
   transition: opacity var(--dur-slow) var(--ease);
   @starting-style { opacity: 0; }
 }
-.nl-empty {
-  display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; min-height: 120px;
-  b { padding-inline-start: 26px; font: 800 88px/1 var(--mono); letter-spacing: -0.1em; color: var(--line); &::before { content: attr(data-n); } }
-  p { margin: 0; padding-inline-end: 24px; color: var(--mut); }
-}
 
 // ── feeds ───────────────────────────────────────────────────────────────────
-.fe-group { border-block-start: 1px solid var(--line2); h2.xt-label { margin: 0; padding: 14px 20px 8px; } &:first-child { border-block-start: 0; } }
+// As many columns as there are kinds: with topic feeds off only the site's own are left.
+.fe-groups { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.fe-group { h2.xt-label { margin: 0; padding: 14px 20px 8px; } & + & { border-inline-start: 1px solid var(--line2); } }
 .fe-row {
   border-block-start: 1px solid var(--line2);
-  .fe-line { display: flex; align-items: center; gap: 16px; min-height: 54px; padding: 0 20px; }
+  .fe-line { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 20px; }
 }
 .fe-line .k-check { flex: none; }
 .fe-name {
@@ -325,26 +376,38 @@
   @include lit { color: var(--c); }
 }
 .fe-row[data-topic] .fe-name::before { content: ""; flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--t); }
-.fe-path { font: 500 12px var(--mono-code); color: var(--dim); text-decoration: none; overflow-wrap: anywhere; &:hover { color: var(--fg); text-decoration: underline; } }
+.fe-path { display: inline-block; margin: 0 20px 14px 48px; font: 500 12px var(--mono-code); color: var(--dim); text-decoration: none; overflow-wrap: anywhere; &:hover { color: var(--fg); text-decoration: underline; } }
 .fe-peek {
-  list-style: none; margin: 0; padding: 2px 20px 14px 58px;
+  list-style: none; margin: 0; padding: 2px 20px 10px 48px;
   li a { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: 13.5px; color: var(--mut); text-decoration: none; }
   li a:hover { color: var(--fg); }
   li span:last-child { flex: none; font: 500 11.5px var(--mono); color: var(--dim); }
 }
+// With nothing ticked the bar waits at the end of the list; ticked, it follows the reader.
 .fe-bar {
-  position: sticky; inset-block-end: calc(var(--dock-h, 0px) + 12px); z-index: 5;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-block-start: 12px;
   padding: 12px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
   .fe-count { margin: 0; font-weight: 600; }
-  .fe-also { display: flex; flex-wrap: wrap; gap: 8px; a { color: inherit; } }
+  .fe-also { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; a { color: inherit; } }
   .k-btn { margin-inline-start: auto; }
+  &[data-picked] { position: sticky; inset-block-end: calc(var(--dock-h, 0px) + 12px); z-index: 5; }
+}
+
+// Beside the docked assistant or on a tablet the columns of Follow are too narrow to stand side by side: a series' name needs the
+// more room of the two.
+@container room (max-width: 940px) {
+  .fo-email { grid-template-columns: minmax(0, 1fr); }
+  .fo-last { border-inline-start: 0; border-block-start: 1px solid var(--line2); }
+}
+@container room (max-width: 1180px) {
+  .fe-groups { grid-auto-flow: row; }
+  .fe-group + .fe-group { border-inline-start: 0; border-block-start: 1px solid var(--line2); }
 }
 
 @media (max-width: $phone-max) {
   .xt-head { gap: 12px; margin-block: 0 14px; h1 { font-size: 34px; } }
   .xt-num { flex-direction: column; align-items: flex-end; gap: 2px; b { font-size: 52px; } small { text-align: end; } }
-  .xt-switch { margin-inline: calc(-1 * var(--frame-gutter)); padding-inline: var(--frame-gutter); }
+  .xt-switch { display: block; margin-inline: calc(-1 * var(--frame-gutter)); padding-inline: var(--frame-gutter); }
   .xt-switch-row a { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 12px; }
   .xt-tools { flex-wrap: wrap; gap: 10px; }
   .xt-search { inline-size: 100%; margin: 0; input.k-inp { block-size: 42px; } kbd { display: none; } }
@@ -412,8 +475,19 @@
 
   .sn-one { h1 { font-size: 30px; } > .k-btn { height: 44px; } }
 
-  .nl-subscribe { inline-size: 100%; }
-  .xt-head:has(.nl-subscribe) { flex-direction: column; align-items: stretch; }
+  // The form and the past emails are a panel each.
+  .fo-email { display: block; border: 0; border-radius: 0; background: none; }
+  .fo-form {
+    @include panel; gap: 16px; margin-block-end: 14px; padding: 18px 16px;
+    // Equal columns, by which the lit pill moves, on the narrowest phone too.
+    .k-seg { grid-auto-columns: minmax(0, 1fr); inline-size: 100%; min-inline-size: 0; button { height: 44px; padding-inline: 0; font-size: 13.5px; } }
+    .xt-meta { font-size: 13px; }
+  }
+  .fo-series .k-chip { height: 44px; font-size: 15px; }
+  .fo-past { @include panel; display: block; }
+  .fo-last { padding: 18px 16px 8px; border: 0; li a { min-block-size: 48px; font-size: 15px; } }
+  .fo-issue { grid-template-columns: minmax(0, 1fr); gap: 14px; b { font-size: 21px; } small { font-size: 13px; } }
+  .fo-older > button { min-block-size: 52px; font-size: 15px; }
   .nl-issue {
     display: block;
     h2 button { grid-template-columns: minmax(0, 1fr); padding: 6px 16px 16px; min-height: 0; .xt-meta { order: -1; } }
@@ -424,21 +498,20 @@
   .nl-issue[data-open] .nl-title { font-size: 26px; }
   .nl-open { padding: 0 16px 14px; .k-btn { height: 44px; } }
   .nl-cover { display: block; inline-size: calc(100% - 32px); margin: 0 16px 18px; }
-  .nl-empty { display: block; padding: 18px 16px; b { display: block; padding: 0; font-size: 56px; } p { padding: 0; margin-block-start: 10px; } }
 
   .fe-group h2.xt-label { padding-inline: 16px; }
-  .fe-row .fe-line { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 16px 10px; }
+  .fe-row .fe-line { min-height: 60px; padding-inline: 16px; }
+  .fe-name { font-size: 16px; }
   // The box stays 16px; the button around it is the target.
   .fe-row .fe-line .k-check { justify-content: center; inline-size: 44px; block-size: 44px; margin-inline: -11px; }
-  .fe-row .fe-path { grid-column: 2; grid-row: 2; justify-self: start; padding-block: 8px; }
-  .fe-row .fe-line > .k-cp { grid-column: 3; grid-row: 1 / span 2; }
-  .fe-peek { padding-inline: 50px 16px; li a { min-height: 44px; align-items: center; } }
-  // With nothing ticked the bar waits at the end of the list; ticked, it follows as one short row.
+  .fe-path { margin: 0 16px 6px 44px; padding-block: 14px; }
+  .fe-peek { padding: 0 16px 0 44px; li a { min-height: 44px; align-items: center; } }
+  // Following, it is one short row.
   .fe-bar {
-    position: static; padding: 12px 14px;
+    padding: 12px 14px;
     .k-btn { height: 44px; }
     .fe-also { inline-size: 100%; order: 1; a { padding-block: 10px; } }
     &:not([data-picked]) .k-btn { inline-size: 100%; }
-    &[data-picked] { position: sticky; .fe-also, .fe-long { display: none; } }
+    &[data-picked] { .fe-also, .fe-long { display: none; } }
   }
 }

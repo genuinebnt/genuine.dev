@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#07080b;color:#e9ebf0;font:400 15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:44px 40px 72px}
+h1{margin:0;font:700 30px/1.15 Inter,sans-serif;letter-spacing:-.02em}h2{margin:44px 0 10px;font:700 20px/1.2 Inter,sans-serif}
+p,li{max-width:80ch;color:#9aa1ad}p{margin:4px 0 14px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}.p{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:800px){.g,.p{grid-template-columns:minmax(0,1fr)}main{padding:24px 16px}}
+figure{margin:0}img{display:block;width:100%;border-radius:12px;border:1px solid #23262d}figcaption{margin-top:8px;color:#9aa1ad;font-size:13.5px}
+</style>
+</head>
+<body><main>
+<h1>Follow</h1>
+<p>Approved by the owner on 2026-12-23. The pictures are the approved drawing on the real pages; the code is in <code>frontend/components/follow/</code>.</p>
+<h2>Rules</h2>
+<ul>
+<li>One page for getting the next post, by email or in a reader app. Newsletter and Feeds are not pages of their own and not Explore tabs.</li>
+<li>One way in from each place: the header’s Follow button, the phone’s You sheet, the footer, ⌘K and the card at the end of a post.</li>
+<li>What to send is one control: every post, the digest while the owner sends one, one series. A single choice shows no control.</li>
+<li>The last three emails stand beside the form, so a reader sees what they would get. The older ones open below.</li>
+<li>In a reader app: the site, one topic, one series, a column each. A name opens on its newest entries and its address; ticks go to one file.</li>
+<li>The green of the page is <code>--grn</code>. There is no large number, since there is nothing here to count.</li>
+<li>With the newsletter off, only the reader-app part is left.</li>
+</ul>
+<h2>Desktop</h2>
+<div class="g">
+<figure><img src="refresh-img/follow/desktop-dark.webp" alt="The Follow page on a desktop, dark"><figcaption>As it opens.</figcaption></figure>
+<figure><img src="refresh-img/follow/desktop-light.webp" alt="The same page, light, with one series chosen and a feed open"><figcaption>One series chosen, a topic’s feed open, one feed ticked.</figcaption></figure>
+</div>
+<h2>Phone</h2>
+<div class="g p">
+<figure><img src="refresh-img/follow/phone-email-dark.webp" alt="By email on a phone, dark"><figcaption>By email.</figcaption></figure>
+<figure><img src="refresh-img/follow/phone-feeds-dark.webp" alt="In a reader app on a phone, dark"><figcaption>In a reader app, one swipe away.</figcaption></figure>
+<figure><img src="refresh-img/follow/phone-email-light.webp" alt="By email on a phone, light, one series chosen"><figcaption>One series chosen.</figcaption></figure>
+<figure><img src="refresh-img/follow/phone-feeds-light.webp" alt="In a reader app on a phone, light, one feed ticked"><figcaption>One feed ticked: the bar follows.</figcaption></figure>
+</div>
+</main></body>
+</html>

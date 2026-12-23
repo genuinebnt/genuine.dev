@@ -2,7 +2,7 @@
 // switched-off features on `<html data-features-off="…">`, so the parts below are gone from the first paint.
 // Whole pages answer 404 on the server instead; this is only for parts inside pages that stay.
 html[data-features-off~="newsletter"] {
-  .ft2-nl, .nlp, #home-subscribe, .hd-cta[href="#subscribe"] { display: none; }
+  .ft2-nl, .nlp, #home-subscribe, .hd-by-email, a[href="/follow#email"], .pht a[href="/follow"] { display: none; }
 }
 // Run buttons; the backend refuses a run too.
 html[data-features-off~="code-runner"] .px [data-run] { display: none; }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { setNewsletterTopics, type TopicsResult } from "../../lib/newsletter";
+import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
 import { topicColor } from "../../lib/topic";
 import { StatusCentre, StatusIcon } from "./StatusCentre";
 
@@ -58,7 +59,7 @@ export function NewsletterTopics({ token, topic }: { token: string; topic: strin
         <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
           <p>It may be from an address that has since unsubscribed, or copied with a character missing.</p>
           <div className="st-row">
-            <Link className="k-btn go" href="/#subscribe">Subscribe again</Link>
+            <Link className="k-btn go" href={FOLLOW_EMAIL_HREF}>Subscribe again</Link>
             <Link className="k-btn ghost" href="/">Home</Link>
           </div>
         </StatusCentre>

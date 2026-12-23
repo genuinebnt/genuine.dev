@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ExtrasKey, ExtrasTab } from "../../lib/extras";
 import ScrollStrip from "../ui/ScrollStrip";
 
-/** The six Extras pages in one row; it scrolls sideways where they do not fit. */
+/** The Extras pages in one row on a phone, scrolling sideways where they do not fit. A desktop has the same tabs in the header, right above. */
 export function ExtrasSwitcher({ tabs, current }: { tabs: ExtrasTab[]; current: ExtrasKey }) {
   return (
     <nav className="xt-switch" aria-label="Extras">

@@ -53,6 +53,7 @@ export default async function Footer({
             {cadence && <span>{cadence}</span>}
             <a href={`${BROWSER_API}/feed.xml`}>RSS</a>
             <a href={`${BROWSER_API}/feed.json`}>JSON</a>
+            <Link href="/follow">All ways to follow</Link>
           </div>
         </div>
       </div>

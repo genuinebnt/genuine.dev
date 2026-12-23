@@ -55,12 +55,12 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`), redrawn with the links as small buttons on `Refresh55-Links.html` | n/a |
 | Extras | Glossary (A–Z page, hovercards) | not built | Extras/ReaderPlus |
 | Extras | TIL notes feed (and `/til.xml`) | not built | Extras/ReaderPlus |
-| Extras | Newsletter archive on the web | not built | Extras/ReaderPlus |
+| Extras | Newsletter archive on the web | built, now part of `/follow` (`follow/ByEmail.tsx`, board `Refresh58-Follow.html`) | n/a |
 | Extras | "Take it with you": series as EPUB / PDF / Print | not built | Extras/ReaderPlus |
 | ReaderPlus | Highlights, notes, export as Markdown, share quote | built | n/a |
 | ReaderPlus | What changed (note list, updated badge) | built (`post/WhatChanged.tsx`, `ChangeNotes`) | n/a |
 | ReaderPlus | Series completion | built (`series/SeriesDone.tsx`) | n/a |
-| ReaderPlus | Per-topic and per-series feeds page | built (`feeds/FeedsPage.tsx`); the TIL feed row waits on TIL | Extras/ReaderPlus |
+| ReaderPlus | Per-topic and per-series feeds page | built, now part of `/follow` (`feeds/FeedPicker.tsx`, board `Refresh58-Follow.html`) | n/a |
 | Themes | Mode, theme list, accent, motion toggles, ⌘⇧L | built (`header/ThemePicker.tsx`) | n/a |
 | Notifications | Panel: summary tiles, Needs you, Earlier, links | built | n/a |
 | Notifications | 4th summary tile "34% AI budget" | built (share of the monthly cap) | n/a |

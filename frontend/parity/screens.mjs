@@ -131,7 +131,7 @@ export const SCREENS = [
     steps: [
       { name: "hover-card", hover: ".px a[href^='/writing/']", waitFor: ".hc", wait: 400 },
       { name: "til", goto: "/til" },
-      { name: "newsletter-archive", goto: "/newsletter" },
+      { name: "follow", goto: "/follow" },
       { name: "run-output", goto: "/til/run-rust-snippets-in-place", click: { role: "button", name: /Run/ }, wait: 2000 },
     ],
   },
@@ -170,7 +170,6 @@ export const SCREENS = [
       { name: "series-bar-phone", viewport: { width: 390, height: 844 }, goto: "/writing/crafting-a-parser-ast" },
       { name: "restore-desktop", viewport: { width: 1440, height: 900 }, goto: "/series" },
       { name: "changelog", goto: "/changelog" },
-      { name: "feeds", goto: "/feeds" },
       { name: "glossary", goto: "/glossary" },
       { name: "til", goto: "/til" },
       { name: "writing-index", goto: "/writing" },

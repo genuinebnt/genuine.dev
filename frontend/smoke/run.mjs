@@ -23,7 +23,7 @@ const MIN_LINK_TAP = 32;
 /** A seeded post with both kinds of table, the markdown one and `:::matrix`. */
 const TABLES_POST = "/writing/cache-lines-and-false-sharing";
 const PHONE = { width: 390, height: 844 };
-const PHONE_PAGES = ["/", "/writing", "/series", "/wiki", "/topics", "/discover", "/graph", "/status", "/newsletter", "/glossary", "/guestbook", "/til", "/changelog", "/feeds", "/admin/login"];
+const PHONE_PAGES = ["/", "/writing", "/series", "/wiki", "/topics", "/discover", "/graph", "/status", "/follow", "/glossary", "/guestbook", "/til", "/changelog", "/admin/login"];
 
 const checks = [
   ["home renders with a title and a header", async (page) => {
@@ -78,7 +78,7 @@ const checks = [
     assert((await attr("data-zoom")) === "110", "zoom not restored");
     assert((await attr("data-contrast")) === "high", "contrast not restored");
   }],
-  ...["/", "/writing", "/wiki", "/til", "/changelog", "/glossary", "/guestbook", "/feeds", "/topics", "/discover", "/graph", "/status", "/newsletter", "/admin/login"].map((path) => [
+  ...["/", "/writing", "/wiki", "/til", "/changelog", "/glossary", "/guestbook", "/follow", "/topics", "/discover", "/graph", "/status", "/admin/login"].map((path) => [
     `${path} has no serious or critical accessibility violations`,
     async (page) => {
       await page.goto(base + path);

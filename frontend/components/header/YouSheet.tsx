@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFocusTimer, mmss } from "../../lib/focusTimer";
-import { jumpToHeading, leaveSheetFor } from "../../lib/jumpTo";
+import { leaveSheetFor } from "../../lib/jumpTo";
 import type { HeaderWidgets } from "../../lib/navigation";
 import { featureIsOn } from "../../lib/siteFeatures";
 import { word } from "../../lib/words";
@@ -28,8 +28,7 @@ export function YouSheet({ initials, signedIn, edit, widgets }: { initials: stri
     ...(widgets.pomodoro ? [{ id: "timer", name: "Focus timer", note: mmss(state.secs), icon: "M8 3a5.5 5.5 0 1 0 0 11A5.5 5.5 0 0 0 8 3zM8 5.8v2.9l1.9 1.2M6.5 1.2h3", run: () => setView("timer") }] : []),
   ];
   const places: SheetAction[] = [
-    ...(featureIsOn("newsletter") ? [{ id: "subscribe", name: "Subscribe", note: "email", icon: "M2 3.5h12v9H2zM2 4.2l6 4.6 6-4.6", run: () => leaveSheetFor(() => jumpToHeading("subscribe")) }] : []),
-    { id: "feeds", name: "Feeds", note: "RSS, JSON", icon: "M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13M3.6 11.8a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4z", href: "/feeds", go },
+    { id: "follow", name: "Follow", note: featureIsOn("newsletter") ? "email, RSS" : "RSS", icon: "M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13M3.6 11.8a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4z", href: "/follow", go },
     ...(featureIsOn("guestbook") ? [{ id: "guestbook", name: word("guestbook"), icon: "M2.5 3h11v8H7l-3 2.5V11H2.5z", href: "/guestbook", go }] : []),
     ...(edit ? [{ id: "edit", name: "Edit this page", note: "only you", icon: "M10.5 2.5 13.5 5.5 6 13H3v-3zM9 4l3 3", href: edit, go }] : []),
     signedIn
