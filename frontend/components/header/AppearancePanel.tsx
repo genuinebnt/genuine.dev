@@ -68,7 +68,7 @@ export function AppearancePanel() {
               type="button"
               className={look.mode === mode ? "on" : ""}
               aria-pressed={look.mode === mode}
-              onClick={() => setReaderMode(mode)}
+              onClick={(event) => setReaderMode(mode, event.currentTarget)}
             >
               {label}
             </button>

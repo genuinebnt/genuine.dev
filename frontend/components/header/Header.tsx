@@ -406,7 +406,7 @@ export default function Header() {
                   </svg>
                   <span>Site</span>
                 </IconButton>
-                <IconButton label={modeTitle} hint="theme" onClick={toggleMode}>
+                <IconButton label={modeTitle} hint="theme" onClick={(event) => toggleMode(event.currentTarget)}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </IconButton>
                 {signedIn && <Notifications />}
@@ -433,7 +433,7 @@ export default function Header() {
                     <span className="hd-aa">Aa</span>
                   </IconButton>
                 )}
-                <IconButton label={modeTitle} hint="theme" onClick={toggleMode}>
+                <IconButton label={modeTitle} hint="theme" onClick={(event) => toggleMode(event.currentTarget)}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </IconButton>
                 {widgets.theme && <ThemePicker />}

@@ -252,9 +252,10 @@ function applyAccent({ accent, accentIsDefault }: ResolvedTheme) {
   }
 }
 
+/** The accent goes on first, so that `__setTheme` puts both on in one step when light and dark swap. */
 function show(look: ResolvedTheme) {
-  window.__setTheme?.(look.theme);
   applyAccent(look);
+  window.__setTheme?.(look.theme);
 }
 
 /** Re-applies the theme and accent; the topic tint is reapplied by the post that owns it. */
@@ -315,16 +316,18 @@ export function setReaderFamily(family: string) {
   applyTheme();
 }
 
-/** Header picker: this reader's mode; `system` follows the device again. */
-export function setReaderMode(mode: ThemeMode) {
+/** Header picker: this reader's mode; `system` follows the device again. The new look opens from `control` when it was asked for there. */
+export function setReaderMode(mode: ThemeMode, control?: Element) {
   writeThemePrefs({ mode: mode === "system" ? undefined : mode });
-  revealChange(applyTheme);
+  // Following the device can land on the look already shown: nothing to open then.
+  if (currentTheme().theme.endsWith("light") === isLightTheme()) applyTheme();
+  else revealChange(applyTheme, control);
 }
 
 /** The header's sun/moon button and `T`: the other of light and dark. Landing on the device's own setting follows the device again. */
-export function toggleMode() {
+export function toggleMode(control?: Element) {
   const wanted = isLightTheme() ? "dark" : "light";
-  setReaderMode((wanted === "light") === systemPrefersLight() ? "system" : wanted);
+  setReaderMode((wanted === "light") === systemPrefersLight() ? "system" : wanted, control);
 }
 
 /** The site's accent-words default, for the reader's own Motion switch. */
@@ -404,7 +407,14 @@ var __fam=${scriptSafeJson(families)};
 window.__siteTheme=${scriptSafeJson(published(site))};
 var __sr=${scriptSafeJson(readerDefaults)};
 window.__siteReading=__sr;
-function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme',t);var l=/light$/.test(t);r.dataset.scheme=l?'light':'dark';__browserBar(l);}
+// Swapping light and dark recolours the whole page in one step: otherwise every control fades at its own speed and the page
+// is a patchwork of both. Measuring the page settles the new colours while \`data-recolour\` holds the fades off.
+function __setTheme(t){
+  var r=document.documentElement,l=/light$/.test(t),scheme=l?'light':'dark',swaps=r.dataset.scheme&&r.dataset.scheme!==scheme&&document.body;
+  if(swaps)r.dataset.recolour='';
+  r.setAttribute('data-theme',t);r.dataset.scheme=scheme;__browserBar(l);
+  if(swaps){void document.body.offsetHeight;delete r.dataset.recolour;}
+}
 // The browser bar before the stylesheet can be read; components/BrowserColor swaps in the page's real colour.
 function __browserBar(l){var h=document.head;if(!h)return;var m=document.getElementById('${BROWSER_COLOR_META_ID}');if(!m){m=document.createElement('meta');m.id='${BROWSER_COLOR_META_ID}';m.name='theme-color';h.appendChild(m);}m.content=l?'${FALLBACK_BROWSER_COLOR.light}':'${FALLBACK_BROWSER_COLOR.dark}';var i=document.getElementById('${BROWSER_COLOR_META_ID}-ios');if(!i){i=document.createElement('meta');i.id='${BROWSER_COLOR_META_ID}-ios';i.name='apple-mobile-web-app-status-bar-style';h.appendChild(i);}i.content=l?'default':'black-translucent';}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
@@ -418,7 +428,6 @@ function __applyRouteTheme(){
   var offered=s.reader_families.filter(known);
   var pick=known(p.family)&&(!offered.length||offered.indexOf(p.family)>=0)?p.family:own;
   var f=known(pick)?__fam[pick]:__fam.genuine;
-  __setTheme(light?(f.l||f.d):(f.d||f.l));
   var dflt=!p.accent&&pick===own&&(light?s.light_accent:s.dark_accent)||'';
   var acc=p.accent||dflt,tones=dflt?s.tones:p.tones;
   d.style.removeProperty('--acc-custom-dark');d.style.removeProperty('--acc-custom-light');
@@ -426,6 +435,7 @@ function __applyRouteTheme(){
   if(__presets.indexOf(acc)>=0)d.setAttribute('data-accent',acc);
   else if(/^#[0-9a-f]{6}$/i.test(acc)&&tones&&tones.length===2){d.setAttribute('data-accent','custom');d.style.setProperty('--acc-custom-dark',tones[0]);d.style.setProperty('--acc-custom-light',tones[1]);}
   else d.removeAttribute('data-accent');
+  __setTheme(light?(f.l||f.d):(f.d||f.l));
 }
 window.__setTheme=__setTheme;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme();}catch(e){}

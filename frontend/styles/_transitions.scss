@@ -40,14 +40,20 @@
 @keyframes nav-done { from { transform: scaleX(0.9); } 60% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
 
 // ── Light and dark open from the control (M80) ───────────────────────────────
-// One picture of the whole page, so nothing else may be captured on its own while it plays.
-html[data-reveal] body * { view-transition-name: none !important; }
+// One picture of the whole page, so nothing else may be captured on its own while it plays. The parts with a name of their own are
+// listed: `body *` made the browser restyle every element before the circle could start.
+html[data-reveal] :is(.hdr, .vt-headline, [data-vt-title]) { view-transition-name: none !important; }
 html[data-reveal]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-html[data-reveal]::view-transition-new(root) { mix-blend-mode: normal; animation: vt-reveal calc(var(--dur-slow) * 1.8) var(--ease) both; }
+// Slow at both ends: `--ease` starts at full speed, which threw the circle over the page in its first few frames.
+html[data-reveal]::view-transition-new(root) { mix-blend-mode: normal; animation: vt-reveal calc(var(--dur-slow) * 2) cubic-bezier(0.35, 0, 0.25, 1) both; }
+// 142% is the page's diagonal, so the circle covers it from any corner and is never still growing out of sight.
 @keyframes vt-reveal {
   from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
-  to { clip-path: circle(150vmax at var(--reveal-x) var(--reveal-y)); }
+  to { clip-path: circle(142% at var(--reveal-x) var(--reveal-y)); }
 }
+
+// Light and dark swap in one step (`__setTheme`), in the circle and without it.
+html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
 
 // ── The header draws its edge once something is under it (M167) ──────────────
 @supports (animation-timeline: scroll()) {
