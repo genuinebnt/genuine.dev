@@ -2,7 +2,7 @@
 
 import { SmoothFill } from "../SmoothFill";
 import { useEffect } from "react";
-import { applyTheme, resolveVariantForMode } from "../../lib/theme";
+import { applyTheme, showInMode } from "../../lib/theme";
 import type { ReadingPrefs } from "../../lib/siteExtras";
 import { minutesLeft } from "../../lib/postOutline";
 import { useScrollProgress } from "../../lib/useReadingPosition";
@@ -76,7 +76,7 @@ function useMarginNotes(active: boolean, proseWidth: ReadingPrefs["proseWidth"])
 }
 
 /**
- * Zen's page colour. Night and Day are the reader's own theme family in that mode;
+ * Zen's page colour. Night and Day are what the reader has in that mode;
  * Paper is Day with warm paper tokens over it (`html[data-zen-page="paper"]`).
  * Lives only while zen is on and this page is mounted, so it never follows the
  * reader to another page.
@@ -85,7 +85,7 @@ function useZenPage(active: boolean, page: ReadingPrefs["zenPage"]) {
   useEffect(() => {
     if (!active || page === "site") return;
     const root = document.documentElement;
-    window.__setTheme?.(resolveVariantForMode(page === "night" ? "dark" : "light"));
+    showInMode(page === "night" ? "dark" : "light");
     // Also tells the boot script's system-mode listener to leave the page alone.
     root.dataset.zenPage = page;
     return () => {

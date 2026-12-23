@@ -20,27 +20,31 @@ const LABELS: Record<AccentPreset, string> = {
 const THEME_WHEEL = { "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties;
 const STARTER_CUSTOM_ACCENT = "#4f8cff";
 
-/** The custom colour's field, with what contrast it ended up at so an adjusted pick is never a surprise. */
-function CustomAccentRow({ hex, onChange }: { hex: string; onChange: (accent: string) => void }) {
-  const { dark, light } = customAccent(hex);
-  const adjusted = dark.adjusted || light.adjusted;
+/** The custom colour's field, with what contrast it ended up at in each mode it is for, so an adjusted pick is never a surprise. */
+function CustomAccentRow({ hex, modes, onChange }: { hex: string; modes: ("dark" | "light")[]; onChange: (accent: string) => void }) {
+  const tones = customAccent(hex);
+  const adjusted = modes.some((mode) => tones[mode].adjusted);
   return (
     <div className="k-accent-custom">
       <ColorField value={hex} onChange={onChange} ariaLabel="Custom accent colour" />
       <small>
-        Dark {dark.ratio.toFixed(1)}:1 · Light {light.ratio.toFixed(1)}:1{adjusted ? " · adjusted to read" : ""}
+        {modes.map((mode) => `${mode === "dark" ? "Dark" : "Light"} ${tones[mode].ratio.toFixed(1)}:1`).join(" · ")}
+        {adjusted ? " · adjusted to read" : ""}
       </small>
     </div>
   );
 }
 
-/** The accent choices: the theme's own (an empty `accent`), a named one, or a colour of your own as hex. */
-export function AccentSwatches({ label, accent, onChange }: { label: string; accent: string; onChange: (accent: string) => void }) {
+/**
+ * The accent choices: the theme's own (an empty `accent`), a named one, or a colour of your own as hex. They are drawn for the
+ * mode on show; `own` draws them for another mode instead, with the colour the theme's own accent has there.
+ */
+export function AccentSwatches({ label, accent, own, onChange }: { label: string; accent: string; own?: { light: boolean; colour: string }; onChange: (accent: string) => void }) {
   const customHex = isCustomAccent(accent) ? accent : null;
   return (
     <div>
-      <div className="k-accents" role="group" aria-label={label}>
-        <button type="button" className={accent === "" ? "on" : ""} style={THEME_WHEEL} aria-label="Theme default" aria-pressed={accent === ""} onClick={() => onChange("")} />
+      <div className="k-accents" role="group" aria-label={label} data-swatch-mode={own && (own.light ? "light" : "dark")}>
+        <button type="button" className={accent === "" ? "on" : ""} style={own ? ({ "--sw": own.colour } as CSSProperties) : THEME_WHEEL} aria-label="Theme default" aria-pressed={accent === ""} onClick={() => onChange("")} />
         {ACCENT_PRESETS.map((name) => (
           <button key={name} type="button" data-accent-swatch={name} className={accent === name ? "on" : ""} aria-label={LABELS[name]} aria-pressed={accent === name} onClick={() => onChange(name)} />
         ))}
@@ -54,7 +58,7 @@ export function AccentSwatches({ label, accent, onChange }: { label: string; acc
           onClick={() => onChange(customHex ?? STARTER_CUSTOM_ACCENT)}
         />
       </div>
-      {customHex && <CustomAccentRow hex={customHex} onChange={onChange} />}
+      {customHex && <CustomAccentRow hex={customHex} modes={own ? [own.light ? "light" : "dark"] : ["dark", "light"]} onChange={onChange} />}
     </div>
   );
 }

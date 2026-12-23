@@ -8,9 +8,10 @@ import { fetchSiteProfile, type SiteProfile } from "../../../lib/siteProfile";
 import { fetchSiteTheme } from "../../../lib/siteTheme";
 import { THEME_FAMILIES, type SiteTheme } from "../../../lib/theme";
 
-/** The board's "genuine.dev · copper": the site's family, then how many readers can switch between. */
+/** The board's "genuine.dev · copper": the site's family (light then dark when they differ), then how many readers can switch between. */
 function lookOf(theme: SiteTheme): string {
-  const family = THEME_FAMILIES.find((f) => f.key === theme.theme)?.name ?? theme.theme;
+  const name = (key: string) => THEME_FAMILIES.find((f) => f.key === key)?.name ?? key;
+  const family = [...new Set([theme.light_theme, theme.dark_theme])].map(name).join(" / ");
   const choices = theme.reader_families.length;
   return choices > 1 ? `${family} · ${choices} for readers` : family;
 }
