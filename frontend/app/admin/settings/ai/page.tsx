@@ -49,6 +49,7 @@ import {
   type ReferenceSearchProvider,
   type ReferenceSearchView,
 } from "../../../../lib/admin/client";
+import { refreshAssistantOn } from "../../../../lib/agent/available";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
 import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
@@ -530,6 +531,7 @@ function useFeatureSaver(onChange: (next: AiFeaturesView) => void) {
       setError(null);
       try {
         await adminPutAiFeatures(next);
+        void refreshAssistantOn();
       } catch {
         setError("not saved");
       }
