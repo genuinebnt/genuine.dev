@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actedText, bannerFor, DETECTOR_LABELS, detectorGroups, detectorLabel, factValue, insightsQuery, leadsHere, markedSteps, ringsOf, updatedAgo, type AgentInsight } from "./insights";
+import { actedText, bannerFor, DETECTOR_LABELS, detectorGroups, detectorLabel, factValue, healthRow, insightsQuery, leadsHere, markedSteps, ringsOf, updatedAgo, type AgentInsight } from "./insights";
 
 describe("detectorGroups", () => {
   it("has a group for every check the app names", () => {
@@ -10,6 +10,21 @@ describe("detectorGroups", () => {
 
   it("still lists a check newer than the page", () => {
     expect(detectorGroups([{ id: "some_new_check" }])).toEqual([{ title: "Other", checks: [{ id: "some_new_check" }] }]);
+  });
+});
+
+describe("healthRow", () => {
+  it("shows every card while they fit, up to four", () => {
+    expect([1, 2, 3, 4].map((count) => healthRow(count, 1400))).toEqual([1, 2, 3, 4].map((shown) => ({ shown, waiting: 0 })));
+  });
+
+  it("gives the last place to the square that counts the rest", () => {
+    expect(healthRow(5, 1400)).toEqual({ shown: 3, waiting: 2 });
+    expect(healthRow(3, 700)).toEqual({ shown: 1, waiting: 2 });
+  });
+
+  it("always shows one, however narrow the row", () => {
+    expect(healthRow(2, 200)).toEqual({ shown: 1, waiting: 1 });
   });
 });
 
