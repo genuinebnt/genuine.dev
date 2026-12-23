@@ -2,7 +2,7 @@
 //!
 //! The admin editor (TipTap/ProseMirror) edits an [`EditorNode`] tree. It receives the tree
 //! as ProseMirror JSON and sends it back in a compact stream ([`from_wire`]). Markdown stays the stored format, so this module converts both ways
-//! with the same grammar the renderer uses: the [`directive`] parser for `:::` blocks and
+//! with the same grammar the renderer uses: the `directive` parser for `:::` blocks and
 //! comrak for everything else. The editor therefore never parses Markdown itself.
 //!
 //! Directives are found first and replaced by placeholder HTML comments, then comrak parses

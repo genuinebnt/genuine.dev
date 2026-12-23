@@ -7,7 +7,7 @@
 //!
 //! The two talk over the copy's own input and output, one JSON line each way.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -21,9 +21,10 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 use tokio::task::AbortHandle;
 
-use super::grammar::{CheckProfile, GrammarIssue, HarperChecker, rule_descriptions};
+use super::grammar::{CheckProfile, GrammarIssue, HarperChecker, knows_word, rule_descriptions};
 use crate::cpu;
 use crate::error::AppError;
+use crate::heap;
 
 /// What the program is started with to be the checker and nothing else.
 pub const ARGUMENT: &str = "grammar-worker";
@@ -36,8 +37,16 @@ const LONGEST: Duration = Duration::from_secs(20);
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Ask {
-    Prose { text: String, profile: CheckProfile },
-    Markdown { text: String, profile: CheckProfile },
+    Prose {
+        text: String,
+        profile: CheckProfile,
+    },
+    Markdown {
+        text: String,
+        profile: CheckProfile,
+    },
+    /// Which of these the English dictionary has.
+    Words(BTreeSet<String>),
     Rules,
 }
 
@@ -49,6 +58,10 @@ impl Ask {
             }
             Self::Markdown { text, profile } => {
                 serde_json::to_string(&HarperChecker::check_markdown(&text, &profile))
+            }
+            Self::Words(mut words) => {
+                words.retain(|word| knows_word(word));
+                serde_json::to_string(&words)
             }
             Self::Rules => serde_json::to_string(&rule_descriptions()),
         }
@@ -64,6 +77,8 @@ pub fn serve() -> std::io::Result<()> {
         let ask: Ask = serde_json::from_str(&question?)?;
         writeln!(answers, "{}", ask.answered()?)?;
         answers.flush()?;
+        // Reading the dictionary leaves 30 MB behind that is free but still held.
+        heap::trim();
     }
     Ok(())
 }
@@ -227,6 +242,11 @@ pub async fn check_markdown(
     profile: CheckProfile,
 ) -> Result<Vec<GrammarIssue>, AppError> {
     ask(Ask::Markdown { text, profile }).await
+}
+
+/// Those of `words` that the English dictionary has.
+pub async fn known_words(words: BTreeSet<String>) -> Result<BTreeSet<String>, AppError> {
+    ask(Ask::Words(words)).await
 }
 
 /// Every rule the checker has, name to description.

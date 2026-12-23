@@ -33,3 +33,12 @@ Polls 4 to 6: a and b take turns.
 A is stuck behind a pause.
 Raise the limit again, then back to normal.
 Everything specific to genuine.dev is in the tools.
+Use ::: to open a block, and close it with ::: on its own line.
+::: opens a block.
+:::chart draws a chart from a table.
+A block ends with a line that holds only :::
+Why does ::: need its own line?
+Every ::: needs a closing ::: below it.
+Put it in an :::aside, or in a :::details block.
+Use :::callout{title="Read this" kind="tip"} for a warning.
+Set class="wide" on the figure.

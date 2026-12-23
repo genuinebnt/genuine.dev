@@ -82,6 +82,11 @@ jobs:
         run: python3 scripts/check-skills.py
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # A link in a doc comment that points at nothing fails, for the crates another app could use (docs/AGENT-PLAN.md §59).
+      - name: Documentation of the crates
+        run: cargo doc --locked --no-deps --workspace --exclude genuine-dev
+        env:
+          RUSTDOCFLAGS: -D warnings
       # Licences, sources and the crates only an adapter may reach for (backend/deny.toml; docs/AGENT-PLAN.md §33).
       - uses: taiki-e/install-action@v2
         with:
@@ -123,7 +128,8 @@ jobs:
           shared-key: backend-build
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - run: cargo test --locked -p genuine-render --no-default-features
-      - run: cargo test --workspace --locked
+      # Every suite runs, so one push shows everything that needs fixing.
+      - run: cargo test --workspace --locked --no-fail-fast
       # The wire contract (agent-core/contract) must match the Rust types; UPDATE_CONTRACT=1 regenerates it.
       - run: cargo test --locked -p agent-core --features schema
       # The sandbox's guarantees (no network, read-only root, limits) only mean something against a

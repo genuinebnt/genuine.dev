@@ -3483,6 +3483,7 @@ dependencies = [
  "jiff 1.1.1",
  "jsonwebtoken",
  "lettre",
+ "libc",
  "moka",
  "opentelemetry",
  "opentelemetry-otlp",

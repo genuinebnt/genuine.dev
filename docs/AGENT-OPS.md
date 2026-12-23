@@ -73,6 +73,10 @@ Read at startup; all optional.
 | `AGENT_ALLOWED_ORIGINS` | The only addresses connectors may reach, separated by commas |
 | `AGENT_SECRET_<NAME>` | A secret a pack names as `<NAME>`. Only the owner's connectors get it, and it is never shown to the model |
 
+On the server, extra packs go in `agent-domains/` beside `docker-compose.prod.yml` (the API reads it, and cannot write to it), and
+`AGENT_ALLOWED_ORIGINS` goes in `.env`. Compose passes on only what it names, so each `AGENT_SECRET_<NAME>` needs its value in
+`.env` and one line under the backend's `environment`.
+
 The provider's API key is set in Settings, AI and kept encrypted in the database, not here.
 
 ## Tests worth knowing

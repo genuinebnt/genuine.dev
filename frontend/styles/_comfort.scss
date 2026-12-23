@@ -31,6 +31,7 @@ html[data-contrast="high"] { @include heavier-controls; }
 // control and card outlined and the progress fills visible, since a background alone vanishes.
 @media (forced-colors: active) {
   :is(.k-btn, .k-chip, .k-seg, .rdl-chip, .hc, .rdl-panel) { border: 1px solid CanvasText; }
-  :is(.rdbar u, .toc-mk, .zprog u, .hd-prog u) { background: Highlight; forced-color-adjust: none; }
+  :is(.rdbar u, .toc-mk, .zprog u, .hd-prog-fill) { background: Highlight; forced-color-adjust: none; }
+  .hd-prog :is(.hd-prog-fill, i, b)::before { display: none; }
   .toc a.on { outline: 2px solid Highlight; }
 }
