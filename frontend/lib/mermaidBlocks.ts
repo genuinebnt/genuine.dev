@@ -1,6 +1,7 @@
 import type { default as Mermaid } from "mermaid";
 import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
 import { followTo } from "./figureFollow";
+import { loadMermaid } from "./loadMermaid";
 import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { PHONE_QUERY } from "./phone";
 
@@ -271,7 +272,7 @@ export function drawMermaid(root: ParentNode): () => void {
   const drawAll = () => {
     queue = queue.then(async () => {
       if (stopped) return;
-      const [{ default: mermaid }] = await Promise.all([import("mermaid"), labelFontReady()]);
+      const [mermaid] = await Promise.all([loadMermaid(), labelFontReady()]);
       configureMermaid(mermaid);
       const waiting = new Set(blocks);
       while (waiting.size > 0) {
