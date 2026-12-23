@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { FESTIVAL_NAME, previewAddress, type Festival } from "../../../../lib/festivals";
+import { outfitName, previewAddress, type Outfit } from "../../../../lib/festivals";
 import { useLightMode } from "../../../../lib/useLightMode";
 import { Segmented } from "../controls";
 
@@ -9,8 +9,8 @@ const VIEWS = ["home", "article", "footer"] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_LABEL: Record<View, string> = { home: "Home", article: "Article", footer: "Footer" };
 
-/** What each festival does to the page, in the order the list below shows it. */
-const DOES: Record<Festival, { where: string; what: string }[]> = {
+/** What each one does to the page, in the order the list below shows it. */
+const DOES: Record<Outfit, { where: string; what: string }[]> = {
   christmas: [
     { where: "Home", what: "Snowy village, a window lit for each post read" },
     { where: "Cards", what: "Snow, which slides off when you point at it" },
@@ -68,13 +68,31 @@ const DOES: Record<Festival, { where: string; what: string }[]> = {
     { where: "Progress ring", what: "The moon, which fills as you read" },
     { where: "Footer", what: "Pumpkins, leaves and a spider on a thread" },
   ],
+  quest: [
+    { where: "Home", what: "A map; each post read inks in one more place" },
+    { where: "Cards", what: "Signposts, a chest, books; a trail when you point" },
+    { where: "Progress ring", what: "A brass compass" },
+    { where: "Footer", what: "A camp in the hills below a castle" },
+  ],
+  space: [
+    { where: "Home", what: "A cockpit; each series read is a planet reached" },
+    { where: "Cards", what: "A shuttle, a rover; they wake when you point" },
+    { where: "Progress ring", what: "A docking ring; its lamps light as you read" },
+    { where: "Footer", what: "An outpost under a planet with rings" },
+  ],
+  arcade: [
+    { where: "Home", what: "A game level; each post read is a gem for the fox" },
+    { where: "Cards", what: "Grass, gems and a snail; they hop when you point" },
+    { where: "Progress ring", what: "Pixel blocks that fill as you read" },
+    { where: "Footer", what: "The end of the level, with the fox at the flag" },
+  ],
 };
 
-/** One festival up close: how it looks on three pages, what it does, and its dates (`children`). */
-export function FestivalDetail({ festival, children }: { festival: Festival; children: ReactNode }) {
+/** One festival, or scenery for the whole year, up close: how it looks on three pages, what it does, and a festival's dates (`children`). */
+export function FestivalDetail({ outfit, children }: { outfit: Outfit; children?: ReactNode }) {
   const [view, setView] = useState<View>("home");
   const light = useLightMode();
-  const name = FESTIVAL_NAME[festival];
+  const name = outfitName(outfit);
   return (
     <section className="ly-pn set-pn fst-det" aria-label={name}>
       <h5 className="ly-pnh">
@@ -83,10 +101,10 @@ export function FestivalDetail({ festival, children }: { festival: Festival; chi
       </h5>
       <div className="fst-view">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/festivals/${festival}-${view}-${light ? "light" : "dark"}.webp`} width={960} height={600} alt={`${VIEW_LABEL[view]} at ${name}`} />
+        <img src={`/festivals/${outfit}-${view}-${light ? "light" : "dark"}.webp`} width={960} height={600} alt={`${VIEW_LABEL[view]}: ${name}`} />
       </div>
       <dl className="fst-does">
-        {DOES[festival].map(({ where, what }) => (
+        {DOES[outfit].map(({ where, what }) => (
           <div key={where}>
             <dt>{where}</dt>
             <dd>{what}</dd>
@@ -95,7 +113,7 @@ export function FestivalDetail({ festival, children }: { festival: Festival; chi
       </dl>
       {children}
       <div className="fst-go">
-        <a className="k-btn" href={previewAddress(festival)} target="_blank" rel="noreferrer">
+        <a className="k-btn" href={previewAddress(outfit)} target="_blank" rel="noreferrer">
           See it on the site
         </a>
         <small className="set-help">Only you, in that tab.</small>

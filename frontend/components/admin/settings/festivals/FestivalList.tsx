@@ -1,10 +1,10 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { FESTIVALS, FESTIVAL_NAME, nextSpan, type Day, type Festival, type FestivalSettings } from "../../../../lib/festivals";
+import { FESTIVALS, FESTIVAL_NAME, nextSpan, type Day, type Festival, type FestivalSettings, type Outfit } from "../../../../lib/festivals";
 import { Switch } from "../controls";
 import { FestivalPicture } from "./FestivalPicture";
-import { FESTIVAL_COLOR, spanWords, statusWords } from "./words";
+import { OUTFIT_COLOR, spanWords, statusWords } from "./words";
 
 /** Every festival with its dates, whether it is on now and its own switch. Picking one opens it beside the list. */
 export function FestivalList({
@@ -16,7 +16,7 @@ export function FestivalList({
 }: {
   settings: FestivalSettings;
   today: Day | null;
-  picked: Festival;
+  picked: Outfit;
   onPick: (festival: Festival) => void;
   onSwitch: (festival: Festival, on: boolean) => void;
 }) {
@@ -27,7 +27,7 @@ export function FestivalList({
         const status = today === null ? { text: "", now: false } : statusWords(settings, festival, today);
         const isPicked = festival === picked;
         return (
-          <div key={festival} className={`fst-item${isPicked ? " on" : ""}${on ? "" : " off"}`} style={{ "--c": FESTIVAL_COLOR[festival] } as CSSProperties}>
+          <div key={festival} className={`fst-item${isPicked ? " on" : ""}${on ? "" : " off"}`} style={{ "--c": OUTFIT_COLOR[festival] } as CSSProperties}>
             <button type="button" className="fst-pick" aria-pressed={isPicked} onClick={() => onPick(festival)}>
               <span className="fst-pic">
                 <FestivalPicture festival={festival} />

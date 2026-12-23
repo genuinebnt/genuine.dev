@@ -300,7 +300,7 @@ const attachFiles = async (p) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"].map((festival) =>
+  ...["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade"].map((festival) =>
     page(`home-${festival.replace("_", "-")}`, `/?festival=${festival}`),
   ),
   page("writing-christmas", "/writing?festival=christmas", { widths: [PHONE] }),
@@ -411,6 +411,11 @@ export const SCREENS = [
   admin("library-christmas", "/admin?festival=christmas"),
   admin("calendar-christmas", "/admin/calendar?festival=christmas"),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
+  // Scenery for the whole year picked, so it has the seasons' days and its own pictures.
+  admin("settings-festivals-scenery", "/admin/settings/festivals", {
+    widths: [DESKTOP, PHONE],
+    open: (p) => p.locator("#set-festival-between .thc", { hasText: "Space opera" }).click(),
+  }),
   // The festivals whose dates are not two days of the year.
   ...["Easter", "Night sky"].map((festival) =>
     admin(`settings-festivals-${festival.toLowerCase().replace(" ", "-")}`, "/admin/settings/festivals", {

@@ -132,12 +132,14 @@ export function areaForPath(pathname: string): HeaderArea {
 /** What an area's tab shows: the small count and what that count means, for the tooltip and for a screen reader. */
 export type Progress = { small: string; detail: string };
 
+export const finishedSeries = (summary: NavSummary, read: ReadonlySet<string>) => summary.series.filter(({ slugs }) => slugs.length > 0 && slugs.every((slug) => read.has(slug)));
+
 /** Per-area small count beside the label, and the tooltip's second half. */
 export function areaProgress(summary: NavSummary, read: Set<string>): Record<PublicArea, Progress> {
   const readOf = (slugs: string[]) => slugs.filter((s) => read.has(s)).length;
   const writingRead = readOf(summary.writing);
   const seriesParts = summary.series.flatMap((s) => s.slugs);
-  const finishedSeries = summary.series.filter((s) => s.slugs.length > 0 && s.slugs.every((slug) => read.has(slug))).length;
+  const seriesDone = finishedSeries(summary, read).length;
   const wikiPages = summary.wiki.flatMap((book) => book.pages);
   const wikiRead = readOf(wikiPages);
   return {
@@ -146,8 +148,8 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
       detail: `${writingRead} of ${summary.writing.length} read`,
     },
     series: {
-      small: `${finishedSeries}/${summary.series.length}`,
-      detail: `${finishedSeries} of ${summary.series.length} finished`,
+      small: `${seriesDone}/${summary.series.length}`,
+      detail: `${seriesDone} of ${summary.series.length} finished`,
     },
     wiki: {
       small: wikiRead > 0 ? String(wikiRead) : "",
