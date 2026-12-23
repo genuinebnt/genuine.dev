@@ -1,7 +1,7 @@
 import type { Box, Look, Pen } from "./look";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
-export type PartKind = "card" | "tile" | "button" | "numeral" | "rule" | "ring" | "tools" | "bar" | "avatar";
+export type PartKind = "card" | "tile" | "button" | "numeral" | "rule" | "ring" | "tools" | "bar" | "avatar" | "mark";
 
 export type Part = {
   kind: PartKind;

@@ -7,7 +7,7 @@ const RIDES = 0.8;
 const WAY = [[752, 134], [842, 132], [866, 44], [1140, 20]];
 /** Its size where it begins, and how many times smaller distance has made it at the end. */
 const CLOSE = 1.7;
-const SHRINKS = 6;
+const SHRINKS = 4;
 /** Where on its way it is past the front trees. */
 const BEYOND = 0.5;
 

@@ -298,6 +298,7 @@ export const halloween: MakeCostume = (look, moving) => {
       case "tools":
         return pumpkinButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

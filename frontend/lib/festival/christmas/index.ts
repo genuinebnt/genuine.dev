@@ -1,10 +1,11 @@
 import { SCENE } from "../backdrop";
 import { around, edge, type Air, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { firs, pineInk } from "../firs";
-import { TAU, glow, seeded, smooth, type Pen, type Rand } from "../look";
+import { TAU, glow, seeded, smooth, type Box, type Pen, type Rand } from "../look";
 import { rimLight } from "../rim";
 import { snowInks, snowfall } from "../snow";
 import { baubles } from "./baubles";
+import { santaCap } from "./cap";
 import { warmInk } from "./inks";
 import { sleighRide } from "./sleigh";
 import { train } from "./train";
@@ -30,6 +31,7 @@ export const christmas: MakeCostume = (look, moving) => {
   const { bough, cone, fir } = firs(look);
   const { snowOn, snowOnCircle, snowOnText, white } = snowfall(look);
   const { ball, bells } = baubles(look);
+  const cap = santaCap(look);
   const land = valley(look);
   const runTrain = train(look, land.track);
   const rideSleigh = sleighRide(look);
@@ -270,6 +272,12 @@ export const christmas: MakeCostume = (look, moving) => {
     g.stroke();
   };
 
+  const wearCap = (g: Pen, box: Box, size: number, above = 0) => {
+    g.translate(box.w / 2, box.h / 2 - above);
+    g.scale(size, size);
+    cap(g);
+  };
+
   const dress: Costume["dress"] = (part) => {
     const { box, index } = part;
     switch (part.kind) {
@@ -292,7 +300,9 @@ export const christmas: MakeCostume = (look, moving) => {
         // The reading bar is only a line: what is read has to show under the snow.
         return { area: edge(box, 6, 12), still: (g) => snowOn(g, box, box.h < 10 ? 1.8 : box.w > 200 ? 3 : 2.6, index + 60) };
       case "avatar":
-        return { area: edge(box, 6, 14), still: (g) => snowOnCircle(g, box.w / 2, box.h / 2, box.w / 2, 3, 71) };
+        return { area: around(box, 16), still: (g) => wearCap(g, box, box.w / 34) };
+      case "mark":
+        return { area: around(box, 14), still: (g) => wearCap(g, box, 0.46, 3) };
       case "rule":
         return garland(part);
       case "ring":
@@ -404,14 +414,14 @@ export const christmas: MakeCostume = (look, moving) => {
     for (let i = 0; i < 56; i++) {
       const x = r() * w;
       const y0 = r() * h;
-      const R = 1.7 + r() ** 1.6 * 1.7;
+      const R = 1.3 + r() ** 1.8 * 1.7;
       const p = (r() + t / HALF) % 1;
       const X = x + Math.sin(p * TAU + i) * 13 * reach;
       const y = y0 + (p - 0.5) * (190 + R * 34) * reach;
       if (clear(X, y) !== "scene") continue;
       const shown = Math.min(1, Math.sin(p * Math.PI) * 1.6);
       g.fillStyle = flakeInk;
-      for (const [size, alpha] of [[1.5, 0.16], [1, 0.42]]) {
+      for (const [size, alpha] of [[1.45, 0.2], [1, 0.62]]) {
         g.globalAlpha = alpha * shown;
         g.beginPath();
         g.arc(X, y, R * size, 0, TAU);
@@ -468,5 +478,5 @@ export const christmas: MakeCostume = (look, moving) => {
     g.stroke();
   };
 
-  return { period: PERIOD, scene, corner, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
 };

@@ -308,6 +308,7 @@ export const easter: MakeCostume = (look, moving) => {
       case "tools":
         return eggButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

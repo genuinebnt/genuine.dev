@@ -299,6 +299,7 @@ export const valentine: MakeCostume = (look, moving) => {
       case "tools":
         return seal(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

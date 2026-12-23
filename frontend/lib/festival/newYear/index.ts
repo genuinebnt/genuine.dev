@@ -289,6 +289,7 @@ export const newYear: MakeCostume = (look, moving) => {
       case "tools":
         return pocketWatch(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

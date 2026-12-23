@@ -266,6 +266,7 @@ export const autumn: MakeCostume = (look, moving) => {
       case "tools":
         return acornButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

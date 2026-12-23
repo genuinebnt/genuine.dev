@@ -18,6 +18,7 @@ const PARTS: [PartKind, string][] = [
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hd-ag, .hd-srch, .hd-cta, .hd-chip"],
   ["avatar", ".k-av"],
+  ["mark", ".k-logo .k-mk"],
 ];
 
 /** `html[data-zoom]` zooms the page: the browser reports boxes on the glass, and a style is written in the page's own pixels. */
@@ -67,7 +68,7 @@ function find(root: ParentNode, kinds: [PartKind, string][]): Found[] {
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? shareOf(element) : 0;
       return { kind, element, index, share, place, isEmpty: (area: Area) => holdsNothing(element, area), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => box.w > 20 && (box.h > 3 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+    }).filter(({ element, box }) => (box.w > 20 || kind === "mark") && (box.h > 3 || kind === "rule") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
@@ -129,7 +130,7 @@ export function sceneStrip(main: Element): PagePlace | null {
 }
 
 /** Finds the page's empty places: its margins, the gaps beside an article, and the ground behind Home's cards. */
-export function measureAir(main: Element, home: boolean): Air {
+export function measureAir(main: Element, home: boolean): Air & { follow: () => void } {
   const { w, h } = windowSize();
   const page = [...main.querySelectorAll(".ly-page, .php-page:not([data-side]), .hp")].find((each) => each.checkVisibility()) ?? main;
   const at = placeOf(page);
@@ -145,7 +146,12 @@ export function measureAir(main: Element, home: boolean): Air {
   const sceneTop = placeOf(main).top + scroll;
   const strip = home ? sceneStrip(main) : null;
   const stripTop = strip && strip.top + scroll;
+  let scrolled = scroll;
   return {
+    /** Reads how far the page is scrolled, once for a frame: `clear` is asked about hundreds of flakes in each. */
+    follow: () => {
+      scrolled = pageScroll();
+    },
     w,
     h,
     left,
@@ -154,11 +160,11 @@ export function measureAir(main: Element, home: boolean): Air {
       if (x < left - 10 || x > w - right + 10) return "margin";
       if (gaps.some(([from, to]) => x > from && x < to)) return "margin";
       if (strip && stripTop !== null) {
-        const down = y + pageScroll() - stripTop;
+        const down = y + scrolled - stripTop;
         return down > 0 && down < strip.height ? "scene" : false;
       }
       if (!headline) return false;
-      const down = y + pageScroll() - sceneTop;
+      const down = y + scrolled - sceneTop;
       if (down < 0 || down > SCENE.height * 2.7) return false;
       const inWords = x < headline.left + headline.width + 10 && down > headline.top + scroll - sceneTop - 10 && down < headline.top + headline.height + scroll - sceneTop + 10;
       return inWords ? false : "scene";

@@ -206,6 +206,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: { light
     const frame = (t: number) => {
       if (!airPlace) return;
       pen.clearRect(0, 0, airPlace.w, airPlace.h);
+      airPlace.follow();
       costume.air(pen, t, airPlace);
     };
     time.add(frame);

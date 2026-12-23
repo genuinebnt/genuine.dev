@@ -336,6 +336,7 @@ export const nightSky: MakeCostume = (look, moving) => {
       case "tools":
         return planetButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

@@ -317,6 +317,7 @@ export const spring: MakeCostume = (look, moving) => {
       case "tools":
         return lanternButton(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };

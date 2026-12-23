@@ -272,6 +272,7 @@ export const winter: MakeCostume = (look, moving) => {
       case "tools":
         return snowGlobe(part);
       case "numeral":
+      case "mark":
         return null;
     }
   };
