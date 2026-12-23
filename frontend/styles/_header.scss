@@ -252,15 +252,15 @@ html.focus-mode .hd-prog { opacity: 0; }
 :is(.thc, .thp-now) .sw2 {
   position: relative; height: 46px; border-radius: 7px; overflow: hidden; background: var(--tb);
   border: 1px solid color-mix(in oklab, var(--tf) 12%, transparent);
-  &::before { content: ""; position: absolute; left: 7px; top: 8px; width: 58%; height: 5px; border-radius: 3px; background: var(--tf); opacity: 0.85; }
-  &::after { content: ""; position: absolute; left: 7px; top: 18px; width: 40%; height: 4px; border-radius: 2px; background: var(--tf); opacity: 0.35; box-shadow: 0 8px 0 var(--tf); }
-  i { position: absolute; right: 7px; bottom: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--ta); }
+  &::before { content: ""; position: absolute; inset-inline-start: 7px; top: 8px; width: 58%; height: 5px; border-radius: 3px; background: var(--tf); opacity: 0.85; }
+  &::after { content: ""; position: absolute; inset-inline-start: 7px; top: 18px; width: 40%; height: 4px; border-radius: 2px; background: var(--tf); opacity: 0.35; box-shadow: 0 8px 0 var(--tf); }
+  i { position: absolute; inset-inline-end: 7px; bottom: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--ta); }
 }
 .thp-groups { display: grid; inline-size: 100%; gap: 14px; margin-block-start: var(--thp-lead, 0); }
 // What a grid of pictures would show, as one: the choice of now, with the others behind it.
 .thp-now {
-  display: grid; inline-size: 100%; overflow: hidden; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); text-align: left;
-  transition: border-color 0.2s;
+  display: grid; inline-size: 100%; overflow: hidden; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); text-align: start;
+  transition: border-color var(--dur-fast);
   &:hover { border-color: var(--line); }
   .thc-pic { inline-size: 100%; block-size: auto; aspect-ratio: 80 / 31; object-fit: cover; border: 0; border-block-end: 1px solid var(--line2); border-radius: 0; }
   b { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; font: 600 13px/1.3 var(--sans); color: var(--fg); }
