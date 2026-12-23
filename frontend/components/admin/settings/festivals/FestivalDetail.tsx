@@ -119,6 +119,30 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
     { where: "Progress ring", what: "A neon tube, lit as far as you have read" },
     { where: "Footer", what: "Roofs with small signs, and a noodle stall" },
   ],
+  sky: [
+    { where: "Home", what: "Towers in the clouds; each post read adds a floor" },
+    { where: "Cards", what: "A robot gardener, a pod; they wake when you point" },
+    { where: "Progress ring", what: "A ring of panels that light as you read" },
+    { where: "Footer", what: "The city's edge, with a gardener and a wind turbine" },
+  ],
+  deep: [
+    { where: "Home", what: "A city of domes; each post read grows a coral" },
+    { where: "Cards", what: "Shells, an octopus; they wake when you point" },
+    { where: "Progress ring", what: "A porthole whose rim shines as you read" },
+    { where: "Footer", what: "Seaweed, an octopus and a wreck" },
+  ],
+  ninja: [
+    { where: "Home", what: "A mountain village; each post read lights a lantern" },
+    { where: "Cards", what: "A log, a target, a scroll; they move when you point" },
+    { where: "Progress ring", what: "One stroke of a brush, as long as you have read" },
+    { where: "Footer", what: "Bamboo, stone lanterns and someone asleep on a roof" },
+  ],
+  slice: [
+    { where: "Home", what: "A station by the sea; each post read brings a bird" },
+    { where: "Cards", what: "Cats, a bicycle, noodles; they wake when you point" },
+    { where: "Progress ring", what: "A station clock whose hand is where you are" },
+    { where: "Footer", what: "A shop's wall, sunflowers and a house with its washing" },
+  ],
 };
 
 /** One festival, or scenery for the whole year, up close: how it looks on three pages, what it does, and a festival's dates (`children`). */

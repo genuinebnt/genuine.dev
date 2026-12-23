@@ -146,7 +146,7 @@ describe("the script that names the festival before the first paint", () => {
   });
 
   it("chooses as the page does, for every pick and setting", () => {
-    const picks = [null, "{", ...[...SCENERY, null, "beach"].flatMap((scenery) => [true, false].map((holidays) => JSON.stringify({ scenery, holidays })))];
+    const picks = [null, "{", ...[...SCENERY, null, "swamp"].flatMap((scenery) => [true, false].map((holidays) => JSON.stringify({ scenery, holidays })))];
     for (const between of SCENERY)
       for (const pick of picks)
         for (const day of ["2026-12-24", "2027-01-20", "2027-02-14", "2027-07-01"])
