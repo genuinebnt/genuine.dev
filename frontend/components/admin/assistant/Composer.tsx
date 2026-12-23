@@ -30,11 +30,13 @@ import { holdsImportedWords } from "../../../lib/imported";
 import { KeyHint } from "../../KeyHint";
 import type { Outgoing, Place } from "../../../lib/agent/queued";
 import { useAssistantThread } from "./AssistantProvider";
+import Closable from "./Closable";
 import { FileCard, KeptFile } from "./FileCard";
 import { Icon } from "./icons";
 import { useAttachedFiles } from "./useAttachedFiles";
 import { filesOfSame } from "./useAssistant";
 import { useDictation } from "./useDictation";
+import { useStamped } from "./useStamped";
 import VoiceBar from "./VoiceBar";
 
 const DRAFT_KEY = "genuine:assistant.draft";
@@ -91,7 +93,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const [choice, setChoice] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [posts, setPosts] = useState<PostChoice[] | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useStamped<string>();
   const [over, setOver] = useState(false);
   const { files, uploading, add: addFiles, remove: removeFile, release: releaseFiles, putBack } = useAttachedFiles(setNotice);
   const gate = useAiGate("agent");
@@ -134,7 +136,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     void adminList()
       .then((items) => setPosts(items.map((item) => ({ slug: item.slug, title: item.title, status: item.status, kind: item.kind }))))
       .catch(() => setNotice("Your posts could not be listed. Try @ again in a moment."));
-  }, [trigger?.kind, posts]);
+  }, [trigger?.kind, posts, setNotice]);
 
   const menu = useMemo<{ kind: "mention"; items: PostChoice[] } | { kind: "command"; items: Command[] } | null>(() => !trigger
     ? null
@@ -189,7 +191,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       if (!restoring && how === "steer" && carried.length === 0 && !message.files?.length && (await steer(message.text))) return;
       queue(message);
     },
-    [aim, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, posts, steer, queue],
+    [aim, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, posts, steer, queue, setNotice],
   );
 
   useImperativeHandle(handle, () => ({
@@ -484,19 +486,23 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         {variant === "phone" && !speaking && speakOrSend}
       </div>
       {notice && (
-        <p className="cz-note" role="alert">
-          {notice}
-        </p>
+        <Closable name={`said ${notice.at}`}>
+          <p className="cz-note" role="alert">
+            {notice.what}
+          </p>
+        </Closable>
       )}
       {voice.phase === "failed" && (
-        <p className="cz-say warn" role="alert">
-          {voice.reason}{" "}
-          {voice.again && (
-            <button type="button" className="k-btn xs" onClick={() => void writeAgain()}>
-              Try again
-            </button>
-          )}
-        </p>
+        <Closable name={`voice ${voice.at}`} folded={voice.again ? "Your recording is not written down yet" : undefined}>
+          <p className="cz-say warn" role="alert">
+            {voice.reason}{" "}
+            {voice.again && (
+              <button type="button" className="k-btn xs" onClick={() => void writeAgain()}>
+                Try again
+              </button>
+            )}
+          </p>
+        </Closable>
       )}
       {speaking ? (
         <VoiceBar state={voice} listener={gate.listener ?? "your model"} onDone={finish} onCancel={cancelVoice} />

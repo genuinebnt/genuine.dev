@@ -1,4 +1,4 @@
-import { SHOWERS, festivalOn, nextSpan, partsOf, type Day, type Festival, type FestivalSettings, type Span } from "../../../../lib/festivals";
+import { SCENERY_NAME, SHOWERS, isLongSeason, isWorld, nextSpan, outfitOn, partsOf, type Day, type Festival, type FestivalSettings, type Outfit, type Span, type Scenery } from "../../../../lib/festivals";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** By its number from 0; it may run on into the next year. */
@@ -19,14 +19,24 @@ export function spanWords(span: Span | null): string {
 export function statusWords(settings: FestivalSettings, festival: Festival, today: Day): { text: string; now: boolean } {
   const span = nextSpan(settings.seasons, festival, today);
   if (!settings.on || !settings.seasons[festival].on || !span) return { text: "", now: false };
-  if (festivalOn(settings, today) === festival) return { text: "on now", now: true };
+  if (isLongSeason(festival) && settings.between !== "seasons") return { text: isWorld(settings.between) ? `${SCENERY_NAME[settings.between]} instead` : "not shown", now: false };
+  if (outfitOn(settings, today) === festival) return { text: "on now", now: true };
   if (span.first <= today) return { text: "behind a shorter one", now: false };
   const days = span.first - today;
   return { text: days === 1 ? "tomorrow" : `in ${days} days`, now: false };
 }
 
-/** Each festival's own colour, for its picture's ground and its part of the year. Neighbours in the year differ. */
-export const FESTIVAL_COLOR: Record<Festival, string> = {
+/** What the bar of the year says about the days no holiday has. */
+export function betweenWords(between: Scenery): string {
+  if (isWorld(between)) return `Holidays keep their days. ${SCENERY_NAME[between]} has the rest.`;
+  return between === "plain" ? "The gaps are the plain site. Where two overlap, the shorter one shows." : "The seasons fill the time between the holidays. The gaps are the plain site.";
+}
+
+/** Each one's own colour, for its picture's ground and its part of the year. Neighbours in the year differ. */
+export const OUTFIT_COLOR: Record<Outfit, string> = {
+  quest: "color-mix(in oklab, var(--warn) 45%, var(--dim))",
+  space: "color-mix(in oklab, var(--fnc) 45%, var(--dim))",
+  arcade: "color-mix(in oklab, var(--grn) 40%, var(--dim))",
   christmas: "var(--grn)",
   new_year: "var(--warn)",
   winter: "var(--fnc)",

@@ -14,9 +14,10 @@ import { SentWith } from "./FileCard";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
-import { say } from "../../../lib/agent/messages";
 import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
-import Notice, { type Steps } from "./Notice";
+import type { Steps } from "./Notice";
+import TurnProblem, { workedAfter } from "./TurnProblem";
+import Closable from "./Closable";
 import PanelBanner from "./PanelBanner";
 import type { ComposerHandle } from "./Composer";
 import { useSourcesAhead } from "./useSourcesAhead";
@@ -40,7 +41,7 @@ function Waiting() {
   );
 }
 
-function Bot({ turn, number, last, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, onChanged, aboutSelection, composer, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; composer?: RefObject<ComposerHandle | null>; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>; onTryAgain: (call: string) => void; onRunPlan?: () => void; onChanged?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, onChanged, aboutSelection, composer, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; /** A later message was answered. */ over: boolean; composer?: RefObject<ComposerHandle | null>; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>; onTryAgain: (call: string) => void; onRunPlan?: () => void; onChanged?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   const asked = waitingForOwner(view);
   useSourcesAhead(view);
@@ -68,7 +69,11 @@ function Bot({ turn, number, last, steps, onStop, onKeepWaiting, onRetry, onDeci
         </div>
       )}
       {!view.text && view.status === "streaming" && !view.held && view.pending.length === 0 && <Waiting />}
-      {turn.planned && onRunPlan && last && view.status === "done" && view.text && <PlanCard estimate={view.estimate} busy={false} onRun={onRunPlan} />}
+      {turn.planned && onRunPlan && last && view.status === "done" && view.text && (
+        <Closable name={`plan ${view.runId}`} folded="The plan is ready to run">
+          <PlanCard estimate={view.estimate} busy={false} onRun={onRunPlan} />
+        </Closable>
+      )}
       {aboutSelection && view.status === "done" && view.text && (
         <div className="k-ai-acts">
           <button type="button" onClick={aboutSelection.fix}>
@@ -96,7 +101,7 @@ function Bot({ turn, number, last, steps, onStop, onKeepWaiting, onRetry, onDeci
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
       {drafting}
       {ENDINGS[view.status] && <p className="note">{ENDINGS[view.status]}</p>}
-      {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={steps} />}
+      <TurnProblem turn={turn} over={over} steps={steps} />
     </>
   );
 }
@@ -165,6 +170,7 @@ export default function Transcript({
             turn={turn}
             number={runNumber}
             last={turn === lastBot}
+            over={workedAfter(turns, turn)}
             composer={composer}
             steps={{ retry: () => onRetry(turn.prompt), ask_again: () => onRetry(turn.prompt), stop: onStop, ...nextSteps?.(turn.prompt) }}
             aboutSelection={aboutSelection && turn === lastBot ? { fix: () => aboutSelection.fix(turn.view.text), source: aboutSelection.source } : undefined}

@@ -9,6 +9,8 @@ import type { Problem } from "../../../lib/agent/messages";
 import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
 import Disclosure from "../../ui/Disclosure";
+import Closable from "./Closable";
+import { useStamped } from "./useStamped";
 import Notice from "./Notice";
 import ProposalCard from "./ProposalCard";
 import { failureWords } from "../../../lib/failureWords";
@@ -30,7 +32,7 @@ const slugOf = (job: NeedsYouJob) => (typeof job.args.slug === "string" ? job.ar
 export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs: NeedsYouJob[]; /** A conversation is on screen above these. */ beside: boolean; onAnswered: () => void; onAdded: () => void }) {
   const [failed, setFailed] = useState<Record<string, Failed>>({});
   /** Why the last change could not be made, once its card is gone. */
-  const [late, setLate] = useState<Problem | null>(null);
+  const [late, setLate] = useStamped<Problem>();
   /** The runs whose changes were accepted here, oldest first. */
   const [accepted, setAccepted] = useState<string[]>([]);
   /** The live posts whose accepted edits now wait in the editor. */
@@ -64,7 +66,8 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
       await answerWaiting(job, approve, words);
     } catch (error) {
       if (wasAnswered(error)) {
-        setLate((earlier) => lateProblem(job, error) ?? earlier);
+        const problem = lateProblem(job, error);
+        if (problem) setLate(problem);
         return true;
       }
       setFailed((all) => ({ ...all, [job.call]: { answer: approve ? "accept" : "reject", reason: reasonOf(error) } }));
@@ -106,7 +109,11 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
       ) : (
         waiting
       )}
-      {late && <Notice problem={late} />}
+      {late && (
+        <Closable name={`late ${late.at}`}>
+          <Notice problem={late.what} />
+        </Closable>
+      )}
       {staged.map((slug) => (
         <p className="note" role="status" key={slug}>
           Waiting in the editor of “{slug}”, which is live. <Link href={`/admin/edit/${encodeURIComponent(slug)}`}>Open it to apply and save</Link>

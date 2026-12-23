@@ -375,6 +375,7 @@ pub async fn assemble(
     };
     let mut tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?
+        .with_at_hand(roster.at_hand)
         .with_ledger(Arc::new(super::ledger(pool.clone())))
         // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
         .with_hooks(

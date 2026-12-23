@@ -408,8 +408,8 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ctx-sheet li { summary { padding-block: 10px; } .k-btn { min-height: 44px; } }
 @media (min-width: 900px) { .ag-cb.ctx > .fd, .ag-cb.ctx > .cmp { margin-inline-end: 300px; } }
 
-// With the versions in front, the row still fits the column on one line.
-@media (hover: hover) { .ag-cb .acts:has(> .ver) .k-btn { padding-inline: 7px; } }
+// Tight enough for the row to stay on one line beside the open history, also with the versions in front.
+@media (hover: hover) { .ag-cb .acts .k-btn { padding-inline: 7px; } }
 // "‹ 2 / 3 ›": the ways a conversation went at one question.
 .acts .ver { display: inline-flex; align-items: center; gap: 2px; font: 500 11px var(--mono); color: var(--dim);
   button { width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; font: 600 14px var(--mono); color: var(--mut); cursor: pointer; &:hover:not(:disabled) { background: var(--raise); color: var(--fg); } &:disabled { opacity: 0.4; cursor: default; } }
@@ -909,6 +909,30 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ts summary { cursor: pointer; width: fit-content; }
 .ag-ts.banner { position: sticky; inset-block-start: 0; z-index: 2; }
 .ag-hs .ag-ts { margin: 6px 12px 10px; box-shadow: none; }
+// A card that can be closed (`Closable`): the cross stands in the card's top corner, and the card's first row leaves it room.
+.ag-closable {
+  --beside: 42px; --above: 30px;
+  position: relative; display: grid; gap: 8px; min-width: 0;
+  > .ag-ibx { position: absolute; inset-block-start: 5px; inset-inline-end: 5px; z-index: 3; color: var(--dim); }
+  > .ag-ts, > .ag-plan, > .err, > .cz-note, > .cz-say { padding-inline-end: var(--beside); }
+  > .ag-pd > .h, > .ag-prop > .ph, > .dj > :first-child { padding-inline-end: var(--above); }
+  &:has(> .banner) { position: sticky; inset-block-start: 0; z-index: 2; }
+  &:has(> :is(.cz-note, .cz-say)) { min-height: 30px; align-items: center; > .ag-ibx { inset-block-start: 50%; translate: 0 -50%; } }
+}
+// What stays of one: a line as quiet as the note under an answer, and it opens the card again.
+.ag-folded {
+  display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; min-height: 30px; padding: 4px 10px; border: 1px dashed var(--line2);
+  border-radius: 8px; background: none; color: var(--dim); font: 500 11.5px/1.45 var(--mono); text-align: start; cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  > span { min-width: 0; overflow-wrap: anywhere; }
+  > svg { flex: none; }
+  &:hover { color: var(--fg); border-color: var(--dim); }
+}
+@media (pointer: coarse) {
+  .ag-folded { min-height: 44px; }
+  .ag-closable { --beside: 48px; --above: 36px; }
+  .ag-closable > .ag-ibx { width: 44px; height: 44px; inset-block-start: 0; inset-inline-end: 0; }
+}
 // ── drafting from one idea: the choices, plan, progress and drafts card ──
 .dj {
   display: grid; gap: 14px; padding: 14px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);

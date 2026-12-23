@@ -113,12 +113,30 @@ pub struct Seasons {
     pub halloween: Season,
 }
 
+/// What the site wears while no holiday is on. A reader may pick another one for themselves.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Scenery {
+    /// A hand-drawn map, inked in as the reader finishes posts.
+    Quest,
+    /// The view from a small spaceship.
+    Space,
+    /// A level of a run-and-jump game.
+    Arcade,
+    /// Winter, spring and autumn, each in its own days.
+    #[default]
+    Seasons,
+    Plain,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FestivalSettings {
+    /// Whether the holidays and seasons below show at all. Scenery that lasts all year does not ask.
     pub on: bool,
     /// Whether the drawings move for a reader who has not chosen for themselves.
     pub animation: bool,
+    pub between: Scenery,
     pub seasons: Seasons,
 }
 
@@ -172,6 +190,7 @@ impl Default for FestivalSettings {
         Self {
             on: true,
             animation: true,
+            between: Scenery::default(),
             seasons: Seasons::default(),
         }
     }
@@ -200,11 +219,13 @@ mod tests {
         assert!(!settings.animation);
         assert!(!settings.seasons.christmas.on);
         assert_eq!(settings.seasons.night_sky, Seasons::default().night_sky);
+        assert_eq!(settings.between, Scenery::Seasons);
     }
 
     #[test]
     fn days_are_stored_as_the_page_reads_them() {
         let value = serde_json::to_value(FestivalSettings::default()).unwrap();
+        assert_eq!(value["between"], "seasons");
         assert_eq!(value["seasons"]["new_year"]["to"], "01-03");
         assert_eq!(value["seasons"]["easter"]["lasts"], "weekend");
         assert_eq!(value["seasons"]["night_sky"]["showers"][0], "lyrids");

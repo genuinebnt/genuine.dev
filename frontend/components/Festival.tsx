@@ -1,44 +1,57 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { festivalOn, loadCostume, previewedFestival, today, type FestivalSettings } from "../lib/festivals";
+import { useEffect, useRef, useState } from "react";
+import { getNavSummary } from "../lib/api";
+import { isWorld, loadCostume, outfitOn, previewedFestival, today, type FestivalSettings } from "../lib/festivals";
 import { timeOfDay, untilNextHour } from "../lib/festival/timeOfDay";
 import { festivalMoves, motionIsReduced, motionScale, readMotionPrefs } from "../lib/motion";
-import { isAdminPath, isSeriesPrintPath } from "../lib/navigation";
+import { finishedSeries, isAdminPath, isSeriesPrintPath, type NavSummary } from "../lib/navigation";
 import { readSlugs } from "../lib/readHistory";
+import { onSceneryPick, readSceneryPick } from "../lib/scenery";
 import { isLightTheme } from "../lib/theme";
 
 /** What a drawing is made from. When one of these changes on `html` the page is dressed again. */
 const LOOK = ["data-theme", "data-motion", "data-festival-motion", "data-slow-motion", "data-zoom"];
 
 /**
- * Dresses the site for the festival that is on, by the reader's own calendar. Nothing is loaded or drawn on any
- * other day. The drawings lie over the page in two layers that take no clicks and are not read out: one behind
- * everything, for Home's scene and what falls through the air, and one that rests on the page's cards.
+ * Dresses the site for the festival that is on, by the reader's own calendar, or in the scenery they or the owner picked for
+ * the rest of the year. Nothing is loaded or drawn on a plain day, and scenery stays off the admin's pages. The drawings lie over
+ * the page in two layers that take no clicks and are not read out: one behind everything, for Home's scene and what falls through
+ * the air, and one that rests on the page's cards.
  */
 export default function Festival({ settings }: { settings: FestivalSettings }) {
   const path = usePathname();
   const back = useRef<HTMLDivElement>(null);
   const front = useRef<HTMLDivElement>(null);
 
+  const [picks, setPicks] = useState(0);
+  useEffect(() => onSceneryPick(() => setPicks((count) => count + 1)), []);
+
   useEffect(() => {
     const root = document.documentElement;
-    const festival = previewedFestival() ?? festivalOn(settings, today());
-    if (!festival || festival === "none" || isSeriesPrintPath(path)) {
+    const admin = isAdminPath(path);
+    const outfit = previewedFestival() ?? outfitOn(settings, today(), readSceneryPick());
+    if (!outfit || outfit === "none" || (admin && isWorld(outfit)) || isSeriesPrintPath(path)) {
       delete root.dataset.festival;
       return;
     }
-    root.dataset.festival = festival;
+    root.dataset.festival = outfit;
 
     const home = path === "/";
-    const admin = isAdminPath(path);
-    const readerNow = () => ({ time: timeOfDay(new Date().getHours(), isLightTheme()), finished: readSlugs().size });
+    // Only the space scene goes by whole series, and which posts those have is the server's to say.
+    let site: NavSummary | null = null;
+    const siteKnown = home && outfit === "space" ? getNavSummary().then((summary) => void (site = summary), () => undefined) : null;
+    const readerNow = () => {
+      const read = readSlugs();
+      const series = site ? finishedSeries(site, read) : [];
+      return { time: timeOfDay(new Date().getHours(), isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
+    };
     let shown = readerNow();
     let stop = () => {};
     let gone = false;
     const dress = async () => {
-      const [{ wear }, costume] = await Promise.all([import("../lib/festival/wear"), loadCostume(festival)]);
+      const [{ wear }, costume] = await Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]);
       if (gone || !back.current || !front.current) return;
       stop();
       shown = readerNow();
@@ -73,7 +86,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       stop();
       delete root.dataset.festival;
     };
-  }, [path, settings]);
+  }, [path, settings, picks]);
 
   return (
     <>

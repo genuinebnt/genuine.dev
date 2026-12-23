@@ -26,19 +26,21 @@
   .thp-fld { gap: 10px; justify-items: stretch; }
   .k-lab + .k-switch { border-block-start: 0; margin-block-start: -6px; }
   .k-switch + .k-switch { margin-block-start: -10px; }
+  .thp-note { font-size: 14px; }
   .thp-seg {
     padding: 4px; border: 0; border-radius: 14px; background: var(--raise);
     button { block-size: 42px; border-radius: 11px; font-size: 15px; color: var(--mut); &.on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1.5px var(--acc); } }
   }
   // The themes are one row that runs off the edge, so the next is a flick away and none is left alone on a line of its own.
   .thp-g {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: 10px; margin-inline: -16px; padding: 3px 16px;
+    inline-size: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; gap: 10px; margin-inline: -16px; padding: 3px 16px;
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
   }
   .thc {
     gap: 9px; padding: 8px 8px 10px; border-radius: 14px; scroll-snap-align: start;
     &:hover { transform: none; }
+    .thc-pic { block-size: 70px; border-radius: 9px; }
     .sw2 { block-size: 70px; border-radius: 9px; &::before { inset: 13px auto auto 10px; block-size: 7px; } &::after { inset: 28px auto auto 10px; block-size: 5px; box-shadow: 0 10px 0 var(--tf); } i { inline-size: 18px; block-size: 18px; inset: auto 9px 9px auto; } }
     b { display: grid; gap: 2px; justify-content: start; padding-inline: 2px; font-size: 14px; }
     small { font: 400 13px/1.2 var(--sans); }

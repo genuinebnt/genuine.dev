@@ -6,6 +6,7 @@ pub mod admin_pack;
 pub mod artifacts;
 pub mod asm_pack;
 pub mod assistant;
+pub mod at_hand;
 pub mod based_on;
 pub mod blocks_pack;
 pub mod browser_support;

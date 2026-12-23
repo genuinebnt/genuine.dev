@@ -1,6 +1,6 @@
 import { SCENE } from "./backdrop";
 import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
-import { lookOf, type Look } from "./look";
+import { lookOf, type Look, type ReaderLook } from "./look";
 import { adminParts, headerParts, headlineEnd, layerOf, measureAir, measureFooter, pageParts, placeOf, sceneStrip, type Found, type PageAir, type PagePlace } from "./page";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
 
@@ -40,7 +40,7 @@ function groundColour(): number[] {
 }
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
-export function wear(make: MakeCostume, { back, front }: Hosts, options: Pick<Look, "light" | "time" | "finished"> & { home: boolean; admin: boolean; moving: boolean; slowdown: number }): Dressing {
+export function wear(make: MakeCostume, { back, front }: Hosts, options: ReaderLook & { home: boolean; admin: boolean; moving: boolean; slowdown: number }): Dressing {
   const { home, admin, moving } = options;
   const look: Look = lookOf(groundColour(), sharpness(), options);
   const costume: Costume = make(look, moving);
