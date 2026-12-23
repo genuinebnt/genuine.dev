@@ -15,7 +15,6 @@ import { missingBeforePublish } from "../../lib/editor/readiness";
 import { suggestTags } from "../../lib/editor/tagSuggestions";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES, POST_LEVELS } from "../../lib/metadata";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
-import { topicColor } from "../../lib/topic";
 import { draftSummary } from "./aiTasks";
 import { ChipField } from "./ChipField";
 import { CoverCard } from "./CoverCard";
@@ -253,7 +252,7 @@ function TopicProperty({ session, missing }: { session: EditorSession; missing: 
     setAnchor(null);
   };
   return (
-    <Property icon="topic" tone={fields.topic ? topicColor(fields.topic) : undefined} label="Topic" htmlFor={fieldId("topic")} missing={missing}>
+    <Property icon="topic" label="Topic" htmlFor={fieldId("topic")} missing={missing}>
       <button id={fieldId("topic")} className="k-selbtn" type="button" aria-haspopup="true" aria-expanded={anchor !== null} aria-label={`Topic: ${topic?.label ?? (fields.topic || "none")}`} onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}>
         {fields.topic ? (
           <span className="tx">{topic?.label ?? fields.topic}</span>

@@ -241,7 +241,7 @@ function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; c
 /** A press away from the form: another view of the sheet, as a card of its own. */
 function Jump({ icon, title, about, onClick }: { icon: SheetIconName; title: string; about: string; onClick: () => void }) {
   return (
-    <button type="button" className="ed-group ed-fold-h" onClick={onClick}>
+    <button type="button" className="ed-fold-h" onClick={onClick}>
       <SheetIcon name={icon} />
       <span className="tx">
         <b>{title}</b>
