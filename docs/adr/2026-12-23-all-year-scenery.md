@@ -12,6 +12,7 @@ The owner wants the site to be able to dress up outside the festivals too: Fanta
 - What shows between the holidays is one choice, **scenery**: one of the three, `seasons` (winter, spring and autumn in their own days) or `plain`. The owner's is `between` in the `festivals` settings blob and starts as `seasons`, so nothing changes until somebody picks.
 - A reader's own choice is kept in their browser (`sceneryPick`, `lib/scenery.ts`) with one switch, whether holidays show. The server never learns it.
 - One function decides (`outfitOn` in `lib/festivals.ts`): a holiday shows over any scenery for its own days, then the scenery is back by itself. The long seasons are scenery and give way to another one. The owner's "Festival touches" switch stops the holidays and seasons, not scenery without dates.
+- Scenery stays on the public pages. The admin is dressed only by festivals (ADR 2026-12-23-festival-parts-of-more-pages): it is a place to work, and a pick for the whole year would never leave it.
 - The boot script makes the same choice before the first paint. A test holds the two together for every pick and setting.
 - `Look` also carries `series`: how many series the reader finished and how many posts those have. Only the space scene asks, because each finished series is a planet reached, and only then is `/api/nav` fetched for it.
 - The arcade scene shows how many posts are finished, as such games do. That is the one exception to "it never shows a count"; it never says how many are left.
