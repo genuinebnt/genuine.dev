@@ -313,6 +313,20 @@ mod tests {
     }
 
     #[test]
+    fn every_kind_of_block_is_saved_as_it_was_written() {
+        let layouts = [
+            ":::tabs side-by-side\n:::tab \"Before\"\n```rust\na();\n```\n:::\n:::tab \"After\"\nWords.\n:::\n:::",
+        ];
+        for example in crate::catalogue::DIRECTIVES
+            .iter()
+            .map(|spec| spec.example)
+            .chain(layouts)
+        {
+            assert_eq!(round_trip(example).trim_end(), example);
+        }
+    }
+
+    #[test]
     fn links_and_wikilinks_round_trip() {
         let markdown = "See [the docs](https://example.com \"Docs\"), [[ownership]] and [[borrowing|how borrows work]].\n";
         assert_eq!(round_trip(markdown), markdown);
@@ -469,6 +483,26 @@ mod tests {
         let markdown = "| How | Where |\n| --- | --- |\n| `a \\| b` and x \\| y | [[queues\\|Queues]] |\n| [up](/a\\|b) | \\\\\\| |\n";
         assert_eq!(round_trip(markdown), markdown);
         assert_eq!(blocks(&round_trip(markdown)), blocks(markdown));
+    }
+
+    #[test]
+    fn an_image_caption_keeps_its_quotes_and_backslashes() {
+        let doc = |title: &str| EditorNode::Doc {
+            content: vec![EditorNode::Paragraph {
+                content: vec![EditorNode::Image {
+                    attrs: ImageAttrs {
+                        src: "/u/a.png".into(),
+                        alt: Some("Lookup time".into()),
+                        title: Some(title.into()),
+                    },
+                    marks: vec![],
+                }],
+            }],
+        };
+        for title in [r#"The "hot" path"#, r"C:\temp\", r"a \* b"] {
+            let markdown = to_markdown(&doc(title));
+            assert_eq!(parse_markdown(&markdown), doc(title), "{markdown}");
+        }
     }
 
     #[test]

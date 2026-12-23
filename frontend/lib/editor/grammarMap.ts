@@ -1,4 +1,5 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { formulasInText } from "./formulas";
 
 /**
  * One contiguous run of plain text extracted from the document, and the
@@ -39,7 +40,7 @@ const CLOSING_PUNCTUATION = /^[\s.,;:!?)\]}]/;
  * map, and reconstructing one by re-walking the doc separately risks the two
  * traversals drifting apart. Building both together from one walk keeps them
  * correct by construction. Directive and raw blocks are atoms holding source,
- * not prose, so they contribute nothing. Inline code and raw inline spans become
+ * not prose, so they contribute nothing. Inline code, formulas and raw inline spans become
  * one {@link PLACEHOLDER} (adjacent ones collapse to a single placeholder so no
  * repeated word appears); footnote references and images are removed together with
  * the space before them.
@@ -91,7 +92,15 @@ export function extractProseWithMap(doc: ProseMirrorNode): {
     if (node.isText && node.text) {
       // Inline code (single backticks) is a mark on regular text, not a separate node.
       if (node.marks?.some((m) => m.type.name === "code")) appendPlaceholder();
-      else appendProse(node.text, pos);
+      else {
+        let at = 0;
+        for (const formula of formulasInText(node)) {
+          if (formula.from > at) appendProse(node.text.slice(at, formula.from), pos + at);
+          appendPlaceholder();
+          at = formula.to;
+        }
+        if (at < node.text.length) appendProse(node.text.slice(at), pos + at);
+      }
       return true;
     }
     if (node.isInline && node.isAtom) {

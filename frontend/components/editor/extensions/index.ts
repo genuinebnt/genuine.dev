@@ -3,7 +3,7 @@ import { ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { Dropcursor, Gapcursor, TrailingNode, UndoRedo } from "@tiptap/extensions";
 import type { ComponentType } from "react";
 import { schemaExtensions } from "../../../lib/editor/schema";
-import { AsideView, CalloutView, CodeBlockView, DirectiveView, RawBlockView } from "../nodeViews";
+import { AsideView, CalloutView, CodeBlockView, DirectiveView, ImageView, RawBlockView } from "../nodeViews";
 import { AiSuggestion } from "./aiSuggestion";
 import { TextMarks } from "./textMarks";
 import { BlockCommands } from "./blockCommands";
@@ -14,9 +14,12 @@ import { BlockEscape, BlockKeys } from "./blockKeys";
 import { Bridge } from "./bridge";
 import { CodeResults } from "./codeResults";
 import { COLUMN_MIN_WIDTH, TableCells } from "./tableCells";
+import { TableLines } from "./tableLines";
+import { Formulas } from "./formulas";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
+import { PastedLink } from "./pastedLink";
 import { Presence } from "./presence";
 import { SmartQuotes } from "./smartQuotes";
 import { Typewriter } from "./typewriter";
@@ -28,6 +31,7 @@ const VIEWS: Record<string, ComponentType<ReactNodeViewProps>> = {
   callout: CalloutView,
   aside: AsideView,
   codeBlock: CodeBlockView,
+  image: ImageView,
   directive: DirectiveView,
   rawBlock: RawBlockView,
 };
@@ -68,6 +72,8 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     BlockEscape,
     WritingKeys,
     TableCells,
+    TableLines,
+    Formulas,
     AiSuggestion,
     TextMarks,
     Bridge,
@@ -76,6 +82,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     Grammar.configure(options.grammar),
     SlashTrigger.configure(options.slash),
     WikilinkTrigger.configure(options.wikilink),
+    PastedLink,
     MarkdownPaste.configure(options.paste),
     ImageUpload.configure(options.images),
   ];

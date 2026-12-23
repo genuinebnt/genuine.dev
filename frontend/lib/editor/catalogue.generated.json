@@ -118,6 +118,12 @@
       "content": true
     },
     {
+      "name": "link-card",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "accordion",
       "aliases": [],
       "children": [

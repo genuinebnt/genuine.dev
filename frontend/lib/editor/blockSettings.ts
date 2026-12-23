@@ -15,6 +15,7 @@ const LABELS: Record<string, string | null> = {
   wide: "As wide as the page",
   open: "Starts open",
   accent: "Tint the icons",
+  "side-by-side": "Side by side",
   hash: null,
 };
 
