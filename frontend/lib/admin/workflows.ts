@@ -1,4 +1,5 @@
 import { formatDateTime, getTimeSettings } from "../dates";
+import { plural } from "../plural";
 import { authed } from "./client";
 
 /** Wire shapes of `/api/admin/agent/workflows` (backend `api/agent_workflows.rs`, crate `agent-workflow`). */
@@ -237,7 +238,7 @@ export function triggerWords(trigger: WorkflowTrigger): string {
     case "event":
       return trigger.events.map(eventWords).join(" or ");
     case "idle":
-      return `A draft untouched for ${trigger.days} ${trigger.days === 1 ? "day" : "days"}`;
+      return `A draft untouched for ${plural(trigger.days, "day")}`;
     case "state":
       return `When ${trigger.check} crosses its line`;
     case "chained":
@@ -311,7 +312,7 @@ export function stepSummary(step: WorkflowStep): string {
     case "wait":
       return `Wait ${minutesWords(step.minutes)}`;
     case "branch":
-      return `If ${predicateWords(step.when)}: ${step.then.length} step${step.then.length === 1 ? "" : "s"}, otherwise ${step.otherwise.length}`;
+      return `If ${predicateWords(step.when)}: ${plural(step.then.length, "step")}, otherwise ${step.otherwise.length}`;
     case "map":
       return `For each of up to ${step.max} items from ${step.over}: ${stepSummary(step.body).toLowerCase()}`;
     case "retry":

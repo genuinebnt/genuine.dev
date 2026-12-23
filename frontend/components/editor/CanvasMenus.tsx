@@ -17,6 +17,7 @@ import { runTool } from "./runTool";
 import { kindColour } from "./WorkspaceChrome";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
+import { plural } from "../../lib/plural";
 
 const slugify = (text: string) =>
   text
@@ -129,7 +130,7 @@ const AI_COMMAND = /^ai(?:\s+(.*))?$/i;
  * the thing typed (Editor board, `.ed-slash`). Tab shows every block.
  */
 export function SlashMenu({ session }: { session: EditorSession }) {
-  const { slash, editor, renderer } = session;
+  const { slash, editor } = session;
   const [all, setAll] = useState(false);
   const query = slash?.query ?? "";
   useEffect(() => setAll(false), [slash === null]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -285,7 +286,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
       </div>
       {options.length === 0 && <span className="gh">Nothing matches “{query}”</span>}
       <span className="k-spoken" role="status">
-        {options.length === 0 ? "No choices" : `${options.length} ${options.length === 1 ? "choice" : "choices"}`}
+        {options.length === 0 ? "No choices" : plural(options.length, "choice")}
       </span>
       <div role="listbox" id={listId} aria-label={aiCommand ? "Assistant actions" : "Blocks"} className="ed-grp" data-scroll="">
         {aiCommand && askRow()}

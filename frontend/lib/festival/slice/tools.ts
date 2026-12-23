@@ -10,7 +10,7 @@ const ROUND = 1.5;
 /** Slice of life on the pages beyond Home and on the site's own tools: one street of the town, and nobody in a hurry. */
 export function sliceTools(look: Look, things: SliceThings): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, fan, noodles, house, tree, person, leafy, bloom, sunflower, riceBall } = things;
+  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, noodles, house, tree, person, leafy, bloom, sunflower, riceBall } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const hair = light ? "#4a4a5c" : "#2a2d44";
 
@@ -123,14 +123,6 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     for (const y of [-17.6, -15.6, -13.6]) draw(g, `M31 ${y}l6 0`, 0.4);
   };
   const waiting = (g: Pen) => (busStop(g), person(g, 8, 0, 1.06, ink.pink, ink.roof, hair, ink.teal));
-  /** A post box with nothing in it, which is rare. */
-  const postBox = (g: Pen) => {
-    draw(g, "M0 0L0-12", 2, tone(light ? 0.6 : 0.56, ink.stone));
-    form(g, "M-7-12L-7-26C-7-31 7-31 7-26L7-12Z", wash(ink.red, 0.84), 0.6);
-    plate(g, -5, -25, 10, 2, 0.6, dark, 0.3);
-    plate(g, -5.4, -21, 10.8, 6, 0.4, white, 0.35);
-    label(g, "inbox 0", 0, -18, 2.5, light ? line : dark);
-  };
   const flowers = (g: Pen) => {
     sunflower(g, -10, 0.4, 30, -3);
     sunflower(g, 0, 0.4, 42, 2);

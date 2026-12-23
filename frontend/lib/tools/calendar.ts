@@ -1,4 +1,5 @@
 import { DAY_MS, twoDigits } from "../dates";
+import { plural } from "../plural";
 
 /**
  * Calendar arithmetic on plain year-month-day values, with no clock and no time zone:
@@ -74,6 +75,6 @@ export function spanBetween(from: CivilDate, to: CivilDate): { years: number; mo
 }
 
 export function describeSpan({ years, months, days }: { years: number; months: number; days: number }): string {
-  const part = (n: number, word: string) => (n === 0 ? null : `${n} ${word}${n === 1 ? "" : "s"}`);
+  const part = (n: number, word: string) => (n === 0 ? null : plural(n, word));
   return [part(years, "year"), part(months, "month"), part(days, "day")].filter(Boolean).join(", ") || "0 days";
 }

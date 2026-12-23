@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { plural } from "../../lib/plural";
 import type { MatchKind, PaletteItem } from "../../lib/search/palette";
 import { parseSnippet } from "../../lib/searchSnippet";
 import type { ToolKind } from "../../lib/tools";
@@ -39,7 +40,7 @@ function shown(item: PaletteItem): Shown {
         ],
       };
     case "tag":
-      return { title: `#${item.tag}`, body: `${item.count} ${item.count === 1 ? "page carries" : "pages carry"} this tag.`, facts: [] };
+      return { title: `#${item.tag}`, body: `${plural(item.count, "page carries", "pages carry")} this tag.`, facts: [] };
     case "tool":
       return { title: item.tool.title, body: item.tool.sub, facts: [["Kind", TOOL_LABEL[item.tool.kind]], ...(item.tool.facts ?? [])] };
     case "command":

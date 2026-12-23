@@ -14,7 +14,7 @@ const PERIOD = 12;
 export const quest: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const drawn = icons(look);
-  const { ink, pencil, wash, stroke, paint } = drawn;
+  const { ink, pencil, wash, stroke } = drawn;
   const out = things(look, drawn);
   const { grass, signpost, chest, lantern, books, cross, hat, traveller, fire } = out;
   const tools = questTools(look, drawn, out);

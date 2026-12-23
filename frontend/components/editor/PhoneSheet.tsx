@@ -18,6 +18,7 @@ import type { CuttingsState } from "./useCuttings";
 import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
+import { plural } from "../../lib/plural";
 
 /** What the phone's bar opens, in the order the board draws them (Refresh21); "Start a post" is there while its flow is under way, as on a wide screen. */
 export type SheetTab = "start" | "ai" | "checks" | "details";
@@ -209,12 +210,12 @@ function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; c
           <div className="ed-mck" style={{ "--c": "var(--vio)" } as CSSProperties} data-tile="editor-details-review">
             <div className="t">
               <i />
-              {reviews.length} {reviews.length === 1 ? "reader" : "readers"} asked<small>review links</small>
+              {plural(reviews.length, "reader")} asked<small>review links</small>
             </div>
             <p>
               {reviewComments === 0
                 ? "Nobody has commented on the draft yet."
-                : `${reviewComments} ${reviewComments === 1 ? "comment" : "comments"} on the draft${reviewOpen > 0 ? `, ${reviewOpen} not yet resolved` : ""}.`}
+                : `${plural(reviewComments, "comment")} on the draft${reviewOpen > 0 ? `, ${reviewOpen} not yet resolved` : ""}.`}
             </p>
             <div className="a">
               <a href={`/admin/tools?doc=${encodeURIComponent(initial.slug)}`}>Open comments</a>

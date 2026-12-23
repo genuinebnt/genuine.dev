@@ -1,4 +1,4 @@
-import { CX, CY, cycle, range, staggered, vars, type MotifDraw } from "./draw";
+import { CX, CY, cycle, range, vars, type MotifDraw } from "./draw";
 import { box, shuttle, stepped, travel } from "./systems-kit";
 
 // ── Networking ──────────────────────────────────────────────────────────────

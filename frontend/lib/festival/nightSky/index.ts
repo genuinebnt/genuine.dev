@@ -33,7 +33,6 @@ export const nightSky: MakeCostume = (look, moving) => {
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 890, y: 0, w: 540, h: 160 }, move: (g, t) => near(g, t, moving) }];
 
-
   // ── The parts of the page ──
   const site = camp(look, moving, sky, hill);
   const { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });

@@ -1,4 +1,4 @@
-import type { Air, Drawing } from "./costume";
+import { edge, type Air, type Drawing, type Part } from "./costume";
 import { seeded, type Box, type Pen, type Rand } from "./look";
 
 /** Puts one small thing down at x, y. `q` is its own stream, so it keeps its shape while others come and go; `wind` goes from 0, at rest, to 1 as it is blown off. */
@@ -20,6 +20,14 @@ const shapeOf = (seed: number, i: number) => seeded(seed * 991 + i * 17);
 export function scatter(g: Pen, box: Box, count: number, seed: number, place: Place, spread: Spread = {}) {
   restingPlaces(box, count, seed, spread).forEach((x, i) => place(g, x, box.y, shapeOf(seed, i), i, 0));
 }
+
+/** Small things on the top edge of a panel that opens over the page: the first count for a phone, the second for a wide panel. */
+export const onPanel = ({ box, index }: Part, [few, many]: [number, number], lying: Place, above = 12): Drawing => ({
+  area: edge(box, above, 8),
+  still: (g) => scatter(g, box, box.w > 500 ? many : few, index + 31, lying),
+});
+/** One small thing on the top edge of a key. */
+export const onKey = ({ box, index }: Part, above: number, lying: Place): Drawing => ({ area: edge(box, above, 3), still: (g) => scatter(g, box, 1, index + 83, lying) });
 
 /** How long a gust lasts, in seconds, and how far it carries things. */
 const GUST = 2;

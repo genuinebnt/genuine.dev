@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plural } from "../../lib/plural";
 import { totalReadingMin, type SeriesRecord } from "../../lib/series";
 
 /** "Take it with you" (Extras board): the series as one EPUB, or as a print view that saves to PDF. */
@@ -13,7 +14,7 @@ export function SeriesDownload({ series }: { series: SeriesRecord }) {
         <div>
           <b>{series.name}</b>
           <div className="k-cap">
-            {count} {count === 1 ? "part" : "parts"} · {totalReadingMin(series)} min
+            {plural(count, "part")} · {totalReadingMin(series)} min
           </div>
         </div>
       </div>

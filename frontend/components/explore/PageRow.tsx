@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { GraphNode } from "../../lib/api";
+import { plural } from "../../lib/plural";
 import { topicColor } from "../../lib/topic";
 
 const KIND_WORD: Record<string, string> = { post: "article", wiki: "wiki", til: "TIL" };
@@ -43,7 +44,7 @@ export function PageRow({
         {node.topic && <span className="rail-tp">{node.topic}</span>}
         <span className="rail-k">
           {KIND_WORD[node.kind] ?? node.kind}
-          {node.degree > 0 && ` · ${node.degree} link${node.degree === 1 ? "" : "s"}`}
+          {node.degree > 0 && ` · ${plural(node.degree, "link")}`}
         </span>
         {tail && <span className="rail-tail">{tail}</span>}
       </span>

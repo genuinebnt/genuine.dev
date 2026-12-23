@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { formatDay } from "./dates";
+import { formatDay, DAY_MS } from "./dates";
 
 export const HIGHLIGHTS_EVENT = "highlights-changed";
 const STORAGE_KEY = "highlights";
@@ -85,7 +85,7 @@ export function highlightsMarkdown(list: Highlight[]): string {
 export function dayLabel(at: string, now: Date): string {
   const then = new Date(at);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((midnight(now) - midnight(then)) / 86_400_000);
+  const days = Math.round((midnight(now) - midnight(then)) / DAY_MS);
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
   return formatDay(then, { local: true });

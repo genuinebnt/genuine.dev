@@ -15,12 +15,11 @@ import RichAnswer from "../../ai/RichAnswer";
 import { useSourcesAhead } from "./useSourcesAhead";
 import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
-import { NOT_SENT } from "./ProposalCard";
-import RefusedNote from "../../ui/RefusedNote";
 import SetupCard from "./SetupCard";
 import RoutineButtons from "./RoutineButtons";
 import AnswerActions from "./AnswerActions";
 import type { Place } from "../../../lib/agent/queued";
+import { plural } from "../../../lib/plural";
 import Composer, { type Aim, type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
 import PageProposal from "./PageProposal";
@@ -162,7 +161,7 @@ function Recent({ open }: { open: (id: string) => void }) {
       {rows.map((row) => (
         <button key={row.id} type="button" disabled={busy} onClick={() => open(row.id)}>
           <span>{row.pinned ? `Pinned: ${row.title}` : row.title}</span>
-          <span>{row.pinned ? "pinned" : `${row.turns} ${row.turns === 1 ? "turn" : "turns"}`}</span>
+          <span>{row.pinned ? "pinned" : plural(row.turns, "turn")}</span>
         </button>
       ))}
     </div>

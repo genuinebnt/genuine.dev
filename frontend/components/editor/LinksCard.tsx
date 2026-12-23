@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PhraseLink } from "../../lib/editor/linkSuggestions";
 import { adminMetadata, postTags } from "../../lib/metadata";
+import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 import { linkRange, suggestLinks } from "./aiTasks";
 import { leftOf, ResultHead } from "./ResultHead";
@@ -50,7 +51,7 @@ export function LinksCard({ session }: { session: EditorSession }) {
 
   return (
     <div className="ag-cardx" role="group" aria-label="Links to your other posts">
-      <ResultHead title={`✦ Links${rows ? ` · ${rows.length} suggestion${rows.length === 1 ? "" : "s"}` : ""}`} line={rows ? leftOf(open.length, rows.length, "links") : "reading"} finished={rows !== null && open.length === 0}>
+      <ResultHead title={`✦ Links${rows ? ` · ${plural(rows.length, "suggestion")}` : ""}`} line={rows ? leftOf(open.length, rows.length, "links") : "reading"} finished={rows !== null && open.length === 0}>
         {session.aiModel && <span className="cap">{session.aiModel}</span>}
       </ResultHead>
       {!rows && (

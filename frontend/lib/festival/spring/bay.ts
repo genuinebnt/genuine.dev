@@ -241,8 +241,9 @@ export function bay(look: Look) {
         for (let i = 0; i < 46; i++) {
           const x = 800 + q() * 650,
             R = 5 + q() * 7 + Math.max(0, x - 1180) * 0.02,
-            y = shore(x) - R * 0.5,
-            far = q();
+            y = shore(x) - R * 0.5;
+          // One number is passed over: the stream decides where everything after it stands.
+          q();
           g.fillStyle = tone(light ? 0.4 : 0.24, BARK);
           g.fillRect(x - 0.5, y, 1, R * 0.8);
           for (let k = 0; k < 46; k++) {

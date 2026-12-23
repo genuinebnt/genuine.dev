@@ -30,7 +30,7 @@ export function sliceThings(look: Look) {
   const { light, tone } = look;
   const ink = sliceInks(look);
   const pens = kit(look, ink.line);
-  const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
+  const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const white = light ? "#ffffff" : tone(0.78, [230, 232, 248]);
   const dark = light ? "#3a4256" : "#141829";
   const pane = light ? tone(0.36, ink.sky) : `rgb(${ink.lamp})`;

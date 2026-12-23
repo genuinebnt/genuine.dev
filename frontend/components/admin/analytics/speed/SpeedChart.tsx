@@ -4,6 +4,7 @@ import { useState } from "react";
 import { axisTop, stepText } from "../../../../lib/admin/figures";
 import { FELT, PART, msText, partsAt, totalOf, type Percentile, type SpeedReport } from "../../../../lib/admin/speed";
 import { usePhone } from "../../../../lib/phone";
+import { plural } from "../../../../lib/plural";
 import { PARTS } from "../../../../lib/speed/visit";
 import Panel from "../Panel";
 import Segments from "../Segments";
@@ -32,7 +33,7 @@ export default function SpeedChart({ data, percentile }: { data: SpeedReport; pe
   // A pick is kept by its moment: the bars move along as hours pass.
   const at = picked !== null && steps.includes(picked) ? steps.indexOf(picked) : null;
   const shown = at ?? steps.length - 1;
-  const opened = (index: number) => `${bars[index].visits} ${bars[index].visits === 1 ? "page" : "pages"}`;
+  const opened = (index: number) => plural(bars[index].visits, "page");
   const figures = (index: number) =>
     byPart
       ? [...PARTS].reverse().map((part) => ({ color: PART[part].color, name: PART[part].name, ms: parts[index]?.[part] ?? null }))

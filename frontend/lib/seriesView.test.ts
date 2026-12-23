@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeriesRecord } from "./series";
-import { completionSummary, endsFinishedSeries, heroTitle, matchesFilter, plannedLabel, railGroups, resumeLabel, seriesAfter, seriesReading, seriesTags } from "./seriesView";
+import { completionSummary, heroTitle, matchesFilter, plannedLabel, railGroups, resumeLabel, seriesAfter, seriesReading, seriesTags } from "./seriesView";
 
 function series(overrides: Partial<SeriesRecord> = {}): SeriesRecord {
   return {

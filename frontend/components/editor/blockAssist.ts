@@ -4,6 +4,7 @@ import { blockRangeAt, insertTargetAt } from "../../lib/editor/composeTargets";
 import { runnableIndex } from "../../lib/editor/selectionActions";
 import { lastFailure } from "../../lib/runnerReport";
 import { planDirectiveFix, repairInstruction } from "../../lib/editor/directiveFix";
+import { plural } from "../../lib/plural";
 import { imageContext } from "./aiTasks";
 import { blockSource } from "./ConvertField";
 import type { EditorSession } from "./useEditorSession";
@@ -71,7 +72,7 @@ export function fixDirectiveArguments(session: EditorSession, pos: number): void
   }
   if (plan.mended > 0) {
     editor.chain().focus().insertContentAt(range, renderer.parse(plan.markdown).content ?? []).run();
-    notify({ icon: "✓", tone: "var(--grn)", text: `Fixed ${plan.mended} problem${plan.mended === 1 ? "" : "s"} by rule`, detail: plan.kind === "assist" ? "the rest is with the assistant" : "⌘Z undoes it" });
+    notify({ icon: "✓", tone: "var(--grn)", text: `Fixed ${plural(plan.mended, "problem")} by rule`, detail: plan.kind === "assist" ? "the rest is with the assistant" : "⌘Z undoes it" });
   }
   if (plan.kind === "assist") {
     const after = editor.state.doc.nodeAt(pos);

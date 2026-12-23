@@ -14,10 +14,10 @@ import { PageHead } from "../phone/PageHead";
 import { PhonePages } from "../phone/PhonePages";
 import EmptyState from "../ui/EmptyState";
 import { twoDigits } from "../../lib/dates";
+import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 
 const VIEWS: ShelfView[] = ["books", "recent", "a-z"];
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The wiki on a phone (Refresh board 55): the books, every page by the day it changed, and every page by its first letter. */
 export function ShelfPages({ books, topics }: { books: WikiBook[]; topics: Topic[] }) {
@@ -51,7 +51,7 @@ function Books({ books, topics }: { books: WikiBook[]; topics: Topic[] }) {
       <PageHead
         note={
           <p className="pa-mono">
-            {count(books.length, "book")}, {count(pages, "page")}, {done} read
+            {plural(books.length, "book")}, {plural(pages, "page")}, {done} read
           </p>
         }
       >
@@ -114,7 +114,7 @@ function RecentlyChanged({ books }: { books: WikiBook[] }) {
         <section key={day}>
           <div className="pa-month">
             <h2>{shortDay(day)}</h2>
-            <span>{count(pages.length, "page")}</span>
+            <span>{plural(pages.length, "page")}</span>
           </div>
           {pages.map((entry) => (
             <PageLine key={entry.page.slug} {...entry} note={`${entry.page.reading_min} min`} />

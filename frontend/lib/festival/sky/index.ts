@@ -13,7 +13,7 @@ export const FLOORS = 16;
 export const sky: MakeCostume = (look, moving) => {
   const { light, tone, finished } = look;
   const things = skyThings(look);
-  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
+  const { ink, pens, white, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, cloud, stars } = backdrop(look);
   const built = Math.min(FLOORS, finished);

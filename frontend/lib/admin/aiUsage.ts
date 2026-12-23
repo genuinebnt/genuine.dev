@@ -1,7 +1,7 @@
 import { stepLabel } from "../agent/steps";
-import { dayKey, formatTime } from "../dates";
+import { dayKey } from "../dates";
 import { authed } from "./client";
-import { RANGES, browserZone, countText, oneOf, type Range, type Step } from "./figures";
+import { RANGES, browserZone, oneOf, type Range, type Step } from "./figures";
 import { plural } from "../plural";
 
 // ── Payloads (GET /api/admin/ai/report and /log) ─────────────────────────────

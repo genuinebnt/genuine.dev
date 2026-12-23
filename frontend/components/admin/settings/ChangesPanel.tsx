@@ -10,6 +10,7 @@ import {
   parseWholeIn,
 } from "../../../lib/admin/aiSettings";
 import { preferenceChanges } from "../../../lib/agent/journal";
+import { plural } from "../../../lib/plural";
 import { Switch } from "./controls";
 import SettingField from "./SettingField";
 
@@ -29,7 +30,7 @@ export function ChangesPanel({
   const [lately, setLately] = useState<string | null>(null);
   useEffect(() => {
     preferenceChanges().then(
-      ({ days: window, changes }) => setLately(`In the last ${window} days it made ${changes} ${changes === 1 ? "change" : "changes"} of this kind.`),
+      ({ days: window, changes }) => setLately(`In the last ${window} days it made ${plural(changes, "change")} of this kind.`),
       // The switch works without the count, so nothing is said when it can't be read.
       () => {},
     );

@@ -19,6 +19,7 @@ import { Marked } from "./CanvasMenus";
 import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
 import { formatDay } from "../../lib/dates";
+import { plural } from "../../lib/plural";
 import { Working } from "../admin/assistant/Progress";
 
 const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
@@ -108,7 +109,7 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
           now
         </span>
         <span className="cap" style={{ marginLeft: "auto" }}>
-          {changed} line{changed === 1 ? "" : "s"} changed
+          {plural(changed, "line")} changed
         </span>
       </div>
       <div className="dside">

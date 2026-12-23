@@ -5,6 +5,7 @@
  */
 
 import type { Fragment, Node } from "@tiptap/pm/model";
+import { plural } from "../plural";
 import { describeBlock } from "./blocks";
 
 /** A shorter paragraph is an edit, not a cutting. */
@@ -97,16 +98,14 @@ export function cutBetween(before: Node, after: Node): Cut[] {
   const waiting = new Map<string, number>();
   const into = now.slice(start, now.length - end);
   for (const block of into) waiting.set(keyOf(block), (waiting.get(keyOf(block)) ?? 0) + 1);
-  const moved = from.map((block) => {
+  /** Takes one of the new blocks that are the same as this one, if any is left. */
+  const taken = (block: Node) => {
     const count = waiting.get(keyOf(block)) ?? 0;
     if (count > 0) waiting.set(keyOf(block), count - 1);
     return count > 0;
-  });
-  const fresh = into.filter((block) => {
-    const count = waiting.get(keyOf(block)) ?? 0;
-    if (count > 0) waiting.set(keyOf(block), count - 1);
-    return count > 0;
-  });
+  };
+  const moved = from.map(taken);
+  const fresh = into.filter(taken);
   const pool = fresh.map((block) => block.textContent).join(" ");
   const left = (block: Node, at: number): boolean => {
     if (moved[at]) return false;
@@ -161,7 +160,7 @@ export function previewOf(blocks: Node[]): string {
   const { code, name, label, detail } = describeBlock(first);
   if (first.type.name === "codeBlock") {
     const lines = first.textContent.split("\n").length;
-    return `A code block, ${lines} ${lines === 1 ? "line" : "lines"}${detail ? ` · ${detail}` : ""}`;
+    return `A code block, ${plural(lines, "line")}${detail ? ` · ${detail}` : ""}`;
   }
   if (code === "IMG") return `A picture · ${label}`;
   return label && label !== name ? `${name} · ${label}` : name;

@@ -10,6 +10,7 @@ import type { Shelves } from "../../../hooks/useShelves";
 import { formatBytes, totalBytes, type MediaAsset } from "../../../lib/admin/media";
 import { trashInWords } from "../../../lib/admin/trash";
 import { COLLECTIONS, COLLECTION_ORDER, IMAGES_HREF, inCollection, TRASH_HREF, type Collection, type LibraryRow } from "../../../lib/library";
+import { plural } from "../../../lib/plural";
 
 function kindSummary(rows: LibraryRow[]): string {
   const count = (kind: string) => rows.filter((r) => r.kind === kind).length;
@@ -18,7 +19,7 @@ function kindSummary(rows: LibraryRow[]): string {
     [count("wiki"), "wiki page"],
     [count("page"), "page"],
   ] as const;
-  const words = parts.filter(([n]) => n > 0).map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`);
+  const words = parts.filter(([n]) => n > 0).map(([n, word]) => plural(n, word));
   return words.length ? `${words.join(", ")}.` : "Nothing yet.";
 }
 
@@ -29,7 +30,7 @@ function describe(collection: Collection, rows: LibraryRow[]): string {
       return kindSummary(rows);
     case "wiki": {
       const books = new Set(rows.map((r) => docWiki(r.metadata)?.book).filter(Boolean)).size;
-      return `${books} book${books === 1 ? "" : "s"}. ${COLLECTIONS.wiki.why}`;
+      return `${plural(books, "book")}. ${COLLECTIONS.wiki.why}`;
     }
     case "pages":
       return rows.map((r) => r.slug).join(" · ") || "No pages yet.";
@@ -45,7 +46,7 @@ function imagesInWords(images: MediaAsset[]): string {
   if (images.length === 0) return "Pictures you upload show up here.";
   const unused = images.filter((image) => image.unused).length;
   const size = `${formatBytes(totalBytes(images))}.`;
-  return unused === 0 ? size : `${size} ${unused} ${unused === 1 ? "is" : "are"} not used anywhere.`;
+  return unused === 0 ? size : `${size} ${plural(unused, "is", "are")} not used anywhere.`;
 }
 
 type Count = { count: number; word: string; color: string };

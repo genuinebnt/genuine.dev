@@ -1,6 +1,7 @@
 import { READ_PERCENT } from "./readPercent";
 import type { SeriesPart, SeriesRecord } from "./series";
 import { formatDay, twoDigits } from "./dates";
+import { plural } from "./plural";
 
 export type PartState = "done" | "reading" | "unstarted";
 
@@ -110,7 +111,7 @@ export function completionSummary(series: Pick<SeriesRecord, "parts" | "completi
   const minutes = series.parts.reduce((sum, p) => sum + p.reading_min, 0);
   const count = series.parts.length;
   const parts = count === 1 ? "in one part" : `across ${NUMBER_WORDS[count] ?? count} parts`;
-  const length = `${minutes} ${minutes === 1 ? "minute" : "minutes"} ${parts}.`;
+  const length = `${plural(minutes, "minute")} ${parts}.`;
   return series.completion ? `${length} ${series.completion}` : length;
 }
 

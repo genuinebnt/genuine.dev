@@ -1,5 +1,5 @@
 import { SCENE } from "./backdrop";
-import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type Part } from "./costume";
+import { around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part } from "./costume";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
 import { worldTools, type WorldTools } from "./worldTools";
 
@@ -44,11 +44,6 @@ export type WorldParts = {
 /** The costume of a world that lasts all year. It keeps to the rules every world has in common: nothing over words, nothing on the admin. */
 export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   const beyond = worldTools(parts.beyond);
-  const spot = (box: Box, seed: number) => {
-    const q = seeded(seed * 41 + 7);
-    const inset = box.r + 28 + q() * Math.min(46, box.w * 0.1);
-    return q() < 0.66 ? box.w - inset : inset;
-  };
   const fromMiddle = ({ box }: Part, by: number, draw: (g: Pen, box: Box) => void): Drawing => ({
     area: around(box, by),
     still: (g) => {
@@ -62,7 +57,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
     const { things, half, tall, edge: along } = parts.cards;
-    const x = standingRoom(part, spot(box, index + 3), half, tall);
+    const x = standingRoom(part, cardEnd(box, index + 3, 28), half, tall);
     if (x === null) return null;
     const draw = (g: Pen, on: number, since: number) => {
       along?.(g, box, x, index, on);

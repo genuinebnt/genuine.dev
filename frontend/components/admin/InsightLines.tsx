@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { factValue, headlineSentence } from "../../lib/admin/insights";
+import { headlineSentence } from "../../lib/admin/insights";
 import type { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { InsightActions, InsightFolded } from "./InsightActions";
+import { InsightFacts } from "./InsightFacts";
 
 /**
  * Insights as one line each (AGENT-PLAN §38, board 38 H and J): what changed, what the numbers support, and the same
@@ -30,18 +31,7 @@ export function InsightLines({ insights: loaded, most }: { insights: ReturnType<
                 <b>{headlineSentence(insight.headline)}</b> {insight.body}
               </span>
             </div>
-            {showingWhy && (
-              <dl className="why-facts">
-                {insight.facts.map((fact) => (
-                  <div key={fact.name}>
-                    <dt>
-                      {fact.name} = {factValue(fact.value)}
-                    </dt>
-                    <dd>{fact.source}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            {showingWhy && <InsightFacts facts={insight.facts} />}
             <InsightActions
               insight={insight}
               why={showingWhy}

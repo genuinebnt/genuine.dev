@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { composingCall } from "./composing";
 import type { Estimate } from "./estimate";
 import { CATALOGUE, waitingProblem } from "./messages";
@@ -150,7 +151,7 @@ export function headWord(status: ProgressStatus, now: number): string {
   if (status.state === "working") return status.wait && status.wait.why !== "model" ? "Waiting" : "Working";
   if (status.state === "failed") return "Failed";
   if (status.state === "stopped") return "Stopped";
-  return status.steps.length === 0 ? "Done" : `${status.steps.length} ${status.steps.length === 1 ? "step" : "steps"}`;
+  return status.steps.length === 0 ? "Done" : plural(status.steps.length, "step");
 }
 
 /** The sections of the parts, or the parts themselves where they have none. */

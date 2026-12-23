@@ -1,5 +1,5 @@
-import { W, range, type MotifDraw } from "./draw";
-import { Script, choreograph, during, moveToFront, recentUse, scene, staysFrom, step, travel, type Placement, type Point, type Stop } from "./script";
+import { range, type MotifDraw } from "./draw";
+import { Script, choreograph, during, moveToFront, recentUse, staysFrom, travel, type Placement, type Point, type Stop } from "./script";
 import { layoutShape, type Shape } from "./shapes";
 
 const triangle = (centre: Point, half = 10, height = 16) => `M ${centre.x} ${centre.y - height / 2} L ${centre.x + half} ${centre.y + height / 2} L ${centre.x - half} ${centre.y + height / 2} Z`;

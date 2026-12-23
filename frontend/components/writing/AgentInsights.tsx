@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { detectorLabel, factValue, updatedAgo, type AgentInsight, type AgentInsights } from "../../lib/admin/insights";
+import { detectorLabel, updatedAgo, type AgentInsight, type AgentInsights } from "../../lib/admin/insights";
 import type { FoldedCard, PendingAnswer } from "../../lib/admin/useAgentInsights";
 import { InsightActions, InsightFolded } from "../admin/InsightActions";
+import { InsightFacts } from "../admin/InsightFacts";
 
 const QUIET_COPY = {
   not_enough_data: ["Not enough data yet", "A publishing rhythm needs at least 5 published posts to measure against."],
@@ -49,17 +50,9 @@ export function AgentInsightCards({
             </span>
             <b>{insight.headline}</b>
             {showingWhy ? (
-              <dl className="why-facts">
-                {insight.facts.map((fact) => (
-                  <div key={fact.name}>
-                    <dt>
-                      {fact.name} = {factValue(fact.value)}
-                    </dt>
-                    <dd>{fact.source}</dd>
-                  </div>
-                ))}
+              <InsightFacts facts={insight.facts}>
                 {insight.phrased && <dd>Reworded by the assistant; every number was checked against these facts.</dd>}
-              </dl>
+              </InsightFacts>
             ) : (
               <span className="why">{insight.body}</span>
             )}

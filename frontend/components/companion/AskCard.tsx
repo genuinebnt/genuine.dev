@@ -1,7 +1,7 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useId, useState, type FormEvent } from "react";
 import type { Heading } from "../../lib/api";
 import { useCompanionReady } from "../../hooks/useCompanionReady";
 import type { CompanionRequest } from "../../lib/companion/client";

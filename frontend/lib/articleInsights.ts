@@ -1,5 +1,6 @@
 import type { PostItem } from "./api";
 import { postPath } from "./cmsPages";
+import { DAY_MS } from "./dates";
 import { READ_PERCENT, type ReadHistory } from "./readHistory";
 import type { SeriesRecord } from "./series";
 import { deriveTopic } from "./topic";
@@ -82,7 +83,7 @@ export function articleInsights(posts: PostItem[], series: SeriesRecord[], histo
 
   const lastVisit = Math.max(0, ...Object.values(history).map((entry) => entry.updatedAt));
   if (lastVisit > 0) {
-    const fresh = newestFirst.filter((post) => !history[post.slug] && post.date && Date.parse(`${post.date}T00:00:00Z`) > lastVisit - 86_400_000);
+    const fresh = newestFirst.filter((post) => !history[post.slug] && post.date && Date.parse(`${post.date}T00:00:00Z`) > lastVisit - DAY_MS);
     if (fresh.length > 0) {
       found.push({
         key: "fresh",

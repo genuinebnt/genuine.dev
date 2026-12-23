@@ -1,4 +1,4 @@
-import { CX, CY, W, cycle, range, vars, type MotifDraw } from "./draw";
+import { CX, CY, cycle, range, vars, type MotifDraw } from "./draw";
 
 export const rustTape: MotifDraw = ({ int, secs }) => {
   const cells = int(5, 8);

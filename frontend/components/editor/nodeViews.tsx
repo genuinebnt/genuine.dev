@@ -3,7 +3,7 @@
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { NodeViewContent, NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
-import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
+import { type CalloutVariant } from "../../lib/editor/schema";
 import { captionOf, describeBlock, parseLineRanges, soleImage } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { cardsOf, CardWords } from "./CardWords";

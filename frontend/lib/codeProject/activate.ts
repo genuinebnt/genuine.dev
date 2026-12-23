@@ -3,6 +3,7 @@ import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { fadeEdges } from "../edgeFade";
 import { openLayer, type LayerHandle } from "../layerHistory";
+import { plural } from "../plural";
 import { stepHoldMs } from "../stepPace";
 import { showToast } from "../toast";
 import { attachIntel } from "./intel";
@@ -569,7 +570,7 @@ function activateOne(figure: HTMLElement): () => void {
         row?.querySelector(".fc")?.remove();
         if (isClosed) {
           const count = region.end - region.start;
-          row?.querySelector(".tx")?.append(el("button", { type: "button", class: "fc", tabindex: "-1", "aria-hidden": "true" }, `⋯ ${count} line${count === 1 ? "" : "s"}`));
+          row?.querySelector(".tx")?.append(el("button", { type: "button", class: "fc", tabindex: "-1", "aria-hidden": "true" }, `⋯ ${plural(count, "line")}`));
         }
       }
     }
@@ -714,7 +715,7 @@ function activateOne(figure: HTMLElement): () => void {
     const lang = figure.querySelector<HTMLElement>("[data-cp-lang]");
     const lines = figure.querySelector<HTMLElement>("[data-cp-lines]");
     if (lang) lang.textContent = current?.language ?? "";
-    if (lines) lines.textContent = current ? `${current.lineCount} line${current.lineCount === 1 ? "" : "s"}` : "";
+    if (lines) lines.textContent = current ? plural(current.lineCount, "line") : "";
     // With no file open the status line has nothing to say about one.
     figure.querySelectorAll<HTMLElement>(".statusb [data-cp-file]").forEach((part) => {
       part.hidden = current === undefined;
@@ -900,7 +901,7 @@ function activateOne(figure: HTMLElement): () => void {
       void copyAndSay(`${window.location.href.split("#")[0]}${deepLinkHash(slug, selection.file, [range])}`, `Copied a link to ${selection.file}, ${rangesLabel([range])}`);
     } else {
       const lines = (byPath.get(selection.file)?.text ?? "").split("\n").slice(selection.from - 1, selection.to);
-      void copyAndSay(lines.join("\n"), `Copied ${lines.length} line${lines.length === 1 ? "" : "s"}`);
+      void copyAndSay(lines.join("\n"), `Copied ${plural(lines.length, "line")}`);
     }
   }
 
@@ -933,7 +934,7 @@ function activateOne(figure: HTMLElement): () => void {
 
   function copyAll() {
     const entries = project.files.map((f) => ({ path: f.path, content: f.text }));
-    void copyAndSay(copyAllText(entries), `Copied ${entries.length} file${entries.length === 1 ? "" : "s"}`);
+    void copyAndSay(copyAllText(entries), `Copied ${plural(entries.length, "file")}`);
   }
 
   function download() {

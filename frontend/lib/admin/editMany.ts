@@ -1,5 +1,6 @@
 import { postTags } from "../metadata";
 import type { DocStatus } from "../lifecycle";
+import { plural } from "../plural";
 import { showToast, showUndoToast } from "../toast";
 import { deriveTopic } from "../topic";
 import type { SeriesRecord } from "../series";
@@ -42,7 +43,7 @@ export function tagCounts(items: AdminItem[]): { tag: string; on: number }[] {
 
 /** "Adds 1 tag to 4", "Removes 2 tags from 3", "Changes 4 of 4" when it does both. */
 export function tagsSummary(items: AdminItem[], add: string[], remove: string[]): string {
-  const tags = (n: number) => `${n} tag${n === 1 ? "" : "s"}`;
+  const tags = (n: number) => plural(n, "tag");
   const on = touches(items, { tags: { add, remove } });
   if (add.length > 0 && remove.length > 0) return `Changes ${on} of ${items.length}`;
   if (add.length > 0) return `Adds ${tags(add.length)} to ${on}`;
@@ -107,13 +108,11 @@ export const adminFindInWriting = (search: Search, drafts: boolean) => post<Foun
 export const adminReplaceInWriting = (search: Search, replacement: string, documents: { slug: string; version: string; hits: number[] }[]) =>
   post<ManyChanged>("/api/admin/replace-in-writing", { ...search, with: replacement, documents });
 
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
 /** "4 hits in 2 documents", or that there were more than the list holds. */
 export function foundInWords({ documents, more }: Found): string {
   const hits = documents.reduce((sum, document) => sum + document.hits.length, 0);
   if (hits === 0) return "no hits";
-  return `${more ? "the first " : ""}${count(hits, "hit")} in ${count(documents.length, "document")}`;
+  return `${more ? "the first " : ""}${plural(hits, "hit")} in ${plural(documents.length, "document")}`;
 }
 
 /** The places that stay as they are: the unticked ones, and those that already read like the replacement. */
@@ -134,7 +133,7 @@ export function tickedInWords(found: Found, unticked: ReadonlySet<string>): stri
   if (on === 0) return "Nothing is ticked.";
   const live = picked.filter((document) => document.status === "published").length;
   const seen = live === 0 ? "" : live === 1 ? " One is live, so readers see it at once." : ` ${live} are live, so readers see them at once.`;
-  return `${on} of ${all} ticked, in ${count(picked.length, "document")}.${seen}`;
+  return `${on} of ${all} ticked, in ${plural(picked.length, "document")}.${seen}`;
 }
 
 /** Says what one action did to several documents, with one Undo for all of them; those edited since keep what they hold. */
@@ -143,7 +142,7 @@ export const showChanged = (text: string, changed: ManyChanged["changed"], onUnd
     text,
     async () => {
       const { skipped } = await adminUndoMany(changed);
-      if (skipped.length > 0) showToast({ text: `${count(skipped.length, "document")} kept as ${skipped.length === 1 ? "it is" : "they are"}`, detail: `Edited since: ${skipped.map((one) => one.title).join(", ")}` });
+      if (skipped.length > 0) showToast({ text: `${plural(skipped.length, "document")} kept as ${skipped.length === 1 ? "it is" : "they are"}`, detail: `Edited since: ${skipped.map((one) => one.title).join(", ")}` });
       onUndone();
     },
     detail,

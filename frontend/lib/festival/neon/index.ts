@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
 import { city } from "./city";
@@ -15,7 +15,7 @@ export const neon: MakeCostume = (look, moving) => {
   const neonSigns = signs(look);
   const { ink, tube, sign } = neonSigns;
   const things = gear(look, neonSigns);
-  const { steel, wash, plate, stroke, dot, stall, machine, cooler, drone, lens, headset, wire } = things;
+  const { steel, wash, plate, stroke, dot, stall, machine, cooler, drone, lens, headset } = things;
   const town = city(look, neonSigns);
   const tools = neonTools(look, neonSigns, things, town);
   const onTools = worldTools(tools);
@@ -24,11 +24,6 @@ export const neon: MakeCostume = (look, moving) => {
 
   /** Wires from the header, with a small sign and a lantern on them. */
   // ── The parts of the page ──
-  const spot = (box: Box, seed: number) => {
-    const q = seeded(seed * 41 + 7);
-    const inset = box.r + 26 + q() * Math.min(46, box.w * 0.1);
-    return q() < 0.66 ? box.w - inset : inset;
-  };
   /** A tube along the top edge, with the wire that feeds it. */
   const strip = (g: Pen, box: Box, x: number, seed: number, on: number) => {
     const way = x > box.w / 2 ? -1 : 1;
@@ -51,8 +46,8 @@ export const neon: MakeCostume = (look, moving) => {
   };
   const card = (part: Part): Drawing => {
     const { box, index } = part;
-    const free = standingRoom(part, spot(box, index + 3), 19, 27);
-    const x = free ?? spot(box, index + 3);
+    const free = standingRoom(part, cardEnd(box, index + 3), 19, 27);
+    const x = free ?? cardEnd(box, index + 3);
     const kind = index % 4;
     const draw = (g: Pen, away: number, since: number) => {
       strip(g, box, x, index, away);

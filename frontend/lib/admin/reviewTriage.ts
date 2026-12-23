@@ -3,6 +3,7 @@
  * who wrote them. A comment is matched to its section by the quote it carries, so a group still finds its place after the draft
  * is edited, and nothing is guessed: a quote that is no longer in the draft goes under "Elsewhere".
  */
+import { plural } from "../plural";
 import type { ReviewComment } from "./authorTools";
 
 export type TriageView = "newest" | "passage" | "reviewer";
@@ -41,7 +42,7 @@ const reviewersOf = (comments: ReviewComment[]) => [...new Set(comments.map((com
 export function triageSummary(comments: ReviewComment[]): string {
   const theirs = comments.filter((comment) => !comment.from_owner);
   const people = reviewersOf(theirs).length;
-  return `${theirs.length} comment${theirs.length === 1 ? "" : "s"} from ${people} reviewer${people === 1 ? "" : "s"}`;
+  return `${plural(theirs.length, "comment")} from ${plural(people, "reviewer")}`;
 }
 
 /** The reviewers' comments in groups: by the section of the draft they are about (in the draft's order) or by who wrote them. */
@@ -72,6 +73,6 @@ export function groupComments(view: Exclude<TriageView, "newest">, comments: Rev
     return at < 0 ? Number.MAX_SAFE_INTEGER - 1 : at;
   };
   return [...groups.values()]
-    .map((group) => ({ ...group, subtitle: group.subtitle || `${group.comments.length} comment${group.comments.length === 1 ? "" : "s"} · ${reviewersOf(group.comments).join(", ")}` }))
+    .map((group) => ({ ...group, subtitle: group.subtitle || `${plural(group.comments.length, "comment")} · ${reviewersOf(group.comments).join(", ")}` }))
     .sort((a, b) => order(a) - order(b));
 }

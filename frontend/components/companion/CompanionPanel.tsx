@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { displayTitle } from "../../lib/displayTitle";
 import type { Heading, PostNavItem } from "../../lib/api";
-import type { AnswerState } from "../../lib/companion/answer";
 import { fetchCompanionState, type CompanionState } from "../../lib/companion/client";
 import { canListen, listen, stopListening } from "../../lib/companion/listen";
 import { termsIn } from "../../lib/companion/terms";

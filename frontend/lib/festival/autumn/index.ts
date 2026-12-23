@@ -31,7 +31,6 @@ export const autumn: MakeCostume = (look, moving) => {
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 990, y: 0, w: 450, h: 195 }, move: (g, t) => near(g, t, moving) }];
 
-
   // ── The parts of the page ──
   const lying: Place = (g, x, y, q, i, wind) => {
     const isMaple = q() < 0.6;

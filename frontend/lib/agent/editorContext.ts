@@ -1,4 +1,5 @@
 /** What the open editor hands the assistant: the draft with its metadata, and the selected words. */
+import { plural } from "../plural";
 import { CONTEXT_BUDGET_CHARS } from "./composer";
 import { QUOTE_CHARS } from "./attached";
 import type { ContextItem } from "./context";
@@ -44,7 +45,7 @@ const cut = (text: string, limit: number) => (text.length > limit ? `${text.slic
 /** "¶ 4 · 2 sentences": how a selection is named on its chip and on "Ask about this". */
 export function selectionLabel(paragraph: number, text: string): string {
   const sentences = Math.max(1, (text.match(/[.!?]+(\s|$)/g) ?? []).length);
-  return `¶ ${paragraph} · ${sentences} sentence${sentences === 1 ? "" : "s"}`;
+  return `¶ ${paragraph} · ${plural(sentences, "sentence")}`;
 }
 
 /** Where the caret is, so that "here" means something; a selection has its own chip. */

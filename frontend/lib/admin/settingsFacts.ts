@@ -8,6 +8,7 @@ import { getBackup, getSampleContent, type BackupSettings } from "./contentSafet
 import { fetchFestivals, fetchSiteTheme } from "../siteTheme";
 import { FESTIVALS } from "../festivals";
 import { fetchFeatured } from "../featured";
+import { plural } from "../plural";
 import { fetchSiteProfile } from "../siteProfile";
 import { fetchTopics } from "../topic";
 import type { SettingsSection } from "./settingsSections";
@@ -67,7 +68,7 @@ export async function loadRailFacts(): Promise<RailFacts> {
       backup: backup ? (backup.repo ? (backup.schedule === "off" ? "manual" : backup.schedule) : "off") : "",
     },
     values: {
-      site: [profile.brand, ...(socialLinks ? [`${socialLinks} link${socialLinks === 1 ? "" : "s"}`] : [])],
+      site: [profile.brand, ...(socialLinks ? [plural(socialLinks, "link")] : [])],
       ai: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : [],
     },
     look: noBackup ? { backup: noBackup } : {},

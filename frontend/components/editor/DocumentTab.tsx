@@ -14,6 +14,7 @@ import { toList } from "../../lib/editor/formState";
 import { missingBeforePublish } from "../../lib/editor/readiness";
 import { suggestTags } from "../../lib/editor/tagSuggestions";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES, POST_LEVELS } from "../../lib/metadata";
+import { plural } from "../../lib/plural";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import FillBar from "../ui/FillBar";
 import { draftSummary } from "./aiTasks";
@@ -97,7 +98,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       ...(changes.cover_alt !== undefined && { coverAlt: changes.cover_alt }),
     };
     const count = Object.keys(taken).length;
-    if (count > 0) session.takeFields(taken, { text: `${count} field${count === 1 ? "" : "s"} updated` });
+    if (count > 0) session.takeFields(taken, { text: `${plural(count, "field")} updated` });
   };
 
   return (

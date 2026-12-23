@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { authed } from "./client";
 
 /** Wire shapes of `GET /api/admin/agent/packs` (backend `infra/agent/catalogue.rs`). */
@@ -117,7 +118,7 @@ export const usageByTool = (rows: ToolUse[]): Map<string, number> => new Map(row
 /** "12 calls in 30 days", or "not used in 30 days" for a tool nobody asked for. */
 export function usageWords(calls: number | undefined): string {
   if (!calls) return "not used in 30 days";
-  return `${calls} ${calls === 1 ? "call" : "calls"} in 30 days`;
+  return `${plural(calls, "call")} in 30 days`;
 }
 
 export const adminPacks = async (): Promise<Catalogue> => (await authed("/api/admin/agent/packs")).json();

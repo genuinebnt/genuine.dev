@@ -1,4 +1,5 @@
 /** What a document still lacks before it is ready to publish, each with the field that fixes it (Refresh30, M312). */
+import { plural } from "../plural";
 import { groupChecks, type Check, type EditableField } from "./checks";
 
 export type Missing = {
@@ -28,7 +29,7 @@ export function readinessOf(checks: Check[]): Readiness {
   const groups = groupChecks(checks);
   const [blockers, advice, notes] = [groups.blockers.length, groups.warnings.length, groups.notes.length];
   const found = [blockers && `${blockers} must be fixed`, advice && `${advice} to look at`].filter(Boolean);
-  const detail = [...found, notes && `${notes} note${notes === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  const detail = [...found, notes && plural(notes, "note")].filter(Boolean).join(" · ");
   const label = found.length ? detail : ["ready", detail].filter(Boolean).join(" · ");
   return { heading: blockers ? "Not ready to publish" : "Ready to publish", label, detail, tone: blockers ? "var(--bad)" : advice ? "var(--warn)" : "var(--grn)", blockers, advice, notes };
 }

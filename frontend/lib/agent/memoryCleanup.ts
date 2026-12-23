@@ -1,4 +1,5 @@
 import { ownerFetch } from "../auth/session";
+import { plural } from "../plural";
 import { AgentRefused } from "./client";
 import type { MemoryItem } from "./memory";
 
@@ -62,7 +63,7 @@ export function forgetLabel(item: ScopeCount): string {
 
 /** What the confirmation says goes, and what stays, before anything is cleared. */
 export function forgetSentence(count: number, total: number, what: string): string {
-  const notes = (n: number) => `${n} ${n === 1 ? "note" : "notes"}`;
+  const notes = (n: number) => plural(n, "note");
   const stays = total > count ? ` The other ${notes(total - count)} stay.` : "";
   return `Move ${notes(count)} (${what}) to the Trash for 30 days, then delete them.${stays} They stop being recalled now.`;
 }
@@ -131,20 +132,19 @@ export function suggestSentence(answer: SuggestAnswer, from: "messages" | "posts
   if (answer.read === 0) return from === "posts" ? "No published post is new since the last time you asked." : "Nothing new since the last time you asked.";
   const n = answer.proposed.length;
   const unit = from === "posts" ? "post" : "message";
-  const read = `${answer.read} ${answer.read === 1 ? unit : `${unit}s`}`;
-  return n === 0 ? `Read ${read}: nothing worth keeping.` : `Read ${read}: ${n} ${n === 1 ? "note is" : "notes are"} waiting under Proposed.`;
+  const read = plural(answer.read, unit);
+  return n === 0 ? `Read ${read}: nothing worth keeping.` : `Read ${read}: ${plural(n, "note is", "notes are")} waiting under Proposed.`;
 }
 
 /** What to tell the owner after a check. */
 export function conflictSentence(answer: ConflictsAnswer): string {
   if (!answer.available) return "The assistant is off or has no model to ask. Switch it on in Settings → AI.";
   const { found } = answer;
-  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-  const looked = [found.weighed > 0 && `Compared ${count(found.weighed, "pair")}`, found.against_sheet > 0 && `held ${count(found.against_sheet, "note")} against your style sheet`].filter(Boolean).join(" and ");
+  const looked = [found.weighed > 0 && `Compared ${plural(found.weighed, "pair")}`, found.against_sheet > 0 && `held ${plural(found.against_sheet, "note")} against your style sheet`].filter(Boolean).join(" and ");
   if (!looked) return "No two notes are alike enough to compare yet.";
   const n = conflictCount(found);
   const said = looked.charAt(0).toUpperCase() + looked.slice(1);
-  return n === 0 ? `${said}: all consistent.` : `${said}: ${count(n, "note")} to look at.`;
+  return n === 0 ? `${said}: all consistent.` : `${said}: ${plural(n, "note")} to look at.`;
 }
 
 /** Hands the browser every note as a file (`GET /api/admin/agent/memories/export`); the route needs the sign-in header, so a plain link cannot fetch it. */

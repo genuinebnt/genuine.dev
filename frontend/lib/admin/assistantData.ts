@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import { saveFile } from "../saveFile";
 import { authed } from "./client";
 
@@ -62,7 +63,7 @@ const ALWAYS = "always";
 /** The keep times offered; one stored by other means stays among them, so the control never shows nothing. */
 function offered(usual: number[], current: number | null, unit: string): Choice[] {
   const numbers = current === null || usual.includes(current) ? usual : [...usual, current].sort((a, b) => b - a);
-  return numbers.map((n) => ({ value: String(n), label: `${n} ${unit}${n === 1 ? "" : "s"}` }));
+  return numbers.map((n) => ({ value: String(n), label: plural(n, unit) }));
 }
 
 export const monthChoices = (current: number | null): Choice[] => [{ value: ALWAYS, label: "Always" }, ...offered([12, 6], current, "month")];

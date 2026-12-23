@@ -1,3 +1,4 @@
+import { twoDigits } from "../../dates";
 import { type Look, type Pen, type Rand } from "../look";
 
 /** Everything here is drawn in cells: whole numbers, one colour each. A part of the page draws them two pixels wide. */
@@ -187,8 +188,7 @@ export function art(look: Look) {
 
   const DIGITS = ["111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001010010010", "111101111101111", "111101111001111"];
   const number = (g: Pen, n: number, x: number, y: number, colour: string) =>
-    String(n)
-      .padStart(2, "0")
+    twoDigits(n)
       .split("")
       .forEach((digit, k) => [...DIGITS[Number(digit)]].forEach((on, i) => on === "1" && cell(g, x + k * 4 + (i % 3), y + Math.floor(i / 3), 1, 1, colour)));
 

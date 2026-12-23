@@ -15,6 +15,7 @@ import { failureReason } from "../../../../lib/admin/client";
 import { adminDeleteRedirect, adminRedirects, adminSaveRedirect, type RedirectRow } from "../../../../lib/contentTools";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import CloseIcon from "../../../../components/ui/CloseIcon";
+import { plural } from "../../../../lib/plural";
 
 const RULE_SORTS: ListSort<RedirectRow>[] = [
   { id: "from", label: "By address", compare: (a, b) => a.from.localeCompare(b.from) },
@@ -90,7 +91,7 @@ export default function RedirectSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Redirects</span>
-          <span className="k-pill c k-st-pub">{rules ? `${rules.length} ${rules.length === 1 ? "rule" : "rules"}` : "loading"}</span>
+          <span className="k-pill c k-st-pub">{rules ? plural(rules.length, "rule") : "loading"}</span>
         </h5>
         {aiOpen && picked.length > 0 && rules && (
           <BulkEditWithAi

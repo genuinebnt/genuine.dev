@@ -1,5 +1,5 @@
 import { range, type MotifDraw } from "./draw";
-import { Script, choreograph, during, scene, staysFrom, step, type Placement, type Playback, type Point, type Stop } from "./script";
+import { Script, choreograph, during, staysFrom, step, type Placement, type Playback, type Point, type Stop } from "./script";
 
 const WRITERS = ["var(--c)", "var(--c2)", "color-mix(in oklab, var(--c) 40%, var(--fg))"];
 const tinted = (play: Playback, fill: string): Playback => ({ ...play, style: { ...play.style, fill } });

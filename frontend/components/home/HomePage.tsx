@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import type { PostItem } from "../../lib/api";
 import { featuredRow, newestFirst, postsInYear, topicCounts, weeklyDensity, writingSinceLine, type LeadStats } from "../../lib/home";
 import { DEFAULT_HOME_LAYOUT, latestView, visibleSections, type HomeLayout } from "../../lib/homeLayout";
-import { glyphCaption, postGlyph, postTags } from "../../lib/metadata";
+import { postTags } from "../../lib/metadata";
 import type { SeriesRecord } from "../../lib/series";
 import type { Topic } from "../../lib/topic";
 import { buildTopicRail, rankTopics, topicCards } from "../../lib/topicPage";
-import { PostCover } from "../cover/PostCover";
 import { ContinueStrip } from "./ContinueStrip";
 import { Featured } from "./Featured";
 import { HomeEmpty } from "./HomeEmpty";
@@ -20,7 +19,7 @@ import { MostReadMonth } from "./MostReadMonth";
 import type { PopularPost } from "../../lib/popular";
 import { SeriesCards } from "./SeriesCards";
 import { seriesCovers } from "../series/seriesCovers";
-import { lookOf, topicLooks, type TopicLooks } from "./topics";
+import { lookOf, topicLooks } from "./topics";
 import { YearGlance } from "./YearGlance";
 
 const SERIES_SHOWN = 3;

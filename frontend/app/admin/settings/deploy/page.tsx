@@ -26,6 +26,7 @@ import {
   type DeployRecord,
   type GithubRoute,
 } from "../../../../lib/admin/deploy";
+import { plural } from "../../../../lib/plural";
 
 const IDLE_REFRESH_MS = 15_000;
 const BUSY_REFRESH_MS = 3_000;
@@ -133,7 +134,7 @@ export default function DeploySettingsPage() {
   const deployThroughAgent = () =>
     ask("latest", {
       title: `Deploy ${shortSha(latest)} to production`,
-      pill: behind > 0 ? `${behind} commit${behind === 1 ? "" : "s"}` : undefined,
+      pill: behind > 0 ? plural(behind, "commit") : undefined,
       body: "The site can be unavailable for a few seconds while the new release starts. The database is backed up first, and the deploy rolls back by itself if the new release does not come up.",
       confirmLabel: "Deploy now",
     });
@@ -232,7 +233,7 @@ export default function DeploySettingsPage() {
         <section className="ly-pn set-pn">
           <h5 className="ly-pnh">
             <span>Not live yet</span>
-            <span className="ax-leg">{behind === 0 ? "up to date" : `${behind} commit${behind === 1 ? "" : "s"} behind`}</span>
+            <span className="ax-leg">{behind === 0 ? "up to date" : `${plural(behind, "commit")} behind`}</span>
           </h5>
           {upstream.commits.length === 0 ? (
             <EmptyState title="Nothing waiting" text="The server is running the newest commit on master." />
@@ -355,7 +356,7 @@ function ReleasePanel(props: {
       )}
       <div className="dp-acts">
         <button type="button" className="k-btn xs go" disabled={!controls.canDeploy} onClick={props.onDeploy}>
-          {props.behind > 0 ? `Deploy latest · ${props.behind} commit${props.behind === 1 ? "" : "s"}` : controls.route === "agent" ? "Redeploy current" : "Deploy latest"}
+          {props.behind > 0 ? `Deploy latest · ${plural(props.behind, "commit")}` : controls.route === "agent" ? "Redeploy current" : "Deploy latest"}
         </button>
         <button type="button" className="k-btn xs" disabled={!controls.canRollBack} onClick={props.onRollBack}>
           {props.previousSha === "unknown" ? "Roll back" : `Roll back to ${props.previousSha}`}

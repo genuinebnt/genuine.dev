@@ -1,3 +1,5 @@
+import { plural } from "../plural";
+
 /**
  * What testing a draft's code blocks found (`POST /admin/code/test`), in the words the Checks group, the line under a
  * block and the review report use. The server decides pass, fail and flaky (`app/code_check.rs`); this only words them.
@@ -151,7 +153,7 @@ export function summarise(outcomes: CodeOutcome[]): CodeSummary {
 /** The review report's line: how many of the blocks that ran passed, and what became of the rest. */
 export function reportTitle(summary: CodeSummary): string {
   const ran = summary.tested - summary.skipped - summary.waiting;
-  return `Code: ${summary.passed} of ${ran} block${ran === 1 ? "" : "s"} pass`;
+  return `Code: ${summary.passed} of ${plural(ran, "block")} pass`;
 }
 
 export function reportDetail(summary: CodeSummary): string {

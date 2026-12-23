@@ -22,6 +22,7 @@ import {
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile } from "../../../../lib/siteProfile";
 import { formatDay, getTimeSettings } from "../../../../lib/dates";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { plural } from "../../../../lib/plural";
 
 const TEMPLATES: { value: EmailTemplate; label: string }[] = [
   { value: "new-post", label: "New post" },
@@ -71,7 +72,7 @@ function DigestPanel({
           <>
             {settings.enabled && (
               <>
-                Next send <b>{sendTime(settings.next_send)}</b> · {settings.posts_so_far} {settings.posts_so_far === 1 ? "post" : "posts"} so
+                Next send <b>{sendTime(settings.next_send)}</b> · {plural(settings.posts_so_far, "post")} so
                 far.{" "}
               </>
             )}

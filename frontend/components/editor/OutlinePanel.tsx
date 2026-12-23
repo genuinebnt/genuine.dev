@@ -5,6 +5,7 @@ import { useEditorState } from "@tiptap/react";
 import { runAction } from "../../lib/actions/registry";
 import { sectionsOf, type PurposeSection } from "../../lib/editor/purposes";
 import { currentEntry, dropSlots, neighbourSlot, outlineOf, sectionAt, type OutlineEntry } from "../../lib/editor/outline";
+import { plural } from "../../lib/plural";
 import EmptyState from "../ui/EmptyState";
 import { PromiseLine, PurposeLine, PurposeMark } from "./PurposeLines";
 import { aiSuggestion } from "./extensions/aiSuggestion";
@@ -216,7 +217,7 @@ export function Outline({ session, check }: { session: EditorSession; check: Pur
         {!lines && <span className="k">{entry.code}</span>}
         <span className="t">{entry.label || "…"}</span>
         {dragging ? (
-          <span className="b">{drag.blocks > 0 ? `↕ +${drag.blocks} block${drag.blocks === 1 ? "" : "s"}` : "↕ moving"}</span>
+          <span className="b">{drag.blocks > 0 ? `↕ +${plural(drag.blocks, "block")}` : "↕ moving"}</span>
         ) : outline.changing.includes(entry.pos) ? (
           <ChangingRing />
         ) : (

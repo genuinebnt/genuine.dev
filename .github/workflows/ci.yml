@@ -144,7 +144,8 @@ jobs:
   audit:
     name: Rust advisories
     needs: changes
-    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.lock == 'true')
+    # Not always(): that keeps a job of a superseded run going, and the new push waits for it.
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.lock == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -266,7 +267,8 @@ jobs:
     name: Parity with the boards (docs/redesign)
     needs: changes
     # The weekly run (Monday, with the advisory scan) measures master too, since the owner merges straight to it.
-    if: always() && (github.event_name == 'schedule' || (github.event_name == 'pull_request' && needs.changes.outputs.parity == 'true'))
+    # Not always(): see the audit job.
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'pull_request' && needs.changes.outputs.parity == 'true')) }}
     runs-on: ubuntu-latest
     # Reports until it has run green once on CI; then remove this line so a new deviation blocks the merge.
     continue-on-error: true

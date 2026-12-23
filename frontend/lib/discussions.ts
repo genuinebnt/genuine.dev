@@ -3,7 +3,8 @@
  * same origin, so the reader's sign-in cookie goes with every call and GitHub is never called from
  * the page.
  */
-import { formatDay } from "./dates";
+import { formatDay, DAY_MS } from "./dates";
+import { plural } from "./plural";
 import { relativeAge } from "./siteStatus";
 
 /** GitHub's eight reactions, in the order it lists them. */
@@ -50,18 +51,16 @@ export type Discussion = {
   thread: { url: string; locked: boolean; total: number; more: boolean; comments: ThreadComment[] } | null;
 };
 
-const DAY = 86_400_000;
-
 /** "just now", "2 days ago", then the day itself once it is a week old. */
 export function commentTime(iso: string, now: number): string {
   const age = now - Date.parse(iso);
   if (age < 60_000) return "just now";
-  return age < 7 * DAY ? relativeAge(iso, now) : formatDay(iso, { year: "auto" });
+  return age < 7 * DAY_MS ? relativeAge(iso, now) : formatDay(iso, { year: "auto" });
 }
 
 export function countLabel(total: number): string {
   if (total === 0) return "Comments";
-  return `${total} comment${total === 1 ? "" : "s"}`;
+  return plural(total, "comment");
 }
 
 /** The reactions as they read once the reader gives or takes back `kind`, before GitHub answers. */

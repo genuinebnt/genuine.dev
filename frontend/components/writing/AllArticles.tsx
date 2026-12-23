@@ -6,6 +6,7 @@ import { leaveSheetFor } from "../../lib/jumpTo";
 import { motionIsReduced } from "../../lib/motion";
 import { followPage } from "../../lib/pageFrame";
 import { filterWords, postGroups, showsEverything, yearsOfPosts, type PostGroup, type YearOfPosts } from "../../lib/phoneArticles";
+import { plural } from "../../lib/plural";
 import { deriveTopic } from "../../lib/topic";
 import type { RankedTopic } from "../../lib/topicPage";
 import { READ_PERCENT } from "../../lib/readPercent";
@@ -25,7 +26,7 @@ const DRAWN_AS: Record<View, { name: string; icon: string }> = {
   time: { name: "Timeline", icon: "M4 2.700v10.600M4 5h.01M4 10.700h.01M7.7 5h5.600M7.7 10.700h5.6" },
 };
 
-const countOf = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
+const countOf = (n: number) => plural(n, "post");
 
 /**
  * Every article (Refresh board 55): the newest one large, then the others under their months, each with its summary and its drawing.

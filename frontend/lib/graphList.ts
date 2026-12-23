@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphEdgeKind, GraphNode } from "./api";
+import { plural } from "./plural";
 
 export type ListSort = "links" | "title" | "newest";
 
@@ -64,7 +65,7 @@ export function graphListGroups(nodes: GraphNode[], shown: (node: GraphNode) => 
 
 /** "9 links", "1 link": what a row says on its right. */
 export function linksLabel(count: number): string {
-  return `${count} ${count === 1 ? "link" : "links"}`;
+  return plural(count, "link");
 }
 
 /** What a screen reader hears after the filters or the sort change. */
@@ -72,7 +73,7 @@ export function listSummary(groups: ListGroup[], sort: ListSort): string {
   const pages = groups.reduce((total, group) => total + group.rows.length, 0);
   if (pages === 0) return "No pages match these filters";
   const by = LIST_SORTS.find((option) => option.value === sort)?.label;
-  return `${pages} ${pages === 1 ? "page" : "pages"} in ${groups.length} ${groups.length === 1 ? "topic" : "topics"}, sorted by ${by}`;
+  return `${plural(pages, "page")} in ${plural(groups.length, "topic")}, sorted by ${by}`;
 }
 
 /** The row to focus for an arrow key, Home or End among `count` rows; stays put at either end. */

@@ -21,5 +21,7 @@ export const at = (g: Pen, x: number, y: number, turn: number, size: number, dra
   draw();
   g.restore();
 };
+/** The same, upright. */
+export const standAt = (g: Pen, x: number, y: number, size: number, draw: () => void) => at(g, x, y, 0, size, draw);
 /** One ink for the light look and one for the dark. */
 export const dayOrNight = ({ light }: Look) => (day: string, night: string) => (light ? day : night);

@@ -11,6 +11,7 @@ import { aboutWord, afterPatch, beforePatch, groupThreads, listThreads, patchThr
 import { useAssistantThread } from "./AssistantProvider";
 import { formatDay, formatTime } from "../../../lib/dates";
 import { useMediaQuery } from "../../../lib/phone";
+import { plural } from "../../../lib/plural";
 import PhoneRowMenu, { type RowAction } from "../library/PhoneRowMenu";
 
 function when(iso: string, now: Date): string {
@@ -240,7 +241,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                           </span>
                         )}
                         <small>
-                          {row.turns} {row.turns === 1 ? "turn" : "turns"} · {when(row.updated_at, now)}
+                          {plural(row.turns, "turn")} · {when(row.updated_at, now)}
                           {about && ` · ${about}`}
                           {standing && (
                             <>

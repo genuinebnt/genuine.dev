@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FestivalLayer } from "../FestivalLayer";
 import type { Discovery } from "../../lib/api";
 import { type DiscoverState, type DistanceBin, discoverHref, distanceBins, scoreBins, timingShares } from "../../lib/discover";
+import { plural } from "../../lib/plural";
 import Meter from "../ui/Meter";
 
 /** The right panel's bar histogram: every page, best match on the left, the returned ones accented. */
@@ -143,7 +144,7 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
               <Link href={`/graph?node=${encodeURIComponent(source.slug)}`}>
                 <i style={{ background: "var(--fnc)" }} />
                 <span>
-                  {results.length - linked} {results.length - linked === 1 ? "isn't" : "aren't"} linked at all
+                  {plural(results.length - linked, "isn't", "aren't")} linked at all
                 </span>
                 <em>new</em>
               </Link>

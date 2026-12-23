@@ -15,9 +15,8 @@ const STOPS_ROUND = 12;
 export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, lantern, books, cross, traveller, fire }: ReturnType<typeof things>): WorldTools {
   const { light, tone } = look;
   const { ink, pencil, wash, stroke, shape, paint, STOPS } = drawn;
-  const [village, windmill, , , , inn, , watchtower, , , , , , camp, wizard, castle] = STOPS;
+  const [village, windmill, , , , , , , , , , , , , , castle] = STOPS;
   const trailInk = wash(ink.trail, 0.94);
-  const red = (alpha: number) => `rgba(${ink.trail},${alpha})`;
 
   /** Someone on their way with a pack and a staff, about 21 high. Faces right; `step` swings the legs. */
   const walker = (g: Pen, step = 0) => {
@@ -309,49 +308,6 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     }
   };
 
-  // ── Typed into ⌘K ──
-  /** A dragon on the wing, from the side. Its body is at 0, 0 and `flap` from -1 to 1 is where its wings are. */
-  const flying = (g: Pen, flap: number) => {
-    const body = tone(light ? 0.86 : 0.7, ink.scale);
-    const under = tone(light ? 0.6 : 0.5, ink.scale);
-    const wing = (dx: number, colour: string, reach: number) => {
-      const tip = -reach * flap;
-      g.fillStyle = colour;
-      g.beginPath();
-      g.moveTo(dx - 10, -3);
-      g.quadraticCurveTo(dx - 4, tip * 0.7 - 8, dx + 22, tip);
-      g.quadraticCurveTo(dx + 24, tip * 0.6, dx + 32, tip * 0.42 + 4);
-      g.quadraticCurveTo(dx + 24, tip * 0.36 + 2, dx + 24, tip * 0.2 + 7);
-      g.quadraticCurveTo(dx + 16, tip * 0.1 + 1, dx + 12, 4);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = drawn.line;
-      g.lineWidth = 0.7;
-      g.stroke();
-      for (const [ex, k] of [[32, 0.42], [24, 0.2]] as const) line(g, pencil, 0.6, `M${dx - 6} -3 Q${dx + 6} ${tip * 0.5} ${dx + ex - 1} ${tip * k + 4}`);
-    };
-    wing(4, under, 30);
-    g.beginPath();
-    g.moveTo(-30, -7);
-    g.bezierCurveTo(-24, -8, -20, -5, -14, -4);
-    g.bezierCurveTo(-2, -8, 12, -6, 22, -1);
-    g.bezierCurveTo(36, 4, 46, -3, 58, 3);
-    g.bezierCurveTo(46, 4, 36, 10, 20, 6);
-    g.bezierCurveTo(8, 9, -6, 7, -14, 2);
-    g.bezierCurveTo(-22, 1, -26, -1, -32, -2);
-    g.quadraticCurveTo(-39, -1, -42, -3);
-    g.quadraticCurveTo(-38, -8, -30, -7);
-    g.fillStyle = body;
-    g.fill();
-    g.strokeStyle = drawn.line;
-    g.lineWidth = 0.8;
-    g.stroke();
-    for (let i = 0; i < 9; i++) shape(g, [[-16 + i * 5, -4.6], [-13.4 + i * 5, -8.4 + i * 0.4], [-11.6 + i * 5, -5]], true, ink.gold, 0.9, 0.4);
-    shape(g, [[56, 1.6], [65, -2], [62, 3], [66, 7], [57, 4]], true, ink.gold, 0.9, 0.5);
-    stroke(g, [[-29, -7], [-22, -12]], true, 1.2);
-    fill(g, drawn.line, "M-34 -5 a.8 .8 0 1 0 1.6 0 a.8 .8 0 1 0 -1.6 0");
-    wing(-2, body, 38);
-  };
   return {
     land,
     shelf: {

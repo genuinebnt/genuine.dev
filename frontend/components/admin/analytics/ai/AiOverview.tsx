@@ -20,7 +20,7 @@ import {
 import { carried, countText, deltaText, waitText } from "../../../../lib/admin/figures";
 import { adminGetAiFeatures, adminPutAiFeatures, type AiFeature } from "../../../../lib/admin/client";
 import { keptRows, adminOutcomes, type KeptRow } from "../../../../lib/admin/outcomes";
-import { formatTime } from "../../../../lib/dates";
+import { formatTime, DAY_MS } from "../../../../lib/dates";
 import { failureWords } from "../../../../lib/failureWords";
 import { showToast } from "../../../../lib/toast";
 import RollingNumber from "../../../ui/RollingNumber";
@@ -30,7 +30,7 @@ import WorthDoing from "../WorthDoing";
 import { Kpi } from "../charts";
 import AiUsageChart from "./AiUsageChart";
 
-const WEEK_MS = 7 * 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
 
 /** The overview: what is worth doing, the figures, what used them, what runs by itself, and how close the key is to its limits. */
 export default function AiOverview({ data, compare, show, reload }: { data: UsageReport; compare: boolean; show: (change: Partial<UsageView>) => void; reload: () => Promise<void> }) {
@@ -139,7 +139,7 @@ function Figures({ data, compare }: { data: UsageReport; compare: boolean }) {
 function daysCounted(data: UsageReport): number {
   const days = data.steps.length;
   if (!data.first_at) return days;
-  return Math.min(days, Math.max(1, Math.ceil((Date.now() - Date.parse(data.first_at)) / 86_400_000)));
+  return Math.min(days, Math.max(1, Math.ceil((Date.now() - Date.parse(data.first_at)) / DAY_MS)));
 }
 
 const JOBS: Record<JobKey, { name: string; feature: AiFeature; when: string; useful: string }> = {

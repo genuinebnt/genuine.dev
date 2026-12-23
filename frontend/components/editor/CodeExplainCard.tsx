@@ -14,6 +14,7 @@ import {
   runExamples,
   settleExamples,
 } from "../../lib/editor/codeExplain";
+import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
@@ -54,7 +55,7 @@ async function explainCommand(session: EditorSession, code: CodeContext): Promis
   const checked = checkCommand(await asked(session, COMMAND_INSTRUCTION, code.source), code.source);
   if (!checked) return { unusable: "Nothing in the answer was quoted from the command. Nothing was changed." };
   const notes = [
-    checked.dropped > 0 ? `${checked.dropped} part${checked.dropped === 1 ? "" : "s"} quoted something that is not in the command and ${checked.dropped === 1 ? "was" : "were"} left out` : "",
+    checked.dropped > 0 ? `${plural(checked.dropped, "part")} quoted something that is not in the command and ${checked.dropped === 1 ? "was" : "were"} left out` : "",
     checked.unexplained.length > 0 ? `not explained: ${checked.unexplained.join(", ")}` : "",
   ].filter(Boolean);
   return { tag: "quoted from the command", tone: "var(--grn)", body: partsView(checked.parts), markdown: commandMarkdown(checked.parts), notes };
@@ -90,7 +91,7 @@ async function explainRegex(session: EditorSession, code: CodeContext): Promise<
     </>
   );
   const notes = [
-    settled.droppedParts > 0 ? `${settled.droppedParts} part${settled.droppedParts === 1 ? "" : "s"} quoted something that is not in the expression and ${settled.droppedParts === 1 ? "was" : "were"} left out` : "",
+    settled.droppedParts > 0 ? `${plural(settled.droppedParts, "part")} quoted something that is not in the expression and ${settled.droppedParts === 1 ? "was" : "were"} left out` : "",
     otherFlavour ? `examples are run with JavaScript’s RegExp; ${code.language} can differ in lookaround, named groups and flags` : "",
   ].filter(Boolean);
   return { tag: "examples run", tone: "var(--grn)", body, markdown: regexMarkdown(settled), notes };

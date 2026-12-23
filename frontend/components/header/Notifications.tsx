@@ -27,7 +27,7 @@ import { startRestoreDrill } from "../../lib/admin/restoreDrills";
 import { OPEN_NOTIFICATIONS_EVENT } from "../../lib/navigation";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
 import { handToAssistant, type DockRequest } from "../../lib/agent/dock";
-import { formatDay, formatTime, formatWeekday } from "../../lib/dates";
+import { formatDay, formatTime, formatWeekday, DAY_MS } from "../../lib/dates";
 import { closeAllLayers } from "../../lib/layerHistory";
 import { usePhone } from "../../lib/phone";
 import { showToast, showUndoToast } from "../../lib/toast";
@@ -46,7 +46,7 @@ const DISMISS_MS = 240;
 const EARLIER_SHOWN = 4;
 /** The AI budget is only worth the owner's attention from here. */
 const BUDGET_WARN_PERCENT = 80;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
 
 /** Share of the monthly AI cap spent, or null when AI has no cap to measure against. */
 async function loadBudgetUsed(): Promise<number | null> {

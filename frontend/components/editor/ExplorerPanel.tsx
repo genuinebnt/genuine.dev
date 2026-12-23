@@ -13,7 +13,7 @@ import { walkTree } from "./panelTree";
 import { useRowMotion } from "./agent/useRowMotion";
 import type { EditorSession } from "./useEditorSession";
 import { useNowEvery } from "../../hooks/useNowEvery";
-import { formatDay, formatWeekday } from "../../lib/dates";
+import { formatDay, formatWeekday, DAY_MS } from "../../lib/dates";
 
 function since(iso: string | null, now: number): string {
   if (!iso) return "";
@@ -26,7 +26,7 @@ function since(iso: string | null, now: number): string {
 function when(iso: string | null, now: number): string {
   if (!iso) return "";
   const at = new Date(iso);
-  const days = (at.getTime() - now) / 86_400_000;
+  const days = (at.getTime() - now) / DAY_MS;
   return days < 6 ? formatWeekday(at, { local: true }) : formatDay(at, { local: true });
 }
 

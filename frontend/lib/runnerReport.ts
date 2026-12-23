@@ -1,3 +1,5 @@
+import { DAY_MS } from "./dates";
+
 /**
  * The last error the sandbox reported for a published page's code block, kept in this browser so the editor can offer
  * "Fix this error" with it (AGENT-PLAN §64.1 S4). The reader's Run button writes it; the editor reads it. A run that
@@ -5,7 +7,7 @@
  * block's first line, so an edited or reordered block never gets another block's error.
  */
 const PREFIX = "runner-report:";
-const KEEP_MS = 24 * 60 * 60 * 1000;
+const KEEP_MS = DAY_MS;
 const MAX_CHARS = 1500;
 
 export type RunnerReport = { slug: string; block: number; head: string; error: string; at: number };

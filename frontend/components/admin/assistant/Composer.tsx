@@ -22,7 +22,7 @@ import {
 } from "../../../lib/agent/composer";
 import type { Background, OpenPage } from "../../../lib/agent/context";
 import { downloadConversation } from "../../../lib/agent/exportChat";
-import { ACCEPT, unreadWarning, type SentFile } from "../../../lib/agent/files";
+import { ACCEPT, unreadWarning } from "../../../lib/agent/files";
 import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { warmRenderer } from "../../../lib/editor/renderWasm";

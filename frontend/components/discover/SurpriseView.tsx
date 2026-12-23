@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { BridgeStep, DiscoverPassage, GraphNode, Surprise } from "../../lib/api";
 import type { SurpriseCandidate } from "../../lib/discoverFallback";
+import { plural } from "../../lib/plural";
 import { parseSnippet } from "../../lib/searchSnippet";
 import { passageHref } from "./Passages";
 import { CloseByCard } from "./CloseByCard";
@@ -128,7 +129,7 @@ function TagSurprise({ fallback, anotherHref }: { fallback: SurpriseFallback; an
           <div className="k-eyebrow" style={{ "--c": "var(--vio)" } as React.CSSProperties}>
             <span className="dot" />
             {pick.shared.length > 0
-              ? `Another topic, ${pick.shared.length} tag${pick.shared.length === 1 ? "" : "s"} in common`
+              ? `Another topic, ${plural(pick.shared.length, "tag")} in common`
               : "Another topic"}
           </div>
           <h3>{pick.node.title}</h3>

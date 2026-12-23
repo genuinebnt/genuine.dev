@@ -1,5 +1,5 @@
 import { W, range, type MotifDraw } from "./draw";
-import { Script, SCENE_END, SCENE_START, arrivals, choreograph, during, scene, staysFrom, step, travel, type Point, type Stop } from "./script";
+import { Script, arrivals, choreograph, during, scene, staysFrom, step, travel, type Point, type Stop } from "./script";
 import { aStar, breadthFirst, depthFirst, edgeWeight, latticeGraph, layoutShape, shortestPaths, type Graph, type Shape } from "./shapes";
 
 // ── Sorting ─────────────────────────────────────────────────────────────────
@@ -249,6 +249,14 @@ const drawGraph = (graph: Graph) => (
   </>
 );
 
+/** Nodes that light up when the search reaches them, and stay lit. */
+const visited = ({ points }: Graph, script: Script, nodes: number[], at: (node: number) => number) =>
+  nodes.map((node) => <circle key={node} className="fl lit a-s" cx={points[node].x} cy={points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />);
+
+/** The route that was found, drawn link by link once the search is over. */
+const tracedPath = ({ points }: Graph, script: Script, path: number[]) =>
+  path.slice(1).map((node, i) => <line key={node} className="run a-s" x1={points[path[i]].x} y1={points[path[i]].y} x2={points[node].x} y2={points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />);
+
 /** The search spreads outward from the start one layer at a time, discovering neighbours before going deeper. */
 export const algBfs: MotifDraw = (draw) => {
   const script = new Script(draw.float(9, 12));
@@ -260,7 +268,7 @@ export const algBfs: MotifDraw = (draw) => {
       {script.sheet()}
       {drawGraph(graph)}
       {tree.map(([from, to], i) => <line key={i} className="run a-s" x1={graph.points[from].x} y1={graph.points[from].y} x2={graph.points[to].x} y2={graph.points[to].y} {...script.play(staysFrom(at(to)))} />)}
-      {order.map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />)}
+      {visited(graph, script, order, at)}
       {order.slice(1).map((node) => <circle key={node} className="ln a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play([{ at: 0, o: 0 }, { at: at(node), o: 0.9, sx: 1, sy: 1 }, { at: at(node) + 0.07, o: 0, sx: 2.6, sy: 2.6 }])} />)}
       <circle className="hot" cx={graph.points[0].x} cy={graph.points[0].y} r={3.5} />
     </>
@@ -281,7 +289,7 @@ export const algDfs: MotifDraw = (draw) => {
       {script.sheet()}
       {drawGraph(graph)}
       {newLinks.map(({ from, to, at }, i) => <line key={i} className="run a-s" x1={graph.points[from].x} y1={graph.points[from].y} x2={graph.points[to].x} y2={graph.points[to].y} {...script.play(staysFrom(at))} />)}
-      {[...new Set(tour)].map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(firstVisit(node)))} />)}
+      {visited(graph, script, [...new Set(tour)], firstVisit)}
       <circle className="hot a-s" cx={route[0].x} cy={route[0].y} r={3.5} {...script.play(travel(route, 0.08, 0.84))} />
     </>
   );
@@ -301,8 +309,8 @@ export const algDijkstra: MotifDraw = (draw) => {
       {script.sheet()}
       {drawGraph(graph)}
       {order.slice(1).map((node) => <line key={node} className="ln wide a-s" x1={graph.points[before[node]].x} y1={graph.points[before[node]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(at(node)))} />)}
-      {order.map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />)}
-      {path.slice(1).map((node, i) => <line key={node} className="run a-s" x1={graph.points[path[i]].x} y1={graph.points[path[i]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />)}
+      {visited(graph, script, order, at)}
+      {tracedPath(graph, script, path)}
       {path.map((node) => <circle key={node} className="hot a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={3.5} {...script.play(staysFrom(0.76))} />)}
     </>
   );
@@ -404,8 +412,8 @@ export const algAStar: MotifDraw = (draw) => {
     <>
       {script.sheet()}
       {drawGraph(graph)}
-      {order.map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />)}
-      {path.slice(1).map((node, i) => <line key={node} className="run a-s" x1={graph.points[path[i]].x} y1={graph.points[path[i]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />)}
+      {visited(graph, script, order, at)}
+      {tracedPath(graph, script, path)}
       <circle className="hot" cx={graph.points[0].x} cy={graph.points[0].y} r={3.5} />
       <circle className="ln wide" cx={graph.points[goal].x} cy={graph.points[goal].y} r={10} />
     </>

@@ -1,4 +1,5 @@
 import { ownerFetch } from "../auth/session";
+import { plural } from "../plural";
 import { AgentRefused } from "./client";
 import { takeLines } from "./stream";
 
@@ -51,7 +52,7 @@ export async function waitForRoom(onStanding: (standing: Standing) => void, sign
 
 /** Where a waiting message stands, in words. */
 export function standingWords({ ahead, working }: Standing): string {
-  if (ahead > 0) return `${ahead} ${ahead === 1 ? "message is" : "messages are"} before it. It starts by itself.`;
+  if (ahead > 0) return `${plural(ahead, "message is", "messages are")} before it. It starts by itself.`;
   if (working === 0) return "Next in line. Starts in a moment.";
   return `Next in line. Starts when ${working === 1 ? "the one running" : `one of the ${working}`} finishes.`;
 }

@@ -12,6 +12,7 @@ import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
 import { failureWords } from "../../lib/failureWords";
+import { plural } from "../../lib/plural";
 
 const MODES: { id: CutMode; label: string; unit: string }[] = [
   { id: "percent", label: "Cut %", unit: "%" },
@@ -97,7 +98,7 @@ export function CutCard({ session }: { session: EditorSession }) {
 
   return (
     <div className="ag-cardx" role="group" aria-label="Cut to a length" data-tile="cut-to-n">
-      <ResultHead title="✦ Cut to a length" line={state.phase === "asking" ? "cutting" : state.phase === "proposed" ? `${state.shown} cut${state.shown === 1 ? "" : "s"} in the draft${state.held.length ? `, ${state.held.length} held back` : ""}` : state.phase === "failed" ? state.message : "choose a length"} finished={state.phase === "proposed" && state.held.length === 0}>
+      <ResultHead title="✦ Cut to a length" line={state.phase === "asking" ? "cutting" : state.phase === "proposed" ? `${plural(state.shown, "cut")} in the draft${state.held.length ? `, ${state.held.length} held back` : ""}` : state.phase === "failed" ? state.message : "choose a length"} finished={state.phase === "proposed" && state.held.length === 0}>
         <span className="cap">{current.toLocaleString("en-US")} words now</span>
       </ResultHead>
       <div className="k-seg" role="radiogroup" aria-label="Measure the cut in">
@@ -130,7 +131,7 @@ export function CutCard({ session }: { session: EditorSession }) {
       {state.phase === "proposed" && (
         <>
           <p className="sub" role="status">
-            {state.shown > 0 ? `${state.shown} diff${state.shown === 1 ? "" : "s"} shown in the text, about ${state.saved} words out.` : "Nothing to show yet."}
+            {state.shown > 0 ? `${plural(state.shown, "diff")} shown in the text, about ${state.saved} words out.` : "Nothing to show yet."}
             {state.tooMany ? " Run again for the next paragraphs." : ""}
           </p>
           {state.held.length > 0 && (

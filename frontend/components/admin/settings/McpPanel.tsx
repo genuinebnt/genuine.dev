@@ -6,7 +6,6 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { Select } from "@/components/ui/Select";
 import { ago } from "../../../lib/agent/time";
 import { adminMakeMcpToken, adminMcpTokens, adminRevokeMcpToken, daysLeft, desktopSetting, tokenState, type McpScope, type McpToken } from "../../../lib/admin/mcpTokens";
-import { showToast } from "../../../lib/toast";
 import { failureWords } from "../../../lib/failureWords";
 
 /**

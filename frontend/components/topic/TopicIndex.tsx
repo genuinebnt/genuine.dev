@@ -12,6 +12,7 @@ import { KeyHint } from "../KeyHint";
 import TopicStack from "./TopicStack";
 import { allTags, bestTopicHref, searchTopics, shortDate, splitForIndex, type RankedTopic, type TopicSearchHit, type TopicSort } from "../../lib/topicPage";
 import { twoDigits } from "../../lib/dates";
+import { plural } from "../../lib/plural";
 
 const SORTS: { value: TopicSort; label: string }[] = [
   { value: "posts", label: "Most posts" },
@@ -49,7 +50,7 @@ export default function TopicIndex({ topics, sort, postCount, seriesCount }: { t
           <i>/</i>
           <span>Topics</span>
         </div>
-        <h1 className="h-hero topic-count" aria-label={`${topics.length} ${topics.length === 1 ? "topic" : "topics"}`}>
+        <h1 className="h-hero topic-count" aria-label={plural(topics.length, "topic")}>
           <NumberReels value={topics.length} digits={2} />
           <em className="rgb">{topics.length === 1 ? "topic." : "topics."}</em>
         </h1>
@@ -125,7 +126,7 @@ function SearchResults({ query, found, onClear }: { query: string; found: { topi
   return (
     <>
       <p className="tc-status">
-        {total} {total === 1 ? "match" : "matches"} for “{query.trim()}”: {found.topics.length} {found.topics.length === 1 ? "topic" : "topics"}, {found.tags.length} {found.tags.length === 1 ? "tag" : "tags"}
+        {plural(total, "match", "matches")} for “{query.trim()}”: {plural(found.topics.length, "topic")}, {plural(found.tags.length, "tag")}
         <button type="button" onClick={onClear}>
           Clear search
         </button>
@@ -146,7 +147,7 @@ function SearchResults({ query, found, onClear }: { query: string; found: { topi
                   <i className="dot" />
                   <b>#{hit.tag}</b>
                   <span>
-                    {hit.count} {hit.count === 1 ? "post" : "posts"}
+                    {plural(hit.count, "post")}
                   </span>
                   <p>Most in {hit.topicLabel}</p>
                   <small>tag</small>
@@ -172,7 +173,7 @@ function TopicRows({ topics }: { topics: RankedTopic[] }) {
             </i>
             <b>{topic.label}</b>
             <span>
-              {topic.count} {topic.count === 1 ? "post" : "posts"}
+              {plural(topic.count, "post")}
             </span>
             <p>{topic.description}</p>
             <small>{topic.recent[0]?.date ? `newest ${shortDate(topic.recent[0].date)}` : ""}</small>

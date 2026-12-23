@@ -1,3 +1,5 @@
+import { plural } from "../plural";
+
 /**
  * Split into a series (AGENT-PLAN §65.4 C5): where a long post is cut. The cuts are the editor's, by rule, at headings and
  * never inside a block, so no model can move text; the assistant only names each part and writes its recap afterwards.
@@ -39,7 +41,7 @@ export function planSplit(blocks: SplitBlock[]): SplitPlan {
   const headings = blocks.filter((block, index) => index > 0 && block.heading !== null).length;
   const tooShort = (reason: string): SplitPlan => ({ kind: "too-short", words: total, headings, reason });
   const most = Math.min(MAX_PARTS, Math.floor(total / MIN_PART_WORDS));
-  const where = `This post is ${total.toLocaleString("en-US")} words and has ${headings} heading${headings === 1 ? "" : "s"}.`;
+  const where = `This post is ${total.toLocaleString("en-US")} words and has ${plural(headings, "heading")}.`;
   if (most < 2) return tooShort(`${where} A series needs at least two parts of about ${MIN_PART_WORDS} words; nothing was proposed.`);
 
   const target = Math.max(2, Math.min(most, Math.round(total / TARGET_PART_WORDS)));

@@ -1,5 +1,6 @@
 import { settingsFor } from "../ai/gate";
 import { ownerFetch } from "../auth/session";
+import { plural } from "../plural";
 import { AgentRefused } from "./client";
 
 /** `GET /api/admin/agent/setup` (backend `infra/agent/first_run.rs`): the facts behind the first steps. */
@@ -115,7 +116,7 @@ export function setupSteps(setup: Setup, triedSample = false): Step[] {
     title: "Defaults",
     state: "done",
     line: moved
-      ? `${setup.settings_without_card ? "Settings changes are made without an Allow card. " : ""}${setup.routines_on > 0 ? `${setup.routines_on} ${setup.routines_on === 1 ? "routine runs" : "routines run"} on a schedule or event. ` : ""}Everything else asks first.`
+      ? `${setup.settings_without_card ? "Settings changes are made without an Allow card. " : ""}${setup.routines_on > 0 ? `${plural(setup.routines_on, "routine runs", "routines run")} on a schedule or event. ` : ""}Everything else asks first.`
       : "Every change asks for your Allow first, and no routine runs until you schedule it.",
     action: moved ? { label: "Review in Settings → AI", href: "/admin/settings/ai?tab=permissions" } : undefined,
   };

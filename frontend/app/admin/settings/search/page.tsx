@@ -11,8 +11,6 @@ import { Switch } from "../../../../components/admin/settings/controls";
 import IconButton from "../../../../components/ui/IconButton";
 import { Select } from "../../../../components/ui/Select";
 import { adminList } from "../../../../lib/admin/client";
-import { useAdopt } from "../../../../hooks/useAdopt";
-import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { isChanged } from "../../../../lib/admin/settingsDraft";
 import {
   DEFAULT_SEARCH_SETTINGS,

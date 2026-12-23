@@ -21,6 +21,7 @@ import {
 } from "../../../../lib/contentTools";
 import { showToast } from "../../../../lib/toast";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { plural } from "../../../../lib/plural";
 
 const TAG_SORTS: ListSort<TagUse>[] = [
   { id: "name", label: "A to Z", compare: (a, b) => a.tag.localeCompare(b.tag) },
@@ -60,7 +61,7 @@ export default function TagSettingsPage() {
       const ok = await confirm(deleting === undefined ? asked : { ...asked, danger: true, strength: "name", typeName: deleting });
       if (!ok) return;
       const changed = await adminApplyTagChange(change);
-      showToast({ text: `${verb}: ${changed} ${changed === 1 ? "document" : "documents"} updated` });
+      showToast({ text: `${verb}: ${plural(changed, "document")} updated` });
       setSelected([]);
       load();
     } catch (e) {
@@ -80,8 +81,8 @@ export default function TagSettingsPage() {
       const previews = await Promise.all(renames.map((change) => adminPreviewTagChange(change)));
       const affected = new Set(previews.flat().map((doc) => doc.slug)).size;
       const ok = await confirm({
-        title: `Rename ${renames.length} ${renames.length === 1 ? "tag" : "tags"}?`,
-        body: `${renames.map((change) => `${change.from[0]} → ${change.into}`).join(", ")}. Changes ${affected} ${affected === 1 ? "document" : "documents"}. Old tag links keep working.`,
+        title: `Rename ${plural(renames.length, "tag")}?`,
+        body: `${renames.map((change) => `${change.from[0]} → ${change.into}`).join(", ")}. Changes ${plural(affected, "document")}. Old tag links keep working.`,
         confirmLabel: "Rename tags",
         cancelLabel: "Keep as is",
       });
@@ -91,7 +92,7 @@ export default function TagSettingsPage() {
     for (const save of saves) {
       if (save.changes.description !== undefined) await adminSetTagDescription(save.changes.name || save.id, save.changes.description);
     }
-    showToast({ text: `Saved ${saves.length} ${saves.length === 1 ? "tag" : "tags"}` });
+    showToast({ text: `Saved ${plural(saves.length, "tag")}` });
     setSelected([]);
     load();
   }
@@ -198,7 +199,7 @@ export default function TagSettingsPage() {
         >
           {(use) => (
             <>
-            <SettingsRow selected={selected.includes(use.tag)} meta={<span className="meta">{use.documents} {use.documents === 1 ? "post" : "posts"}</span>}>
+            <SettingsRow selected={selected.includes(use.tag)} meta={<span className="meta">{plural(use.documents, "post")}</span>}>
               <Checkbox checked={selected.includes(use.tag)} onChange={(on) => toggle(use.tag, on)}>
                 <span className="k-spoken">Select {use.tag}</span>
               </Checkbox>

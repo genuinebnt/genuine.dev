@@ -1,5 +1,5 @@
 import { authed } from "./client";
-import { twoDigits } from "../dates";
+import { twoDigits, DAY_MS } from "../dates";
 
 // ── Payloads (GET /api/admin/analytics/readers and /server) ──────────────────
 
@@ -14,7 +14,7 @@ const LONGEST_SINCE_DAYS = 730;
 export function rangeSince(since: string, now: Date): ReaderRange | null {
   const start = new Date(`${since}T00:00`);
   if (Number.isNaN(start.getTime())) return null;
-  const days = Math.ceil((now.getTime() - start.getTime()) / 86_400_000);
+  const days = Math.ceil((now.getTime() - start.getTime()) / DAY_MS);
   return days >= 2 && days <= LONGEST_SINCE_DAYS ? `${days}d` : null;
 }
 export const SERVER_RANGES = ["1h", "6h", "24h"] as const;
