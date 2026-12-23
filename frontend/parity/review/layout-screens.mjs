@@ -393,6 +393,19 @@ export const SCREENS = [
       await p.locator(".gr-lay.open").waitFor();
     },
   }),
+  admin("editor-change-settings", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/ai/edit-fields": { kind: "document", proposals: ["title", "summary"].map((field) => ({ field, label: field, before: "A long line", after: "A line" })), unchanged: ["tags"], rejected: [], attempts: 1, model: "test" },
+    },
+    open: async (p) => {
+      await openInspector(p, { tab: /^Document/, sheet: "Details" });
+      await p.getByRole("combobox", { name: "Find a setting, or say what to change" }).fill("make it shorter please");
+      await p.getByRole("button", { name: "Ask ↵" }).click();
+      await p.getByRole("button", { name: "Apply 2 to the form" }).waitFor();
+    },
+  }),
   // The Document and Checks tabs with every section open, in the panel and in the phone's sheet.
   admin("editor-document", EDITOR, {
     widths: [DESKTOP, PHONE],
