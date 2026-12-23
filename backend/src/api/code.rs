@@ -18,6 +18,10 @@ use sqlx::PgPool;
 use super::ai::{check_ai_rate_limit, check_max_len, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::app::case_check::program::Tried;
+use crate::app::case_check::{
+    self, Broken, Case, CasesError, Subject, Unbuilt, find_cases, try_case,
+};
 use crate::app::code_check::{
     Attempt, BUSY_STEP, BlockOutcome, Candidate, FixError, FixRound, MAX_FIX_ROUNDS,
     ProposalReport, check_proposal, fix_round, test_block, try_code, with_candidate,
@@ -43,6 +47,12 @@ const MAX_SNIPPET_CHARS: usize = 16 * 1024;
 /// A check is one quick run; a timing is two long ones, so it gets a smaller share of the runner's day.
 const CHECKS_PER_MINUTE: usize = 20;
 const BENCHES_PER_MINUTE: usize = 4;
+/// One model call each: the cases of a block, and once more for the ones that did not build.
+const CASE_LISTS_PER_MINUTE: usize = 12;
+/// The most of the post's other code that goes with a block whose cases are asked for.
+const MAX_ELSEWHERE_CHARS: usize = 6_000;
+/// More than the model is asked for is a client bug.
+const MAX_BROKEN: usize = 10;
 /// How often one conversation run of the assistant may start the sandbox, so a run that goes round in circles cannot
 /// spend the owner's whole day of it.
 const RUNS_PER_ASSISTANT_RUN: usize = 12;
@@ -268,24 +278,168 @@ pub async fn fix(
     }
     let runner = runner_or_unavailable(runner)?;
     let entry = runnable_block(request.document, request.block).await?;
-    let settings = Arc::new(load(&pool).await?);
-    let model = MeteredModel::admitted(&pool, settings, AiFeature::Rewrite, "fix code block")
+    let model = code_model(&pool, "fix code block").await?;
+    fix_round(&runner, &model, &entry, &request.attempts, BUSY_STEP)
+        .await
+        .map(Json)
+        .map_err(fix_error)
+}
+
+/// The model for work on a block of code, while the owner has it switched on.
+async fn code_model(pool: &PgPool, purpose: &'static str) -> Result<MeteredModel, ApiError> {
+    let settings = Arc::new(load(pool).await?);
+    MeteredModel::admitted(pool, settings, AiFeature::Rewrite, purpose)
         .await
         .ok_or_else(|| {
             ApiError::Unavailable(
                 "The assistant isn't set up or its AI switch is off (Settings → AI).".to_owned(),
             )
-        })?;
-    fix_round(&runner, &model, &entry, &request.attempts, BUSY_STEP)
+        })
+}
+
+fn fix_error(error: FixError) -> ApiError {
+    match error {
+        FixError::NotOffered(why) => ApiError::BadRequest(why),
+        FixError::Exhausted | FixError::NoUsableCandidate(_) => {
+            ApiError::BadRequest(error.to_string())
+        }
+        FixError::ModelFailed(why) => ApiError::AiProvider(why),
+        FixError::Sandbox(why) => ApiError::Unavailable(why.to_string()),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct CasesRequest {
+    #[serde(flatten)]
+    subject: Subject,
+    /// Cases of an earlier answer that did not build, to be written again; empty for the first ask.
+    #[serde(default)]
+    unbuilt: Vec<Unbuilt>,
+}
+
+/// Names the inputs a block of the draft may not handle, each with what it takes to try it. Nothing has run yet.
+pub async fn cases(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(runner): State<Option<RunnerClient>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<CasesRequest>,
+) -> Result<Json<Vec<Case>>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "code-cases",
+        CASE_LISTS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_subject(&request.subject)?;
+    check_count(request.unbuilt.len())?;
+    runner_or_unavailable(runner)?;
+    let model = code_model(&pool, "find cases").await?;
+    find_cases(&model, &request.subject, &request.unbuilt)
         .await
         .map(Json)
-        .map_err(|error| match error {
-            FixError::NotOffered(why) => ApiError::BadRequest(why),
-            FixError::Exhausted => ApiError::BadRequest(error.to_string()),
-            FixError::NoUsableCandidate(_) => ApiError::BadRequest(error.to_string()),
-            FixError::ModelFailed(why) => ApiError::AiProvider(why),
-            FixError::Sandbox(why) => ApiError::Unavailable(why.to_string()),
-        })
+        .map_err(cases_error)
+}
+
+#[derive(Deserialize)]
+pub struct TryCaseRequest {
+    #[serde(flatten)]
+    subject: Subject,
+    case: Case,
+}
+
+/// Runs the block with one case and says what it did.
+pub async fn try_one_case(
+    _user: AuthUser,
+    State(runner): State<Option<RunnerClient>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<TryCaseRequest>,
+) -> Result<Json<Tried>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "code-test",
+        TESTS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_subject(&request.subject)?;
+    let runner = runner_or_unavailable(runner)?;
+    let language = case_check::language_of(&request.subject).map_err(cases_error)?;
+    Ok(Json(
+        try_case(
+            &runner,
+            language,
+            &request.subject.code,
+            &request.case,
+            BUSY_STEP,
+        )
+        .await,
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct FixCasesRequest {
+    #[serde(flatten)]
+    subject: Subject,
+    broken: Vec<Broken>,
+    #[serde(default)]
+    attempts: Vec<Attempt>,
+}
+
+/// One round of changing the block so that the cases that broke it no longer do.
+pub async fn fix_cases(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(runner): State<Option<RunnerClient>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<FixCasesRequest>,
+) -> Result<Json<FixRound>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "code-fix",
+        FIX_ROUNDS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_subject(&request.subject)?;
+    check_count(request.broken.len().max(request.attempts.len()))?;
+    let runner = runner_or_unavailable(runner)?;
+    let model = code_model(&pool, "fix cases").await?;
+    case_check::fix_round(
+        &runner,
+        &model,
+        &request.subject,
+        &request.broken,
+        &request.attempts,
+        BUSY_STEP,
+    )
+    .await
+    .map(Json)
+    .map_err(fix_error)
+}
+
+fn check_subject(subject: &Subject) -> Result<(), ApiError> {
+    check_max_len("code", &subject.code, MAX_SNIPPET_CHARS)?;
+    check_max_len("elsewhere", &subject.elsewhere, MAX_ELSEWHERE_CHARS)
+}
+
+fn check_count(cases: usize) -> Result<(), ApiError> {
+    if cases > MAX_BROKEN {
+        return Err(ApiError::BadRequest("too many cases".to_owned()));
+    }
+    Ok(())
+}
+
+fn cases_error(error: CasesError) -> ApiError {
+    match error {
+        CasesError::NotOffered(why) => ApiError::BadRequest(why),
+        CasesError::ModelFailed(why) => ApiError::AiProvider(why),
+        CasesError::Unreadable => ApiError::AiProvider(error.to_string()),
+    }
 }
 
 #[derive(Deserialize)]

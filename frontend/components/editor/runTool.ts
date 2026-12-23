@@ -1,5 +1,7 @@
 import { PROSE_ABOUT_CODE, unquotedClaims } from "../../lib/editor/codeActions";
 import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
+import { adminCaseRequests } from "../../lib/admin/client";
+import { takesCases } from "../../lib/editor/caseTrial";
 import { drawnSvg } from "../../lib/editor/svgClean";
 import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
 import { toolById, type Tool } from "../../lib/editor/tools";
@@ -148,6 +150,19 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
         return true;
       }
       session.openResult({ kind: "code-tool", tool: tool.handler, code });
+      return true;
+    }
+    case "cases": {
+      const block = blockRangeAt(editor.state.doc, from);
+      const node = block && editor.state.doc.nodeAt(block.from);
+      // Text, and code in a language the sandbox has no cases for, gets the table of what may be missing instead.
+      if (!block || node?.type.name !== "codeBlock" || !takesCases(String(node.attrs.language ?? ""))) return false;
+      const { status } = session.codeBlocks;
+      if (status && !status.available) {
+        session.notify({ icon: "▶", tone: "var(--warn)", text: "Nothing is run here, so these are the AI’s guesses", detail: status.reason ?? "it needs the sandbox runner" });
+        return false;
+      }
+      editor.commands.tryCases(block.from, adminCaseRequests);
       return true;
     }
     case "diagram-spec": {

@@ -169,6 +169,12 @@ fn convert(block: &Block) -> String {
             })
             .collect::<Vec<_>>()
             .join("\n"),
+        Fallback::Procedure => block
+            .children_named("step")
+            .enumerate()
+            .map(|(index, step)| procedure_step(index + 1, step))
+            .collect::<Vec<_>>()
+            .join("\n\n"),
         Fallback::Fence(language) => fence(language, block.body.trim()).trim_end().to_owned(),
         Fallback::List => block
             .body
@@ -183,6 +189,25 @@ fn convert(block: &Block) -> String {
         Fallback::Body => inner(&block.body),
         Fallback::Drop => String::new(),
     }
+}
+
+/// `3. **Title**`, and what the step holds under it, indented so that a list reader keeps it in the step.
+fn procedure_step(number: usize, step: &Block) -> String {
+    let marker = format!("{number}. ");
+    let title = crate::steps::title_of(step, &mut Vec::new());
+    let mut item = format!("{marker}**{title}**");
+    let body = inner(&step.body);
+    if !body.is_empty() {
+        item.push('\n');
+    }
+    for line in body.lines() {
+        item.push('\n');
+        if !line.is_empty() {
+            item.push_str(&" ".repeat(marker.len()));
+            item.push_str(line);
+        }
+    }
+    item
 }
 
 fn callout(block: &Block) -> String {

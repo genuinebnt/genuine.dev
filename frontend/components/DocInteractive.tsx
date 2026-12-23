@@ -15,6 +15,7 @@ import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
 import { attachVideos } from "../lib/videoBlocks";
+import { attachSteps } from "../lib/stepTicks";
 import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/diagramPlayer";
 import { attachFollowers } from "../lib/followText";
 import { fitFormulas } from "../lib/formulaFit";
@@ -183,7 +184,7 @@ const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .fig-table, .comm-matri
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
  * mermaid diagrams, KaTeX math, notes beside their references, code copy buttons,
- * concept tabs, diagram players, `:::explore` sliders, heading anchors and the image lightbox.
+ * concept tabs, diagram players, `:::explore` sliders, the ticks of `:::steps`, heading anchors and the image lightbox.
  *
  * Scoped to `root` (never the whole document) and returns a cleanup, so it can be
  * re-run safely each time the HTML is replaced — which is what the admin editor's
@@ -239,7 +240,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
 
   const detachCodeEnds = attachCodeEnds(root);
   const detachCodeToggles = attachCodeToggles(root);
-  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos].map((attach) => attach(root));
+  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos, attachSteps].map((attach) => attach(root));
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);

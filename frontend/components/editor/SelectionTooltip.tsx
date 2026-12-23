@@ -79,7 +79,7 @@ const Spark = () => (
 /**
  * The tooltip that floats over selected text (Agent board "Editor · selection tooltip and block composer", EditorAssist
  * "select anything"). A whole block has its own bar (`BlockBar`) instead. What it offers follows what is selected: words get Ask, the strip's four rewrites, Suggest, Ask about
- * this, Make block and Tools; code gets Explain, Add comments, Add a test, Tighten, Convert and Fix this error. It only
+ * this, Make block and Tools; code gets Explain, Add comments, Add a test, Missing cases, Tighten, Convert and Fix this error. It only
  * appears once the mouse is up, while the editor has the focus, and never while the assistant already has a card open.
  * ⌘J opens it from the keyboard. With the assistant off it keeps what needs none: bold, italic, link and turn into.
  */
@@ -273,6 +273,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           ...registryExtra("explain-code", "Explain"),
           ...codeEditExtra("add-comments"),
           ...registryExtra("add-test", "Add a test"),
+          ...registryExtra("state-matrix", "Missing cases"),
           ...codeEditExtra("tighten-code"),
           submenuExtra("convert", "Convert"),
           { id: "fix-error", label: "Fix this error", onSelect: () => setMode("error") },

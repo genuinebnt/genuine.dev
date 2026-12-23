@@ -378,6 +378,52 @@ timer --> worker: just in case
 They are not stored for listeners that are offline. Treat one as a reason to look at the table, and never as the job itself. LISTEN also needs a stable session, so it does not work through a transaction-mode pooler.
 :::
 
+## Try it with two windows
+
+Two open transactions and three rows are enough to watch a worker step past a job somebody else has.
+
+:::steps
+:::step "Make a small queue"
+Any database you can throw a table away in will do.
+
+```sql
+CREATE TABLE demo_jobs (
+    id     bigint PRIMARY KEY,
+    status text NOT NULL DEFAULT 'pending'
+);
+INSERT INTO demo_jobs SELECT generate_series(1, 3);
+```
+:::
+:::step "Take a job and keep it"
+Open `psql` and leave the transaction open, as a worker does while it is busy. The answer is job 1.
+
+```sql
+BEGIN;
+SELECT id FROM demo_jobs
+WHERE status = 'pending'
+ORDER BY id LIMIT 1
+FOR UPDATE SKIP LOCKED;
+```
+:::
+:::step "Run the same lines in a second window"
+It answers at once, with job 2. Job 1 is locked, so the query went past it.
+:::
+:::step "Leave the two words out"
+Type `ROLLBACK;` in the second window, then run the lines again without `SKIP LOCKED`.
+
+:::callout note "Now it waits"
+The second window hangs on job 1 until the first one lets go. With twenty workers, nineteen of them would hang there.
+:::
+:::
+:::step "Clean up"
+Type `ROLLBACK;` in both windows, then drop the table in one of them.
+
+```sql
+DROP TABLE demo_jobs;
+```
+:::
+:::
+
 ## When to reach for a real broker
 
 - Throughput beyond what a single primary can sustain.

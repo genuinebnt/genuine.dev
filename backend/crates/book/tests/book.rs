@@ -237,6 +237,21 @@ fn a_drawing_that_follows_the_text_is_drawn_once_above_its_paragraphs() {
 }
 
 #[test]
+fn steps_are_a_numbered_list_with_a_bold_title_over_what_each_holds() {
+    let body = html(
+        ":::steps\n:::step \"Make a `queue`\"\nThree rows do.\n\n```sql\nSELECT 1;\n```\n:::\n:::step \"Clean up\"\n:::\n:::\n",
+    );
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    let page = opened.chapter(1);
+    assert!(page.contains(
+        "<ol class=\"steps\"><li><p class=\"head\">Make a <code>queue</code></p><p>Three rows do.</p>"
+    ));
+    assert!(page.contains("SELECT"));
+    assert!(page.contains("<li><p class=\"head\">Clean up</p></li></ol>"));
+    assert!(!page.contains("2 steps"));
+}
+
+#[test]
 fn a_drawing_that_plays_is_drawn_once_for_each_step_with_the_other_parts_faint() {
     let body = html(
         ":::flow \"How it goes\"\n@about One after another.\nfirst: The first\nsecond: The second\nfirst -> second: a\n\

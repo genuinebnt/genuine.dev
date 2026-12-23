@@ -2,7 +2,7 @@
 
 import { useEditorState, type NodeViewProps } from "@tiptap/react";
 import { useMemo } from "react";
-import { fencedCode, linePart, lineOf } from "../../../lib/editor/askCode";
+import { fencedCode, linePart, lineOf, withAdded } from "../../../lib/editor/askCode";
 import { askNoun, askPrompt, lineSuggestions } from "../../../lib/editor/askKinds";
 import { blockBody } from "../../../lib/editor/askLines";
 import { writeCode } from "../../../lib/editor/blockCode";
@@ -48,7 +48,7 @@ export function useCodeAsk({ node, editor, getPos }: Pick<NodeViewProps, "node" 
   return {
     line,
     tapLine: (tapped: number) => tap(linePart(tapped).id, matchMedia("(pointer: fine)").matches),
-    proposal: proposed && <ProposedCode block={proposed.block} fresh={proposed.fresh} language={String(node.attrs.language ?? "")} />,
+    proposal: proposed && <ProposedCode block={withAdded(proposed.block, proposed.fresh)} language={String(node.attrs.language ?? "")} />,
     box: (state.open || phase.name !== "idle") && (
       <DrawingAskBox
         ask={settled}

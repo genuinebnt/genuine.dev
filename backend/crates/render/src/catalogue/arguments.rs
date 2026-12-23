@@ -121,6 +121,18 @@ pub const RULES: &[ArgumentRule] = &[
         missing: |block| block.children_named("tab").count() == 1,
         fill: prepend,
     },
+    ArgumentRule {
+        directive: "steps",
+        argument: "titles",
+        problem: "has a step with no title",
+        default: None,
+        missing: |block| {
+            block
+                .children_named("step")
+                .any(|step| step.arg.trim().trim_matches('"').is_empty())
+        },
+        fill: prepend,
+    },
 ];
 
 /// The rules `block` breaks, in order.
