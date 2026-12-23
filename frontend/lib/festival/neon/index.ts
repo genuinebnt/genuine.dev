@@ -1,9 +1,11 @@
 import { SCENE } from "../backdrop";
 import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
+import { worldTools } from "../worldTools";
 import { city } from "./city";
 import { gear } from "./gear";
 import { signs } from "./signs";
+import { neonTools } from "./tools";
 
 const PERIOD = 40;
 
@@ -12,8 +14,11 @@ export const neon: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const neonSigns = signs(look);
   const { ink, tube, sign } = neonSigns;
-  const { steel, wash, plate, stroke, dot, stall, machine, cooler, drone, lens, headset, wire } = gear(look, neonSigns);
+  const things = gear(look, neonSigns);
+  const { steel, wash, plate, stroke, dot, stall, machine, cooler, drone, lens, headset, wire } = things;
   const town = city(look, neonSigns);
+  const tools = neonTools(look, neonSigns, things, town);
+  const onTools = worldTools(tools);
 
   const scene: Costume["scene"] = [{ still: town.still, movesIn: { x: 900, y: 0, w: 540, h: 190 }, move: (g, t) => town.move(g, t, PERIOD, moving) }];
 
@@ -160,7 +165,7 @@ export const neon: MakeCostume = (look, moving) => {
       g.restore();
     },
   });
-  const tools = round(9, (g, box) => lens(g, box.w / 2));
+  const roundButton = round(9, (g, box) => lens(g, box.w / 2));
   const avatar = round(15, (g, box) => {
     g.scale((box.w / 34) * 0.96, (box.w / 34) * 0.96);
     headset(g);
@@ -227,9 +232,9 @@ export const neon: MakeCostume = (look, moving) => {
       case "ring":
         return halo(part);
       case "tools":
-        return tools(part);
+        return roundButton(part);
       default:
-        return null;
+        return onTools(part);
     }
   };
 

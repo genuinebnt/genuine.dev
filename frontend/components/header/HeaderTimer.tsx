@@ -122,7 +122,7 @@ export function TimerCard({ popover }: { popover?: boolean }) {
   const stopwatch = config.mode === "sw";
   const fraction = state.total ? state.secs / state.total : 1;
   const tone = stopwatch ? "" : config.mode === "pom" ? (state.phase === "focus" ? "" : " ft-brk") : fraction < 0.05 ? " ft-crit" : fraction < 0.2 ? " ft-warn" : "";
-  const label = stopwatch ? "ELAPSED" : config.mode === "timer" ? "REMAINING" : state.phase === "focus" ? `FOCUS ${state.cycle} / 4` : state.phase === "long" ? "LONG BREAK" : "BREAK";
+  const label = stopwatch ? "ELAPSED" : config.mode === "timer" ? "REMAINING" : state.phase === "focus" ? `FOCUS ${state.cycle}/4` : state.phase === "long" ? "LONG BREAK" : "BREAK";
   const untouched = stopwatch ? state.secs === 0 : state.secs === state.total;
   const finished = config.mode === "timer" && !state.running && state.secs === 0;
   const worked = Math.floor(spent / 60);

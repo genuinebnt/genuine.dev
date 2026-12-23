@@ -3,6 +3,7 @@ import type { MakeCostume } from "../costume";
 import { banks, worldCostume } from "../world";
 import { city } from "./city";
 import { life } from "./life";
+import { deepTools } from "./tools";
 
 const PERIOD = 60;
 
@@ -18,6 +19,7 @@ export const deep: MakeCostume = (look, moving) => {
 
   return worldCostume(look, {
     period: PERIOD,
+    beyond: deepTools(look, sea, town),
     avatarMargin: "0 14px 0 12px",
     scene: { still: town.still, movesIn: { x: 900, y: 0, w: 540, h: 172 }, move: (g, t) => town.move(g, t, PERIOD, moving) },
     fromHeader: {
