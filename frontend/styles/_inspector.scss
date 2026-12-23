@@ -74,7 +74,7 @@ $pad: 7px; // the same, less the box's own line
 }
 .ed-prop-v {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-inline-size: 0;
-  @media (hover: none) { gap: 8px; }
+  @media (hover: none) { gap: 6px; }
   > .k-help { padding-inline: $bleed; }
   // A value is plain text until it is pointed at or written in.
   :is(.k-inp, .k-select, .k-selbtn) {
@@ -94,7 +94,7 @@ $pad: 7px; // the same, less the box's own line
 }
 .ed-prop.tall > .ed-prop-v { margin-inline: -$bleed; > :not(textarea) { margin-inline: $bleed; } }
 // What a setting does is on its name's tooltip; a finger has none, so there it is written out.
-.ed-prop-tip { display: none; padding-inline: $bleed; font: 400 12.5px/1.45 var(--sans); color: var(--dim); @media (hover: none) { display: block; } }
+.ed-prop-tip { display: none; padding-inline: $bleed; font: 400 12.5px/1.45 var(--sans); color: var(--dim); @media (hover: none) { display: block; padding-block-end: 6px; } }
 .ed-prop-ai { font: 500 12px var(--sans); color: var(--vio); @include lit { color: var(--fg); } &:disabled { color: var(--dim); cursor: default; } }
 .ed-len { font: 500 11px var(--mono); color: var(--dim); &.over { color: var(--warn); } }
 .ed-prop-two { display: grid; grid-template-columns: auto 52px minmax(0, 1fr); align-items: center; padding-inline-start: $bleed; font: 400 12.5px var(--sans); color: var(--dim); }
