@@ -100,6 +100,8 @@ export function describeEdit(edit: FlowEdit, before: FlowSpec, after: FlowSpec):
       return edit.direction === "down" ? "Lay it out from top to bottom" : "Lay it out from left to right";
     case "steps":
       return edit.steps.length === 0 ? "Take its steps away" : edit.steps.length === 1 ? "Tell it in one step" : `Tell it in ${edit.steps.length} steps, with a Play button`;
+    case "follow":
+      return edit.on ? "Keep it in view while its steps are read as text" : "Let readers play it with a Play button";
   }
 }
 
@@ -148,9 +150,10 @@ A change is one of:
 {"do":"relabel","from":"api","to":"queue","label":"push"}
 {"do":"direction","direction":"down"}
 {"do":"steps","steps":[{"parts":["api","api -> queue"],"text":"The API pushes a job and answers at once."}]}
+{"do":"follow","on":true}
 {"do":"about","text":"One or two sentences that describe the drawing after the changes, for a reader who cannot see it"}
 Rules: at most five changes, and one "about" with them. Use the ids in the recipe; a new id is lower case with hyphens. Labels have at most 32 characters. Tones are acc, fnc, vio, grn, warn, bad and dim; "bad" is for failure. Dashed arrows are for what happens only sometimes. Use names and numbers from the text around the drawing where it has them, and never state a number it does not give. Do not change what was not asked about.
-Steps let a reader play the drawing, so only send them when asked to tell or play it, or when its order is what has to be made clearer: three to eight, in the order and the words of the text around the drawing. Each names the boxes and arrows it lights and says one sentence of at most 160 characters. They replace the ones there are.`;
+Steps let a reader play the drawing, so only send them when asked to tell or play it, or when its order is what has to be made clearer: three to eight, in the order and the words of the text around the drawing. Each names the boxes and arrows it lights and says one sentence of at most 160 characters. They replace the ones there are. "follow" makes the steps paragraphs of the article, up to 400 characters each, and the drawing stays in view and lights the one being read: only when asked for.`;
 
 /** What the author pointed at, for the model. */
 function pointedAt(part: FlowPart | null): string {

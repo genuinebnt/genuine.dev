@@ -50,4 +50,14 @@ describe("a block's settings", () => {
     expect(settingsOf("trace").map(({ name }) => name)).toEqual(["caption"]);
     expect(writeSetting("trace", ':::trace abc "Was"\n:::', "caption", "Now")).toBe(':::trace abc "Now"\n:::');
   });
+
+  it("offers the two ways through a drawing once it has steps to go through", () => {
+    const names = (source: string) => settingsOf("flow", source).map(({ name }) => name);
+    const steps = ':::flow "A job"\napi: API\n@step api: It starts.\n:::';
+    expect(names(':::flow "A job"\napi: API\n:::')).toEqual(["caption"]);
+    expect(names(steps)).toEqual(["caption", "follow"]);
+    const following = writeSetting("flow", steps, "follow", true);
+    expect(following.split("\n")[0]).toBe(':::flow "A job" follow');
+    expect(writeSetting("flow", following, "follow", null)).toBe(steps);
+  });
 });

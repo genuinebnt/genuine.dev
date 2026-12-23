@@ -4,6 +4,7 @@ import type { DiagramProblem, FlowEdit, FlowEdited, FlowSpec } from "./renderWas
 
 const jobs = (): FlowSpec => ({
   direction: "right",
+  follow: false,
   title: "How a job runs",
   desc: null,
   nodes: [

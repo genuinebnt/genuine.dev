@@ -5,7 +5,6 @@ use std::collections::HashMap;
 
 use super::{Direction, Spec, Tone};
 
-const NODE_HEIGHT: f64 = 40.0;
 const CHAR_WIDTH: f64 = 7.3;
 /// An edge label is 11px mono: this wide a character, this far apart its lines, wrapped past this many characters.
 const LABEL_CHAR_WIDTH: f64 = 6.6;
@@ -15,16 +14,52 @@ const LABEL_WRAP: usize = 16;
 const LABEL_CLEARANCE: f64 = 20.0;
 /// How far a node's loop onto itself reaches from its side: the curve gets three quarters of the way to its control points.
 const LOOP_REACH: f64 = 32.0;
-const MIN_NODE_WIDTH: f64 = 96.0;
 const MAX_NODE_WIDTH: f64 = 260.0;
-const LAYER_GAP: f64 = 64.0;
 /// Top to bottom a layer is only a node high, so less room between layers keeps a long chain short.
 const LAYER_GAP_DOWN: f64 = 40.0;
-const NODE_GAP: f64 = 28.0;
 const BYPASS_GAP: f64 = 18.0;
-const MARGIN: f64 = 16.0;
 const SWEEPS: usize = 8;
 const PLACEMENT_ROUNDS: usize = 6;
+
+/// How much room a drawing gives its parts.
+pub(super) struct Metrics {
+    node_height: f64,
+    /// Left and right of a label together.
+    node_padding: f64,
+    min_node_width: f64,
+    layer_gap: f64,
+    node_gap: f64,
+    margin: f64,
+    /// Whether an arrow between layers has room for its words. One that goes round the outside always has.
+    labels_between: bool,
+}
+
+pub(super) const ROOMY: Metrics = Metrics {
+    node_height: 40.0,
+    node_padding: 32.0,
+    min_node_width: 96.0,
+    layer_gap: 64.0,
+    node_gap: 28.0,
+    margin: 16.0,
+    labels_between: true,
+};
+
+/// For a drawing that would be too wide with that much room.
+pub(super) const CLOSE: Metrics = Metrics {
+    labels_between: true,
+    ..COMPACT
+};
+
+/// For a phone where the drawing stays on screen while its text is read: low, so it leaves the text room.
+pub(super) const COMPACT: Metrics = Metrics {
+    node_height: 38.0,
+    node_padding: 22.0,
+    min_node_width: 60.0,
+    layer_gap: 34.0,
+    node_gap: 18.0,
+    margin: 3.0,
+    labels_between: false,
+};
 
 pub(super) struct PlacedNode {
     pub id: String,
@@ -93,17 +128,19 @@ pub(super) fn label_size(lines: &[String]) -> (f64, f64) {
     )
 }
 
-pub(super) fn node_width(label: &str) -> f64 {
-    let wanted = label.trim().chars().count() as f64 * CHAR_WIDTH + 32.0;
-    (wanted.clamp(MIN_NODE_WIDTH, MAX_NODE_WIDTH) / 2.0).ceil() * 2.0
+impl Metrics {
+    pub(super) fn node_width(&self, label: &str) -> f64 {
+        let wanted = label.trim().chars().count() as f64 * CHAR_WIDTH + self.node_padding;
+        (wanted.clamp(self.min_node_width, MAX_NODE_WIDTH) / 2.0).ceil() * 2.0
+    }
 }
 
-pub(super) fn layout(spec: &Spec) -> Layout {
+pub(super) fn layout(spec: &Spec, metrics: &Metrics) -> Layout {
     // A return edge goes round the outside only if both its nodes are outermost in their layers; otherwise the nodes between would be in
     // its way, so it is laid out reversed instead, which makes the other nodes leave it room. Each pass only adds edges to that set.
     let mut reversed = vec![false; spec.edges.len()];
     loop {
-        let (layout, blocked) = layout_with(spec, &reversed);
+        let (layout, blocked) = layout_with(spec, metrics, &reversed);
         if blocked.is_empty() {
             return layout;
         }
@@ -115,7 +152,7 @@ pub(super) fn layout(spec: &Spec) -> Layout {
 
 /// The layout with the edges in `reversed` kept in the layers, and the cycle-closing edges not in it left for the outside; the second
 /// value lists those outside edges that do not start and end at an outermost node.
-fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
+fn layout_with(spec: &Spec, metrics: &Metrics, reversed: &[bool]) -> (Layout, Vec<usize>) {
     let count = spec.nodes.len();
     let index: HashMap<&str, usize> = spec
         .nodes
@@ -128,16 +165,21 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         .iter()
         .map(|edge| (index[edge.from.as_str()], index[edge.to.as_str()]))
         .collect();
-    let labels: Vec<Vec<String>> = spec
-        .edges
-        .iter()
-        .map(|edge| edge.label.as_deref().map_or_else(Vec::new, wrap))
-        .collect();
     let back = back_edges(count, &edges);
     let outside: Vec<bool> = back
         .iter()
         .zip(reversed)
         .map(|(&closes, &kept)| closes && !kept)
+        .collect();
+    let labels: Vec<Vec<String>> = spec
+        .edges
+        .iter()
+        .enumerate()
+        .map(|(e, edge)| {
+            let has_room = metrics.labels_between || outside[e] || edges[e].0 == edges[e].1;
+            let words = edge.label.as_deref().filter(|_| has_room);
+            words.map_or_else(Vec::new, wrap)
+        })
         .collect();
     let in_layers = |e: usize| {
         if back[e] {
@@ -155,7 +197,7 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
     let down = spec.direction == Direction::Down;
     let mut vertices: Vec<Vertex> = (0..count)
         .map(|i| {
-            let width = node_width(&spec.nodes[i].label);
+            let width = metrics.node_width(&spec.nodes[i].label);
             // Room for a loop onto itself, on both sides so that the node stays in the middle of its own space.
             let around = (0..edges.len())
                 .filter(|&e| edges[e] == (i, i))
@@ -166,9 +208,9 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
                 })
                 .fold(0.0, f64::max);
             let (along, across) = if down {
-                (NODE_HEIGHT, width + around)
+                (metrics.node_height, width + around)
             } else {
-                (width, NODE_HEIGHT + around)
+                (width, metrics.node_height + around)
             };
             Vertex {
                 layer: layers[i],
@@ -217,9 +259,20 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         order[vertex.layer].push(v);
     }
     reduce_crossings(&mut order, &up, &dn);
-    let across = place_across(&vertices, &order, &up, &dn);
-    let (starts, thickness, gaps) =
-        place_along(&vertices, &order, &chains, &labels, down, layer_count);
+    let across = place_across(&vertices, &order, &up, &dn, metrics.node_gap);
+    let (starts, thickness, gaps) = place_along(
+        &vertices,
+        &order,
+        &chains,
+        &labels,
+        if down {
+            LAYER_GAP_DOWN
+        } else {
+            metrics.layer_gap
+        },
+        down,
+        layer_count,
+    );
 
     let centre_of = |v: usize| -> (f64, f64) {
         let along = starts[vertices[v].layer] + thickness[vertices[v].layer] / 2.0;
@@ -232,15 +285,15 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
     let mut nodes: Vec<PlacedNode> = (0..count)
         .map(|i| {
             let (cx, cy) = centre_of(i);
-            let width = node_width(&spec.nodes[i].label);
+            let width = metrics.node_width(&spec.nodes[i].label);
             PlacedNode {
                 id: spec.nodes[i].id.clone(),
                 label: spec.nodes[i].label.trim().to_owned(),
                 tone: spec.nodes[i].tone,
                 x: cx - width / 2.0,
-                y: cy - NODE_HEIGHT / 2.0,
+                y: cy - metrics.node_height / 2.0,
                 width,
-                height: NODE_HEIGHT,
+                height: metrics.node_height,
             }
         })
         .collect();
@@ -310,7 +363,7 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         .collect();
 
     let (min_x, min_y, max_x, max_y) = bounds(&nodes, &routes, &labels);
-    let (shift_x, shift_y) = (MARGIN - min_x, MARGIN - min_y);
+    let (shift_x, shift_y) = (metrics.margin - min_x, metrics.margin - min_y);
     for node in &mut nodes {
         node.x += shift_x;
         node.y += shift_y;
@@ -342,8 +395,8 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         .collect();
     (
         Layout {
-            width: (max_x - min_x + 2.0 * MARGIN).ceil() as u32,
-            height: (max_y - min_y + 2.0 * MARGIN).ceil() as u32,
+            width: (max_x - min_x + 2.0 * metrics.margin).ceil() as u32,
+            height: (max_y - min_y + 2.0 * metrics.margin).ceil() as u32,
             nodes,
             edges: placed_edges,
         },
@@ -474,11 +527,11 @@ fn reduce_crossings(order: &mut [Vec<usize>], up: &[Vec<usize>], dn: &[Vec<usize
     }
 }
 
-fn gap(a: &Vertex, b: &Vertex) -> f64 {
+fn gap(a: &Vertex, b: &Vertex, node_gap: f64) -> f64 {
     if a.real.is_none() || b.real.is_none() {
         BYPASS_GAP
     } else {
-        NODE_GAP
+        node_gap
     }
 }
 
@@ -488,13 +541,14 @@ fn place_across(
     order: &[Vec<usize>],
     up: &[Vec<usize>],
     dn: &[Vec<usize>],
+    node_gap: f64,
 ) -> Vec<f64> {
     let mut across = vec![0.0; vertices.len()];
     for layer in order {
         let mut cursor = 0.0;
         for (i, &v) in layer.iter().enumerate() {
             if i > 0 {
-                cursor += gap(&vertices[layer[i - 1]], &vertices[v])
+                cursor += gap(&vertices[layer[i - 1]], &vertices[v], node_gap)
                     + (vertices[layer[i - 1]].across + vertices[v].across) / 2.0;
             }
             across[v] = cursor;
@@ -546,7 +600,7 @@ fn place_across(
             for (i, &v) in members.iter().enumerate() {
                 let floor = previous.map_or(f64::NEG_INFINITY, |p| {
                     across[p]
-                        + gap(&vertices[p], &vertices[v])
+                        + gap(&vertices[p], &vertices[v], node_gap)
                         + (vertices[p].across + vertices[v].across) / 2.0
                 });
                 across[v] = wanted[i].max(floor);
@@ -564,6 +618,7 @@ fn place_along(
     order: &[Vec<usize>],
     chains: &[Option<Vec<usize>>],
     labels: &[Vec<String>],
+    layer_gap: f64,
     down: bool,
     layers: usize,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
@@ -575,7 +630,7 @@ fn place_along(
                 .fold(0.0, f64::max)
         })
         .collect();
-    let mut gaps = vec![if down { LAYER_GAP_DOWN } else { LAYER_GAP }; layers];
+    let mut gaps = vec![layer_gap; layers];
     for (chain, label) in chains.iter().zip(labels) {
         let Some(&first) = chain.as_ref().and_then(|chain| chain.first()) else {
             continue;

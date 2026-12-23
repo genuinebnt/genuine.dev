@@ -2,6 +2,7 @@ import { textBlocks } from "./citationDom";
 import { DRAWING_TOLD, lightParts, stopPlayer, type DrawingTold } from "./diagramPlayer";
 import { boxMentions, boxNames, matchSteps, sentences, telling, type DrawnBox } from "./drawingWords";
 import { shownDrawing } from "./figures";
+import { litNow } from "./followText";
 import { motionIsReduced } from "./motion";
 
 /**
@@ -27,6 +28,8 @@ export function linkDrawings(root: HTMLElement): () => void {
 function linkDrawing(root: HTMLElement, figure: HTMLElement): () => void {
   const boxes = boxesOf(figure);
   const names = boxNames(boxes);
+  /** Its text goes with it already (`followText.ts`): the paragraphs it lights are its own. */
+  const along = figure.closest<HTMLElement>(".along");
   const text = nearbyText(root, figure);
   const words = text.flatMap((block) => markWords(block, names, boxes));
   const named = new Set(words.map((word) => word.dataset.box));
@@ -34,13 +37,15 @@ function linkDrawing(root: HTMLElement, figure: HTMLElement): () => void {
 
   let picked: string | null = null;
   const light = (ids: readonly string[] | null) => {
-    for (const word of words) word.setAttribute("aria-pressed", String(ids?.includes(word.dataset.box ?? "") ?? false));
+    // Of the paragraphs a drawing follows only the one being read is lit.
+    const readNow = (word: HTMLElement) => word.closest(".al-step:not(.on)") === null;
+    for (const word of words) word.setAttribute("aria-pressed", String((ids?.includes(word.dataset.box ?? "") && readNow(word)) ?? false));
   };
   const pick = (box: string | null) => {
     stopPlayer(figure);
     CSS.highlights?.delete(QUIET);
     picked = box;
-    lightParts(figure, box === null ? null : [box]);
+    lightParts(figure, box !== null ? [box] : along ? litNow(along) : null);
     light(box === null ? null : [box]);
   };
 
@@ -77,7 +82,8 @@ function linkDrawing(root: HTMLElement, figure: HTMLElement): () => void {
   const onTold = (event: Event) => {
     const { step } = (event as CustomEvent<DrawingTold>).detail;
     picked = null;
-    light(step === null ? null : litBy(figure, step));
+    light(step === null ? null : along ? litNow(along) : litBy(figure, step));
+    if (along) return;
     quietAllBut(step === null ? null : (story().told[step] ?? null), story().sentences);
   };
 
@@ -122,7 +128,8 @@ function nearbyText(root: HTMLElement, figure: HTMLElement): HTMLElement[] {
     }
     return found;
   };
-  return [...side((from) => from.previousElementSibling).reverse(), ...side((from) => from.nextElementSibling)];
+  const own = block.querySelectorAll<HTMLElement>(".al-step");
+  return [...side((from) => from.previousElementSibling).reverse(), ...own, ...side((from) => from.nextElementSibling)];
 }
 
 /** Turns the first mention of each box in each paragraph into a button. */

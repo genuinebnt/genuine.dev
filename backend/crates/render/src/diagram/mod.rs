@@ -20,6 +20,7 @@ use crate::html;
 use crate::svg::figure;
 use crate::types::Diagnostic;
 
+use layout::{CLOSE, COMPACT, Layout, ROOMY};
 pub use steps::{StepSpec, part_drawn_as};
 pub use verify::{Problem, Severity};
 
@@ -30,6 +31,10 @@ const MAX_LABEL_CHARS: usize = 32;
 const COLUMN_WIDTH: u32 = 720;
 /// The room a phone leaves for a drawing. One that is wider gets a second layout for narrow columns.
 const PHONE_WIDTH: u32 = 340;
+/// The tallest a drawing may be that stays on a phone's screen while its text is read.
+const FOLLOWING_PHONE_HEIGHT: u32 = 300;
+/// The same on a wide screen.
+const FOLLOWING_HEIGHT: u32 = 420;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -115,6 +120,9 @@ pub struct Spec {
     /// The order the drawing is told in; empty for one that is only looked at.
     #[serde(default)]
     pub steps: Vec<StepSpec>,
+    /// The steps are paragraphs of the post, and the drawing stays in view and lights the one being read. Otherwise a reader plays them.
+    #[serde(default)]
+    pub follow: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -224,20 +232,46 @@ fn validate(spec: &Spec) -> Result<(), SpecError> {
 /// Lays out `spec` and draws it. `Err` lists what is wrong with the spec; `Ok` may still carry problems with the picture.
 pub fn compile(spec: &Spec) -> Result<Compiled, SpecError> {
     validate(spec)?;
-    let mut placed = layout::layout(spec);
-    // Too wide for the column read left to right, so it is drawn top to bottom when that is narrower.
-    if spec.direction == Direction::Right && placed.width > COLUMN_WIDTH {
-        let down = layout::layout(&Spec {
-            direction: Direction::Down,
-            ..spec.clone()
-        });
-        if down.width < placed.width {
-            placed = down;
+    let placed = layout::layout(spec, &ROOMY);
+    if spec.direction == Direction::Down || placed.width <= COLUMN_WIDTH {
+        return Ok(compiled(spec, &placed));
+    }
+    // One that stays in view while its text is read has no height to spare, so it is drawn closer together before it is turned.
+    if spec.follow {
+        let close = layout::layout(spec, &CLOSE);
+        if close.width <= COLUMN_WIDTH {
+            return Ok(compiled(spec, &close));
+        }
+        let closest = layout::layout(spec, &COMPACT);
+        if closest.width <= COLUMN_WIDTH {
+            let mut drawn = compiled(spec, &closest);
+            drawn.problems.push(Problem {
+                severity: Severity::Warning,
+                message: "there is no room for the words on its arrows, so they are left out; shorter words or fewer boxes in a row would bring them back".to_owned(),
+            });
+            return Ok(drawn);
         }
     }
-    let svg = emit::svg(spec, &placed);
-    let problems = verify::verify(spec, &placed);
-    Ok(Compiled {
+    let down = layout::layout(&running_down(spec), &ROOMY);
+    let narrower = if down.width < placed.width {
+        down
+    } else {
+        placed
+    };
+    Ok(compiled(spec, &narrower))
+}
+
+fn running_down(spec: &Spec) -> Spec {
+    Spec {
+        direction: Direction::Down,
+        ..spec.clone()
+    }
+}
+
+fn compiled(spec: &Spec, placed: &Layout) -> Compiled {
+    let svg = emit::svg(spec, placed);
+    let problems = verify::verify(spec, placed);
+    Compiled {
         width: placed.width,
         height: placed.height,
         nodes: placed
@@ -254,7 +288,7 @@ pub fn compile(spec: &Spec) -> Result<Compiled, SpecError> {
         edges: placed.edges.iter().map(|edge| edge.id.clone()).collect(),
         svg,
         problems,
-    })
+    }
 }
 
 /// The id each edge of `spec` is drawn with, in order: `edge-api-db`, then `edge-api-db-2` for another between the same two.
@@ -286,11 +320,17 @@ pub struct Drawn {
 pub fn draw(spec: &Spec) -> Result<Drawn, SpecError> {
     let wide = compile(spec)?;
     let narrow = if wide.width > PHONE_WIDTH && spec.direction == Direction::Right {
-        let down = compile(&Spec {
-            direction: Direction::Down,
-            ..spec.clone()
-        })?;
-        Some(down).filter(|down| down.width < wide.width)
+        let close = spec
+            .follow
+            .then(|| compiled(spec, &layout::layout(spec, &COMPACT)))
+            .filter(|close| close.width <= PHONE_WIDTH);
+        match close {
+            Some(close) => Some(close),
+            // One that would push its own text off the screen keeps its wide layout, which moves sideways to what is read.
+            None => Some(compile(&running_down(spec))?).filter(|down| {
+                down.width < wide.width && (!spec.follow || down.height <= FOLLOWING_PHONE_HEIGHT)
+            }),
+        }
     } else {
         None
     };
@@ -310,7 +350,14 @@ pub(crate) fn render(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String
     if caption.trim().is_empty() {
         report("give it a caption in quotes that says what it shows".to_owned());
     }
-    let drawn = recipe::from_block(block).and_then(|spec| match draw(&spec) {
+    let spec = recipe::from_block(block);
+    if spec
+        .as_ref()
+        .is_ok_and(|spec| spec.follow && spec.steps.is_empty())
+    {
+        report("it has no text to follow: add a `@step` line for each paragraph".to_owned());
+    }
+    let drawn = spec.and_then(|spec| match draw(&spec) {
         Ok(drawn) => Ok(figure(&spec, &drawn, caption)),
         Err(error) => Err(error.problems),
     });
@@ -340,6 +387,9 @@ fn figure(spec: &Spec, drawn: &Drawn, caption: &str) -> String {
         None => strip(&drawn.wide, "flow-only"),
     };
     let caption = html::inline_label(caption);
+    if spec.follow && !spec.steps.is_empty() {
+        return along(spec, &strips, &caption);
+    }
     if spec.steps.is_empty() {
         return format!(
             r#"<figure class="diagram-wrap flow" data-figure>{strips}{}<figcaption>{caption}</figcaption></figure>"#,
@@ -356,6 +406,24 @@ fn figure(spec: &Spec, drawn: &Drawn, caption: &str) -> String {
         .collect();
     let stage = format!(r#"<div class="diagram-wrap flow">{strips}</div>"#);
     html::player(&stage, &steps, Some(&caption))
+}
+
+/// The drawing over its steps as paragraphs of the post. `lib/followText.ts` lights the part being read; without it every
+/// paragraph and every part is there to read.
+fn along(spec: &Spec, strips: &str, caption: &str) -> String {
+    let rail = "<i></i>".repeat(spec.steps.len());
+    let mut out = format!(
+        r#"<div class="along"><div class="al-stage"><figure class="diagram-wrap flow" data-figure>{strips}<div class="al-rail" aria-hidden="true">{rail}</div>{}<figcaption>{caption}</figcaption></figure></div>"#,
+        html::OPEN_FIGURE,
+    );
+    for step in &spec.steps {
+        out.push_str(&format!(
+            r#"<p class="al-step" data-lights="{}">{}</p>"#,
+            steps::lit(spec, step).join(" "),
+            html::inline_label(&step.text)
+        ));
+    }
+    out + "</div>"
 }
 
 /// `svg` with each box and arrow's id repeated as `data-part`, which stays the same in every layout and on every page.
@@ -405,7 +473,12 @@ pub(crate) fn to_markdown(block: &Block) -> Option<String> {
         out.push('\n');
     }
     for (at, step) in spec.steps.iter().enumerate() {
-        out.push_str(&format!("{}. {}\n", at + 1, step.text));
+        let text = &step.text;
+        out.push_str(&if spec.follow {
+            format!("{text}\n\n")
+        } else {
+            format!("{}. {text}\n", at + 1)
+        });
     }
     Some(out.trim().to_owned())
 }

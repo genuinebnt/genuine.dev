@@ -5,7 +5,9 @@ use serde::{Deserialize, Serialize};
 use super::{Spec, edge_ids};
 
 const MAX_STEPS: usize = 12;
-const MAX_TEXT_CHARS: usize = 160;
+const MAX_TEXT_CHARS: usize = 400;
+/// A step that is played shows its words for a moment. Longer than this it is still drawn, and [`super::verify`] says so.
+pub(super) const PLAYED_TEXT_CHARS: usize = 160;
 
 /// One step: what is lit, and what is said.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]

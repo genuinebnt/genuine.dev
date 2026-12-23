@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use super::layout::{Layout, PlacedEdge, PlacedNode, label_size};
-use super::{COLUMN_WIDTH, Spec};
+use super::steps::PLAYED_TEXT_CHARS;
+use super::{COLUMN_WIDTH, FOLLOWING_HEIGHT, Spec};
 use crate::access::contrast_ratio;
 use crate::access::themes::THEMES;
 
@@ -83,6 +84,22 @@ pub(super) fn verify(spec: &Spec, placed: &Layout) -> Vec<Problem> {
             "the diagram is {} wide, more than the post's column; put fewer nodes side by side",
             placed.width
         ));
+    }
+    if spec.follow && placed.height > FOLLOWING_HEIGHT {
+        warn(format!(
+            "the diagram is {} tall, and one that follows the text stays on screen while it is read; put more boxes side by side, or let readers play it",
+            placed.height
+        ));
+    }
+    if !spec.follow {
+        for (at, step) in spec.steps.iter().enumerate() {
+            if step.text.chars().count() > PLAYED_TEXT_CHARS {
+                warn(format!(
+                    "step {} has more than {PLAYED_TEXT_CHARS} characters, which is long to read while it plays; shorten it, or let the drawing follow the text",
+                    at + 1
+                ));
+            }
+        }
     }
     if placed.height > TALLEST {
         warn(format!(

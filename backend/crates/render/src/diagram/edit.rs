@@ -57,6 +57,10 @@ pub enum Edit {
     Steps {
         steps: Vec<StepSpec>,
     },
+    /// Whether the drawing follows the text, or has a Play button.
+    Follow {
+        on: bool,
+    },
 }
 
 /// What became of one edit.
@@ -152,6 +156,7 @@ fn make(spec: &mut Spec, edit: &Edit) -> Result<(), String> {
         }
         Edit::About { text } => spec.desc = Some(text.clone()),
         Edit::Direction { direction } => spec.direction = *direction,
+        Edit::Follow { on } => spec.follow = *on,
         Edit::Steps { steps } => {
             let told = Spec {
                 steps: steps.clone(),
@@ -206,6 +211,7 @@ fn parts(spec: &Spec, edit: &Edit) -> Vec<String> {
         | Edit::Disconnect { .. }
         | Edit::About { .. }
         | Edit::Direction { .. }
+        | Edit::Follow { .. }
         | Edit::Steps { .. } => Vec::new(),
     }
 }
