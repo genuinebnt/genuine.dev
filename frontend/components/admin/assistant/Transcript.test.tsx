@@ -48,4 +48,15 @@ describe("Transcript", () => {
     expect(html).toContain("Waiting for the model");
     expect(html).toContain('role="status"');
   });
+
+  it("folds the problem of an answer that was cut off once a later message is answered", () => {
+    const failed: Turn = { id: 1, role: "bot", at: 0, prompt: "q", view: { ...emptyView, runId: "r1", status: "failed", text: "Half an", problem: { id: "model_stalled" } } };
+    const answered: Turn = { id: 2, role: "bot", at: 1, prompt: "q", view: { ...emptyView, runId: "r2", status: "done", text: "Whole." } };
+
+    expect(renderToStaticMarkup(<Transcript turns={[failed]} {...handlers} />)).toContain("The model stopped answering partway");
+
+    const after = renderToStaticMarkup(<Transcript turns={[failed, answered]} {...handlers} />);
+    expect(after).not.toContain("The model stopped answering partway");
+    expect(after).toContain("This answer was not finished");
+  });
 });

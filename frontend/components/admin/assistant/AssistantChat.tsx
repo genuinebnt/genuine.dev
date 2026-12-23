@@ -26,9 +26,10 @@ import PageProposal from "./PageProposal";
 import PartialCard from "./PartialCard";
 import InLine, { isInLine, messageState } from "./InLine";
 import PlanCard from "./PlanCard";
-import Notice, { type Steps } from "./Notice";
+import type { Steps } from "./Notice";
+import TurnProblem, { workedAfter } from "./TurnProblem";
+import Closable from "./Closable";
 import PanelBanner from "./PanelBanner";
-import { say } from "../../../lib/agent/messages";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
 import { useHandedRequest } from "./useHandedRequest";
@@ -66,6 +67,7 @@ function Waiting() {
 function Bot({
   turn,
   last,
+  over,
   busy,
   steps,
   onRetry,
@@ -76,6 +78,8 @@ function Bot({
 }: {
   turn: BotTurn;
   last: boolean;
+  /** A later message was answered. */
+  over: boolean;
   busy: boolean;
   /** What this page can do about a turn that failed. */
   steps: Steps;
@@ -109,7 +113,11 @@ function Bot({
         />
         {streaming && <PartialCard cards={view.partials} />}
         {view.text && <RichAnswer text={view.text} streaming={streaming} />}
-        {turn.planned && view.status === "done" && view.text && last && <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />}
+        {turn.planned && view.status === "done" && view.text && last && (
+          <Closable name={`plan ${view.runId}`} folded="The plan is ready to run">
+            <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />
+          </Closable>
+        )}
         {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && <Waiting />}
         <WaitingCards
           calls={asked.map((item) => item.call)}
@@ -125,7 +133,7 @@ function Bot({
         )}
         {drafting}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
-        {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={{ retry: onRetry, ask_again: onRetry, stop, ...steps }} />}
+        <TurnProblem turn={turn} over={over} steps={{ retry: onRetry, ask_again: onRetry, stop, ...steps }} />
         {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} onAskAgain={onAskAgain} onAim={onAim} />}
       </div>
     </div>
@@ -281,6 +289,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                       <Bot
                         turn={turn}
                         last={turn === lastBot}
+                        over={workedAfter(turns, turn)}
                         busy={busy}
                         steps={stepsFor(turn.prompt)}
                         onRetry={() => composer.current?.submit(turn.prompt)}

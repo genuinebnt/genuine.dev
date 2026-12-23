@@ -1,6 +1,7 @@
 "use client";
 
 import { capResetDate, type Problem } from "../../../lib/agent/messages";
+import Closable from "./Closable";
 import Notice from "./Notice";
 import type { Turn } from "./useAssistant";
 
@@ -17,5 +18,12 @@ export function panelProblem(turns: Turn[], now: Date): Problem | null {
 /** The panel's banner (AGENT-PLAN §56): one for the whole conversation, gone by itself once the state is over. */
 export default function PanelBanner({ turns, onStop }: { turns: Turn[]; onStop: () => void }) {
   const problem = panelProblem(turns, new Date());
-  return problem ? <Notice problem={problem} steps={{ stop: onStop }} banner /> : null;
+  const last = turns.findLast((turn) => turn.role === "bot");
+  if (!problem || last?.role !== "bot") return null;
+  // Named by the run, so the next one that meets the same state says it again.
+  return (
+    <Closable name={`banner ${problem.id} ${last.view.runId ?? last.at}`}>
+      <Notice problem={problem} steps={{ stop: onStop }} banner />
+    </Closable>
+  );
 }

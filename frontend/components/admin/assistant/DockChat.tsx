@@ -18,7 +18,9 @@ import History from "./History";
 import { useAssistantThread } from "./AssistantProvider";
 import Composer, { type ComposerHandle } from "./Composer";
 import Welcome from "./Welcome";
+import Closable from "./Closable";
 import { useHandedRequest } from "./useHandedRequest";
+import { useStamped } from "./useStamped";
 
 const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
 
@@ -34,7 +36,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const { turns, busy, restoring, stop, keepWaiting, decide, openThread, thread, newChat, armSmallModel } = useAssistantThread();
   const { jobs } = useJobs();
   const [contextOff, setContextOff] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useStamped<string>();
   const attached = useAttached();
   /** A waiting change was answered here, so what came of it stays on screen instead of the welcome. */
   const [answered, setAnswered] = useState(false);
@@ -100,9 +102,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
       >
         {attached && <div className="ag-quote">“{attached.quote.length > 240 ? `${attached.quote.slice(0, 239)}…` : attached.quote}”</div>}
         {notice && (
-          <div className="err" role="alert">
-            {notice}
-          </div>
+          <Closable name={`said ${notice.at}`}>
+            <div className="err" role="alert">
+              {notice.what}
+            </div>
+          </Closable>
         )}
         {empty && <Welcome pathname={pathname} starters={starters} choose={choose} />}
         <Transcript
