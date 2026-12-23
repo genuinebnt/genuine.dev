@@ -141,7 +141,6 @@ async function explore(cell) {
       // Something lies over it, usually a dialog or a menu: Escape closes that, as a person would.
       await page.keyboard.press("Escape");
       await quiet(page, 100, 700);
-      if (motion) await beginMotion(page);
       if (!(await click())) await target.dispatchEvent("click", {}, { timeout: 300 }).catch(() => {});
     }
     if (control.field) await page.keyboard.type("ru");
