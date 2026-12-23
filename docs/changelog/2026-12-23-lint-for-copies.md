@@ -6,3 +6,4 @@
 - Stylelint fails a rule that hides words for screen readers by hand; `.k-spoken` and `spoken-only` are the one way.
 - TypeScript's `noUnusedLocals` is on: 106 unused imports and values are gone, among them a drawing nothing showed.
 - The menus of Cite and of an insight's Snooze also go to an item by its first letter, as the other menus do.
+- A new push to an open pull request no longer waits 10 to 20 minutes for the old run: its parity and advisory jobs used `always()`, which GitHub keeps running after a cancel. `CI result` keeps it, since it must still fail when a job it needs fails or is cancelled.
