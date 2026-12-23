@@ -108,7 +108,7 @@ export default async function Footer({
             {profile.twitter_enabled && profile.twitter_url && (
               <li><a href={profile.twitter_url}>Twitter / X</a></li>
             )}
-            <li><Link href="/admin/login">Sign in</Link></li>
+            <li><Link href="/admin/login" prefetch={false}>Sign in</Link></li>
           </ul>
         </div>
       </div>
@@ -124,7 +124,7 @@ export default async function Footer({
           <div className="ft2-copy">
             <span>© {year} {profile.brand}</span>
             <span className="sp" />
-            <Link className="ft2-signin" href="/admin/login">Sign in</Link>
+            <Link className="ft2-signin" href="/admin/login" prefetch={false}>Sign in</Link>
             <a className="ft2-up" href="#" aria-label="Back to top">↑ Top</a>
           </div>
         </div>

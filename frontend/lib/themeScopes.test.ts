@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { compile } from "sass";
 import { describe, expect, it } from "vitest";
 
-const css = compile(join(__dirname, "../styles/_tokens.scss")).css;
+const css = compile(join(__dirname, "../styles/_theme.scss")).css;
 
 /** Every rule outside an at-rule: its selectors and the custom properties it declares. */
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({

@@ -10,7 +10,8 @@ use std::fmt::Write as _;
 use serde_json::{Value, json};
 
 use crate::directive::{Args, Block};
-use crate::html::{escape_html, inline_label};
+use crate::escape::escape_html;
+use crate::html::inline_label;
 use crate::types::Diagnostic;
 use formula::{Cursor, Expr, Token, evaluate, holds, is_function, shown, to_json, tokens};
 

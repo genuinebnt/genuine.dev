@@ -998,3 +998,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   b { font: 600 13px var(--sans); color: var(--fg); }
   small { font: 500 11.5px/1.5 var(--mono); color: var(--dim); }
 }
+
+// ── the two switches under the conversation ──
+.pr-set { display: grid; justify-items: start; gap: 10px; padding-block: 4px; }
+@media (pointer: coarse) { .pr-set .k-switch { min-height: 44px; } .pr-set .pr-pointer { display: none; } }

@@ -1,11 +1,11 @@
 // Shared parts: other files may restyle their classes in place, but not declare one of the same name.
-const kits = ["_base.scss", "_components.scss", "_kit.scss", "_panels.scss", "_reading-blocks.scss", "_reading-kit.scss", "_sheet.scss", "_skeleton.scss", "_tokens.scss"];
+const kits = ["_base.scss", "_components.scss", "_kit.scss", "_panels.scss", "_reading-blocks.scss", "_reading-kit.scss", "_sheet.scss", "_skeleton.scss", "_theme.scss", "_tokens.scss"];
 // Written over the other files on purpose.
 const layers = ["_density.scss", "_motion.scss", "_phone-article.scss", "_phone-explore.scss", "_phone-home.scss", "_phone-look.scss", "_phone-reader.scss", "_phone-series.scss", "_phone-shell.scss", "_phone-wiki.scss", "_print.scss", "_responsive.scss", "_transitions.scss"];
 // Classes that two files style and that are one component in both, each checked by hand. A name goes here only when
 // the second file adjusts the first one's component; two components that share a name get two names.
 const adjusted = [
-  "ag-ans", "ag-cnt", "ag-ia", "ag-ia-corner", "ag-tw", "ans-mt", "ans-pv", "ans-whole", "at-reply-form", "cb", "ct-ideas", "diagram-wrap", "dock", "ea-bulk", "ea-card", "ed-pop", "ed-scrim", "ed-toasts", "editor-fullbleed", "fig-strip", "fl-h", "fl-x", "fmed", "ft2", "ft2-nl", "gr-wrap", "hd-cta", "hd-prog", "hdr", "hdr-spacer", "heading-anchor", "lb-menu", "like", "ls-play", "math-block", "nlp", "page", "prose", "pvw", "px", "rdbar", "rdl", "rdl-bar", "rdl-fab", "rdl-listen", "rdl-panel", "reels", "set-btn", "sp-veil", "tc-ix-row",
+  "ag-ans", "ag-cnt", "ag-ia", "ag-ia-corner", "ag-tw", "ans-mt", "ans-pv", "ans-whole", "at-reply-form", "cb", "ct-ideas", "diagram-wrap", "dock", "ea-bulk", "ea-card", "ed-pop", "ed-scrim", "ed-toasts", "editor-fullbleed", "fig-strip", "fl-h", "fl-x", "fmed", "ft2", "ft2-nl", "gr-wrap", "hd-cta", "hd-prog", "hdr", "hdr-spacer", "heading-anchor", "lb-menu", "lb-ph-more", "like", "ls-play", "math-block", "nlp", "page", "prose", "pvw", "px", "rdbar", "rdl", "rdl-bar", "rdl-fab", "rdl-listen", "rdl-panel", "reels", "set-btn", "sp-veil", "tc-ix-row",
 ];
 
 /** CSS rules behind docs/UI-GUIDELINES.md. Findings from before a rule existed are in stylelint-suppressions.json. */

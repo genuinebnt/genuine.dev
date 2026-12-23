@@ -24,7 +24,7 @@ use crate::domain::{
 };
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::changes::PgDocumentChanges;
-use crate::infra::outline::Outline;
+use crate::infra::outline::{KeptOutlines, Outline};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
     PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository, REVISION_RETENTION,
@@ -182,18 +182,17 @@ fn item(d: &Document) -> PostItem {
     }
 }
 
-impl From<DocumentDetail> for PostDetail {
-    fn from(d: DocumentDetail) -> Self {
+impl PostDetail {
+    fn new(d: DocumentDetail, outline: &Outline, changes: Vec<ChangeOut>) -> Self {
         let doc = d.doc;
-        let Outline { headings, words } = crate::infra::outline::outline(&doc.body_html);
         PostDetail {
             slug: doc.slug,
             title: doc.title,
             summary: doc.summary,
             body_html: doc.body_html,
             reading_min: doc.reading_min,
-            word_count: words,
-            headings,
+            word_count: outline.words,
+            headings: outline.headings.clone(),
             date: doc.lifecycle.published_at().map(|t| t.date().to_string()),
             updated: doc.updated_at.date().to_string(),
             kind: doc.kind.as_str().to_owned(),
@@ -207,7 +206,7 @@ impl From<DocumentDetail> for PostDetail {
             read_first: d.read_first.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),
-            changes: Vec::new(),
+            changes,
         }
     }
 }
@@ -405,11 +404,12 @@ pub async fn wiki_history(
 /// Detail for any published doc by slug (posts, pages, wiki).
 pub async fn get_doc(
     State(pool): State<PgPool>,
+    State(outlines): State<KeptOutlines>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
     let doc = readable_doc(&content_repo, &slug).await?;
-    Ok(Json(assemble_detail(pool, doc).await?))
+    Ok(Json(assemble_detail(pool, &outlines, doc).await?))
 }
 
 /// The text of a post as one Markdown file: its title as the heading, then the body with every `:::` block written as
@@ -498,6 +498,7 @@ pub async fn list_retired(
 pub async fn get_doc_admin(
     _user: crate::api::auth::AuthUser,
     State(pool): State<PgPool>,
+    State(outlines): State<KeptOutlines>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
@@ -506,7 +507,7 @@ pub async fn get_doc_admin(
         .get_by_slug(&slug)
         .await?
         .ok_or(ApiError::NotFound)?;
-    Ok(Json(assemble_detail(pool, doc).await?))
+    Ok(Json(assemble_detail(pool, &outlines, doc).await?))
 }
 
 /// How many posts the editor's "More like this" offers.
@@ -528,14 +529,17 @@ pub async fn get_related_admin(
 
 /// Attach adjacency/related/series links and build the response. Shared so the public
 /// and admin-preview endpoints render a doc identically.
-async fn assemble_detail(pool: PgPool, doc: Document) -> Result<PostDetail, ApiError> {
+async fn assemble_detail(
+    pool: PgPool,
+    outlines: &KeptOutlines,
+    doc: Document,
+) -> Result<PostDetail, ApiError> {
     let changes = PgDocumentChanges::new(pool.clone()).list(doc.id).await?;
     let adjacency = PgDocumentAdjacencyRepository::new(pool);
     let detail = AssembleDocumentDetail::new(&adjacency).execute(doc).await?;
-    Ok(PostDetail {
-        changes: changes.into_iter().map(ChangeOut::from).collect(),
-        ..detail.into()
-    })
+    let outline = outlines.of(&detail.doc.body_html).await?;
+    let changes = changes.into_iter().map(ChangeOut::from).collect();
+    Ok(PostDetail::new(detail, &outline, changes))
 }
 
 // ── Reactions ─────────────────────────────────────────────────────────────────

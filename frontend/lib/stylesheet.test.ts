@@ -55,6 +55,8 @@ function namesAnElement(compound: string): boolean {
 // Compiling the whole stylesheet takes seconds, which on a busy machine is more than a test's usual limit.
 const COMPILE_MS = 30_000;
 
+const sheet = (name: string) => compile(join(import.meta.dirname, `../styles/${name}.scss`), { quietDeps: true, silenceDeprecations: ["import"] });
+
 describe("the stylesheet", () => {
   it("knows a rule that restyles the page from one that does not", () => {
     expect(restylesThePage(".row:has(> .switch) > *")).toBe(true);
@@ -72,11 +74,12 @@ describe("the stylesheet", () => {
   });
 
   it("has no rule that restyles the whole page when an element is added", { timeout: COMPILE_MS }, () => {
-    const { css } = compile(join(import.meta.dirname, "../styles/globals.scss"), { quietDeps: true, silenceDeprecations: ["import"] });
     const found: string[] = [];
-    postcss.parse(css).walkRules((rule) => {
-      found.push(...rule.selectors.filter(restylesThePage));
-    });
+    for (const { css } of [sheet("globals"), sheet("owner")]) {
+      postcss.parse(css).walkRules((rule) => {
+        found.push(...rule.selectors.filter(restylesThePage));
+      });
+    }
     expect(found).toEqual([]);
   });
 });

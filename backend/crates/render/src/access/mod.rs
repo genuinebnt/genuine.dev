@@ -602,6 +602,9 @@ fn wider_than_a_phone(text: &str) -> Option<String> {
                 .to_owned(),
         );
     }
+    if !text.contains("style") {
+        return None;
+    }
     tags_with_any(text)
         .filter_map(|tag| attribute(tag, "style"))
         .find_map(|style| {
@@ -643,6 +646,10 @@ const COLOUR_PROPERTIES: [&str; 7] = [
 ];
 
 fn has_colour_literal(text: &str) -> bool {
+    // Most drawings only name colours of the theme, and then there is nothing to look for in their tags.
+    if !["#", "rgb", "hsl"].iter().any(|start| text.contains(start)) {
+        return false;
+    }
     declared(text).any(|(before, value)| {
         is_colour_literal(value)
             && COLOUR_PROPERTIES

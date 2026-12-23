@@ -1,9 +1,11 @@
 //! One HTML tag read the way HTML splits it: names end at space, `/`, `=` or `>`, and only a quoted value may hold them.
 
+use std::borrow::Cow;
+
 /// A tag as it was written.
 pub(crate) struct Tag<'a> {
     /// Lower case: HTML does not tell cases apart.
-    pub(crate) name: String,
+    pub(crate) name: Cow<'a, str>,
     /// In order, a repeated name included; the browser takes the first.
     pub(crate) attributes: Vec<Attribute<'a>>,
     pub(crate) closes_itself: bool,
@@ -13,7 +15,7 @@ pub(crate) struct Tag<'a> {
 
 pub(crate) struct Attribute<'a> {
     /// Lower case.
-    pub(crate) name: String,
+    pub(crate) name: Cow<'a, str>,
     /// As written: character references are not decoded.
     pub(crate) value: Option<&'a str>,
     pub(crate) double_quoted: bool,
@@ -24,7 +26,7 @@ pub(crate) fn read(text: &str) -> Tag<'_> {
     let ends_name = |c: char| c.is_ascii_whitespace() || c == '/' || c == '>';
     let name_end = text.find(ends_name).unwrap_or(text.len());
     let mut tag = Tag {
-        name: text[..name_end].to_ascii_lowercase(),
+        name: lower_case(&text[..name_end]),
         attributes: Vec::new(),
         closes_itself: false,
         length: None,
@@ -46,7 +48,7 @@ pub(crate) fn read(text: &str) -> Tag<'_> {
         let length = at[first..]
             .find(|c: char| ends_name(c) || c == '=')
             .map_or(at.len(), |found| found + first);
-        let name = at[..length].to_ascii_lowercase();
+        let name = lower_case(&at[..length]);
         at = at[length..].trim_start_matches(|c: char| c.is_ascii_whitespace());
         let mut value = None;
         let mut double_quoted = false;
@@ -73,5 +75,14 @@ pub(crate) fn read(text: &str) -> Tag<'_> {
             value,
             double_quoted,
         });
+    }
+}
+
+/// `name` in lower case, which it nearly always is already.
+fn lower_case(name: &str) -> Cow<'_, str> {
+    if name.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        Cow::Owned(name.to_ascii_lowercase())
+    } else {
+        Cow::Borrowed(name)
     }
 }
