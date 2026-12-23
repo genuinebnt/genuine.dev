@@ -3,7 +3,7 @@
 // The editor's right panel: cards of rows on one 4px grid. A row is a picture tile, a small name over its value, and what acts on it
 // at the end, all on the same three lines down the panel; the whole row is the field. The Document, Checks and Block tabs share these
 // parts, in the panel and in a phone's sheet (`components/editor/DocumentTab.tsx`, `ChecksTab.tsx`, `BlockTab.tsx`).
-// Surfaces are grey. Colour is kept for what it says: the cover's own drawing, a state (ring, tick, a finding's dot) and the current choice.
+// Surfaces are grey and flat. Colour is on a row's picture, softly, and on what it says something about: a state or the current choice.
 
 $gap: 12px; // between cards
 $pad: 12px; // inside a card, and from a tile to its words
@@ -14,6 +14,8 @@ $tile: 32px;
 
 @mixin small-name { font: 600 10.5px/1.5 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 @mixin card { border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--raise) 32%, var(--panel)); }
+// A picture's own colour, flat: a wash of it behind, and the drawing taken a step towards grey.
+@mixin soft($ink) { background: color-mix(in oklab, #{$ink} 11%, transparent); color: color-mix(in oklab, #{$ink} 82%, var(--mut)); }
 // A small button in a row: grey until pointed at.
 @mixin row-button($ink: var(--fg)) {
   block-size: 26px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 8px; background: none; font: 500 12px var(--sans); color: $ink; cursor: pointer;
@@ -30,10 +32,9 @@ $tile: 32px;
 
 // ── the tile at the head of a row ───────────────────────────────────────────
 .ed-ic {
-  flex: none; display: grid; place-items: center; inline-size: $tile; block-size: $tile; border-radius: 8px; background: color-mix(in oklab, var(--fg) 7%, transparent); color: var(--mut); transition: color var(--dur-fast) var(--ease);
+  flex: none; display: grid; place-items: center; inline-size: $tile; block-size: $tile; border-radius: 8px; @include soft(var(--i));
   svg { inline-size: 16px; block-size: 16px; }
 }
-@mixin wake-tile { .ed-ic { color: var(--fg); } }
 
 // ── the cover ───────────────────────────────────────────────────────────────
 .ed-cov { display: grid; grid-template-columns: minmax(0, 1fr); gap: $gap; }
@@ -113,12 +114,14 @@ $tile: 32px;
 
 // ── a row: a name over its value ────────────────────────────────────────────
 .ed-prop {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: 9px $pad; transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-  &.has-ic { grid-template-columns: $tile minmax(0, 1fr); column-gap: $pad; > .ed-ic { grid-row: 1 / 3; align-self: start; margin-block-start: 2px; } }
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: 10px $pad; transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  &.has-ic { grid-template-columns: $tile minmax(0, 1fr); column-gap: $pad; > .ed-ic { grid-row: 1 / 3; } }
   &.has-ic.tall { > .ed-ic { grid-row: 1; margin: 0; } > .ed-prop-v { grid-column: 1 / -1; margin-block-start: 8px; } }
-  @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); @include wake-tile; }
+  @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); }
   &:has(:is(input, textarea):focus, [aria-expanded="true"]) { background: color-mix(in oklab, var(--raise) 60%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
 }
+// Its arrow is level with the picture, not with the value under the name.
+.ed-prop.has-ic:not(.tall) .ed-prop-v > :is(.k-select, .k-selbtn) { padding-inline-end: 24px; > svg { position: absolute; inset-inline-end: $pad; inset-block-start: calc(50% - 6px); } }
 .ed-prop.tall:not(.has-ic) > .ed-prop-v { margin-block-start: 8px; }
 .ed-prop-l {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 16px;
@@ -154,13 +157,13 @@ $tile: 32px;
   &.over { --fill: var(--warn); color: var(--warn); }
 }
 .ed-addr { display: flex; align-items: center; min-inline-size: 0; > span { flex: none; font: 400 12.5px var(--mono); color: var(--dim); } }
-.ed-series-part {
-  position: relative; z-index: 1; display: grid; grid-template-columns: auto 32px minmax(0, 1fr); align-items: center; gap: 6px 8px; padding-block-start: 2px;
-  > .n { font: 400 12.5px var(--sans); color: var(--dim); }
-  .k-inp:last-child { padding-inline-start: 10px; border-inline-start: 1px solid var(--line2); }
+// The part a post is in its series: two fields under the series, on the same line as its name.
+.ed-group > .ed-series-part {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); margin-inline-start: $tile + $pad; border-block-start: 0; > .ed-prop { padding-block-start: 0; }
+  > .ed-prop + .ed-prop { &::before { content: ""; position: absolute; inset-block: 2px 12px; inset-inline-start: 0; inline-size: 1px; background: var(--line2); } }
 }
 .ed-pips {
-  grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
+  grid-column: 1 / -1; margin: 0 $pad 10px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
   i { block-size: 4px; border-radius: 2px; background: var(--line); transition: background var(--dur) var(--ease); &.was { background: var(--dim); } &.on { background: var(--acc); } }
 }
 .ed-prop-sw {
@@ -187,7 +190,7 @@ $tile: 32px;
   b { display: block; font: 600 13.5px/1.35 var(--sans); color: var(--fg); }
   small { display: block; margin-block-start: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/1.4 var(--sans); color: var(--dim); }
   &[aria-expanded="true"] { background: color-mix(in oklab, var(--raise) 40%, transparent); .go { rotate: 90deg; color: var(--fg); } }
-  @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); .go { color: var(--fg); } @include wake-tile; }
+  @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); .go { color: var(--fg); } }
 }
 // The phone's two other views, side by side over the form.
 .ed-jumps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $gap; margin-block-end: $gap; .ed-fold-h { @include card; } }
@@ -270,7 +273,7 @@ $tile: 32px;
 // ── a block ─────────────────────────────────────────────────────────────────
 .ed-ins-head {
   @include card; display: flex; align-items: center; gap: $pad; padding: $pad;
-  > .ic { flex: none; inline-size: 36px; block-size: 36px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in oklab, var(--fg) 7%, transparent); font: 700 12px var(--mono); color: var(--c); }
+  > .ic { flex: none; inline-size: 36px; block-size: 36px; display: grid; place-items: center; border-radius: 8px; @include soft(var(--c)); font: 700 12px var(--mono); }
   > div:not(.ed-ins-acts) { flex: 1; min-inline-size: 0; }
   b { display: block; font: 600 14.5px/1.35 var(--sans); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { font: 500 11.5px/1.4 var(--mono); color: var(--dim); }
@@ -307,8 +310,8 @@ $tile: 32px;
   .mi {
     grid-template-columns: 28px minmax(0, 1fr); column-gap: $pad; min-block-size: 46px; padding: 8px $pad; font: 500 13.5px/1.35 var(--sans); color: var(--fg);
     transition: background var(--dur-fast) var(--ease);
-    i { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 8px; background: color-mix(in oklab, var(--fg) 7%, transparent); font-size: 12px; color: var(--mut); }
-    @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); i { color: var(--fg); } }
+    i { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 8px; @include soft(var(--vio)); font-size: 12px; }
+    @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); }
   }
 }
 .ed-ins-ask { display: flex; align-items: center; gap: 8px; > .k-inp { flex: 1; min-inline-size: 0; } }
@@ -319,7 +322,6 @@ $tile: 32px;
   .ed-prop-l { > :is(label, span:first-child) { font-size: 11.5px; } }
   .ed-prop-v { :is(.k-inp, .k-select, .k-selbtn) { block-size: 28px; min-block-size: 28px; font-size: 16px; } .k-inp.mono { font-size: 16px; } .dtf-open { inline-size: 28px; block-size: 28px; } }
   .ed-addr > span { font-size: 16px; }
-  .ed-series-part { grid-template-columns: auto 40px minmax(0, 1fr); > .n { font-size: 14px; } }
   .ed-prop-sw .k-switch { block-size: 52px; font-size: 15px; }
   .ed-prop-ai, .ed-vio, .ed-issue-m button, .ed-ready-m button, .ed-chips-offer button { block-size: 36px; padding-inline: 14px; font-size: 14px; }
   .ed-quiet { min-block-size: 36px; padding-inline: 14px; font-size: 14px; }

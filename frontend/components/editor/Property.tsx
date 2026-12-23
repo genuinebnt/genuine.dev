@@ -13,6 +13,7 @@ export function Property({
   htmlFor,
   tip,
   icon,
+  tone,
   tall = false,
   missing = false,
   end,
@@ -22,6 +23,8 @@ export function Property({
   htmlFor?: string;
   tip?: string;
   icon?: SheetIconName;
+  /** The icon's colour, when the value has one of its own. */
+  tone?: string;
   tall?: boolean;
   missing?: boolean;
   end?: ReactNode;
@@ -35,7 +38,7 @@ export function Property({
   );
   return (
     <div className={`ed-prop${tall ? " tall" : ""}${icon ? " has-ic" : ""}`}>
-      {icon && <SheetIcon name={icon} />}
+      {icon && <SheetIcon name={icon} tone={tone} />}
       <div className="ed-prop-l">
         {htmlFor ? (
           <label htmlFor={htmlFor} data-tip={tip}>

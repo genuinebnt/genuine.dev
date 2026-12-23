@@ -28,6 +28,7 @@ import { SearchResultPreview, SharedLinkPreview } from "./ReaderPreviews";
 import { ReadyCard } from "./ReadyCard";
 import { ReferencesFold } from "./ReferencesFold";
 import { showField } from "./showSetting";
+import { topicColor } from "../../lib/topic";
 import type { EditorSession } from "./useEditorSession";
 import { usePasses } from "./usePasses";
 import { useSetField } from "./useSetField";
@@ -161,7 +162,7 @@ function Essentials({ session, missing }: { session: EditorSession; missing: Set
         <TopicProperty session={session} missing={missing.has("topic")} />
         {fields.kind === "post" && <SeriesProperty session={session} />}
         {fields.kind === "wiki" && <WikiPlace session={session} />}
-        <Property icon="tags" label="Tags" htmlFor={fieldId("tags")} missing={missing.has("tags")}>
+        <Property icon="tags" tall label="Tags" htmlFor={fieldId("tags")} missing={missing.has("tags")}>
           <ChipField id={fieldId("tags")} label="Add a tag" placeholder="Add tags" values={tags} items={knownTags} offers={offered} onChange={(next) => setField("tags", next.join(", "))} />
         </Property>
       </div>
@@ -252,7 +253,7 @@ function TopicProperty({ session, missing }: { session: EditorSession; missing: 
     setAnchor(null);
   };
   return (
-    <Property icon="topic" label="Topic" htmlFor={fieldId("topic")} missing={missing}>
+    <Property icon="topic" tone={fields.topic ? topicColor(fields.topic) : undefined} label="Topic" htmlFor={fieldId("topic")} missing={missing}>
       <button id={fieldId("topic")} className="k-selbtn" type="button" aria-haspopup="true" aria-expanded={anchor !== null} aria-label={`Topic: ${topic?.label ?? (fields.topic || "none")}`} onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}>
         {fields.topic ? (
           <span className="tx">{topic?.label ?? fields.topic}</span>
@@ -289,11 +290,33 @@ function SeriesProperty({ session }: { session: EditorSession }) {
     setAnchor(null);
   };
   return (
-    <Property icon="series" label="Series" htmlFor="ed-f-series">
-      <button id="ed-f-series" className="k-selbtn" type="button" aria-haspopup="true" aria-expanded={anchor !== null} aria-label={`Series: ${fields.seriesName || "none"}`} onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}>
-        <span className={fields.seriesName ? "tx" : "none"}>{fields.seriesName || "Not in a series"}</span>
-        <Chevron />
-      </button>
+    <>
+      <Property icon="series" label="Series" htmlFor="ed-f-series">
+        <button id="ed-f-series" className="k-selbtn" type="button" aria-haspopup="true" aria-expanded={anchor !== null} aria-label={`Series: ${fields.seriesName || "none"}`} onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}>
+          <span className={fields.seriesName ? "tx" : "none"}>{fields.seriesName || "Not in a series"}</span>
+          <Chevron />
+        </button>
+        {anchor && (
+          <Popover anchor={anchor} onClose={() => setAnchor(null)} className="ed-list" menu="Series">
+            <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => choose("", "")}>
+              Not in a series
+            </button>
+            {series.map((option) => (
+              <button
+                key={option.slug}
+                type="button"
+                role="menuitemradio"
+                aria-checked={option.name === fields.seriesName}
+                className={option.name === fields.seriesName ? "on" : ""}
+                onClick={() => choose(option.name, (option.parts.find((part) => part.slug === fields.slug)?.part ?? option.parts.length + 1).toString())}
+              >
+                {option.name}
+                <kbd>{option.parts.length}</kbd>
+              </button>
+            ))}
+          </Popover>
+        )}
+      </Property>
       {fields.seriesName && (
         <div className="ed-series-part">
           {parts > 1 && parts <= MAX_PIPS && (
@@ -303,32 +326,15 @@ function SeriesProperty({ session }: { session: EditorSession }) {
               ))}
             </span>
           )}
-          <span className="n">Part</span>
-          <NumberField ariaLabel="Part" min={1} value={fields.seriesPart} onChange={(next) => setField("seriesPart", next)} />
-          <input {...fieldProps("text")} className="k-inp" placeholder="Short name" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
+          <Property label="Part" htmlFor="ed-f-part">
+            <NumberField id="ed-f-part" ariaLabel="Part" min={1} value={fields.seriesPart} onChange={(next) => setField("seriesPart", next)} />
+          </Property>
+          <Property label="Short name" htmlFor="ed-f-part-label">
+            <input {...fieldProps("text")} id="ed-f-part-label" className="k-inp" placeholder="None" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
+          </Property>
         </div>
       )}
-      {anchor && (
-        <Popover anchor={anchor} onClose={() => setAnchor(null)} className="ed-list" menu="Series">
-          <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => choose("", "")}>
-            Not in a series
-          </button>
-          {series.map((option) => (
-            <button
-              key={option.slug}
-              type="button"
-              role="menuitemradio"
-              aria-checked={option.name === fields.seriesName}
-              className={option.name === fields.seriesName ? "on" : ""}
-              onClick={() => choose(option.name, (option.parts.find((part) => part.slug === fields.slug)?.part ?? option.parts.length + 1).toString())}
-            >
-              {option.name}
-              <kbd>{option.parts.length}</kbd>
-            </button>
-          ))}
-        </Popover>
-      )}
-    </Property>
+    </>
   );
 }
 
