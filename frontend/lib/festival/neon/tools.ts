@@ -87,8 +87,8 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
       row(g, from, beyond, curb, 46 * s, 3, light ? 0.09 : 0.08, false);
       row(g, from, beyond, curb, 27 * s, 8, light ? 0.17 : 0.14, true);
       const wet = g.createLinearGradient(0, curb, 0, h);
-      wet.addColorStop(0, tone(light ? 0.3 : 0.2, ink.wall));
-      wet.addColorStop(1, tone(light ? 0.18 : 0.1, ink.wall));
+      wet.addColorStop(0, tone(light ? 0.4 : 0.2, ink.wall));
+      wet.addColorStop(1, tone(light ? 0.24 : 0.1, ink.wall));
       g.fillStyle = wet;
       g.fillRect(0, curb, w, h - curb);
       g.fillStyle = tone(light ? 0.46 : 0.34, ink.wall);
@@ -96,15 +96,15 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
       // A sign's light on the wet street, straight down from it.
       const pool = (x: number, colour: Rgb, across: number) => {
         const G = g.createLinearGradient(0, curb, 0, curb + POOL * s);
-        G.addColorStop(0, `rgba(${colour},${light ? 0.34 : 0.42})`);
+        G.addColorStop(0, `rgba(${colour},${light ? 0.5 : 0.42})`);
         G.addColorStop(1, `rgba(${colour},0)`);
         g.fillStyle = G;
         for (let i = 0; i < 5; i++) g.fillRect(x - across / 2 + i * 1.5, curb + 3 + i * 4.4 * s, across - i * 3, 2.2 * s);
       };
-      const postAt = phone ? w - 118 : Math.min(w - 330, besideNumber - 70);
+      const postAt = phone ? w - 118 : Math.min(w - 300, besideNumber - 40);
       pool(postAt + 1 * s, ink.cyan, 26 * s);
-      pool(postAt + 96 * s, ink.pink, 22 * s);
-      pool(postAt + 58 * s, ink.cyan, 15 * s);
+      pool(postAt + 66 * s, ink.pink, 24 * s);
+      pool(postAt + 34 * s, ink.cyan, 16 * s);
       const q = seeded(19);
       for (let i = 0; i < w / 34; i++) {
         g.fillStyle = `rgba(${light ? [255, 255, 255] : [190, 200, 255]},${light ? 0.6 : 0.16})`;
@@ -116,13 +116,13 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
         plate(g, -13, -29, 26, 7.4, 1.2, dark, 0.6);
         letters(g, "no way out", 0, -25.2, 3.6, ink.amber, 1);
         at(g, -26, 1, 0, 1.6, () => walker(g, 0, 0, ink.pink));
-        machine(g, 58, 0, 1.1, 0.6);
-        at(g, 96, 0, 0, 1, () => {
-          house(g, 30, 50, 31);
-          says(g, -30, { kind: "tall", says: "404", ink: "pink", size: 9 });
+        at(g, 66, 0, 0, 1, () => {
+          house(g, 36, 62, 31);
+          town.roof(g, 6, -63, 1, light ? 0.3 : 0.22);
+          says(g, -36, { kind: "tall", says: "404", ink: "pink", size: 9 });
         });
+        machine(g, 36, 1, 1.2, 0.6);
       });
-      if (!phone) at(g, postAt - 130 * s * 0.8, curb + 2, 0, s, () => cooler(g, 0, 0, 1, 0, 0));
     },
   };
 
@@ -138,7 +138,7 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
       stroke(g, [[0, 0], [0, -20]], 1, steel);
       says(g, -23, { kind: "flat", says: ">_", ink: "cyan", size: 8 });
     });
-    cooler(g, 90, -1, 1, 0, 0);
+    machine(g, 90, -1, 0.84, 0.6);
   };
   /** Two tubes chase each other round the assistant's star. */
   const working = (g: Pen, t: number) => {
@@ -274,27 +274,26 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
   return {
     land,
     shelf: {
+      // One corner late at night: the tea house between two tall houses, and somebody on the way to it.
       stands: [
-        [0.09, (g) => machine(g, 0, 0, 1, 0.7), 1.5],
-        [0.29, corner, 1.05],
-        [0.5, teaHouse, 1.7],
-        [0.615, (g) => walker(g, 0, 0, ink.violet), 1.7],
-        [0.2, (g) => walker(g, 0, 0, ink.cyan), 1.7],
+        [-84, corner, 1.05],
         [
-          0.77,
+          94,
           (g) => {
             house(g, 34, 60, 27);
             town.roof(g, 8, -61, 1, light ? 0.3 : 0.22);
-            at(g, -18, 0, 0, 1, () => says(g, -36, { kind: "tall", says: "NaN", ink: "cyan", size: 9 }));
-            at(g, 5, 0, 0, 1, () => says(g, -10, { kind: "flat", says: "2>&1", ink: "violet", size: 6.4 }));
+            at(g, 18, 0, 0, 1, () => says(g, -38, { kind: "tall", says: "NaN", ink: "cyan", size: 9 }));
           },
           1.05,
         ],
-        [0.9, (g) => cooler(g, 0, 0, 1, 0, 0), 1.5],
+        [-140, (g) => machine(g, 0, 0, 1, 0.7), 1.5],
+        [14, teaHouse, 1.7],
+        [-46, (g) => walker(g, 0, 0, ink.cyan), 1.7],
+        [138, (g) => walker(g, 0, 0, ink.violet), 1.7],
       ],
-      few: [[0.24, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [0.5, (g) => walker(g, 0, 0, ink.pink), 1.3], [0.8, teaHouse, 1.02]],
+      few: [[-44, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [-20, (g) => walker(g, 0, 0, ink.pink), 1.2], [24, teaHouse, 1.1]],
       moves: (g, put, t, wide) => {
-        if (wide) put(0.655 + Math.sin((t / 20) * TAU) * 0.03, (g) => at(g, 0, -34, 0, 1, () => drone(g, 0, 0, 1, 1, t)), 1.5);
+        if (wide) put(82, (g) => at(g, 0, -64, 0, 1, () => drone(g, 0, 0, 1, smooth(Math.sin((t / 20) * TAU) * 2 + 1), t)));
       },
     },
     facts: [

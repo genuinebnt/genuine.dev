@@ -136,9 +136,11 @@ export type Costume = {
 
 export type MakeCostume = (look: Look, moving: boolean) => Costume;
 
-/** Where something `half` to each side and `tall` can stand on a card without reaching into words: at x, at the card's other end, or nowhere. */
+/** What is kept free round something that stands on a card. */
+const AIR = 3;
+/** Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. */
 export function standingRoom({ box, isClearOver }: Part, x: number, half: number, tall: number): number | null {
-  return [x, box.w - x].find((at) => isClearOver({ x: at - half, y: -tall, w: half * 2, h: tall })) ?? null;
+  return [x, box.w - x].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
 }
 
 /** A strip along the top edge of a part: `above` over it and `below` down its front. */

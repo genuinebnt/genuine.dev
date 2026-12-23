@@ -9,9 +9,9 @@ export function icons(look: Look) {
   const { light, tone } = look;
   const ink = questInks(look);
   const line = tone(light ? 0.78 : 0.72, ink.line);
-  const pencil = tone(light ? 0.4 : 0.36, ink.line);
+  const pencil = tone(light ? 0.4 : 0.5, ink.line);
   /** Paper with nothing on it yet. */
-  const blank = tone(light ? 0.18 : 0.13, ink.paper);
+  const blank = tone(light ? 0.18 : 0.24, ink.paper);
   const lit = `rgba(${ink.lamp},${light ? 0 : 0.95})`;
   const wash = (colour: Rgb, amount = 0.72) => tone(light ? amount : amount * 0.86, colour);
 

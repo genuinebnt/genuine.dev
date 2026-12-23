@@ -122,6 +122,7 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     plate(g, 29.6, -20, 8.8, 9, 0.5, white, 0.45);
     for (const y of [-17.6, -15.6, -13.6]) draw(g, `M31 ${y}l6 0`, 0.4);
   };
+  const waiting = (g: Pen) => (busStop(g), person(g, 8, 0, 1.06, ink.pink, ink.roof, hair, ink.teal));
   /** A post box with nothing in it, which is rare. */
   const postBox = (g: Pen) => {
     draw(g, "M0 0L0-12", 2, tone(light ? 0.6 : 0.56, ink.stone));
@@ -318,7 +319,7 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
         const a = -Math.PI / 2 + u * TAU * 1.96;
         // The first time round is a ring, the second its petals.
         const out = smooth((u - 0.48) / 0.05);
-        const r = R + 2 + out * (2.6 + 5.4 * Math.abs(Math.sin(((u - 0.51) * 1.96 * petals * Math.PI))));
+        const r = R + 2 + out * (2 + 3.4 * Math.abs(Math.sin(((u - 0.51) * 1.96 * petals * Math.PI))));
         g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
       g.stroke();
@@ -334,32 +335,31 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
   return {
     land,
     shelf: {
+      // One corner of the street: the last bus stop, and the house behind it.
       stands: [
-        [0.09, home, 1.24],
-        [0.255, postBox, 1.3],
-        [0.35, (g) => bicycle(g, 0, 0, 1, 0, 0), 1.5],
-        [0.505, (g) => (busStop(g), person(g, 8, 0, 1.06, ink.pink, ink.roof, hair, ink.teal)), 1.36],
-        [0.65, flowers, 1.3],
-        [0.75, (g) => vending(g, 0, 0, 1, 0, 0), 1.5],
-        [0.9, (g) => fan(g, 0, 0, 0), 1.5],
+        [-180, flowers, 0.8],
+        [-134, home, 1.24],
+        [-32, (g) => vending(g, 0, 0, 1, 0, 0), 1.36],
+        [46, waiting, 1.36],
+        [142, (g) => bicycle(g, 0, 0, 1, 0, 0), 1.36],
       ],
-      few: [[0.17, (g) => bicycle(g, 0, 0, 1, 0, 0), 1], [0.5, postBox, 1], [0.82, (g) => vending(g, 0, 0, 1, 0, 0), 0.94]],
+      few: [[-34, (g) => vending(g, 0, 0, 1, 0, 0), 0.94], [16, waiting, 0.94]],
       moves: (g, put, t, wide) => {
         // Now and then a gull goes by, a long way up.
         if (!wide) return;
         const u = ((t / 30) % 1) * 1.6;
         if (u > 1) return;
         g.globalAlpha = Math.min(1, u * 8, (1 - u) * 8);
-        put(0.06 + u * 0.86, () => {
+        put(-190 + u * 380, () => {
           const flap = Math.sin(t * 5) * 2.4;
-          at(g, 0, -86 + Math.sin(u * 9) * 5, 1, () => draw(g, `M-8 ${(-flap).toFixed(1)}Q-4-4 0 0Q4-4 8 ${(-flap).toFixed(1)}`, 1.1, tone(0.66, ink.line)));
+          at(g, 0, -92 + Math.sin(u * 9) * 5, 1, () => draw(g, `M-8 ${(-flap).toFixed(1)}Q-4-4 0 0Q4-4 8 ${(-flap).toFixed(1)}`, 1.1, tone(0.66, ink.line)));
         });
         g.globalAlpha = 1;
       },
     },
     facts: [
       (g) => (cat(g, 0, 0, 1.5, ink.ginger), sunflower(g, 27, 0, 34, 1)),
-      (g) => fan(g, 4, 0, 0),
+      waiting,
       (g) => noodles(g, -4, 0, 0),
     ],
     perch: (g) => {

@@ -93,11 +93,14 @@ function emptiness(element: Element, also: string, from?: PagePlace): (area: Are
 
 /** How far up the page's tree the words over a part are looked for: they stand in what comes just before it, or before what holds it. */
 const LEVELS = 4;
-/** Whether no words stand in a stretch over a part, for what is tall enough to reach the line above. */
+/** Cards that have something on them already: Articles' scene stands on one, and a finished post has its medal. */
+const TAKEN = ".ly-head + .wri-ins, section.done";
+/** Whether neither words nor a section's line stand in a stretch over a part, for what is tall enough to reach them. */
 function isClearOver(element: Element, area: Area): boolean {
+  if (element.matches(TAKEN)) return false;
   const from = placeOf(element);
   for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++)
-    if (node.previousElementSibling && !emptiness(node.previousElementSibling, CONTROLS, from)(area)) return false;
+    if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, .rule`, from)(area)) return false;
   return true;
 }
 

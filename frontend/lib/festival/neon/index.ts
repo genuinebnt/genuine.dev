@@ -23,18 +23,6 @@ export const neon: MakeCostume = (look, moving) => {
   const scene: Costume["scene"] = [{ still: town.still, movesIn: { x: 900, y: 0, w: 540, h: 190 }, move: (g, t) => town.move(g, t, PERIOD, moving) }];
 
   /** Wires from the header, with a small sign and a lantern on them. */
-  const fromHeader: Drawing = {
-    area: { x: 560, y: 0, w: 124, h: 46 },
-    still: (g) => {
-      wire(g, 566, 678, 9, ink.wall);
-      wire(g, 574, 662, 6, ink.pink);
-      const drop = (u: number) => 18 * 2 * u * (1 - u) * 0.5 * 2;
-      for (const u of [0.32, 0.66]) stroke(g, [[566 + 112 * u, drop(u) - 0.4], [566 + 112 * u, drop(u) + 7]], 0.7);
-      sign(g, { x: 566 + 112 * 0.32, y: drop(0.32) + 14, kind: "flat", says: "{ }", ink: "cyan", size: 8 }, 1);
-      sign(g, { x: 566 + 112 * 0.66, y: drop(0.66) + 15, kind: "round", says: "λ", ink: "pink", size: 7.6 }, 1);
-    },
-  };
-
   // ── The parts of the page ──
   const spot = (box: Box, seed: number) => {
     const q = seeded(seed * 41 + 7);
@@ -284,7 +272,6 @@ export const neon: MakeCostume = (look, moving) => {
           stall(g, fromRight(1266), 0.4, 1.2, 0, 0);
           machine(g, fromRight(1348), 0.4, 1.06, 0.6);
           machine(g, 88, 0.4, 0.96, 0.6);
-          cooler(g, 116, 0.4, 0.96, 0, 0);
           if (field) {
             g.save();
             g.translate(field.x, field.y);
@@ -339,5 +326,5 @@ export const neon: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 12px", scene, fromHeader, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px 0 12px", scene, dress, footer, air };
 };

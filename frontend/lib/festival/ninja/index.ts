@@ -183,16 +183,6 @@ export const ninja: MakeCostume = (look, moving) => {
     beyond: ninjaTools(look, things),
     avatarMargin: "0 16px 0 8px",
     scene: { still, movesIn: { x: 1110, y: 0, w: 330, h: 196 }, move },
-    fromHeader: {
-      area: { x: 574, y: 0, w: 104, h: 50 },
-      still: (g) => {
-        // Somebody has been listening all along.
-        draw(g, "M646 0L646 9", 0.9);
-        upsideDown(g, 646, 8, 0.98, ink.cloth);
-        draw(g, "M600 0L600 5", 0.7);
-        lantern(g, 600, 8, 1.7, true, ":22");
-      },
-    },
     cards: {
       half: 20, tall: 36, things: [gone, target, tanuki, scroll, calm],
       edge: (g, box, x, i) => {
