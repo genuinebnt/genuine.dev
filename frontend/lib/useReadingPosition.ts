@@ -31,14 +31,15 @@ function useFrameSampler(onFrame: () => void, key: unknown) {
       });
     };
     measure();
-    window.addEventListener("scroll", schedule, { passive: true });
+    // Capture, because a pane's scroll does not bubble up to the window.
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("load", schedule);
     const article = document.getElementById(READING_TARGET_ID);
     const growth = article ? new ResizeObserver(schedule) : null;
     if (article) growth?.observe(article);
     return () => {
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
       window.removeEventListener("load", schedule);
       growth?.disconnect();
@@ -75,9 +76,8 @@ export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key =
   useFrameSampler(() => {
     const percent = pageProgress();
     line.current?.style.setProperty("--tipc", progressTipColor(percent));
-    // The tip is the reader's place in an article: at the start, or on a page that is not one, it is a stray dot at the screen edge.
-    const inArticle = document.getElementById(READING_TARGET_ID) !== null;
-    line.current?.style.setProperty("--tip", inArticle && percent > 0 ? "1" : "0");
+    // Before the first scroll the tip has no strip behind it and is a stray dot at the screen edge.
+    line.current?.style.setProperty("--tip", percent > 0 ? "1" : "0");
     smoother.current?.set(percent / 100);
   }, key);
 }

@@ -13,13 +13,20 @@ export function articleProgress(rect: { top: number; bottom: number }, height: n
   return Math.min(100, Math.max(0, (-rect.top / total) * 100));
 }
 
-/** How far through the page the reader is, 0–100: through the article where there is one, otherwise down the page. */
+/** How far down a scrolling box is, 0–100; 0 when everything in it fits. */
+export function scrolledShare({ scrollTop, scrollHeight, clientHeight }: Pick<Element, "scrollTop" | "scrollHeight" | "clientHeight">): number {
+  const max = scrollHeight - clientHeight;
+  return max > 0 ? Math.min(100, Math.max(0, (scrollTop / max) * 100)) : 0;
+}
+
+/**
+ * How far through the page the reader is, 0–100: through the article where there is one, otherwise down the page, or
+ * down its `data-page-scroll` pane where the window itself does not scroll (the editor).
+ */
 export function pageProgress(): number {
   const target = document.getElementById(READING_TARGET_ID);
   if (target) return articleProgress(target.getBoundingClientRect(), target.offsetHeight, window.innerHeight);
-  const doc = document.documentElement;
-  const max = doc.scrollHeight - doc.clientHeight;
-  return max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) : 0;
+  return scrolledShare(document.querySelector("[data-page-scroll]") ?? document.documentElement);
 }
 
 /** The colour the bar's tip takes for the stretch of the gradient it is crossing. */

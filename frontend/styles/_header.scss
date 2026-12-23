@@ -30,7 +30,7 @@
 .hdr.reading { transition: transform var(--dur) var(--ease); }
 html[data-chrome="away"] .hdr.reading:not(:has(:focus-visible, [aria-expanded="true"])) {
   transform: translateY(-100%);
-  .hd-prog { bottom: auto; top: calc(100% + 1px); }
+  .hd-prog { bottom: auto; top: calc(100% + 1px + var(--safe-top)); }
 }
 html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
@@ -371,7 +371,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   .hdr { transition: transform var(--dur) var(--ease); }
   html[data-chrome="away"] .hdr:not(:has(:focus-visible, [aria-expanded="true"])) {
     transform: translateY(-100%);
-    .hd-prog { bottom: auto; top: calc(100% + 1px); }
+    .hd-prog { bottom: auto; top: calc(100% + 1px + var(--safe-top)); }
   }
   // What sticks under the header sticks to the screen's top while the header is away.
   html[data-chrome="away"] { --stick-top: var(--safe-top); }
