@@ -13,6 +13,7 @@ use super::graph::{self, LinkFacts};
 use super::operations::{self, OperationsFacts};
 use super::owner_clock::OwnerClock;
 use super::shape::Shape;
+use super::usage::{self, UsageFacts};
 use crate::domain::Status;
 
 /// A post or page reduced to what the detectors ask about it.
@@ -55,6 +56,7 @@ pub struct InsightInput {
     pub assistant: AssistantFacts,
     pub calendar: CalendarFacts,
     pub claims: ClaimFacts,
+    pub usage: UsageFacts,
     /// The zone and styles every time in a finding is worked out and written in.
     pub clock: OwnerClock,
 }
@@ -141,6 +143,7 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     all.extend(assistant::detectors());
     all.extend(calendar::detectors());
     all.extend(contradictions::detectors());
+    all.extend(usage::detectors());
     all
 }
 
@@ -699,7 +702,7 @@ impl Detector<InsightInput> for AiSpend {
                 label: "Open AI settings".to_owned(),
                 href: "/admin/settings/ai".to_owned(),
             }),
-            surfaces: on(&HEALTH),
+            surfaces: on(&["articles", "home", "settings", "ai"]),
             value: 0.8,
             confidence: if now.day() < 5 { 0.6 } else { 0.9 },
             valid_until: None,

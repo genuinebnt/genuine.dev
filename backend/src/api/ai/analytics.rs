@@ -20,7 +20,7 @@ use crate::domain::AiFeature;
 use crate::infra::agent::findings::TookIn;
 use crate::infra::agent::threads::{self, Ending};
 use crate::infra::ai;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
 
@@ -93,15 +93,9 @@ pub async fn ask(
             ],
             max_tokens: ANSWER_MAX_TOKENS,
         },
+        &Call::owners(&pool, AiFeature::Analytics, "Question about the numbers"),
     )
     .await?;
-    ai_usage::record(
-        &pool,
-        CallKind::Feature(AiFeature::Analytics),
-        question,
-        &completed.usage,
-    )
-    .await;
     let thread = threads::create(&pool, &threads::title_from(question)).await?;
     let turn = Uuid::now_v7();
     threads::begin_turn(&pool, thread, turn, question).await?;

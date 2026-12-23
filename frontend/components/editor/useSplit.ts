@@ -64,7 +64,7 @@ export function useSplit(deps: {
     const ticket = ++latest.current;
     setState({ phase: "working" });
     try {
-      const answer = await adminAiSplitNames({ title, parts: plan.parts.map((part) => ({ heading: part.heading ?? "", markdown: part.markdown })) });
+      const answer = await adminAiSplitNames({ title, slug: fields().slug, parts: plan.parts.map((part) => ({ heading: part.heading ?? "", markdown: part.markdown })) });
       if (ticket !== latest.current) return;
       const parts = plan.parts.map((part, index) => ({ ...part, title: answer.parts[index]?.title ?? fallbackTitle(part, title, index), recap: answer.parts[index]?.recap ?? "" }));
       setState({ phase: "proposal", basis: blocks.map((block) => block.markdown).join("\n\n"), seriesName: defaultSeriesName(title), parts, editing: false, saving: false, error: null });

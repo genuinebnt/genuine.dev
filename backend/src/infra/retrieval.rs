@@ -19,7 +19,7 @@ use crate::domain::search::{any_word_tsquery, fuzzy_phrase};
 use crate::domain::{AiFeature, Kind, public_path};
 use crate::error::AppError;
 use crate::infra::ai::embeddings::{self, RigEmbeddingProvider};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::embeddings_repo::{self, RetrievedChunk, Scope};
 use crate::infra::search_text;
 
@@ -43,7 +43,10 @@ pub struct QueryEmbedder<E> {
 
 /// The configured embedding model, when the owner lets meaning be matched: `None` with no key, with the switch off or
 /// with the monthly cap spent.
-pub async fn configured_embedder(pool: &PgPool) -> Option<QueryEmbedder<RigEmbeddingProvider>> {
+pub async fn configured_embedder(
+    pool: &PgPool,
+    call: Call,
+) -> Option<QueryEmbedder<RigEmbeddingProvider>> {
     if let Err(error) = ai_usage::admit(pool, AiFeature::Passages).await {
         tracing::debug!(%error, "searching by words only");
         return None;
@@ -52,7 +55,7 @@ pub async fn configured_embedder(pool: &PgPool) -> Option<QueryEmbedder<RigEmbed
     embeddings::resolve_api_key(&settings)?;
     Some(QueryEmbedder {
         model: settings.model.clone(),
-        provider: RigEmbeddingProvider::new(settings),
+        provider: RigEmbeddingProvider::new(settings, call),
     })
 }
 
@@ -186,20 +189,14 @@ async fn ranked_by_words(
     Ok(slugs)
 }
 
-/// `question` as a vector, or `None` when the service failed or was slower than [`EMBED_TIMEOUT`]. `label` names the search
-/// in the usage log.
+/// `question` as a vector, or `None` when the service failed or was slower than [`EMBED_TIMEOUT`].
 pub async fn question_vector<E: EmbeddingProvider>(
-    pool: &PgPool,
     question: &str,
     embedder: &QueryEmbedder<E>,
-    label: &str,
 ) -> Option<Vec<f32>> {
     let asked = embedder.provider.embed(vec![question.to_owned()]);
     match tokio::time::timeout(EMBED_TIMEOUT, asked).await {
-        Ok(Ok(mut embedded)) => {
-            ai_usage::record(pool, CallKind::Embeddings, label, &embedded.usage).await;
-            embedded.vectors.pop()
-        }
+        Ok(Ok(mut embedded)) => embedded.vectors.pop(),
         Ok(Err(error)) => {
             tracing::warn!(%error, "the question could not be embedded; searching by words");
             None
@@ -221,8 +218,7 @@ async fn nearest_by_meaning<E: EmbeddingProvider>(
     let Some(embedder) = embedder.filter(|_| !question.is_empty()) else {
         return (Meaning::Off, Vec::new());
     };
-    let Some(vector) = question_vector(pool, question, embedder, "retrieval · question").await
-    else {
+    let Some(vector) = question_vector(question, embedder).await else {
         return (Meaning::Failed, Vec::new());
     };
     match embeddings_repo::nearest_chunks(pool, vector, &embedder.model, MEANING_CANDIDATES, scope)

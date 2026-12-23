@@ -68,6 +68,6 @@ describe("where pull to refresh lives", () => {
     };
     walk("app");
     walk("components");
-    expect(users.sort()).toEqual(["components/admin/analytics/AnalyticsReaders.tsx", "components/admin/assistant/Inbox.tsx", "components/admin/library/LibraryBoard.tsx"]);
+    expect(users.sort()).toEqual(["components/admin/analytics/AnalyticsReaders.tsx", "components/admin/analytics/ai/AiUsage.tsx", "components/admin/assistant/Inbox.tsx", "components/admin/library/LibraryBoard.tsx"]);
   });
 });

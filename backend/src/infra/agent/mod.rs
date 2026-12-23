@@ -66,6 +66,7 @@ pub mod memory_pack;
 pub mod memory_scope;
 pub mod memory_verdicts;
 pub mod metadata_pack;
+pub mod metered;
 pub mod moderation_pack;
 pub mod notes_pack;
 pub mod notifications_pack;
@@ -133,9 +134,12 @@ use agent_runtime::router::{Chain, Models};
 use agent_store_postgres::{PgLedger, PgRunStore};
 use sqlx::PgPool;
 
+use self::metered::Metered;
+
 use crate::domain::{AiSettings, ExtraModel, ModelTier};
 use crate::error::AppError;
 use crate::infra::ai::{completion_model, output_cap, resolve_api_key, senses};
+use crate::infra::ai_usage::Call;
 
 /// The most one assistant step may write. A run's total is bounded by its own budget; this only stops a single runaway
 /// reply.
@@ -147,15 +151,17 @@ const MAX_STEP_TOKENS: u64 = 4_096;
 /// each has the main model behind it for when it is unavailable, and each is the main model itself when none is set.
 /// Every extra model is also a route under its own name, with no fallback: a panel that asks two routes must not get
 /// the same model twice because one was down. An extra model that cannot be built (no key) is left out and logged, so
-/// it never stops the assistant.
+/// it never stops the assistant. Every request any of them sends is written down for `call`.
 pub async fn models_from_settings(
     settings: &AiSettings,
     extras: &[ExtraModel],
     files: Arc<dyn FileSource>,
+    call: &Call,
 ) -> Result<Models, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let main: Arc<dyn ModelPort> = Arc::new(rig_model(settings, api_key.clone(), &files).await?);
+    let main: Arc<dyn ModelPort> =
+        Arc::new(rig_model(settings, api_key.clone(), &files, call).await?);
     let behind_main = |model: Arc<dyn ModelPort>| -> Arc<dyn ModelPort> {
         Arc::new(Chain::of(vec![model, main.clone()]))
     };
@@ -167,7 +173,7 @@ pub async fn models_from_settings(
             tracing::warn!(route = %extra.route, "an extra model has no API key and was left out");
             continue;
         };
-        match rig_model(&extra_settings, key, &files).await {
+        match rig_model(&extra_settings, key, &files, call).await {
             Ok(model) => built.push((extra, Arc::new(model))),
             Err(error) => {
                 tracing::warn!(route = %extra.route, %error, "an extra model could not be built and was left out");
@@ -187,7 +193,7 @@ pub async fn models_from_settings(
                 model: name.to_owned(),
                 ..settings.clone()
             };
-            behind_main(Arc::new(rig_model(&smaller, api_key, &files).await?))
+            behind_main(Arc::new(rig_model(&smaller, api_key, &files, call).await?))
         }
         None => of_tier(ModelTier::Fast).map_or_else(|| main.clone(), behind_main),
     };
@@ -207,11 +213,19 @@ async fn rig_model(
     settings: &AiSettings,
     api_key: String,
     files: &Arc<dyn FileSource>,
-) -> Result<RigModel, AppError> {
+    call: &Call,
+) -> Result<Metered<RigModel>, AppError> {
     let model = completion_model(settings, api_key).await?;
-    Ok(RigModel::new(model)
-        .with_max_tokens(output_cap(settings.provider, MAX_STEP_TOKENS))
-        .with_files(files.clone(), senses::of(settings).reads))
+    let longest_answer = output_cap(settings.provider, MAX_STEP_TOKENS);
+    Ok(Metered {
+        inner: RigModel::new(model)
+            .with_max_tokens(longest_answer)
+            .with_files(files.clone(), senses::of(settings).reads),
+        call: call.clone(),
+        provider: settings.provider.key(),
+        model: settings.model.clone(),
+        longest_answer,
+    })
 }
 
 /// Where runs are recorded: the app's own database, in the tables migration 0080 created.
@@ -229,8 +243,10 @@ mod tests {
     use std::sync::Arc;
 
     use agent_ports::{BoxFuture, FileSource};
+    use sqlx::PgPool;
 
-    use crate::domain::{AiProviderKind, AiSettings};
+    use crate::domain::{AiFeature, AiProviderKind, AiSettings};
+    use crate::infra::ai_usage::Call;
 
     struct NoFiles;
 
@@ -240,6 +256,11 @@ mod tests {
         }
     }
 
+    fn call() -> Call {
+        let nowhere = PgPool::connect_lazy("postgres://nobody@localhost/none").expect("an address");
+        Call::owners(&nowhere, AiFeature::Agent, "Test")
+    }
+
     #[tokio::test]
     async fn every_route_a_contract_may_name_has_a_model_with_or_without_a_fast_model() {
         let mut settings = AiSettings::default_unconfigured();
@@ -247,7 +268,7 @@ mod tests {
         settings.api_key = Some("sk-test".to_owned());
         for fast in [None, Some("claude-haiku-5".to_owned())] {
             settings.fast_model = fast;
-            let models = super::models_from_settings(&settings, &[], Arc::new(NoFiles))
+            let models = super::models_from_settings(&settings, &[], Arc::new(NoFiles), &call())
                 .await
                 .expect("models");
             assert_eq!(
@@ -278,7 +299,7 @@ mod tests {
             extra("quick", ModelTier::Fast, Some("sk-extra")),
             extra("nokey", ModelTier::Balanced, None),
         ];
-        let models = super::models_from_settings(&settings, &extras, Arc::new(NoFiles))
+        let models = super::models_from_settings(&settings, &extras, Arc::new(NoFiles), &call())
             .await
             .expect("models");
         let mut names: Vec<_> = models.names().collect();

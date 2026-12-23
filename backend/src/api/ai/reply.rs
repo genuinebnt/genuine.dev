@@ -16,7 +16,7 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
 use crate::infra::ai;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
 const MAX_MESSAGE_LEN: usize = 4_000;
@@ -89,15 +89,9 @@ pub async fn draft(
             ],
             max_tokens: DRAFT_MAX_TOKENS,
         },
+        &Call::owners(&pool, AiFeature::Reply, "Draft of a reply"),
     )
     .await?;
-    ai_usage::record(
-        &pool,
-        CallKind::Feature(AiFeature::Reply),
-        "reply draft",
-        &completed.usage,
-    )
-    .await;
     Ok(Json(ReplyOut {
         draft: completed.text.trim().to_owned(),
     }))

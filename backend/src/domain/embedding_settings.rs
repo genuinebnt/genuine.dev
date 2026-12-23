@@ -20,6 +20,17 @@ pub enum EmbeddingProviderKind {
     Gemini,
 }
 
+impl EmbeddingProviderKind {
+    /// The stable name, as stored in the settings and in `ai_calls.provider`.
+    pub fn key(self) -> &'static str {
+        match self {
+            EmbeddingProviderKind::Voyage => "voyage",
+            EmbeddingProviderKind::OpenAi => "openai",
+            EmbeddingProviderKind::Gemini => "gemini",
+        }
+    }
+}
+
 /// Stored shape — the real key lives here, plaintext, same trust boundary as
 /// the rest of `site_settings`. Never serialized straight back out to a client.
 #[derive(Debug, Clone, Serialize, Deserialize)]

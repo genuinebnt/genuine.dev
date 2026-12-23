@@ -14,11 +14,11 @@ use super::visual::{Asked, json_array};
 use super::{MAX_DOCUMENT_LEN, check_ai_rate_limit, load, within_budget};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
+use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
 use crate::domain::series_split::{MAX_PARTS, MAX_RECAP_CHARS, MAX_TITLE_CHARS, MIN_PARTS};
 use crate::infra::ai::{self, Completed};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
 const MAX_ATTEMPTS: usize = 2;
@@ -37,6 +37,9 @@ Use only what the post says.";
 pub struct SplitReq {
     #[serde(default)]
     title: String,
+    /// The post's address, for the usage log.
+    #[serde(default)]
+    slug: String,
     parts: Vec<SplitReqPart>,
 }
 
@@ -105,9 +108,11 @@ pub async fn names(
         },
     ];
     let count = req.parts.len();
+    let call = Call::owners(&pool, AiFeature::Rewrite, "Split into a series").about_slug(&req.slug);
     let outcome = within_budget(super::REQUEST_BUDGET, async {
         name_rounds(first, count, MAX_ATTEMPTS, |messages| {
             let settings = Arc::clone(&settings);
+            let call = call.clone();
             Box::pin(async move {
                 Ok(ai::complete(
                     &settings,
@@ -115,6 +120,7 @@ pub async fn names(
                         messages,
                         max_tokens: MAX_TOKENS,
                     },
+                    &call,
                 )
                 .await?)
             })
@@ -122,15 +128,6 @@ pub async fn names(
         .await
     })
     .await?;
-    for usage in &outcome.usage {
-        ai_usage::record(
-            &pool,
-            CallKind::Feature(AiFeature::Rewrite),
-            "split into a series",
-            usage,
-        )
-        .await;
-    }
     Ok(Json(SplitOut {
         parts: outcome.parts,
     }))
@@ -164,7 +161,6 @@ fn prompt(req: &SplitReq) -> String {
 
 struct NameOutcome {
     parts: Vec<NamedPart>,
-    usage: Vec<AiUsage>,
 }
 
 /// Why the model's answer cannot be used, or the parts when it can.
@@ -209,16 +205,14 @@ async fn name_rounds(
     max_attempts: usize,
     mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
 ) -> Result<NameOutcome, ApiError> {
-    let mut usage = Vec::new();
     let mut reason = "That was not a JSON array.".to_owned();
     for attempt in 1..=max_attempts {
         let completed: Completed = ask(messages.clone()).await?;
-        usage.push(completed.usage);
         let verdict = json_array::<RawPart>(&completed.text)
             .ok_or_else(|| "That was not a JSON array of {title, recap} objects.".to_owned())
             .and_then(|raw| judge(raw, count));
         match verdict {
-            Ok(parts) => return Ok(NameOutcome { parts, usage }),
+            Ok(parts) => return Ok(NameOutcome { parts }),
             Err(why) => reason = why,
         }
         if attempt < max_attempts {
@@ -240,6 +234,7 @@ async fn name_rounds(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ports::AiUsage;
     use std::sync::Mutex;
 
     fn scripted(

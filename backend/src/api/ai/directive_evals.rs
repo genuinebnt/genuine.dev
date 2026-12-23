@@ -14,7 +14,7 @@ use crate::api::ApiError;
 use crate::app::ports::AiRequest;
 use crate::domain::AiFeature;
 use crate::infra::ai;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 
 /// How one case went.
 #[derive(Debug)]
@@ -23,7 +23,6 @@ pub struct CaseResult {
     /// Empty when the answer passed.
     pub problems: Vec<String>,
     pub attempts: usize,
-    usage: Vec<crate::app::ports::AiUsage>,
 }
 
 async fn run_case(
@@ -37,7 +36,6 @@ async fn run_case(
         directive: case.directive,
         problems: catalogue::judge(case.directive, &outcome.markdown),
         attempts: outcome.attempts,
-        usage: outcome.usage,
     })
 }
 
@@ -49,21 +47,20 @@ pub async fn run_directive_evals(pool: &PgPool) -> Result<Vec<CaseResult>, ApiEr
     let mut results = Vec::new();
     for case in catalogue::eval_cases() {
         ai_usage::admit(pool, AiFeature::Continue).await?;
+        let label = format!("{} · directive eval", case.directive);
+        let call = Call::owners(pool, AiFeature::Continue, &label);
         let result = run_case(&case, &style, |messages| {
             let settings = Arc::clone(&settings);
+            let call = call.clone();
             Box::pin(async move {
                 let request = AiRequest {
                     messages,
                     max_tokens: MAX_TOKENS,
                 };
-                Ok(ai::complete(&settings, request).await?)
+                Ok(ai::complete(&settings, request, &call).await?)
             })
         })
         .await?;
-        let label = format!("{} · directive eval", case.directive);
-        for usage in &result.usage {
-            ai_usage::record(pool, CallKind::Feature(AiFeature::Continue), &label, usage).await;
-        }
         results.push(result);
     }
     Ok(results)

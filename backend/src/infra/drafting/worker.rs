@@ -29,7 +29,7 @@ use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::drafts_pack;
 use crate::infra::agent::web_pack::Report;
 use crate::infra::ai::{self, Streamed};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 
 /// The job's key on the Background jobs page.
 pub const JOB_KEY: &str = "drafting";
@@ -66,7 +66,8 @@ impl Writer for ConfiguredWriter {
         Box::pin(async move {
             let settings = ai::load_settings(&self.0).await?;
             ai_usage::admit(&self.0, AiFeature::Agent).await?;
-            let mut answer = ai::stream(&settings, request).await?;
+            let call = Call::owners(&self.0, AiFeature::Agent, "Wrote a section of a draft");
+            let mut answer = ai::stream(&settings, request, &call).await?;
             let mut text = String::new();
             while let Some(step) = tokio::time::timeout(SILENCE, answer.next())
                 .await
@@ -77,10 +78,7 @@ impl Writer for ConfiguredWriter {
                         heard(&piece);
                         text.push_str(&piece);
                     }
-                    Streamed::Finished(usage) => {
-                        let kind = CallKind::Feature(AiFeature::Agent);
-                        ai_usage::record(&self.0, kind, JOB_KEY, &usage).await;
-                    }
+                    Streamed::Finished(_) => {}
                 }
             }
             Ok(text)

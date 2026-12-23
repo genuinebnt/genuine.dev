@@ -7,9 +7,10 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use genuine_dev::app::ports::{AiUsage, Embedded, EmbeddingProvider};
+use genuine_dev::domain::Document;
 use genuine_dev::error::AppError;
-use genuine_dev::infra::ai::pipeline::{Stored, Target, embed_pages};
-use genuine_dev::infra::ai::saved_pages::{SETTLED, due, index};
+use genuine_dev::infra::ai::pipeline::{ReindexOutcome, Stored, Target, embed_pages};
+use genuine_dev::infra::ai::saved_pages::{SETTLED, due};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -67,6 +68,13 @@ async fn save(pool: &PgPool, slug: &str, body: &str, ago: Duration) {
     .execute(pool)
     .await
     .expect("saved");
+}
+
+async fn index<P: EmbeddingProvider>(
+    target: &Target<'_, P>,
+    documents: &[Document],
+) -> ReindexOutcome {
+    embed_pages(target, documents, Stored::Reuse, |_| true).await
 }
 
 async fn index_what_is_due(pool: &PgPool, provider: &Listening) -> usize {
@@ -149,10 +157,7 @@ async fn a_spent_day_ends_the_run_at_its_first_refusal() {
     }
     let documents = due(&pool, MODEL, SETTLED).await.expect("due");
 
-    let outcome = embed_pages(&target(&pool, &provider), &documents, Stored::Reuse, |_| {
-        true
-    })
-    .await;
+    let outcome = index(&target(&pool, &provider), &documents).await;
 
     assert_eq!(*provider.0.lock().expect("not poisoned"), 1);
     assert_eq!((outcome.done, outcome.failed), (30, 30));

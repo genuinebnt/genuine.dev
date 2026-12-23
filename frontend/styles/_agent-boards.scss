@@ -81,8 +81,6 @@ a.ab-btn { text-decoration: none; }
   }
 }
 @media (max-width:760px){.ab-g2,.ab-g21{grid-template-columns:minmax(0,1fr)}.ab-sec{padding:14px}}
-.ab-bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.ab-bar i{display:block;height:100%;border-radius:3px;background:var(--grn)}
-.ab-bar.a i{background:var(--acc)}
 
 .ab-ck{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:start;font-size:13px;line-height:1.45}
 .ab-ck i{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line);margin-top:1px;display:grid;place-items:center;font-style:normal;font-size:10px;color:var(--on-acc)}

@@ -145,6 +145,10 @@ pub async fn clear_old(pool: &PgPool) -> JobOutcome {
             crate::infra::events::trim(pool, crate::infra::events::KEEP_DAYS).await,
         ),
         (
+            "AI requests",
+            crate::infra::ai_usage::keep::trim(pool).await,
+        ),
+        (
             "memory recalls",
             super::memory::trim_recalls(pool, RECALL_KEEP_DAYS).await,
         ),

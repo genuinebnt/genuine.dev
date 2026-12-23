@@ -12,7 +12,7 @@ use crate::app::ports::EmbeddingProvider;
 use crate::domain::retrieval::fuse;
 use crate::domain::search::any_word_tsquery;
 use crate::error::AppError;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::retrieval::{self, Meaning, QueryEmbedder};
 
 /// How many turns each ranking may put forward before fusion.
@@ -116,9 +116,7 @@ async fn ranked_by_meaning<E: EmbeddingProvider>(
     let Some(embedder) = embedder else {
         return (Meaning::Off, Vec::new());
     };
-    let Some(vector) =
-        retrieval::question_vector(pool, query, embedder, "past chats · question").await
-    else {
+    let Some(vector) = retrieval::question_vector(query, embedder).await else {
         return (Meaning::Failed, Vec::new());
     };
     let near: Result<Vec<Uuid>, sqlx::Error> = sqlx::query_scalar(
@@ -200,13 +198,6 @@ pub async fn embed_pending<E: EmbeddingProvider>(
     }
     let (runs, texts): (Vec<Uuid>, Vec<String>) = pending.into_iter().unzip();
     let embedded = embedder.provider.embed(texts).await?;
-    ai_usage::record(
-        pool,
-        CallKind::Embeddings,
-        "past chats · turns",
-        &embedded.usage,
-    )
-    .await;
     let mut stored = 0;
     for (run, vector) in runs.iter().zip(embedded.vectors) {
         // A conversation purged while its turn was being embedded keeps nothing behind.
@@ -230,7 +221,12 @@ pub async fn embed_pending<E: EmbeddingProvider>(
 /// is not available (no key, switched off, the month's cap spent); a failure is logged and the next run tries again.
 pub fn embed_in_background(pool: PgPool) {
     tokio::spawn(async move {
-        let Some(embedder) = retrieval::configured_embedder(&pool).await else {
+        let Some(embedder) = retrieval::configured_embedder(
+            &pool,
+            Call::by_itself(&pool, CallKind::Embeddings, "Indexed past chats"),
+        )
+        .await
+        else {
             return;
         };
         for _ in 0..EMBED_BATCHES {

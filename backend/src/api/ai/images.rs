@@ -17,7 +17,7 @@ use crate::domain::image_generation::{
     ImageKind, ImageRefusal, ImageSettings, ImageSettingsView, SETTINGS_KEY,
 };
 use crate::error::AppError;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call, CallKind, Outcome};
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::image_gen::{ImageProvider, OpenAiImages, outgoing_prompt};
 use crate::infra::repo::PgMediaRepository;
@@ -190,14 +190,32 @@ pub async fn generate(
         secret_box::open(sealed)?
     };
     let provider = OpenAiImages::new(stored.base_url.as_deref(), &stored.model, &key)?;
-    let (pictures, prompt) = make_pictures(&provider, &stored, used, &request).await?;
+    let call = Call::by_owner(&pool, CallKind::Image, "Picture");
+    let mut sent = call.sent("openai", &stored.model);
+    let (pictures, prompt) = match make_pictures(&provider, &stored, used, &request).await {
+        Ok(made) => made,
+        Err(error) => {
+            match &error {
+                AppError::Ai(_) | AppError::AiRateLimited(_) => {
+                    sent.refused(Outcome::of_error(&error), "").await;
+                }
+                _ => sent.never_left(),
+            }
+            return Err(error.into());
+        }
+    };
+    // One row a picture, because the day's limit counts pictures.
     for _ in &pictures {
         let usage = AiUsage {
             cost_usd: Some(stored.cost_cents_each / 100.0),
             ..AiUsage::default()
         };
-        ai_usage::record(&pool, CallKind::Image, &format!("image · {prompt}"), &usage).await;
+        let next = call.sent("openai", &stored.model);
+        std::mem::replace(&mut sent, next)
+            .ended(Outcome::Ok, &usage, &[])
+            .await;
     }
+    sent.never_left();
     let made = u32::try_from(pictures.len()).unwrap_or(u32::MAX);
     Ok(Json(Generated {
         options: pictures

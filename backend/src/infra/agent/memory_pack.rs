@@ -20,6 +20,7 @@ use super::memory_scope::Scope;
 use super::turn_search;
 use super::undo::Reversal;
 use super::writes::journal_change;
+use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::retrieval::{self, Meaning};
 
 pub const REMEMBER: &str = "memory.remember";
@@ -52,7 +53,7 @@ impl Tool for SearchConversations {
 
     fn call<'a>(
         &'a self,
-        _context: ToolContext,
+        context: ToolContext,
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
@@ -67,7 +68,12 @@ impl Tool for SearchConversations {
                 });
             }
             let limit = args.limit.unwrap_or(5).clamp(1, MAX_FOUND);
-            let embedder = retrieval::configured_embedder(&self.pool).await;
+            let embedder = retrieval::configured_embedder(
+                &self.pool,
+                Call::by_owner(&self.pool, CallKind::Embeddings, "Looked up past chats")
+                    .in_run(context.run.0),
+            )
+            .await;
             let found = turn_search::search(&self.pool, &args.query, limit, embedder.as_ref())
                 .await
                 .map_err(|error| ToolError {

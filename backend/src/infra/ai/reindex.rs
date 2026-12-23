@@ -13,7 +13,7 @@ use sqlx::PgPool;
 use super::pipeline::{self, ReindexOutcome, Stored};
 use crate::app::ports::ContentRepository;
 use crate::error::AppError;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::embeddings_repo;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::repo::PgContentRepository;
@@ -33,6 +33,16 @@ pub struct ReindexProgress {
 pub enum ReindexScope {
     Everything,
     ChangedOnly,
+}
+
+impl ReindexScope {
+    /// The run's line in the usage log.
+    fn label(self) -> &'static str {
+        match self {
+            ReindexScope::Everything => "Indexed every page again",
+            ReindexScope::ChangedOnly => "Indexed the changed pages",
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -96,11 +106,13 @@ impl Reindexer {
 
         let job = self.clone();
         tokio::spawn(async move {
-            let outcome = pipeline::reembed_all(&pool, &settings, &documents, stored, |so_far| {
+            let call = Call::by_owner(&pool, CallKind::Embeddings, scope.label());
+            let on_group = |so_far: &ReindexOutcome| {
                 job.report(so_far);
                 !job.pause.load(Ordering::SeqCst)
-            })
-            .await;
+            };
+            let outcome =
+                pipeline::reembed_all(&pool, &settings, call, &documents, stored, on_group).await;
             job.finish(&pool, &hub, &outcome).await;
         });
         Ok(self.progress())
@@ -122,10 +134,6 @@ impl Reindexer {
             progress.pausing = false;
             (progress.total, paused)
         };
-        if outcome.chunks > 0 {
-            let label = format!("reindex · {} chunks", outcome.chunks);
-            ai_usage::record(pool, CallKind::Embeddings, &label, &outcome.usage).await;
-        }
         // One summary notification, not one per document; per-document failures stay
         // in the log so a bad run doesn't flood the notification panel.
         // A run that left pages out is a failure to act on; only a clean one may clear earlier failures.

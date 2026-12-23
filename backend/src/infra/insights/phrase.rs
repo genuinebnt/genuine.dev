@@ -1,7 +1,6 @@
 //! Optional wording by the model. The detector's fixed sentence is always shown unless a reworded one passes the
 //! number check, so the assistant being off, over its cap or rate-limited costs the owner nothing but variety.
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use agent_insights::{Fact, Severity, facts_hash, rank, verify};
@@ -14,6 +13,7 @@ use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::domain::AiFeature;
 use crate::error::AppError;
 use crate::infra::ai::{self, model::MeteredModel};
+use crate::infra::ai_usage::{Call, CallKind, background};
 
 /// The surfaces whose top cards are worth wording; each is a handful of short calls.
 const SURFACES: [&str; 1] = ["articles"];
@@ -42,37 +42,44 @@ pub async fn phrase_pending(pool: &PgPool) {
     let Ok(settings) = ai::load_settings(pool).await else {
         return;
     };
-    let model = MeteredModel::admitted(
-        pool,
-        Arc::new(settings),
-        AiFeature::Brief,
-        "Insights · wording",
-    )
-    .await;
-    if let Some(model) = model {
-        phrase_with(pool, &model).await;
+    if ai::resolve_api_key(&settings).is_none()
+        || background::admit_by_itself(pool, AiFeature::Brief)
+            .await
+            .is_err()
+    {
+        return;
     }
+    let kind = CallKind::Feature(AiFeature::Brief);
+    let call = Call::by_itself(pool, kind, "Worded insights").judged();
+    let model = MeteredModel::new(settings, call.clone());
+    let reworded = phrase_with(pool, &model).await;
+    call.was_useful(reworded > 0).await;
 }
 
-/// [`phrase_pending`] with `model`.
-pub async fn phrase_with<M: TextModel>(pool: &PgPool, model: &M) {
+/// [`phrase_pending`] with `model`. Returns how many cards got a new wording.
+pub async fn phrase_with<M: TextModel>(pool: &PgPool, model: &M) -> usize {
+    let mut reworded = 0;
     let store = PgInsightStore::new(pool.clone());
     for surface in SURFACES {
         let now = OffsetDateTime::now_utc();
         let Ok(rows) = store.live(surface, None, now).await else {
-            return;
+            return reworded;
         };
         for row in best(rows, CARDS_PER_SURFACE) {
             if !wants_wording(&row, now) {
                 continue;
             }
-            if let Err(error) = phrase_one(&store, model, &row).await {
-                // The fixed sentences stand, and the cards after this one would be refused too.
-                tracing::debug!(%error, "insight wording skipped");
-                return;
+            match phrase_one(&store, model, &row).await {
+                Ok(accepted) => reworded += usize::from(accepted),
+                Err(error) => {
+                    // The fixed sentences stand, and the cards after this one would be refused too.
+                    tracing::debug!(%error, "insight wording skipped");
+                    return reworded;
+                }
             }
         }
     }
+    reworded
 }
 
 fn wants_wording(row: &InsightRow, now: OffsetDateTime) -> bool {
@@ -100,11 +107,12 @@ fn best(rows: Vec<InsightRow>, limit: usize) -> Vec<InsightRow> {
     agent_insights::top(scored, limit)
 }
 
+/// Asks for one card's wording. `false` when what came back was refused.
 async fn phrase_one<M: TextModel>(
     store: &PgInsightStore,
     model: &M,
     row: &InsightRow,
-) -> Result<(), AppError> {
+) -> Result<bool, AppError> {
     let facts = row.facts();
     let note = format!(
         "Headline: {}\nBody: {}\nFacts: {}",
@@ -135,7 +143,8 @@ async fn phrase_one<M: TextModel>(
                 .as_ref()
                 .map(|wording| (wording.headline.as_str(), wording.body.as_str())),
         )
-        .await
+        .await?;
+    Ok(wording.is_some())
 }
 
 fn facts_text(facts: &[Fact]) -> String {

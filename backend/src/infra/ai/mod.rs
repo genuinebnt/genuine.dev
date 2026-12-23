@@ -20,7 +20,7 @@ use rig_agent::run::response::PromptError;
 use rig_agent::streaming::{Item, StreamEvent};
 use rig_agent::{Agent, AgentBuilder};
 use rig_core::DynModel;
-use rig_core::completion::Message;
+use rig_core::completion::{FinishReason, Message};
 use rig_core::error::ErrorReport;
 use rig_core::operation::Completion;
 use rig_core::providers::{anthropic, gemini, openai};
@@ -29,6 +29,7 @@ use url::Url;
 use crate::app::ports::{AiFile, AiRequest, AiUsage, Role};
 use crate::domain::{AiProviderKind, AiSettings, ExtraModel, is_public_address};
 use crate::error::AppError;
+use crate::infra::ai_usage::{Call, Outcome, Sent};
 
 /// Where the provider settings are kept in `site_settings`.
 pub const SETTINGS_KEY: &str = "ai_settings";
@@ -371,43 +372,78 @@ fn with_files(question: Message, files: Vec<AiFile>) -> Result<Message, AppError
     })
 }
 
-/// Runs one completion with `files` beside the request's last message: one call, asked again after a short wait when the
-/// provider is rate limiting or overloaded. Ask [`senses::of`] first: a provider refuses a kind its model cannot read.
+/// The request `req` on its way to the model of `settings`.
+fn sent(settings: &AiSettings, req: &AiRequest, call: &Call) -> Sent {
+    call.sent(settings.provider.key(), &settings.model)
+        .with_text(req.messages.iter().map(|message| message.content.as_str()))
+}
+
+/// How a request that brought back an answer ended.
+fn ending(finish_reason: Option<&FinishReason>) -> Outcome {
+    match finish_reason {
+        Some(FinishReason::Length) => Outcome::CutOff,
+        _ => Outcome::Ok,
+    }
+}
+
+/// What a failed request comes to in the usage log.
+fn failure(err: &PromptError) -> Outcome {
+    match report_of(err) {
+        Some(report) if report.http_status == Some(429) => Outcome::of_limit(
+            report.retry_after(std::time::SystemTime::now()),
+            &err.to_string(),
+        ),
+        _ => Outcome::Failed,
+    }
+}
+
+/// Runs one completion with `files` beside the request's last message: asked again after a short wait when the provider is
+/// rate limiting or overloaded. Every request that leaves is written down for `call`, the refused ones too. Ask
+/// [`senses::of`] first: a provider refuses a kind its model cannot read.
 pub async fn complete_with(
     settings: &AiSettings,
     req: AiRequest,
     files: Vec<AiFile>,
+    call: &Call,
 ) -> Result<Completed, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
     let max_tokens = output_cap(settings.provider, u64::from(req.max_tokens));
-    let (preamble, history, prompt) = split_request(req);
+    let (preamble, history, prompt) = split_request(req.clone());
     let prompt = with_files(prompt, files)?;
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens);
     let mut tried = 0;
     let mut waited = std::time::Duration::ZERO;
     loop {
+        let sent = sent(settings, &req, call);
         let result = agent.prompt(prompt.clone()).history(history.clone()).await;
         match result {
             Ok(response) => {
+                let usage = usage_of(&response.usage);
+                let last = response.completion_calls().last();
+                let outcome = ending(last.and_then(|step| step.finish_reason.as_ref()));
+                sent.ended(outcome, &usage, &[]).await;
                 return Ok(Completed {
-                    usage: usage_of(&response.usage),
+                    usage,
                     text: response.output(),
                 });
             }
-            Err(err) => match worth_waiting(&err, tried, waited) {
-                Some(wait) => {
-                    tried += 1;
-                    waited += wait;
-                    tracing::warn!(
-                        wait_ms = wait.as_millis() as u64,
-                        "the AI provider is rate limiting or overloaded; asking again"
-                    );
-                    tokio::time::sleep(wait).await;
+            Err(err) => {
+                sent.refused(failure(&err), &err.to_string()).await;
+                match worth_waiting(&err, tried, waited) {
+                    Some(wait) => {
+                        tried += 1;
+                        waited += wait;
+                        tracing::warn!(
+                            wait_ms = wait.as_millis() as u64,
+                            "the AI provider is rate limiting or overloaded; asking again"
+                        );
+                        tokio::time::sleep(wait).await;
+                    }
+                    None => return Err(map_prompt_error(provider_name(settings), err)),
                 }
-                None => return Err(map_prompt_error(provider_name(settings), err)),
-            },
+            }
         }
     }
 }
@@ -428,55 +464,61 @@ pub enum Streamed {
 
 /// Starts one completion against the configured provider and yields it as it is written.
 /// Setup problems (no key, a refused address) fail here, before any text; a failure
-/// mid-answer arrives as the stream's `Err`.
+/// mid-answer arrives as the stream's `Err`. It is written down for `call` when it ends, or when the stream is dropped.
 pub async fn stream(
     settings: &AiSettings,
     req: AiRequest,
+    call: &Call,
 ) -> Result<BoxStream<'static, Result<Streamed, AppError>>, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
     let max_tokens = output_cap(settings.provider, u64::from(req.max_tokens));
+    let mut sent = Some(sent(settings, &req, call));
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens);
     let provider = provider_name(settings);
     let steps = agent.prompt(prompt).history(history).max_turns(1).stream();
     Ok(steps
-        .filter_map(move |step| async move {
-            match step {
-                Ok(MultiTurnStreamItem::StreamAssistantItem(Item::Event(StreamEvent::Text {
-                    text,
-                    ..
-                }))) => Some(Ok(Streamed::Text(text))),
-                Ok(MultiTurnStreamItem::FinalResponse(response)) => {
-                    Some(Ok(Streamed::Finished(usage_of(&response.usage))))
-                }
+        .filter_map(move |step| {
+            let sent = match &step {
+                Ok(MultiTurnStreamItem::FinalResponse(_)) | Err(_) => sent.take(),
                 Ok(_) => None,
-                Err(err) => Some(Err(map_prompt_error(provider, err))),
+            };
+            async move {
+                match step {
+                    Ok(MultiTurnStreamItem::StreamAssistantItem(Item::Event(
+                        StreamEvent::Text { text, .. },
+                    ))) => Some(Ok(Streamed::Text(text))),
+                    Ok(MultiTurnStreamItem::FinalResponse(response)) => {
+                        let usage = usage_of(&response.usage);
+                        let last = response.completion_calls().last();
+                        let outcome = ending(last.and_then(|step| step.finish_reason.as_ref()));
+                        if let Some(sent) = sent {
+                            sent.ended(outcome, &usage, &[]).await;
+                        }
+                        Some(Ok(Streamed::Finished(usage)))
+                    }
+                    Ok(_) => None,
+                    Err(err) => {
+                        if let Some(sent) = sent {
+                            sent.refused(failure(&err), &err.to_string()).await;
+                        }
+                        Some(Err(map_prompt_error(provider, err)))
+                    }
+                }
             }
         })
         .boxed())
 }
 
 /// Runs one completion against the configured provider.
-pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
-    complete_with(settings, req, Vec::new()).await
-}
-
-/// The model configured in Settings → AI, behind the [`TextModel`] port.
-pub struct ConfiguredModel(pub AiSettings);
-
-impl crate::app::ports::TextModel for ConfiguredModel {
-    async fn complete(
-        &self,
-        request: AiRequest,
-    ) -> Result<crate::app::ports::ModelAnswer, AppError> {
-        let completed = complete(&self.0, request).await?;
-        Ok(crate::app::ports::ModelAnswer {
-            text: completed.text,
-            usage: completed.usage,
-        })
-    }
+pub async fn complete(
+    settings: &AiSettings,
+    req: AiRequest,
+    call: &Call,
+) -> Result<Completed, AppError> {
+    complete_with(settings, req, Vec::new(), call).await
 }
 
 #[cfg(test)]

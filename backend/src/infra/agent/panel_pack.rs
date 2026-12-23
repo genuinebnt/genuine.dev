@@ -18,10 +18,9 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::assistant::Audience;
-use crate::app::ports::AiUsage;
 use crate::domain::{ExtraModel, RESERVED_ROUTES};
 use crate::infra::ai::{self, load_extra_models};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 
 /// The most models a panel may have, whatever the owner sets.
 pub const MAX_SWARM_SIZE: usize = 6;
@@ -163,6 +162,13 @@ impl Panel {
             &settings,
             &extras,
             Arc::new(super::files::PgFiles(self.pool.clone())),
+            &Call::owners(
+                &self.pool,
+                Audience::Admin.feature(),
+                "Answer in a conversation",
+            )
+            .in_run(context.run.0)
+            .by_agent("panel"),
         )
         .await
         .map_err(failed)?;
@@ -175,21 +181,6 @@ impl Panel {
             CannotStart::UnknownRoute(_) | CannotStart::TooFew => invalid(error),
         })?;
 
-        for (route, usage) in &outcome.calls {
-            ai_usage::record(
-                &self.pool,
-                CallKind::Feature(Audience::Admin.feature()),
-                &format!("panel {route}"),
-                &AiUsage {
-                    input_tokens: usage.input_tokens,
-                    output_tokens: usage.output_tokens,
-                    cost_usd: Some(usage.cost_micros as f64 / 1_000_000.0),
-                    cache_read_tokens: usage.cache_read_tokens,
-                    cache_write_tokens: usage.cache_write_tokens,
-                },
-            )
-            .await;
-        }
         let spent: Usage = outcome.usage();
         let answers: Vec<Value> = outcome
             .members

@@ -29,7 +29,7 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
 use crate::infra::ai;
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
 /// A section is cut at a blank line once it grows past this, unless that would split a fence or a directive.
@@ -347,6 +347,14 @@ pub async fn review(
             content: user_prompt(&req),
         },
     ];
+    let label = if req.reader.is_some() {
+        "Read a section"
+    } else if req.across {
+        "Review across sections"
+    } else {
+        "Review of a section"
+    };
+    let call = Call::owners(&pool, AiFeature::Rewrite, label).about_slug(&req.meta.slug);
     let completed = within_budget(super::REQUEST_BUDGET, async {
         Ok(ai::complete(
             &settings,
@@ -354,23 +362,11 @@ pub async fn review(
                 messages,
                 max_tokens: REVIEW_MAX_TOKENS,
             },
+            &call,
         )
         .await?)
     })
     .await?;
-    ai_usage::record(
-        &pool,
-        CallKind::Feature(AiFeature::Rewrite),
-        if req.reader.is_some() {
-            "read section"
-        } else if req.across {
-            "review across sections"
-        } else {
-            "review section"
-        },
-        &completed.usage,
-    )
-    .await;
 
     let findings = parse_findings(&completed.text, &req.section).ok_or_else(|| {
         ApiError::AiProvider(

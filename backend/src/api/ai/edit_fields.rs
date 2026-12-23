@@ -23,17 +23,16 @@ use sqlx::PgPool;
 use super::{MAX_CONTEXT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
+use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
 use crate::domain::field_edit::{EditKind, FieldSpec, check_current_values, normalise_proposal};
 use crate::infra::ai::{self, Completed};
-use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
 /// One answer and up to two repairs.
 const MAX_ATTEMPTS: usize = 3;
 const MAX_TOKENS: u32 = 2048;
-const USAGE_LABEL_CHARS: usize = 80;
 
 const SYSTEM_PROMPT: &str = "You edit the text fields of one form in a technical blog's admin. The owner gives an \
     instruction; change only the fields it needs and leave every other field out of your answer. Keep the owner's voice \
@@ -113,29 +112,24 @@ pub async fn edit_fields(
 
     // A field rewrite is the cheap kind of task: the fast model when the owner set one (Settings → AI), else the main model.
     let settings = Arc::new(settings.fast_route());
+    let label = format!("Edit {}", req.kind.noun());
+    let call = Call::owners(&pool, AiFeature::Rewrite, &label);
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
         propose_rounds(req.kind, &current, first, MAX_ATTEMPTS, |messages| {
             let settings = Arc::clone(&settings);
+            let call = call.clone();
             Box::pin(async move {
                 let request = AiRequest {
                     messages,
                     max_tokens: MAX_TOKENS,
                 };
-                Ok(ai::complete(&settings, request).await?)
+                Ok(ai::complete(&settings, request, &call).await?)
             })
         })
         .await
     })
     .await?;
 
-    let label = format!(
-        "{} · edit {}",
-        super::leading_chars(req.instruction.trim(), USAGE_LABEL_CHARS),
-        req.kind.noun()
-    );
-    for usage in &outcome.usage {
-        ai_usage::record(&pool, CallKind::Feature(AiFeature::Rewrite), &label, usage).await;
-    }
     Ok(Json(EditFieldsOut {
         kind: req.kind,
         proposals: outcome.proposals,
@@ -195,7 +189,6 @@ struct Outcome {
     unchanged: Vec<&'static str>,
     rejected: Vec<Rejected>,
     attempts: usize,
-    usage: Vec<AiUsage>,
 }
 
 /// What one answer contained once read against the form's fields.
@@ -218,7 +211,6 @@ async fn propose_rounds(
     max_attempts: usize,
     mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
 ) -> Result<Outcome, ApiError> {
-    let mut usage = Vec::new();
     let mut valid: BTreeMap<&'static str, String> = BTreeMap::new();
     let mut strays: Vec<String> = Vec::new();
     let mut attempts = 0;
@@ -227,7 +219,6 @@ async fn propose_rounds(
     while attempts < max_attempts {
         attempts += 1;
         let completed = ask(messages.clone()).await?;
-        usage.push(completed.usage);
         match read_answer(kind, current, &completed.text) {
             Ok(reading) => {
                 valid.extend(reading.valid);
@@ -315,7 +306,6 @@ async fn propose_rounds(
         unchanged,
         rejected,
         attempts,
-        usage,
     })
 }
 
@@ -403,6 +393,7 @@ fn json_object(text: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ports::AiUsage;
     use std::sync::Mutex;
 
     type SeenPrompts = Arc<Mutex<Vec<Vec<AiMessage>>>>;

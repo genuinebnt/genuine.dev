@@ -1,13 +1,22 @@
 //! The AI usage log (`ai_calls`) and the gate every AI call passes first.
 //!
 //! [`admit`] refuses a call whose feature is switched off or whose month has spent
-//! the cap; [`record`] logs what a finished call used. Together they make the
+//! the cap; a [`Call`] writes down each request that leaves. Together they make the
 //! Settings → AI switches and cap hold server-side, whatever client asks.
 
-use serde::Serialize;
-use sqlx::{FromRow, PgPool};
+pub mod background;
+mod call;
+pub mod keep;
+pub mod limits;
+pub mod log;
+pub mod report;
 
-use crate::app::ports::{AiUsage, SiteSettingsRepository};
+pub use call::{Call, Held, Outcome, Sent, StartedBy};
+
+use serde::Serialize;
+use sqlx::PgPool;
+
+use crate::app::ports::SiteSettingsRepository;
 use crate::domain::{AiFeature, AiFeatures, AiRefusal, MonthSpend};
 use crate::error::AppError;
 use crate::infra::repo::PgSiteSettingsRepository;
@@ -113,7 +122,7 @@ pub async fn reference_searches_today(pool: &PgPool) -> Result<u32, AppError> {
 async fn calls_today(pool: &PgPool, key: &str) -> Result<u32, AppError> {
     let calls: i64 = sqlx::query_scalar(
         "select count(*) from ai_calls where feature = $1 \
-         and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'",
+         and outcome = 'ok' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'",
     )
     .bind(key)
     .fetch_one(pool)
@@ -123,14 +132,14 @@ async fn calls_today(pool: &PgPool, key: &str) -> Result<u32, AppError> {
 
 /// Takes one search of the assistant's web research from today's limit, or refuses when it is spent. Written down before it
 /// runs, like a reference search.
-pub async fn take_web_search(pool: &PgPool, label: &str) -> Result<(), AppError> {
+pub async fn take_web_search(pool: &PgPool) -> Result<(), AppError> {
     let limit = load_features(pool).await.web_searches_per_day;
     if calls_today(pool, WEB_SEARCH_KEY).await? >= limit {
         return Err(AppError::AiPaused(format!(
             "all {limit} web searches for today are used; it opens again at midnight UTC, or raise the limit in Settings → AI"
         )));
     }
-    record(pool, CallKind::WebSearch, label, &AiUsage::default()).await;
+    count(pool, CallKind::WebSearch).await;
     Ok(())
 }
 
@@ -143,7 +152,7 @@ pub struct SearchBudget {
 
 /// Takes one search from today's budget, or refuses when it is spent. The search is written down
 /// before it runs, so a request that fails halfway still counts: it already opened other sites.
-pub async fn take_reference_search(pool: &PgPool, label: &str) -> Result<SearchBudget, AppError> {
+pub async fn take_reference_search(pool: &PgPool) -> Result<SearchBudget, AppError> {
     let features = load_features(pool).await;
     let used = reference_searches_today(pool).await?;
     if !features.within_search_budget(used) {
@@ -152,7 +161,7 @@ pub async fn take_reference_search(pool: &PgPool, label: &str) -> Result<SearchB
             features.reference_searches_per_day
         )));
     }
-    record(pool, CallKind::ReferenceSearch, label, &AiUsage::default()).await;
+    count(pool, CallKind::ReferenceSearch).await;
     Ok(SearchBudget {
         used: used + 1,
         limit: features.reference_searches_per_day,
@@ -187,36 +196,17 @@ impl CallKind {
     }
 }
 
-/// Logs a finished call. A failed write is logged, never surfaced: the caller's
-/// result is already paid for and must still reach them.
-pub async fn record(pool: &PgPool, kind: CallKind, label: &str, usage: &AiUsage) {
-    record_for(pool, kind, label, usage, None).await;
-}
-
-/// [`record`] for a call one of the assistant's agents made, named so its spend can be judged against what it proposed.
-pub async fn record_for(
-    pool: &PgPool,
-    kind: CallKind,
-    label: &str,
-    usage: &AiUsage,
-    agent: Option<&str>,
-) {
-    let result = sqlx::query(
-        "insert into ai_calls (feature, label, input_tokens, output_tokens, cost_usd, \
-         cache_read_tokens, cache_write_tokens, agent) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+/// Writes down one search of a day's budget: it goes to no model, so it has no tokens. A failed write is logged, never
+/// surfaced.
+async fn count(pool: &PgPool, kind: CallKind) {
+    let counted = sqlx::query(
+        "insert into ai_calls (feature, label, started_by) values ($1, 'Search', 'owner')",
     )
     .bind(kind.key())
-    .bind(truncate_label(label))
-    .bind(i64::try_from(usage.input_tokens).unwrap_or(i64::MAX))
-    .bind(i64::try_from(usage.output_tokens).unwrap_or(i64::MAX))
-    .bind(usage.cost_usd)
-    .bind(i64::try_from(usage.cache_read_tokens).unwrap_or(i64::MAX))
-    .bind(i64::try_from(usage.cache_write_tokens).unwrap_or(i64::MAX))
-    .bind(agent)
     .execute(pool)
     .await;
-    if let Err(err) = result {
-        tracing::warn!(error = %err, "failed to record an AI call");
+    if let Err(error) = counted {
+        tracing::warn!(%error, "a search could not be counted");
     }
 }
 
@@ -229,56 +219,6 @@ fn truncate_label(label: &str) -> String {
     }
     let cut: String = flat.chars().take(MAX_LABEL_CHARS - 1).collect();
     format!("{cut}…")
-}
-
-/// Calls per feature this month, for the Usage panel.
-#[derive(Debug, Serialize, FromRow)]
-pub struct FeatureCount {
-    pub feature: String,
-    pub calls: i64,
-    pub tokens: i64,
-    /// List price of the month's calls; calls to a model with no known price count as free, as against the cap.
-    pub cost_usd: f64,
-}
-
-/// One row of the Recent calls list.
-#[derive(Debug, Serialize, FromRow)]
-pub struct RecentCall {
-    #[serde(with = "time::serde::rfc3339")]
-    pub at: time::OffsetDateTime,
-    pub feature: String,
-    pub label: String,
-    pub cost_usd: Option<f64>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct UsageSummary {
-    pub month_spend_usd: f64,
-    pub by_feature: Vec<FeatureCount>,
-    pub recent: Vec<RecentCall>,
-}
-
-pub async fn summary(pool: &PgPool) -> Result<UsageSummary, AppError> {
-    let by_feature = sqlx::query_as::<_, FeatureCount>(
-        "select feature, count(*) as calls, \
-                coalesce(sum(input_tokens + output_tokens), 0)::bigint as tokens, \
-                coalesce(sum(cost_usd), 0)::float8 as cost_usd \
-         from ai_calls where created_at >= date_trunc('month', now()) \
-         group by feature order by coalesce(sum(cost_usd), 0) desc, count(*) desc",
-    )
-    .fetch_all(pool)
-    .await?;
-    let recent = sqlx::query_as::<_, RecentCall>(
-        "select created_at as at, feature, label, cost_usd from ai_calls \
-         order by created_at desc limit 8",
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(UsageSummary {
-        month_spend_usd: month_spend(pool).await?,
-        by_feature,
-        recent,
-    })
 }
 
 #[cfg(test)]

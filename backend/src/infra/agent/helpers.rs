@@ -18,7 +18,9 @@ use super::docs_pack::failed;
 use super::domains::Roster;
 use super::governor::Governor;
 use super::run_index;
+use crate::domain::AiFeature;
 use crate::infra::ai;
+use crate::infra::ai_usage::Call;
 
 /// Helper runs that may go at once, across all the owner's runs.
 pub const LIVE_HELPERS: usize = 3;
@@ -109,6 +111,8 @@ impl Helpers {
             // Whoever asked is waiting for the answer, so the helper is as urgent as that work's own step.
             Class::Interactive,
             &self.governor,
+            Call::owners(&self.pool, AiFeature::Agent, "Answer in a conversation")
+                .in_run(task.parent.unwrap_or(task.id).0),
         )
         .await
         .map_err(said)?;
