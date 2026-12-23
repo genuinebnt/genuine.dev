@@ -73,6 +73,10 @@ impl Detector<InsightInput> for RestoreDrill {
         let Some(drill) = &input.operations.drill else {
             return Vec::new();
         };
+        // With no backup to restore, that is the one thing to fix, and `BackupAge` says it.
+        if drill.alert == Alert::NeverProven && input.last_good_backup.is_none() {
+            return Vec::new();
+        }
         let (severity, headline, days) = match drill.alert {
             Alert::Failing => (
                 Severity::Act,
@@ -448,6 +452,20 @@ mod tests {
             }),
             ..OperationsFacts::default()
         }
+    }
+
+    #[test]
+    fn a_restore_never_tried_is_raised_only_once_there_is_a_backup_to_restore() {
+        let mut data = with(drill(
+            Alert::NeverProven,
+            "No restore drill has finished yet.",
+        ));
+        assert!(RestoreDrill.detect(&data, NOW).is_empty());
+        data.last_good_backup = Some(NOW);
+        assert_eq!(
+            RestoreDrill.detect(&data, NOW)[0].headline,
+            "A restore has never been tried"
+        );
     }
 
     #[test]
