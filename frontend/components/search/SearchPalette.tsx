@@ -5,6 +5,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { FestivalLayer } from "../FestivalLayer";
 import { SuggestTopic } from "./SuggestTopic";
 import { useLayer } from "../../hooks/useLayer";
 import { closeTopLayer } from "../../lib/layerHistory";
@@ -698,6 +699,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
   const searching = typed && !asking;
   // The pane says what a row has no room for; before anything is typed the rows are places the reader knows.
   const beside = searching && !phone && selected !== undefined;
+  const nothing = !asking && query !== "" && items.length === 0;
   const main: { label: string; keys: string; run: () => void } | null =
     asking && query
       ? { label: "Ask", keys: "↵", run: askTyped }
@@ -874,7 +876,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
               <small className="sp-close">No exact match for “{query}”. Showing close ones.</small>
             </li>
           )}
-          {!asking && query && items.length === 0 && (
+          {nothing && (
             <li role="presentation">
               <EmptyState
                 className="sp-none"
@@ -896,6 +898,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
           )}
         </ul>
         {beside && <Preview item={selected} />}
+        {nothing && <FestivalLayer behind />}
       </div>
     );
 
@@ -969,6 +972,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
   }
   return (
     <div ref={leaveMotion} className="sp-veil" onMouseDown={close}>
+      <FestivalLayer behind />
       <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
         {form || (
           <>
@@ -994,6 +998,7 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
         ))}
         <span ref={sizeChipRef} className="sp-size" aria-hidden="true" />
       </div>
+      <FestivalLayer />
     </div>
   );
 }

@@ -13,6 +13,8 @@ html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
 .fest-front { z-index: 2; }
 // The same, inside something that does not scroll with the page: the header, a rail, the reading tools' button.
 .fest-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; z-index: 3; pointer-events: none; }
+// Behind the box's words, over its own colour.
+.fest-behind { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; z-index: -1; pointer-events: none; }
 .fest-piece { position: absolute; inset: 0 auto auto 0; canvas { position: absolute; } }
 .fest-air { position: fixed; }
 
@@ -33,4 +35,31 @@ html[data-festival] {
   html[data-chrome="away"] :is(.dock, .rdr-bar) > .fest-layer { opacity: 0; }
 }
 
-@media print { .fest-back, .fest-front, .fest-layer { display: none; } }
+// ── what opens over a page ──────────────────────────────────────────────────
+// ⌘K rises into its place, and then there is snow on it.
+.sp-veil > .fest-layer { animation: sp-fade var(--dur) var(--ease) var(--dur) backwards; }
+
+// ── drawn in place of the site's own ────────────────────────────────────────
+:is(.hd-tarc, .ft-ring)[data-worn] { background: none; }
+.hd-prog[data-worn] .hd-prog-tip i { visibility: hidden; }
+
+// ── along the page's progress line ──────────────────────────────────────────
+// A header that leaves with a scroll down keeps its lowest edge on the screen: the line, and a band as high as what goes along it, so
+// the words of the page pass behind that and not through it.
+$strip-band: 15px;
+$header-rows: ":is(.hd-t1, .hd-rd, .hd-t2, .fest-layer)";
+@mixin strip-stays {
+  transform: translateY(calc(-100% + #{$strip-band} + var(--safe-top)));
+  .hd-prog { inset-block: auto -1px; }
+  > #{$header-rows} { opacity: 0; pointer-events: none; }
+}
+.hdr:has(> .hd-prog[data-worn]) > #{$header-rows} { transition: opacity var(--dur) var(--ease); }
+@media (min-width: calc(#{$phone-max} + 1px)) {
+  html[data-chrome="away"] .hdr.reading:has(> .hd-prog[data-worn]):not(:has(:focus-visible, [aria-expanded="true"])) { @include strip-stays; }
+}
+@media (max-width: $phone-max) {
+  html[data-chrome="away"] .hdr:not(.paged):has(> .hd-prog[data-worn]):not(:has(:focus-visible, [aria-expanded="true"])) { @include strip-stays; }
+  html[data-chrome="away"]:has(.hdr:not(.paged) > .hd-prog[data-worn]) { --stick-top: calc(#{$strip-band} + var(--safe-top)); }
+}
+
+@media print { .fest-back, .fest-front, .fest-layer, .fest-behind { display: none; } }

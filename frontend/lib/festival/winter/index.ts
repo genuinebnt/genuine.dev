@@ -3,15 +3,18 @@ import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
 import { rimLight } from "../rim";
 import { driftDown } from "../scatter";
+import { onStrip } from "../strip";
 import { crystals } from "./frost";
 import { winterInks } from "./inks";
 import { lake } from "./lake";
 import { shore } from "./shore";
+import { winterStrip } from "./strip";
 
 const PERIOD = 12;
 
 /** A frozen lake, and frost on everything that has an edge. It melts where a reader points. */
 export const winter: MakeCostume = (look, moving) => {
+  const strip = onStrip(winterStrip(look));
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
   const { fern, frost, flake } = crystals(look);
@@ -269,17 +272,11 @@ export const winter: MakeCostume = (look, moving) => {
         return frozenLine(part);
       case "ring":
         return iceRing(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return snowGlobe(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };

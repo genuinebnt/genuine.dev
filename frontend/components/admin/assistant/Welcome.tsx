@@ -5,6 +5,7 @@ import type { AgentAction } from "../../../lib/agent/actions";
 import { ago, greeting, greetingName, welcomeLine } from "../../../lib/agent/welcome";
 import { formatDay } from "../../../lib/dates";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
+import { FestivalLayer } from "../../FestivalLayer";
 import { useAssistantThread } from "./AssistantProvider";
 import { Icon, Spark } from "./icons";
 import { useRecentThreads } from "./useRecentThreads";
@@ -57,6 +58,7 @@ export default function Welcome({ pathname, starters, choose }: { pathname: stri
           ))}
         </div>
       )}
+      <FestivalLayer />
     </div>
   );
 }

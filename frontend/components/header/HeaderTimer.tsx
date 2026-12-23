@@ -16,6 +16,7 @@ import {
   type TimerMode,
 } from "../../lib/focusTimer";
 import { tabTitleKeeper, timerTitlePrefix } from "../../lib/tabTitle";
+import { FestivalLayer } from "../FestivalLayer";
 import { Checkbox } from "../ui/Checkbox";
 import { onOutsidePress } from "../../lib/outsidePress";
 
@@ -99,7 +100,7 @@ export function HeaderTimer() {
           aria-label={`${state.running ? "Pause" : "Start"} the focus timer`}
           data-tip={`${label}: ${state.running ? "pause" : "start"}`}
         >
-          <span className="hd-tarc" style={{ "--p": percent } as CSSProperties} />
+          <span className="hd-tarc" data-rest={onBreak ? "" : undefined} style={{ "--p": percent } as CSSProperties} />
           {state.running ? <Pause /> : <Play />}
         </button>
         <button type="button" className="hd-ttime" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" aria-label={`${label} ${mmss(state.secs)}, timer settings`}>
@@ -139,11 +140,12 @@ export function TimerCard({ popover }: { popover?: boolean }) {
         </span>
       </h6>
       <div className="ft-body">
-        <div className={`ft-ring${state.running ? " ft-run" : ""}`} style={{ "--p": ringPercent(state.secs, state.total, stopwatch) } as CSSProperties}>
+        <div className={`ft-ring${state.running ? " ft-run" : ""}`} data-rest={config.mode === "pom" && state.phase !== "focus" ? "" : undefined} style={{ "--p": ringPercent(state.secs, state.total, stopwatch) } as CSSProperties}>
           <span>
             <b>{mmss(state.secs)}</b>
             <small>{label}</small>
           </span>
+          <FestivalLayer />
         </div>
         <div className="ft-ctl">
           <button type="button" className="ft-go" onClick={toggleTimer}>

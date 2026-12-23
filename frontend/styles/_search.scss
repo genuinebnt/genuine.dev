@@ -77,7 +77,7 @@
 }
 .sp-reading { margin: 0; padding: 8px 22px 0; font: 500 12.5px var(--sans); color: var(--dim); b { color: var(--acc); font-weight: 600; } }
 // One height whatever is found, so the window does not jump while typing. One the reader sized is filled instead.
-.sp-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 392px; min-height: 0; flex: 0 1 auto; &.pv { grid-template-columns: minmax(0, 1fr) clamp(240px, 33%, 480px); } }
+.sp-main { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 392px; min-height: 0; flex: 0 1 auto; &.pv { grid-template-columns: minmax(0, 1fr) clamp(240px, 33%, 480px); } }
 .sp-main.has-cards { grid-template-rows: auto minmax(0, 1fr); }
 .sp-now { list-style: none; margin: 0; padding: 12px 14px 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; li { display: grid; } }
 .sp-fact {

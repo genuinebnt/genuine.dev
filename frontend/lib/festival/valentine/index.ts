@@ -3,16 +3,19 @@ import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen, type Rgb } from "../look";
 import { rimLight } from "../rim";
 import { driftDown, scatter, type Place } from "../scatter";
+import { onStrip } from "../strip";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { lights } from "./lights";
 import { roses } from "./roses";
+import { valentineStrip } from "./strip";
 import { water } from "./water";
 
 const PERIOD = 12;
 
 /** Swans, roses, and petals on everything. Point at a card and a letter looks out from behind it. */
 export const valentine: MakeCostume = (look, moving) => {
+  const strip = onStrip(valentineStrip(look));
   const { light, tone, ground } = look;
   const { petals, leaf, wax, paper, lamp } = valentineInks(look);
   const { heart, rose, leaflet, bud, petal } = roses(look);
@@ -296,17 +299,11 @@ export const valentine: MakeCostume = (look, moving) => {
         return stitches(part);
       case "ring":
         return roseRing(part);
-      case "lost":
-      case "medal":
-      case "parts":
-      case "heading":
-      case "calendar":
-      case "day":
-        return null;
       case "tools":
         return seal(part);
-      case "numeral":
-      case "mark":
+      case "strip":
+        return strip(part);
+      default:
         return null;
     }
   };
