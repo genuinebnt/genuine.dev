@@ -682,6 +682,7 @@ const ALONE: &[&str] = &[
     "research.ask",
     "run.notes.get",
     "run.notes.set",
+    "run.open_tools",
     "site.list_recent",
     "site.passages",
     "site.search",

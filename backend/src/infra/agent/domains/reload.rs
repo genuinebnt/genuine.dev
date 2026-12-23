@@ -15,6 +15,7 @@ use super::{
     read_folder,
 };
 use crate::infra::agent::helpers::Rosters;
+use agent_runtime::open_tools::ToolIndex;
 use agent_runtime::shelf::SkillShelf;
 
 /// What a reload did to one extra contract.
@@ -253,8 +254,15 @@ fn assembled(
     port: &std::sync::Arc<super::RouterPort>,
     shared: &Shared,
 ) -> Result<Domain, String> {
-    let mut host = host_bindings(pool, port.clone(), shared, false, &SkillShelf::default())
-        .map_err(|error| error.to_string())?;
+    let mut host = host_bindings(
+        pool,
+        port.clone(),
+        shared,
+        false,
+        &SkillShelf::default(),
+        &ToolIndex::default(),
+    )
+    .map_err(|error| error.to_string())?;
     host.other_tools = declared_tools(contracts);
     loaded.assemble(&host).map_err(|error| error.to_string())
 }

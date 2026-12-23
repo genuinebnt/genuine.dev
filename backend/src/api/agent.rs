@@ -53,6 +53,7 @@ use crate::infra::agent::{
 };
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai_usage;
+use crate::infra::insights::owner_clock;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::retrieval;
 
@@ -544,6 +545,14 @@ async fn begin(
         (Some(notes), Some(mode)) => Some(format!("{notes}\n\n{mode}")),
         (notes, mode) => notes.or(mode),
     };
+    // Without it a model takes the day its training ended for today, and "next Friday" lands years back.
+    let today = owner_clock::load(&pool)
+        .await?
+        .today(time::OffsetDateTime::now_utc());
+    let notes = Some(match notes {
+        Some(notes) => format!("{today}\n\n{notes}"),
+        None => today,
+    });
     let notes = if req.plan_first {
         match notes {
             Some(notes) => Some(format!("{notes}\n\n{PLAN_FIRST_NOTE}")),

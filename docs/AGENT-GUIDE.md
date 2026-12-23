@@ -79,6 +79,7 @@ cap every AI control says so and stops, and a paused run goes on once there is b
 | An answer that went just right, or just wrong, and must not change unnoticed | Under the answer, press More, then "Save as a test". Settings, AI plays every saved run again with its recorded answers and today's rules, and says what goes another way. It costs nothing and changes nothing. |
 | It says it is stopped or slow | The message names the cause and has a button for it. Settings, AI, Overview shows what is running and what was held back. |
 | It cannot find a tool | Settings, Packs and agents: the pack or the tool may be switched off. |
+| It says it cannot do something it has a tool for | The tool may be closed: a step shows the common tools and names the others (`run.open_tools`). Switch `run.open_tools` off to show every tool in every step; each step then costs about two and a half times as much |
 | It changed something you did not want | What changed, then Undo run. |
 | You want it all to stop | Settings, AI, "Assistant for you" off. See [AGENT-OPS.md](AGENT-OPS.md). |
 

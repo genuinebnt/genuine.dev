@@ -7,6 +7,8 @@
  * `explore` is for a panel no press of a control opens (typing, selecting, a right-click): the click-through check
  * (explore.mjs) starts from it as well. `status` is what the server must answer when that is not 200.
  */
+import { namesOf } from "./answers.mjs";
+
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
 const LAPTOP = 1024;
@@ -28,21 +30,17 @@ const DRAWING_ANSWER = JSON.stringify({
   ],
 });
 
-/**
- * Answers a question about a figure with `changes`, and the comparison that follows with a verdict and something to check. The page tosses
- * a coin for which version it shows first, so the answer looks for the new one, which has `added` in it: a fixed "V1" kept the change or
- * threw it away by chance.
- */
-const comparedAnswer = (changes, added) => (request) => {
-  if (!/^Two versions of one figure/.test(request.instruction)) return { markdown: changes, diagnostics: [], attempts: 1 };
-  const [theNew, theOld] = JSON.stringify(request).split("V2:\\n").at(-1).includes(added) ? ["V2", "V1"] : ["V1", "V2"];
-  const verdict = {
-    better: theNew,
-    why: `${theNew} shows what happens to a job when its worker stops, which the text spends most of its words on, and ${theOld} leaves it out.`,
-    wrong: [{ in: theNew, what: "The arrow back to the queue crosses the words on the one above it." }, { in: theOld, what: "Nothing says who puts a job back." }],
-  };
-  return { markdown: JSON.stringify(verdict), diagnostics: [], attempts: 1 };
-};
+/** What a comparison says of a figure that `added` was put in: it is the better one, with something to check. */
+function verdict(figures, added) {
+  const [changed, own] = namesOf(figures, added);
+  return JSON.stringify({ better: changed, why: `${changed} shows what happens to a job when its worker stops, which the text spends most of its words on, and ${own} leaves it out.`, wrong: [{ in: changed, what: "The arrow back to the queue crosses the words on the one above it." }, { in: own, what: "Nothing says who puts a job back." }] });
+}
+/** Answers a question about a figure with `changes`, which put `added` in it, and the comparison that follows with a verdict. */
+const comparedAnswer = (changes, added) => ({ instruction, selection }) => ({
+  markdown: /^Two versions of one figure/.test(instruction) ? verdict(selection, added) : changes,
+  diagnostics: [],
+  attempts: 1,
+});
 
 /** Pastes text into the editor, as a real clipboard would. */
 const paste = (p, text) =>
@@ -757,7 +755,7 @@ export const SCREENS = [
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
-      "/api/admin/ai/compose": comparedAnswer(DRAWING_ANSWER, "lease ran out"),
+      "/api/admin/ai/compose": comparedAnswer(DRAWING_ANSWER, /reaper/),
     },
     open: async (p) => {
       await p.locator('.fa-figure [data-part="node-claimed"]').filter({ visible: true }).first().click();
@@ -771,7 +769,7 @@ export const SCREENS = [
   admin("editor-ask-sequence", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
-      "/api/admin/ai/compose": comparedAnswer(linesAnswer({ words: "Say what the reader should look at in the second step", edits: [{ do: "caption", step: 2, text: "Look at the second job: nobody waits for the first one any more" }] }), "nobody waits for the first one"),
+      "/api/admin/ai/compose": comparedAnswer(linesAnswer({ words: "Say what the reader should look at in the second step", edits: [{ do: "caption", step: 2, text: "Look at the second job: nobody waits for the first one any more" }] }), /Look at the second job/),
     },
     open: async (p) => {
       await p.locator(".fa-lines .pl-h").first().click({ timeout: 30_000 });
