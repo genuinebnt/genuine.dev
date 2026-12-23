@@ -4,7 +4,7 @@ import type { MakeCostume } from "./festival/costume";
  * Which festivals the site dresses up for, and when (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
-export const FESTIVALS = ["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"] as const;
+export const FESTIVALS = ["christmas", "new_year", "winter", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "lunar_new_year", "onam", "holi"] as const;
 export type Festival = (typeof FESTIVALS)[number];
 /** The ones with the same dates every year. Easter moves with the moon, and the night sky comes out for meteor showers. */
 export type YearlyFestival = Exclude<Festival, "easter" | "night_sky">;
@@ -41,6 +41,9 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
     night_sky: { on: true, showers: ["lyrids", "perseids", "leonids", "geminids"] },
     autumn: { on: true, from: "09-23", to: "11-30" },
     halloween: { on: true, from: "10-24", to: "10-31" },
+    lunar_new_year: { on: true, from: "02-05", to: "02-20" },
+    onam: { on: true, from: "09-03", to: "09-12" },
+    holi: { on: true, from: "03-21", to: "03-22" },
   },
 };
 
@@ -58,6 +61,9 @@ export const FESTIVAL_NAME: Record<Festival, string> = {
   night_sky: "Night sky",
   autumn: "Autumn",
   halloween: "Halloween",
+  lunar_new_year: "Chinese New Year",
+  onam: "Onam",
+  holi: "Holi",
 };
 
 const COSTUMES: Record<Festival, () => Promise<MakeCostume>> = {
@@ -70,6 +76,9 @@ const COSTUMES: Record<Festival, () => Promise<MakeCostume>> = {
   night_sky: () => import("./festival/nightSky").then((m) => m.nightSky),
   autumn: () => import("./festival/autumn").then((m) => m.autumn),
   halloween: () => import("./festival/halloween").then((m) => m.halloween),
+  lunar_new_year: () => import("./festival/lunarNewYear").then((m) => m.lunarNewYear),
+  onam: () => import("./festival/onam").then((m) => m.onam),
+  holi: () => import("./festival/holi").then((m) => m.holi),
 };
 export const loadCostume = (festival: Festival) => COSTUMES[festival]();
 
