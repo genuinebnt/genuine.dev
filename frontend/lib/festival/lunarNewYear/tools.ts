@@ -6,8 +6,8 @@ import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
 import { courtyard } from "./courtyard";
 import { dragons } from "./dragon";
 import { lunarInks } from "./inks";
+import { landscape } from "./landscape";
 import { lanterns } from "./lantern";
-import { palace } from "./palace";
 import { pieces } from "./pieces";
 import { plum } from "./plum";
 
@@ -25,7 +25,7 @@ export function tools(look: Look) {
   const { flower, bud, petal, twig } = plum(look);
   const { knot, tassel, cord, gilt, silk, fold } = pieces(look);
   const { kumquat, standing, teaTable } = courtyard(look, false);
-  const { longWall } = palace(look);
+  const { town } = landscape(look);
 
   /** A red cord winds round the timer with the time that has gone by, and is tied in a knot at the end. */
   const timerCord = (part: Part): Drawing => ({
@@ -123,11 +123,11 @@ export function tools(look: Look) {
       },
     };
   };
-  /** The palace wall runs along the foot of the facts over ⌘K's rows, with what stands by a door at New Year before it. */
+  /** The town over the lake runs along the foot of the facts over ⌘K's rows, with what stands by a door at New Year before it. */
   const lead = (part: Part) =>
     onFacts(part, {
       ground: (g, x, w, floor) => {
-        longWall(g, x, x + w, floor - 3, 13);
+        town(g, { x: x - 40, w: w + 80, foot: floor - 3, high: 24, seed: 21, tower: x + w * 0.72, open: [x + w * 0.3, x + w * 0.42] });
         g.fillStyle = tone(light ? 0.3 : 0.24, stone);
         g.fillRect(x, floor - 3, w, 3);
       },

@@ -15,7 +15,7 @@ export const BIRDS = 16;
 export const slice: MakeCostume = (look, moving) => {
   const { light, tone, finished } = look;
   const things = sliceThings(look);
-  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, fan, noodles, plane, house, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
+  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const settled = Math.min(BIRDS, finished);
@@ -163,14 +163,12 @@ export const slice: MakeCostume = (look, moving) => {
           for (let v = 0; v < 3; v++) for (let x = x1 + (v % 2) * 6; x < x2; x += 12) draw(c, `M${x} ${STREET - 9 + v * 5}l0 5`, 0.3);
           plate(c, x1 - 1, STREET - 11, x2 - x1 + 2, 2.6, 0.6, tone(light ? 0.46 : 0.46, ink.stone), 0.45);
         }
-        cat(c, 1160, STREET - 11, 0.78, ink.ginger);
+        cat(c, 1160, STREET - 11, 0.48, ink.ginger);
         vending(c, 1364, STREET + 7, 0.86);
         // Two on the way home, and one who is late.
         person(c, 1196, STREET + 12, 1.04, ink.wall, ink.roof, light ? "#5b4438" : "#7a6460", ink.red);
         person(c, 1208, STREET + 12, 0.98, ink.wall, ink.roof, light ? "#2f3344" : "#4a5070", ink.teal);
-        bicycle(c, 1412, STREET + 13, 0.8);
-        draw(c, `M${1410} ${STREET - 7}L${1408} ${STREET + 3}`, 1.8, light ? tone(0.7, ink.roof) : tone(0.6, ink.roof));
-        person(c, 1409, STREET - 0.4, 0.94, ink.pink, ink.roof, light ? "#7a4c34" : "#8f6a56");
+        rider(c, 1410, STREET + 13, 0.66, ink.pink, ink.roof, light ? "#7a4c34" : "#8f6a56");
         for (const [x, top] of POLES) pole(c, x, top, x === 1086 ? RAIL - 1 : STREET + 6);
         c.strokeStyle = light ? tone(0.72, ink.line) : tone(0.56, ink.line);
         c.lineWidth = 0.7;
@@ -216,7 +214,8 @@ export const slice: MakeCostume = (look, moving) => {
     PERCH.slice(0, settled).forEach(([span, side, u], i) => {
       const [bx, by] = wire(span, side, u);
       const hop = moving ? Math.max(0, Math.sin(turn * TAU * 9 + i * 2.3) - 0.93) * 40 : 0;
-      bird(g, bx, by, 0.82, i, hop);
+      // All of them face the wind: two that look at each other read as a pair of angry eyes.
+      bird(g, bx, by, 0.82, 1, hop);
     });
     if (!light) for (let i = 0; i < 8; i++) lamp(g, 1130 + ((i * 41) % 150) + Math.sin(turn * TAU * 3 + i) * 6, 168 + Math.sin(turn * TAU * 4 + i * 2) * 5, 0.8, ink.yellow, Math.max(0, Math.sin(turn * TAU * 12 + i * 1.8)), 7);
     if (!moving) return;
@@ -232,7 +231,7 @@ export const slice: MakeCostume = (look, moving) => {
   return worldCostume(look, {
     period: PERIOD,
     beyond: sliceTools(look, things),
-    avatarMargin: "0 10px 0 8px",
+    avatarMargin: "8px 10px 0 8px",
     scene: { still, movesIn: { x: 870, y: 0, w: 570, h: 192 }, move },
     cards: {
       half: 21, tall: 42,
@@ -360,18 +359,7 @@ export const slice: MakeCostume = (look, moving) => {
         g.stroke();
       }
       for (const [i, u] of [0.2, 0.25, 0.42, 0.7, 0.75].entries()) bird(g, ...hang(u, 0), 1, i);
-      // The house: a door that slides, a porch, and a roof of tiles.
-      plate(g, x - 34, -27, 68, 27, 0, tone(light ? 0.36 : 0.4, ink.wall), 0.6);
-      for (const dx of [-29, -15, 5, 19]) {
-        plate(g, x + dx, -21, 12, 17, 0.4, light ? tone(0.24, ink.sky) : `rgba(${ink.lamp},.86)`, 0.5);
-        draw(g, `M${x + dx + 6} -21l0 17M${x + dx} -13l12 0`, 0.35);
-      }
-      plate(g, x - 40, -4, 80, 2.4, 0.4, wash(ink.wood, 0.8), 0.5);
-      for (const dx of [-37, 36]) plate(g, x + dx - 1, -27, 2.4, 27, 0.2, wash(ink.wood, 0.9), 0.4);
-      form(g, `M${x - 46} -26L${x - 26} -47L${x + 26} -47L${x + 46} -26Z`, wash(ink.roof, 0.7), 0.65);
-      for (let u = -42; u < 44; u += 5) draw(g, `M${x + u} -26L${(x + u * 0.58).toFixed(1)} -47`, 0.35);
-      for (const v of [-31, -36, -41]) draw(g, `M${x - 46 - (v + 26) * -0.95} ${v}L${x + 46 + (v + 26) * -0.95} ${v}`, 0.3);
-      plate(g, x - 28, -49, 56, 3, 1, wash(ink.roof, 0.9), 0.5);
+      oldHouse(g, x);
       // Two people who have nowhere to be.
       for (const [dx, colour, hair] of [[-8, ink.pink, light ? "#6a4636" : "#83665a"], [3, ink.teal, light ? "#2f3344" : "#4a5070"]] as const) {
         form(g, `M${x + dx - 3.4} -4C${x + dx - 3.8} -11 ${x + dx + 3.8} -11 ${x + dx + 3.4} -4Z`, wash(colour, 0.76), 0.45);

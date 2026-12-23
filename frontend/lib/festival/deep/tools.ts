@@ -1,7 +1,7 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { gathers, isCorner, type WorldTools } from "../worldTools";
 import type { City } from "./city";
 import type { Life } from "./life";
 
@@ -9,7 +9,7 @@ import type { Life } from "./life";
 const ROUND = 2.8;
 
 /** Underwater city on the pages beyond Home and on the site's own tools: a stretch of its sea bed. */
-export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: City): WorldTools {
+export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tube }: City): WorldTools {
   const { light, tone, ground } = look;
   const { ink, pens, coral, kelp, fish, submarine, clam, octopus, hermit, diver, starfish, bubble, pebbles } = sea;
   const { line, wash, form, draw, disc, plate, at, label } = pens;
@@ -44,13 +44,13 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: C
     }
   };
   /** Domes and shell towers far off in the blue. */
-  const far = (g: Pen, x: number, w: number, y: number, high: number, seed: number) => {
+  const far = (g: Pen, x: number, w: number, y: number, high: number, seed: number, rise: (u: number) => number = () => 1) => {
     const q = seeded(seed);
     const face = (k: number) => tone(k, ink.abyss);
     for (let from = x + 14, i = 0; from < x + w - 14; from += 22 + q() * 34, i++) {
       const u = (from - x) / w;
       const near = smooth(u * 5) * smooth((1 - u) * 5);
-      const h = high * (0.5 + q() * 0.6) * near;
+      const h = high * (0.5 + q() * 0.6) * near * rise(u);
       if (h < 4) continue;
       g.fillStyle = face(light ? 0.1 : 0.22);
       g.beginPath();
@@ -80,6 +80,19 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: C
       kelp(g, x + w * u, y, high * (0.4 + q() * 0.7), (q() - 0.5) * 8, light ? 0.24 : 0.26);
     }
     bed(g, x, w, y);
+  };
+
+  /** The bed goes on, and little else: open water is what makes it deep. */
+  const onward: WorldTools["onward"] = (g, x, w, high) => {
+    far(g, x, w, 0, high * 1.7, 27, gathers(0.31, 0.11, 0.24));
+    for (const [from, h, sway] of [[-212, 22, 4], [-52, 30, -5], [22, 24, 4], [150, 34, 6], [196, 18, -3]] as const) kelp(g, from, 0, h, sway, light ? 0.24 : 0.26);
+    bed(g, x, w, 0);
+  };
+  /** The next town along, and the tube that goes there. */
+  const nextTown = (g: Pen) => {
+    tube(g, "M22-4C70-15 140-15 190-9C240-4 300-6 350-6");
+    for (const x of [70, 150, 230]) draw(g, `M${x} 0L${x} -8`, 1.4, wash(ink.rock, 0.8));
+    at(g, 0, 0, 1, () => dome(g, 0, -3, 19, (c) => (house(c, -5, 7, 10, ink.brass), tree(c, 6, 2.4, ink.kelp))));
   };
 
   // ── What stands on it ──
@@ -316,25 +329,42 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree }: C
 
   return {
     land,
+    onward,
     shelf: {
-      // The town's own port: a boat over the quay, and a diver who has found something at the end of it.
+      // The town's own port: a boat out in open water, and a diver who has found something at the end of it.
       stands: [
         [-120, town, 1.2],
         [-22, harbour, 1.24],
-        [44, (g) => (submarine(g, 0, -26, 1, 0, 0.9), bubble(g, -25, -33, 1.4), bubble(g, -29, -40, 2)), 1.5],
         [48, (g) => reef(g, 0), 0.9],
         [104, (g) => diver(g, 0, 0, 1, 0, 0), 1.6],
         [146, (g) => clam(g, 0, 0, 1, light ? 0.3 : 0.5), 1.6],
       ],
-      few: [[-40, (g) => reef(g, 1), 0.9], [4, (g) => octopus(g, 0, 0, 1, 0, 0), 1.3], [42, (g) => diver(g, 0, 0, 1, 0, 0), 1.2]],
-      moves: (g, put, t, wide) => {
-        if (!wide) return;
+      farther: [[-262, (g) => (submarine(g, 0, -44, 1, 0, 0.9), bubble(g, -25, -51, 1.4), bubble(g, -29, -58, 2)), 1.2], [-500, nextTown], [-640, (g) => (coral(g, 0, 0, 15, 1, ink.violet), pebbles(g, 0, 0, 30, 9))], [-420, (g) => sea.jelly(g, 0, -86, 0.7, ink.pink, 0.4)], [-704, (g) => sea.jelly(g, 0, -58, 0.5, ink.violet, -0.4)], [-742, (g) => sea.jelly(g, 0, -80, 0.34, ink.glow, 0.7)]],
+      few: [[-18, (g) => octopus(g, 0, 0, 1, 0, 0), 1.3], [26, (g) => diver(g, 0, 0, 1, 0, 0), 1.2]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) return;
         const u = (t / 60) % 1;
         g.globalAlpha = Math.min(1, u * 12, (1 - u) * 12);
-        put(180 - u * 380, () => at(g, 0, -92, 1, () => {
+        put(180 - u * (180 - from - 30), () => at(g, 0, -92, 1, () => {
           for (const [i, [dx, dy]] of [[0, 0], [13, -5], [15, 6], [27, 1], [38, -4]].entries()) fish(g, dx, dy + Math.sin(u * TAU * 5 + i) * 2, -0.8, i % 2 ? ink.brass : ink.coral, Math.sin(t * 7 + i));
         }));
         g.globalAlpha = 1;
+      },
+    },
+    library: {
+      // Everything here is kept in a shell.
+      stands: [[-92, (g) => reef(g, 1), 1.3], [-30, (g) => octopus(g, 0, 0, 1, light ? 0 : 0.3, 0), 1.9], [38, pearl, 1.6], [104, (g) => (hermit(g, 0, 0, 1, 0, 0), starfish(g, 20, -2, 3, ink.coral)), 1.5]],
+      farther: [[-300, (g) => reef(g, 2), 0.8], [-560, (g) => (spire(g, 0, 0, 44, 7, ink.violet, 9), spire(g, 13, 0, 28, 5, ink.pink, 5))]],
+    },
+    calendar: {
+      // Jellyfish come up with every tide, and somebody writes it down.
+      stands: [[-86, (g) => (spire(g, 0, 0, 56, 9, ink.violet, 9), spire(g, 17, 0, 36, 7, ink.pink, 5)), 1.4], [-18, (g) => board(g, "epoch 0", 0, 17, 5.4, -0.04), 1.5], [32, (g) => diver(g, 0, 0, 1, 0, 0), 1.6], [92, (g) => reef(g, 3), 1.1]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) return;
+        for (const [i, [x, y, size]] of [[66, -62, 1.3], [98, -80, 1], [122, -56, 0.8]].entries()) {
+          const beat = Math.sin((t / 3) * TAU + i * 2);
+          put(x, () => sea.jelly(g, 0, y + beat * 2, size, [ink.pink, ink.violet, ink.glow][i], beat));
+        }
       },
     },
     facts: [

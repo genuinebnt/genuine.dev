@@ -1,8 +1,8 @@
-import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { TAU, glow, type Look, type Pen } from "../look";
 import { fill } from "../pen";
 import { lunarInks } from "./inks";
 
-/** The old palace buildings: halls with curved roofs of gold tiles, a pagoda, a long red wall on white stone. */
+/** The old palace buildings: halls with curved roofs of gold tiles on white stone, and a pagoda. */
 export function palace(look: Look) {
   const { light, tone } = look;
   const { red, deep, gold, stone, lamp, wall, tile, jade } = lunarInks(look);
@@ -279,69 +279,5 @@ export function palace(look: Look) {
     g.fill();
   };
 
-  /** The red wall round the palace, under its own small roof. */
-  const longWall = (g: Pen, x0: number, x1: number, foot: number, high: number) => {
-    const top = foot - high;
-    const G = g.createLinearGradient(0, top, 0, foot);
-    G.addColorStop(0, tone(light ? 0.62 : 0.3, red));
-    G.addColorStop(1, tone(light ? 0.74 : 0.42, deep));
-    g.fillStyle = G;
-    g.fillRect(x0, top, x1 - x0, high);
-    const q = seeded(5);
-    g.strokeStyle = dark;
-    g.globalAlpha = 0.24;
-    g.lineWidth = 0.4;
-    g.beginPath();
-    for (let i = 0; i < (x1 - x0) / 5; i++) {
-      const x = x0 + q() * (x1 - x0);
-      const y = top + 5 + q() * (high - 8);
-      g.moveTo(x, y);
-      g.lineTo(x + 4 + q() * 12, y);
-    }
-    g.stroke();
-    g.globalAlpha = 1;
-    g.fillStyle = marble;
-    g.fillRect(x0, foot - 2.4, x1 - x0, 3);
-    g.fillStyle = glaze;
-    g.beginPath();
-    g.moveTo(x0, top - 4);
-    g.lineTo(x1, top - 4);
-    g.lineTo(x1, top + 1);
-    g.lineTo(x0, top + 1);
-    g.fill();
-    g.strokeStyle = glazeLine;
-    g.lineWidth = 0.36;
-    g.beginPath();
-    for (let x = x0 + 1; x < x1; x += 2.2) {
-      g.moveTo(x, top - 3.4);
-      g.lineTo(x, top + 0.6);
-    }
-    g.stroke();
-    g.fillStyle = glazeEdge;
-    g.fillRect(x0, top - 4.8, x1 - x0, 1.2);
-    for (let x = x0 + 1; x < x1; x += 2.2) {
-      g.beginPath();
-      g.arc(x, top + 1.2, 0.62, 0, TAU);
-      g.fill();
-    }
-  };
-
-  /** A small gate tower, where the wall ends. */
-  const tower = (g: Pen, cx: number, foot: number) => {
-    longWall(g, cx - 17, cx + 17, foot, 30);
-    storey(g, cx - 13, cx + 13, foot - 47, foot - 34.6, 3, 0.2);
-    brackets(g, cx - 14, cx + 14, foot - 49, 2.4);
-    roof(g, cx, foot - 48, 22, 11, 11, 4.500, GOLD);
-    // The arch through it.
-    g.fillStyle = tone(light ? 0.5 : 0.62, stone);
-    g.beginPath();
-    g.roundRect(cx - 5.500, foot - 18, 11, 18, [5.500, 5.500, 0, 0]);
-    g.fill();
-    g.fillStyle = light ? tone(0.8, deep) : lit;
-    g.beginPath();
-    g.roundRect(cx - 4.200, foot - 16.600, 8.400, 16.600, [4.200, 4.200, 0, 0]);
-    g.fill();
-  };
-
-  return { hall, pagoda, longWall, tower };
+  return { hall, pagoda, roof, brackets, GOLD, GREY };
 }

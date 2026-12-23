@@ -202,6 +202,6 @@ export function city(look: Look, sea: Life) {
     submarine(g, 930 + u * 470, 100 - Math.sin(u * Math.PI) * 26 + Math.sin(q * 9) * 1.4, 0.74, 0.5, q * 60);
     g.globalAlpha = 1;
   };
-  return { still, move, spire, dome, house, tree, white, glass, ground };
+  return { still, move, spire, dome, house, tree, tube, white, glass, ground };
 }
 export type City = ReturnType<typeof city>;

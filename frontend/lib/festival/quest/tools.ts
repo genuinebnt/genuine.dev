@@ -1,8 +1,8 @@
-import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
+import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill, line } from "../pen";
 import { passed, places, traveller as along } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { WIDE_PLACE, gathers, isCorner, nightStars, type WorldTools } from "../worldTools";
 import type { Icons } from "./icons";
 import type { things } from "./things";
 
@@ -10,10 +10,13 @@ import type { things } from "./things";
 const PAGE = 1.5;
 /** Points round the timer where the map has something. */
 const STOPS_ROUND = 12;
+/** Where the road comes to the camp, from the left end of the place. */
+const CAMP = 336;
+const EARTH: Rgb = [198, 160, 104];
 
 /** Fantasy quest on the pages beyond Home and on the site's own tools: the same country, seen from the road. */
 export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, lantern, books, cross, traveller, fire }: ReturnType<typeof things>): WorldTools {
-  const { light, tone } = look;
+  const { light, tone, ground } = look;
   const { ink, pencil, wash, stroke, shape, paint, STOPS } = drawn;
   const [village, windmill, , , , , , , , , , , , , , castle] = STOPS;
   const trailInk = wash(ink.trail, 0.94);
@@ -42,11 +45,11 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
   };
 
   /** Mountains as one range: the high peaks stand together, with the low ones at their feet. */
-  const range = (g: Pen, x: number, w: number, y: number, high: number) => {
+  const range = (g: Pen, x: number, w: number, y: number, high: number, rise: (u: number) => number = () => 1) => {
     const q = seeded(17);
     const peaks = [];
     for (let far = x + 20; far < x + w - 16; far += high * (0.6 + q() * 1.5)) {
-      const h = high * (0.45 + (0.5 + 0.5 * Math.sin((far - x) * 0.031 + 5)) * 0.8 + q() * 0.4) * smooth(((far - x) / w) * 6) * smooth(((x + w - far) / w) * 6);
+      const h = high * (0.45 + (0.5 + 0.5 * Math.sin((far - x) * 0.031 + 5)) * 0.8 + q() * 0.4) * rise((far - x) / w) * smooth(((far - x) / w) * 6) * smooth(((x + w - far) / w) * 6);
       if (h > high * 0.3) peaks.push({ far, h, across: h * (1.5 + q() * 0.7) });
     }
     for (const [i, { far, h, across }] of peaks.sort((a, b) => b.h - a.h).entries()) drawn.mountain(g, far, y, across, h, false, 30 + i);
@@ -57,11 +60,13 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     g.save();
     // Far off the map is still only a line.
     g.globalAlpha = 0.6;
-    range(g, x, w, y, high);
+    range(g, x, w, y, high, gathers(0.34, 0.2));
     g.globalAlpha = 0.85;
     for (let near = x + 12; near < x + w - 8; near += 11 + q() * 34) {
       const k = tall(near);
       if (k < 0.2) continue;
+      // Woods and clearings, not a hedge.
+      if (Math.sin(near * 0.024 + 1) < -0.1) continue;
       if (q() < 0.62) drawn.pineTree(g, near, y, high * (0.3 + q() * 0.22) * k, true, 0.5 + q() * 0.24);
       else drawn.roundTree(g, near, y, high * (0.1 + q() * 0.04) * k, true, Math.round(near));
     }
@@ -69,6 +74,65 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     g.fillStyle = thinningOut(g, x, w, ink.leaf, light ? 0.62 : 0.5, 0.1);
     g.fillRect(x, y - 1.4, w, 2.4);
     for (let tuft = x + w * 0.08; tuft < x + w * 0.9; tuft += 26 + q() * 60) grass(g, tuft, y - 0.6, 8 + q() * 16, Math.round(tuft));
+  };
+  /** The far side of the country: one range of mountains, and the road that climbs to the castle at the foot of it. */
+  const onward: WorldTools["onward"] = (g, x, w) => {
+    if (!light) nightStars(g, x, w);
+    const more = w - WIDE_PLACE;
+    const k = Math.min(1, 0.5 + more / 1000);
+    const castleAt = x + more - Math.max(20, more * 0.5 - 40);
+    g.save();
+    g.globalAlpha = 0.6;
+    // The highest is left of the castle, and all the others lean on it.
+    for (const [i, [dx, h, across]] of ([[-46, 62, 150], [-112, 44, 118], [22, 47, 112], [-176, 27, 92], [84, 30, 90], [136, 17, 64], [-232, 14, 60]] as const).entries())
+      if (castleAt + dx * k - (across * k) / 2 > x + 10) drawn.mountain(g, castleAt + dx * k, 0, across * k, h * k, false, 70 + i);
+    g.restore();
+    /** Meadows that rise to the castle's hill, and roll on low past the village. */
+    const swell = (u: number, middle: number, high: number, wide: number) => high * Math.exp(-(((u - middle) / wide) ** 2));
+    const top = (u: number) => -swell(u, castleAt, 17 * k, 96 * k) - swell(u, castleAt + 190 * k, 4, 70);
+    // Low hills behind the village, one longer than the other.
+    const hills = (u: number) => -smooth((u - castleAt - 24) / 90) * (swell(u, x + more + 96, 21, 92) + swell(u, x + more + 244, 13, 74));
+    g.fillStyle = tone(light ? 0.2 : 0.26, ink.leaf);
+    g.beginPath();
+    g.moveTo(castleAt, 0);
+    for (let u = castleAt; u <= x + w - 40; u += 4) g.lineTo(u, hills(u));
+    g.lineTo(x + w - 40, 0);
+    g.fill();
+    for (const under of [ground, null]) {
+      if (under) g.fillStyle = under;
+      else g.fillStyle = thinningOut(g, x, w, ink.leaf, light ? 0.42 : 0.4, 0.12);
+      g.beginPath();
+      g.moveTo(x, 1);
+      for (let u = x; u <= x + w; u += 4) g.lineTo(u, top(u) - (under ? 0 : 1.4));
+      g.lineTo(x + w, 1);
+      g.fill();
+    }
+    at(g, castleAt, top(castleAt) + 1, 0, 0.94 * k, () => castleHere(g));
+    // The road: wide at the camp, past the village, a thread at the gate.
+    const road = Array.from({ length: 41 }, (_, i) => {
+      const u = i / 40;
+      const along = castleAt + 4 + u * (x + more + CAMP - castleAt);
+      return [along, top(along) * (1 - 0.34 * Math.sin(u * Math.PI * 2.4) ** 2) + 1.4 + u * 0.6, 0.7 + u * 1.9] as const;
+    });
+    const earth = g.createLinearGradient(x + more + CAMP - 70, 0, x + more + CAMP, 0);
+    earth.addColorStop(0, `rgba(${EARTH},${light ? 0.8 : 0.5})`);
+    earth.addColorStop(1, `rgba(${EARTH},0)`);
+    g.fillStyle = earth;
+    g.beginPath();
+    for (const [a, b] of road) g.lineTo(a, b);
+    for (const [a, b, wide] of [...road].reverse()) g.lineTo(a, b - wide);
+    g.fill();
+    // Somebody has nearly made it, and the birds know the way.
+    if (more > 300) {
+      const [a, b] = road[18];
+      at(g, a, b, 0, 0.5, () => walker(g, 0.8));
+      for (const [dx, y, s] of [[118, -84, 1], [131, -91, 0.8], [149, -86, 0.7], [-206, -70, 0.6], [-219, -75, 0.5]] as const) at(g, castleAt + dx, y, 0, s, () => line(g, pencil, 0.9, "M-5 -1.6Q-2.6 -3.4 0 0Q2.6 -3.4 5 -1.6"));
+    }
+    // One wood on the near side of the hill, and a few that stand alone.
+    for (const [dx, h, dense] of [[98, 22, 0.62], [107, 29, 0.56], [117, 24, 0.7], [125, 33, 0.6], [137, 26, 0.66], [146, 18, 0.7], [-88, 19, 0.6], [-97, 13, 0.7], [-190, 11, 0.6]] as const) {
+      const tree = castleAt + dx * k;
+      if (tree > x + 40) drawn.pineTree(g, tree, top(tree) + 0.6, h * k, true, dense);
+    }
   };
   const mill = (turn: number) => (g: Pen) => {
     windmill(g, true);
@@ -79,6 +143,10 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     traveller(g, 22, 0, 1.3, ink.roof, -1, "bow");
   };
   const flames = (t: number) => (g: Pen) => fire(g, 0, 0, 1.1, (t / 6) * TAU);
+  const scholarsTower = (g: Pen) => {
+    drawn.tower(g, 0, 0, 25, 62, true, ink.roof, 13);
+    for (const y of [-52, -36, -20]) drawn.windowAt(g, y === -36 ? 2 : -6, y, true, 3.4, 5.6);
+  };
   const castleHere = (g: Pen) => at(g, 0, -4, 0, 1, () => castle(g, true));
 
   // ── A page that is not on the map ──
@@ -310,15 +378,36 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
 
   return {
     land,
+    onward,
     shelf: {
-      // The village under its castle, the mill on its edge, and two who will go up in the morning.
-      stands: [[112, castleHere, 1.6], [-78, (g) => village(g, true), 1.6], [6, byTheFire, 1.1]],
-      few: [[24, castleHere, 1], [-34, (g) => village(g, true), 0.9]],
-      moves: (g, put, t, wide) => {
-        if (!wide) return;
-        put(-160, mill(0.3 + (t / 12) * (TAU / 2)), 1.6);
-        put(6, flames(t), 1.1);
+      // Two rest at the edge of a wood. The village they came through is a morning behind them, and the castle further still.
+      stands: [
+        [-92, (g) => at(g, 0, -3, 0, 1, () => village(g, true)), 0.74],
+        ...([[172, 58, 0.6], [187, 42, 0.7], [50, 46, 0.66]] as const).map(([x, h, k]) => [x, (g: Pen) => drawn.pineTree(g, 0, 0.6, h, true, k)] as const),
+        [112, byTheFire, 1.3],
+      ],
+      few: [[12, castleHere, 0.86], [-30, (g) => mill(0.3)(g), 0.9]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) return;
+        put(-140, (g) => at(g, 0, -2.6, 0, 1, () => mill(0.3 + (t / 12) * (TAU / 2))(g)), 0.8);
+        put(112, flames(t), 1.3);
       },
+    },
+    library: {
+      // Where books are kept: a scholar's tower at the edge of the wood, and what was carried out of it to read.
+      stands: [
+        [-116, (g) => drawn.pineTree(g, 0, 0.6, 62, true, 0.62)],
+        [-98, (g) => drawn.pineTree(g, 0, 0.6, 44, true, 0.7)],
+        [-62, scholarsTower],
+        [-24, (g) => chest(g, 0, 0, 0.66, 0.7)],
+        [8, (g) => traveller(g, 0, 0, 1.5, ink.slate, 1, "staff")],
+        [30, (g) => books(g, 0, 0, 0.66)],
+        [48, (g) => lantern(g, 0, 0, 0.8)],
+      ],
+    },
+    calendar: {
+      // Which way today: the signpost, somebody who has made up their mind, and the village they will reach tonight.
+      stands: [[96, (g) => village(g, true), 1.9], [-28, (g) => signpost(g, 0, 0, 2.1)], [-82, (g) => walker(g, 0.8), 2], [6, (g) => lantern(g, 0, 0, 1.6)]],
     },
     facts: [
       castleHere,

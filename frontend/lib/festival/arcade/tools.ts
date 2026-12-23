@@ -1,16 +1,19 @@
 import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import type { WorldTools } from "../worldTools";
+import { isCorner, type WorldTools } from "../worldTools";
 import { CELL, cell, dithered, sprite, type Art, type Sprite } from "./pixels";
 
 /** Blocks in the focus timer's ring. */
 const BLOCKS = 24;
+const DAYS = 7;
+/** Where the gap in the long level begins, from the middle of what stands at its end. */
+const GAP_AT = -390;
 /** How wide the piece of ground is that somebody forgot to build, in cells. */
 const MISSING = 46;
 
 /** Retro arcade on the pages beyond Home and on the site's own tools: one more screen of the same level. */
-export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock, brick, snail, bush, tree, pine, flower, sign, turf, earth, island, number, flash, goal }: Art): WorldTools {
+export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock, brick, snail, bush, tree, pine, flower, sign, cloud, smallCloud, turf, earth, island, number, flash, goal }: Art): WorldTools {
   const { light, tone, ground } = look;
   /** Draws in cells `size` pixels wide. */
   const inCells = (g: Pen, draw: () => void, size = CELL) => {
@@ -42,6 +45,25 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
   };
   const far = tone(light ? 0.12 : 0.14, light ? [96, 168, 190] : [90, 120, 190]);
   const nearer = tone(light ? 0.22 : 0.22, light ? [104, 176, 120] : [80, 150, 140]);
+  const GAP = 24;
+  /** The level before this screen: low hills, and a gap that is no trouble to anyone who has come this far. */
+  const onward: WorldTools["onward"] = (g, x, w, high) => {
+    g.save();
+    g.translate(Math.round(x), 0);
+    inCells(g, () => {
+      const [wide, tall, q] = [cells(w), cells(high), seeded(35)];
+      // A few stars, square like everything here.
+      if (!light) for (let i = 0; i < wide / 16; i++) cell(g, 8 + Math.floor(q() * (wide - 16)), -16 - Math.floor(q() * 40), 1, 1, tone(0.3 + q() * 0.5, [214, 222, 255]));
+      hills(g, 0, wide, 0, Math.round(tall * 0.8), 14, far);
+      hills(g, 0, wide, 0, Math.round(tall * 0.5), 23, nearer);
+      const gap = cells(GAP_AT - x);
+      for (let at = 12; at < wide - 12; at += 12 + Math.floor(q() * 26)) if (at < gap - 4 || at > gap + GAP + 4) sprite(g, flower([ink.rose, ink.gold, ink.white][Math.floor(q() * 3)]), at, -1);
+      if (gap > 20) turf(g, 4, -1, gap - 4, seeded(6), true);
+      const on = gap > 20 ? gap + GAP : 4;
+      turf(g, on, -1, wide - 4 - on, seeded(7), true);
+    });
+    g.restore();
+  };
   const land: WorldTools["land"] = (g, x, w, y, high) => {
     g.save();
     g.translate(Math.round(x), Math.round(y));
@@ -74,6 +96,15 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
       sprite(g, tree, -7, -1);
       sprite(g, bush, 7, -1);
     });
+  /** A block for a day, each a little higher than the one before. */
+  const week = (g: Pen) =>
+    inCells(g, () => {
+      for (let day = 1; day <= DAYS; day++) {
+        cell(g, -28 + day * 7, -1 - day * 3, 7, day * 3, day > 5 ? tone(light ? 0.7 : 0.6, [206, 150, 74]) : tone(light ? 0.5 : 0.44, [206, 150, 74]));
+        cell(g, -28 + day * 7, -1 - day * 3, 7, 1, ink.edge);
+        cell(g, -28 + day * 7, -day * 3, 1, day * 3 - 1, ink.edge);
+      }
+    });
   const end = (wave: number) => (g: Pen) => inCells(g, () => goal(g, -8, -1, wave));
 
   // ── A level with a piece missing ──
@@ -90,10 +121,10 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
           const gapAt = Math.round((phone ? w - 176 : Math.min(w - 420, besideNumber - 130)) / size);
           const over = gapAt + MISSING;
           const q = seeded(33);
-          // The ground comes in out of nothing at its far end.
+          // The ground comes in out of nothing at its far end. The clearing starts a cell early, or a thread of the first column stays.
           const [from, fades] = [Math.round(wide * 0.14), Math.round(wide * 0.3)];
           earth(g, from, y, gapAt - from, high - y, q);
-          for (let i = 0; i < fades; i++) for (let j = -2; j < high - y; j++) if (!dithered(i, j, (i / fades) ** 1.6)) g.clearRect(from + i, y + j, 1, 1);
+          for (let i = -1; i < fades; i++) for (let j = -2; j < high - y; j++) if (!dithered(i, j, Math.max(0, i / fades) ** 1.6)) g.clearRect(from + i, y + j, 1, 1);
           earth(g, over, y, wide - over, high - y, q);
           g.globalCompositeOperation = "destination-over";
           hills(g, from, wide + 40 - from, y, 10, 9, nearer);
@@ -245,16 +276,52 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
 
   return {
     land,
+    onward,
     shelf: {
-      // One level: over the gap in the wood, up the crates, and there is the flag.
-      stands: [[-150, wood], [-94, (g) => inCells(g, () => sprite(g, sign, -6, -1))], [-34, ledge], [66, stack], [124, end(1.4)]],
-      few: [[-44, (g) => inCells(g, () => sprite(g, tree, -8, -1))], [42, (g) => inCells(g, () => goal(g, -8, -1, 1.4), 1.5)]],
-      moves: (g, put, t, wide) => {
+      // One level: over the gap in the wood, past the gems, up the crates, and there is the flag.
+      stands: [[-160, wood], [-110, (g) => inCells(g, () => sprite(g, sign, -6, -1))], [-18, ledge], [74, stack], [132, end(1.4)]],
+      farther: [
+        [-214, (g) => inCells(g, () => sprite(g, cloud, -8, -46), 1.6)],
+        [-486, (g) => inCells(g, () => sprite(g, smallCloud, -6, -40))],
+        [-276, (g) => inCells(g, () => (row(g, -16, -13, brick, gemBlock, brick), sprite(g, gems[1], -3, -27)))],
+        [-600, (g) => inCells(g, () => island(g, -11, -24, 22, seeded(12)))],
+        [-664, (g) => inCells(g, () => (sprite(g, crate, -12, -1), sprite(g, crate, -1, -1), sprite(g, gems[0], -8, -13)))],
+        [-722, (g) => inCells(g, () => (sprite(g, tree, -14, -1), sprite(g, bush, 0, -1)))],
+      ],
+      few: [[22, (g) => inCells(g, () => goal(g, -8, -1, 1.4), 1.5)]],
+      moves: (g, put, t, from) => {
         const there = (t / 12) * 2;
         const back = there > 1;
         const u = back ? 2 - there : there;
         const hop = Math.max(0, Math.sin(((u * 2) % 1) * Math.PI * 2.2)) * (u > 0.04 && u < 0.96 ? 1 : 0);
-        put(wide ? Math.round(-58 + u * 62) : 0, (g) => inCells(g, () => sprite(g, hop > 0.12 ? fox.jumps : Math.floor(t * 6) % 2 && u > 0.03 && u < 0.97 ? fox.steps : fox.stands, -8, -1 - Math.round(hop * 4), back), wide ? CELL : 1.5));
+        put(!isCorner(from) ? Math.round(-74 + u * 12) : -18, (g) => inCells(g, () => sprite(g, hop > 0.12 ? fox.jumps : Math.floor(t * 6) % 2 && u > 0.03 && u < 0.97 ? fox.steps : fox.stands, -8, -1 - Math.round(hop * 4), back), isCorner(from) ? 1.5 : CELL));
+      },
+    },
+    library: {
+      // Everything found so far, in boxes at the edge of the wood.
+      stands: [
+        [-112, wood],
+        [6, (g) => inCells(g, () => (row(g, -17, -1, crate, crate, crate), row(g, -12, -12, crate, crate), sprite(g, gems[0], -4, -24)))],
+        [-46, (g) => inCells(g, () => sprite(g, fox.stands, -8, -1))],
+        [66, (g) => inCells(g, () => sprite(g, snail(true), -6, -1, true))],
+        [110, (g) => inCells(g, () => (sprite(g, bush, -8, -1), sprite(g, gemBlock, -5, -20)))],
+      ],
+      farther: [
+        [-280, (g) => inCells(g, () => (island(g, -13, -18, 26, seeded(15)), sprite(g, gems[1], -4, -19)))],
+        [-606, (g) => inCells(g, () => row(g, -11, -14, brick, brick))],
+        [-660, (g) => inCells(g, () => (sprite(g, snail(false), -14, -1), sprite(g, bush, 0, -1)))],
+        [-716, (g) => inCells(g, () => (sprite(g, pine, -13, -1), sprite(g, pine, -2, -1)))],
+      ],
+    },
+    calendar: {
+      // A step for each day of the week, and the flag at the end of it.
+      stands: [[-124, (g) => inCells(g, () => sprite(g, tree, -7, -1))], [-6, week], [98, end(1.4)]],
+      moves: (g, put, t, from) => {
+        // One step a second, a rest at the top, and from the start again.
+        if (isCorner(from)) return;
+        const step = Math.min(DAYS, Math.floor(t % (DAYS + 4)));
+        const [x, y] = step ? [-28 + step * 7, Math.min(step, DAYS) * 3] : [-38, 0];
+        put(-6, (g) => inCells(g, () => sprite(g, fox.stands, x, -1 - y)));
       },
     },
     facts: [
