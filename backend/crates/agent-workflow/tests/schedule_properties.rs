@@ -90,12 +90,12 @@ proptest! {
         let after = near_a_clock_change(&zone, after, before);
 
         for found in rule.next_n(&zone, moment(after), 3) {
-            let local = found.to_zoned(zone.clone());
+            let local = found.to_zoned_datetime(zone.clone());
             let on_time = i64::from(local.hour()) == i64::from(hour) && i64::from(local.minute()) == i64::from(minute);
             // The one exception is a time the clock skipped that day, which fires when the clock gets there.
             // Compared as wall-clock times: a skipped hour's first minute fires at the very moment the clock jumps to.
             let asked = local.date().at(hour as i8, minute as i8, 0, 0);
-            let skipped = asked.to_zoned(zone.clone()).map(|z| z.datetime() != asked).unwrap_or(true);
+            let skipped = asked.to_zoned_datetime(zone.clone()).map(|z| z.datetime() != asked).unwrap_or(true);
             prop_assert!(on_time || skipped, "fired at {local} for {minute} {hour}");
         }
     }

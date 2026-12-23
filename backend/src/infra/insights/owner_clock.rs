@@ -79,7 +79,7 @@ impl OwnerClock {
         // Every instant the site holds is well inside jiff's range; the fallback is the range's own start.
         let local = Timestamp::from_second(at.unix_timestamp())
             .unwrap_or(Timestamp::UNIX_EPOCH)
-            .to_zoned(self.zone.clone());
+            .to_zoned_datetime(self.zone.clone());
         let date = Month::try_from(local.month() as u8)
             .ok()
             .and_then(|month| {
@@ -155,7 +155,12 @@ impl OwnerClock {
             date.day() as i8,
         )
         .at(hour as i8, 0, 0, 0);
-        let second = self.zone.to_zoned(civil).ok()?.timestamp().as_second();
+        let second = self
+            .zone
+            .to_zoned_datetime(civil)
+            .ok()?
+            .timestamp()
+            .as_second();
         OffsetDateTime::from_unix_timestamp(second).ok()
     }
 

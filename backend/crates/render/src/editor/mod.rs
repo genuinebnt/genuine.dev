@@ -454,6 +454,26 @@ mod tests {
     }
 
     #[test]
+    fn an_address_a_footnote_names_is_kept() {
+        let markdown = "Claim.[^1]\n\n[p]: https://a.b/paper\n\n[^1]: See [the paper][P].\n";
+        assert_eq!(round_trip(markdown), markdown);
+    }
+
+    #[test]
+    fn an_address_no_link_names_yet_is_kept() {
+        let markdown = "Words.\n\n[later]: https://a.b \"Title\"\n\n[more]: https://c.d\n";
+        assert_eq!(round_trip(markdown), markdown);
+    }
+
+    #[test]
+    fn an_address_whose_links_carry_it_themselves_is_dropped() {
+        assert_eq!(
+            round_trip("See [docs][d] and ![a][d].\n\n[D]: https://a.b\n"),
+            "See [docs](https://a.b) and ![a](https://a.b).\n"
+        );
+    }
+
+    #[test]
     fn tables_keep_alignment() {
         let markdown = "| Scheme | Stops ABA |\n| :----- | --------: |\n| Tagged | yes |\n";
         let parsed = blocks(markdown);

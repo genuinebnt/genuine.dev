@@ -134,3 +134,5 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Harper does not publish every release to crates.io, so it comes from its release tags.
+allow-git = ["https://github.com/Automattic/harper"]

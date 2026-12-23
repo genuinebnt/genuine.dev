@@ -46,3 +46,4 @@ The writer waits. [the] reader does not.
 I should [of] checked the return value.
 [i] found it slow, so we measured it.
 It is [a] in-memory store.
+It is one of the fastest [queue] in the crate.

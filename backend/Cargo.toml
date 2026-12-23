@@ -85,7 +85,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["serde", "v4", "v7"] }
 # The zones behind the owner's wall-clock times, bundled so the slim runtime image needs no tzdata.
-jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 # `serde-well-known` powers `#[serde(with = "time::serde::rfc3339")]`. It arrives
 # transitively today; declare it so a dependency bump can't silently break the build.
 time = { version = "0.3", features = [
@@ -96,19 +96,20 @@ time = { version = "0.3", features = [
 argon2 = "0.6.0"
 # HMAC-only (tokens are signed with JWT_SECRET). aws-lc-rs is already in the build through rustls; the
 # rust_crypto backend would add rsa/p256/p384 for algorithms we never use (and rsa has an unpatched advisory).
-jsonwebtoken = { version = "11", default-features = false, features = ["aws_lc_rs", "use_pem"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_rs", "use_pem"] }
 lettre = { version = "0.11", default-features = false, features = [
     "tokio1",
     "tokio1-rustls-tls",
     "smtp-transport",
     "builder",
 ] }
-axum-prometheus = "0.10.1"
+axum-prometheus = "0.11.0"
 opentelemetry = "0.33.1"
 opentelemetry_sdk = "0.33.1"
 tracing-opentelemetry = "0.34.0"
 opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["grpc-tonic", "trace"] }
-harper-core = "3"
+# From its release tag: the project does not publish every release to crates.io, which stops at 3.2.0.
+harper-core = { git = "https://github.com/Automattic/harper", tag = "v3.4.0" }
 # Upload pipeline: decode PNG/JPEG/WebP, resize, and re-encode AVIF and lossy WebP copies.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "avif"] }
 webp = { version = "0.3", default-features = false }
@@ -120,8 +121,8 @@ base64 = "0.23"
 chacha20poly1305 = "0.11"
 sha2 = "0.11"
 sha1 = "0.11"
-rig-core = { version = "0.46", features = ["reqwest"] }
-rig-agent = "0.46"
+rig-core = { version = "0.47", features = ["reqwest"] }
+rig-agent = "0.47"
 futures-util = "0.3"
 sysinfo = "0.40.1"
 similar = "3"
@@ -132,7 +133,7 @@ ciborium = "0.2.2"
 divan = "0.1.21"
 proptest = "1.12.0"
 wat = "1"
-testcontainers = "0.28"
+testcontainers = "0.29"
 
 [profile.release]
 # Speed over file size and build storage: the fastest code the optimiser can make.
