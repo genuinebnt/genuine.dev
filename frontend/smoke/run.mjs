@@ -58,13 +58,13 @@ const checks = [
   }],
   ["the graph at 390px fills the page width and keeps its controls inside the canvas", async (page) => {
     await page.goto(base + "/graph");
-    const canvas = page.locator(".gr-wrap");
+    const canvas = page.locator(".xp-map");
     await canvas.waitFor({ timeout: 10000 });
     const frame = await canvas.boundingBox();
     assert(frame && frame.width >= PHONE.width - 40, `the graph canvas is ${frame?.width}px wide on a ${PHONE.width}px screen`);
-    const controls = await page.locator(".gr-ctl").boundingBox();
+    const controls = await page.locator(".xp-zoom").boundingBox();
     assert(controls && controls.x >= frame.x && controls.x + controls.width <= frame.x + frame.width, "the zoom controls spill out of the canvas");
-    const buttons = await page.locator(".gr-ctl button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().right));
+    const buttons = await page.locator(".xp-zoom button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().right));
     assert(buttons.every((right) => right <= controls.x + controls.width), "a zoom control sits outside its pill");
   }],
   ["page size and high contrast persist across a reload", async (page) => {
@@ -130,6 +130,8 @@ const checks = [
     await page.locator(".px-body").waitFor({ state: "visible" });
     const measured = await page.evaluate(async () => {
       const code = document.querySelector(".cb pre");
+      // A table with no room side by side is an entry for each row, its first cell the entry's name in a larger size.
+      const cell = document.querySelector(".px-body :is(.tbl-x, .comm-matrix-wrap):not(.stack) td, .px-body .stack td:not(:first-child)");
       // iOS Safari reads only the prefixed property, and Chromium's computed style can't show whether the build kept
       // it (the CSS compiler once stripped it while the unprefixed one stayed), so read the shipped stylesheets. Only the site's
       // own: its script rule lets a page load the font host's stylesheet, not fetch it.
@@ -141,7 +143,7 @@ const checks = [
         browserMonospace: [...document.querySelectorAll("code, pre")].filter((element) => getComputedStyle(element).fontFamily === "monospace").length,
         tables: document.querySelectorAll(".px-body table").length,
         unframedTables: document.querySelectorAll(".px-body table:not(:is(.tbl-x, .comm-matrix-wrap) > table)").length,
-        tableTextSize: document.querySelector(".px-body td") ? parseFloat(getComputedStyle(document.querySelector(".px-body td")).fontSize) : null,
+        tableTextSize: cell ? parseFloat(getComputedStyle(cell).fontSize) : null,
         splitChips: [...document.querySelectorAll(".px-body td code")].filter((chip) => chip.getClientRects().length > 1).length,
       };
     });
