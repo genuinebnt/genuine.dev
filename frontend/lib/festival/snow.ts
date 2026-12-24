@@ -1,3 +1,4 @@
+import type { Area } from "./costume";
 import { TAU, seeded, type Box, type Look, type Pen } from "./look";
 import type { Falling } from "./scatter";
 
@@ -22,6 +23,9 @@ export function lightSnow(look: Look, count: number): Falling {
   };
 }
 
+/** How far what hangs from an edge stays over a button or words under it. */
+const DRIP_AIR = 3;
+
 /** Snow lying on things. */
 export function snowfall(look: Look) {
   const { light, tone } = look;
@@ -31,25 +35,37 @@ export function snowfall(look: Look) {
   const wave = (s: number, x: number) =>
     Math.sin(x * 0.045 + s) * 0.5 + Math.sin(x * 0.11 + s * 2.3) * 0.28 + Math.sin(x * 0.23 + s * 1.7) * 0.16;
 
-  /** Snow along the top of a box, `th` deep: it follows the rounded corners, sags over the front here and there, and freezes into icicles. `keep` is how much of it is left. */
-  const snowOn = (g: Pen, b: Box, th: number, seed: number, o: { ice?: number; keep?: number } = {}) => {
-    const { ice = 0, keep = 1 } = o,
-      q = seeded(seed * 97 + 13),
-      { x, y, w, r } = b,
-      x0 = x + r * (1 - Math.sin(0.95)),
+  /** The lie of that snow: from where to where it reaches, how thick it is there, where the edge under it is, and where its own top is. */
+  const layer = ({ x, y, w, r }: Box, th: number, seed: number, keep = 1) => {
+    const x0 = x + r * (1 - Math.sin(0.95)),
       x1 = x + w - (x0 - x),
+      len = x1 - x0,
       edge = (X: number) => {
         const d = X < x + r ? x + r - X : X > x + w - r ? X - (x + w - r) : 0;
         return y + r - Math.sqrt(Math.max(0, r * r - d * d));
       },
-      bumps: number[][] = [];
-    for (let i = 0; i < w / 52 + 1; i++) bumps.push([x0 + q() * (x1 - x0), 3.5 + q() * 8, (0.5 + q() * 1.1) * th * 0.62]);
-    const len = x1 - x0,
-      step = Math.min(2, len / 16),
       env = (X: number) =>
-        Math.min(1, Math.max(0, (X - x0) / Math.min(18, len * 0.3)), Math.max(0, (x1 - X) / Math.min(18, len * 0.3))) ** 0.55 * keep;
-    const topY = (X: number) => edge(X) - th * env(X) * (0.74 + 0.42 * wave(seed, X)),
-      low = (X: number) =>
+        Math.min(1, Math.max(0, (X - x0) / Math.min(18, len * 0.3)), Math.max(0, (x1 - X) / Math.min(18, len * 0.3))) ** 0.55 * keep,
+      topY = (X: number) => edge(X) - th * env(X) * (0.74 + 0.42 * wave(seed, X));
+    return { x0, x1, len, edge, env, topY };
+  };
+
+  /**
+   * Snow along the top of a box, `th` deep: it follows the rounded corners, sags over the front here and there, and freezes into icicles. `keep`
+   * is how much of it is left. Where a stretch of the front is not `isEmpty`, nothing hangs down to it.
+   */
+  const snowOn = (g: Pen, b: Box, th: number, seed: number, o: { ice?: number; keep?: number; isEmpty?: (area: Area) => boolean } = {}) => {
+    const { ice = 0, keep = 1, isEmpty = () => true } = o,
+      q = seeded(seed * 97 + 13),
+      { w } = b,
+      { x0, x1, len, edge, env, topY } = layer(b, th, seed, keep),
+      bumps: number[][] = [];
+    for (let i = 0; i < w / 52 + 1; i++) {
+      const [c, s, h] = [x0 + q() * len, 3.5 + q() * 8, (0.5 + q() * 1.1) * th * 0.62];
+      bumps.push([c, s, isEmpty({ x: c - s, y: b.y, w: s * 2, h: h + DRIP_AIR + 2 }) ? h : 0]);
+    }
+    const step = Math.min(2, len / 16);
+    const low = (X: number) =>
         edge(X) +
         0.9 +
         env(X) *
@@ -67,9 +83,9 @@ export function snowfall(look: Look) {
       const [c] = bumps[i % bumps.length],
         X = c + (q() - 0.5) * 16,
         l = (3 + q() * 6.5) * keep;
-      if (X < x0 + 6 || X > x1 - 6) continue;
-      const y0 = low(X) - 1,
-        G = g.createLinearGradient(0, y0, 0, y0 + l);
+      const y0 = low(X) - 1;
+      if (X < x0 + 6 || X > x1 - 6 || !isEmpty({ x: X - 1.3, y: b.y, w: 2.6, h: y0 + l - b.y + DRIP_AIR })) continue;
+      const G = g.createLinearGradient(0, y0, 0, y0 + l);
       G.addColorStop(0, light ? `rgba(${snowEdge},.5)` : "rgba(206,222,242,.85)");
       G.addColorStop(1, light ? `rgba(${snowEdge},.18)` : "rgba(206,222,242,.25)");
       g.fillStyle = G;
@@ -158,5 +174,5 @@ export function snowfall(look: Look) {
     }
   };
 
-  return { snowOn, snowOnCircle, snowOnText: snowText, white };
+  return { layer, snowOn, snowOnCircle, snowOnText: snowText, white };
 }

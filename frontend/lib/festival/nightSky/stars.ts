@@ -1,5 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { TAU, glow, seeded, type Box, type Look, type Pen } from "../look";
+import { restingEnd } from "../standing";
 import { nightInks } from "./inks";
 
 type Figure = { stars: number[][]; lines: number[][] };
@@ -136,9 +137,14 @@ export const FIGURES = {
   },
 };
 
+/** How high the five stars over a card are, from the first on, as shares of the room there is: a dipper, a bow and a snake. */
+const HEIGHTS = [[0.2, 0.75, 0.42, 0, 0.84], [0, 0.5, 0.84, 0.62, 0.1], [0.84, 0.16, 0, 0.6, 0.5]];
+/** How far beside what stands on a card they begin. */
+const BESIDE = 25;
+
 export function stars(look: Look) {
   const own = ownOf("night_sky", look);
-  const { light, tone, ground } = look;
+  const { light, tone } = look;
   const { blue: BL, gold: GO } = nightInks(look);
   const starInk = light ? tone(0.62, BL) : "#f2f5ff";
 
@@ -229,6 +235,24 @@ export function stars(look: Look) {
     ]);
   };
 
+  /** Five stars in a row over a box, beside what stands `at` a place on it, or near an end. `isLow` tells whether a stretch has no room for more than a flat row. */
+  const chainOver = (box: Box, index: number, at: number | null, isLow: (from: number, long: number) => boolean): Link[] => {
+    const { w, r } = box;
+    const q = seeded(index * 71 + 3);
+    const end = restingEnd(box, index);
+    const toRight = (at ?? end) < w / 2;
+    // How far in from the end of the card that they lie at.
+    const start = at === null ? Math.max(r + 6, (toRight ? end : w - end) - 40) : (toRight ? at : w - at) + BESIDE;
+    const long = Math.min(70 + q() * 20, w - r - start);
+    const from = toRight ? start : w - start - long;
+    const [low, high] = isLow(from, long) ? [2.6, 6] : [4, 12];
+    const heights = HEIGHTS[index % HEIGHTS.length];
+    return heights.map((up, i) => {
+      const along = (i + (i % 4 ? (q() - 0.5) * 0.5 : 0)) / (heights.length - 1);
+      return [from + long * (toRight ? along : 1 - along), -(low + (high - low) * Math.min(1, up + q() * 0.16)), 1.2 + q() * 0.9];
+    });
+  };
+
   /** Those stars and the line that joins them, drawn as far as `u`; `al` of it shows. */
   const drawChain = (g: Pen, P: Link[], u = 1, al = 1) => {
     g.strokeStyle = tone(light ? 0.44 : 0.5, BL);
@@ -246,10 +270,6 @@ export function stars(look: Look) {
     }
     for (const [x, y, r] of P) {
       g.globalAlpha = al;
-      g.fillStyle = ground;
-      g.beginPath();
-      g.arc(x, y, r + 1.1, 0, TAU);
-      g.fill();
       spark(g, x, y, r * 2, light ? tone(0.8, BL) : "#eef3ff");
       g.fillStyle = light ? tone(0.8, BL) : "#fff";
       g.beginPath();
@@ -276,5 +296,5 @@ export function stars(look: Look) {
     g.globalAlpha = 1;
   };
 
-  return { spark, figure, meteor, chain, drawChain, dust };
+  return { spark, figure, meteor, chain, chainOver, drawChain, dust };
 }

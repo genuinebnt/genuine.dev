@@ -57,7 +57,7 @@ export const autumn: MakeCostume = (look, moving) => {
   const { thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
   const { onCards, trifle } = keepsakes(look, { fallen, trees, site });
   const card = ({ box, index }: Part): Drawing => {
-    const { touched, ...lies } = gusty(box, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index + 7, lying);
+    const { touched, ...lies } = gusty(box, null, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index, lying);
     return own.gust ? { ...lies, touched } : lies;
   };
 

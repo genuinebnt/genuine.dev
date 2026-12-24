@@ -86,7 +86,7 @@ export const halloween: MakeCostume = (look, moving) => {
   const onTools = tools(look, { winged, gourds, ground: site, lying: onCard });
 
   const { onCards, trifle } = keepsakes(look, { gourds, site });
-  const card = ({ box, index, isEmpty }: Part): Drawing => {
+  const card = ({ box, index, isEmpty }: Part, at: number | null): Drawing => {
     const reach = box.w > 300 ? 56 : 48;
     const hasWeb = own.webs && index % 3 === 2 && isEmpty({ x: box.w - reach, y: 0, w: reach, h: reach * 0.9 });
     const corners = (g: Pen) => {
@@ -95,18 +95,18 @@ export const halloween: MakeCostume = (look, moving) => {
       g.roundRect(0, 0, box.w, box.h, box.r);
       g.clip();
       const q = seeded(index + reach);
-      const at = web(g, q, box.w, 0, -1, reach, tone(light ? 0.62 : 0.7), 0.5);
+      const onThread = web(g, q, box.w, 0, -1, reach, tone(light ? 0.62 : 0.7), 0.5);
       g.fillStyle = tone(light ? 0.5 : 0.9);
       g.globalAlpha = 0.6;
       for (let i = 0; i < 9; i++) {
-        const [x, y] = at(Math.floor(q() * 8), 0.25 + q() * 0.7);
+        const [x, y] = onThread(Math.floor(q() * 8), 0.25 + q() * 0.7);
         g.beginPath();
         g.arc(x, y, 0.6, 0, TAU);
         g.fill();
       }
       g.restore();
     };
-    return gusty(box, box.w > 500 ? 9 : box.w > 300 ? 6 : 5, index + 3, onCard, hasWeb ? corners : undefined);
+    return gusty(box, at, box.w > 500 ? 9 : box.w > 300 ? 6 : 5, index, onCard, hasWeb ? corners : undefined);
   };
 
   /** The progress ring is the moon, which fills as they read. The number is drawn again on top of it. */
@@ -246,7 +246,7 @@ export const halloween: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
     tile: (part) => {
       const { box, index } = part;
       return {

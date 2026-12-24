@@ -37,19 +37,17 @@ export const spring: MakeCostume = (look, moving) => {
 
 
   // ── The parts of the page ──
-  /** At night they are as dusty as the trees, and fewer: pale ones on a dark edge look like scratches. */
   const lying: Place = (g, x, y, q, i, wind) => {
-    if (!light && i % 3 === 1) return;
-    const size = 4.2 + q() * 2.2;
+    const size = 5 + q() * 2.2;
     const turn = 0.5 + q() * 0.5;
-    petal(g, x, y - size * 0.24 * turn - q() * 1.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : light ? turn : -turn, light ? 1 : 0.68);
+    petal(g, x, y - size * 0.24 * turn - q() * 0.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : i % 3 === 1 ? -turn : turn, light ? 1 : 0.9);
   };
   const grounds = garden(look, moving, flowers);
   const { thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
   const { onCards, trifle, paperBoat } = keepsakes(look, { flowers, grounds });
   const own = ownOf("spring", look);
   const lines = { stream: stream(look, flowers, paperBoat), blossom_branch: flowerLine(look, flowers) };
-  const card = ({ box, index, isEmpty }: Part): Drawing => {
+  const card = ({ box, index, isEmpty }: Part, at: number | null): Drawing => {
     const reach = box.w > 300 ? 54 : 42;
     const hasSprig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
     const sprig = (g: Pen) => {
@@ -61,7 +59,7 @@ export const spring: MakeCostume = (look, moving) => {
       twig(g, box.w - reach * 0.16, -3, Math.PI * 0.62, reach * 0.8, index + 57, { R: 4, w: 1.4 });
       g.restore();
     };
-    return gusty(box, box.w > 500 ? 13 : box.w > 300 ? 9 : 7, index + 3, lying, hasSprig ? sprig : undefined);
+    return gusty(box, at, box.w > 500 ? 13 : box.w > 300 ? 9 : 7, index, lying, hasSprig ? sprig : undefined);
   };
 
   /** The progress ring is a branch bent round, partly in flower. */
@@ -199,7 +197,7 @@ export const spring: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
     tile: (part) => {
       const { box, index } = part;
       return {

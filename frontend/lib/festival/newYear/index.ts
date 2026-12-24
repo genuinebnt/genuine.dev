@@ -6,7 +6,7 @@ import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { driftDown, gather, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { newYearAlive } from "./alive";
@@ -26,8 +26,8 @@ import { tools } from "./tools";
 const PERIOD = 12;
 /** How long the confetti on a card stays up when someone points at it. */
 const JUMP = 2.4;
-/** Every sixth thing lying on an edge is a curl of ribbon. */
-const isCurl = (i: number) => i % 6 === 5;
+/** One in a while of what lies on an edge is a curl of ribbon: on a card never more than the first. */
+const isCurl = (i: number) => i % 12 === 0;
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
 export const newYear: MakeCostume = (look, moving) => {
@@ -48,33 +48,38 @@ export const newYear: MakeCostume = (look, moving) => {
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 890, y: 0, w: 550, h: 205 }, move: (g, t) => near(g, t, angle(t), moving) }];
 
   // ── The parts of the page ──
+  /** Confetti on an edge, larger than in the air: any smaller it looks like crumbs. */
+  const flake = (g: Pen, x: number, y: number, q: () => number, a: number, turn: number) => at(g, x, y - 1.5, 0, 1.25, () => bit(g, 0, 0, q, a, turn));
   const lying: Place = (g, x, y, q, i) => {
-    if (isCurl(i)) curl(g, x - 8, y - 0.4, paper[i % 3], 2 + Math.floor(q() * 2), 5.4, 4.2);
-    else bit(g, x, y - 1.2, q, 0, 0.75);
+    if (isCurl(i)) curl(g, x - 8, y - 0.4, paper[Math.floor(q() * 3)], 2 + Math.floor(q() * 2), 5.4, 4.2);
+    else flake(g, x, y, q, 0, 0.75);
   };
-  const onlyBits: Place = (g, x, y, q) => bit(g, x, y - 1.2, q, 0, 0.75);
+  const onlyBits: Place = (g, x, y, q) => flake(g, x, y, q, 0, 0.75);
 
   const out = people(look);
   const { onCards, trifle } = keepsakes(look, out);
   const { besideTitle, overTown, morningAfter, farSide, stones } = quay(look, moving, out);
   const { thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, lying);
 
-  /** A few cards have two ribbons thrown over their edge as well, where no words are. */
+  /** A few cards that have nothing standing on them have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
-  const hasRibbons = ({ box, index, isEmpty }: Part) => index % 7 === 2 && isEmpty({ x: box.w - RIBBONS.w, y: 0, ...RIBBONS });
+  const hasRibbons = ({ box, index, isEmpty }: Part, at: number | null) => at === null && index % 7 === 2 && isEmpty({ x: box.w - RIBBONS.w, y: 0, ...RIBBONS });
   const ribbons = (g: Pen, { box, index }: Part) => {
     const first = index % 2 ? 0 : 1;
     ribbon(g, box.w - 28, -0.6, 30, paper[first]);
     ribbon(g, box.w - 41, -0.6, 20, paper[first + 1]);
   };
-  const card = (part: Part): Drawing => {
+  const card = (part: Part, at: number | null): Drawing => {
     const { box, index } = part;
-    const count = box.w > 500 ? 15 : box.w > 300 ? 11 : 8;
-    const thrown = hasRibbons(part);
+    const count = box.w > 500 ? 9 : box.w > 300 ? 7 : 5;
+    const thrown = hasRibbons(part, at);
+    const hasCurl = index % 2 === 1;
+    const onCard = hasCurl ? lying : onlyBits;
+    const middle = at ?? (thrown ? box.w - RIBBONS.w : null);
     return {
       area: edge(box, 8, RIBBONS.h),
       still: (g) => {
-        scatter(g, box, count, index + 3, lying);
+        gather(g, box, middle, count, index, onCard);
         if (thrown) ribbons(g, part);
       },
       touched: {
@@ -82,11 +87,11 @@ export const newYear: MakeCostume = (look, moving) => {
         lasts: JUMP,
         draw: (g, _, since) => {
           const p = since > 0 && since < JUMP ? since / JUMP : 0;
-          scatter(g, box, count, index + 3, (pen, x, y, q, i) => {
-            if (p === 0 || isCurl(i)) return lying(pen, x, y, q, i, 0);
+          gather(g, box, middle, count, index, (pen, x, y, q, i) => {
+            if (p === 0 || (hasCurl && isCurl(i))) return onCard(pen, x, y, q, i, 0);
             const up = (22 + q() * 34) * Math.sin(p * Math.PI) * (1 - p * 0.3);
             const aside = (q() - 0.5) * 34 * p * (1 - p) * 4;
-            bit(pen, x + aside, y - 1.2 - up, q, p * 8, Math.cos(p * 12 + i));
+            flake(pen, x + aside, y - up, q, p * 8, Math.cos(p * 12 + i));
           });
           if (thrown) ribbons(g, part);
         },
@@ -224,7 +229,7 @@ export const newYear: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
     // By night the fireworks and the clock's lit face catch the edge of the count tiles under them.
     tile: (part) => {
       const { box, index } = part;

@@ -10,6 +10,16 @@ export type OnCards = { things: Standing[]; half: number; tall: number; trifle: 
 /** The room a trifle needs to each side and over it. */
 const TRIFLE = { half: 10, tall: 11, size: 0.8 };
 
+/**
+ * Where something small lies on a card that nothing stands on: towards one end or the other. In a list the cards are seen under each other. The golden
+ * ratio keeps what lies on one of them well away from the place on the next, and the far right is left to what stands on the first of them.
+ */
+export function restingEnd({ w, r }: Box, index: number): number {
+  const share = (0.3 + index * 0.618) % 1;
+  const [corner, stretch, standing] = [r + 26, Math.min(110, w * 0.25), Math.min(60, w * 0.18)];
+  return share < 0.5 ? corner + share * 2 * stretch : w - corner - standing - (1 - share) * 2 * stretch;
+}
+
 /** Never on all of them: the same on every one reads as a pattern. */
 export const trifleOn = {
   tile: (g: Pen, box: Box, index: number, trifle: Trifle) => {
@@ -57,12 +67,11 @@ export function steam(g: Pen, from: number[], y: number, ink: string, on: number
  */
 export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall, trifle }: OnCards): Drawing {
   const { box, index } = part;
-  const end = cardEnd(box, index + 5, 22);
   if (isTooClose(part, tall)) {
-    const x = index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
+    const x = index % 2 ? null : standingRoom(part, restingEnd(box, index), TRIFLE.half, TRIFLE.tall);
     return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size: TRIFLE.size }));
   }
-  const x = standingRoom(part, end, half, tall);
+  const x = standingRoom(part, cardEnd(box, index + 5, 22), half, tall);
   return standingIn(lie(x), box, x, tall, things[index % things.length]);
 }
 function standingIn(lying: Drawing, box: Box, x: number | null, tall: number, thing: Standing): Drawing {

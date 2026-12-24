@@ -6,7 +6,7 @@ import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen, type Rgb } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { driftDown, gather, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { valentineAlive } from "./alive";
@@ -21,6 +21,9 @@ import { tools } from "./tools";
 import { water } from "./water";
 
 const PERIOD = 12;
+
+/** The room a cut rose takes on a card's end at its full size, and how far it keeps from words over it. */
+const ROSE = { wide: 66, tall: 13, air: 6 };
 
 /** Swans, roses, and petals on everything. Point at a card and a letter looks out from behind it. */
 export const valentine: MakeCostume = (look, moving) => {
@@ -86,18 +89,21 @@ export const valentine: MakeCostume = (look, moving) => {
     g.fill();
     g.restore();
   };
-  /** A cut rose lies on some cards that have nothing standing `at` a place on them. */
-  const card = ({ box, index }: Part, at: number | null): Drawing => {
+  /** A cut rose lies on some cards that have nothing standing `at` a place on them, and is no taller than the room between two cards. */
+  const card = ({ box, index, roomOver, isClearOver }: Part, at: number | null): Drawing => {
+    const isAtLeft = index % 4 === 2;
+    const room = roomOver();
+    const size = Math.min(1, room / ROSE.tall);
+    const high = Math.min(room, ROSE.tall * size + ROSE.air);
+    const hasRose = at === null && index % 4 > 1 && isClearOver({ x: isAtLeft ? 0 : box.w - ROSE.wide, y: -high, w: ROSE.wide, h: high });
     const count = box.w > 500 ? 9 : box.w > 300 ? 7 : 5;
     const area = edge(box, 32, 10);
     const letterAt = box.w * 0.6;
     // The letter stays in where it would come up behind what stands there.
     const isLetterClear = at === null || Math.abs(at - letterAt) > 52;
     const still = (g: Pen) => {
-      scatter(g, box, count, index + 7, lying);
-      if (at !== null) return;
-      if (index % 4 === 2) cutRose(g, 24, 0.9, -1);
-      if (index % 4 === 3) cutRose(g, box.w - 22, 1, 1);
+      gather(g, box, at, count, index, lying);
+      if (hasRose) cutRose(g, isAtLeft ? 24 : box.w - 22, size, isAtLeft ? -1 : 1);
     };
     return {
       area,

@@ -204,6 +204,8 @@ export function keepsakes(look: Look, skates: (g: Pen) => void) {
         form(g, "M-2 -.8 C-3.8 .4 -3.4 3 -1.4 3.6 C.8 3.2 1.4 .6 0 -.8 Z", wash([146, 100, 68], 0.94), 0.35);
       });
     });
-  const onCards: OnCards = { things: [snowman, thermos, pairOfSkates, feeder, iceLantern, hare, sledge], half: 15, tall: 30, trifle };
+  /** By day white snow on a white card cannot be seen, so what stands in it is sunk to the ice itself. */
+  const sunk = (thing: Standing): Standing => (light ? (g, x, on, since) => at(g, x, 1.6, 1, () => thing(g, 0, on, since)) : thing);
+  const onCards: OnCards = { things: [snowman, thermos, pairOfSkates, feeder, iceLantern, hare, sledge].map(sunk), half: 15, tall: 30, trifle };
   return { onCards, trifle };
 }

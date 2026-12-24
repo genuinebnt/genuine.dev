@@ -2,6 +2,7 @@ import { edge, type Air, type Area, type Drawing, type Part } from "./costume";
 import { TAU, seeded, type Box, type Pen, type Rand } from "./look";
 import { wholeStretch } from "./onTools";
 import { standAt } from "./pen";
+import { restingEnd } from "./standing";
 
 /** Puts one small thing down at x, y. `q` is its own stream, so it keeps its shape while others come and go; `wind` goes from 0, at rest, to 1 as it is blown off. */
 export type Place = (g: Pen, x: number, y: number, q: Rand, i: number, wind: number) => void;
@@ -23,6 +24,27 @@ export function scatter(g: Pen, box: Box, count: number, seed: number, place: Pl
   restingPlaces(box, count, seed, spread).forEach((x, i) => place(g, x, box.y, shapeOf(seed, i), i, 0));
 }
 
+/** On a card more than half of them lie together: against the foot of what stands there, never before its middle, where they would hide something small, or in a drift this far to both sides. */
+const TOGETHER = { share: 0.6, foot: [8, 30], drift: [0, 34] };
+/** Where about `count` of them lie on the card with this `index`: together round `middle`, or near an end where nothing stands, and the rest all along its edge. The next card in a list has more or fewer, in another place. */
+function placesOnCard(box: Box, middle: number | null, count: number, index: number): number[] {
+  const q = seeded(index * 37 + 5);
+  const [first, last] = [box.r * 0.6 + 4, box.w - box.r * 0.6 - 5];
+  const from = middle ?? restingEnd(box, index);
+  const [nearest, furthest] = middle === null ? TOGETHER.drift : TOGETHER.foot;
+  const many = count - 1 + ((index * 2) % 5);
+  const near = Math.round(many * TOGETHER.share);
+  return Array.from({ length: many }, (_, i) => {
+    if (i >= near) return first + q() * (last - first);
+    const share = ((i + 0.15 + q() * 0.7) / near) * 2 - 1;
+    return Math.min(last, Math.max(first, from + Math.sign(share) * (nearest + Math.abs(share) ** 1.3 * (furthest - nearest))));
+  });
+}
+/** Small things lying on the card with this `index`, round what stands at `middle` of it if something does. */
+export function gather(g: Pen, box: Box, middle: number | null, count: number, index: number, place: Place) {
+  placesOnCard(box, middle, count, index).forEach((x, i) => place(g, x, 0, shapeOf(index, i), i, 0));
+}
+
 /** Small things on the top edge of a panel that opens over the page: the first count for a phone, the second for a wide panel. */
 export const onPanel = ({ box, index }: Part, [few, many]: [number, number], lying: Place, above = 12): Drawing => ({
   area: edge(box, above, 8),
@@ -36,13 +58,13 @@ const GUST = 2;
 const GUST_REACH = 90;
 
 /**
- * Small things lying on a card that a gust takes when a reader points at it. They come to rest again once they stop.
+ * Small things gathered on a card that a gust takes when a reader points at it. They come to rest again once they stop.
  * `under` is drawn beneath them and stays.
  */
-export function gusty(box: Box, count: number, seed: number, place: Place, under?: (g: Pen) => void): Drawing {
+export function gusty(box: Box, middle: number | null, count: number, index: number, place: Place, under?: (g: Pen) => void): Drawing {
   const still = (g: Pen) => {
     under?.(g);
-    scatter(g, box, count, seed, place);
+    gather(g, box, middle, count, index, place);
   };
   return {
     area: { x: 0, y: -12, w: box.w, h: Math.min(box.h, 80) + 12 },
@@ -53,14 +75,14 @@ export function gusty(box: Box, count: number, seed: number, place: Place, under
       draw: (g, away, since) => {
         under?.(g);
         g.globalAlpha = 1 - away;
-        scatter(g, box, count, seed, place);
-        restingPlaces(box, count, seed, {}).forEach((x, i) => {
-          const own = seeded(seed * 53 + i);
+        gather(g, box, middle, count, index, place);
+        placesOnCard(box, middle, count, index).forEach((x, i) => {
+          const own = seeded(index * 53 + i);
           const wind = (since - own() * 0.5) / (GUST - 0.5);
           if (wind <= 0 || wind >= 1) return;
           g.globalAlpha = Math.min(1, wind * 6) * (1 - wind);
           const lift = Math.sin(wind * Math.PI) * (12 + own() * 18) - wind * wind * 20;
-          place(g, x + wind * GUST_REACH * (0.4 + own() * 0.6), box.y - lift, shapeOf(seed, i), i, wind);
+          place(g, x + wind * GUST_REACH * (0.4 + own() * 0.6), -lift, shapeOf(index, i), i, wind);
         });
         g.globalAlpha = 1;
       },

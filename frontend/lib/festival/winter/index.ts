@@ -3,13 +3,13 @@ import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_HEAVY } from "../amount";
 import { SCENE } from "../backdrop";
-import { TAU, seeded, type Box } from "../look";
+import { TAU, seeded, type Box, type Pen } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, withFallingBeside, type Falling } from "../scatter";
 import { lightSnow } from "../snow";
-import { trifleOn, withStanding } from "../standing";
+import { restingEnd, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { winterAlive } from "./alive";
 import { crystals } from "./frost";
@@ -32,6 +32,14 @@ const TINY = { longest: 3.6, thick: 1.2 };
 /** What a box with ice on it takes up. */
 const iced = ({ w, h }: Box): Area => ({ x: -4, y: -9, w: w + 8, h: h + 25 });
 
+/** Badges have a frame round their words, and a crack that touches it looks like dirt. */
+const BADGE_FRAME = 9;
+/** Where the ice of a card may crack. Not in a table: a crack looks like one of its lines there. */
+const clearIce =
+  ({ element, isBare }: Part): Part["isBare"] =>
+  ({ x, y, w, h }) =>
+    !element.matches("table, :has(table)") && isBare({ x: x - BADGE_FRAME, y: y - BADGE_FRAME, w: w + BADGE_FRAME * 2, h: h + BADGE_FRAME * 2 });
+
 /** A frozen lake, and frost on everything that has an edge. It melts where a reader points. */
 export const winter: MakeCostume = (look, moving) => {
   const alive = winterAlive(look);
@@ -40,7 +48,7 @@ export const winter: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
   const frosty = crystals(look);
-  const { fern, glaze, cornerFrost, flake } = frosty;
+  const { fern, glaze, icyRim, icicles, fringe, cornerFrost, flake } = frosty;
   const onShore = shore(look);
   const { birch, fox, reeds } = onShore;
   const { far, near } = lake(look);
@@ -77,11 +85,35 @@ export const winter: MakeCostume = (look, moving) => {
         (g) => at(g, 0, 0, 0, 1.5, () => hut.skates(g)),
       ],
     });
+  const front = (g: Pen, part: Part) => {
+    if (own.cards === "clear_ice") pane(g, { ...part, isBare: clearIce(part) });
+    else cornerFrost(g, part.box, part.index + 2);
+  };
+  /** Icicles hang from the lower edge of every second block of what is read, short enough for the room between two cards and now at one end, now at the other, and from the rim of those between. */
+  const block = (part: Part, at: number | null): Drawing => {
+    const { box, index, isEmpty } = part;
+    return {
+      area: iced(box),
+      still: (g) => {
+        front(g, part);
+        icyRim(g, box, index + 2);
+        const end = restingEnd(box, index);
+        if (index % 2) {
+          if (at === null) fringe(g, box, end, index, isEmpty);
+          return;
+        }
+        if (end < box.w / 2) {
+          g.translate(box.w, 0);
+          g.scale(-1, 1);
+        }
+        icicles(g, box, index + 2, 7);
+      },
+    };
+  };
   const card = (part: Part): Drawing => ({
     area: iced(part.box),
     still: (g) => {
-      if (own.cards === "clear_ice") pane(g, part);
-      else cornerFrost(g, part.box, part.index + 2);
+      front(g, part);
       glaze(g, part.box, part.index + 2);
     },
   });
@@ -208,7 +240,7 @@ export const winter: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => (part.isBlock ? block(part, at) : card(part)), onCards),
     tile: (part) => {
       const { box, index } = part;
       return {

@@ -24,12 +24,12 @@ export function pieces(look: Look) {
   const fold = tone(light ? 0.95 : 0.46, deep);
 
   const lying: Place = (g, x, y, q, i, wind) => {
-    const size = 4 + q() * 1.8;
+    const size = 5 + q() * 1.8;
     const turn = 0.45 + q() * 0.4;
-    petal(g, x, y - size * 0.2 * turn - q() * 1.2, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : turn);
+    petal(g, x, y - size * 0.2 * turn - q() * 0.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : turn);
   };
 
-  /** A lacquer screen's corner, drawn in one gilt line that turns in on itself, and gone along the edge. `m` is -1 on the right. */
+  /** A lacquer screen's corner, drawn in one gilt line that turns in on itself, and gone along the edge and down the side. `m` is -1 on the right. */
   const corner = (g: Pen, x: number, m: number, r: number, reach: number) => {
     const G = g.createLinearGradient(x, 0, x + m * reach, 0);
     const rgb = gilt.slice(4, -1);
@@ -39,11 +39,20 @@ export function pieces(look: Look) {
     g.strokeStyle = G;
     g.lineWidth = 1.1;
     g.beginPath();
-    g.moveTo(x + m * 0.5, Math.min(34, r + 18));
-    g.lineTo(x + m * 0.5, r);
+    g.moveTo(x + m * 0.5, r);
     g.arcTo(x + m * 0.5, 0.5, x + m * r, 0.5, Math.max(1, r - 0.5));
     g.lineTo(x + m * reach, 0.5);
     g.stroke();
+    const side = r + 18;
+    const S = g.createLinearGradient(0, side - 12, 0, side);
+    S.addColorStop(0, `rgba(${rgb},.95)`);
+    S.addColorStop(1, `rgba(${rgb},0)`);
+    g.strokeStyle = S;
+    g.beginPath();
+    g.moveTo(x + m * 0.5, r);
+    g.lineTo(x + m * 0.5, side);
+    g.stroke();
+    g.strokeStyle = G;
     // The fret inside the corner: two squared turns, as on a lattice window.
     const a = Math.max(4.6, r * 0.5);
     g.lineWidth = 0.8;
@@ -57,12 +66,10 @@ export function pieces(look: Look) {
     g.stroke();
     g.globalAlpha = 1;
   };
-  const lyingOnCard = ({ box, index, isEmpty }: Part): Drawing => {
+  /** Gilt corners where both have room, a plum branch at the right instead of them, or petals alone. */
+  const lyingOnCard = ({ box, index, isEmpty }: Part, at: number | null): Drawing => {
     const fret = Math.max(4.6, box.r * 0.5) + 18;
-    const wide = box.w > 240;
-    const tall = box.h > 84;
-    const left = tall && isEmpty({ x: 0, y: 0, w: fret + 8, h: fret + 4 });
-    const right = tall && isEmpty({ x: box.w - fret - 8, y: 0, w: fret + 8, h: fret + 4 });
+    const hasCorners = box.w > 240 && box.h > 84 && [0, box.w - fret - 8].every((x) => isEmpty({ x, y: 0, w: fret + 8, h: fret + 4 }));
     const reach = box.w > 300 ? 52 : 40;
     const hasTwig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
     const under = (g: Pen) => {
@@ -74,13 +81,15 @@ export function pieces(look: Look) {
       if (hasTwig) {
         twig(g, box.w + 3, reach * 0.3, Math.PI - 0.04, reach * 1.45, index + 54, { R: 4.4, w: 1.9 });
         twig(g, box.w - reach * 0.2, -3, Math.PI * 0.64, reach * 0.7, index + 57, { R: 3.8, w: 1.3 });
-      } else if (right) corner(g, box.w, -1, box.r, long);
-      if (left && wide) corner(g, 0, 1, box.r, long);
+      } else if (hasCorners) {
+        corner(g, box.w, -1, box.r, long);
+        corner(g, 0, 1, box.r, long);
+      }
       g.restore();
     };
-    return gusty(box, box.w > 500 ? 7 : box.w > 300 ? 5 : 4, index + 5, lying, under);
+    return gusty(box, at, box.w > 500 ? 8 : box.w > 300 ? 6 : 5, index, lying, under);
   };
-  const card = (each: Part) => withStanding(each, () => lyingOnCard(each), onCards);
+  const card = (each: Part) => withStanding(each, (at) => lyingOnCard(each, at), onCards);
   const tile = ({ box, index, sheetX }: Part): Drawing => ({
     area: { x: -4, y: -13, w: box.w + 8, h: box.h + 17 },
     still: (g) => {

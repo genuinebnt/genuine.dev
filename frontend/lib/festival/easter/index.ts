@@ -6,7 +6,7 @@ import { easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { trifleOn, withStanding } from "../standing";
+import { restingEnd, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { easterAlive } from "./alive";
 import { animals } from "./animals";
@@ -24,6 +24,8 @@ import { DAY_MS } from "../../dates";
 const PERIOD = 12;
 /** Half the stretch at a card's end where the eggs and canes stand. */
 const HUNT = 42;
+/** With less than this over a card, the grass there is short. */
+const ROOMY = 22;
 
 /** The next Easter Sunday there is, as `2027-03-28`. */
 const comingSunday = () => {
@@ -95,7 +97,8 @@ export const easter: MakeCostume = (look, moving) => {
     // Where words stand right over both ends of a card, as over the first part of a series, there is only short grass.
     const stands = standingRoom({ box, index, ...part }, index % 2 ? box.w - HUNT : HUNT, HUNT, 22);
     return {
-      fromRight: stands !== null && stands > box.w / 2,
+      fromRight: (stands ?? restingEnd(box, index)) > box.w / 2,
+      length: Math.min(box.w * 0.42, 110 + ((index * 2) % 5) * 20),
       h: stands === null ? 4 : isLarge ? 9 : 7,
       eggHeight: isLarge ? 16 : 12.5,
       eggs: stands === null || box.h < 60 || index % 3 === 2 ? 0 : box.w > 300 ? 2 : 1,
@@ -105,7 +108,7 @@ export const easter: MakeCostume = (look, moving) => {
   /** Grass along a card, thick where something stands `at` a place on it. */
   const card = (part: Part, at: number | null): Drawing => {
     const { box, index } = part;
-    const growth = at === null ? hunt(part) : { fromRight: at > box.w / 2, h: box.w > 500 ? 9 : 7, eggs: 0 };
+    const growth = at === null ? hunt(part) : { fromRight: at > box.w / 2, h: part.roomOver() < ROOMY ? 4 : box.w > 500 ? 9 : 7, eggs: 0 };
     const still = (g: Pen) => grow(g, box, index + 3, growth);
     return {
       area: edge(box, 24, 4),

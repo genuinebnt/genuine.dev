@@ -13,6 +13,8 @@ const IRON: Rgb = [70, 78, 98];
 const GOLD: Rgb = [214, 160, 60];
 const GREEN: Rgb = [84, 138, 108];
 const CREAM: Rgb = [244, 230, 200];
+/** How deep something small lies in the snow. */
+const SUNK = 1;
 
 /**
  * What stands in the snow on a card here and there: parcels that were left at the door, a robin on a spade, a snow globe, firewood with a hot drink
@@ -24,7 +26,7 @@ export function keepsakes(look: Look) {
   const { wash, form, draw, disc, plate, at, lamp } = kit(look, light ? OUTLINE : [196, 176, 164]);
   const { fir } = firs(look);
   const { ball, starOn, parcel } = trims(look);
-  const { sprig } = holly(look);
+  const { sprig, lyingSprig } = holly(look);
   const warm = warmInk(look);
   const white = light ? "#ffffff" : tone(0.88, snow);
   const rim = light ? tone(0.5, snowEdge) : tone(0.55, [150, 172, 206]);
@@ -224,10 +226,15 @@ export function keepsakes(look: Look) {
     g.fill();
   };
 
-  /** A ball or holly lying on the snow of an edge at y: on what is too small to hold more. */
+  /** Two balls or holly lying on snow whose top is at y, and sunk a little into it: on what is too small to hold more. One ball alone looks like a speck. */
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) => {
-    if (i % 2) return at(g, x, y - 3.2, size, () => ball(g, 0, 0, 3.2, i >> 1));
-    sprig(g, x, y - 4.2, 0.74 * size);
+    if (i % 2) {
+      return at(g, x, y + SUNK, size, () => {
+        ball(g, 3.4, -2.5, 2.5, (i >> 1) + 1);
+        ball(g, -2.2, -3.2, 3.2, i >> 1);
+      });
+    }
+    lyingSprig(g, x, y + SUNK, 0.78 * size);
   };
   /** A small red cap for the top of a bar in the footer's timeline, `w` wide. */
   const barCap = (g: Pen, x: number, y: number, w: number) =>

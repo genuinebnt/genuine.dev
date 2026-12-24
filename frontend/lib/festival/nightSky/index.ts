@@ -21,15 +21,17 @@ import { tools } from "./tools";
 const PERIOD = 12;
 /** How far the orbit round the avatar leans. */
 const LEAN = -0.46;
+/** How much room a constellation needs over a card. With less it is drawn flat. */
+const CHAIN_TALL = 20;
 
-/** Stars caught on every edge. Point at a card and they join up into a figure. */
+/** Stars caught on every edge, and a small constellation over some. Point at a card and its line is drawn again, from star to star. */
 export const nightSky: MakeCostume = (look, moving) => {
   const alive = nightSkyAlive(look);
   const strip = onStrip(nightSkyStrip(look));
   const { light, tone, ground } = look;
   const { blue, violet, gold, lamp, moonlight, coat } = nightInks(look);
   const sky = stars(look);
-  const { spark, figure, meteor, chain, drawChain, dust } = sky;
+  const { spark, figure, meteor, chain, chainOver, drawChain, dust } = sky;
   const hill = standing(look);
   const { pines, watcher } = hill;
   const { far, near } = nightScene(look);
@@ -44,26 +46,24 @@ export const nightSky: MakeCostume = (look, moving) => {
   const site = camp(look, moving, sky, hill);
   const { thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
   const { onCards, trifle } = keepsakes(look, { sky, site });
-  /** A figure rests on every other card that has nothing standing `at` a place on it. */
-  const card = ({ box, index, isClearOver }: Part, at: number | null): Drawing => {
+  /** A constellation is over every second card, and beside what stands `at` a place on it, on the side with more room, so that it has something to look at. */
+  const card = ({ box, index, roomOver, isClearOver }: Part, at: number | null): Drawing => {
+    const isLow = (from: number, long: number) => roomOver() < CHAIN_TALL || !isClearOver({ x: from, y: -CHAIN_TALL, w: long, h: CHAIN_TALL });
+    const joined = chainOver(box, index, at, isLow);
+    const isResting = index % 2 === 1 || (at !== null && roomOver() >= CHAIN_TALL);
     const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 11 : 6);
-    const resting = at !== null || index % 2 || !isClearOver(edge(box, 0, 0)) ? null : chain(box, index + 4, box.w > 500 ? 6 : box.w > 250 ? 5 : 4);
-    /** The stars that join up do so beside what stands there, not across it. */
-    const clear = at === null ? box : at > box.w / 2 ? { ...box, w: at - 20 } : { ...box, x: at + 20, w: box.w - at - 20 };
-    const joined = chain(clear, index + 5, 8);
     return {
       area: edge(box, 20, 4),
       still: (g) => {
         motes(g);
-        if (resting) drawChain(g, resting);
+        if (isResting || light) drawChain(g, joined);
       },
       touched: {
         area: edge(box, 24, 6),
         lasts: 0,
         draw: (g, away, since) => {
           motes(g);
-          if (resting) drawChain(g, resting, 1, 1 - away);
-          drawChain(g, joined, Math.min(1, since / 1.8), away);
+          drawChain(g, joined, Math.max(isResting ? 1 - away : 0, Math.min(1, since / 1.8)));
           if (since < 1.8) return;
           for (const [x, y] of joined) {
             const k = 0.5 + 0.5 * Math.sin(since * 5 + x);
@@ -142,6 +142,7 @@ export const nightSky: MakeCostume = (look, moving) => {
       const y = box.h / 2;
       // Always an odd number, so the full moon stands in the middle.
       const count = Math.max(5, Math.min(13, Math.round(box.w / 60))) | 1;
+      const [lit, shade] = light ? [tone(0.13, blue), moonInk] : [moonInk, tone(0.2, blue)];
       const step = box.w / count;
       const lineInk = tone(0.4, blue);
       for (let i = 0; i <= count; i++) {
@@ -158,7 +159,7 @@ export const nightSky: MakeCostume = (look, moving) => {
       }
       for (let i = 0; i < count; i++) {
         const x = step * (i + 0.5);
-        phase(g, x, y, 4.6, 0.06 + (i / (count - 1)) * 1.88, moonInk, tone(light ? 0.13 : 0.2, blue));
+        phase(g, x, y, 4.6, 0.06 + (i / (count - 1)) * 1.88, lit, shade);
         g.strokeStyle = light ? tone(0.72, blue) : tone(0.6, moonlight);
         g.lineWidth = 0.6;
         g.beginPath();

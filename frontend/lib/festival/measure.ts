@@ -14,8 +14,8 @@ export const pageScroll = () => window.scrollY / zoom();
 export const windowSize = () => ({ w: document.documentElement.clientWidth / zoom(), h: window.innerHeight / zoom() });
 
 export const CONTROLS = "a, button, input";
-/** What else a crack in the ice keeps clear of: a card in the card, and the shapes of a drawing. */
-export const DRAWN = "article, img, i, svg :is(rect, path, circle, ellipse, line, polyline, polygon)";
+/** What else a crack in the ice keeps clear of: a card in the card, the squares of what is read, the cover of a book, and the shapes of a drawing. */
+export const DRAWN = "article, img, i, [role='img'], .sr-take-cover, svg :is(rect, path, circle, ellipse, line, polyline, polygon)";
 /** Where an element's words are and whatever else is `also` in it, from its own top left corner or that of `from`. */
 export function contentsOf(element: Element, also: string, from = placeOf(element)): Area[] {
   const z = zoom();
