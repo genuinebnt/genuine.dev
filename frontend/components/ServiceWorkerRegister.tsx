@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { keepBackupPage } from "../lib/backup/keep";
 
 /**
  * Registers the service worker so the site is installable and readable offline.
@@ -11,9 +12,10 @@ export default function ServiceWorkerRegister() {
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
     const register = () => {
-      navigator.serviceWorker.register("/sw.js").catch((err) => {
-        console.error("Service worker registration failed", err);
-      });
+      navigator.serviceWorker.register("/sw.js").then(
+        () => void keepBackupPage(),
+        (err) => console.error("Service worker registration failed", err),
+      );
     };
     // Register after load so the SW never competes with the first paint.
     if (document.readyState === "complete") register();

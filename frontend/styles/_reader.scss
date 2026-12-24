@@ -277,7 +277,14 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .mermaid-wrap .messageText { paint-order: stroke; stroke: var(--bg) !important; stroke-width: 4px !important; }
 .mermaid-wrap .messageLine0, .mermaid-wrap .messageLine1 { stroke: var(--mut) !important; }
 .mermaid-wrap .note { fill: var(--raise) !important; stroke: var(--line) !important; }
-.math-block { margin: 16px 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.math-block {
+  display: flex; flex-wrap: wrap; justify-content: safe center; align-items: baseline; column-gap: 2em;
+  margin: 16px 0; padding-block: 0.5em; overflow-x: auto; overscroll-behavior-x: contain;
+  // Two statements side by side are two drawings (`lib/formula.ts`), which stand under each other where there is no room.
+  > .katex-display { margin-block: 0.5em; }
+  // One that is still too wide goes on in the next line, after a sign or a comma.
+  > .katex-display > .katex { white-space: normal; > .katex-html > .katex-base { margin-block: 0.15em; } }
+}
 
 // ── CTF write-up challenge card ───────────────────────────────────────────────
 // Facts a reader wants before the prose. Difficulty is colour-coded (no icons —

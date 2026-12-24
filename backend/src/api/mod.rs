@@ -52,6 +52,7 @@ mod import;
 mod insights;
 mod jobs;
 mod library;
+pub(crate) mod maintenance;
 mod missing_pages;
 mod navigation;
 mod newsletter;
@@ -107,6 +108,7 @@ use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
 use crate::domain::festivals::FestivalSettings;
 use crate::domain::home_layout::HomeLayout;
+use crate::domain::maintenance::Maintenance;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::post_recipes::PostRecipes;
@@ -492,6 +494,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/site-notice",
             get(site_blob::get_for_owner::<SiteNotice>).put(site_blob::put::<SiteNotice>),
+        )
+        .route(
+            "/admin/maintenance",
+            get(site_blob::get_for_owner::<Maintenance>).put(maintenance::put),
         )
         .route("/admin/settings/reset", post(settings_reset::reset))
         .route("/admin/settings/history", get(settings_history::list))

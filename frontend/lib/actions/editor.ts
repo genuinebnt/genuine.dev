@@ -11,6 +11,7 @@ import type { EditorFields } from "../editor/formState";
 import { isMovable, rightViews, type Layout, type LayoutAction, type LeftPanel, type MovableView, type PanelSideName, type RightTab } from "../editor/layout";
 import { currentEntry, moveSection, outlineOf, sectionAt } from "../editor/outline";
 import type { DocStatus } from "../lifecycle";
+import { bringEditor } from "./registry";
 import { always, done, NOTHING, refused, type Action, type Schema } from "./types";
 
 /** What the open editor gives its actions; `EditorWorkspace` registers it. */
@@ -192,7 +193,7 @@ function insertTemplate({ editor, parse }: EditorSurface, source: string, replac
 }
 
 /** What the open editor shows, for the assistant: its view, its panels, where the cursor is and the document's blocks. */
-export function describeEditor(surface: EditorSurface) {
+function describeEditor(surface: EditorSurface) {
   const { editor, layout } = surface;
   const entries = outlineOf(editor.state.doc);
   const current = currentEntry(entries, editor.state.selection.from);
@@ -676,7 +677,7 @@ const unpublish: EditorAction<None> = {
 };
 
 /** Every action of the editor. */
-export const EDITOR_ACTIONS = {
+const EDITOR_ACTIONS = {
   setView,
   toggleView,
   openPanel,
@@ -717,6 +718,12 @@ export const EDITOR_ACTIONS = {
   publish,
   unpublish,
 };
+
+type InputOf<A> = A extends { run: (surface: never, input: infer Input, origin: never) => unknown } ? Input : never;
+/** What each action of the editor takes, by the action's id. */
+export type EditorInputs = { [Key in keyof typeof EDITOR_ACTIONS as `editor.${Key}`]: InputOf<(typeof EDITOR_ACTIONS)[Key]> };
+
+bringEditor({ actions: EDITOR_ACTIONS, describe: describeEditor });
 
 /** The views a panel can show on this screen, in the order of the keys ⌘⌥1 and on. */
 export function panelAt(layout: Layout, startOpen: boolean, key: number): RightTab | undefined {

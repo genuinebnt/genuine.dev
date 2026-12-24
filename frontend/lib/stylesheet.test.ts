@@ -18,7 +18,7 @@ const CROWDED = /^\.(ln|g|sg|tx)$/;
  * The way out is to say it on the element that has the `:has()`, as a custom property the inner rule reads.
  */
 function restylesThePage(selector: string): boolean {
-  if (looksForAnything(selector)) return true;
+  if (looksForAnything(selector) || followsAnything(selector)) return true;
   const compounds = split(selector);
   const asks = compounds.findLastIndex((compound) => compound.includes(":has("));
   return asks >= 0 && compounds.slice(asks + 1).some((compound) => !namesAnElement(compound) || CROWDED.test(compound));
@@ -32,6 +32,14 @@ function looksForAnything(selector: string): boolean {
     return split(rest.slice(0, end)).some((compound) => /^:not\(/.test(compound) && !namesAnElement(compound));
   });
 }
+
+/** `.list > * + *` is about what comes after any element at all: one that is added at the top of the page restyles everything under it. `:not(:first-child)` says the same. */
+function followsAnything(selector: string): boolean {
+  const parts = selector.replace(/\s*([>+~])\s*/g, " $1 ").split(/\s+/);
+  return parts.some((part, at) => /^[+~]$/.test(part) && isAnything(parts[at - 1] ?? "") && isAnything(parts[at + 1] ?? ""));
+}
+
+const isAnything = (compound: string) => compound.replace(/:not\(.*\)/, "").replace(/::?[\w-]+/g, "").replace("*", "") === "";
 
 /**
  * `tr:last-child > *` names nothing for what it styles, so whenever any element stops being the last of its parent the browser
@@ -81,6 +89,9 @@ describe("the stylesheet", () => {
     expect(restylesThePage(".name:has(+ :not(.tones))")).toBe(true);
     expect(restylesThePage(":root:has(.hdr:not(.reading)) .row")).toBe(false);
     expect(restylesThePage(".bar:not(:has(:focus-visible))")).toBe(false);
+    expect(restylesThePage(".list > * + *")).toBe(true);
+    expect(restylesThePage(".list > :not(:first-child)")).toBe(false);
+    expect(restylesThePage(".switch ~ *")).toBe(false);
     expect(restylesTheNeighbour("tbody tr:last-child > *")).toBe(true);
     expect(restylesTheNeighbour(".row:not(:first-child) > :not(:hover)")).toBe(true);
     expect(restylesTheNeighbour("tbody tr:last-child > :is(td, th)")).toBe(false);

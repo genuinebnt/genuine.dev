@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { PostCover } from "../cover/PostCover";
+import { PageCover } from "../cover/PageCover";
 
 /**
  * The article's own picture across the top of a phone, behind the reading bar (Refresh board 55): the uploaded cover, or the drawing its
@@ -15,7 +15,7 @@ export function ReaderHero({ image, alt, metadata, color }: { image: string | nu
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt={alt} />
         ) : (
-          <PostCover metadata={metadata} />
+          <PageCover metadata={metadata} />
         )}
       </div>
     </div>

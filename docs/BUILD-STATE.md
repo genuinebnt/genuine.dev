@@ -39,7 +39,7 @@ auto-run `seed_missing` on startup).
 | Production deploy | ✅ Hetzner runbook (`docs/DEPLOY.md`); distroless, 6 MB binary, mem-limited |
 | Tag landing pages | ✅ `/tags` + `/tags/:slug` (client-derived); article rail tags linked |
 | Series landing pages | ✅ `/series` + `/series/:slug` (client-derived from posts) |
-| Mermaid / KaTeX | ✅ `:::mermaid` + `:::math` render & hydrate (DocInteractive) |
+| Mermaid / KaTeX | ✅ `:::mermaid` + `:::math` drawn on the server (`mermaid.rs`, `lib/typeset.ts`) |
 | Production deploy | Artifacts exist; no verified VPS run |
 | ARCHITECTURE.md diagrams | Still describe Leptos layer — refresh pending |
 

@@ -14,6 +14,7 @@ use crate::domain::SiteReading;
 use crate::domain::feed_settings::FeedSettings;
 use crate::domain::festivals::FestivalSettings;
 use crate::domain::home_layout::HomeLayout;
+use crate::domain::maintenance::Maintenance;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
@@ -62,7 +63,10 @@ pub async fn reset(
             site_blob::reset::<SiteWords>(&settings).await?;
         }
         ResettableSection::Time => site_blob::reset::<TimeSettings>(&settings).await?,
-        ResettableSection::Notice => site_blob::reset::<SiteNotice>(&settings).await?,
+        ResettableSection::Notice => {
+            site_blob::reset::<SiteNotice>(&settings).await?;
+            site_blob::reset::<Maintenance>(&settings).await?;
+        }
         ResettableSection::Search => site_blob::reset::<SearchSettings>(&settings).await?,
         ResettableSection::Writing => site_blob::reset::<WritingDefaults>(&settings).await?,
     }

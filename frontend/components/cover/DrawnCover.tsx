@@ -1,5 +1,3 @@
-"use client";
-
 import type { CSSProperties } from "react";
 import type { CoverSpec } from "../../lib/cover/spec";
 import { drawingTools } from "./motifs/draw";
@@ -19,8 +17,8 @@ const SECONDARY_TINTS = ["var(--acc)", "var(--vio)", "var(--fnc)", "var(--grn)"]
  * picks one (`_cover-art.scss`): the wide canvas for the wide cards, the narrow one for near-square
  * frames such as the Library grid. The motion is CSS keyframes (time-based; stilled for reduced motion)
  * and rests while off screen (`lib/loops.ts`). An id with no drawing draws nothing; `withDefaultCovers` replaces such ids.
- * Not imported directly by pages: `CoverArt` loads this module on demand, because the drawings are most of a
- * page's script and a page without covers never needs them.
+ * A server component draws it with `PageCover`. A client component never imports it: `CoverArt` loads it on demand there, because the
+ * drawings are most of a page's script and a page without covers never needs them.
  */
 export default function DrawnCover({ spec, caption }: { spec: CoverSpec; caption?: string | null }) {
   const draw = MOTIF_DRAWS[spec.motif];

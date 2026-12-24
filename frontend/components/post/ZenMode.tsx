@@ -4,7 +4,7 @@ import { PageLine } from "../ui/ProgressLine";
 import { useEffect } from "react";
 import { applyTheme, showInMode } from "../../lib/theme";
 import type { ReadingPrefs } from "../../lib/siteExtras";
-import { minutesLeft } from "../../lib/postOutline";
+import { timeLeft } from "../../lib/postOutline";
 import { useScrollProgress } from "../../lib/useReadingPosition";
 import { followPage } from "../../lib/pageFrame";
 import { READING_TARGET_ID } from "../../lib/scrollProgress";
@@ -118,14 +118,13 @@ export function ZenMode({
 
 function ZenBar({ title, readingMin, onExit }: { title?: string; readingMin?: number; onExit: () => void }) {
   const progress = useScrollProgress();
-  const left = readingMin ? minutesLeft(readingMin, progress) : null;
   return (
     <>
       <div className="zen-bar" role="status">
         <span>Zen</span>
         {title && <b>{title}</b>}
         <span>
-          {Math.round(progress)}%{left !== null && ` · ${left} min left`}
+          {Math.round(progress)}%{readingMin ? ` · ${timeLeft(readingMin, progress)}` : ""}
         </span>
         <button type="button" className="k-btn ghost xs" onClick={onExit} aria-label="Leave zen (Esc)">
           Esc

@@ -40,7 +40,7 @@
 }
 .hp-latest {
   margin-block-end: 14px;
-  &[data-view="list"] { margin-block-start: -6px; > * + * { border-block-start: 1px solid var(--line2); } }
+  &[data-view="list"] { margin-block-start: -6px; > :not(:first-child) { border-block-start: 1px solid var(--line2); } }
 }
 .hp-year {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-block: 14px 0; padding: 16px 18px;

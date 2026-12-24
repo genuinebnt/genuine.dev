@@ -103,7 +103,16 @@ const pageAddress = (href: string) => new URL(href, window.location.origin).href
  * type, in the browser; full text, code and meaning arrive from the server a moment later and are listed below, so no row moves
  * once it is shown. A second ⌘K lists what can be done with the selected row, and the owner's ⇥ asks the assistant in the same window.
  */
-export default function SearchPalette({ openedByLauncher, onListening }: { openedByLauncher: boolean; onListening: (listening: boolean) => void }) {
+export default function SearchPalette({
+  openedByLauncher,
+  typedEarly,
+  onListening,
+}: {
+  openedByLauncher: boolean;
+  /** What was typed after ⌘K while this script was on its way; empty the second time it is asked. */
+  typedEarly: () => string;
+  onListening: (listening: boolean) => void;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const signedIn = useSignedIn();
@@ -172,12 +181,14 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
     window.addEventListener("keydown", onKey);
     window.addEventListener("open-cmdk", onOpen);
     onListening(true);
+    const early = typedEarly();
+    if (early) dispatch({ type: "type", query: early });
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("open-cmdk", onOpen);
       onListening(false);
     };
-  }, [onListening]);
+  }, [onListening, typedEarly]);
 
   const { reset: endTalk, send: sendQuestion, sending } = talk;
   // Each opening of the palette starts a new conversation; the last one is under Earlier.

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { askForCodeFont } from "../../lib/codeFont";
+import { earlyWords } from "../../lib/search/earlyWords";
 import { whenIdle } from "../../lib/whenIdle";
 
 // The palette (search, the calculator and converters, commands, the owner's Ask) is a large part of
@@ -14,28 +15,40 @@ type Launch = "waiting" | "closed" | "open";
 /**
  * Stands in for the palette until it has loaded. A ⌘K or "open-cmdk" before then mounts it already
  * open; once mounted, the palette listens for those itself. The launcher listens until the palette says
- * it does, because its script takes a moment to arrive and a ⌘K in that moment must not be lost.
+ * it does, because its script takes a moment to arrive and a ⌘K in that moment must not be lost. What is typed after that ⌘K
+ * is kept as well and handed to the palette as it opens, or a word typed straight on would lose its first letters.
  */
 export default function PaletteLauncher() {
   const [launch, setLaunch] = useState<Launch>("waiting");
   const [listening, setListening] = useState(false);
+  const [early] = useState(earlyWords);
 
   useEffect(() => {
     if (listening) return;
-    const open = () => setLaunch("open");
+    const open = () => {
+      early.begin();
+      setLaunch("open");
+    };
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         open();
+      } else if (event.key === "Escape") {
+        early.hand();
+        setLaunch((now) => (now === "open" ? "closed" : now));
+      } else if (early.take(event)) {
+        // Before the page's own single keys (T for the theme, G to go somewhere) act on a letter of the search.
+        event.preventDefault();
+        event.stopImmediatePropagation();
       }
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, { capture: true });
     window.addEventListener("open-cmdk", open);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, { capture: true });
       window.removeEventListener("open-cmdk", open);
     };
-  }, [listening]);
+  }, [listening, early]);
 
   useEffect(() => {
     const load = () => {
@@ -46,5 +59,5 @@ export default function PaletteLauncher() {
     return whenIdle(load, 2500);
   }, []);
 
-  return launch === "waiting" ? null : <SearchPalette openedByLauncher={launch === "open"} onListening={setListening} />;
+  return launch === "waiting" ? null : <SearchPalette openedByLauncher={launch === "open"} typedEarly={early.hand} onListening={setListening} />;
 }

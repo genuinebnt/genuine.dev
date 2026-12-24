@@ -1,0 +1,136 @@
+{{- $closed := and (eq (placeholder "http.vars.state") "closed") (fileExists "/closed.json") -}}
+<!doctype html>
+<html lang="en" data-scheme="dark"{{if $closed}} data-closed="{{readFile "/closed.json" | html}}"{{end}}{{if fileExists "/festivals.json"}} data-festivals="{{readFile "/festivals.json" | html}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Back in a moment · genuine.dev</title>
+<!--
+  What a reader gets while the site cannot answer, or is closed for maintenance (docs/DEPLOY.md, "When the site cannot answer").
+  The gateway gives it by itself, so everything it needs is in this file. The one thing it asks for is the theme's drawing
+  (frontend/lib/backup/scene.ts), and without that it is plain. The card is the site's own error card (StatusFrame, _status.scss).
+-->
+<script>
+// The look the reader picked on the site, else their device's.
+(function () {
+  var mode;
+  try { mode = JSON.parse(localStorage.getItem("themePrefs") || "{}").mode; } catch (e) {}
+  var light = mode === "light" || (mode !== "dark" && matchMedia("(prefers-color-scheme: light)").matches);
+  document.documentElement.dataset.scheme = light ? "light" : "dark";
+})();
+</script>
+<style>
+:root { --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+[data-scheme="dark"] { color-scheme: dark; --bg: oklch(0.135 0.012 262); --line: oklch(0.285 0.016 262); --line2: oklch(0.215 0.014 262); --grid: oklch(0.17 0.012 262); --fg: oklch(0.95 0.005 255); --mut: oklch(0.79 0.012 262); --dim: oklch(0.66 0.014 262); --acc: oklch(0.76 0.11 55); --vio: oklch(0.70 0.13 290); --grn: oklch(0.73 0.12 160); --fnc: oklch(0.74 0.10 235); --on-acc: oklch(0.17 0.02 255); }
+[data-scheme="light"] { color-scheme: light; --bg: oklch(0.975 0.003 255); --line: oklch(0.86 0.008 255); --line2: oklch(0.915 0.006 255); --grid: oklch(0.94 0.006 255); --fg: oklch(0.20 0.015 255); --mut: oklch(0.40 0.015 255); --dim: oklch(0.48 0.015 255); --acc: oklch(0.50 0.13 50); --vio: oklch(0.50 0.17 290); --grn: oklch(0.47 0.12 165); --fnc: oklch(0.47 0.13 250); --on-acc: oklch(0.99 0.002 255); }
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--bg); }
+body { position: relative; margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0 20px 28px; color: var(--fg); font-family: var(--sans); -webkit-text-size-adjust: 100%; }
+.logo { height: 60px; display: grid; grid-template-columns: 9px 9px; gap: 3px; align-content: center; }
+.logo i { width: 9px; height: 9px; border-radius: 2px; }
+main { display: grid; }
+.st-frame { --c: var(--grn); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 28px; align-items: center; min-height: 440px; padding: 44px; border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; background: radial-gradient(70% 70% at 85% 30%, color-mix(in oklab, var(--c) 12%, transparent), transparent 70%), var(--bg); }
+.st-frame::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 56px 56px; -webkit-mask-image: radial-gradient(55% 60% at 85% 35%, #000, transparent 75%); mask-image: radial-gradient(55% 60% at 85% 35%, #000, transparent 75%); }
+.st-frame > * { position: relative; }
+.eyebrow { display: flex; align-items: center; gap: 14px; font: 500 12px var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); }
+.dot { position: relative; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--c); }
+.dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c); animation: ping 2s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+@keyframes ping { from { transform: none; opacity: 0.6; } to { transform: scale(3.3); opacity: 0; } }
+h1 { margin: 14px 0 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+p { margin: 10px 0 0; max-width: 460px; font-size: 15px; line-height: 1.6; color: var(--mut); overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 22px; }
+button { height: 36px; padding: 0 14px; border: 1px solid var(--grn); border-radius: 4px; background: var(--grn); color: var(--on-acc); font: 700 13px var(--sans); cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#next { font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.st-code { padding-inline-end: 0.06em; font: 800 132px/0.9 var(--sans); letter-spacing: -0.06em; text-align: end; background: linear-gradient(90deg, var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc)) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: wave 9s linear infinite; }
+.st-code small { display: block; margin-top: 10px; font: 600 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c); -webkit-text-fill-color: var(--c); }
+@keyframes wave { to { background-position: -300% 0; } }
+.fest-back, .fest-front { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
+.fest-back { z-index: -1; }
+.fest-front { z-index: 2; }
+.fest-piece { position: absolute; inset: 0 auto auto 0; }
+.fest-piece canvas { position: absolute; }
+.fest-air { position: fixed; }
+@media (max-width: 760px) {
+  main { align-content: center; }
+  .st-frame { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 28px 20px; }
+  .st-code { order: -1; text-align: start; font-size: 84px; }
+  .st-code small { display: none; }
+  button { height: 44px; padding: 0 18px; font-size: 15px; }
+}
+/* The ground a theme draws along the foot of the card, so it never lies behind the words. */
+html[data-festival] .st-frame { padding-bottom: 158px; }
+@media (prefers-reduced-motion: reduce) { .dot::after, .st-code { animation: none; } }
+</style>
+</head>
+<body>
+<div class="logo" role="img" aria-label="genuine.dev"><i style="background:var(--acc)"></i><i style="background:var(--vio)"></i><i style="background:var(--grn)"></i><i style="box-shadow:inset 0 0 0 1px var(--line)"></i></div>
+<main id="main">
+  <section class="st-frame" data-lost="unavailable">
+    <div>
+      <div class="eyebrow"><span class="dot"></span><span id="eyebrow">Not answering</span></div>
+      <h1 id="title">Back in a moment.</h1>
+      <p id="words">The site isn't answering right now. This page keeps looking and opens what you asked for as soon as it is back.</p>
+      <div class="acts"><button type="button" id="again">Try again</button><span id="next"></span></div>
+    </div>
+    <div class="st-code" aria-hidden="true">503<small id="caption">unavailable</small></div>
+  </section>
+</main>
+<div class="fest-back" aria-hidden="true"></div>
+<div class="fest-front" aria-hidden="true"></div>
+<script>
+(function () {
+  function byId(id) { return document.getElementById(id); }
+  function read(json) { try { return JSON.parse(json); } catch (e) { return null; } }
+
+  // Settings opens this page with "?preview" to show what is typed there, which it leaves in this browser.
+  var isPreview = /[?&]preview\b/.test(location.search);
+  var kept = null;
+  if (isPreview) try { kept = localStorage.getItem("maintenancePreview"); } catch (e) {}
+  var closed = read(isPreview ? kept : document.documentElement.dataset.closed);
+
+  // "14:30" today, "Fri 14:30" on another day, by the reader's own clock.
+  function backAt(iso) {
+    var at = new Date(iso);
+    if (isNaN(at) || at <= new Date()) return null;
+    var time = { hour: "2-digit", minute: "2-digit" };
+    if (at.toDateString() !== new Date().toDateString()) time.weekday = "short";
+    if (at - new Date() > 6 * 864e5) { time.day = "numeric"; time.month = "short"; }
+    return at.toLocaleString([], time);
+  }
+  if (closed) {
+    var at = closed.opens_at && backAt(closed.opens_at);
+    byId("eyebrow").textContent = byId("caption").textContent = "maintenance";
+    byId("title").textContent = at ? "Back around " + at + "." : "Back in a few minutes.";
+    byId("words").textContent = closed.message || "The site is closed for maintenance. This page opens what you asked for as soon as it is back.";
+    document.title = "Maintenance · genuine.dev";
+    document.querySelector(".st-frame").dataset.lost = "maintenance";
+  }
+
+  // The waits between two looks, in seconds. The last one repeats, and no two readers look at the same moment.
+  var waits = closed ? [20, 30, 60] : [4, 6, 10, 20, 30];
+  var tries = 0;
+  // Told by the gateway or by what stands in front of it, and not by the site: then there is nothing to open yet.
+  function isAway(status) { return (status >= 502 && status <= 504) || (status >= 520 && status <= 530); }
+  function look() {
+    byId("next").textContent = "looking…";
+    fetch(location.href, { method: "HEAD", cache: "no-store" }).then(function (answer) { return !isAway(answer.status); }, function () { return false; })
+      .then(function (isBack) { if (isBack) location.reload(); else count(); });
+  }
+  function count() {
+    var left = waits[Math.min(tries++, waits.length - 1)] + Math.floor(Math.random() * 4);
+    (function tick() {
+      byId("next").textContent = "looks again in " + left + " s";
+      if (isPreview) return;
+      if (left-- > 0) setTimeout(tick, 1000); else look();
+    })();
+  }
+  byId("again").addEventListener("click", function () { location.reload(); });
+  count();
+})();
+</script>
+<script type="module" src="/_next/static/backup/scene.js"></script>
+</body>
+</html>
