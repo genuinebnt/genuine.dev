@@ -51,6 +51,8 @@ export type Part = {
   sheetX: number;
   /** For a card: whether it is a block of an article. All of those wear something, or a reader sees some dressed and some not. */
   isBlock: boolean;
+  /** For a block: whether another close over it has something standing on it, so this one wears only what lies along its edge or the small thing of a bar. */
+  isQuiet: boolean;
   /** 0 to 1, for a progress ring. */
   share: number;
   /** For the medal of a finished post: whether it was finished just now, so what comes with it may play once. */
@@ -151,7 +153,7 @@ export type Parts = Record<PartKind, Dress | LeftOut>;
 /** What a theme draws on a part. A block of an article where a card's own things have no room wears the small one of a bar. */
 export function dressed(parts: Parts, part: Part): Drawing | null {
   const drawing = drawnFor(parts[part.kind])?.(part) ?? null;
-  return drawing || !part.isBlock ? drawing : (drawnFor(parts.bar)?.(part) ?? null);
+  return drawing || !part.isBlock ? drawing : (drawnFor(parts.bar)?.({ ...part, isQuiet: false }) ?? null);
 }
 
 /** What a finger can press, in pixels: a smaller `Secret.spot` is made this large round its middle. */
@@ -205,8 +207,9 @@ export type MakeCostume = (look: Look, moving: boolean) => Costume;
 
 /** What is kept free round something that stands on a card. */
 const AIR = 3;
-/** Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. */
-export function standingRoom({ box, isClearOver }: Part, x: number, half: number, tall: number): number | null {
+/** Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. A block of an article keeps off the one above it too. */
+export function standingRoom({ box, isBlock, isQuiet, roomOver, isClearOver }: Part, x: number, half: number, tall: number): number | null {
+  if (isQuiet || (isBlock && roomOver() < tall)) return null;
   return [x, box.w - x].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
 }
 

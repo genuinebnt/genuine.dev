@@ -9,13 +9,10 @@ export type Trifle = (g: Pen, x: number, i: number, at?: { size?: number; y?: nu
 export type OnCards = { things: Standing[]; half: number; tall: number; trifle: Trifle };
 /** The room a trifle needs to each side and over it. */
 const TRIFLE = { half: 10, tall: 11, size: 0.8 };
-/** How much of a thing may stand before the foot of the card above it. */
+/** How much of a thing may stand before the foot of the card above it. Never in an article (`standingRoom`): there it looks like a mistake. */
 const OVERLAP = 0.35;
 /** Cards that follow each other closely have no room for something as tall as that. */
 export const isTooClose = (part: Part, tall: number) => part.roomOver() < tall * (1 - OVERLAP);
-
-/** Where something `half` to each side and `tall` stands on a card, or nowhere. A block of an article keeps off the one above it. */
-export const placeFor = (part: Part, x: number, half: number, tall: number) => (part.isBlock && isTooClose(part, tall) ? null : standingRoom(part, x, half, tall));
 
 /** Never on all of them: the same on every one reads as a pattern. */
 export const trifleOn = {
@@ -60,13 +57,13 @@ export function steam(g: Pen, from: number[], y: number, ink: string, on: number
 
 /**
  * What lies on a card with one of `things` standing in it. `lie` draws what lies there, told where the thing stands. Cards that follow each
- * other closely have only something low, and not all of them. Where words are in the way nothing stands, and `lie` is told null.
+ * other closely have only something low, and not all of them; blocks of an article only what lies there. Where words are in the way nothing stands, and `lie` is told null.
  */
 export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall, trifle }: OnCards): Drawing {
-  const { box, index } = part;
+  const { box, index, isBlock } = part;
   const end = cardEnd(box, index + 5, 22);
   if (isTooClose(part, tall)) {
-    const x = index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
+    const x = isBlock || index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
     return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size: TRIFLE.size }));
   }
   const x = standingRoom(part, end, half, tall);
