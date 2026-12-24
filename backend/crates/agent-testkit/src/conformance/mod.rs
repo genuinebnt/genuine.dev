@@ -5,11 +5,13 @@ mod conversations;
 mod memories;
 mod pages;
 mod proposals;
+mod usage;
 
 pub use conversations::{conversation_store_conformance, turn_search_conformance};
 pub use memories::{memory_search_conformance, memory_store_conformance};
 pub use pages::{PageShelf, WrittenPage, page_index_conformance};
 pub use proposals::{Words, proposal_store_conformance, proposal_store_conformance_with};
+pub use usage::usage_store_conformance;
 
 use agent_core::RunId;
 use agent_ports::{Claim, Ledger, Recorded, RunStore, StepRecord, StoreError, ToolOutput};

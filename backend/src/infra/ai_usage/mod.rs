@@ -11,15 +11,21 @@ pub mod limits;
 pub mod log;
 pub mod notices;
 pub mod report;
+pub(crate) mod store;
 
-pub use call::{Call, Held, Outcome, Sent, StartedBy};
+pub use call::{Call, Held, Outcome, Sent, StartedBy, outcome_of_error, outcome_of_limit};
 
+use std::collections::BTreeMap;
+
+use agent_ports::stores::{ModelCall, Spending};
 use serde::Serialize;
 use sqlx::PgPool;
+use time::{OffsetDateTime, Time};
 
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::{AiFeature, AiFeatures, AiRefusal, MonthSpend};
 use crate::error::AppError;
+use crate::infra::agent::{stores, threads::in_ms};
 use crate::infra::repo::PgSiteSettingsRepository;
 
 /// `site_settings` key the switches and cap live under.
@@ -47,29 +53,30 @@ pub async fn load_features(pool: &PgPool) -> AiFeatures {
         .unwrap_or_default()
 }
 
+/// When the current day began (UTC).
+fn day_start() -> OffsetDateTime {
+    OffsetDateTime::now_utc().replace_time(Time::MIDNIGHT)
+}
+
+/// What this calendar month (UTC) has used so far, by `CallKind::key`.
+async fn this_month(pool: &PgPool) -> Result<BTreeMap<String, Spending>, AppError> {
+    let today = day_start();
+    let first = today - time::Duration::days(i64::from(today.day()) - 1);
+    Ok(stores::usage(pool).since(in_ms(first)).await?)
+}
+
 /// What this calendar month (UTC) has spent so far, in USD.
 pub async fn month_spend(pool: &PgPool) -> Result<f64, AppError> {
-    let spent: Option<f64> = sqlx::query_scalar(
-        "select sum(cost_usd) from ai_calls where created_at >= date_trunc('month', now())",
-    )
-    .fetch_one(pool)
-    .await?;
-    Ok(spent.unwrap_or(0.0))
+    Ok(month_by_audience(pool).await?.total_usd)
 }
 
 /// The same, with what readers' questions cost apart from the rest: they have a share of the cap of their own.
 pub async fn month_by_audience(pool: &PgPool) -> Result<MonthSpend, AppError> {
-    let (total_usd, guests_usd): (f64, f64) = sqlx::query_as(
-        "select coalesce(sum(cost_usd), 0)::float8, \
-                coalesce(sum(cost_usd) filter (where feature = $1), 0)::float8 \
-         from ai_calls where created_at >= date_trunc('month', now())",
-    )
-    .bind(AiFeature::Companion.key())
-    .fetch_one(pool)
-    .await?;
+    let month = this_month(pool).await?;
+    let readers = month.get(AiFeature::Companion.key());
     Ok(MonthSpend {
-        total_usd,
-        guests_usd,
+        total_usd: month.values().map(|spent| spent.cost_usd).sum(),
+        guests_usd: readers.map_or(0.0, |spent| spent.cost_usd),
     })
 }
 
@@ -121,14 +128,9 @@ pub async fn reference_searches_today(pool: &PgPool) -> Result<u32, AppError> {
 }
 
 async fn calls_today(pool: &PgPool, key: &str) -> Result<u32, AppError> {
-    let calls: i64 = sqlx::query_scalar(
-        "select count(*) from ai_calls where feature = $1 \
-         and outcome = 'ok' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'",
-    )
-    .bind(key)
-    .fetch_one(pool)
-    .await?;
-    Ok(u32::try_from(calls).unwrap_or(u32::MAX))
+    let today = stores::usage(pool).since(in_ms(day_start())).await?;
+    let answered = today.get(key).map_or(0, |spent| spent.answered);
+    Ok(u32::try_from(answered).unwrap_or(u32::MAX))
 }
 
 /// Takes one search of the assistant's web research from today's limit, or refuses when it is spent. Written down before it
@@ -200,13 +202,11 @@ impl CallKind {
 /// Writes down one search of a day's budget: it goes to no model, so it has no tokens. A failed write is logged, never
 /// surfaced.
 async fn count(pool: &PgPool, kind: CallKind) {
-    let counted = sqlx::query(
-        "insert into ai_calls (feature, label, started_by) values ($1, 'Search', 'owner')",
-    )
-    .bind(kind.key())
-    .execute(pool)
-    .await;
-    if let Err(error) = counted {
+    let search = ModelCall {
+        started_by: Some(StartedBy::Owner.key().to_owned()),
+        ..ModelCall::new(kind.key(), "Search", Outcome::Ok)
+    };
+    if let Err(error) = stores::usage(pool).record(search).await {
         tracing::warn!(%error, "a search could not be counted");
     }
 }

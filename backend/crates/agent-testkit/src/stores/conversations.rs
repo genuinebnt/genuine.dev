@@ -541,6 +541,24 @@ impl ConversationStore for InMemoryConversations {
         })
     }
 
+    fn finished_after(
+        &self,
+        after_ms: u64,
+        most: usize,
+    ) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>> {
+        Box::pin(async move {
+            let kept = self.kept()?;
+            let mut found: Vec<&Turn> = kept
+                .turns
+                .iter()
+                .filter(|turn| turn.state == TurnState::Finished && turn.asked_at_ms > after_ms)
+                .collect();
+            found.sort_by_key(|turn| turn.asked_at_ms);
+            let older = found.len().saturating_sub(most);
+            Ok(found.split_off(older).into_iter().cloned().collect())
+        })
+    }
+
     fn turns(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>> {
         Box::pin(async move { Ok(self.kept()?.held(id).into_iter().cloned().collect()) })
     }

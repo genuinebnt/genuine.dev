@@ -3017,9 +3017,9 @@ owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector
 - [x] (2026-12-24, `agent_ports::stores::{ConversationStore, TurnSearch}`, `infra/agent/{threads,context,turn_search,thread_clear}.rs`) P1 Conversations: threads, turns, running summary, search over past turns, clear and undo
 - [x] (2026-12-24, `agent_ports::stores::PageIndex`, `infra/page_index.rs`, `agent_core::retrieval`) P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
 - [x] (2026-12-24, `agent_ports::stores::ProposalStore`, ADR 2026-12-24-assistant-stores-behind-traits) P1 Proposals: leave, list, decide once, go stale
-- [ ] P1 Usage: what a call cost, and what a day or month holds for each audience
-- [ ] P1 The host reaches these five stores only through the interfaces; a check fails when SQL on their tables turns up elsewhere
-- [ ] P2 Start-up says which stores keep nothing across a restart, and `require_durable` refuses to start with one
+- [x] (2026-12-24, `agent_ports::stores::UsageStore`, `infra/ai_usage/{store,call,mod,keep}.rs`, `infra/agent/quota.rs`) P1 Usage: what a call cost, and what a day or month holds for each audience
+- [x] (2026-12-24, `scripts/check-store-sql.py`, in CI; the files that still may, such as the backup, the reports and the export, are listed there with the reason; the page index is the site's own table and is not in it) P1 The host reaches these five stores only through the interfaces; a check fails when SQL on their tables turns up elsewhere
+- Moved to §72 (2026-12-24): start-up says which stores keep nothing across a restart. This app has only its Postgres ones to pick from, so here there is nothing to say; the first host with a choice is `agent-server`.
 
 **71.2 The current MCP version.** Our server spoke 2025-06-18 and our client 2025-03-26. The current one, 2026-07-28, drops the handshake and
 sessions: each request carries its version, and a result says whether it is complete or needs an answer. Older clients and servers keep working.
@@ -3068,7 +3068,7 @@ today: the engine stays usable as a library, so a Rust product can build it in a
 
 **The service**
 - `agent-server`: a second real host in this repository, with HTTP, live frames and contracts from files. It starts with nothing set up, in memory, and says so.
-- `agent.toml`: one line per store (memory, Postgres, an outside service); a second worker refuses to start on in-memory stores.
+- `agent.toml`: one line per store (memory, Postgres, an outside service); a second worker refuses to start on in-memory stores. Start-up names the stores that keep nothing across a restart, and `require_durable` refuses to start with one.
 - Files in S3-compatible storage; live frames as rows or in Valkey. An outside store only when Postgres is measured to be too slow.
 
 **Products**

@@ -300,6 +300,13 @@ pub trait ConversationStore: Send + Sync {
     /// The turns these runs answer, in any order. A run that answers none is left out.
     fn by_run<'a>(&'a self, runs: &'a [RunId]) -> BoxFuture<'a, Result<Vec<Turn>, StoreFailed>>;
 
+    /// The newest `most` turns that finished and were asked after this time, in whichever conversation, the oldest first.
+    fn finished_after(
+        &self,
+        after_ms: u64,
+        most: usize,
+    ) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>>;
+
     /// Every turn a conversation holds, whichever way it went, the oldest first: its own and those it was copied with.
     fn turns(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>>;
 

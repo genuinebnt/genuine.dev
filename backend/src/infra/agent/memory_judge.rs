@@ -17,11 +17,12 @@ use super::memory::{self, Memory};
 use super::memory_verdicts::{self, Fresh, Known};
 use super::stores::Stores;
 use super::style_sheet;
+use super::threads::{in_ms, moment};
 use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::error::AppError;
 
 /// Conversation turns one suggestion run reads, newest of the unread ones.
-const MAX_TURNS: i64 = 30;
+const MAX_TURNS: usize = 30;
 /// What is read of one turn: a pasted draft would crowd out what the owner said about how they work.
 const TURN_CHARS: usize = 1_000;
 /// Posts a seeding run reads, and how much of each: enough to see habits, not to bill for a whole archive.
@@ -304,17 +305,12 @@ pub async fn suggest<M: TextModel>(
     model: &M,
 ) -> Result<Option<Suggested>, AppError> {
     let since = read_until(pool, READ_UNTIL_KEY).await?;
-    let mut turns: Vec<(Uuid, String, OffsetDateTime)> = sqlx::query_as(
-        "select run_id, prompt, created_at from agent_thread_turns
-         where status = 'finished' and ($1::timestamptz is null or created_at > $1)
-         order by created_at desc limit $2",
-    )
-    .bind(since)
-    .bind(MAX_TURNS)
-    .fetch_all(pool)
-    .await?;
-    turns.reverse();
-    let Some(newest) = turns.last().map(|(_, _, at)| *at) else {
+    let after = since.map_or(0, in_ms);
+    let turns = stores
+        .conversations
+        .finished_after(after, MAX_TURNS)
+        .await?;
+    let Some(newest) = turns.last().map(|turn| moment(turn.asked_at_ms)) else {
         return Ok(Some(Suggested {
             read: 0,
             proposed: Vec::new(),
@@ -322,10 +318,10 @@ pub async fn suggest<M: TextModel>(
     };
     let said: Vec<Source> = turns
         .iter()
-        .map(|(run_id, prompt, _)| Source {
-            run_id: Some(*run_id),
+        .map(|turn| Source {
+            run_id: Some(turn.asked.run.0),
             label: String::new(),
-            text: prompt.chars().take(TURN_CHARS).collect(),
+            text: turn.asked.question.chars().take(TURN_CHARS).collect(),
         })
         .collect();
 

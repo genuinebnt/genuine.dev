@@ -4,12 +4,15 @@
 
 use std::collections::HashMap;
 
+use agent_core::RunId;
+use agent_ports::stores::Turn;
 use agent_runtime::hub::LiveRun;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::stores::Stores;
 use crate::error::AppError;
 
 /// Finished runs older than this are not listed: the tray is for today, the Assistant page is for history.
@@ -80,9 +83,8 @@ pub struct Recent {
 }
 
 /// Which conversation a run belongs to and what it was asked.
-#[derive(Debug, Clone, FromRow)]
+#[derive(Debug, Clone)]
 pub struct Named {
-    pub run_id: Uuid,
     pub thread_id: Uuid,
     pub prompt: String,
 }
@@ -116,25 +118,26 @@ fn summary_of(answer: &str) -> Option<String> {
 }
 
 /// What the conversations call these runs.
-pub async fn names(pool: &PgPool, runs: &[Uuid]) -> Result<HashMap<Uuid, Named>, AppError> {
-    if runs.is_empty() {
-        return Ok(HashMap::new());
-    }
-    let rows: Vec<Named> = sqlx::query_as(
-        "select run_id, thread_id, prompt from agent_thread_turns where run_id = any($1)",
-    )
-    .bind(runs)
-    .fetch_all(pool)
-    .await?;
-    Ok(rows.into_iter().map(|row| (row.run_id, row)).collect())
+pub async fn names(stores: &Stores, runs: &[Uuid]) -> Result<HashMap<Uuid, Named>, AppError> {
+    let runs: Vec<RunId> = runs.iter().copied().map(RunId).collect();
+    let turns = stores.conversations.by_run(&runs).await?;
+    let named = |turn: Turn| {
+        let run = turn.asked.run.0;
+        let name = Named {
+            thread_id: turn.conversation.0,
+            prompt: turn.asked.question,
+        };
+        (run, name)
+    };
+    Ok(turns.into_iter().map(named).collect())
 }
 
 /// The runs going now, from the hub's live list. A run waiting for an answer is the owner's to act on, so it is not
 /// "running"; it shows under what needs them.
-pub async fn running(pool: &PgPool, live: Vec<LiveRun>) -> Result<Vec<Running>, AppError> {
+pub async fn running(stores: &Stores, live: Vec<LiveRun>) -> Result<Vec<Running>, AppError> {
     let going: Vec<LiveRun> = live.into_iter().filter(|run| !run.waiting).collect();
     let ids: Vec<Uuid> = going.iter().map(|run| run.run.0).collect();
-    let named = names(pool, &ids).await?;
+    let named = names(stores, &ids).await?;
     let mut rows: Vec<Running> = going
         .into_iter()
         .map(|run| {

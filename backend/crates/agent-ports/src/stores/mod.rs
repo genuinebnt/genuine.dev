@@ -6,6 +6,7 @@ mod conversations;
 mod memories;
 mod pages;
 mod proposals;
+mod usage;
 
 pub use conversations::{
     Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
@@ -20,6 +21,7 @@ pub use pages::{NearPiece, PageIndex, PageScope, StoredPage};
 pub use proposals::{
     Made, NewProposal, Proposal, ProposalFilter, ProposalId, ProposalState, ProposalStore,
 };
+pub use usage::{CallOutcome, ModelCall, Spending, UsageStore};
 
 /// A store could not be read or written.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

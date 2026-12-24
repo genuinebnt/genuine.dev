@@ -86,7 +86,7 @@ pub async fn measure(
     audience: Audience,
     quota: &Quota,
     starting: bool,
-) -> Result<Used, sqlx::Error> {
+) -> Result<Used, AppError> {
     let mut used = Used::default();
     if starting && quota.runs_per_day.is_some() {
         let runs: i64 = sqlx::query_scalar(
@@ -99,17 +99,15 @@ pub async fn measure(
         used.runs = non_negative(runs);
     }
     if quota.tokens_per_day.is_some() || quota.cost_micros_per_day.is_some() {
-        let (tokens, cost_usd): (i64, f64) = sqlx::query_as(
-            "select coalesce(sum(input_tokens + output_tokens), 0)::bigint, \
-                    coalesce(sum(cost_usd), 0)::float8 \
-             from ai_calls where feature = $1 and created_at > now() - interval '24 hours'",
-        )
-        .bind(audience.feature().key())
-        .fetch_one(pool)
-        .await?;
-        used.tokens = non_negative(tokens);
+        let day_ago = super::threads::days_ago(1);
+        let day = super::stores::usage(pool).since(day_ago).await?;
+        let spent = day
+            .get(audience.feature().key())
+            .copied()
+            .unwrap_or_default();
+        used.tokens = spent.input_tokens + spent.output_tokens;
         // Millionths of a dollar fit a float exactly far beyond any real day's spend.
-        used.cost_micros = (cost_usd.max(0.0) * 1_000_000.0).round() as u64;
+        used.cost_micros = (spent.cost_usd.max(0.0) * 1_000_000.0).round() as u64;
     }
     if quota.tool_calls_per_minute.is_some() {
         let calls: i64 = sqlx::query_scalar(

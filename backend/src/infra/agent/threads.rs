@@ -157,10 +157,14 @@ pub(super) fn moment(ms: u64) -> OffsetDateTime {
         .unwrap_or(OffsetDateTime::UNIX_EPOCH)
 }
 
+/// A time as the stores take it.
+pub(crate) fn in_ms(time: OffsetDateTime) -> u64 {
+    u64::try_from(time.unix_timestamp_nanos() / 1_000_000).unwrap_or_default()
+}
+
 /// The time `days` ago, as the stores take it.
 pub(super) fn days_ago(days: i32) -> u64 {
-    let then = OffsetDateTime::now_utc() - time::Duration::days(days.into());
-    u64::try_from(then.unix_timestamp_nanos() / 1_000_000).unwrap_or_default()
+    in_ms(OffsetDateTime::now_utc() - time::Duration::days(days.into()))
 }
 
 /// One question and its answer.

@@ -16,6 +16,10 @@ Conversations are two traits. `ConversationStore` keeps them and `TurnSearch` fi
 
 Memories are two traits in the same way, `MemoryStore` and `MemorySearch`. A change to a memory can carry a record: a value the store does not read, which stands if, and only if, the change does. The Postgres store hands it to a `RecordWriter` the app gave it, inside its own transaction, and that is how the assistant's journal row is written with the change (`JournalRecords`). A store without a writer refuses a record; it never drops one. What stays as SQL in the app: the move of a memory when its post is renamed, which is part of the rename, and the kept verdicts of the clean-up, which are a cache of the app's own.
 
+Usage is `UsageStore`: write a request down, note whether anything came of it, say what the requests since a time came to by purpose, and forget old ones. Every budget (the month's cap, the readers' share, a day's searches and pictures, an audience's quota) is held against that one question. Its Postgres version stays in the app, because its table names the post a request was about; so does `stores::usage(pool)`, for the many places a request leaves from that have a pool and know nothing of the assistant.
+
+`scripts/check-store-sql.py` fails when SQL names a store's table outside its store. What may, says why in the script: the backup, the export and the reports read whole tables, and a few statements join a turn with a row of their own. A product that keeps a store elsewhere has to replace those files, and the list says which they are.
+
 ## Why
 - One trait per store, not one large one: a product can keep conversations in its own database and leave the rest in memory.
 - Trait objects, because the choice is made when the app starts and a boxed future costs nothing beside a query.
