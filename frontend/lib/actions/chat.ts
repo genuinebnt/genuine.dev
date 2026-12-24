@@ -14,6 +14,8 @@ export type ChatSurface = {
   stop: () => void;
   newChat: () => void;
   togglePin: () => void;
+  /** Pins the last answer to the admin home; null while there is no finished one. */
+  pinAnswer: (() => void) | null;
   setPaused: (paused: boolean) => void;
   copy: () => void;
   archive: () => void;
@@ -47,6 +49,13 @@ const showHistory: ChatAction = { id: "chat.showHistory", tier: "T0", input: NOT
 const download: ChatAction = { id: "chat.download", tier: "T0", input: NOTHING, enabled: started, run: (chat) => (chat.download(), done()) };
 const stop: ChatAction = { id: "chat.stop", tier: "T1", input: NOTHING, enabled: ({ busy }) => (busy ? true : "Nothing is running."), run: (chat) => (chat.stop(), done()) };
 const pin: ChatAction = { id: "chat.pin", tier: "T1", input: NOTHING, enabled: started, run: (chat) => (chat.togglePin(), done()) };
+const pinAnswer: ChatAction = {
+  id: "chat.pinAnswer",
+  tier: "T1",
+  input: NOTHING,
+  enabled: (chat) => (chat.pinAnswer ? true : "There is no finished answer yet."),
+  run: (chat) => (chat.pinAnswer?.(), done()),
+};
 
 const pause: ChatAction = {
   id: "chat.pause",
@@ -69,7 +78,7 @@ const archive: ChatAction = { id: "chat.archive", tier: "T1", input: NOTHING, en
 const remove: ChatAction = { id: "chat.remove", tier: "T3", input: NOTHING, enabled: started, run: (chat) => (chat.remove(), done()) };
 
 /** Every action of the chat. None is a tool: the assistant does not steer the conversation it is in. */
-export const CHAT_ACTIONS = { setMode, planFirst, attach, speak, newChat, showHistory, download, stop, pin, pause, resume, copy, archive, remove };
+export const CHAT_ACTIONS = { setMode, planFirst, attach, speak, newChat, showHistory, download, stop, pin, pinAnswer, pause, resume, copy, archive, remove };
 
 type InputOf<A> = A extends { run: (surface: never, input: infer Input, origin: never) => unknown } ? Input : never;
 /** What each action of the chat takes, by the action's id. */
@@ -92,6 +101,7 @@ export const CHAT_NAMES: NamesOf<ChatInputs> = {
   "chat.resume": [{ id: "resume", label: "Resume this conversation", keywords: ["go on", ...about] }],
   "chat.copy": [{ id: "copy", label: "Go on in a copy of this conversation", keywords: ["fork", "duplicate", ...about] }],
   "chat.pin": [{ id: "pin", label: "Pin or unpin this conversation", keywords: about }],
+  "chat.pinAnswer": [{ id: "pin-answer", label: "Pin this answer to your home", sub: "to ask it again there", keywords: ["card", "question", ...about] }],
   "chat.archive": [{ id: "archive", label: "Archive this conversation", keywords: about }],
   "chat.remove": [{ id: "delete", label: "Delete this conversation", sub: "kept for 30 days", keywords: ["remove", ...about] }],
   "chat.download": [{ id: "export", label: "Download this conversation as Markdown", keywords: about }],

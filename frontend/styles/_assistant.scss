@@ -686,7 +686,16 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-pin[aria-busy="true"] .n{opacity:.5}
 .ag-pin-x{position:absolute;inset-block-start:4px;inset-inline-end:4px;inline-size:20px;block-size:20px;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:var(--dim);font-size:10px;cursor:pointer;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
 .ag-pin:hover .ag-pin-x,.ag-pin-x:focus-visible{opacity:1}
-@media (pointer:coarse){.ag-pin-x{opacity:1;inline-size:28px;block-size:28px}}
+@media (pointer:coarse){.ag-pin-x{opacity:1;inline-size:28px;block-size:28px} .ag-pin.qa .ag-pin-again{padding-block:6px}}
+.ag-pin.qa{grid-column:1 / -1;gap:6px}
+.ag-pin.qa .open{display:grid;gap:4px;padding:0;padding-inline-end:22px;border:0;background:none;color:inherit;text-align:start;cursor:pointer}
+.ag-pin.qa .open b{font:700 12.5px/1.35 var(--sans);color:var(--fg);transition:color var(--dur-fast) var(--ease)}
+.ag-pin.qa .open:hover b{color:var(--acc)}
+.ag-pin.qa .open span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font:400 12.5px/1.5 var(--sans);color:var(--mut)}
+.ag-pin.qa[aria-busy="true"] .open span{opacity:.5}
+.ag-pin.qa .why{font:500 12px/1.4 var(--sans);color:var(--warn)}
+/* On a phone they stand on the page itself, as the cards around them do. */
+.ag-pins.paged .ag-pin{padding:12px 14px 8px;border-radius:14px;background:var(--panel)}
 .ag-pins-add{place-content:center;justify-items:center}
 .ag-pins-pick{grid-column:1 / -1;gap:6px}
 .ag-pins-pick button{padding:4px 0;border:0;background:none;color:var(--fg);font:600 12px var(--sans);text-align:start;cursor:pointer}

@@ -5,6 +5,7 @@
 mod support;
 
 use genuine_dev::infra::agent::findings::TookIn;
+use genuine_dev::infra::agent::pinned_answers::{self, Pinned};
 use genuine_dev::infra::agent::threads::{self, Ending, Patch, Place};
 use genuine_dev::infra::agent::waiting::{self, MOST_WAITING, TakenBack};
 use serde_json::json;
@@ -230,4 +231,93 @@ async fn a_copy_outlives_the_conversation_it_came_from() {
         .expect("delete");
     assert_eq!(threads::purge_deleted(&pool, 30).await.expect("purge"), 1);
     assert_eq!(prompts(&pool, copy).await, ["one"]);
+}
+
+#[tokio::test]
+async fn a_pinned_question_shows_its_newest_answer_and_is_one_card_whatever_version_was_pinned() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "links").await.expect("thread");
+    let first = answered(&pool, thread, "Which links are broken?").await;
+    answered(&pool, thread, "And which post has the most?").await;
+    assert_eq!(
+        pinned_answers::pin(&pool, first).await.expect("pin"),
+        Some(Pinned {
+            run: first,
+            added: true
+        })
+    );
+
+    let again = Uuid::now_v7();
+    threads::begin_turn_after(&pool, thread, again, None, "Which links are broken?", &[])
+        .await
+        .expect("begin");
+    let card = &pinned_answers::list(&pool).await.expect("list")[0];
+    assert!(card.asking);
+    assert_eq!(card.answer, "an answer");
+
+    threads::end_turn(
+        &pool,
+        again,
+        "none now",
+        Ending::Finished,
+        &TookIn::default(),
+    )
+    .await
+    .expect("end");
+    assert_eq!(
+        pinned_answers::pin(&pool, again).await.expect("pin"),
+        Some(Pinned {
+            run: first,
+            added: false
+        })
+    );
+    let cards = pinned_answers::list(&pool).await.expect("list");
+    assert_eq!(cards.len(), 1);
+    assert_eq!(
+        (cards[0].answer.as_str(), cards[0].asking),
+        ("none now", false)
+    );
+}
+
+#[tokio::test]
+async fn a_pinned_question_says_why_it_was_not_asked_again_until_the_next_try() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "links").await.expect("thread");
+    let pinned = answered(&pool, thread, "Which links are broken?").await;
+    pinned_answers::pin(&pool, pinned).await.expect("pin");
+    let tried = Uuid::now_v7();
+    let request =
+        json!({ "prompt": "Which links are broken?", "thread": thread, "instead_of": pinned });
+    waiting::add(&pool, tried, Uuid::now_v7(), thread, &request)
+        .await
+        .expect("add");
+    assert!(pinned_answers::list(&pool).await.expect("list")[0].asking);
+
+    waiting::fail(&pool, tried, "No model is chosen.")
+        .await
+        .expect("failed");
+    let card = &pinned_answers::list(&pool).await.expect("list")[0];
+    assert_eq!(
+        (card.asking, card.problem.as_deref()),
+        (false, Some("No model is chosen."))
+    );
+
+    pinned_answers::forget_failed_tries(&pool, pinned)
+        .await
+        .expect("forget");
+    assert_eq!(
+        pinned_answers::list(&pool).await.expect("list")[0].problem,
+        None
+    );
+}
+
+#[tokio::test]
+async fn an_answer_still_being_written_is_not_pinned() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "links").await.expect("thread");
+    let run = Uuid::now_v7();
+    threads::begin_turn(&pool, thread, run, "Which links are broken?")
+        .await
+        .expect("begin");
+    assert_eq!(pinned_answers::pin(&pool, run).await.expect("pin"), None);
 }

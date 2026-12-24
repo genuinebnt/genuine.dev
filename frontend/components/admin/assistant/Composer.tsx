@@ -39,6 +39,7 @@ import { useAssistantThread } from "./AssistantProvider";
 import Closable from "./Closable";
 import { FileCard, KeptFile } from "./FileCard";
 import { Icon } from "./icons";
+import { pinAnswer } from "../../../lib/agent/pinnedAnswers";
 import { useAppCommands } from "./useAppCommands";
 import { useAttachedFiles } from "./useAttachedFiles";
 import { useConversationDeeds } from "./useConversationDeeds";
@@ -283,6 +284,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   // What the chat's actions act on (`lib/actions/chat.ts`): its buttons, ⌘K and the `/` menu all go through these.
   const last = turns.at(-1);
   const answer = last?.role === "bot" ? last.view : null;
+  const pinnable = !busy && answer?.status === "done" ? answer.runId : undefined;
   const surface: ChatSurface = {
     conversation: thread && { pinned: thread.pinned, paused: answer?.held === true || answer?.line?.is === "paused", going: busy || queued.length > 0 },
     busy,
@@ -292,6 +294,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     stop: halt,
     newChat,
     togglePin,
+    pinAnswer: pinnable ? () => void pinAnswer(pinnable) : null,
     setPaused: (paused) => thread && void deeds.setPaused(thread.id, paused),
     copy: () => thread && void deeds.copy(thread.id),
     archive: () => thread && void deeds.putAway(thread.id, "archived"),

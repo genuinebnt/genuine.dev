@@ -49,6 +49,7 @@ Type `/` at the start of a line for the list and `@` for one of your posts.
 | `/run` | Runs one of your workflows |
 | `/attach`, `/speak` | Adds a file; says it instead of typing |
 | `/pin`, `/export`, `/new`, `/history` | Pins or downloads the conversation, starts another, or lists them |
+| `/pin-answer` | Puts the last question and its answer on your home as a card, to ask it again there |
 | `/pause`, `/resume`, `/stop` | Holds the conversation, lets it go on, or ends the answer |
 | `/copy`, `/archive`, `/delete` | Goes on in a copy, or puts the conversation away; both of the last two have Undo |
 

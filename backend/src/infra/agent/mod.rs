@@ -74,6 +74,7 @@ pub mod notifications_pack;
 pub mod operations_pack;
 pub mod panel_pack;
 pub mod passages_pack;
+pub mod pinned_answers;
 pub mod proposals;
 pub mod publish_links;
 pub mod quota;

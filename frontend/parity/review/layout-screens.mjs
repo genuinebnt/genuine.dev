@@ -393,6 +393,14 @@ const THREE_WAYS = {
   "/api/admin/agent/threads/ways/ways/way-1": WAY_RUNS.map((turn) => ({ run_id: turn.run_id, turns: [turn] })),
 };
 
+/** Two questions pinned to the home: a long answer, and one that could not be asked again. */
+const PINNED_ANSWERS = {
+  "/api/admin/agent/pinned": [
+    { run_id: "pin-1", thread_id: "a", prompt: "Which drafts have waited longest, and what does each still need before it can go out?", answer: "**Lock-free queues** has waited 41 days and needs a figure for the retry loop. **Epochs, explained** has waited 30 days: its last section is empty and two links go nowhere. **Arena allocators, part 2** only needs a cover. If you have one evening, start with the arena post, since it could go out tomorrow. The queue post needs the most work, because the figure decides how the second half reads.", answered_at: "2026-12-23T09:40:00Z", asking: false, problem: null },
+    { run_id: "pin-2", thread_id: "b", prompt: "Which links are broken?", answer: "None since the last check.", answered_at: "2026-12-20T09:40:00Z", asking: false, problem: "The assistant is over this month's budget." },
+  ],
+};
+
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
 const TOGETHER = waitingFor([
   { args: { slug: PACELC, quote: "CAP gets the attention, but it only describes the rare minutes a network is", replacement: "CAP gets the attention, but it describes the minutes a network is" } },
@@ -896,6 +904,7 @@ export const SCREENS = [
       await p.getByText("before this is the same in both").click();
     },
   }),
+  admin("pinned-answers", "/admin", { mock: PINNED_ANSWERS, open: (p) => p.getByRole("button", { name: /Which links are broken/ }).first().scrollIntoViewIfNeeded() }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-toy", "/admin", {
     mock: TOY_OFFERED,

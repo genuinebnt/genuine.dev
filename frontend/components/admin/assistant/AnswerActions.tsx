@@ -14,6 +14,7 @@ import { handDraft, HANDED_DRAFT_HREF } from "../../../lib/editor/draftHandoff";
 import { showToast } from "../../../lib/toast";
 import { exportRun, traceDirective } from "../../../lib/agent/client";
 import { repeatsOutsideWords } from "../../../lib/agent/threads";
+import { pinAnswer } from "../../../lib/agent/pinnedAnswers";
 import { addMemory } from "../../../lib/agent/memory";
 import { Checkbox } from "../../ui/Checkbox";
 import AnswerMenu, { type AnswerChoice } from "./AnswerMenu";
@@ -91,10 +92,11 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
     },
     ...(run
       ? [
+          { label: "Pin to your home", icon: "pin" as const, about: "to ask it again", run: () => pinAnswer(run) },
           {
             label: "Export for a post",
             icon: "file" as const,
-            about: "a copy of this run to show",
+            about: "a copy of this run",
             run: exportForPost,
           },
           {
