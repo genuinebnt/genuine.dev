@@ -127,7 +127,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 // stays readable.
 @media screen and (scripting: enabled) {
   .mermaid-wrap pre.mermaid:not([data-processed], [data-as-written]) {
-    border-radius: 10px; color: transparent; user-select: none;
+    border-radius: 10px; color: transparent; user-select: none; white-space: pre-wrap; overflow-wrap: anywhere;
     @include waiting(var(--inset), color-mix(in oklab, var(--acc) 10%, var(--inset)));
     &:has(+ .fig-missed) { display: none; }
   }

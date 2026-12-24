@@ -1,5 +1,7 @@
 import type { default as Mermaid } from "mermaid";
 import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
+import { chartStage } from "./chartWatch";
+import { reportBrowserError } from "./errorBeacon";
 import { followTo } from "./figureFollow";
 import { loadMermaid } from "./loadMermaid";
 import { isMissingPart, patientLoad } from "./patientLoad";
@@ -147,6 +149,7 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
   const source = sources.get(block) ?? block.textContent ?? "";
   sources.set(block, source);
   const column = columnOf(block);
+  chartStage.now = "drawing";
   let chart = await drawChart(mermaid, source, column);
   // The code window shows a phone's page on a wide screen.
   const onPhone = window.matchMedia(PHONE_QUERY).matches || block.closest('.ed-cw-page[data-width="phone"]') !== null;
@@ -157,6 +160,7 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
     if (fitsColumn(turned, column)) chart = turned;
   }
   const first = block.dataset.processed !== "true";
+  chartStage.now = "page at rest";
   await pageAtRest(() => hasBeenRead(block));
   const before = block.getBoundingClientRect();
   const read = hasBeenRead(block);
@@ -221,12 +225,15 @@ function nextToDraw(waiting: Set<HTMLElement>): Next {
   return { block: nearest.block, near: nearest.away < window.innerHeight };
 }
 
+/** A page that is never at rest, as one with a festival's drawings moving on it, still gets its charts. */
+const IDLE_LIMIT_MS = 1000;
+
 /** Lets the page answer the reader between two charts. One that is far off waits until there is nothing else to do. */
 function pause(near: boolean): Promise<void> {
   return new Promise((resolve) => {
-    // Safari has no requestIdleCallback.
-    if (near || !("requestIdleCallback" in window)) window.setTimeout(resolve);
-    else window.requestIdleCallback(() => resolve(), { timeout: 2000 });
+    // The limit is a timer of our own: WebKit can lose the `timeout` of an idle callback (bug 320787), and then never calls it.
+    window.setTimeout(resolve, near ? 0 : IDLE_LIMIT_MS);
+    if (!near && "requestIdleCallback" in window) window.requestIdleCallback(() => resolve());
   });
 }
 
@@ -258,6 +265,12 @@ async function pageAtRest(held: () => boolean): Promise<void> {
     if (left <= 0 || !(scroll.rushing || held())) return;
     await new Promise((resolve) => window.setTimeout(resolve, left));
   }
+}
+
+/** Names the failure in the site's error log, as nobody reads the console of a phone. A chart half written in the editor is not a failure. */
+function reportFailure(what: string, error: unknown) {
+  console.error(what, error);
+  if (!window.location.pathname.startsWith("/admin")) reportBrowserError(new Error(`${what}: ${error instanceof Error ? error.message : error}`, { cause: error }), "render");
 }
 
 /** Says in place of the chart that it did not come, with a way to ask again. A chart that is there already, in other colours, stays. */
@@ -294,8 +307,9 @@ export function drawMermaid(root: ParentNode): () => void {
     if (stopped) return;
     these.forEach(clearMissed);
     const missed = (block: HTMLElement) => showMissed(block, drawMissed);
+    chartStage.now = "library";
     const loaded = await Promise.all([patientLoad(loadMermaid), labelFontReady()]).catch((error: unknown) => {
-      console.error("Mermaid did not load", error);
+      reportFailure("Mermaid did not load", error);
     });
     if (stopped) return;
     if (!loaded) return these.forEach(missed);
@@ -303,7 +317,9 @@ export function drawMermaid(root: ParentNode): () => void {
     configureMermaid(mermaid);
     const waiting = new Set(these);
     while (waiting.size > 0) {
+      chartStage.now = "pause";
       await pause(nextToDraw(waiting).near);
+      chartStage.now = "reveal";
       await revealSettled();
       if (stopped) return;
       // Asked again: the reader may have scrolled in the meantime.
@@ -311,7 +327,7 @@ export function drawMermaid(root: ParentNode): () => void {
       waiting.delete(block);
       // Each kind of chart is a file of its own, which Mermaid asks for when it draws the first one.
       await patientLoad(() => draw(mermaid, block)).catch((error: unknown) => {
-        console.error("Mermaid render failed", error);
+        reportFailure("Mermaid render failed", error);
         if (stopped) return;
         if (isMissingPart(error)) missed(block);
         // What was written is all there is to show of a chart with a mistake in it.
@@ -323,6 +339,7 @@ export function drawMermaid(root: ParentNode): () => void {
     // The next page's charts wait for this promise too: one that failed would leave them all undrawn.
     queue = queue.then(() => drawThese(these)).catch((error: unknown) => console.error("Mermaid stopped", error));
   };
+  chartStage.now = "queue";
   const drawAll = () => ask(blocks);
   const drawMissed = () => {
     const missed = blocks.filter((block) => block.nextElementSibling?.matches(".fig-missed"));

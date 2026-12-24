@@ -23,6 +23,7 @@ import { fitFormulas } from "../lib/formulaFit";
 import { drawFormula, loadKatex } from "../lib/katex";
 import { patientLoad } from "../lib/patientLoad";
 import { oncePageSettled } from "../lib/pageSettled";
+import { watchCharts } from "../lib/chartWatch";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
@@ -241,6 +242,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   attachImageLightbox(root);
   // Each of these brings its own library, and reading one in takes longer than a frame.
   let stopLoaded = () => {};
+  const stopWatching = watchCharts(root);
   const callOffLoading = oncePageSettled(() => {
     const stops = [activateCodeProjectsOnDemand(root), drawMermaid(root)];
     stopLoaded = () => stops.forEach((stop) => stop());
@@ -261,6 +263,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     detachPlayers();
     stopFollowing();
     callOffLoading();
+    stopWatching();
     stopLoaded();
   };
 }
