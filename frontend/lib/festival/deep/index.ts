@@ -67,25 +67,22 @@ export const deep: MakeCostume = (look, moving) => {
       draw(g, "M-4.6-24L4.6-24", 1.5);
     },
     rule: (g, w, q, i) => {
-      // A rope with a knot or two, and what the tide tied to it.
-      const at1 = w * (0.4 + q() * 0.3);
-      const rope = tone(light ? 0.6 : 0.6, ink.brass);
-      const y = (x: number) => Math.sin(x * 0.02 + i) * 1.6;
-      for (const [width, colour] of [[2.6, pens.line], [1.8, rope]] as const) {
-        g.strokeStyle = colour;
-        g.lineWidth = width;
-        g.beginPath();
-        for (let x = 6; x <= w - 6; x += 6) g.lineTo(x, y(x));
-        g.stroke();
+      // The sand, and the way a hermit crab came along it.
+      const crab = w * (0.5 + q() * 0.34);
+      const y = (x: number) => Math.sin(x * 0.03 + i) * 1.1 + 1.4;
+      g.beginPath();
+      for (let x = 4; x <= w - 4; x += 5) g.lineTo(x, y(x));
+      g.strokeStyle = tone(light ? 0.42 : 0.4, ink.brass);
+      g.lineWidth = 1.2;
+      g.stroke();
+      // Its feet on either side, and the shell it drags between them.
+      const steps = tone(light ? 0.72 : 0.66, ink.brass);
+      for (let x = 8, k = 0; x < crab - 11; x += 4.6, k++) {
+        const up = y(x) + (k % 2 ? -3.4 : 2.8);
+        draw(g, `M${x} ${up.toFixed(1)}l1.4-1.1`, 0.9, steps);
       }
-      for (let x = 9; x < w - 8; x += 5) draw(g, `M${x} ${(y(x) + 0.8).toFixed(1)}l2-1.6`, 0.4);
-      for (const x of [6, w - 6]) disc(g, x, y(x), 3, rope, 0.6);
-      at(g, at1, y(at1), 1, () => {
-        draw(g, "M0-8.4L0 7M-3.6-4.4L3.6-4.4M-6.6 2C-6 8.4 6 8.4 6.6 2", 2.2, wash(ink.rock, 1));
-        disc(g, 0, -9.6, 1.7, "rgba(0,0,0,0)", 1);
-      });
-      starfish(g, at1 * 0.46, y(at1 * 0.46), 4.4, colours[i % 5], i);
-      for (const dx of [18, 27, 33]) bubble(g, at1 + dx, y(at1 + dx) - 5 + (dx % 3), 1 + (dx % 4) * 0.5);
+      sea.hermit(g, crab, y(crab), 0.62, 0, 0);
+      if (w > 200) starfish(g, w - 26, y(w - 26), 3.8, colours[i % 5], i);
     },
     ring: (g, R, share) => {
       // A porthole: as much of its rim shines as has been read.
