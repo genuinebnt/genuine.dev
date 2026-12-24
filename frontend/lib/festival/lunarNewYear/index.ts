@@ -108,7 +108,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
           const q = (t / 6) * TAU;
           // Each hangs from the bough over it: how far from the right, how high the bough is there, the cord, the size.
           const hung = isLow ? [[58, -27, 3, 0.52], [96, -25, 3, 0.38]] : [[150, -62, 8, 0.9], [214, -59, 7, 0.66]];
-          hung.forEach(([x, y, cord, size], i) => hang(g, w - x, y, cord, size, Math.sin(q + i * 1.6) * 0.05, 1));
+          hung.forEach(([x, y, cord, size], i) => hang(g, w - x, y, cord, size, Math.sin(q + i * 1.6) * 0.05));
         },
       },
     ];

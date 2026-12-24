@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { type Look, type Pen, type Rgb } from "../look";
 import { valentineIcon } from "./icon";
@@ -65,7 +66,7 @@ export const valentineAlive = (look: Look): Alive => {
       face: { up: 28.5, size: 1, ink: "#7a2236" },
     },
     tale: { chapters: CYGNETS.length + 1, draw: nest },
-    lamps: [],
+    lamps: leftOut("Each is lit where it is drawn: the temple stands across the lake, and the candles sit in flowers that open one by one."),
     secret: { spot: { x: 1246, y: 44, w: 32, h: 32 }, draw: bud },
   };
 };

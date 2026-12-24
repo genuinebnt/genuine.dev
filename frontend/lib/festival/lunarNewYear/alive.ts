@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { type Look, type Pen, type Rgb } from "../look";
 import { lunarNewYearIcon } from "./icon";
@@ -28,7 +29,7 @@ export const lunarNewYearAlive = (look: Look): Alive => {
       // From the middle outwards, so the row is even on every day.
       const place = i % 2 ? DAYS / 2 - 1 - (i - 1) / 2 : DAYS / 2 + i / 2;
       const { x, y } = cordAt((place + 0.5) / DAYS);
-      hang(g, x, y, 0.8, 0.33, 0, light ? 0 : 1);
+      hang(g, x, y, 0.8, 0.33, 0);
     }
   };
 
@@ -79,7 +80,7 @@ export const lunarNewYearAlive = (look: Look): Alive => {
       face: { up: 25.5, ink: "#7c1f1c" },
     },
     tale: { chapters: DAYS, draw: row },
-    lamps: [],
+    lamps: leftOut("Each is lit where it is drawn: they hang on swaying cords, float on the water and shine through paper windows."),
     secret: { spot: { x: 1026, y: 169, w: 48, h: 30 }, draw: koi },
   };
 };

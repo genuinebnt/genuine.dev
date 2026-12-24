@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Rgb } from "../look";
 import { winterIcon } from "./icon";
@@ -95,7 +96,7 @@ export const winterAlive = (look: Look): Alive => {
       face: { up: 26.5, size: 1.1, ink: light ? "#33251f" : "#eef4ff" },
     },
     tale: { chapters: IGLOO.rows + 2, draw: igloo },
-    lamps: [],
+    lamps: leftOut("Each is lit where it is drawn: the ice lanterns stand on the lake, and the igloo waits for someone to live in it."),
     secret: { spot: { x: 1346, y: 146, w: 38, h: 30 }, draw: cub },
   };
 };

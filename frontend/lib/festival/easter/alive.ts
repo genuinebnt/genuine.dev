@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { type Look, type Pen } from "../look";
 import { easterIcon } from "./icon";
@@ -112,7 +113,7 @@ export const easterAlive = (look: Look): Alive => {
       face: { up: 26, size: 0.95, ink: "#5d4326" },
     },
     tale: { chapters: 4, draw: egg },
-    lamps: [],
+    lamps: leftOut("Each is lit where it is drawn: the mill has the only windows, and the other lights are fireflies."),
     secret: { spot: { x: 1000, y: 156, w: 38, h: 32 }, draw: visitor },
   };
 };

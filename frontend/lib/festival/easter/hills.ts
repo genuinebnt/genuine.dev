@@ -1,7 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches, type Tip } from "../branches";
-import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
-import { twilight } from "../twilight";
+import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { animals } from "./animals";
 import { eggs } from "./eggs";
 import { easterInks } from "./inks";
@@ -9,9 +9,9 @@ import { meadow } from "./meadow";
 
 /** Green hills with a windmill, eggs and candy canes in the near grass, a rabbit, and small eggs hung in a budding branch. */
 export function hills(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, hour, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
-  const { wash: evening } = twilight(look, 150);
+  const { wash: evening } = twilight(look, 160);
   const { paints: eggInks, grass: GR, canes } = easterInks(look);
   const { egg, cane } = eggs(look);
   const { blades, daisy } = meadow(look);
@@ -61,7 +61,7 @@ export function hills(look: Look) {
   };
   /** A windmill on the far hill. */
   const mill = (g: Pen, x: number, y: number, t: number) => {
-    const K = light ? tone(0.5, [196, 170, 150]) : tone(0.34, [190, 176, 170]),
+    const K = light ? tone(0.5 + 0.3 * hour.warm, [196, 170, 150]) : tone(0.34, [190, 176, 170]),
       D = light ? tone(0.62, [126, 92, 80]) : tone(0.4, [190, 150, 130]);
     g.save();
     g.translate(x, y);
@@ -78,9 +78,12 @@ export function hills(look: Look) {
     g.moveTo(-5.4, -22.6);
     g.quadraticCurveTo(0, -32, 5.4, -22.6);
     g.fill();
-    g.fillStyle = light ? tone(0.6, [90, 100, 120]) : "rgb(252,208,130)";
-    g.fillRect(-1.2, -15, 2.4, 3.2);
-    g.fillRect(-1.4, -6, 2.8, 6);
+    for (const [place, y, half, high] of [[0, -15, 1.2, 3.2], [1, -6, 1.4, 6]]) {
+      const on = isLit(place);
+      if (on && light) glow(g, 0, y + high / 2, 7, EVENING_LAMP, 0.5);
+      g.fillStyle = on ? (light ? "#ffcf60" : "rgb(252,208,130)") : tone(light ? 0.6 : 0.2, [90, 100, 120]);
+      g.fillRect(-half, y, half * 2, high);
+    }
     g.translate(0, -24);
     g.rotate((t / 12) * TAU * 0.5 + 0.3);
     for (let i = 0; i < 4; i++) {
@@ -342,7 +345,8 @@ export function hills(look: Look) {
     blades(g, 1222, standing(1226) + 3, 22, 7, e);
     hooks.forEach(([x, y], i) => hung(g, x, y, [7, 12, 8, 9][i], [13, 16, 14, 13][i], Math.sin(q + i * 1.6) * 0.07, i));
     if (!moving) return;
-    if (light)
+    // The butterflies go to bed when the first lamps are lit, and the fireflies come out in their turn.
+    if (light && !hour.lamps)
       for (const [i, [x, y, s, k]] of (
         [
           [1010, 96, 0.95, eggInks.b],
@@ -363,7 +367,7 @@ export function hills(look: Look) {
       for (let i = 0; i < 22; i++) {
         const x = 930 + e() * 500,
           y = 92 + e() * 92;
-        firefly(g, x + Math.sin(q + i) * 9, y + Math.cos(q + i * 1.7) * 6, Math.max(0, Math.sin(q * (1 + (i % 2)) + i * 2.4)));
+        if (isLit(i)) firefly(g, x + Math.sin(q + i) * 9, y + Math.cos(q + i * 1.7) * 6, Math.max(0, Math.sin(q * (1 + (i % 2)) + i * 2.4)));
       }
   };
   return { far, near };

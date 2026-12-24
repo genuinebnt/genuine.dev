@@ -57,7 +57,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A harbour with fireworks, a lit boat for each post read
 - **Over the days:** The new year goes up on the roofs, one figure a day, and is switched on
 - **Hidden on Home:** A bottle with a letter in it
-- **Dawn and dusk:** The houses along the quay light up, then the boats
+- **Dawn and dusk:** The clock lights up first, then the houses, the quay and the boats
 - **Cards:** Confetti that jumps when you point at it, and a calendar, a clock or rockets on top
 - **Progress ring:** A clock; its marks light up as you read
 - **Articles:** New Year’s Eve on the quay beside the title
@@ -76,7 +76,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A frozen lake with an ice lantern for each post read
 - **Over the days:** Somebody builds an igloo, one row of blocks at a time
 - **Hidden on Home:** Something small asleep in the snow
-- **Dawn and dusk:** The ice lanterns and the igloo light up
+- **Dawn and dusk:** The ice lanterns come on one by one across the lake, and the igloo lights up
 - **Cards:** Clear ice, and a snowman, a pair of skates or a bird feeder on top
 - **Progress ring:** Ice, with ferns of frost
 - **Articles:** A fisher and skaters on a frozen lake beside the title
@@ -95,7 +95,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A dragon over a palace by a lake; a lantern for each post read
 - **Over the days:** One more lantern a day between the roofs, until the Lantern Festival
 - **Hidden on Home:** Something golden in the lake
-- **Dawn and dusk:** The palace’s windows and lanterns come on
+- **Dawn and dusk:** The lanterns come on one by one, with the palace, the pagoda and the lotus lights on the water
 - **Cards:** Gilt corners and petals, and a lion’s head, a rabbit lantern or dumplings on top
 - **Progress ring:** Red lacquer and gilt, with a plum twig
 - **Articles:** A dragon dance in front of an old town
@@ -114,7 +114,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** Two swans; a water lily opens for each post read
 - **Over the days:** The swans have a nest, and then cygnets
 - **Hidden on Home:** One bud on the bough that is still closed
-- **Dawn and dusk:** The lamps round the lake come on
+- **Dawn and dusk:** The little temple lights up first, then a candle in each open water lily
 - **Cards:** Petals, and a rose, two cups or a pair of birds on top; a letter looks out
 - **Progress ring:** A wreath of roses
 - **Articles:** A flower cart and a letter box beside the title
@@ -133,7 +133,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A gate in the water; the cherry flowers as you read
 - **Over the days:** Two birds nest on the bough: eggs, then chicks, then young birds
 - **Hidden on Home:** A lotus that is still closed
-- **Dawn and dusk:** The stone lanterns come on along the shore
+- **Dawn and dusk:** The lanterns on the bough come on, and the pagoda lights up floor by floor
 - **Cards:** Petals that lift when you point, and tea, a lantern or a paper crane on top
 - **Progress ring:** A branch bent round, partly in flower
 - **Articles:** A garden with a tea bench beside the title
@@ -152,7 +152,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A rabbit and candy canes; eggs are painted as you read
 - **Over the days:** One plain egg in the grass, and a chick that comes out of it
 - **Hidden on Home:** A carrot waiting for somebody
-- **Dawn and dusk:** The windows on the hills come on
+- **Dawn and dusk:** The windmill lights up, and fireflies take over from the butterflies
 - **Cards:** Grass with a basket, a lamb or a bird box in it; a chick looks over the edge
 - **Progress ring:** A nest with eggs
 - **Articles:** An egg hunt beside the title
@@ -171,7 +171,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** The Milky Way; a star shines for each post read
 - **Over the days:** The one at the telescope gets company: a tent, a friend, tea
 - **Hidden on Home:** One star that waits for a wish
-- **Dawn and dusk:** The first stars come out while the sky is still warm
+- **Dawn and dusk:** The dome lights up first, then its windows and the tent
 - **Cards:** Stars that join up when you point, and a telescope, a fox or a tent on top
 - **Progress ring:** An orbit with planets
 - **Articles:** A stargazers’ camp beside the title
@@ -190,7 +190,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A stone bridge; the maples turn red as you read
 - **Over the days:** A heap of leaves that grows, until a hedgehog sleeps in it
 - **Hidden on Home:** One acorn on the bank
-- **Dawn and dusk:** The lamps on the bridge come on
+- **Dawn and dusk:** The two lamps on the bridge come on, and the stream turns pink
 - **Cards:** Leaves a gust takes when you point, and a squirrel, boots or a mug on top
 - **Progress ring:** A wreath of leaves
 - **Articles:** An orchard at harvest beside the title
@@ -209,7 +209,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A great moon and bats, a pumpkin for each post read
 - **Over the days:** One more small ghost on the washing line every evening; on the 31st they wake up
 - **Hidden on Home:** Something on the cottage’s roof that watches
-- **Dawn and dusk:** The pumpkins and the cottage light up
+- **Dawn and dusk:** The big pumpkin, the cottage and the small pumpkins light up one by one
 - **Cards:** Webs, leaves, and a pumpkin, candles or a hat on top; point at the hat
 - **Progress ring:** The moon, which fills as you read
 - **Articles:** A pumpkin patch with an owl beside the title
@@ -457,10 +457,19 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 
 - `lamps`: Each is lit where it is drawn: they are on trees, on wires and in moving windows. (Christmas, Slice of life)
 - `corner`: Only what grows in from the edge of a page or spins a web there has a place over the headline. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `lamps`: Each is lit where it is drawn: the clock, the quay, the string of bulbs, and boats that come and go. (New Year)
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
+- `lamps`: Each is lit where it is drawn: the ice lanterns stand on the lake, and the igloo waits for someone to live in it. (Winter)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
+- `lamps`: Each is lit where it is drawn: they hang on swaying cords, float on the water and shine through paper windows. (Chinese New Year)
+- `lamps`: Each is lit where it is drawn: the temple stands across the lake, and the candles sit in flowers that open one by one. (Valentine’s)
+- `lamps`: Each is lit where it is drawn: the lanterns sway on the bough, and the pagoda stands behind the blossom. (Spring)
+- `lamps`: Each is lit where it is drawn: the mill has the only windows, and the other lights are fireflies. (Easter)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
+- `lamps`: Each is lit where it is drawn: in the slit of the dome, in two windows and inside the tent. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
+- `lamps`: Each is lit where it is drawn: the bridge has only two, partly behind the trees. (Autumn)
+- `lamps`: Each is lit where it is drawn: they are inside carved pumpkins and behind the cottage’s glass. (Halloween)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `date`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)

@@ -1,5 +1,6 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rand, type Rgb } from "../look";
 import { at, fill, line } from "../pen";
+import { EVENING_LAMP } from "../twilight";
 import { lunarInks } from "./inks";
 
 /** How a mountain stands: its middle, its foot, half its width and its height. `strength` is how near it is, 0 to 1. */
@@ -12,7 +13,7 @@ type Town = { x: number; w: number; foot: number; high: number; seed: number; to
 
 /** The country behind everything, as on the old painted scrolls: mountains in mineral blue and green that stand in mist, with roofs and plum trees among them. */
 export function landscape(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, isLit } = look;
   const { bark, lamp, plum: rose, pale } = lunarInks(look);
   const blue: Rgb = light ? [52, 108, 156] : [70, 122, 178];
   const green: Rgb = light ? [66, 142, 122] : [70, 140, 132];
@@ -302,8 +303,10 @@ export function landscape(look: Look) {
       if (q() < 0.12) x += 20 * s;
     }
     for (const [X, Y, W, H] of windows) {
-      if (light) g.fillStyle = tone(0.3 * near(X), slate);
-      else g.fillStyle = `rgba(255,196,120,${(q() < 0.62 ? 0.72 : 0.16) * near(X)})`;
+      // Not everybody is at home.
+      const on = q() < 0.62 && isLit(X);
+      if (light) g.fillStyle = on ? `rgba(${EVENING_LAMP},${0.95 * near(X)})` : tone(0.3 * near(X), slate);
+      else g.fillStyle = `rgba(255,196,120,${(on ? 0.72 : 0.16) * near(X)})`;
       g.fillRect(X, Y, W, H);
     }
   };
@@ -340,19 +343,22 @@ export function landscape(look: Look) {
     line(g, hull, 0.7, "M17 -13 L25 2");
     fill(g, tone((light ? 0.82 : 0.6) * strength, [70, 100, 146]), "M11.600 -1.800 L12.600 -8.400 Q14.600 -9.400 16.400 -8.200 L16.600 -2 Z");
     fill(g, tone((light ? 0.7 : 0.6) * strength, [206, 170, 110]), "M10.800 -10.600 L14.600 -13.800 L18.400 -10.600 Z");
-    if (!light) glow(g, -17, -9, 17, lamp, 0.4);
+    // No two boats on a lake are as far away, so each lamp has a turn of its own.
+    const on = isLit(strength);
+    if (on) glow(g, -17, -9, 17, light ? EVENING_LAMP : lamp, light ? 0.6 : 0.4);
     line(g, hull, 0.6, "M-17.400 -3 V-13 h2");
-    fill(g, tone((light ? 0.9 : 0.94) * strength, light ? [208, 62, 50] : [255, 150, 92]), "M-17 -10 a1.900 2.200 0 1 0 3.800 0 a1.900 2.200 0 1 0 -3.800 0");
+    fill(g, tone((light ? 0.9 : on ? 0.94 : 0.5) * strength, light && !on ? [208, 62, 50] : [255, 150, 92]), "M-17 -10 a1.900 2.200 0 1 0 3.800 0 a1.900 2.200 0 1 0 -3.800 0");
   };
   /** A paper lotus with a candle in it, afloat at x, y. 11 wide at size 1. */
   const lotus = (g: Pen, x: number, y: number, size: number) => {
-    if (!light) glow(g, x, y - 2 * size, 15 * size, lamp, 0.42);
+    const on = isLit(x);
+    if (on) glow(g, x, y - 2 * size, 15 * size, light ? EVENING_LAMP : lamp, light ? 0.65 : 0.42);
     at(g, x, y, 0, size, () => {
-      const [back, front] = light ? [tone(0.7, pale), tone(0.86, [232, 110, 134])] : ["rgb(246,176,132)", "rgb(232,112,96)"];
+      const [back, front] = on ? ["rgb(246,176,132)", "rgb(232,112,96)"] : light ? [tone(0.7, pale), tone(0.86, [232, 110, 134])] : [tone(0.42, pale), tone(0.5, [232, 112, 96])];
       fill(g, back, "M-3 -1 Q-3.400 -5 0 -6.600 Q3.400 -5 3 -1 Z");
-      fill(g, light ? "#ffd98a" : "#ffe9b4", "M-.8 -2 Q-.9 -4 0 -5.400 Q.9 -4 .8 -2 Z");
+      fill(g, on ? "#ffe9b4" : light ? "#ffd98a" : tone(0.5, lamp), "M-.8 -2 Q-.9 -4 0 -5.400 Q.9 -4 .8 -2 Z");
       fill(g, front, "M-5.600 -3.600 Q-2 -3.800 -.6 0 H-3 Q-5.400 -1 -5.600 -3.600 Z M5.600 -3.600 Q2 -3.800 .6 0 H3 Q5.400 -1 5.600 -3.600 Z M-2.400 0 Q-2.200 -3 0 -4 Q2.200 -3 2.400 0 Z");
-      line(g, light ? "rgba(90,130,170,.5)" : "rgba(255,190,120,.5)", 0.5, "M-6 1.400 h12 M-3.400 2.800 h7");
+      line(g, on ? "rgba(255,190,120,.5)" : light ? "rgba(90,130,170,.5)" : "rgba(150,170,210,.3)", 0.5, "M-6 1.400 h12 M-3.400 2.800 h7");
     });
   };
   const thinning = (g: Pen, x: number, w: number, colour: Rgb, alpha: number) => {
