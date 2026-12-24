@@ -129,8 +129,11 @@ pub use router_port::ASSISTANT_RUN_HEADER;
 
 use std::sync::Arc;
 
+use agent_core::ErrorClass;
 use agent_model_rig::RigModel;
-use agent_ports::{FileSource, ModelPort};
+use agent_ports::{
+    BoxFuture, ChunkSink, FileSource, ModelError, ModelPort, ModelRequest, ModelResponse,
+};
 use agent_runtime::router::{Chain, Models};
 use agent_store_postgres::{PgLedger, PgRunStore};
 use sqlx::PgPool;
@@ -154,21 +157,25 @@ const MAX_STEP_TOKENS: u64 = 4_096;
 /// ([`crate::domain::ModelSharing`]); an agent of the owner's names `balanced` as its fallback.
 /// Every extra model is also a route under its own name, with no fallback: a panel that asks two routes must not get
 /// the same model twice because one was down. An extra model that cannot be built (no key) is left out and logged, so
-/// it never stops the assistant. Every request any of them sends is written down for `call`.
+/// it never stops the assistant. The main model and the readers' may be of two providers: one whose key is missing is
+/// there but answers nothing, so the other still works and nobody is passed on to a model they were not given. Every request any of them sends is written down for `call`.
 pub async fn models_from_settings(
     settings: &AiSettings,
     extras: &[ExtraModel],
     files: Arc<dyn FileSource>,
     call: &Call,
 ) -> Result<Models, AppError> {
-    let api_key = resolve_api_key(settings)
-        .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let main: Arc<dyn ModelPort> =
-        Arc::new(rig_model(settings, api_key.clone(), &files, call).await?);
+    let readers = settings.clone().fast_route();
+    if resolve_api_key(settings).is_none() && resolve_api_key(&readers).is_none() {
+        return Err(AppError::Ai(
+            "no API key configured for the active AI provider".into(),
+        ));
+    }
+    let main = model_or_keyless(settings, &files, call).await?;
     let mut built: Vec<(&ExtraModel, Arc<dyn ModelPort>)> = Vec::new();
     for extra in extras {
         let extra_settings = crate::infra::ai::extra_as_settings(extra);
-        let Some(key) = extra_settings.api_key.clone() else {
+        let Some(key) = resolve_api_key(&extra_settings) else {
             tracing::warn!(route = %extra.route, "an extra model has no API key and was left out");
             continue;
         };
@@ -187,14 +194,8 @@ pub async fn models_from_settings(
     };
 
     let smaller = match settings.fast_model_name() {
-        Some(name) if name == settings.model => Some(main.clone()),
-        Some(name) => {
-            let smaller = AiSettings {
-                model: name.to_owned(),
-                ..settings.clone()
-            };
-            Some(Arc::new(rig_model(&smaller, api_key, &files, call).await?) as Arc<dyn ModelPort>)
-        }
+        Some(_) if readers.same_model(settings) => Some(main.clone()),
+        Some(_) => Some(model_or_keyless(&readers, &files, call).await?),
         None => of_tier(ModelTier::Fast),
     };
 
@@ -237,6 +238,42 @@ pub fn fast_model_in_use(settings: &AiSettings, extras: &[ExtraModel]) -> String
                 .and_then(ExtraModel::model_name)
         })
         .unwrap_or_else(|| settings.model.clone())
+}
+
+/// Whether a reader's question can be answered: by their own model, or by the owner's when readers may use it.
+pub fn readers_can_be_answered(settings: &AiSettings) -> bool {
+    resolve_api_key(&settings.clone().fast_route()).is_some()
+        || (settings.sharing.readers_may_use_main && resolve_api_key(settings).is_some())
+}
+
+/// A model whose provider has no key: every request to it fails at once, as one the provider refused.
+struct Keyless;
+
+impl ModelPort for Keyless {
+    fn complete<'a>(
+        &'a self,
+        _request: ModelRequest,
+        _sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        Box::pin(async {
+            Err(ModelError {
+                class: ErrorClass::Auth,
+                retry_after_ms: None,
+                message: "the provider of this model has no API key".to_owned(),
+            })
+        })
+    }
+}
+
+async fn model_or_keyless(
+    settings: &AiSettings,
+    files: &Arc<dyn FileSource>,
+    call: &Call,
+) -> Result<Arc<dyn ModelPort>, AppError> {
+    Ok(match resolve_api_key(settings) {
+        Some(key) => Arc::new(rig_model(settings, key, files, call).await?),
+        None => Arc::new(Keyless),
+    })
 }
 
 async fn rig_model(
@@ -299,7 +336,9 @@ mod tests {
     async fn every_route_a_contract_may_name_has_a_model_with_or_without_a_fast_model() {
         let mut settings = AiSettings::default_unconfigured();
         settings.provider = AiProviderKind::Anthropic;
-        settings.api_key = Some("sk-test".to_owned());
+        settings
+            .api_keys
+            .set(AiProviderKind::Anthropic, Some("sk-test".to_owned()));
         for fast in [None, Some("claude-haiku-5".to_owned())] {
             settings.fast_model = fast;
             let models = super::models_from_settings(&settings, &[], Arc::new(NoFiles), &call())
@@ -389,7 +428,9 @@ mod tests {
     #[tokio::test]
     async fn extra_models_become_routes_and_one_without_a_key_is_left_out() {
         let mut settings = AiSettings::default_unconfigured();
-        settings.api_key = Some("sk-test".to_owned());
+        settings
+            .api_keys
+            .set(AiProviderKind::Anthropic, Some("sk-test".to_owned()));
         let extra = |route: &str, tier, key: Option<&str>| ExtraModel {
             route: route.to_owned(),
             provider: AiProviderKind::Anthropic,

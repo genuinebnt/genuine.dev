@@ -178,7 +178,7 @@ pub fn top<T>(mut items: Vec<(f32, T)>, limit: usize) -> Vec<T> {
 /// Share of a detector's insights the owner acted on over `window`: the numbers behind the demotion prompt.
 /// `None` until at least `minimum` were shown, because a rate over two cards says nothing.
 pub fn acted_on_rate(shown: u32, acted: u32, minimum: u32) -> Option<f32> {
-    (shown >= minimum).then(|| acted as f32 / shown as f32)
+    (shown >= minimum).then_some(acted as f32 / shown as f32)
 }
 
 /// The most a detector's rank can be lowered by cards the owner dismissed.

@@ -609,11 +609,7 @@ mod tests {
 
     #[test]
     fn a_picture_is_sent_only_when_it_is_one_and_the_model_reads_it() {
-        let model = |name: &str| AiSettings {
-            provider: crate::domain::AiProviderKind::OpenAi,
-            model: name.to_owned(),
-            ..AiSettings::default_unconfigured()
-        };
+        let model = |name: &str| AiSettings::of(crate::domain::AiProviderKind::OpenAi, name);
         let png = BASE64_STANDARD.encode(b"\x89PNG\r\n\x1a\nrest");
         let sees = model("a-model-of-tomorrow");
         let sent = checked_pictures(std::slice::from_ref(&png), &sees).expect("a picture");

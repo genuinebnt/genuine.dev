@@ -18,3 +18,6 @@ pub mod shape;
 pub mod speed;
 pub mod store;
 pub mod usage;
+
+/// The background job that looks again; its key in the jobs list.
+pub const JOB_KEY: &str = "insights";
