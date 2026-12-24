@@ -410,11 +410,11 @@ async fn the_list_finds_one_turn_that_is_all_that_was_asked(store: &dyn Conversa
 
 async fn the_list_finds_what_a_conversation_is_about(store: &dyn ConversationStore) {
     let started = ok(store.open("Started over it").await);
-    let post = Subject {
+    let file = Subject {
         kind: "document".to_owned(),
         reference: "queues".to_owned(),
     };
-    ok(store.set_subject(started, post.clone()).await);
+    ok(store.set_subject(started, file.clone()).await);
     said(store, started, None, "one", "1").await;
     let changed = ok(store.open("Changed it").await);
     let run = said(store, changed, None, "two", "2").await;
@@ -426,13 +426,13 @@ async fn the_list_finds_what_a_conversation_is_about(store: &dyn ConversationSto
         about: Some(About { subjects, runs }),
         ..ConversationFilter::default()
     };
-    let both = ok(store.list(&about(vec![post.clone()], vec![run])).await);
+    let both = ok(store.list(&about(vec![file.clone()], vec![run])).await);
     let named: Vec<&str> = both.iter().map(|row| &*row.conversation.title).collect();
     assert_eq!(named, ["Changed it", "Started over it"]);
     assert_eq!(both[0].hit, None, "no turn was looked for");
     let series = Subject {
         kind: "series".to_owned(),
-        ..post
+        ..file
     };
     assert!(
         titles(store, about(vec![series], Vec::new()))
