@@ -140,5 +140,5 @@ export function holly(look: Look) {
     bow(g, x, y + R + 0.5, smooth((p - 0.6) / 0.4));
   };
 
-  return { berry, bow, strand, finishWreath };
+  return { berry, bow, sprig, strand, finishWreath };
 }

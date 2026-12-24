@@ -7,6 +7,8 @@ import { rightOfWords, roomIn } from "./room";
 
 /** The lines beside the names of sections. */
 const LINES = ".k-sech .rule, .pa-part > i, .post-rule";
+/** What the page draws without a word in it: the short notes' strip of weeks. */
+const CHARTS = ".sn-weeks";
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
@@ -80,7 +82,7 @@ function isClearOver(element: Element, area: Area): boolean {
   const from = placeOf(element);
   for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++)
     if (node !== element && cutsOff(node, from, area)) return false;
-    else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}`, from)(area)) return false;
+    else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}, ${CHARTS}`, from)(area)) return false;
   return true;
 }
 

@@ -1,11 +1,19 @@
-import { glow, smooth, type Look } from "../look";
+import { glow, smooth, type Look, type Pen } from "../look";
 import { at, dayOrNight, fill, line } from "../pen";
-import { traveller, type AlongStrip } from "../strip";
+import { passed, places, traveller, type AlongStrip } from "../strip";
 
 /** A sleigh over the snow that has settled on what is read, and a fir at the end whose star lights when the page is. */
 export function christmasStrip(look: Look): AlongStrip {
   const { light, tone } = look;
   const pick = dayOrNight(look);
+
+  const pine = light ? [54, 116, 86] : [92, 156, 120];
+  /** 10.6 high at size 1. */
+  const smallFir = (g: Pen, x: number, size: number) =>
+    at(g, x, 0, 0, size, () => {
+      fill(g, pick("#7a5a3c", "#8a6a4c"), "M-.7 0 v-2.4 h1.4 v2.4 z");
+      for (const [y, r, h] of [[-1.6, 4.4, 4.6], [-4.4, 3.4, 4.2], [-7, 2.3, 3.6]]) fill(g, tone(light ? 0.86 : 0.7, pine), `M${-r} ${y} L0 ${y - h} L${r} ${y} Q0 ${y + 1} ${-r} ${y} z`);
+    });
 
   return (g, w, p) => {
     const tip = w * p;
@@ -22,6 +30,21 @@ export function christmasStrip(look: Look): AlongStrip {
       g.lineWidth = 0.6;
       g.stroke();
     }
+    // What the sleigh has gone past: firs, and now and then a house.
+    places(3, w, 74, (x, q, i) => {
+      const up = passed(x, tip - 14, 26);
+      if (!up || x > w - 76) return;
+      at(g, x, -0.8, 0, up, () => {
+        if (i % 3 === 1) {
+          fill(g, tone(light ? 0.62 : 0.5, i % 2 ? [156, 84, 68] : [98, 122, 158]), "M-3.6 0 V-3.8 H3.6 V0 Z");
+          fill(g, pick("#f0b64c", "rgb(250,208,122)"), "M-1 -3 h2 v1.8 h-2 z");
+          fill(g, pick("#ffffff", tone(0.86, [222, 232, 246])), "M-4.8 -3.4 L0 -7.4 L4.8 -3.4 Q0 -4.4 -4.8 -3.4 Z");
+          if (light) line(g, tone(0.4, [128, 156, 194]), 0.4, "M-4.8 -3.4 L0 -7.4 L4.8 -3.4");
+        } else {
+          smallFir(g, 0, 0.62 + q() * 0.26);
+        }
+      });
+    });
     at(g, traveller(w, p) + 2, -0.6, 0, 1, () => {
       const red = pick("#c2303a", "#d24a50"), dark = pick("#8f1f2a", "#8e2b35"), gold = pick("#b98524", "#e6bd6a");
       fill(g, pick("#7a5a3c", "#8a6a4c"), "M-9 -5.4 c-2.4 -1 -2.6 -5.6 .6 -6.2 c1 -1.2 2.6 -.8 3 .4 c2.6 .2 2.8 4 1.2 5.8 z");
@@ -33,9 +56,7 @@ export function christmasStrip(look: Look): AlongStrip {
     });
     // A small fir waits at the end, and its star lights when the page is read.
     const x = w - 12;
-    const pine = light ? [54, 116, 86] : [92, 156, 120];
-    fill(g, pick("#7a5a3c", "#8a6a4c"), `M${x - 0.7} 0 v-2.4 h1.4 v2.4 z`);
-    for (const [y, r, h] of [[-1.6, 4.4, 4.6], [-4.4, 3.4, 4.2], [-7, 2.3, 3.6]]) fill(g, tone(light ? 0.86 : 0.7, pine), `M${x - r} ${y} L${x} ${y - h} L${x + r} ${y} Q${x} ${y + 1} ${x - r} ${y} z`);
+    smallFir(g, x, 1);
     const lit = smooth((p - 0.985) / 0.015);
     if (lit && !light) glow(g, x, -11, 12, [250, 208, 122], 0.5 * lit);
     g.fillStyle = lit ? pick("#d99a26", "#ffdc8c") : tone(0.4);
