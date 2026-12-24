@@ -6,10 +6,8 @@ import { useRouter } from "next/navigation";
 import { EditorSkeleton } from "./EditorSkeleton";
 import { useLayer } from "../../hooks/useLayer";
 import { registerPageContent } from "../../lib/agent/pageContent";
-import { useEditorState } from "@tiptap/react";
 import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
-import { describeBlock } from "../../lib/editor/blocks";
 import { panelAt, type EditorSurface, type PanelId } from "../../lib/actions/editor";
 import { runAction } from "../../lib/actions/registry";
 import { registerSurface } from "../../lib/actions/surfaces";
@@ -38,8 +36,7 @@ import { PhoneSheet, PhoneSheetBar, sheetFor, type SheetState, type SheetTab } f
 import { PreviewPane } from "./PreviewPane";
 import { PhoneRewriteBar } from "./RewriteCards";
 import { PublishDialog, takeJustPublished } from "./PublishDialog";
-import { blockRunOf, blocksLabel, countOf } from "../../lib/editor/blockRange";
-import { selectedBlock } from "./extensions/blockFocus";
+import { BlockWhere } from "./BlockWhere";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { useRevisions } from "./HistoryPanel";
 import { LeftPanel } from "./LeftPanels";
@@ -79,24 +76,6 @@ type Overlay =
   | { kind: "fromNotes" }
   | { kind: "link"; anchor: DOMRect | HTMLElement }
   | null;
-
-/** The selected block, for the status bar: "Block: Callout · warn". */
-function useBlockWhere(session: EditorSession): string {
-  return (
-    useEditorState({
-      editor: session.editor,
-      selector: ({ editor }) => {
-        if (!editor) return "";
-        const run = blockRunOf(editor.state.selection);
-        if (run && countOf(run) > 1) return `${blocksLabel(countOf(run))} selected`;
-        const block = selectedBlock(editor.state);
-        if (!block) return "";
-        const { name, detail } = describeBlock(editor.state.doc.child(block.index));
-        return `Block: ${name}${detail ? ` · ${detail}` : ""}`;
-      },
-    }) ?? ""
-  );
-}
 
 /** Typewriter mode is a habit, so it is remembered; the extension reads it from its storage. */
 function useTypewriterPreference(editor: EditorSession["editor"]) {
@@ -198,7 +177,6 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
-  const blockWhere = useBlockWhere(session);
   const close = useCallback(() => setOverlay(null), []);
   // The popover leaves clicks on its own button to the button, so a second press is what closes it.
   const toggleInsert = (anchor: HTMLElement) => setOverlay((current) => (current?.kind === "insert" ? null : { kind: "insert", anchor }));
@@ -491,7 +469,6 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [aiOpened, setAiOpened] = useState(false);
   if (aiOnScreen && !aiOpened) setAiOpened(true);
   const leaveZen = useCallback(() => void runAction("editor.toggleZen"), []);
-  const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
 
   return (
@@ -541,7 +518,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {onPhone && <BlockSheet session={session} open={blockSheet} onClose={() => setBlockSheet(false)} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : sheetFor(tab)))} />}
-      {!zen && <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} />}
+      {!zen && <StatusBar session={session} where={layout.view === "markdown" ? markdownWhere : <BlockWhere editor={session.editor} />} revisions={revisions?.length ?? 0} />}
       {visual && !preview && (
         <PhoneToolbar
           session={session}

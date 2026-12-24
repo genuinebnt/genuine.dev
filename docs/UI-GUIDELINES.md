@@ -27,6 +27,8 @@ Rules that already had their own checks:
 - What a press shows or hides moves by itself (`lib/pressMotion.ts`). A part shown by a class needs `@include appears`; one with motion of its own gets `data-own-motion`. `npm run motion:hidden -- --only <page>` lists what still jumps; the whole table is in [redesign/MOTION.md](redesign/MOTION.md).
 - An endless loop moves only `transform` and `opacity` (the `dot-*`, `waiting` and `colour-line` mixins in `_tokens.scss`), and what follows
   the scroll goes through `followPage` (`lib/pageFrame.ts`). `npm run perf:audit` names what does not (ADR 2026-12-23-loops-on-the-graphics-card).
+- What follows the pointer is moved with `transform` and measured before the drag, not in each frame (`BlockMarquee.tsx`). A rule with `:last-child`
+  or `:has()` names what it styles at the end, never `*`, or the whole page is restyled (`lib/stylesheet.test.ts`).
 - A style that only pages under `/admin` need goes in a partial of `styles/owner.scss`, everything else in one of `globals.scss`, so readers
   do not download the editor's (`lib/ownerStyles.test.ts`).
 - A scroll region has `overscroll-behavior: contain` (`lib/scrollChaining.test.ts`).

@@ -33,6 +33,16 @@ function looksForAnything(selector: string): boolean {
   });
 }
 
+/**
+ * `tr:last-child > *` names nothing for what it styles, so whenever any element stops being the last of its parent the browser
+ * restyles everything inside it. The bar and the handle that appear after the text of a post did that to the whole post: 110 ms.
+ */
+function restylesTheNeighbour(selector: string): boolean {
+  const compounds = split(selector);
+  const styled = compounds.at(-1) ?? "";
+  return /^(\*|:)/.test(styled) && !/[.#[a-z]/.test(styled.replace(/:(is|where)\(/g, "(").replace(/::?[\w-]+/g, "")) && compounds.slice(0, -1).some((compound) => /:(first|last|only|nth)-/.test(compound));
+}
+
 /** The parts of a selector between its combinators, leaving what is in brackets whole. */
 function split(selector: string): string[] {
   const parts = [""];
@@ -71,13 +81,18 @@ describe("the stylesheet", () => {
     expect(restylesThePage(".name:has(+ :not(.tones))")).toBe(true);
     expect(restylesThePage(":root:has(.hdr:not(.reading)) .row")).toBe(false);
     expect(restylesThePage(".bar:not(:has(:focus-visible))")).toBe(false);
+    expect(restylesTheNeighbour("tbody tr:last-child > *")).toBe(true);
+    expect(restylesTheNeighbour(".row:not(:first-child) > :not(:hover)")).toBe(true);
+    expect(restylesTheNeighbour("tbody tr:last-child > :is(td, th)")).toBe(false);
+    expect(restylesTheNeighbour(".row:last-child .label::after")).toBe(false);
+    expect(restylesTheNeighbour(".row > :last-child")).toBe(false);
   });
 
-  it("has no rule that restyles the whole page when an element is added", { timeout: COMPILE_MS }, () => {
+  it("has no rule that restyles the whole page when an element is added or removed", { timeout: COMPILE_MS }, () => {
     const found: string[] = [];
     for (const { css } of [sheet("globals"), sheet("owner")]) {
       postcss.parse(css).walkRules((rule) => {
-        found.push(...rule.selectors.filter(restylesThePage));
+        found.push(...rule.selectors.filter((selector) => restylesThePage(selector) || restylesTheNeighbour(selector)));
       });
     }
     expect(found).toEqual([]);

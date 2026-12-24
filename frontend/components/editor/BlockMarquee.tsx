@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/core";
 import { Selection } from "@tiptap/pm/state";
 import { HOLD_MS, SLIP_PX } from "../../hooks/useLongPress";
-import { blockBoxes, blockRunOf, blocksTouched, boxBetween, selectBlocks, tapBlock, type BlockRun, type Box } from "../../lib/editor/blockRange";
+import { blockBoxes, blockRunOf, blocksReached, boxBetween, selectBlocks, tapBlock, type Box, type Reach } from "../../lib/editor/blockRange";
+import { drawRectangle } from "../../lib/editor/rectangle";
 
 /** A mouse press that moves less than this is a click. */
 const CLICK_PX = 4;
@@ -14,7 +15,7 @@ const SCROLL_PX_PER_SECOND = 1100;
 
 type Point = { x: number; y: number };
 type Drag = {
-  /** Where the drag began, measured on the page so that scrolling carries it along. */
+  /** Where the drag began, measured on what scrolls so that scrolling carries it along. */
   start: Point;
   /** Where the pointer is now, in the window. */
   pointer: Point;
@@ -22,8 +23,19 @@ type Drag = {
   /** Drawing: a mouse has moved, or a finger has been held long enough. */
   live: boolean;
   /** The blocks Shift adds to. */
-  keep: BlockRun | null;
+  keep: Reach | null;
+  /** The blocks selected by the last frame, `undefined` before the first. */
+  reach: Reach | null | undefined;
   before: Selection;
+};
+
+/** Where things are while a rectangle is drawn. Read once, not in every frame: reading it makes the browser lay the page out. */
+type Places = {
+  /** The part of the page on screen, in the window. */
+  view: Box;
+  /** Every block, on what scrolls. */
+  blocks: Box[];
+  furthest: number;
 };
 
 /**
@@ -34,12 +46,20 @@ type Drag = {
  * A phone has next to no margin, so while blocks are selected a tap on another adds it and a tap on a selected one lets it go.
  */
 export function BlockMarquee({ editor, page }: { editor: Editor | null; page: HTMLElement | null }) {
-  const [box, setBox] = useState<Box | null>(null);
+  const plane = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const scroller = page?.parentElement;
-    if (!editor || !page || !scroller) return;
+    const drawing = plane.current;
+    if (!editor || !page || !scroller || !drawing) return;
     let drag: Drag | null = null;
+    /** How far down the page is, kept here because asking the browser in every frame makes it lay the page out twice. */
+    let scrolled = 0;
+    /** The pointer is at an edge, so the drag scrolls the page. */
+    let pulled = false;
+    let places: Places | null = null;
+    /** What the last frame drew, so that a pointer held still costs nothing. */
+    let drawn = "";
     let frame = 0;
     let hold = 0;
     let tap: { from: Point; at: number } | null = null;
@@ -52,57 +72,92 @@ export function BlockMarquee({ editor, page }: { editor: Editor | null; page: HT
     const isMargin = (target: EventTarget | null) =>
       target instanceof Element && (target === scroller || target === page || target === editor.view.dom.parentElement || target.matches(".ed-px, .ed-gut"));
 
-    const draw = (at: Drag) => {
+    const measure = () => {
       const view = scroller.getBoundingClientRect();
-      const origin = page.getBoundingClientRect();
-      const end = { x: Math.min(Math.max(at.pointer.x, view.left), view.right), y: Math.min(Math.max(at.pointer.y, view.top), view.bottom) };
-      const drawn = boxBetween({ x: at.start.x + origin.left, y: at.start.y + origin.top }, end);
-      setBox({ left: drawn.left - origin.left, top: drawn.top - origin.top, right: drawn.right - origin.left, bottom: drawn.bottom - origin.top });
-      const touched = blocksTouched(drawn, blockBoxes(editor.view));
-      const runs = [touched, at.keep].filter((run) => run !== null);
-      if (runs.length === 0) return select(at.before);
-      select(selectBlocks(editor.state.doc, Math.min(...runs.map((run) => run.first)), Math.max(...runs.map((run) => run.last))));
+      if (!pulled) scrolled = scroller.scrollTop;
+      const onScroller = (box: Box) => ({ left: box.left - view.left, right: box.right - view.left, top: box.top - view.top + scrolled, bottom: box.bottom - view.top + scrolled });
+      places = { view, blocks: blockBoxes(editor.view).map(onScroller), furthest: scroller.scrollHeight - scroller.clientHeight };
+      drawing.style.blockSize = `${view.height}px`;
+    };
+    // Told after the browser has laid the page out, so measuring again then costs next to nothing.
+    const resized = new ResizeObserver(() => {
+      measure();
+      drawn = "";
+    });
+
+    const draw = (at: Drag, { view, blocks }: Places) => {
+      const end = {
+        x: Math.min(Math.max(at.pointer.x, view.left), view.right) - view.left,
+        y: Math.min(Math.max(at.pointer.y, view.top), view.bottom) - view.top + scrolled,
+      };
+      const now = `${end.x} ${end.y} ${scrolled}`;
+      if (now === drawn) return;
+      drawn = now;
+      const box = boxBetween(at.start, end);
+      drawRectangle(drawing, { ...box, top: box.top - scrolled, bottom: box.bottom - scrolled }, view.bottom - view.top);
+      const reach = blocksReached(box, blocks, at.keep);
+      if (reach?.first === at.reach?.first && reach?.last === at.reach?.last) return;
+      at.reach = reach;
+      select(reach ? selectBlocks(editor.state.doc, reach.first, reach.last) : at.before);
     };
 
     /** One step per frame: scroll when the pointer is at an edge, by the time that passed, then draw what is under it. */
     const step = (last: number) => (now: number) => {
-      if (!drag?.live) return;
-      const view = scroller.getBoundingClientRect();
+      if (!drag?.live || !places) return;
+      const { view, furthest } = places;
       const above = Math.max(0, view.top + EDGE_PX - drag.pointer.y);
       const below = Math.max(0, drag.pointer.y - (view.bottom - EDGE_PX));
       const pull = Math.min(1, below / EDGE_PX) - Math.min(1, above / EDGE_PX);
-      if (pull !== 0) scroller.scrollTop += (pull * SCROLL_PX_PER_SECOND * (now - last)) / 1000;
-      draw(drag);
+      pulled = pull !== 0;
+      if (pulled) {
+        // Added up here: the browser keeps whole device pixels only, and would lose a slow scroll.
+        scrolled = Math.min(Math.max(0, scrolled + (pull * SCROLL_PX_PER_SECOND * (now - last)) / 1000), furthest);
+        scroller.scrollTop = scrolled;
+      }
+      draw(drag, places);
       frame = requestAnimationFrame(step(now));
     };
 
+    const onScroll = () => {
+      if (drag?.live && !pulled) scrolled = scroller.scrollTop;
+    };
+
     const begin = (pointer: Point, touch: boolean, adding: boolean) => {
-      const origin = page.getBoundingClientRect();
+      const view = scroller.getBoundingClientRect();
       const { selection } = editor.state;
       drag = {
-        start: { x: pointer.x - origin.left, y: pointer.y - origin.top },
+        start: { x: pointer.x - view.left, y: pointer.y - view.top + scroller.scrollTop },
         pointer,
         touch,
         live: false,
         keep: adding ? blockRunOf(selection) : null,
+        reach: undefined,
         before: blockRunOf(selection) && !adding ? Selection.near(selection.$from) : selection,
       };
     };
     const goLive = () => {
       if (!drag) return;
       drag.live = true;
-      scroller.classList.add("ed-marking");
+      measure();
+      drawn = "";
+      drawing.dataset.drawing = "";
       // The keyboard acts on the selection; on a touch screen focus would raise the on-screen one over it instead.
-      if (drag.touch) window.getSelection()?.removeAllRanges();
-      else editor.view.focus();
+      if (drag.touch) {
+        scroller.classList.add("ed-held");
+        window.getSelection()?.removeAllRanges();
+      } else editor.view.focus();
+      resized.observe(page);
+      resized.observe(scroller);
       frame = requestAnimationFrame(step(performance.now()));
     };
     const stop = () => {
       drag = null;
+      pulled = false;
       window.clearTimeout(hold);
       cancelAnimationFrame(frame);
-      scroller.classList.remove("ed-marking");
-      setBox(null);
+      resized.disconnect();
+      scroller.classList.remove("ed-held");
+      delete drawing.dataset.drawing;
     };
     const far = (point: Point, from: Drag, limit: number) => Math.hypot(point.x - from.pointer.x, point.y - from.pointer.y) > limit;
 
@@ -186,6 +241,7 @@ export function BlockMarquee({ editor, page }: { editor: Editor | null; page: HT
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("blur", stop);
+    scroller.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("keydown", onKey, true);
     scroller.addEventListener("touchstart", onTouchStart, { passive: true });
     // Not passive: once the finger has been held, its moves draw instead of scrolling.
@@ -201,6 +257,7 @@ export function BlockMarquee({ editor, page }: { editor: Editor | null; page: HT
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("blur", stop);
+      scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("keydown", onKey, true);
       scroller.removeEventListener("touchstart", onTouchStart);
       scroller.removeEventListener("touchmove", onTouchMove);
@@ -212,6 +269,15 @@ export function BlockMarquee({ editor, page }: { editor: Editor | null; page: HT
     };
   }, [editor, page]);
 
-  if (!box) return null;
-  return <div className="ed-marquee" aria-hidden="true" style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }} />;
+  return (
+    <div className="ed-marquee" aria-hidden="true">
+      <div ref={plane}>
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+    </div>
+  );
 }
