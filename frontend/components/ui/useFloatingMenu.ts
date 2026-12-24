@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useLayer } from "@/hooks/useLayer";
 import { usePhone } from "@/lib/phone";
 import { placeMenu, type MenuPlacement } from "@/lib/select";
@@ -59,14 +60,16 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
       event.stopPropagation();
       onCloseRef.current(true);
     };
+    // Drawn at once: a frame later the menu would trail behind its button.
+    const follow = () => flushSync(place);
     document.addEventListener("keydown", onEscape, true);
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", follow, true);
     return () => {
       stop();
       document.removeEventListener("keydown", onEscape, true);
       window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", follow, true);
     };
   }, [open, place, menuRef, triggerRef]);
 

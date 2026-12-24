@@ -475,7 +475,7 @@ function setLinkMark(editor: Editor, mark: { type: "link" | "wikilink"; attrs: R
  * ⌘K over a selection: a URL makes a link, anything else searches pages and makes a
  * wikilink (EditorParts, "Link · and [[wikilink]]").
  */
-export function LinkPopover({ session, anchor, onClose }: { session: EditorSession; anchor: DOMRect | HTMLElement; onClose: () => void }) {
+export function LinkPopover({ session, anchor, onClose }: { session: EditorSession; anchor: HTMLElement | (() => DOMRect); onClose: () => void }) {
   const { editor, docs } = session;
   const [value, setValue] = useState(() => linkedTo(editor));
   const [active, setActive] = useState(0);

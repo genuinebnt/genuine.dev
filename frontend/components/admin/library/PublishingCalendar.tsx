@@ -71,6 +71,7 @@ import { useDocs } from "./calendar/useDocs";
 import { YearStrip, YearView } from "./calendar/YearViews";
 import { SHORT_DATE, ZONE_NAME, type Dragged } from "./calendar/constants";
 import { formatDay, formatMonth, getTimeSettings, formatTime, formatWallTime, monthName, weekOrder, weekdayName } from "../../../lib/dates";
+import type { Anchor } from "../../../hooks/useBeside";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
 
@@ -120,7 +121,7 @@ export default function PublishingCalendar() {
   const [dismissedPlans, setDismissedPlans] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [quick, setQuick] = useState<{ key: string; at: DOMRect } | null>(null);
+  const [quick, setQuick] = useState<{ key: string; at: Anchor } | null>(null);
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
   const [digest, setDigest] = useState<DigestSettings | null>(null);
   const [runs, setRuns] = useState<RoutineRun[]>([]);
@@ -262,7 +263,7 @@ export default function PublishingCalendar() {
           () => setReach(new Map()),
         );
       }
-      setPreview({ row, at: element.getBoundingClientRect() });
+      setPreview({ row, at: element });
     }, PREVIEW_DELAY_MS);
   }
 
@@ -271,7 +272,7 @@ export default function PublishingCalendar() {
     setPreview(null);
   }
 
-  function pickDay(key: string, at: DOMRect) {
+  function pickDay(key: string, at: Anchor) {
     setSelected(key);
     hidePreview();
     const day = weeks.flatMap((w) => w.days).find((candidate) => candidate.key === key);
@@ -280,7 +281,7 @@ export default function PublishingCalendar() {
   }
 
   /** Holding a finger on a day adds to it whatever it already holds; a day that is over takes nothing more. */
-  function holdDay(key: string, at: DOMRect) {
+  function holdDay(key: string, at: Anchor) {
     setSelected(key);
     if (key >= todayKey) setQuick({ key, at });
   }
