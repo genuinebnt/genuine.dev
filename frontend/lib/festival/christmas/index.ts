@@ -7,18 +7,22 @@ import { at } from "../pen";
 import { rimLight } from "../rim";
 import { withFallingBeside } from "../scatter";
 import { lightSnow, snowInks, snowfall } from "../snow";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { baubles } from "./baubles";
 import { bookshopBeside } from "./bookshop";
+import { logCabin } from "./cabin";
 import { santaCap } from "./cap";
 import { clearing } from "./clearing";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
 import { christmasStrip } from "./strip";
 import { tools } from "./tools";
 import { train } from "./train";
+import { trims } from "./trims";
 import { valley } from "./valley";
 import { yard } from "./yard";
 
@@ -38,6 +42,9 @@ export const christmas: MakeCostume = (look, moving) => {
   const cap = santaCap(look);
   const { lostInTheSnow, foxAsleep } = clearing(look, moving);
   const { berry, strand, finishWreath } = holly(look);
+  const { onCards, trifle, barCap } = keepsakes(look);
+  const { ball: trimBall } = trims(look);
+  const { cabin, smoke } = logCabin(look);
   const { besideLibrary, besideCalendar, christmasDay, letterBox, sledge } = yard(look);
   const { besideTitle: bookshop, snowman } = bookshopBeside(look);
   const { timerWreath, welcome, thinking, christmasDate } = tools(look);
@@ -130,7 +137,11 @@ export const christmas: MakeCostume = (look, moving) => {
   };
   const iceOn = ({ w }: Box) => (w > 500 ? 5 : w > 240 ? 3 : 1);
   /** What opens over a page has snow on it too, which stays where it is. */
-  const snowyPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 9, 22), still: (g) => snowOn(g, box, 6, index + 5, { ice: iceOn(box) }) });
+  const snowyPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 11, 22), still: (g) => {
+    snowOn(g, box, 6, index + 5, { ice: iceOn(box) });
+    trifle(g, box.w - box.r - 18, 0);
+    trifle(g, box.w - box.r - 31, 1);
+  } });
   /** On ⌘K's top edge, in the snow: a few firs, and a fox asleep under them. */
   const snowySearch = (part: Part): Drawing => {
     const { box } = part;
@@ -180,10 +191,11 @@ export const christmas: MakeCostume = (look, moving) => {
       ],
     });
   const snowyKey = ({ box }: Part): Drawing => ({ area: around(box, 4), still: (g) => snowCap(g, 1.4, 0.4, box.w - 2.8) });
-  const snowyCard = ({ box, index }: Part): Drawing => {
+  const snowyCard = (part: Part): Drawing => {
+    const { box, index } = part;
     const depth = box.h > 150 ? 6 : box.h > 70 ? 4.8 : 3.8;
     const ice = iceOn(box);
-    return {
+    const snowOnIt: Drawing = {
       area: edge(box, 9, 22),
       still: (g) => snowOn(g, box, depth, index + 2, { ice }),
       touched: {
@@ -195,6 +207,7 @@ export const christmas: MakeCostume = (look, moving) => {
         },
       },
     };
+    return withStanding(part, () => snowOnIt, onCards);
   };
   /** The snow of a card a reader points at, on its way down. `p` runs from 0 to 1. */
   const slidingSnow = (g: Pen, w: number, p: number) => {
@@ -217,16 +230,30 @@ export const christmas: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
+  /** A small ball on a thread from the garland. */
+  const hangingBall = (g: Pen, x: number, y: number, i: number) => {
+    g.strokeStyle = tone(0.7, warm);
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x, y + 3);
+    g.stroke();
+    trimBall(g, x, y + 5.2, 2.5, i);
+  };
   /** A garland in place of a section's line. */
   const garland = ({ box, index }: Part): Drawing => {
     const q = seeded(21 + index);
     const swags = Math.max(1, Math.round(box.w / 170));
     const hang = (x: number) => box.h / 2 + Math.sin((x / box.w) * Math.PI * swags) ** 2 * 3.2;
     return {
-      area: around(box, 9),
+      area: around(box, 12),
       still: (g) => {
         for (let x = 0; x < box.w; x += 1.5) needles(g, q, x, hang(x), (q() < 0.5 ? 0 : Math.PI) + (q() - 0.5) * 0.4, 4.6, 0.95);
-        for (let x = 30; x < box.w - 8; x += 108) {
+        for (let x = 30, i = index; x < box.w - 8; x += 108, i++) {
+          if (i % 2) {
+            hangingBall(g, x, hang(x) + 1, i >> 1);
+            continue;
+          }
           berry(g, x, hang(x) + 0.4);
           berry(g, x + 2.8, hang(x) + 1.4, 1.3);
           berry(g, x + 1.2, hang(x) - 1.8, 1.3);
@@ -318,19 +345,33 @@ export const christmas: MakeCostume = (look, moving) => {
       case "tile":
         // By night the big tree and the cabin's window warm the edge of the count tiles under them.
         return {
-          area: { x: 0, y: -9, w: box.w, h: box.h + 9 },
+          area: { x: 0, y: -10, w: box.w, h: box.h + 10 },
           still: (g) => {
             if (!light) for (const [x, R, strength] of [[1068, 70, 0.5], [1190, 60, 0.55]]) rimLight(g, box, x - part.sheetX, R, strength, warm);
             snowOn(g, box, 4.8, index + 2, { ice: 1 });
+            // Every other one: the same on all of them reads as a pattern.
+            trifleOn.tile(g, box, index, trifle);
           },
         };
       case "numeral":
         return light ? null : { area: around(box, 5), still: (g) => snowOnText(g, part.element, box.w, box.h) };
       case "button":
-        return { area: edge(box, 6, 12), still: (g) => snowOn(g, box, 2.6, index + 40) };
+        return {
+          area: edge(box, 10, 12),
+          still: (g) => {
+            snowOn(g, box, 2.6, index + 40);
+            trifleOn.button(g, box, index, trifle);
+          },
+        };
       case "bar":
         // The reading bar is only a line: what is read has to show under the snow.
-        return { area: edge(box, 6, 12), still: (g) => snowOn(g, box, box.h < 10 ? 1.8 : box.w > 200 ? 3 : 2.6, index + 60) };
+        return {
+          area: edge(box, 10, 12),
+          still: (g) => {
+            snowOn(g, box, box.h < 10 ? 1.8 : box.w > 200 ? 3 : 2.6, index + 60);
+            trifleOn.bar(g, box, index, trifle);
+          },
+        };
       case "avatar":
         return { area: around(box, 16), still: (g) => wearCap(g, box, box.w / 34) };
       case "mark":
@@ -377,27 +418,41 @@ export const christmas: MakeCostume = (look, moving) => {
   };
 
   // ── The footer ──
-  const footer = ({ w, field, bars, ground }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
-    const leftRow = [[24, 44], [52, 32], [84, 24]];
-    const rightRow = [[1176, 30], [1204, 44], [1226, 34], [1262, 56], [1292, 40], [1330, 64], [1362, 46], [1396, 58], [1424, 38]].map(([x, h]) => [fromRight(x), h]);
-    const lit = [...[[1204, 44], [1262, 56], [1330, 64], [1396, 58]].map(([x, h]) => [fromRight(x), h]), [24, 44]];
+    const tall = (h: number) => (isLow ? h * 0.8 : h);
+    const leftRow = [[24, 44], [52, 32], [84, 24]].map(([x, h]) => [x, tall(h)]);
+    const rightRow = [[1118, 28], [1140, 42], [1164, 34], [1282, 58], [1306, 44], [1334, 64], [1364, 46], [1396, 58], [1424, 38]].map(([x, h]) => [fromRight(x), tall(h)]);
+    // Between the firs on the right stands a cabin, and what was brought for it is still outside.
+    const home = fromRight(1256);
+    const lit = [...[[1140, 42], [1282, 58], [1334, 64], [1396, 58]].map(([x, h]) => [fromRight(x), tall(h)]), [24, tall(44)]];
     return [
       {
         area: { x: 0, y: -72, w, h: 72 + Math.max(24, ground) },
         still: (g) => {
           const q = seeded(71);
-          for (const [x, h] of [...rightRow, ...leftRow]) if (x > 0) fir(g, q, x, 1, h, light ? 0.62 : 0.36);
+          for (const [x, h] of [...rightRow, ...leftRow]) if (x > 0) fir(g, q, x, -3, h, light ? 0.62 : 0.36);
+          at(g, home, -4, 0, 1, () => cabin(g));
+          at(g, home - 54, -3.4, 0, 0.86, () => sledge(g, 0, 0));
           snowOn(g, { x: 0, y: 0, w, h: 200, r: 0 }, 7, 91, { ice: 7 });
-          if (field) snowOn(g, field, 3.6, 92, { ice: 2 });
-          for (const bar of bars) snowCap(g, bar.x, bar.y, bar.w);
+          if (field) {
+            snowOn(g, field, 3.6, 92, { ice: 2 });
+            trifle(g, field.x + field.w - 26, 0, { y: field.y });
+          }
+          for (const bar of bars) {
+            // A day with several posts is tall enough to wear a cap.
+            if (bar.h >= 14) barCap(g, bar.x + bar.w / 2, bar.y - 0.4, bar.w);
+            else snowCap(g, bar.x, bar.y, bar.w);
+          }
         },
       },
       {
         area: { x: 0, y: -150, w, h: 150 },
         move: (g, t) => {
           if (!light) for (const [x, h] of lit) firLights(g, x, h, angle(t));
-          if (moving) footerSnow(g, w, t);
+          if (!moving) return;
+          at(g, home, -4, 0, 1, () => smoke(g, t / HALF, isLow ? 14 : 34));
+          footerSnow(g, w, t);
         },
       },
     ];

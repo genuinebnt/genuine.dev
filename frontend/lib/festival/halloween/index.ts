@@ -3,11 +3,14 @@ import { SCENE } from "../backdrop";
 import { branches } from "../branches";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { phase } from "../moon";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { bats } from "./bats";
 import { halloweenInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { moonrise } from "./moonrise";
 import { patch as pumpkinPatch } from "./patch";
 import { pumpkins } from "./pumpkin";
@@ -74,6 +77,7 @@ export const halloween: MakeCostume = (look, moving) => {
   const site = pumpkinPatch(look, moving, winged, gourds);
   const onTools = tools(look, { winged, gourds, ground: site, lying: onCard });
 
+  const { onCards, trifle } = keepsakes(look, { gourds, site });
   const card = ({ box, index, isEmpty }: Part): Drawing => {
     const reach = box.w > 300 ? 56 : 48;
     const hasWeb = index % 3 === 2 && isEmpty({ x: box.w - reach, y: 0, w: reach, h: reach * 0.9 });
@@ -279,13 +283,32 @@ export const halloween: MakeCostume = (look, moving) => {
     const { box, index } = part;
     switch (part.kind) {
       case "card":
-        return card(part);
+        return withStanding(part, () => card(part), onCards);
       case "tile":
-        return light ? null : { area: around(box, 2), still: (g) => rimLight(g, box, 1296 - part.sheetX, 95, 0.75, [244, 156, 82]) };
+        return {
+          area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
+          still: (g) => {
+            if (!light) rimLight(g, box, 1296 - part.sheetX, 95, 0.75, [244, 156, 82]);
+            trifleOn.tile(g, box, index, trifle);
+          },
+        };
       case "button":
-        return index % 2 ? null : { area: edge(box, 8, 4), still: (g) => scatter(g, box, 2, index + 50, onControl) };
+        if (index % 2) return null;
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            scatter(g, box, 2, index + 50, onControl);
+            trifleOn.button(g, box, index, trifle);
+          },
+        };
       case "bar":
-        return { area: edge(box, 8, 4), still: (g) => scatter(g, box, box.w > 200 ? 3 : 2, index + 60, onControl) };
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            scatter(g, box, box.w > 200 ? 3 : 2, index + 60, onControl);
+            trifleOn.bar(g, box, index, trifle);
+          },
+        };
       case "avatar":
         return wings(part);
       case "rule":
@@ -333,7 +356,7 @@ export const halloween: MakeCostume = (look, moving) => {
   };
 
   // ── The footer: pumpkins at both ends of the line, leaves along it, a spider let down from its middle ──
-  const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground: base, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     /** Where each stands, its size and half its height. */
     const standing = [
@@ -341,7 +364,7 @@ export const halloween: MakeCostume = (look, moving) => {
       [fromRight(1350), 0.64, 19, 5],
       [fromRight(1404), 0.6, 17, 6],
       [30, 0.66, 19, 7],
-    ];
+    ].map(([x, size, H, seed]) => (isLow ? [x, size * 0.8, H * 0.9, seed] : [x, size, H, seed]));
     return [
       {
         area: { x: 0, y: -64, w, h: 64 + Math.max(8, base) },
@@ -354,7 +377,13 @@ export const halloween: MakeCostume = (look, moving) => {
             [66, 10, 8],
           ])
             scatter(g, { x: x - 40, y: 0, w: 90, h: 80, r: 0 }, count, seed, onCard);
-          if (field) scatter(g, field, 5, 94, onControl);
+          // A piece of the old fence with the owl on it.
+          site.fence(g, fromRight(1106), fromRight(1190), 0, 9);
+          at(g, fromRight(1162), -14.6, 0, 1, () => site.owl(g));
+          if (field) {
+            scatter(g, field, 5, 94, onControl);
+            trifle(g, field.x + field.w - 26, 0, { y: field.y });
+          }
           bars.forEach((bar, i) => {
             if (i % 4 === 1) leaf(g, bar.x + bar.w / 2 - 3, bar.y - 1.4, ((i % 3) - 1) * 0.4, 6.5, tone(light ? 0.8 : 0.74, fallen[i % 3]));
           });
@@ -379,7 +408,7 @@ export const halloween: MakeCostume = (look, moving) => {
             const p = (r() + t / PERIOD) % 1;
             const x = r() * w + p * 70 + Math.sin(p * 9 + i) * 12;
             g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 3) * 0.85;
-            leaf(g, x, -140 + p * 134, p * 8 + i, 6, tone(0.8, fallen[i % 3]));
+            leaf(g, x, (-140 + p * 134) * (isLow ? 0.4 : 1), p * 8 + i, 6, tone(0.8, fallen[i % 3]));
           }
           g.globalAlpha = 1;
         },

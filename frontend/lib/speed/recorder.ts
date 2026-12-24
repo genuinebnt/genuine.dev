@@ -1,6 +1,7 @@
 import { reportSpeed } from "../analytics";
 import { NOTHING_TOOK, serverTime, wasKept, type ServerTime, type Span } from "./timing";
 import { measure, tripTime, type Measured, type Request } from "./visit";
+import { whenIdle } from "../whenIdle";
 
 /**
  * Times each opened page for the person who opened it: from the press, or from arriving, until it is drawn and answers. The browser
@@ -197,8 +198,7 @@ export function pageOpened(path: string) {
     stopWaiting = null;
     // The browser hands its times over a moment later.
     const read = () => open === visit && (visit.measured = measureVisit(visit, Math.max(shownAt, first ? now : 0)));
-    if ("requestIdleCallback" in window) requestIdleCallback(read, { timeout: 1_000 });
-    else setTimeout(read, 200);
+    whenIdle(read, 1_000);
   });
 }
 

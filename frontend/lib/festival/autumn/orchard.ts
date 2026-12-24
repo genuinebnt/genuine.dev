@@ -142,9 +142,9 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     for (let i = 1; i < 9; i++) rungs += `M${-29 + 19 * (i / 9)} ${-55 * (i / 9)} L${-20.6 + 17.2 * (i / 9)} ${-53 * (i / 9)}`;
     line(g, plank, 1.2, rungs);
   };
-  /** A storm lantern 16 high. */
-  const lantern = (g: Pen) => {
-    if (!light) glow(g, 0, -6, 40, lamp, 0.42);
+  /** A storm lantern 16 high. After dark it lights what is within its `reach`. */
+  const lantern = (g: Pen, reach = 40) => {
+    if (!light) glow(g, 0, -6, reach, lamp, 0.42);
     line(g, postDark, 0.9, "M-3.4 -11 C-4.4 -18 4.4 -18 3.4 -11");
     fill(g, pick("#f6e7c4", "#ffe2a0"), "M-3.4 -9.6 h6.8 l.8 7.6 h-8.4 z");
     if (!light) fill(g, "#fff6da", "M0 -8.6 C2 -6.2 2 -3.4 0 -3 C-2 -3.4 -2 -6.2 0 -8.6 z");
@@ -318,5 +318,5 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     };
   };
 
-  return { beyond, besideTitle, waysPart, harvest, raked, squirrel, wall, appleTree, mushrooms, lantern, lowMoon, farWood, strewn, turf };
+  return { beyond, besideTitle, waysPart, oneApple, crate, harvest, raked, squirrel, wall, appleTree, mushrooms, lantern, lowMoon, farWood, strewn, turf };
 }

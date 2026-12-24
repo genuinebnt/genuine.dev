@@ -31,3 +31,10 @@ it("does not repeat what failed for another reason", async () => {
   await expect(patientLoad(load)).rejects.toThrow("Parse error");
   expect(load).toHaveBeenCalledOnce();
 });
+
+it("counts a file that never answers as missing", async () => {
+  const loading = patientLoad(() => new Promise(() => undefined)).catch((error: Error) => error.name);
+  await vi.advanceTimersByTimeAsync(30_000);
+
+  expect(await loading).toBe("ChunkLoadError");
+});

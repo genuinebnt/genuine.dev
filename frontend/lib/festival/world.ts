@@ -1,21 +1,15 @@
 import { SCENE } from "./backdrop";
 import { around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part } from "./costume";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
+import type { OnCards } from "./standing";
 import { worldTools, type WorldTools } from "./worldTools";
-
-/** Something that stands on a card with its feet at x, 0. `on` from 0 to 1 is how awake it is, `since` the seconds it has been. */
-export type Standing = (g: Pen, x: number, on: number, since: number) => void;
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */
 export type WorldParts = {
   period: number;
   avatarMargin?: string;
   scene: Costume["scene"][number];
-  cards: {
-    things: Standing[];
-    /** The room one of them needs. */
-    half: number;
-    tall: number;
+  cards: OnCards & {
     /** What lies along the edge beside it. */
     edge?: (g: Pen, box: Box, x: number, index: number, on: number) => void;
   };

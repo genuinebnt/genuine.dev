@@ -8,6 +8,8 @@ import { rightOfWords, roomIn } from "./room";
 
 /** The lines beside the names of sections. */
 const LINES = ".k-sech .rule, .pa-part > i, .post-rule";
+/** What the page draws without a word in it: the short notes' strip of weeks. */
+const CHARTS = ".sn-weeks";
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
@@ -64,7 +66,7 @@ const HEADER_PARTS: [PartKind, string][] = [
   ["mark", ".hdr .k-logo .k-mk"],
 ];
 
-export type Found = Omit<Part, "sheetX"> & { place: PagePlace };
+export type Found = Omit<Part, "sheetX"> & { place: PagePlace; over: string };
 
 /** Whether a stretch of an element's box holds none of them. They are measured once, when a drawing first asks. */
 function emptiness(element: Element, also: string, from?: PagePlace): (area: Area) => boolean {
@@ -76,14 +78,20 @@ function emptiness(element: Element, also: string, from?: PagePlace): (area: Are
 const LEVELS = 4;
 /** Whether a box cuts off what reaches out of its top, as a phone's row of cards does that is moved sideways. */
 const cutsOff = (holder: Element, from: PagePlace, area: Area) => getComputedStyle(holder).overflowY !== "visible" && placeOf(holder).top - from.top > area.y;
+/** A part and what holds it, as far up as that. */
+function* upFrom(element: Element) {
+  for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++) yield node;
+}
 /** Whether something in a stretch over a part is seen whole and reaches neither words nor a section's line. */
 function isClearOver(element: Element, area: Area): boolean {
   const from = placeOf(element);
-  for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++)
+  for (const node of upFrom(element))
     if (node !== element && cutsOff(node, from, area)) return false;
-    else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}`, from)(area)) return false;
+    else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}, ${CHARTS}`, from)(area)) return false;
   return true;
 }
+/** How tall the boxes are that come before a card: when one is added or grows, as a notice does that arrives late, what stands on the card may have to go. */
+const overCard = (element: Element): string => Array.from(upFrom(element), ({ previousElementSibling: before }) => (before ? Math.round(placeOf(before).height) : "")).join();
 
 /** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
 const shareOf = (ring: HTMLElement) => (Number(ring.style.getPropertyValue("--p")) || 0) / (ring.matches(".ly-bigring") ? 100 : 1);
@@ -128,7 +136,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -177,6 +185,8 @@ export function headlineEnd(main: Element): number {
   return rightOfWords(headline);
 }
 
+/** Under this width the page is a phone's. */
+const PHONE = 720;
 export function measureFooter(footer: Element): Footer {
   const from = placeOf(footer);
   /** Several posts of one day stand on each other; the day is one bar. */
@@ -190,7 +200,7 @@ export function measureFooter(footer: Element): Footer {
     days.set(Math.round(at.x), { ...at, y: top, h: bottom - top });
   }
   const bars = [...days.values()];
-  return { w: from.width, field: box(footer.querySelector(".ft2-nl"), from), bars, ground: Math.max(0, ...bars.map((bar) => bar.y + bar.h)) };
+  return { w: from.width, field: box(footer.querySelector(".ft2-nl"), from), bars, ground: Math.max(0, ...bars.map((bar) => bar.y + bar.h)), isLow: from.width < PHONE };
 }
 
 /** The strip Home keeps free for the scene on a phone, or `null` where the scene stands beside the headline. */
