@@ -8,15 +8,17 @@ import type { TinyThings } from "./things";
 
 /** Seconds in which the assistant's chip has used each of its legs once. */
 const ROUND = 1.6;
-/** Seconds the 64 takes from one end of the board to the other, and how many rounds of that it stays away. */
-const RIDE = 46;
+/** Seconds between one 64 and the next, and how far each goes in one of them. */
+const [EVERY, PACE] = [30, 16];
+/** Where the 64 is when the page opens, and the wall of the ground house, which it goes behind. */
+const [ARRIVES, HOUSE_WALL] = [-232, -195];
 
 /** Tiny world on the pages beyond Home and on the site's own tools: further along the same board. */
 export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildings): WorldTools {
   const { light, tone, ground } = look;
   const { traffic: hasTraffic } = ownOf("tiny", look);
   const { ink, pens, dark, white, skin, far, pane, block, cut, head, silk, ledLamp, bus, fluff, via, track, bench, sweeper, cart, waiting } = things;
-  const { tower, terraces, clock, lowChip, groundHouse, kiosk, cooler } = buildings;
+  const { tower, terraces, clock, clockTower, keeper, secondHand, lowChip, groundHouse, kiosk, cooler } = buildings;
   const { wash, form, draw, disc, plate, at, lamp, label } = pens;
 
   // ── The board ──
@@ -127,6 +129,11 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
     plate(g, -24.2, -56, 2.4, 56, 0.4, wash(ink.tin, 0.95), 0.5);
     plate(g, -39, -63, 32, 13.4, 2, wash(ink.dimm, 0.95), 0.65);
     label(g, "BUS 64", -23, -56.3, 7.2, white, "700 {} ui-monospace, monospace");
+  };
+  /** What goes on at the town clock: its second hand, and the keeper, who rubs the glass clean for five seconds and has a look for five. */
+  const atTheClock = (g: Pen, y: number, t: number) => {
+    secondHand(g, 0, y, t);
+    keeper(g, 0, y, Math.sin(t * TAU) * 0.3 * smooth((t % 10) - 5) * smooth(10 - (t % 10)));
   };
   /** Somebody who stands and looks up, one hand at the chin. 20 tall. */
   const wondering = (g: Pen) => {
@@ -293,18 +300,27 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
       // The town clock is a quartz crystal, and its keeper is up the ladder.
       stands: [
         [-80, can(9, 48, ink.plum, high, 11)], [-60, can(6.4, 31, ink.blue, high, 12)], [-38, slab(26, 10, ink.slate, high, 13)], [64, slab(40, 11, ink.slate, high, 14)], [118, can(8, 40, ink.blue, high, 15)], [134, can(5.4, 25, ink.blue, high, 16)],
-        [-158, (g) => at(g, 0, -5, 1, () => groundHouse(g)), 0.86], [-106, lampPost], [0, (g) => clock(g, 0, -3)], [41, mark("Y1")], [88, (g) => at(g, 0, -4, 1, () => kiosk(g)), 0.86], [122, mark("C12")],
+        [-158, (g) => at(g, 0, -5, 1, () => groundHouse(g)), 0.86], [-106, lampPost], [0, (g) => clockTower(g, 0, -3)], [41, mark("Y1")], [88, (g) => at(g, 0, -4, 1, () => kiosk(g)), 0.86], [122, mark("C12")],
       ],
       farther: FARTHER,
-      few: [[-20, (g) => clock(g, 0, 0), 0.66], [22, lampPost, 0.8]],
-      moves: (g, _put, t, from) => {
-        // Now and then the 64 goes along the far side of the board.
-        const u = ((t / RIDE) % 1) * 1.5;
-        if (!hasTraffic || isCorner(from) || from > -300 || u > 1) return;
-        const [start, end] = [from + THIN + 20, -204];
-        g.globalAlpha = Math.min(1, u * 14, (1 - u) * 14);
-        bus(g, start + (end - start) * u, -4.4, 0.42, 0.86);
-        g.globalAlpha = 1;
+      few: [[-20, (g) => clockTower(g, 0, 0), 0.66], [22, lampPost, 0.8]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) return put(-20, (pen) => atTheClock(pen, 0, t), 0.66);
+        put(0, (pen) => atTheClock(pen, -3, t));
+        if (!hasTraffic || from > -300) return;
+        g.save();
+        g.beginPath();
+        g.rect(from, -40, HOUSE_WALL - from, 44);
+        g.clip();
+        // On the widest pages the next one is already under way before the last one is behind the house.
+        for (const later of [0, 1]) {
+          const x = ARRIVES + ((t % EVERY) - later * EVERY) * PACE;
+          const near = Math.min(1, (x - from - THIN / 2) / 40);
+          if (near <= 0 || x > HOUSE_WALL + 20) continue;
+          g.globalAlpha = near;
+          bus(g, x, -4.4, 0.42, 0.86);
+        }
+        g.restore();
       },
     },
     library: {

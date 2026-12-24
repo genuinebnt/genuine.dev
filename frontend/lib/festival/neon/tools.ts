@@ -2,7 +2,7 @@ import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../loo
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill, line } from "../pen";
 import { passed, places, traveller } from "../strip";
-import { gathers, isCorner, type WorldTools } from "../worldTools";
+import { THIN, gathers, isCorner, type WorldTools } from "../worldTools";
 import type { city } from "./city";
 import type { gear } from "./gear";
 import type { Sign, Signs } from "./signs";
@@ -16,11 +16,19 @@ const LINE = 30;
 /** The line is only there where the city goes on for this much, and it ends behind the first house of a place. */
 const LINE_FROM = 330;
 const LINE_ENDS = 84;
+/** Seconds in which everything beside a title is back where it was, how fast the train goes, and half its length. */
+const PERIOD = 40;
+const TRAIN = { speed: 30, half: 30 };
+type HouseOnTheWay = { x: number; wide: number; size: number };
+/** The two houses that stand before the line. */
+const [MAST_HOUSE, DISH_HOUSE] = [{ x: -352, wide: 30, size: 0.95 }, { x: -608, wide: 24, size: 0.9 }];
+/** Over how much sky a flying car comes and goes. */
+const HAZE = 46;
 
 /** Neon city on the pages beyond Home and on the site's own tools: one street of it, after the rain. */
 export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, things: ReturnType<typeof gear>, town: ReturnType<typeof city>): WorldTools {
   const { light, tone, ground } = look;
-  const { steel, dark, plate, stroke, dot, stall, machine, cooler, drone } = things;
+  const { steel, dark, plate, stroke, dot, steam, stall, machine, cooler, drone } = things;
   const night: Rgb = light ? [92, 94, 140] : ink.wall;
 
   /** Somebody under an umbrella, light enough at night to be seen against the page. */
@@ -108,18 +116,36 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
     at(g, 23, 0, 0, 1, () => says(g, -50, { kind: "tall", says: "cron", ink: "lime", size: 9.4 }));
     at(g, -3, 0, 0, 1, () => says(g, -11, { kind: "flat", says: "03:00", ink: "pink", size: 7 }));
   };
-  /** The train comes through every forty seconds, and is gone behind the first tall house. */
-  const trainBy = (g: Pen, from: number, t: number) => {
-    const u = (t / 40) % 1;
-    if (u > 0.6) return;
-    const x = from + 60 + (u / 0.6) * (-from - 200);
+  /** The train comes through once in every round, and is gone behind the first tall house, which begins at `until`. It goes behind the `houses` that stand before the line. */
+  const trainBy = (g: Pen, from: number, until: number, t: number, houses: readonly HouseOnTheWay[] = []) => {
+    const x = from + 60 + t * TRAIN.speed;
+    if (x > until + TRAIN.half) return;
     g.save();
     g.beginPath();
-    g.rect(from, -LINE - 14, -LINE_ENDS - from, 18);
+    let open = from;
+    for (const { x: middle, wide, size } of houses.filter((house) => house.x > from + THIN)) {
+      const half = (wide / 2 + 1) * size;
+      g.rect(open, -LINE - 14, middle - half - open, 18);
+      open = middle + half;
+    }
+    g.rect(open, -LINE - 14, until - open, 18);
     g.clip();
     g.globalAlpha = smooth((x - from - 60) / 90);
     at(g, x, -LINE, 0, 0.8, () => town.train(g, 0));
     g.restore();
+  };
+  /** Flying cars, each on its own height: between where and where, from which of the two at the start, how high, how large. */
+  const traffic = (g: Pen, from: number, t: number) => {
+    for (const [i, [west, east, start, y, way, s, colour]] of ([[-640, -140, -268, -92, -1, 0.9, ink.pink], [-770, -170, -452, -101, 1, 0.7, ink.cyan], [-880, -640, -704, -74, 1, 0.5, ink.amber]] as const).entries()) {
+      if (start < from + THIN) continue;
+      const along = (way > 0 ? start - west : east - start) / (east - west);
+      const gone = ((along + t / PERIOD) % 1) * (east - west);
+      const x = way > 0 ? west + gone : east - gone;
+      g.save();
+      g.globalAlpha = smooth((x - Math.max(west, from + 20)) / HAZE) * smooth((east - x) / HAZE);
+      town.car(g, x, y + Math.sin((t / PERIOD) * TAU * 4 + i) * 0.8, way, s, colour);
+      g.restore();
+    }
   };
   const block = (g: Pen, wide: number, high: number, seed: number, top: number) => {
     house(g, wide, high, seed);
@@ -331,11 +357,15 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
         [140, (g) => walker(g, 0, 0, ink.violet), 1.44],
       ],
       // A stop under the line, where a few people wait, and quiet streets on both sides of it.
-      farther: [[-268, (g) => town.car(g, 0, -92, -1, 0.9, ink.pink)], [-452, (g) => town.car(g, 0, -101, 1, 0.7, ink.cyan)], [-704, (g) => town.car(g, 0, -74, 1, 0.5, ink.amber)], [-352, (g) => block(g, 30, 52, 44, 0), 0.95], [-560, trainStop], [-608, (g) => block(g, 24, 70, 51, 2), 0.9]],
+      farther: [[MAST_HOUSE.x, (g) => block(g, MAST_HOUSE.wide, 52, 44, 0), MAST_HOUSE.size], [-560, trainStop], [DISH_HOUSE.x, (g) => block(g, DISH_HOUSE.wide, 70, 51, 2), DISH_HOUSE.size]],
       few: [[-28, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [16, teaHouse, 1.05]],
       moves: (g, put, t, from) => {
-        if (from < -LINE_FROM) trainBy(g, from, t);
-        if (!isCorner(from)) put(82, (g) => at(g, 0, -64, 0, 1, () => drone(g, 0, 0, 1, smooth(Math.sin((t / 20) * TAU) * 2 + 1), t)));
+        put(16, (g) => steam(g, 0.64, t), isCorner(from) ? 1.05 : 1.36);
+        if (isCorner(from)) return;
+        traffic(g, from, t);
+        // Its first house has a sign that hangs out over the line.
+        trainBy(g, from, -118, t, [DISH_HOUSE, MAST_HOUSE]);
+        put(82, (g) => at(g, 0, -64, 0, 1, () => drone(g, 0, 0, 1, smooth(Math.sin((t / 20) * TAU) * 2 + 1), (t / 8) * TAU)));
       },
     },
     library: {
@@ -343,7 +373,7 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
       stands: [[-54, archive, 1.05], [24, (g) => cooler(g, 0, 0, 1, 0, 0), 1.2], [66, (g) => machine(g, 0, 0, 1, 0.7), 1.1], [112, (g) => walker(g, 0, 0, ink.pink), 1.7]],
       farther: [[-318, (g) => stall(g, 0, 0, 1, 0, 0), 1.2], [-286, (g) => walker(g, 0, 0, ink.lime), 1.4], [-352, (g) => walker(g, 0, 0, ink.cyan), 1.4], [-560, (g) => block(g, 40, 40, 73, 2), 0.95], [-606, (g) => block(g, 22, 72, 80, 1), 0.88]],
       moves: (g, _, t, from) => {
-        if (from < -LINE_FROM) trainBy(g, from, t);
+        if (from < -LINE_FROM) trainBy(g, from, -LINE_ENDS, t);
       },
     },
     calendar: {

@@ -220,10 +220,10 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
     const sits = wide ? { x: put(0.645), y: y - 17, size: 0.7 } : { x: put(0.28), y: y - 1, size: 0.86 };
     return {
       area: stretchArea(room, TALLEST),
-      movesIn: { x: wide ? put(0.48) : sits.x - 22, y: floor - 58, w: wide ? w * 0.36 : 44, h: 60 },
+      movesIn: wide ? stretchArea(room, TALLEST) : { x: sits.x - 22, y: floor - 58, w: 44, h: 60 },
       still: (g) => {
         const land = wholeStretch(room);
-        if (wide) beyond(g, room, y - 1);
+        if (wide) beyond.lies(g, room, y - 1);
         if (wide) lowMoon(g, put(0.735) - 34, y - 70, 17);
         farWood(g, x, w, y - 1, wide ? 30 : 20, 7);
         g.fillStyle = thinningOut(g, land.x, land.w, turf, 0.95, 0.08);
@@ -245,7 +245,9 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
       },
       move: (g, t) => {
         at(g, sits.x, sits.y, 0, sits.size, () => squirrel(g, Math.sin((t / 3) * TAU) * Math.max(0, Math.sin((t / 6) * TAU))));
-        if (wide) hedgehog(g, put(0.555), y - 1, 0.64, (t / 6) * TAU);
+        if (!wide) return;
+        hedgehog(g, put(0.555), y - 1, 0.64, (t / 6) * TAU);
+        beyond.moves(g, room, y - 1, (t / 12) * TAU);
       },
     };
   };

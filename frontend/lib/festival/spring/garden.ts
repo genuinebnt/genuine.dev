@@ -12,9 +12,10 @@ type Room = NonNullable<Part["room"]>;
 const NARROWEST = 60;
 const WIDE = 300;
 const TALLEST = 100;
-/** Seconds between two looks round of a bird, and seconds the boat takes to rock once. */
+/** Seconds between two looks round of a bird, seconds the boat takes to rock once, and seconds a petal takes down the brook. */
 const LOOKS = 6;
 const ROCKS = 6;
+const FLOWS = 12;
 const DEEP = { phone: 50, wide: 78 };
 const HEADROOM = { phone: 56, empty: 116, lost: 116 };
 
@@ -203,10 +204,20 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     }
     g.restore();
   };
+  /** The light on the brook's water, and petals that come down with it from under the bridge. Both are back after one `turn`. */
+  const flowing = (g: Pen, x: number, y: number, half: number, turn: number) => {
+    const glints = [[-0.56, 4.6, 0.3], [0.1, 5.4, 0.34], [-0.2, 2.6, 0.46], [-0.76, 0.6, 0.3], [0.42, 0.8, 0.3]];
+    line(g, pick("rgba(255,255,255,.95)", "rgba(180,204,232,.62)"), 0.8, glints.map(([from, up, long], i) => `M${x + half * (from + Math.sin(turn * 2 + i * 1.9) * 0.07)} ${y - up} h${half * long}`).join(" "));
+    for (const [i, side] of [-0.46, 0.2, 0.6].entries()) {
+      const down = (turn / TAU + i * 0.37) % 1;
+      g.globalAlpha = Math.min(1, down * 6, (1 - down) * 6);
+      petal(g, x + half * side * (0.7 + 0.3 * down) + Math.sin(turn * 3 + i) * 1.6, y - 6 + down * 6.4, 0.3 + Math.sin(turn + i) * 0.5, 2.6 + down, light ? 0.5 : -0.5);
+    }
+    g.globalAlpha = 1;
+  };
   /** A brook under the bridge at `x`, `half` wide each way, its near edge on `y`: it lies between two banks and comes towards the reader. */
   const brook = (g: Pen, x: number, y: number, half: number) => {
     fill(g, `rgb(${water})`, `M${x - half * 0.7} ${y - 7} H${x + half * 0.7} C${x + half * 0.76} ${y - 4} ${x + half} ${y - 2.4} ${x + half} ${y + 1.4} H${x - half} C${x - half} ${y - 2.4} ${x - half * 0.76} ${y - 4} ${x - half * 0.7} ${y - 7} Z`);
-    line(g, pick("rgba(255,255,255,.95)", "rgba(180,204,232,.62)"), 0.8, `M${x - half * 0.56} ${y - 4.6} h${half * 0.3} M${x + half * 0.1} ${y - 5.4} h${half * 0.34} M${x - half * 0.2} ${y - 2.6} h${half * 0.46} M${x - half * 0.76} ${y - 0.6} h${half * 0.3} M${x + half * 0.42} ${y - 0.8} h${half * 0.3}`);
     for (const m of [-1, 1]) {
       fill(g, `rgb(${moss})`, `M${x + m * half * 1.5} ${y + 1.4} C${x + m * half * 1.36} ${y - 4} ${x + m * half * 1.1} ${y - 7.6} ${x + m * half * 0.66} ${y - 7.4} C${x + m * half * 0.74} ${y - 4} ${x + m * half * 0.98} ${y - 2.6} ${x + m * half} ${y + 1.4} Z`);
       rock(g, x + m * half * 0.96, y + 1, 0.56);
@@ -216,16 +227,17 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
   // ── Beside the Articles title ──
   /** How far along the stone lantern stands, which a bird sits on. */
   const LANTERN = 0.49;
+  const BRIDGE = 0.632;
   const large = (g: Pen, room: Room, y: number) => {
     const { x, w } = room;
     const land = wholeStretch(room);
     const put = (share: number) => x + w * share;
-    beyond(g, room, y - 1.4);
+    beyond.lies(g, room, y - 1.4);
     farTrees(g, x, w, y - 1, 30, 7);
     g.fillStyle = thinningOut(g, land.x, land.w, moss, light ? 0.95 : 0.9, 0.08);
     g.fillRect(land.x, y - 2.4, land.w, 2.8);
     // Tea under the tree, by the bridge.
-    const over = put(0.632);
+    const over = put(BRIDGE);
     fence(g, put(0.717), put(0.817), y - 1.6);
     brook(g, over, y - 1, 38);
     at(g, put(0.282), y - 1.6, 0, 1.24, () => cherryTree(g, 4));
@@ -252,9 +264,14 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     const perch = wide ? { x: x + w * LANTERN - 1, y: floor - 51.4, size: 0.72 } : { x: x + w * 0.27 - 1, y: floor - 35.2, size: 0.58 };
     return {
       area: stretchArea(room, TALLEST),
-      movesIn: { x: perch.x - 20, y: perch.y - 18, w: 40, h: 22 },
+      movesIn: wide ? stretchArea(room, TALLEST) : { x: perch.x - 20, y: perch.y - 18, w: 40, h: 22 },
       still: (g) => (wide ? large : small)(g, room, floor - 0.5),
-      move: (g, t) => bird(g, perch.x, perch.y, perch.size, -1, olive, (t / LOOKS) * TAU, true),
+      move: (g, t) => {
+        bird(g, perch.x, perch.y, perch.size, -1, olive, (t / LOOKS) * TAU, true);
+        if (!wide) return;
+        beyond.moves(g, room, floor - 1.9, (t / FLOWS) * TAU);
+        flowing(g, x + w * BRIDGE, floor - 1.5, 38, (t / FLOWS) * TAU);
+      },
     };
   };
 
@@ -376,5 +393,5 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     };
   };
 
-  return { beyond, besideTitle, adrift, stoneLantern, teaBench, bridge, brook, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss };
+  return { beyond, besideTitle, adrift, stoneLantern, teaBench, bridge, brook, flowing, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss };
 }

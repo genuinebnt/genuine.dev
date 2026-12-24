@@ -29,13 +29,13 @@ const ROOMY = 440;
  */
 const SKATERS: { off: number; up: number; size: number; dir: number; coat: "rose" | "ochre" | "teal"; swing: number; reach: number; late?: number; stick?: boolean }[] = [
   { off: 0, up: 8.2, size: 1.16, dir: -1, coat: "rose", swing: 0.8, reach: 34 },
-  { off: 74, up: 13.2, size: 0.72, dir: 1, coat: "ochre", swing: -0.6, reach: 24 },
-  { off: 86, up: 13.4, size: 0.66, dir: 1, coat: "teal", swing: 0.4, reach: 24, late: 0.5 },
-  // A game with a puck, far out.
-  { off: 262, up: 13, size: 0.74, dir: 1, coat: "rose", swing: 0.9, reach: 16, stick: true },
-  { off: 288, up: 14.2, size: 0.64, dir: 1, coat: "teal", swing: -0.4, reach: 13, late: 3.4, stick: true },
-  { off: 238, up: 11.6, size: 0.82, dir: -1, coat: "ochre", swing: 0.2, reach: 18, late: 1.6, stick: true },
-  { off: 214, up: 14, size: 0.66, dir: -1, coat: "teal", swing: 0.6, reach: 14, late: 5, stick: true },
+  { off: 72, up: 13.2, size: 0.72, dir: 1, coat: "ochre", swing: -0.6, reach: 24 },
+  { off: 87, up: 13.4, size: 0.66, dir: 1, coat: "teal", swing: 0.4, reach: 24, late: 0.5 },
+  // A game with a puck, far out: each keeps to a stretch of their own.
+  { off: 268, up: 13, size: 0.74, dir: 1, coat: "rose", swing: 0.9, reach: 12, stick: true },
+  { off: 297, up: 14.2, size: 0.64, dir: 1, coat: "teal", swing: -0.4, reach: 10, late: 3.4, stick: true },
+  { off: 238, up: 11.6, size: 0.82, dir: -1, coat: "ochre", swing: 0.2, reach: 12, late: 1.6, stick: true },
+  { off: 208, up: 14, size: 0.66, dir: -1, coat: "teal", swing: 0.6, reach: 11, late: 5, stick: true },
   { off: 446, up: 9.8, size: 1, dir: 1, coat: "teal", swing: 1, reach: 58 },
   { off: 648, up: 14.4, size: 0.58, dir: -1, coat: "ochre", swing: 0.3, reach: 24 },
   { off: 657, up: 14.4, size: 0.5, dir: -1, coat: "rose", swing: -0.5, reach: 24, late: 0.4 },

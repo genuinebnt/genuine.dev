@@ -28,6 +28,7 @@ export const skyAlive = (look: Look): Alive => {
         // The house stands behind what grows round it.
         k.plate(g, -7, -12, 12, 10, 0.4, white, 0.6);
         if (chapter > 7) k.form(g, "M-9-11.6L-1-19L7-11.6Z", k.wash(ink.coral, 0.86), 0.6);
+        else k.draw(g, "M-9-11.6L-1-19L7-11.6M-5-12V-15.4M-1-12V-19M3-12V-15.4", 1, wood);
         k.plate(g, -1.6, -8, 3.4, 6, 0.4, wood, 0.4);
         if (chapter > 7) shed(g, 5, -4.3, -7.5, 9, light ? 0.3 : 0);
         k.plate(g, -5.6, -9, 2.6, 3, 0.3, chapter > 7 ? lit : k.wash(ink.shell, 0.5), 0.4);
@@ -58,7 +59,7 @@ export const skyAlive = (look: Look): Alive => {
   const kite: Alive["secret"]["draw"] = (g, found) => {
     const [px, py] = [953, 139];
     // A cloud of its own, as firm as the one the hut stands on.
-    for (const [dx, dy, r] of [[-14, 5, 5], [2, 5, 5], [-6, 5, 8]]) k.disc(g, px + dx, py + dy, r, light ? "#ffffff" : tone(0.34, ink.shell), 0, r * 0.62);
+    for (const [dx, dy, r] of [[-14, 5, 5], [2, 5, 5], [-6, 5, 8]]) k.disc(g, px + dx, py + dy, r, light ? "#ffffff" : tone(0.26, [214, 204, 236]), 0, r * 0.62);
     if (!found) {
       // It lies against its post on the cloud.
       return k.at(g, px - 2, py, 0.64, () => {
@@ -68,7 +69,7 @@ export const skyAlive = (look: Look): Alive => {
     }
     const [x, y, s] = found === 1 ? [940, 104, 0.6] : [932, 76, 0.75];
     k.draw(g, `M${px} ${py - 4}Q${px - 2} ${(y + py) / 2 + 12} ${x} ${y}`, 0.5);
-    k.draw(g, `M${px} ${py}v-6`, 1, wood);
+    k.draw(g, `M${px} ${py + 3}v-9`, 1, wood);
     k.at(g, x, y, s, () => {
       k.draw(g, "M-1 9Q-7 13-3 17Q2 21-4 26", 0.6, k.wash(ink.gold, 1));
       for (const [tx, ty] of [[-4.6, 13.4], [-1.6, 18.6], [-3.6, 25]]) k.form(g, `M${tx} ${ty}l-2.6-1.6v3.2ZM${tx} ${ty}l2.6-1.6v3.2Z`, k.wash(ink.teal, 0.9), 0.3);

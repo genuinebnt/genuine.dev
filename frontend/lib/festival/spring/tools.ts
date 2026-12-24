@@ -18,7 +18,7 @@ type Drawn = { flowers: ReturnType<typeof cherry>; grounds: ReturnType<typeof ga
 export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark }, grounds, lying }: Drawn) {
   const { light, tone, ground: page } = look;
   const { lamp } = springInks(look);
-  const { stoneLantern, teaBench, bridge, brook, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss } = grounds;
+  const { stoneLantern, teaBench, bridge, brook, flowing, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss } = grounds;
   const bird = songbird(look);
   const wood = tone(light ? 0.76 : 0.62, bark);
 
@@ -101,6 +101,7 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
         (g) => at(g, -2, 0, 0, 0.94, () => teaBench(g)),
         (g) => {
           brook(g, 0, 0.6, 34);
+          flowing(g, 0, 0.6, 34, 0);
           at(g, 0, -4, 0, 0.74, () => bridge(g));
         },
       ],
@@ -189,7 +190,8 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
     return {
       area,
       still: (g) => {
-        grounds.beyond(g, room, room.floor);
+        grounds.beyond.lies(g, room, room.floor);
+        grounds.beyond.moves(g, room, room.floor, 0);
         farTrees(g, along(0.04), along(0.96) - along(0.04), place(0.5).y + 3, 34, 7);
         ground(g, moss, light ? 0.95 : 0.9);
         stand(g, (share, draw, size = 1) => at(g, place(share).x, place(share).y, 0, size, draw), place);
@@ -212,6 +214,7 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
       if (!light) haze(g, place(0.41).x, place(0.41).y, 30, 4, 0, `rgb(${lamp})`, 0.3);
       put(0.41, () => stoneLantern(g), 1.06);
       brook(g, place(0.535).x, place(0.535).y, 40);
+      flowing(g, place(0.535).x, place(0.535).y, 40, 0);
       at(g, place(0.535).x, place(0.535).y - 3.6, 0, 1.04, () => bridge(g));
       put(0.665, () => cherryTree(g, 11, -1));
     });

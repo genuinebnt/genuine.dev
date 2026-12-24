@@ -16,6 +16,8 @@ const NARROWEST = 340;
 /** How deep the quay is, from the water to the foot of the scene. People stand in the middle of it. */
 const QUAY = 11;
 const STANDS = 5;
+/** Seconds in which a boat on the lake drifts out and back. */
+const DRIFTS = 24;
 type Room = NonNullable<Part["room"]>;
 
 /** Small things for the places beside a title, and the page that is not there: a garden wall with a round gate. */
@@ -298,8 +300,9 @@ export function courtyard(look: Look, moving: boolean) {
     g.stroke();
     fill(g, tone(light ? 0.6 : 0.5, stone), `M${x0 + 4} ${top + 2} v-7 q0 -2 2.4 -2 q2.4 0 2.4 2 v7 Z`);
   };
+  type Lake = { seed: number; tower: number; open: readonly [number, number]; bank: number };
   /** The lake with the old town on its far side, from where the title ends to where the scene does, and the quay in front from `bank` on. */
-  const lakeside = (g: Pen, { x, w, free, floor }: Room, { seed, tower, open, bank }: { seed: number; tower: number; open: readonly [number, number]; bank: number }) => {
+  const lakeside = (g: Pen, { x, w, free, floor }: Room, { seed, tower, open, bank }: Lake) => {
     const from = x + w - free;
     const shore = floor - 23;
     town(g, { x: from, w: free, foot: shore, high: 46, seed, tower, open });
@@ -314,11 +317,16 @@ export function courtyard(look: Look, moving: boolean) {
       if (X < from + 60 || (X > bank - 26 && Y > floor - QUAY - 2)) continue;
       lotus(g, X, Y, 0.34 + near * 0.42);
     }
+    quay(g, bank, x + w, floor);
+  };
+  /** The boats on it, which drift a little way and back in one `turn`. */
+  const boats = (g: Pen, { x, w, free, floor }: Room, { open, bank }: Lake, turn: number) => {
+    const shore = floor - 23;
     const sail = open[0] + (open[1] - open[0]) * 0.4;
     const size = sail < bank - 40 ? 0.86 : 0.5;
-    at(g, sail, shore + 4.5 + (size - 0.5) * 34, 0, size, () => boat(g, size + 0.2));
-    if (free > 620) at(g, from + free * 0.29, shore + 6, 0, 0.44, () => boat(g, 0.7));
-    quay(g, bank, x + w, floor);
+    const rock = Math.sin(turn * 4) * 0.02;
+    at(g, sail + Math.sin(turn) * 11, shore + 4.5 + (size - 0.5) * 34 + Math.sin(turn * 3) * 0.4, rock, size, () => boat(g, size + 0.2));
+    if (free > 620) at(g, x + w - free * 0.71 - Math.sin(turn) * 7, shore + 6, -rock, 0.44, () => boat(g, 0.7));
   };
 
   /** An open pavilion on a stone step, with lanterns at its corners: the feast is in it. Its middle at 0, 148 wide and 94 high. */
@@ -357,7 +365,9 @@ export function courtyard(look: Look, moving: boolean) {
       area: { x: x + w - room.free, y: floor - 122, w: room.free, h: 126 },
       still: (g) => {
         const here = x + w * 0.62;
-        lakeside(g, room, { seed: 12, tower: here - 146, open: [here - 310, here - 166], bank: here - 98 });
+        const view: Lake = { seed: 12, tower: here - 146, open: [here - 310, here - 166], bank: here - 98 };
+        lakeside(g, room, view);
+        boats(g, room, view, 0);
         put(g, here, y, 1.04, () => pavilion(g, () => at(g, 0, -3.4, 0, 1.02, () => reunion(g))));
         put(g, here + 104, y, 1.06, () => kumquat(g, 3));
       },
@@ -372,7 +382,9 @@ export function courtyard(look: Look, moving: boolean) {
     return {
       area: { x: x + w - room.free, y: floor - 122, w: room.free, h: 126 },
       still: (g) => {
-        lakeside(g, room, { seed: 31, tower: here - 262, open: [here - 212, here + 52], bank: here - 132 });
+        const view: Lake = { seed: 31, tower: here - 262, open: [here - 212, here + 52], bank: here - 132 };
+        lakeside(g, room, view);
+        boats(g, room, view, 0);
         put(g, here - 90, y, 1.2, () => standing(g));
         put(g, here - 42, y, 1.08, () => parent(g));
         put(g, here - 23, y, 1.04, () => covering(g));
@@ -400,14 +412,17 @@ export function courtyard(look: Look, moving: boolean) {
     const y = floor - STANDS;
     const put0 = (share: number) => x + w * share;
     const size = Math.min(1.08, w / 480);
+    const view: Lake = { seed: 7, tower: put0(0.05), open: [put0(0.05) - 170, put0(0.05) - 20], bank: put0(0.42) - 158 * size };
     return {
       area: { x: x + w - room.free, y: floor - 118, w: room.free, h: 122 },
-      movesIn: { x: put0(0.42) - 150 * size, y: floor - 78 * size, w: 290 * size, h: 80 * size },
       still: (g) => {
-        lakeside(g, room, { seed: 7, tower: put0(0.05), open: [put0(0.05) - 170, put0(0.05) - 20], bank: put0(0.42) - 158 * size });
+        lakeside(g, room, view);
         put(g, put0(0.83), y, size, () => gate(g));
       },
-      move: (g, t) => put(g, put0(0.42), y, size, () => dragonDance(g, t)),
+      move: (g, t) => {
+        boats(g, room, view, (t / DRIFTS) * TAU);
+        put(g, put0(0.42), y, size, () => dragonDance(g, t));
+      },
     };
   };
 

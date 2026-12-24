@@ -1,4 +1,4 @@
-import { haze, seeded, smooth, type Pen } from "../look";
+import { TAU, haze, seeded, smooth, type Pen } from "../look";
 import { nightStars, THIN, isCorner, type Place, type Stand, type WorldTools } from "../worldTools";
 import type { OvergrownCity } from "./city";
 import { POUR, type OvergrownGarden } from "./garden";
@@ -6,10 +6,15 @@ import type { OvergrownPlants } from "./plants";
 
 /** Seconds of one round of what moves beside a title. */
 const PERIOD = 60;
+/** The birds over the valley: how fast they go, and where they are out of sight. It is well before whatever stands at the row's right end. */
+const FLOCK = { speed: 21, gone: 150 };
+/** Leaves on their way down from the trees on the bridge: where each lets go, and when, as a share of `LEAF_FALLS` seconds. */
+const LEAVES = [[-66, -86, 0.1], [126, -96, 0.45], [-48, -80, 0.72]] as const;
+const LEAF_FALLS = 20;
 
 /** The same city further along: beside the titles, under the facts of ⌘K, and where a page comes to nothing. */
 export function overgrownPlaces(plants: OvergrownPlants, garden: OvergrownGarden, city: OvergrownCity): Pick<WorldTools, "land" | "onward" | "shelf" | "library" | "calendar" | "lost"> {
-  const { look, ink, pens, c, stem, leaf, tuft, flower, fern, umbel, ivy, trail, tree, seedling, bird, fireflies, lit } = plants;
+  const { look, ink, pens, c, stem, leaf, tuft, flower, fern, umbel, ivy, trail, tree, seedling, bird, farBird, fireflies, lit } = plants;
   const { robot, cabbage, tomato, sunflower, bed, slat, barrow, bench, inkOnPaper, paper } = garden;
   const { streetSign, shelter, rack, bookBox, streetClock, deer, fox, hedgehog, mushrooms } = city;
   const { light, tone } = look;
@@ -142,9 +147,9 @@ export function overgrownPlaces(plants: OvergrownPlants, garden: OvergrownGarden
     viaduct(g, x, w);
     meadow(g, x, w, 0, 1);
   };
-  /** Trees and deer on that meadow, a long way off. */
+  /** Trees on that meadow, a long way off, and deer on the crest of its hill, with the sky behind their legs. */
   const farTree = (h: number, seed: number) => (g: Pen) => tree(g, 0, -6, h, seed, { k: 0.48, size: 1.7 + h * 0.012, many: 7, levels: h > 22 ? 4 : 3, tints: paleTints });
-  const FARTHER: readonly Stand[] = [[-960, farTree(16, 9)], [-706, farTree(20, 3)], [-690, farTree(13, 14)], [-604, (g) => (deer(g, 0, -7, -0.4, true), deer(g, 19, -8, 0.37, false))], [-546, farTree(29, 21)], [-462, farTree(17, 8)], [-378, farTree(36, 27)], [-356, farTree(23, 16)], [-268, farTree(31, 33)]];
+  const FARTHER: readonly Stand[] = [[-960, farTree(16, 9)], [-706, farTree(20, 3)], [-690, farTree(13, 14)], [-604, (g) => (deer(g, 0, rise(-604) + 1, -0.4, true), deer(g, 19, rise(-585) + 1, 0.37, false))], [-546, farTree(29, 21)], [-462, farTree(17, 8)], [-378, farTree(36, 27)], [-356, farTree(23, 16)], [-268, farTree(31, 33)]];
 
   // ── Beside the titles ──
   const flowers = (...stalks: (readonly [x: number, h: number, kind: Parameters<typeof flower>[4]])[]) => (g: Pen) => {
@@ -165,18 +170,48 @@ export function overgrownPlaces(plants: OvergrownPlants, garden: OvergrownGarden
     for (let i = 0; i < 2; i++) cabbage(g, 16 + i * 13.6, -7.4, 0.88);
     lit(g, 40, -18, 46, 0.4, 0.42);
   };
-  const GARDENER = -26;
-  const watering = (g: Pen, t: number) => robot(g, 0, -0.4, -1, { tip: POUR, falls: 18, flow: t * 16 });
+  const GARDENER = -33;
+  /** It leans a little this way and that, so that every root gets some. */
+  const watering = (g: Pen, t: number, side: 1 | -1) => robot(g, 0, -0.4, side, { tip: POUR + Math.sin((t / 6) * TAU) * 0.035, falls: 18, flow: t * 16 });
+  /** Three birds that cross the sky over the bridge, each with a rhythm of its own: some beats, and then it glides. */
+  const flock = (g: Pen, t: number, from: number) => {
+    const start = from + 40;
+    // When the page opens they are half way.
+    const at0 = (FLOCK.gone - start) / FLOCK.speed / 2;
+    const x = start + ((t + at0) % PERIOD) * FLOCK.speed;
+    for (const [i, [dx, dy, s]] of [[0, 0, 0.8], [-17, -5, 0.66], [-23, 6, 0.6]].entries()) {
+      const seen = smooth((x + dx - start) / 60) * smooth((FLOCK.gone - x - dx) / 60);
+      if (!seen) continue;
+      const beats = smooth(Math.sin((t / 5) * TAU + i * 1.7) * 2 + 0.6);
+      g.globalAlpha = seen;
+      farBird(g, x + dx, -101 + dy + Math.sin((t / 10) * TAU + i) * 2, s, 0.5 + Math.sin(t * TAU * 1.4 + i * 2) * 0.9 * beats, 0.6);
+    }
+    g.globalAlpha = 1;
+  };
+  const LEAF_TINTS = [c(ink.fresh, 0.8), c(ink.leaf, 0.7), c(ink.straw, 0.9)];
+  const falling = (g: Pen, t: number) => {
+    for (const [i, [x, y, later]] of LEAVES.entries()) {
+      // It is in the air for little more than half of its time, and lies out of sight for the rest.
+      const u = ((t / LEAF_FALLS + later) % 1) / 0.6;
+      if (u >= 1) continue;
+      const sway = Math.sin(u * 13 + i * 2);
+      g.globalAlpha = smooth(u / 0.08) * smooth((1 - u) / 0.12);
+      leaf(g, x + u * 34 + sway * 5, y - y * 0.88 * u - Math.abs(sway) * 1.6, 4.4, 1.7, 0.6 + sway * 0.9, LEAF_TINTS[i]);
+    }
+    g.globalAlpha = 1;
+  };
   const shelf: WorldTools["shelf"] = {
     stands: [
       [-212, cowParsley], [-168, (g) => slat(g, 0, 0.4, "0 6 * * * water", 60, 10, 6.4, 17, -0.02)], [-150, flowers([0, 10, "poppy"], [9, 8, "poppy"])], [-100, tomatoBed],
       [34, (g) => rack(g, 0, 0.4, 1)], [104, (g) => shelter(g, 0, 0.4, 1)], [174, flowers([0, 12, "bell"], [8, 9, "buttercup"])],
     ],
     farther: FARTHER,
-    few: [[-18, (g) => robot(g, 0, -0.4, 1, { tip: POUR, falls: 18 }), 1], [24, (g) => { const q = seeded(3); for (const [x, s] of [[0, 0.9], [13, 0.8]]) cabbage(g, x, 0.4, s); tuft(g, 22, 0.5, 8, 8, q); }]],
+    few: [[24, (g) => { const q = seeded(3); for (const [x, s] of [[0, 0.9], [13, 0.8]]) cabbage(g, x, 0.4, s); tuft(g, 22, 0.5, 8, 8, q); }]],
     moves: (g, put, t, from) => {
-      if (isCorner(from)) return;
-      put(GARDENER, (pen) => watering(pen, t));
+      if (isCorner(from)) return put(-18, (pen) => watering(pen, t, 1));
+      flock(g, t, from);
+      falling(g, t);
+      put(GARDENER, (pen) => watering(pen, t, -1));
       fireflies(g, [[-160, -46, 1], [-236, -34, 0.8], [-104, -56, 0.8], [6, -62, 0.7], [72, -30, 0.9], [168, -36, 0.9], [-119, -16, 0.8]], t / PERIOD);
     },
   };

@@ -6,12 +6,16 @@ import type { SkyThings } from "./things";
 
 /** Seconds the small taxi takes once round the assistant's star. */
 const ROUND = 2.6;
+/** Seconds in which everything beside the Articles title is back where it was. */
+const PERIOD = 60;
 /** Where the island at the far end of the cable floats, from the middle of the quay. */
 const ISLAND = -520;
 /** And a smaller one on the way there. */
 const HALFWAY = -232;
 /** The cable: from the far island over the near one to the nearest of the quay's towers. */
 const CABLE = [[ISLAND + 26, -50], [HALFWAY, -62], [-40, -64]] as const;
+/** Where the airship is, as far out as anything gets. */
+const AIRSHIP = -726;
 /** How much of a place the quay takes, from its middle to each end. */
 const QUAY = 0.41;
 /** How high over the clouds the quay hangs. */
@@ -20,7 +24,7 @@ const ALOFT = 15;
 /** Sky city on the pages beyond Home and on the site's own tools: a quay of it, with its gardens and its wind. */
 export function skyTools(look: Look, things: SkyThings): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, terrarium, balloon, needle, greenhouse, terrace, strip } = things;
+  const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, mast, vanes, terrarium, balloon, needle, greenhouse, terrace, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
 
   /** Words on a dark plate with a light in them, their middle at x, y. */
@@ -147,10 +151,14 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
   };
 
   // ── What stands on the quay ──
-  /** Two boxes on a beam, and somebody who keeps them level. */
-  const balancer = (g: Pen) => {
+  /** What the load balancer's beam lies on. */
+  const post = (g: Pen) => {
     form(g, "M-6 0C-5-2.4 5-2.4 6 0Z", shade, 0.5);
     form(g, "M-1.2-1.4L-.7-24L.7-24L1.2-1.4Z", white, 0.55);
+    sign(g, "load balancer", 0, -5.4, 3.4);
+  };
+  /** The beam with its boxes, which is never quite level. */
+  const scales = (g: Pen, turn: number) =>
     at(g, 0, -25, 1, () => {
       draw(g, "M-19 0L19 0", 2.2, line);
       draw(g, "M-19 0L19 0", 1.2, white);
@@ -162,9 +170,7 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
         }
       }
       disc(g, 0, 0, 2, wash(ink.coral, 0.8), 0.5);
-    }, -0.06);
-    sign(g, "load balancer", 0, -5.4, 3.4);
-  };
+    }, turn);
   const garden = (g: Pen) => {
     greenhouse(g, 0, 0, 24);
     tree(g, 31, 0, 4.4, ink.coral);
@@ -380,15 +386,26 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
     shelf: {
       // One quay: the towers, the garden that feeds them and what keeps them level.
       stands: [
-        [124, (g) => (turbine(g, 0, 0, 1, 0, 0), turbine(g, 19, 0, 0.7, 0, 0.4)), 1.8],
+        [124, (g) => (mast(g, 0, 0, 1), mast(g, 19, 0, 0.7)), 1.8],
         [-26, towers, 1.06],
         [-100, garden, 1.1],
-        [58, balancer, 1.1],
+        [58, post, 1.1],
       ],
-      farther: [[HALFWAY, (g) => at(g, -HALFWAY, 0, 1, () => cable(g, 1))], [ISLAND, (g) => at(g, -ISLAND, 0, 1, () => cable(g, 0))], [ISLAND, island], [HALFWAY, halfway], [-372, (g) => balloon(g, 0, -108, 1, 0, 0), 0.62], [-650, (g) => balloon(g, 0, -120, 1, 0, 0), 0.36], [-726, (g) => things.airship(g, 0, -150, 1), 0.34]],
-      few: [[-22, (g) => greenhouse(g, 0, 0, 17), 1.1], [12, (g) => gardener(g, 0, 0, 1, 0, 0), 1.1]],
+      farther: [[HALFWAY, (g) => at(g, -HALFWAY, 0, 1, () => cable(g, 1))], [ISLAND, (g) => at(g, -ISLAND, 0, 1, () => cable(g, 0))], [ISLAND, island], [HALFWAY, halfway]],
+      few: [[-22, (g) => greenhouse(g, 0, 0, 17), 1.1]],
       moves: (g, put, t, from) => {
-        if (isCorner(from)) return;
+        const turn = (t / PERIOD) * TAU;
+        if (isCorner(from)) {
+          // The gardener waters what grows beside the glass and has a rest, while a balloon goes up and down over it.
+          put(-28 + Math.sin(turn * 2) * 2, (pen) => balloon(pen, 0, -92 + Math.sin(turn * 8) * 5, 1, 0, 0), 0.36);
+          return put(12, (pen) => gardener(pen, 0, 0, 1, smooth(Math.sin(turn * 3) * 2), t), 1.1);
+        }
+        put(124, (pen) => (vanes(pen, 0, 0, 1, turn * 5), vanes(pen, 19, 0, 0.7, turn * 6)), 1.8);
+        put(58, (pen) => scales(pen, -0.02 - 0.04 * Math.cos(turn * 5)), 1.1);
+        // Whatever the wind holds up, further out than the quay.
+        for (const [i, [x, y, size]] of ([[-372, -108, 0.62], [-650, -120, 0.36]] as const).entries())
+          if (x > from + THIN) put(x + Math.sin(turn * 2 + i) * 4, (pen) => balloon(pen, 0, y + Math.sin(turn * 8 + i * 2) * 4, 1, 0, 0), size);
+        if (AIRSHIP > from + THIN) put(AIRSHIP + Math.sin(turn) * 12, (pen) => things.airship(pen, 0, -150, 1), 0.34);
         const reaches = [ISLAND, HALFWAY].findIndex((end) => from < end - THIN);
         if (reaches >= 0) {
           // To the last island there is room for, and back.
@@ -396,10 +413,10 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
           const [x, y] = along < 1 ? cableAt(0, along) : cableAt(1, along - 1);
           put(x, () => at(g, 0, y + 1, 1, () => cabin(g)));
         }
-        // A ferry over the gardens, up in the wind.
-        const u = (t / 60) % 1;
-        g.globalAlpha = Math.min(1, u * 12, (1 - u) * 12);
-        put(-190 + u * 380, () => at(g, 0, -96 + Math.sin(u * TAU * 3) * 2, 0.44, () => {
+        // A ferry from the towers to beyond the wind wheels.
+        const u = (t / 30 + 0.4) % 1;
+        g.globalAlpha = Math.min(1, u * 8, (1 - u) * 8);
+        put(8 + u * 184, () => at(g, 0, -96 + Math.sin(u * TAU * 3) * 2, 0.44, () => {
           form(g, "M-14-4C-14-7-9-8-5-8.4C-3-13 5-14 9-9C13-8.4 15-7 15-4.4C15-1.4 9-.6 0-.6C-9-.6-14-1.4-14-4Z", white, 1);
           form(g, "M-3.4-8.2C-1.6-12 5-12.6 7.8-8.8C4-8-1-7.8-3.4-8.2Z", glass, 0.7);
           lamp(g, 15, -4.4, 1.4, ink.lamp, 1, 12);

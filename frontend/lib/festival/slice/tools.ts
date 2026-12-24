@@ -1,13 +1,35 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import { isCorner, type WorldTools } from "../worldTools";
+import { THIN, isCorner, type WorldTools } from "../worldTools";
 import type { SliceThings } from "./things";
 
 /** Seconds the fan behind the assistant's star takes for one turn. */
 const ROUND = 1.5;
 /** How far from the end of the long street its first post stands. */
 const OVER = 480;
+/** The one on the bicycle beside the Articles title: where they are when the page opens, how far they ride along the lane before they turn back, and how large they are. */
+const RIDE = { at: -392, turns: -238, size: 0.47 };
+/** How far up the picture their lane is: it lies further off than the road in front. */
+const LANE = 4;
+/** Seconds of one round of what moves there, how long it takes to turn a bicycle round, and how much of a stretch goes into setting off and into slowing down. */
+const [ROUNDS_IN, TURNING, EASE] = [60, 0.8, 0.06];
+
+/** Where the bicycle is on a lane that begins at `from`: `way` goes from 1, to the right, to -1. They ride to its end and back for whoever is on foot, more often where it is short. */
+function alongTheLane(t: number, from: number) {
+  const start = from + THIN / 2;
+  const long = RIDE.turns - start;
+  const stretch = ROUNDS_IN / Math.max(1, Math.round(450 / long)) / 2;
+  const riding = stretch - TURNING;
+  // Set off so that at 0 they are where they are drawn when nothing moves.
+  const sinceStart = (t + riding * (((RIDE.at - start) / long) * (1 - EASE) + EASE / 2)) % (stretch * 2);
+  const isBack = sinceStart >= stretch;
+  const u = Math.min(1, (sinceStart % stretch) / riding);
+  const gone = u < EASE ? u ** 2 / (2 * EASE * (1 - EASE)) : u > 1 - EASE ? 1 - (1 - u) ** 2 / (2 * EASE * (1 - EASE)) : (u - EASE / 2) / (1 - EASE);
+  const turned = 1 - 2 * smooth(((sinceStart % stretch) - riding) / TURNING);
+  const [x, way] = isBack ? [start + long * (1 - gone), -turned] : [start + long * gone, turned];
+  return { x, way, rolled: ((x - RIDE.at) * Math.sign(way)) / RIDE.size };
+}
 
 /** Slice of life on the pages beyond Home and on the site's own tools: one street of the town, and nobody in a hurry. */
 export function sliceTools(look: Look, things: SliceThings): WorldTools {
@@ -107,7 +129,14 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     oldHouse(g, 0);
     // Washing that will be dry by four.
     draw(g, "M50 0L50-23M78 0L78-23M50-22C58-19 70-19 78-22", 0.8, wash(ink.wood, 1));
-    for (const [x, y, colour] of [[58, -20, ink.red], [70, -20, ink.yellow]] as const) form(g, `M${x - 3} ${y}L${x + 3} ${y}L${x + 5} ${y + 3}L${x + 3} ${y + 4}L${x + 3} ${y + 10}L${x - 3} ${y + 10}L${x - 3} ${y + 4}L${x - 5} ${y + 3}Z`, wash(colour, 0.7), 0.45);
+  };
+  /** The two shirts on that line. The wind takes one a little after the other. */
+  const shirts = (g: Pen, t: number) => {
+    for (const [i, [x, colour]] of ([[58, ink.red], [70, ink.yellow]] as const).entries()) at(g, x, -20, 1, () => {
+      const wind = Math.sin((t / 5) * TAU - i * 0.7) * 0.16 + Math.sin((t / 12) * TAU) * 0.1;
+      g.transform(1, 0, wind, 1, 0, 0);
+      form(g, "M-3 0L3 0L5 3L3 4L3 10L-3 10L-3 4L-5 3Z", wash(colour, 0.7), 0.45);
+    });
   };
   /** Everybody who waits here is promised a bus. */
   const busStop = (g: Pen) => {
@@ -128,7 +157,15 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     plate(g, 29.6, -20, 8.8, 9, 0.5, white, 0.45);
     for (const y of [-17.6, -15.6, -13.6]) draw(g, `M31 ${y}l6 0`, 0.4);
   };
-  const waiting = (g: Pen) => (busStop(g), person(g, 8, 0, 1.06, ink.pink, ink.roof, hair, ink.teal));
+  /** Who waits there. `out` from 0 to 1 is how far they lean out to see whether it comes: their feet stay where they are. */
+  const passenger = (g: Pen, out = 0) =>
+    at(g, 8, 0, 1, () => {
+      g.transform(1, 0, out * -0.2, 1, 0, 0);
+      person(g, 0, 0, 1.06, ink.pink, ink.roof, hair, ink.teal);
+    });
+  const waiting = (g: Pen) => (busStop(g), passenger(g));
+  /** Every twelve seconds they have a look. */
+  const lookingOut = (t: number) => smooth(((t % 12) - 4) / 1.1) * smooth((8 - (t % 12)) / 1.1);
   const bigTree = (g: Pen) => {
     form(g, "M-4 0C-2.6-14-3-24-4-34L4-34C3-24 3-14 5 0Z", wash(ink.wood, 0.8), 0.6);
     tree(g, 0, -28, 38, 5);
@@ -305,15 +342,25 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
         [-202, flowers, 1],
         [-142, home, 1.12],
         [-28, (g) => vending(g, 0, 0, 1, 0, 0), 1.06],
-        [56, waiting, 1.36],
+        [56, busStop, 1.36],
         [142, (g) => bicycle(g, 0, 0, 1, 0, 0), 0.96],
       ],
-      // Two on their way home from the sea, a good way off.
-      farther: [[-392, (g) => rider(g, 0, 0, 1, ink.yellow, ink.tile, hair), 0.47], [-446, (g) => person(g, 0, 0, 1.06, ink.red, ink.roof, hair), 0.7]],
-      few: [[-4, waiting, 1]],
+      // On the way home from the sea, a good way off. The other one has a bicycle.
+      farther: [[-446, (g) => person(g, 0, -LANE / 0.7, 1.06, ink.red, ink.roof, hair), 0.7]],
+      few: [[-4, busStop, 1]],
       moves: (g, put, t, from) => {
+        if (isCorner(from)) return put(-4, (pen) => passenger(pen, lookingOut(t)));
+        put(-142, (pen) => shirts(pen, t), 1.12);
+        put(56, (pen) => passenger(pen, lookingOut(t)), 1.36);
+        if (RIDE.at > from + THIN) {
+          const { x, way, rolled } = alongTheLane(t, from);
+          put(x, (pen) => {
+            // Nobody is flat, not even while turning.
+            pen.scale(Math.abs(way) < 0.24 ? Math.sign(way || 1) * 0.24 : way, 1);
+            rider(pen, 0, -LANE / RIDE.size, 1, ink.yellow, ink.tile, hair, rolled);
+          }, RIDE.size);
+        }
         // Now and then a gull goes by, a long way up.
-        if (isCorner(from)) return;
         const u = ((t / 30) % 1) * 1.6;
         if (u > 1) return;
         g.globalAlpha = Math.min(1, u * 8, (1 - u) * 8);
