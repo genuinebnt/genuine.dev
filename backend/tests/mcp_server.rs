@@ -9,6 +9,7 @@ use agent_ports::BoxFuture;
 use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::mcp_server;
 use genuine_dev::infra::agent::mcp_tokens::{self, Scope};
+use genuine_dev::infra::agent::mcp_wire::Mirrored;
 use genuine_dev::infra::agent::proposals;
 use serde_json::{Value, json};
 
@@ -71,9 +72,30 @@ fn call(tool: &str, arguments: Value) -> Value {
 }
 
 async fn answer(pool: &sqlx::PgPool, scope: Scope, message: Value) -> Value {
-    mcp_server::handle(pool, &Desk, scope, &message)
+    mcp_server::handle(pool, &Desk, scope, &Mirrored::default(), &message)
         .await
+        .body
         .expect("an answer")
+}
+
+/// The same question as a client of the current version puts it: nothing went before it, and the headers repeat the body.
+async fn answer_now(pool: &sqlx::PgPool, scope: Scope, mut message: Value) -> (u16, Value) {
+    message["params"]["_meta"] = json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+    });
+    let method = message["method"].as_str().unwrap().to_owned();
+    let named = message["params"]["name"]
+        .as_str()
+        .or(message["params"]["uri"].as_str())
+        .map(str::to_owned);
+    let mirrored = Mirrored {
+        version: Some("2026-07-28"),
+        method: Some(&method),
+        name: named.as_deref(),
+    };
+    let answer = mcp_server::handle(pool, &Desk, scope, &mirrored, &message).await;
+    (answer.status, answer.body.expect("an answer"))
 }
 
 fn tool_names(answer: &Value) -> Vec<&str> {
@@ -151,7 +173,12 @@ async fn a_read_token_is_offered_no_way_to_propose_and_cannot_call_it() {
     assert_eq!(tool_names(&read), ["search_documents", "read_document"]);
     assert_eq!(
         tool_names(&propose),
-        ["search_documents", "read_document", "propose_replace_text"]
+        [
+            "search_documents",
+            "read_document",
+            "propose_replace_text",
+            "proposal_state"
+        ]
     );
     assert!(refused["error"].is_object());
     let waiting: i64 = sqlx::query_scalar("select count(*) from agent_proposals")
@@ -230,13 +257,100 @@ async fn the_handshake_is_answered_and_a_notification_is_not() {
         &pool,
         &Desk,
         Scope::Read,
+        &Mirrored::default(),
         &json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
     )
     .await;
 
     assert_eq!(hello["result"]["protocolVersion"], "2025-03-26");
     assert!(hello["result"]["capabilities"]["tools"].is_object());
-    assert!(note.is_none());
+    assert_eq!((note.status, note.body), (202, None));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_client_of_the_current_version_works_with_no_handshake_and_has_none_to_fall_back_on() {
+    let pool = fresh_database().await;
+    let ask = |method: &str, params: Value| {
+        let (pool, message) = (pool.clone(), request(1, method, params));
+        async move { answer_now(&pool, Scope::Read, message).await }
+    };
+
+    let (_, about) = ask("server/discover", json!({})).await;
+    let (_, tools) = ask("tools/list", json!({})).await;
+    let (_, read) = ask(
+        "tools/call",
+        json!({ "name": "read_document", "arguments": { "slug": "wal" } }),
+    )
+    .await;
+    let (_, missing) = ask("resources/read", json!({ "uri": "genuine://docs/nope" })).await;
+
+    assert_eq!(about["result"]["supportedVersions"], json!(["2026-07-28"]));
+    assert_eq!(
+        tool_names(&tools),
+        ["search_documents", "read_document"],
+        "the token still decides which tools there are"
+    );
+    assert_eq!(read["result"]["resultType"], "complete");
+    assert!(
+        read["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("A log comes first.")
+    );
+    assert_eq!(missing["error"]["code"], -32602);
+    for gone in ["initialize", "ping"] {
+        let (status, refused) = ask(gone, json!({})).await;
+        assert_eq!((status, &refused["error"]["code"]), (404, &json!(-32601)));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_outside_client_can_follow_its_own_suggestion_and_no_other() {
+    let pool = fresh_database().await;
+    let state = |id: String| {
+        let (pool, message) = (
+            pool.clone(),
+            call("proposal_state", json!({ "proposal": id })),
+        );
+        async move { answer_now(&pool, Scope::Propose, message).await.1["result"].clone() }
+    };
+    let left = answer(
+        &pool,
+        Scope::Propose,
+        call("propose_replace_text", json!({ "slug": "wal", "quote": "A log comes first.", "replacement": "The log comes first." })),
+    )
+    .await;
+    let id = left["result"]["structuredContent"]["proposal"]
+        .as_str()
+        .expect("an id")
+        .to_owned();
+    let of_a_routine = proposals::submit_replace_text(
+        &pool,
+        None,
+        proposals::Source::Background,
+        &proposals::ReplaceText {
+            slug: "wal",
+            quote: "log",
+            replacement: "journal",
+            why: None,
+        },
+    )
+    .await
+    .expect("kept");
+
+    let waiting = state(id.clone()).await;
+    assert!(
+        proposals::reject(&pool, id.parse().unwrap())
+            .await
+            .expect("asked")
+    );
+    let answered = state(id).await;
+    let hidden = state(of_a_routine.id.to_string()).await;
+
+    assert_eq!(waiting["structuredContent"]["state"], "pending");
+    assert_eq!(answered["structuredContent"]["state"], "rejected");
+    assert_eq!(hidden["isError"], true);
+    assert_eq!(hidden, state("not an id".to_owned()).await);
 }
 
 #[tokio::test(flavor = "multi_thread")]

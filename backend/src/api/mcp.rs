@@ -16,6 +16,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::infra::agent::mcp_server;
 use crate::infra::agent::mcp_tokens::{self, Scope, TokenInfo};
+use crate::infra::agent::mcp_wire::Mirrored;
 
 /// The most one message may carry, in bytes.
 const BODY_LIMIT: usize = 64 * 1024;
@@ -33,6 +34,14 @@ async fn not_a_stream() -> StatusCode {
     StatusCode::METHOD_NOT_ALLOWED
 }
 
+/// Whether a browser on another site made the request. Clients that are not browsers send no `Origin`; one on this site is
+/// welcome.
+fn from_another_site(headers: &HeaderMap, site: &str) -> bool {
+    headers
+        .get(header::ORIGIN)
+        .is_some_and(|origin| origin.as_bytes() != site.trim_end_matches('/').as_bytes())
+}
+
 fn unauthorized() -> Response {
     let mut response = StatusCode::UNAUTHORIZED.into_response();
     response
@@ -47,6 +56,9 @@ async fn endpoint(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Result<Response, ApiError> {
+    if from_another_site(&headers, &crate::config::site_url()) {
+        return Ok(StatusCode::FORBIDDEN.into_response());
+    }
     let Some(token) = headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
@@ -73,12 +85,18 @@ async fn endpoint(
         .ok_or(ApiError::Internal)?;
     let jwt = super::auth::encode_jwt(owner).map_err(|_| ApiError::Internal)?;
     let port = state.agent_domains.owner_port(jwt);
-    Ok(
-        match mcp_server::handle(&pool, &*port, scope, &message).await {
-            Some(answer) => Json(answer).into_response(),
-            None => StatusCode::ACCEPTED.into_response(),
-        },
-    )
+    let said = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+    let mirrored = Mirrored {
+        version: said("mcp-protocol-version"),
+        method: said("mcp-method"),
+        name: said("mcp-name"),
+    };
+    let answer = mcp_server::handle(&pool, &*port, scope, &mirrored, &message).await;
+    let status = StatusCode::from_u16(answer.status).map_err(|_| ApiError::Internal)?;
+    Ok(match answer.body {
+        Some(body) => (status, Json(body)).into_response(),
+        None => status.into_response(),
+    })
 }
 
 async fn tokens(
@@ -128,5 +146,22 @@ async fn revoke_token(
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_page_of_another_site_is_turned_away_and_a_client_without_an_origin_is_not() {
+        let site = "https://blog.example.com/";
+        let from = |origin: &'static str| {
+            HeaderMap::from_iter([(header::ORIGIN, HeaderValue::from_static(origin))])
+        };
+        assert!(!from_another_site(&HeaderMap::new(), site));
+        assert!(!from_another_site(&from("https://blog.example.com"), site));
+        assert!(from_another_site(&from("https://evil.example"), site));
+        assert!(from_another_site(&from("null"), site));
     }
 }

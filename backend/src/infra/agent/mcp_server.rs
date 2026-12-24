@@ -1,18 +1,20 @@
 //! The MCP server (docs/AGENT-PLAN.md §36, P5): an outside client such as Claude Desktop lists and reads the owner's documents
 //! (as tools and as resources), reads the current insights, is offered two ready prompts, and leaves proposed changes in the
 //! inbox. It speaks JSON-RPC 2.0 over one HTTP endpoint (MCP's "streamable HTTP", answered
-//! with plain JSON). It never changes a document: a proposal waits for the owner like any other.
+//! with plain JSON), to clients of the current version and of the ones before it (`mcp_wire`). It never changes a document: a
+//! proposal waits for the owner like any other.
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::mcp_tokens::Scope;
+use super::mcp_wire::{
+    self, Answer, Era, INTERNAL, INVALID_PARAMS, INVALID_REQUEST, Mirrored, Refusal,
+};
 use super::proposals::{self, LeaveError, ReplaceText, Source};
-
-const LATEST_PROTOCOL: &str = "2025-06-18";
-const SUPPORTED_PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// The most a document read returns, in bytes, so a very long post cannot fill the client's window.
 const READ_CAP_BYTES: usize = 60_000;
@@ -20,7 +22,7 @@ const SEARCH_LIMIT: usize = 20;
 
 const INSTRUCTIONS: &str = "The owner's blog. Find a document with search_documents, read it with read_document, and \
 suggest one change with propose_replace_text. Nothing is changed: each suggestion waits in the owner's inbox until they accept it. \
-Copy the passage to replace exactly, character for character.";
+Copy the passage to replace exactly, character for character. Ask proposal_state later what became of a suggestion.";
 
 const DOC_URI_PREFIX: &str = "genuine://docs/";
 const INSIGHTS_URI: &str = "genuine://insights";
@@ -33,6 +35,7 @@ const NEXT_PROMPT: &str = "what_next";
 const SEARCH: &str = "search_documents";
 const READ: &str = "read_document";
 const PROPOSE: &str = "propose_replace_text";
+const FOLLOW: &str = "proposal_state";
 
 fn tool_list(scope: Scope) -> Vec<Value> {
     let mut tools = vec![
@@ -61,81 +64,102 @@ fn tool_list(scope: Scope) -> Vec<Value> {
             }, "required": ["slug", "quote", "replacement"] },
             "annotations": { "readOnlyHint": false, "destructiveHint": false }
         }));
+        tools.push(json!({
+            "name": FOLLOW,
+            "description": "What became of a suggestion left with propose_replace_text: waiting, accepted, turned down or out of date.",
+            "inputSchema": { "type": "object", "properties": {
+                "proposal": { "type": "string", "description": "The id propose_replace_text answered with" }
+            }, "required": ["proposal"] },
+            "annotations": { "readOnlyHint": true }
+        }));
     }
     tools
-}
-
-fn reply(id: &Value, result: Value) -> Value {
-    json!({ "jsonrpc": "2.0", "id": id, "result": result })
-}
-
-fn failure(id: &Value, code: i32, message: &str) -> Value {
-    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
 
 fn text_result(text: impl Into<String>, is_error: bool) -> Value {
     json!({ "content": [{ "type": "text", "text": text.into() }], "isError": is_error })
 }
 
-/// Answers one JSON-RPC message. `None` for a notification, which has no answer.
+/// Answers one JSON-RPC message, whose HTTP headers said `mirrored`.
 pub async fn handle(
     pool: &PgPool,
     dispatch: &dyn AdminDispatch,
     scope: Scope,
+    mirrored: &Mirrored<'_>,
     message: &Value,
-) -> Option<Value> {
-    let id = message.get("id")?;
-    let Some(method) = message.get("method").and_then(Value::as_str) else {
-        return Some(failure(id, -32600, "not a request"));
+) -> Answer {
+    let Some(id) = message.get("id") else {
+        return Answer::heard();
+    };
+    let method = message
+        .get("method")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let era = match mcp_wire::era(mirrored, message) {
+        Ok(era) => era,
+        // Only a client of the current version can break its rules, so it is told in its own form.
+        Err(refusal) => return Answer::to(id, Era::PerRequest, method, Err(refusal)),
     };
     let params = message.get("params").cloned().unwrap_or(Value::Null);
-    Some(match method {
-        "initialize" => {
-            let asked = params.get("protocolVersion").and_then(Value::as_str);
-            let version = asked
-                .filter(|version| SUPPORTED_PROTOCOLS.contains(version))
-                .unwrap_or(LATEST_PROTOCOL);
-            reply(
-                id,
-                json!({
-                    "protocolVersion": version,
-                    "capabilities": { "tools": {}, "resources": {}, "prompts": {} },
-                    "serverInfo": { "name": "genuine-dev", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": INSTRUCTIONS,
-                }),
-            )
+    let outcome = result_of(pool, dispatch, scope, era, method, &params).await;
+    Answer::to(id, era, method, outcome)
+}
+
+fn capabilities() -> Value {
+    json!({ "tools": {}, "resources": {}, "prompts": {} })
+}
+
+async fn result_of(
+    pool: &PgPool,
+    dispatch: &dyn AdminDispatch,
+    scope: Scope,
+    era: Era,
+    method: &str,
+    params: &Value,
+) -> Result<Value, Refusal> {
+    let word = |key: &str| params.get(key).and_then(Value::as_str).unwrap_or("");
+    let arguments = params.get("arguments").unwrap_or(&Value::Null);
+    match (method, era) {
+        ("", _) => Err(Refusal::new(INVALID_REQUEST, "not a request")),
+        ("server/discover", Era::PerRequest) => Ok(json!({
+            "supportedVersions": [mcp_wire::CURRENT],
+            "capabilities": capabilities(),
+            "instructions": INSTRUCTIONS,
+        })),
+        ("initialize", Era::Handshake) => Ok(json!({
+            "protocolVersion": handshake_version(word("protocolVersion")),
+            "capabilities": capabilities(),
+            "serverInfo": mcp_wire::server_info(),
+            "instructions": INSTRUCTIONS,
+        })),
+        ("ping", Era::Handshake) => Ok(json!({})),
+        ("tools/list", _) => Ok(json!({ "tools": tool_list(scope) })),
+        ("tools/call", _) => call(pool, dispatch, scope, word("name"), arguments)
+            .await
+            .ok_or_else(|| Refusal::new(INVALID_PARAMS, "unknown tool")),
+        ("resources/list", _) => Ok(resource_list(dispatch).await),
+        ("resources/templates/list", _) => Ok(json!({ "resourceTemplates": [doc_template()] })),
+        ("resources/read", _) => {
+            resource_read(dispatch, word("uri"))
+                .await
+                .map_err(|error| match error {
+                    ResourceError::NotFound => Refusal::resource_not_found(era),
+                    ResourceError::Unreadable(message) => Refusal::new(INTERNAL, message),
+                })
         }
-        "ping" => reply(id, json!({})),
-        "tools/list" => reply(id, json!({ "tools": tool_list(scope) })),
-        "resources/list" => reply(id, resource_list(dispatch).await),
-        "resources/templates/list" => reply(id, json!({ "resourceTemplates": [doc_template()] })),
-        "resources/read" => {
-            let uri = params.get("uri").and_then(Value::as_str).unwrap_or("");
-            match resource_read(dispatch, uri).await {
-                Ok(result) => reply(id, result),
-                Err(ResourceError::NotFound) => failure(id, -32002, "resource not found"),
-                Err(ResourceError::Unreadable(message)) => failure(id, -32603, &message),
-            }
-        }
-        "prompts/list" => reply(id, json!({ "prompts": prompt_list() })),
-        "prompts/get" => {
-            let name = params.get("name").and_then(Value::as_str).unwrap_or("");
-            let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
-            match prompt_get(scope, name, &arguments) {
-                Ok(result) => reply(id, result),
-                Err(message) => failure(id, -32602, &message),
-            }
-        }
-        "tools/call" => {
-            let name = params.get("name").and_then(Value::as_str).unwrap_or("");
-            let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
-            match call(pool, dispatch, scope, name, &arguments).await {
-                Some(result) => reply(id, result),
-                None => failure(id, -32602, "unknown tool"),
-            }
-        }
-        _ => failure(id, -32601, "method not found"),
-    })
+        ("prompts/list", _) => Ok(json!({ "prompts": prompt_list() })),
+        ("prompts/get", _) => prompt_get(scope, word("name"), arguments)
+            .map_err(|message| Refusal::new(INVALID_PARAMS, message)),
+        _ => Err(Refusal::method_not_found()),
+    }
+}
+
+/// The version a handshake settles on: the one asked for when this server speaks it, else the newest that has a handshake.
+fn handshake_version(asked: &str) -> &'static str {
+    mcp_wire::WITH_HANDSHAKE
+        .into_iter()
+        .find(|version| *version == asked)
+        .unwrap_or(mcp_wire::WITH_HANDSHAKE[0])
 }
 
 /// `None` when this token has no tool of that name.
@@ -162,6 +186,7 @@ async fn call(
             )
             .await
         }
+        FOLLOW if scope == Scope::Propose => follow(pool, text("proposal")).await,
         _ => return None,
     })
 }
@@ -449,10 +474,22 @@ async fn propose(
     )
     .await;
     match stored {
-        Ok(_) => text_result(
-            "Left in the owner's inbox. Nothing is changed until they accept it.",
+        // The same change is kept once, so this one may be a routine's, which a token cannot follow.
+        Ok(proposal) if proposal.source != Source::Mcp.as_str() => text_result(
+            "The same change already waits in the owner's inbox. Nothing is changed until they accept it.",
             false,
         ),
+        Ok(proposal) => {
+            let mut left = text_result(
+                format!(
+                    "Left in the owner's inbox as proposal {}. Nothing is changed until they accept it.",
+                    proposal.id
+                ),
+                false,
+            );
+            left["structuredContent"] = json!({ "proposal": proposal.id });
+            left
+        }
         Err(LeaveError::Invalid(reason)) => text_result(format!("Not left: {reason}"), true),
         Err(LeaveError::Failed(reason)) => {
             tracing::error!(%reason, "an MCP proposal could not be checked against its document");
@@ -466,4 +503,35 @@ async fn propose(
             text_result("The proposal could not be saved just now. Try again.", true)
         }
     }
+}
+
+/// What became of a proposal an outside client left. One of the owner's own is not told apart from one that never was.
+async fn follow(pool: &PgPool, id: &str) -> Value {
+    let found = match Uuid::parse_str(id) {
+        Ok(id) => proposals::get(pool, id).await,
+        Err(_) => Ok(None),
+    };
+    let proposal = match found {
+        Ok(found) => found.filter(|proposal| proposal.source == Source::Mcp.as_str()),
+        Err(error) => {
+            tracing::error!(%error, "the state of an MCP proposal could not be read");
+            return text_result("The proposal could not be read just now. Try again.", true);
+        }
+    };
+    let Some(proposal) = proposal else {
+        return text_result("There is no such proposal.", true);
+    };
+    let state = match proposal.state.as_str() {
+        "pending" => "waiting for the owner",
+        "accepted" => "accepted",
+        "rejected" => "turned down",
+        _ => "out of date",
+    };
+    let words = match &proposal.reason {
+        Some(reason) => format!("{state}: {reason}"),
+        None => state.to_owned(),
+    };
+    let mut answer = text_result(words, false);
+    answer["structuredContent"] = json!({ "state": proposal.state, "reason": proposal.reason });
+    answer
 }

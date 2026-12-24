@@ -58,6 +58,7 @@ pub mod lifecycle_pack;
 pub mod lookup_pack;
 pub mod mcp_server;
 pub mod mcp_tokens;
+pub mod mcp_wire;
 pub mod media_pack;
 pub mod memory;
 pub mod memory_cleanup;
