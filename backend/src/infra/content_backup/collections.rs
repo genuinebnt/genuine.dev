@@ -149,9 +149,13 @@ pub static COLLECTIONS: [Collection; 13] = [
     Collection {
         file: CONVERSATIONS_FILE,
         // Deleted conversations stay behind, and so do turns still being answered and vectors, which the server makes again.
+        // The one a conversation is open at is the last that is in the file, not one still being answered.
         // Ids are kept, unlike elsewhere: they are what stops a second import from repeating a conversation.
         export_sql: "select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at, t.id), '[]'::jsonb) from \
-            (select t.id, t.title, t.pinned, t.archived_at, t.about_scope, t.about_ref, t.tip_run, t.created_at, t.updated_at, \
+            (select t.id, t.title, t.pinned, t.archived_at, t.about_scope, t.about_ref, \
+                (select u.run_id from agent_thread_turns u where u.run_id in (select w.run_id from agent_turns_of(t.id) w) and u.status <> 'running' \
+                    order by (u.run_id = t.tip_run) desc nulls last, u.created_at desc, u.run_id desc limit 1) as tip_run, \
+                t.created_at, t.updated_at, \
                 coalesce((select jsonb_agg(jsonb_build_object('run_id', u.run_id, 'after_run', u.after_run, 'prompt', u.prompt, 'answer', u.answer, \
                     'status', u.status, 'findings', u.findings, 'outside_text', u.outside_text, 'flagged_at', u.flagged_at, 'flag_note', u.flag_note, \
                     'created_at', u.created_at) order by u.created_at, u.run_id) \
