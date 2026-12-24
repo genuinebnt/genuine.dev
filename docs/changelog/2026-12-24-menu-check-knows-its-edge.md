@@ -1,0 +1,3 @@
+## The checks say more: a case for a menu that gets shorter, and the words of a page that differs in Safari
+- A menu above its button that got shorter as the room above went once failed `layout:hidden`, by where the button happened to stand. The rule was fixed with the footer's drawing; the checks' own test now holds this case beside the one that changes sides.
+- When Safari's engine shows a different number of drawings on a page, the check now keeps what the page said in both browsers, so a page that came without its data can be told from one drawn wrong. That happened once with the Articles page and left nothing to look at.

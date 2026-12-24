@@ -85,14 +85,11 @@ export function applyChoice(text: string, trigger: Trigger, replacement: string)
 export type Command =
   | { name: string; hint: string; does: "insert"; text: string }
   | { name: string; hint: string; does: "mode"; mode: ChatMode; /** What the box starts with after the switch. */ text?: string }
-  | { name: string; hint: string; does: "do"; action: "new" | "export" | "pin" | "attach" | "speak" }
-  /** A page's own command: it runs what the page's button runs. */
-  | { name: string; hint: string; does: "call"; run: () => void };
+  /** Runs what a button of the page or of the app runs. */
+  | { name: string; hint: string; /** Other words that find it. */ keywords?: string; does: "call"; run: () => void };
 
+/** The commands that start a message. What the app can do comes from its actions (`appCommands.ts`). */
 export const COMMANDS: Command[] = [
-  { name: "ask", hint: "Read and answer only", does: "mode", mode: "ask" },
-  { name: "edit", hint: "Propose changes for you to allow", does: "mode", mode: "edit" },
-  { name: "auto", hint: "Apply draft-level changes with Undo", does: "mode", mode: "auto" },
   { name: "interview", hint: "Be asked one question at a time, then write from your answers", does: "mode", mode: "interview", text: "Interview me about " },
   { name: "plan", hint: "Turn an idea into parts and outlines", does: "insert", text: "Plan a three-part series on " },
   { name: "review", hint: "Claims, clarity and gaps in this draft", does: "insert", text: "Review this draft: claims, clarity and gaps. " },
@@ -100,21 +97,27 @@ export const COMMANDS: Command[] = [
   { name: "recap", hint: "A short summary of one of your posts", does: "insert", text: "Summarise my post " },
   { name: "remember", hint: "Ask it to keep something for later", does: "insert", text: "Remember that " },
   { name: "run", hint: "Run one of your saved workflows", does: "insert", text: "/run " },
-  { name: "attach", hint: "Attach a picture, a PDF or a text file", does: "do", action: "attach" },
-  { name: "speak", hint: "Say it instead of typing it", does: "do", action: "speak" },
-  { name: "pin", hint: "Pin this conversation", does: "do", action: "pin" },
-  { name: "export", hint: "Download this conversation as Markdown", does: "do", action: "export" },
-  { name: "new", hint: "Start a new conversation", does: "do", action: "new" },
 ];
 
 /**
- * Commands whose name starts with what was typed, then those that contain it. The page's own commands come first and take
- * the place of a general one of the same name, so `/review` in the editor reviews the open draft there.
+ * Commands whose name starts with what was typed, then those whose name holds it, then those that say it anywhere else. The page's own commands come first and take
+ * the place of a general one of the same name, so `/review` in the editor reviews the open draft there. The rest of the app
+ * (`app`) is a long list, so it waits until something is typed.
  */
-export function filterCommands(query: string, own: readonly Command[] = []): Command[] {
+export function filterCommands(query: string, own: readonly Command[] = [], chat: readonly Command[] = [], app: readonly Command[] = []): Command[] {
   const q = query.toLowerCase();
-  const all = [...own, ...COMMANDS.filter((command) => !own.some((item) => item.name === command.name))];
-  return [...all.filter((command) => command.name.startsWith(q)), ...all.filter((command) => !command.name.startsWith(q) && (command.name.includes(q) || command.hint.toLowerCase().includes(q)))];
+  const seen = new Set<string>();
+  const all = [...own, ...chat, ...COMMANDS, ...(q ? app : [])].filter(({ name }) => !seen.has(name) && seen.add(name));
+  // Words are joined with dashes here, since a space ends the command.
+  const words = q.split("-").filter(Boolean);
+  // One letter is in nearly every hint: until there are two, only names answer.
+  const holds = (command: Command) => {
+    if (q.length === 1) return false;
+    const text = `${command.name} ${command.hint} ${"keywords" in command ? command.keywords : ""}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  };
+  const rank = ({ name }: Command) => (name.startsWith(q) ? 0 : name.includes(q) ? 1 : 2);
+  return all.filter((command) => command.name.startsWith(q) || holds(command)).sort((a, b) => rank(a) - rank(b));
 }
 
 export type PostChoice = { slug: string; title: string; status: string; kind: string };

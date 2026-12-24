@@ -274,6 +274,21 @@ const MODELS_OF_TWO = (gone) => ({
     { provider: "openai-compatible", model: "house-model", listed: NO_PRICE, assumed: NO_PRICE, own: NO_PRICE },
   ],
 });
+/** Three answers that changed one post: a long question, one that changed the same words later, and one on its own. */
+const CHANGED = [
+  ["r1", "Say it stronger", "Length alone says little.", "Length alone hides the problem."],
+  ["r2", "Shorten the part about measuring, and keep every word that somebody who only skims the page would still need to follow what comes after it", "The length tells you nothing on its own.", "Length alone says little."],
+  ["r3", "Tidy the last line", "A log is a list.", "A log is only a list."],
+];
+const CHANGE_LIST = {
+  "/api/admin/agent/journal/runs": CHANGED.map(([run, question], index) => ({ run, thread: "0190aaaa-0000-7000-8000-000000000001", question, routine: null, changes: 1, last_at: `2026-12-22T10:0${5 - index}:00Z` })),
+  ...Object.fromEntries(
+    CHANGED.map(([run, , before, after], index) => [
+      `/api/admin/agent/journal?run=${run}`,
+      [{ id: run, run_id: run, call_id: null, actor: "assistant", tool: "docs.replace_text", target_kind: "document", target_id: PACELC, before: { text: before }, after: { text: after }, state: "applied", parent_id: null, created_at: `2026-12-22T10:0${5 - index}:00Z` }],
+    ]),
+  ),
+};
 /** The same with a key for the models of many makers, and one picked for readers that cannot use tools. */
 const MODELS_OF_MANY = () => {
   const two = MODELS_OF_TWO(false);
@@ -414,6 +429,30 @@ const COVERS_OFFERED = {
     ...CUT_OFF_THREAD, id: "covers", title: "A cover for the B-tree post", turns: 1,
     turns_list: [{ run_id: "covers-0", prompt: "Find a cover for the B-tree post", answer: "These three fit what the post is about.", status: "finished", created_at: "2026-12-23T09:50:00Z", covers: ["how-a-b-tree-survives-a-crash"] }],
   },
+};
+
+/** A question that was asked three ways, and what each led to. */
+const WAY_RUNS = [
+  ["Suggest an opening for the queue post", "**Start with the moment it breaks.**\n\nAt 9:02 every order went through. At 9:04 none did.\n\n```sql\nselect count(*) from orders where state = 'waiting' and created_at < now() - interval '2 minutes';\n```"],
+  ["Suggest an opening for the queue post, and keep it calm", "**Start with the plain rule.**\n\nA queue is a promise to do something later. It holds as long as later keeps coming."],
+  ["Suggest an opening for the queue post in one line", "A full queue is not a busy one."],
+].map(([prompt, answer], index) => ({ run_id: `way-${index}`, prompt, answer, status: "finished", created_at: `2026-12-23T09:5${index}:00Z`, versions: ["way-0", "way-1", "way-2"] }));
+const THREE_WAYS = {
+  "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/ways": {
+    ...CUT_OFF_THREAD, id: "ways", title: "What is the queue post about?", turns: 2,
+    turns_list: [{ run_id: "ways-before", prompt: "What is the queue post about?", answer: "It explains why a queue stalls.", status: "finished", created_at: "2026-12-23T09:40:00Z" }, WAY_RUNS[1]],
+  },
+  "/api/admin/agent/threads/ways/ways/way-1": WAY_RUNS.map((turn) => ({ run_id: turn.run_id, turns: [turn] })),
+};
+
+/** Two questions pinned to the home: a long answer, and one that could not be asked again. */
+const PINNED_ANSWERS = {
+  "/api/admin/agent/pinned": [
+    { run_id: "pin-1", thread_id: "a", prompt: "Which drafts have waited longest, and what does each still need before it can go out?", answer: "**Lock-free queues** has waited 41 days and needs a figure for the retry loop. **Epochs, explained** has waited 30 days: its last section is empty and two links go nowhere. **Arena allocators, part 2** only needs a cover. If you have one evening, start with the arena post, since it could go out tomorrow. The queue post needs the most work, because the figure decides how the second half reads.", answered_at: "2026-12-23T09:40:00Z", asking: false, paused: false, problem: null },
+    { run_id: "pin-2", thread_id: "b", prompt: "Which links are broken?", answer: "None since the last check.", answered_at: "2026-12-20T09:40:00Z", asking: false, paused: false, problem: "The assistant is over this month's budget." },
+  ],
 };
 
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
@@ -665,6 +704,13 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator(".aiu-lr").first().click();
       await p.locator(".aiu-stp").waitFor();
+    },
+  }),
+  admin("assistant-changes-ticked", "/admin/assistant/changes", {
+    mock: CHANGE_LIST,
+    open: async (p) => {
+      await p.getByRole("checkbox", { name: /^Shorten the part/ }).click();
+      await p.getByRole("button", { name: "Take it too" }).waitFor();
     },
   }),
   admin("assistant-files", "/admin/assistant", { mock: HEARING, open: attachFiles }),
@@ -929,6 +975,16 @@ export const SCREENS = [
     storage: { "genuine:assistant.thread": "covers" },
     open: (p) => p.getByRole("group", { name: "Covers for How a B-tree survives a crash" }).locator(".th [data-motif]").nth(2).waitFor(),
   }),
+  admin("assistant-compare", "/admin/assistant", {
+    mock: THREE_WAYS,
+    storage: { "genuine:assistant.thread": "ways" },
+    open: async (p) => {
+      await p.getByRole("button", { name: "Compare", exact: true }).click();
+      await p.getByRole("button", { name: "Stay with this one" }).waitFor();
+      await p.getByText("before this is the same in both").click();
+    },
+  }),
+  admin("pinned-answers", "/admin", { mock: PINNED_ANSWERS, open: (p) => p.getByRole("button", { name: /Which links are broken/ }).first().scrollIntoViewIfNeeded() }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-toy", "/admin", {
     mock: TOY_OFFERED,

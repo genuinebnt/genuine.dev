@@ -84,6 +84,7 @@ const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
 const THREAD_HOLDS: &str = "/admin/agent/threads/{id}/holds";
 const THREAD_COPY: &str = "/admin/agent/threads/{id}/copy";
+const THREAD_WAYS: &str = "/admin/agent/threads/{id}/ways/{run}";
 const THREAD_CLEAR: &str = "/admin/agent/threads/{id}/clear";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
@@ -146,6 +147,7 @@ pub fn routes() -> Router<AppState> {
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(THREAD_HOLDS, get(thread_holds))
         .route(THREAD_COPY, post(copy_thread))
+        .route(THREAD_WAYS, get(thread_ways))
         .route(THREAD_CLEAR, post(clear_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
         .route(MEMORY_REVIEW, get(review_memories))
@@ -1114,6 +1116,19 @@ pub async fn update_thread(
         bell.ring();
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Every way the conversation went at one of its turns, each with what followed, to be read side by side.
+pub async fn thread_ways(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path((id, run)): Path<(Uuid, Uuid)>,
+) -> Result<Json<Vec<threads::Way>>, ApiError> {
+    let ways = threads::ways(&pool, id, run).await?;
+    if ways.is_empty() {
+        return Err(ApiError::NotFound);
+    }
+    Ok(Json(ways))
 }
 
 /// Starts a conversation that goes on from where this one stands; this one stays as it is.
@@ -2748,6 +2763,7 @@ mod tests {
             (Method::GET, THREAD_HOLDS),
             (Method::POST, THREAD_CLEAR),
             (Method::POST, THREAD_COPY),
+            (Method::GET, THREAD_WAYS),
             (Method::GET, JOURNAL),
             (Method::GET, PREFERENCE_CHANGES),
             (Method::GET, JOURNAL_RUNS),

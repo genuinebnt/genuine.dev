@@ -25,6 +25,8 @@ import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
 import { formatDateTime, formatDay } from "../../../lib/dates";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import { usePageContext } from "../../../hooks/usePageContext";
+import { reviewContext } from "../../../lib/agent/pageWords";
 import ScrollStrip from "../../ui/ScrollStrip";
 import ReplyForm from "./ReplyForm";
 
@@ -50,6 +52,8 @@ export default function ReviewLinksCard({ slug, onChanged }: { slug: string | nu
   const shown = links ? linksToShow(links) : [];
   const open = shown.filter((link) => link.state === "open");
   const commented = shown.filter((link) => (comments[link.token] ?? []).length > 0);
+
+  usePageContext(slug ? reviewContext(slug, title, shown.flatMap((link) => comments[link.token] ?? [])) : null);
 
   const load = useCallback(async (docSlug: string) => {
     setError(null);

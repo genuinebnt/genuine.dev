@@ -203,7 +203,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
         data-tile={tile}
       >
         <div className="fl-h" onPointerDown={(event) => begin(event, null)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={(event) => !(event.target as HTMLElement).closest("button:not(.fl-grip), a") && expandByGesture(event.timeStamp)}>
-          <button type="button" className="fl-grip" data-tip="Move: drag, or arrow keys. Alt with arrows resizes" onKeyDown={onKeyDown}>
+          <button type="button" className="fl-grip" aria-label={`Move ${label}`} aria-description="Arrow keys move it, Alt with arrows resizes it" data-tip="Move: drag, or arrow keys. Alt with arrows resizes" onKeyDown={onKeyDown}>
             {title}
           </button>
           <span className="sp" />

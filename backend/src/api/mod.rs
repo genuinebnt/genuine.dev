@@ -20,6 +20,7 @@ mod agent_dials;
 mod agent_files;
 mod agent_fork;
 mod agent_guest;
+mod agent_pinned;
 mod agent_servers;
 mod agent_specs;
 mod agent_waiting;
@@ -736,6 +737,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_data::routes())
         .merge(agent_dials::routes())
         .merge(agent_fork::routes())
+        .merge(agent_pinned::routes())
         .merge(agent_waiting::routes())
 }
 

@@ -1,4 +1,6 @@
 import { pageActions } from "./app";
+import { CHAT_ACTIONS, CHAT_NAMES, type ChatInputs } from "./chat";
+import type { ActionCommand, NamesOf } from "./commands";
 import type { EditorInputs } from "./editor";
 import { invalidInput } from "./schema";
 import { currentSurface, type Surfaces } from "./surfaces";
@@ -10,26 +12,27 @@ export type Entry = { surface: keyof Surfaces; action: Action<never, never> };
 const entries = (surface: keyof Surfaces, actions: object): Entry[] => Object.values(actions as Record<string, Action<never, never>>).map((action) => ({ surface, action }));
 
 /** What a surface of its own brings: its actions, and what the assistant is told of it when it looks at the page. */
-type Brought<Key extends keyof Surfaces> = { actions: object; describe: (surface: Surfaces[Key]) => object };
-const brought: { editor: Brought<"editor"> | null } = { editor: null };
+type Brought<Key extends keyof Surfaces, Inputs> = { actions: object; names: NamesOf<Inputs>; describe: (surface: Surfaces[Key]) => object };
+const brought: { editor: Brought<"editor", EditorInputs> | null } = { editor: null };
 
 /**
  * Adds the editor's actions. `lib/actions/editor.ts` calls it when it is loaded, which only the editor does: they work on the open
  * document with the editor's own library, and a page that imports the registry (every page, for the assistant) must not carry it.
  */
-export function bringEditor(editor: Brought<"editor">) {
+export function bringEditor(editor: Brought<"editor", EditorInputs>) {
   brought.editor = editor;
 }
 
-const PAGE_ACTIONS = entries("page", pageActions({ tools: availableTools, editor: describeEditor }));
+const PAGE_ACTIONS = [...entries("page", pageActions({ tools: availableTools, editor: describeEditor })), ...entries("chat", CHAT_ACTIONS)];
 
-/** Every action that can be run now: those of any page, and the editor's once it is loaded. */
+/** Every action that can be run now: those of any page and of the chat, and the editor's once it is loaded. */
 export const allActions = (): readonly Entry[] => [...PAGE_ACTIONS, ...(brought.editor ? entries("editor", brought.editor.actions) : [])];
 
 /** What goes back to the run: a tool result always has content or says why there is none. */
 export type AgentResult = { ok: true; content: unknown; /** The content may hold words the owner did not write. */ outside: boolean } | { ok: false; message: string };
 
-export type EditorActionId = keyof EditorInputs;
+type Inputs = EditorInputs & ChatInputs;
+export type ActionId = keyof Inputs;
 type Arguments<Input> = Record<string, never> extends Input ? [input?: Input, origin?: Origin] : [input: Input, origin?: Origin];
 
 const find = (id: string) => allActions().find((entry) => entry.action.id === id);
@@ -66,9 +69,24 @@ function perform({ surface: key, action }: Entry, input: unknown, origin: Origin
 }
 
 /** A person's press: a button, a shortcut or ⌘K. */
-export function runAction<Id extends EditorActionId>(id: Id, ...[input, origin]: Arguments<EditorInputs[Id]>): ActionResult {
+export function runAction<Id extends ActionId>(id: Id, ...[input, origin]: Arguments<Inputs[Id]>): ActionResult {
   const found = find(id);
   return found ? perform(found, input ?? {}, origin ?? {}) : refused(missing(id, `There is no action called ${id}.`));
+}
+
+/** What can be asked for by name on this screen, for ⌘K and the assistant's `/` menu. An action that cannot run now is left out. */
+export function actionCommands(): ActionCommand[] {
+  const names = { ...CHAT_NAMES, ...brought.editor?.names } as Record<string, NamesOf<Record<string, unknown>>[string] | undefined>;
+  return allActions().flatMap((entry) => {
+    const { surface: key, action } = entry;
+    const named = names[action.id];
+    const surface = currentSurface(key);
+    if (key === "page" || !surface || !named || "because" in named) return [];
+    const enabled = action.enabled as unknown as Action<unknown, unknown>["enabled"];
+    return named
+      .filter(({ input = {} }) => enabled(surface, input as object) === true)
+      .map(({ input = {}, ...said }) => ({ ...said, of: key, run: () => void perform(entry, input, {}) }));
+  });
 }
 
 /**

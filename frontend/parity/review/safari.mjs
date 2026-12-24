@@ -4,7 +4,7 @@
  *
  *   node parity/review/safari.mjs [--only post-diagrams,/writing/some-post] [--base URL] [--api URL] [--jobs 4]
  *
- * Needs the site and API running on seeded content. Each drawing that differs is kept from both browsers in parity/safari-out/.
+ * Needs the site and API running on seeded content. What differs is kept from both browsers in parity/safari-out/.
  * It is the engine and not the phone: Safari's own address bar, its gestures and iOS are not here.
  */
 import { chromium, webkit } from "playwright";
@@ -29,7 +29,7 @@ async function routes() {
   return once.filter(({ name, route }) => only.length === 0 || only.includes(name) || only.includes(route));
 }
 
-async function drawingsIn(browser, route) {
+async function pageIn(browser, route) {
   const context = await browser.newContext(PHONE);
   await plainSite(context);
   try {
@@ -40,7 +40,7 @@ async function drawingsIn(browser, route) {
     try {
       await page.goto(base + route, { waitUntil: "load" });
       await settle(page);
-      return await drawingsOf(page);
+      return { drawings: await drawingsOf(page), words: await page.evaluate(() => document.body.innerText) };
     } catch (error) {
       throw new Error(crashed ? "the page crashed" : String(error.message).split("\n")[0]);
     }
@@ -59,8 +59,13 @@ let compared = 0;
 
 await inParallel(pages, Number(option("jobs", "4")), async ({ name, route }) => {
   try {
-    const [there, here] = [await drawingsIn(chrome, route), await drawingsIn(safari, route)];
-    if (there.length !== here.length) problems.push(`${route}: ${there.length} drawings in Chromium, ${here.length} in WebKit`);
+    const [{ drawings: there, words: wordsThere }, { drawings: here, words: wordsHere }] = [await pageIn(chrome, route), await pageIn(safari, route)];
+    if (there.length !== here.length) {
+      problems.push(`${route}: ${there.length} drawings in Chromium, ${here.length} in WebKit`);
+      // A drawing that is not there leaves no picture; the page's words tell one that came without its data from one drawn wrong.
+      writeFileSync(join(outDir, `${name}-chromium.txt`), wordsThere);
+      writeFileSync(join(outDir, `${name}-webkit.txt`), wordsHere);
+    }
     for (const [at, drawing] of there.entries()) {
       const twin = here[at];
       if (!twin) continue;
