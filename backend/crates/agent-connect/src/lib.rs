@@ -159,8 +159,8 @@ impl Common {
 
 /// What the connector table holds for one declared connector.
 enum Entry {
-    Http(http::Http),
-    Mcp(mcp::Mcp),
+    Http(Box<http::Http>),
+    Mcp(Box<mcp::Mcp>),
     /// Declared but not usable, with why: a missing secret, a bad URL. Every call says so.
     Unavailable(String),
 }
@@ -216,8 +216,8 @@ impl Connectors {
                 let entry = match Common::new(domain, decl, self.broker.clone(), self.options) {
                     Err(why) => Entry::Unavailable(why),
                     Ok(common) => match decl.kind {
-                        ConnectorKind::Http => Entry::Http(http::Http::new(common, decl)),
-                        ConnectorKind::Mcp => Entry::Mcp(mcp::Mcp::new(common, decl)),
+                        ConnectorKind::Http => Entry::Http(Box::new(http::Http::new(common, decl))),
+                        ConnectorKind::Mcp => Entry::Mcp(Box::new(mcp::Mcp::new(common, decl))),
                     },
                 };
                 ((domain.to_owned(), decl.name.clone()), Arc::new(entry))

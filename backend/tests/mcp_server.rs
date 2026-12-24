@@ -480,3 +480,45 @@ async fn a_prompt_tells_a_read_only_client_to_report_and_a_proposing_one_to_leav
     assert!(unknown["error"].is_object());
     assert!(bad_address["error"].is_object());
 }
+
+/// Answers over HTTP as the site does, for a client that may read.
+async fn over_http(
+    axum::extract::State(pool): axum::extract::State<sqlx::PgPool>,
+    headers: axum::http::HeaderMap,
+    axum::Json(message): axum::Json<Value>,
+) -> (axum::http::StatusCode, axum::Json<Value>) {
+    let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+    let mirrored = Mirrored {
+        version: header("mcp-protocol-version"),
+        method: header("mcp-method"),
+        name: header("mcp-name"),
+    };
+    let stores = Stores::postgres(&pool);
+    let answer = mcp_server::handle(&pool, &stores, &Desk, Scope::Read, &mirrored, &message).await;
+    let status = axum::http::StatusCode::from_u16(answer.status).expect("a status");
+    (status, axum::Json(answer.body.unwrap_or_default()))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_sites_own_client_and_server_understand_each_other() {
+    let app = axum::Router::new()
+        .route("/", axum::routing::post(over_http))
+        .with_state(fresh_database().await);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let url = format!("http://{}", listener.local_addr().expect("address"));
+    tokio::spawn(async move { axum::serve(listener, app).await });
+
+    let secrets = std::sync::Arc::new(agent_connect::Secrets::default());
+    let options = agent_connect::Options {
+        allow_plain_http: true,
+        may_reach: |_| true,
+    };
+    let client = agent_connect::Connectors::new(secrets, options).expect("a client");
+    let offer = client.look(&url, None).await.expect("an answer");
+
+    let tools: Vec<&str> = offer.tools.iter().map(|tool| tool.name.as_str()).collect();
+    assert_eq!(tools, ["search_documents", "read_document"]);
+    assert!(offer.server.is_some(), "it gave its name");
+}

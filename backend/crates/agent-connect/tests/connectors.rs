@@ -561,6 +561,7 @@ async fn an_mcp_tool_whose_schema_matches_its_pin_is_called_in_one_session() {
         assert_eq!(
             methods,
             [
+                "server/discover",
                 "initialize",
                 "notifications/initialized",
                 "tools/list",
@@ -570,7 +571,7 @@ async fn an_mcp_tool_whose_schema_matches_its_pin_is_called_in_one_session() {
             "connected once, then one request a call"
         );
         assert!(
-            calls[3..]
+            calls[4..]
                 .iter()
                 .all(|(_, session)| session.as_deref() == Some("abc"))
         );
