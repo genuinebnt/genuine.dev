@@ -38,7 +38,7 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Page strip: the colours flow (9 s a round, up to 8 times faster with the scroll speed), the tip's glow swells, light runs along it once at the page's end | `PageStrip`, `useScrollProgressLine` (`--rush`, `data-filled`, `data-full`), `stripRush` | `components/header/`, `lib/scrollProgress.ts`, `_header.scss` |
 | Toast entrance, popover/palette `nt-in`/`hd-pop-in`, view transitions | already ported | `_kit`, `_notifications`, `_header`, `_post` |
 | Skeleton shimmer | `k-shim` | `_kit.scss` |
-| Footer timeline: bars grow once when first on screen, oldest first; the "today" cursor blinks | `ft2-grow`, `ft2-blink` | `components/footer/Timeline.tsx`, `_footer.scss` |
+| Footer timeline: bars grow once when first scrolled to, oldest first (they stand still where a theme has put something on them); the "today" cursor blinks | `k-grow-up`, `k-fade-out` | `components/footer/Timeline.tsx`, `_footer.scss` |
 | Header clock, focus timer (`MiniTimer`, `FocusTimer` card) | `HeaderClock`, `HeaderTimer`, `lib/focusTimer.ts` | `components/header/`, `_header.scss` |
 | Accent tints (`--acc-bg`, `--sel`, presets) | one rule on `:root, [data-topic]`; anneal's nine presets | `_tokens.scss` |
 | Motion tokens (board 25, M174) | `--dur-fast` 120ms, `--dur` 180ms, `--dur-slow` 280ms, `--stagger` 45ms, each times `--motion-scale`; `lib/motionTokens.ts` for script (a test keeps them equal) | `_tokens.scss`, `lib/` |
