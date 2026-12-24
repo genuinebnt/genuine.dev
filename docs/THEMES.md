@@ -50,7 +50,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A bookshop in the snow beside the title
 - **Progress line:** A sleigh goes along it, past firs and houses, to a small fir
 - **Search:** A fox asleep on its edge, a snowy field in the cards
-- **Section lines:** A toy railway for a line, and a ribbon with holly at each part read
+- **Section lines:** A toy railway that runs beside their names
 - **Line beside a series:** A garland of fir or a red ribbon, with holly at each part read
 - **Finished post:** A wreath that gets its berries and a bow
 - **Error pages:** A clearing in the snow, and a wooden board under a cap of it
@@ -72,7 +72,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** New Year’s Eve on the quay beside the title
 - **Progress line:** A sparkler burns along it, and fireworks end it
 - **Search:** Two people on a bench, the harbour in the cards
-- **Section lines:** The minutes to midnight for a line, a rosette at each part read
+- **Section lines:** The minutes to midnight, up to a clock
 - **Line beside a series:** A paper ribbon, with a rosette at each part read
 - **Finished post:** A paper rosette that gets its ribbons
 - **Error pages:** The quay on the morning after, and a board with bulbs round it
@@ -94,7 +94,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A fisher and skaters on a frozen lake beside the title
 - **Progress line:** A skater, with frost growing behind
 - **Search:** A fox by the birches, the frozen lake in the cards
-- **Section lines:** Footprints in the snow, and a crystal at each part read
+- **Section lines:** Footprints of whoever went through the snow
 - **Line beside a series:** Frost, with a crystal at each part read
 - **Finished post:** The medal set in ice
 - **Error pages:** An ice fisher’s hut with nobody in, and a snowed-in board
@@ -116,7 +116,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A dragon dance in front of an old town
 - **Progress line:** A small dragon flies along a red cord to a lantern
 - **Search:** A dragon over its edge, the old town in the cards
-- **Section lines:** A red cord; a lantern lights at each part read
+- **Section lines:** A red cord with knots
 - **Line beside a series:** A red cord; a lantern lights at each part read
 - **Finished post:** A knot and tassel, and blossom that opens
 - **Error pages:** A round garden gate open on the lake, and a notice under a tiled roof
@@ -138,7 +138,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A flower cart and a letter box beside the title
 - **Progress line:** A paper plane flies to a heart
 - **Search:** Birds by the letter box, a garden in the cards
-- **Section lines:** A sewn thread, a wax seal at each part read
+- **Section lines:** A sewn thread
 - **Line beside a series:** A sewn thread, a wax seal at each part read
 - **Finished post:** A rose that opens round the medal
 - **Error pages:** A letter that was never delivered, and a sealed envelope that says why
@@ -160,7 +160,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A garden with a tea bench beside the title
 - **Progress line:** A cherry branch that opens its flowers
 - **Search:** Tea under a parasol, a brook in the cards
-- **Section lines:** A stream for a line, and a twig in flower at each part read
+- **Section lines:** A stream with a paper boat
 - **Line beside a series:** A twig that flowers at each part read
 - **Finished post:** A cherry flower that opens round the medal
 - **Error pages:** A boat adrift in the garden, and a votive board in a small red gate
@@ -182,7 +182,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** An egg hunt beside the title
 - **Progress line:** An egg that is painted as it rolls
 - **Search:** A rabbit by a full basket, a meadow in the cards
-- **Section lines:** A stalk, with a painted egg at each part read
+- **Section lines:** A strip of grass with eggs in it
 - **Line beside a series:** A stalk, with a painted egg at each part read
 - **Finished post:** A nest that gets its eggs
 - **Error pages:** A rabbit’s burrow, and a painted egg on a post
@@ -204,7 +204,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A stargazers’ camp beside the title
 - **Progress line:** A figure of stars, joined one by one
 - **Search:** An observatory, a ridge under the stars in the cards
-- **Section lines:** A figure of stars, one out for each part read
+- **Section lines:** The phases of the moon
 - **Line beside a series:** A figure of stars, one out for each part read
 - **Finished post:** A bright star whose rays come out
 - **Error pages:** A camp off the edge of the chart, and a star chart on a stand
@@ -226,7 +226,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** An orchard at harvest beside the title
 - **Progress line:** A maple leaf that turns from green to red
 - **Search:** A squirrel on a wall, the orchard in the cards
-- **Section lines:** A fence for a line, and a red leaf at each part read
+- **Section lines:** An orchard fence
 - **Line beside a series:** A twig, with a red leaf at each part read
 - **Finished post:** A fan of leaves that opens round the medal
 - **Error pages:** A path that parts in the orchard, and a slice of a trunk for a board
@@ -248,7 +248,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A pumpkin patch with an owl beside the title
 - **Progress line:** A bat over a vine of small pumpkins
 - **Search:** An owl on the fence, the patch in the cards
-- **Section lines:** Iron railings for a line, and a candle lit at each part read
+- **Section lines:** Iron railings
 - **Line beside a series:** A candle lit at each part read
 - **Finished post:** The moon behind the medal, with bats
 - **Error pages:** A house with nobody home, and a crooked old board
@@ -272,7 +272,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** Two travellers at rest beside the title, a castle far behind them
 - **Progress line:** Somebody with a pack walks along it, and the country is drawn behind them
 - **Search:** A camp on its edge, a stretch of the road in the cards
-- **Section lines:** The trail for a line, walked as far as you have read
+- **Section lines:** A stretch of the trail, past a tree and a hill, to its cross
 - **Line beside a series:** The trail, walked as far as you have read
 - **Finished post:** A seal of red wax on two ribbons
 - **Error pages:** A signpost that names every way but yours, and a page of the map on a post
@@ -294,7 +294,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A small base on a quiet moon beside the title
 - **Progress line:** A ship flies along it, and stars come out behind it
 - **Search:** The base on its edge, the moon’s ground in the cards
-- **Section lines:** A course for a line, flown as far as you have read
+- **Section lines:** A course, flown behind the ship and dashed ahead of it
 - **Line beside a series:** A course, flown as far as you have read
 - **Finished post:** A crew’s patch, sewn round the medal
 - **Error pages:** A moon with nobody on it, and a beacon that says what is wrong
@@ -316,7 +316,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** The same level further along, beside the title
 - **Progress line:** The fox runs along it; there is grass where it has been and gems where it has not
 - **Search:** The fox on its edge, a run of ground in the cards
-- **Section lines:** A ladder, with a gem to fetch at every part
+- **Section lines:** A run of ground, with gems over it and a flag at its end
 - **Line beside a series:** A ladder, with a gem to fetch at every part
 - **Finished post:** A crown of gold blocks, and the gems that come with it
 - **Error pages:** A piece of ground somebody forgot to build, and a block with a sign on it
@@ -338,7 +338,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A tea house between tall houses beside the title
 - **Progress line:** A train goes along it, and the city stands up behind it
 - **Search:** A stop of the line on its edge, a wet street in the cards
-- **Section lines:** A trace on a board; current runs as far as you have read
+- **Section lines:** A trace on a board that meets a chip
 - **Line beside a series:** A trace on a board; current runs as far as you have read
 - **Finished post:** Two tubes round the medal that light up one after the other
 - **Error pages:** A stop where the last train has gone, and a sign that flickers no more
@@ -360,7 +360,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A quay with gardens beside the title
 - **Progress line:** A pod flies along it, and gardens grow behind it
 - **Search:** A gardener on its edge, a stretch of the quay in the cards
-- **Section lines:** A vine, with a flower at each part read
+- **Section lines:** A rail, with its train at a stop
 - **Line beside a series:** A vine, with a flower at each part read
 - **Finished post:** Two boughs that grow round the medal and meet
 - **Error pages:** The end of a quay over open cloud, and a board a drone holds up
@@ -382,7 +382,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** The town’s port, with a diver, beside the title
 - **Progress line:** A fish swims along it to a clam that opens over its pearl
 - **Search:** An octopus on its edge, the sea bed in the cards
-- **Section lines:** A diver’s line; a float lights up at each part read
+- **Section lines:** The sand, and the way a hermit crab came along it
 - **Line beside a series:** A diver’s line; a float lights up at each part read
 - **Finished post:** A reef that grows round the medal
 - **Error pages:** The open sea bed, and a board from a wreck between two floats
@@ -404,7 +404,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** A yard under an old pine beside the title, and somebody very quiet in it
 - **Progress line:** Somebody runs along it, and at the end there is only a log
 - **Search:** Eyes between the leaves, the mountains in the cards
-- **Section lines:** A stem of bamboo, with a lantern lit at each part read
+- **Section lines:** A brook, and the stones across it
 - **Line beside a series:** A stem of bamboo, with a lantern lit at each part read
 - **Finished post:** One stroke of the brush round the medal, and a seal
 - **Error pages:** Tracks that end at a log, and a scroll in a bamboo frame
@@ -426,7 +426,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** The last bus stop and the house behind it, beside the title
 - **Progress line:** A small train goes along it
 - **Search:** A cat on its edge, the street in the cards
-- **Section lines:** The line’s map: the stations behind you, and the train on its way
+- **Section lines:** The railway along the coast, with a small train
 - **Line beside a series:** The line’s map, with the stations behind you
 - **Finished post:** A teacher’s red flower round the medal
 - **Error pages:** The platform where the rails stop, and a road crew’s board
@@ -448,7 +448,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** The town further along the board, beside the title
 - **Progress line:** The track is laid as you read
 - **Search:** A chip on its edge, the board in the cards
-- **Section lines:** One joint for each part, soldered once it is read
+- **Section lines:** The ribbon cable out of town, with the bus on it
 - **Line beside a series:** One joint for each part, soldered once it is read
 - **Finished post:** Legs all round the medal, and the note from the test bench
 - **Error pages:** A place for a part that was never fitted, and a chip stood on its edge
@@ -470,7 +470,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** The town beside the title
 - **Progress line:** A rack is laid as you read, and the tram comes with it
 - **Search:** A tin mouse on its edge, the town in the cards
-- **Section lines:** A brass bridge, with a ruby set for each part read
+- **Section lines:** One long hand of blue steel, lying down
 - **Line beside a series:** A brass bridge, with a ruby set for each part read
 - **Finished post:** A ring of marks and a crown: the movement passes
 - **Error pages:** The hour that does not exist, and an enamel plate on an iron post
@@ -492,7 +492,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** The floor of the great hall beside the title
 - **Progress line:** What has been read is put on the shelf
 - **Search:** A lamp on its edge, the stacks in the cards
-- **Section lines:** A ladder, with a label filled in for each part read
+- **Section lines:** A shelf with a few books on it
 - **Line beside a series:** A ladder, with a label filled in for each part read
 - **Finished post:** A stamp with two ribbons and a slip
 - **Error pages:** The shelf something is missing from, and a notice on a brass stand
@@ -514,7 +514,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Articles:** Meadows and a broken motorway bridge beside the title
 - **Progress line:** What you have read is green, and the robot goes home at the end of it
 - **Search:** The robot on its edge, the green city in the cards
-- **Section lines:** One stem that has grown as far as you have read, in flower at each part
+- **Section lines:** An old road, broken by what came up through it
 - **Line beside a series:** One stem, in flower at each part read
 - **Finished post:** Two twigs that grow round the medal and flower
 - **Error pages:** Where the road stops, and a road sign that plants have started on
