@@ -74,6 +74,7 @@ it("shows what was written when the chart has a mistake in it", async () => {
 
 it("draws a chart far down the page when the browser never calls an idle callback", async () => {
   vi.stubGlobal("requestIdleCallback", vi.fn());
+  vi.stubGlobal("cancelIdleCallback", vi.fn());
   const page = pageWithChart();
   vi.spyOn(page.querySelector("pre")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 9000, 300, 200));
   drawMermaid(page);

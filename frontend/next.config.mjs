@@ -11,6 +11,9 @@ const PRECOMPRESSED = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // Part of every build file's name. Change it when copies kept along the way (Cloudflare, a browser) have to be left behind for good:
+  // those of 20 December were packed without their length, which `scripts/precompress.mjs` has given every file since.
+  outputHashSalt: "2026-12-24",
   // The share-image route reads its fonts from disk; standalone output only carries
   // files it can trace, so name them.
   outputFileTracingIncludes: { "/social/[slug]": ["./assets/og/*.ttf"] },
