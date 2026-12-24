@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
@@ -40,8 +40,9 @@ export const arcade: MakeCostume = (look, moving) => {
     const { box, index } = part;
     // Gems are for the first card only: a page full of them is not worth a jump.
     const kind = index && ((index - 1) % 3) + 1;
-    const free = standingRoom(part, spot(box, index + 3), kind === 1 ? 52 : 40, kind === 0 ? 34 : 28);
-    if (free === null) return null;
+    const tall = kind === 0 ? 34 : 28;
+    const free = standingRoom(part, spot(box, index + 3), kind === 1 ? 52 : 40, tall);
+    if (free === null || isTooClose(part, tall)) return null;
     const x = cells(free);
     const reach = kind === 1 ? 26 : 20;
     const from = Math.max(cells(box.r), x - reach);

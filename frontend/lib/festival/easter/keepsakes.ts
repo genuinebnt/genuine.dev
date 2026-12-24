@@ -108,13 +108,15 @@ export function keepsakes(look: Look, { shells: { egg }, grown: { blades, daisy 
   /** A bird box on its post, and a butterfly that has found it. */
   const birdBox: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
-      plate(g, -1.1, -11, 2.2, 11, 0, wash(WOOD, 0.86), 0.45);
-      form(g, "M-6 -11 V-20.4 L0 -25.4 L6 -20.4 V-11 Z", wash(paints.b, 0.62), 0.5);
-      disc(g, 0, -17.6, 2.2, tone(light ? 0.8 : 0.26, [84, 66, 60]), 0.4);
-      draw(g, "M0 -13.8 V-12.6", 1.2, wash(WOOD, 1));
-      form(g, "M-8 -18.8 L0 -26.2 L8 -18.8 L7 -17.6 L0 -23.8 L-7 -17.6 Z", wash(paints.p, 0.9), 0.45);
+      plate(g, -1.1, -16, 2.2, 16, 0, wash(WOOD, 0.86), 0.45);
+      at(g, 0, -15.4, 0.92, () => {
+        form(g, "M-6 0 V-9.4 L0 -14.4 L6 -9.4 V0 Z", wash(paints.b, 0.62), 0.5);
+        disc(g, 0, -6.6, 2.2, tone(light ? 0.8 : 0.26, [84, 66, 60]), 0.4);
+        draw(g, "M0 -2.8 V-1.6", 1.2, wash(WOOD, 1));
+        form(g, "M-8 -7.8 L0 -15.2 L8 -7.8 L7 -6.6 L0 -12.8 L-7 -6.6 Z", wash(paints.p, 0.9), 0.45);
+      });
       daisy(g, -4.6, 0, 6, 2.6, seeded(5));
-      fly(g, 8.6 + on * Math.sin(since * 1.7) * 3, -11 - on * (3 + Math.sin(since * 2.6) * 3), 0.6, on ? 0.3 + 0.7 * Math.abs(Math.sin(since * 9)) : 0.7, paints.y, 0.3);
+      fly(g, 8.6 + on * Math.sin(since * 1.7) * 3, -9 - on * (3 + Math.sin(since * 2.6) * 3), 0.6, on ? 0.3 + 0.7 * Math.abs(Math.sin(since * 9)) : 0.7, paints.y, 0.3);
       tuft(g, 14, 15);
     });
 
@@ -123,14 +125,17 @@ export function keepsakes(look: Look, { shells: { egg }, grown: { blades, daisy 
     at(g, x, y, size, () => {
       const q = seeded(i + 31);
       if (i % 2) {
-        daisy(g, 1.6, 0.4, 9, 3.2, q);
-        daisy(g, 6, 0.4, 5.6, 2.6, q, 2);
-        at(g, -5, -1.4, 1, () => {
+        daisy(g, 1.6, 0.4, 7.4, 3.2, q);
+        daisy(g, 6.4, 0.4, 5.2, 2.6, q, 2);
+        blades(g, 1, 0.5, 11, 4, q);
+        at(g, -5.4, -1.8, 1.4, () => {
           disc(g, 1.9, 0.2, 0.9, light ? "#33282a" : "#1c1618", 0);
-          form(g, "M-2.2 1 A2.2 2.2 0 0 1 2.2 1 Z", wash([208, 74, 62], 0.92), 0.35);
+          form(g, "M-2.2 1 A2.2 2.2 0 0 1 2.2 1 Z", wash([224, 66, 54], 1), 0.35);
           for (const [dx, dy] of [[-0.9, 0.2], [0.7, -0.2]]) disc(g, dx, dy, 0.4, light ? "#33282a" : "#1c1618", 0);
         });
-      } else egg(g, 0, 0.4, 10.6, 0.24, i / 2 + 1);
+        return;
+      }
+      egg(g, 0, 0.4, 9.8, 0.24, i / 2 + 1);
       blades(g, 0, 0.5, 12, 4.4, q);
     });
 

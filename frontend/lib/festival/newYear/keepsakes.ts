@@ -15,7 +15,7 @@ const CLAY: Rgb = [190, 108, 76];
  */
 export function keepsakes(look: Look, { rockets, hat, sparks, popper }: Pick<ReturnType<typeof people>, "rockets" | "hat" | "sparks" | "popper">) {
   const { light, tone } = look;
-  const { gold, rose, blue, cream, lamp } = partyInks(look);
+  const { gold, rose, blue, mint, cream, lamp } = partyInks(look);
   const { wash, form, draw, disc, plate, at, label, lamp: glowing } = kit(look, light ? [66, 62, 82] : [182, 184, 206]);
   const paper = light ? "#fffdf6" : tone(0.86, cream);
   const clear = light ? "rgba(214,228,242,.6)" : "rgba(170,196,228,.26)";
@@ -106,49 +106,67 @@ export function keepsakes(look: Look, { rockets, hat, sparks, popper }: Pick<Ret
       if (on > 0.05) sparks(g, -0.4, -20.6, 5 * on, Math.floor(since * 9), { shine: 14 });
     });
 
+  /** A blower lying with its mouthpiece at 0, 0: striped paper, `out` from 0 to 1 of it rolled out and the rest in a coil at its end. */
+  const blower = (g: Pen, out: number) => {
+    const long = 8 + out * 6;
+    const R = 3 - out * 1.4;
+    const Y = -1.4;
+    plate(g, 3, Y - 1.4, long, 2.8, 0, wash(blue, 0.84), 0.4);
+    for (let s = 1.2; s < long - 1; s += 2.6) plate(g, 3 + s, Y - 1.4, 1.1, 2.8, 0, light ? "#fff6e6" : tone(0.86, cream), 0);
+    disc(g, 3 + long, Y + 1.4 - R, R, wash(blue, light ? 0.5 : 0.62), 0.4);
+    g.strokeStyle = wash(rose, 0.95);
+    g.lineWidth = 0.8;
+    g.beginPath();
+    for (let u = 0; u <= 1; u += 0.03) {
+      const turn = Math.PI / 2 - u * 1.9 * TAU;
+      g.lineTo(3 + long + Math.cos(turn) * R * (0.82 - u * 0.72), Y + 1.4 - R + Math.sin(turn) * R * (0.82 - u * 0.72));
+    }
+    g.stroke();
+    form(g, `M-2.4 ${Y - 0.7} L3.4 ${Y - 1.9} V${Y + 1.4} L-2.4 ${Y + 0.7} Z`, wash(gold, 0.95), 0.4);
+  };
   /** A paper hat, and a blower that rolls out. */
   const hatAndBlower: Standing = (g, x, on, since) => {
-    at(g, x - 4, 0, 1, () => hat(g, 20));
-    at(g, x + 5, -1.6, 1, () => {
-      const out = on * (0.5 + 0.5 * Math.sin(since * 5 - 1.5));
-      form(g, "M-1.4 -1.6 L4 -2.4 V1.2 L-1.4 .8 Z", wash(gold, 0.9), 0.4);
-      const long = 1.5 + out * 8;
-      plate(g, 4, -2.2, long, 3, 0.6, wash(blue, 0.84), 0.4);
-      for (let s = 1.6; s < long - 0.6; s += 2.4) plate(g, 4 + s, -2.2, 0.9, 3, 0, wash(rose, 0.9), 0);
-      // What has not rolled out yet.
-      disc(g, 4 + long, -1.6 - (1 - out) * 1.2, 1 + (1 - out) * 1.8, wash(blue, 0.9), 0.4);
-      if (out < 0.7) disc(g, 4 + long, -1.6 - (1 - out) * 1.2, (1 - out) * 1.1, wash(rose, 0.9), 0);
-    });
+    at(g, x - 6, 0, 1, () => hat(g, 21));
+    at(g, x + 5, 0, 1, () => blower(g, on * (0.5 + 0.5 * Math.sin(since * 5 - 1.5))));
   };
 
-  /** A four-leaved clover in a pot, for luck, and a ladybird that climbs. */
+  /** A ladybird seen from above, for luck. */
+  const ladybird = (g: Pen, x: number, y: number, turn: number) =>
+    at(g, x, y, 1.15, () => {
+      disc(g, 0, -1.9, 1.1, "#33303c", 0);
+      disc(g, 0, 0, 2.1, wash(rose, 1), 0.35);
+      draw(g, "M0 -1.9 V2", 0.45, "#33303c");
+      for (const [dx, dy] of [[-1, -0.5], [1, -0.5], [-0.8, 0.9], [0.8, 0.9]]) disc(g, dx, dy, 0.42, "#33303c", 0);
+    }, turn);
+  /** A four-leaved clover in a pot with a penny by it, for luck, and a ladybird that climbs. */
   const clover: Standing = (g, x, on, since) =>
-    at(g, x, 0, 1, () => {
+    at(g, x - 2, 0, 1, () => {
       const leaf = (X: number, Y: number, size: number, turn: number) =>
         at(g, X, Y, size, () => {
           for (let i = 0; i < 4; i++)
             at(g, 0, 0, 1, () => {
               form(g, "M0 0 C-4.2 -1.4 -4.4 -5.4 -1.9 -5.6 Q-.6 -5.7 0 -4.4 Q.6 -5.7 1.9 -5.6 C4.4 -5.4 4.2 -1.4 0 0 Z", wash(LEAF, 0.86), 0.4);
-              draw(g, "M0 -.6 V-3.6", 0.45, tone(light ? 0.4 : 0.95, LEAF));
+              draw(g, "M-1.4 -2.6 Q0 -3.5 1.4 -2.6", 0.45, tone(light ? 0.4 : 0.98, LEAF));
             }, turn + (i * TAU) / 4);
         });
       const sway = Math.sin(since * 2.2) * on * 0.7;
-      draw(g, "M-1 -8 Q-5 -12 -6.6 -15 M1 -8 Q4.6 -11 6.6 -13", 0.9, wash(LEAF, 1));
+      draw(g, "M-1 -7 Q-5 -8 -8.4 -11.6 M1 -7 Q5 -8 8 -10", 0.9, wash(LEAF, 1));
       g.strokeStyle = wash(LEAF, 1);
-      g.lineWidth = 0.9;
+      g.lineWidth = 1.1;
       g.beginPath();
-      g.moveTo(0, -8);
-      g.quadraticCurveTo(-0.6, -15, sway, -20.6);
+      g.moveTo(0, -7);
+      g.quadraticCurveTo(-0.6, -14, sway, -20);
       g.stroke();
-      leaf(-6.8, -15.4, 0.74, 0.3);
-      leaf(6.8, -13.4, 0.68, 0.6);
-      leaf(sway, -21, 1.06, 0.76);
-      form(g, "M-5 -7 H5 L3.8 0 H-3.8 Z", wash(CLAY, 0.84), 0.45);
-      plate(g, -5.8, -8.6, 11.6, 2.6, 0.6, wash(CLAY, 0.96), 0.4);
-      at(g, 1.6, -3.4 - on * Math.min(3, since * 1.2), 1, () => {
-        disc(g, 0, -1.5, 0.8, tone(0.95, [50, 46, 58]), 0);
-        disc(g, 0, 0, 1.6, wash(rose, 1), 0.35);
-        for (const [dx, dy] of [[-0.7, -0.4], [0.7, -0.4], [-0.5, 0.7], [0.5, 0.7]]) disc(g, dx, dy, 0.32, "#33303c", 0);
+      leaf(-9, -12.4, 0.62, 0.3);
+      leaf(8.8, -10.8, 0.56, 0.6);
+      leaf(sway, -21.4, 1.36, 0.78);
+      form(g, "M-5 -6.4 H5 L3.8 0 H-3.8 Z", wash(CLAY, 0.84), 0.45);
+      plate(g, -5.8, -7.8, 11.6, 2.4, 0.6, wash(CLAY, 0.96), 0.4);
+      ladybird(g, -0.4 + on * 0.5, -3 - on * Math.min(5, since * 1.6), 0.5 - on * 0.4);
+      at(g, 10.4, -3.6, 1, () => {
+        disc(g, 0, 0, 3.6, wash(gold, 0.95), 0.45);
+        disc(g, 0, 0, 2.5, wash(gold, 0.7), 0.35);
+        draw(g, "M-.7 -.9 L.2 -1.5 V1.4", 0.7, wash([140, 96, 30], light ? 0.9 : 1));
       });
     });
 
@@ -168,10 +186,18 @@ export function keepsakes(look: Look, { rockets, hat, sparks, popper }: Pick<Ret
       sparks(g, 4.6, -22, 5.6 * lit, beat + 4, { shine: 15 });
     });
 
-  /** On what is too small to hold more: a hat somebody took off, or a popper that has gone off, lying on its side. */
+  /** How far a popper leans to lie along the ground on its side, and how high its middle is then. */
+  const LYING = { lean: Math.atan2(14, 3.4), up: 1.36 };
+  /** A popper that has gone off, on its side, with what is left of its confetti before it. */
+  const emptyPopper = (g: Pen, i: number) => {
+    at(g, -7, -LYING.up * 0.76, 0.76, () => popper(g, [gold, blue, rose][i % 3]), LYING.lean);
+    draw(g, "M4.6 -3.6 q1.8 -2.6 3 -.4 t2.6 .2", 0.9, wash([rose, gold, blue][i % 3], 1));
+    for (const [dx, y, ink] of [[6, -0.9, blue], [8.4, -1, rose], [11, -0.8, gold]] as const) plate(g, dx - 0.9, y - 0.6, 1.8, 1.3, 0, wash(ink === [gold, blue, rose][i % 3] ? mint : ink, 0.95), 0);
+  };
+  /** On what is too small to hold more: a hat somebody took off, or a popper. */
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) => {
-    if (i % 2) return at(g, x, y - 2.4, 0.56 * size, () => popper(g, [gold, blue, rose][(i >> 1) % 3]), 1.4);
-    at(g, x, y, size, () => hat(g, 11));
+    if (i % 2) return at(g, x - 1, y, size, () => emptyPopper(g, i >> 1));
+    at(g, x, y, size, () => hat(g, 10));
   };
   const onCards: OnCards = { things: [bubbly, calendar, alarm, crate, hatAndBlower, clover, jar], half: 17, tall: 30, trifle };
   return { onCards, trifle };

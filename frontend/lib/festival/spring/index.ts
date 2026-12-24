@@ -7,8 +7,8 @@ import { cherry } from "../cherry";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
-import { trifleOn, withStanding } from "../standing";
+import { driftDown, gusty, onBar, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { springAlive } from "./alive";
 import { bay } from "./bay";
@@ -55,8 +55,8 @@ export const spring: MakeCostume = (look, moving) => {
       g.beginPath();
       g.roundRect(0, 0, box.w, box.h, box.r);
       g.clip();
-      twig(g, box.w + 3, reach * 0.3, Math.PI - 0.02, reach * 1.5, index + 54, { R: 4.6, w: 2, bend: -0.012 });
-      twig(g, box.w - reach * 0.16, -3, Math.PI * 0.62, reach * 0.8, index + 57, { R: 4, w: 1.4 });
+      twig(g, box.w + 3, reach * 0.3, Math.PI - 0.02, reach * 1.5, index + 54, { R: 4.6, w: 2, bend: -0.012, under: 0 });
+      twig(g, box.w - reach * 0.16, -3, Math.PI * 0.62, reach * 0.8, index + 57, { R: 4, w: 1.4, under: 0 });
       g.restore();
     };
     return gusty(box, at, box.w > 500 ? 13 : box.w > 300 ? 9 : 7, index, lying, hasSprig ? sprig : undefined);
@@ -98,13 +98,13 @@ export const spring: MakeCostume = (look, moving) => {
 
   /** The reading tools' round button is a paper lantern: ribs, two caps and a tassel. */
   const lanternButton = ({ box }: Part): Drawing => ({
-    area: { x: -20, y: -18, w: box.w + 40, h: box.h + 38 },
+    area: { x: -20, y: -20, w: box.w + 40, h: box.h + 40 },
     still: (g) => {
       const R = box.w / 2;
       if (!light) {
         g.save();
         g.beginPath();
-        g.rect(-20, -18, box.w + 40, box.h + 38);
+        g.rect(-20, -20, box.w + 40, box.h + 40);
         g.arc(R, R, R, 0, TAU);
         g.clip("evenodd");
         glow(g, R, R, R * 1.6, lamp, 0.4);
@@ -131,9 +131,8 @@ export const spring: MakeCostume = (look, moving) => {
       g.strokeStyle = tone(0.6);
       g.lineWidth = 0.9;
       g.beginPath();
-      g.moveTo(R, -4);
-      g.lineTo(R, -10);
-      g.arc(R, -12, 2, Math.PI / 2, Math.PI * 2.4);
+      // Low, for the words of a panel end right over it.
+      g.arc(R, -5, 2, Math.PI * 0.8, Math.PI * 2.2);
       g.stroke();
       g.fillStyle = light ? "#33303a" : "#3a3740";
       g.beginPath();
@@ -208,7 +207,7 @@ export const spring: MakeCostume = (look, moving) => {
             rimLight(g, box, 1240 - part.sheetX, 100, 0.6, lamp);
             rimLight(g, box, 1376 - part.sheetX, 70, 0.34, [255, 200, 140]);
           }
-          scatter(g, box, 6, index + 23, lying);
+          scatter(g, box, 6, index + 23, lying, { clearOf: trifleAt.tile(box, index) });
           trifleOn.tile(g, box, index, trifle);
         },
       };
@@ -216,20 +215,11 @@ export const spring: MakeCostume = (look, moving) => {
     button: ({ box, index }) => ({
       area: edge(box, 12, 4),
       still: (g) => {
-        scatter(g, box, 3, index + 50, lying);
+        scatter(g, box, 3, index + 50, lying, { clearOf: trifleAt.button(box, index) });
         trifleOn.button(g, box, index, trifle);
       },
     }),
-    bar: (part) => {
-      const { box, index } = part;
-      return {
-        area: edge(box, 12, 4),
-        still: (g) => {
-          scatter(g, box, box.w > 200 ? 5 : 3, index + 61, lying);
-          trifleOn.bar(g, part, trifle);
-        },
-      };
-    },
+    bar: (part) => onBar(part, [3, 5], lying, trifle),
     avatar: flowerHead,
     rule: lines[own.line],
     ring: branchRing,
@@ -281,7 +271,7 @@ export const spring: MakeCostume = (look, moving) => {
           ])
             scatter(g, { x: x - 60, y: 0, w: 120, h: 80, r: 0 }, count, seed, lying);
           if (field) {
-            scatter(g, field, 7, 94, lying);
+            scatter(g, field, 7, 94, lying, { clearOf: field.w - 26 });
             trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           bars.forEach((bar, i) => {

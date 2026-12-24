@@ -101,9 +101,9 @@ export function ninjaThings(look: Look) {
       form(g, "M0-5.4L1.3-1.3L5.4 0L1.3 1.3L0 5.4L-1.3 1.3L-5.4 0L-1.3-1.3Z", steel, 0.5);
       disc(g, 0, 0, 0.8, light ? "#fff" : dark, 0.35);
     }, turn);
-  /** One that was thrown and hangs by a point in the edge at x. */
+  /** One that was thrown and went in at x, one of its points deep in the edge. */
   const stuckStar = (g: Pen, x: number, r: number) =>
-    at(g, x, 0.2, 1, () => inside(g, "M-9-20L9-20L9 0L-9 0Z", () => star(g, 0, -r * 0.72, r * 0.93, 0.3)));
+    at(g, x, 0.2, 1, () => inside(g, "M-14-20L14-20L14 0L-14 0Z", () => star(g, 0, -r * 0.56, r * 1.1, 0.14)));
   /** A throwing knife that lies where it fell, 25 long. */
   const kunai = (g: Pen, x: number) =>
     at(g, x, -1.7, 1, () => {

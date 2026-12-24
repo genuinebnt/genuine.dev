@@ -1,5 +1,6 @@
+import { inMargins, type Adrift } from "./adrift";
 import { SCENE } from "./backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, LOW, around, edge, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
+import { AIR, CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, LOW, around, edge, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
 import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
 import type { OnCards } from "./standing";
@@ -33,13 +34,13 @@ export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
   footerMoves?: (right: (x: number) => number) => Drawing;
   /** On top of a tall day in the footer's timeline. */
   bars: (g: Pen, bar: Box, index: number) => void;
-  /** What drifts in the page's margins: rounds of the period it takes, up or down. */
-  air: { count: number; rounds: number; rises: boolean; draw: (g: Pen, x: number, y: number, index: number, size: number, turn: number) => void };
+  /** What drifts in the page's margins. */
+  air: Adrift;
   /** The pages beyond Home, and the site's own tools. */
   beyond: WorldTools;
 };
 
-/** The room a bar's small thing needs to each side and over it. Cards that follow each other closely have it too, every other one. */
+/** The room a bar's small thing needs to each side and over it. Cards have it too where nothing larger stands on them, every other one. */
 const BAR = { half: 12, tall: 16 };
 /** How far beside something the middle of what lies along the edge is. */
 const BESIDE = 22;
@@ -63,8 +64,9 @@ const inList =
     const room = Math.min(roomOver(), BAR.tall);
     const area = edge(box, BAR.tall + 1, 9);
     const hasSmall = room >= least;
+    const isSmallsTurn = hasSmall && index % 2 === 0;
     const turn = hasSmall ? Math.floor(index / 2) : index;
-    const x = hasSmall && index % 2 === 0 ? place(half, room) : null;
+    const x = isSmallsTurn ? place(half, room - AIR) : null;
     if (x !== null) {
       const size = Math.min(1, (room + ROOM.spare) / BAR.tall);
       const still = (g: Pen) => {
@@ -77,17 +79,24 @@ const inList =
       return { area, still };
     }
     const middle = place(LOW.half, LOW.tall);
-    return middle === null ? null : { area, still: (g) => low(g, middle, turn) };
+    // Where words are in the small thing's way there is a low one, and not that of the card before or after: they have the turn before this one and this one.
+    return middle === null ? null : { area, still: (g) => low(g, middle, isSmallsTurn ? turn + 2 : turn) };
   };
 
-/** What a theme has on a bar: something small near one end, the other one for every other bar. A block without room for a figure wears what the cards of a list do, the small thing from `least` of room on. */
+/**
+ * What a theme has on a bar: something small near one end, the other one for every other bar, or what lies along an edge where the window ends right over it, as over the header's.
+ * A card without room for a figure wears what those of a list do, the small thing from `least` of room on.
+ */
 export function onBar(small: Small, low: Low, half = BAR.half, least = ROOM.least) {
-  const onBlock = inList(small, low, half, least);
+  const onCard = inList(small, low, half, least);
   return (part: Part): Drawing | null => {
-    const { box, index, isBlock } = part;
-    if (isBlock) return onBlock(part);
-    const x = standingRoom(part, index % 2 ? box.r + half : box.w - box.r - half - 4, half, BAR.tall);
-    return x === null ? null : { area: edge(box, BAR.tall + 1, 9), still: (g) => small(g, x, part) };
+    const { kind, box, index, roomOver } = part;
+    if (kind === "card") return onCard(part);
+    const area = edge(box, BAR.tall + 1, 9);
+    const fromEnd = (inset: number) => (index % 2 ? box.r + inset : box.w - box.r - inset - 4);
+    if (roomOver() < BAR.tall) return { area, still: (g) => low(g, fromEnd(LOW.half), index) };
+    const x = standingRoom(part, fromEnd(half), half, BAR.tall);
+    return x === null ? null : { area, still: (g) => small(g, x, part) };
   };
 }
 
@@ -105,11 +114,10 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
 
   const small: Small = (g, x, { box, index }) => parts.bar(g, x, box.w > 200, index);
   const low: Low = (g, x, index) => parts.cards.edge(g, x, index, 0);
-  const close = inList(small, low, BAR.half, ROOM.least);
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
     const { things, half, tall, edge: along } = parts.cards;
-    if (isTooClose(part, tall)) return part.isBlock || index % 2 ? null : close(part);
+    if (isTooClose(part, tall)) return null;
     const x = standingRoom(part, cardEnd(box, index + 3, 28), half, tall);
     if (x === null) return null;
     const aside = (x > box.w / 2 ? -1 : 1) * (half + BESIDE);
@@ -117,15 +125,19 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
       along(g, x, index, aside);
       things[index % things.length](g, x, on, since);
     };
-    const area = edge(box, tall + 14, 9);
+    // The light round a lamp goes well over it, and may not end in a straight line.
+    const area = edge(box, tall + 26, 9);
     return { area, still: (g) => draw(g, 0, 0), touched: { area, lasts: 0, draw } };
   };
 
   const dressed: Parts = {
     ...worldTools(parts.beyond),
     card,
-    // Every other one: the same thing on all four reads as a pattern.
-    tile: ({ box, index }) => (index % 2 ? null : { area: around(box, 18), still: (g) => parts.tile(g, box, index) }),
+    // By turns: the same thing on all four reads as a pattern.
+    tile: ({ box, index }) =>
+      index % 2
+        ? { area: edge(box, BAR.tall + 1, 9), still: (g) => low(g, box.w * 0.6, (index - 1) / 2) }
+        : { area: around(box, 18), still: (g) => parts.tile(g, box, index) },
     button: ({ box, index }) => (index % 2 ? null : { area: edge(box, 14, 5), still: (g) => parts.button(g, box.r + 6) }),
     bar: onBar(small, low),
     avatar: (part) =>
@@ -135,7 +147,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
       }),
     mark: iconOnMark(parts.icon),
     rule: ({ box, index }) => ({
-      area: around(box, 13),
+      area: around(box, 18),
       still: (g) => {
         g.translate(0, box.h / 2);
         g.fillStyle = ground;
@@ -163,22 +175,8 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     return moves ? [still, moves] : [still];
   };
 
-  const air: Costume["air"] = (g, t, { w, h, left, right }) => {
-    const { count, rounds, rises, draw } = parts.air;
-    const r = seeded(9);
-    const turn = t / parts.period;
-    for (let i = 0; i < count; i++) {
-      const margin = i % 2 ? right : left;
-      const [u, v, size] = [r(), r(), r()];
-      if (margin < 14) continue;
-      const inner = 6 + u * Math.min(28, margin - 12);
-      const way = ((v + turn * (rounds + (i % 2))) % 1) * 1.08 - 0.04;
-      draw(g, i % 2 ? w - inner : inner, (rises ? 1 - way : way) * h, i, size, turn);
-    }
-  };
-
   const { period, avatarMargin, icon, sign, tale, secret } = parts;
-  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret };
+  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air: inMargins(period, parts.air), icon, sign, tale, secret };
 }
 
 /** A scene fades out under the tiles and towards the headline. */

@@ -1,3 +1,4 @@
+import { adrift } from "../adrift";
 import type { MakeCostume } from "../costume";
 import { TAU, type Look, type Pen } from "../look";
 import { fadingEnds, strongEnds } from "../kit";
@@ -19,6 +20,7 @@ export const library: MakeCostume = (look: Look, moving) => {
   const stacks = libraryStacks(look, things);
   const rooms = hall(look, things, stacks);
   const { ink, pens, dark, cream, brass, deskLamp, cloth, row, flat, pile, card, stamp, trolley, catalogue, globe, steps, reader, climber, ladder, enamel } = things;
+  const { glint } = adrift(look);
   const { cliff } = stacks;
   const { wash, form, draw, disc, plate, at, line } = pens;
   const { still, move } = canyon(look, things, stacks);
@@ -80,18 +82,18 @@ export const library: MakeCostume = (look: Look, moving) => {
       edge: (g, x, i, aside) => at(g, x + aside, 0, 1, () => lying[i % lying.length](g, i)),
     },
     tile: (g, { r }) => {
-      // The brass corner of an old ledger, with its two rivets, and the end of a ribbon.
-      form(g, `M-1 ${r + 13}L-1 ${r}Q-1-1 ${r}-1L${r + 13}-1Q${r + 11} 2.6 ${r + 5} 3.2Q${r * 0.9} 3 ${r * 0.62} ${r * 0.62}Q3 ${r * 0.9} 3.2 ${r + 5}Q2.6 ${r + 11}-1 ${r + 13}Z`, brass, 0.6);
-      draw(g, `M1 ${r + 5}L1 ${r}Q1 1 ${r} 1L${r + 5} 1`, 0.6, "rgba(255,255,255,.55)");
-      for (const [x, y] of [[r + 6, 1.1], [1.1, r + 6]]) disc(g, x, y, 0.9, wash(ink.wood, 0.9), 0.35);
+      // The brass corner of an old ledger, with its rivet.
+      const end = r + 11;
+      form(g, `M-1.4 ${end}L-1.4 ${r}Q-1.4-1.4 ${r}-1.4L${end}-1.4Z`, brass, 0.7);
+      draw(g, `M1.4 ${end - 6.6}L1.4 ${r}Q1.4 1.4 ${r} 1.4L${end - 6.6} 1.4Z`, 0.6, tone(light ? 0.9 : 0.4, ink.wood));
+      disc(g, r * 0.62, r * 0.62, 1.4, wash(ink.wood, 0.9), 0.4);
     },
     button: (g, x) => at(g, x + 9, 0.4, 0.86, () => stamp(g)),
     bar: (g, x, big, i) => at(g, x, 0.4, big ? 1 : 0.86, () => {
       const set = i * 3;
       if (i % 2) return void pile(g, 0, 0, [[3, 16, set], [2.8, 13, set + 1], [2.8, 14, set + 2]]);
-      // Small ones: there is hardly any page over the bars at the top.
-      row(g, -9, 0, [[2, 7.6, set], [2, 7.6, set], [2, 7.6, set], [2.6, 6.4, set + 1]] satisfies Volume[], 0.35);
-      at(g, 1.2, 0, 1, () => row(g, 0, 0, [[2, 7.2, set + 2]], 0.35), -0.26);
+      row(g, -9, 0, [[3, 11.6, set], [3, 13, set + 1], [3, 11, set + 3]] satisfies Volume[], 0.5, light ? 0.9 : 1.1);
+      at(g, 1.6, 0, 1, () => row(g, 0, 0, [[3, 11.6, set + 2]], 0.5, light ? 0.9 : 1.1), -0.28);
     }),
     avatar: (g) => {
       // Asleep over a book, or under it.
@@ -171,9 +173,9 @@ export const library: MakeCostume = (look: Look, moving) => {
       count: 12, rounds: 1, rises: false,
       draw: (g, x, y, i, size, turn) => {
         const sway = Math.sin(turn * TAU * 4 + i * 2);
-        // Dust, and now and then a card that fell out of a book a long way up.
-        if (i % 4 === 0) at(g, x + sway * 10, y, 0.9 + size * 0.3, () => card(g), sway * 0.5 + i);
-        else disc(g, x + sway * 5, y, 0.7 + size * 0.7, tone(light ? 0.34 : 0.3, ink.brass), 0);
+        // Dust in the light of a lamp, and now and then a card that fell out of a book a long way up.
+        if (i % 3 === 0) at(g, x + sway * 10, y, 0.9 + size * 0.3, () => card(g), sway * 0.5 + i);
+        else glint(g, x + sway * 5, y, 3.4 + size * 2.4, ink.brass, 0.75 + sway * 0.2);
       },
     },
   });

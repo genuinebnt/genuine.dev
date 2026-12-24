@@ -4,7 +4,8 @@ import { restingEnd } from "../standing";
 import { nightInks } from "./inks";
 
 type Figure = { stars: number[][]; lines: number[][] };
-type Link = [x: number, y: number, size: number];
+/** A figure where it is drawn. */
+export type Joined = { stars: [x: number, y: number, size: number][]; lines: number[][] };
 
 /** The figures as they stand in the sky: x, y and size of each star, then which of them are joined. */
 export const FIGURES = {
@@ -137,10 +138,12 @@ export const FIGURES = {
   },
 };
 
-/** How high the five stars over a card are, from the first on, as shares of the room there is: a dipper, a bow and a snake. */
-const HEIGHTS = [[0.2, 0.75, 0.42, 0, 0.84], [0, 0.5, 0.84, 0.62, 0.1], [0.84, 0.16, 0, 0.6, 0.5]];
-/** How far beside what stands on a card they begin. */
-const BESIDE = 25;
+/** Those that are still known where there is little height, as over a card. */
+const OVER_EDGES = ["plough", "cassiopeia", "crown"] as const;
+/** How far beside what stands on a card one begins. */
+const BESIDE = 27;
+/** How far stars keep from the middle of something small. */
+const CLEAR = 18;
 
 export function stars(look: Look) {
   const own = ownOf("night_sky", look);
@@ -222,79 +225,75 @@ export function stars(look: Look) {
     spark(g, X, Y, 2.4, "#fff", Math.sin(p * Math.PI));
   };
 
-  /** Stars caught on the top edge of a box, near one end. */
-  const chain = (b: Box, seed: number, n: number): Link[] => {
-    const q = seeded(seed * 71 + 3),
-      right = q() < 0.5,
-      L = Math.min(b.w * 0.44, n * 19),
-      x0 = right ? b.x + b.w - b.r - L : b.x + b.r * 0.8;
-    return Array.from({ length: n }, (_, i) => [
-      x0 + (L * (i + 0.2 + q() * 0.5)) / n,
-      b.y - (i % 2 ? 1.5 + q() * 2.5 : 5 + q() * 6),
-      1.1 + q() * 1,
-    ]);
-  };
-
-  /** Five stars in a row over a box, beside what stands `at` a place on it, or near an end. `isLow` tells whether a stretch has no room for more than a flat row. */
-  const chainOver = (box: Box, index: number, at: number | null, isLow: (from: number, long: number) => boolean): Link[] => {
+  /** One of the figures over a box, beside what stands `at` a place on it, or near an end. `roomFor` tells how high it may reach over a stretch. */
+  const overEdge = (box: Box, index: number, at: number | null, roomFor: (from: number, long: number) => number): Joined => {
     const { w, r } = box;
     const q = seeded(index * 71 + 3);
+    const { stars, lines } = FIGURES[OVER_EDGES[index % OVER_EDGES.length]];
     const end = restingEnd(box, index);
     const toRight = (at ?? end) < w / 2;
-    // How far in from the end of the card that they lie at.
-    const start = at === null ? Math.max(r + 6, (toRight ? end : w - end) - 40) : (toRight ? at : w - at) + BESIDE;
-    const long = Math.min(70 + q() * 20, w - r - start);
+    // How far in from the end of the card that it is at.
+    const start = at === null ? Math.max(r + 6, (toRight ? end : w - end) - 30) : (toRight ? at : w - at) + BESIDE;
+    const [wide, tall] = [0, 1].map((axis) => Math.max(...stars.map((star) => star[axis])));
+    const long = Math.min(56 + q() * 12, w - r - start);
     const from = toRight ? start : w - start - long;
-    const [low, high] = isLow(from, long) ? [2.6, 6] : [4, 12];
-    const heights = HEIGHTS[index % HEIGHTS.length];
-    return heights.map((up, i) => {
-      const along = (i + (i % 4 ? (q() - 0.5) * 0.5 : 0)) / (heights.length - 1);
-      return [from + long * (toRight ? along : 1 - along), -(low + (high - low) * Math.min(1, up + q() * 0.16)), 1.2 + q() * 0.9];
-    });
+    const room = roomFor(from, long);
+    const low = Math.min(9, room * 0.25);
+    const high = Math.min(room, low + (long / wide) * tall);
+    return { lines, stars: stars.map(([x, y, size]) => [from + (x / wide) * long, -high + (y / tall) * (high - low), size * (0.5 + q() * 0.55)]) };
   };
 
-  /** Those stars and the line that joins them, drawn as far as `u`; `al` of it shows. */
-  const drawChain = (g: Pen, P: Link[], u = 1, al = 1) => {
-    g.strokeStyle = tone(light ? 0.44 : 0.5, BL);
-    g.lineWidth = 0.7;
-    const n = (P.length - 1) * u;
-    for (let i = 0; i < P.length - 1; i++) {
-      const k = Math.max(0, Math.min(1, n - i));
-      if (!k) break;
-      const [A, B] = [P[i], P[i + 1]];
-      g.globalAlpha = al * 0.85;
+  /** A constellation over an edge, its lines drawn as far as `u`; `al` of it shows. The brightest star is golden, and the faintest are only dots. */
+  const drawJoined = (g: Pen, { stars, lines }: Joined, u = 1, al = 1) => {
+    g.strokeStyle = tone(light ? 0.4 : 0.5, BL);
+    g.lineWidth = 0.55;
+    for (const [i, [a, b]] of (own.figures ? lines : []).entries()) {
+      const k = Math.min(1, lines.length * u - i);
+      if (k <= 0) break;
+      const [A, B] = [stars[a], stars[b]];
+      g.globalAlpha = al * (light ? 0.5 : 0.6);
       g.beginPath();
       g.moveTo(A[0], A[1]);
       g.lineTo(A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k);
       g.stroke();
     }
-    for (const [x, y, r] of P) {
+    const brightest = Math.max(...stars.map(([, , size]) => size));
+    for (const [x, y, size] of stars) {
+      const ink = size === brightest ? (light ? tone(0.86, GO) : "#ffe6ae") : light ? tone(0.72, BL) : "#eef3ff";
       g.globalAlpha = al;
-      spark(g, x, y, r * 2, light ? tone(0.8, BL) : "#eef3ff");
-      g.fillStyle = light ? tone(0.8, BL) : "#fff";
+      if (!light && size > 1.2) glow(g, x, y, size * 3, [190, 210, 255], 0.34);
+      if (size > 1) spark(g, x, y, size * 2.3, ink);
+      g.fillStyle = ink;
       g.beginPath();
-      g.arc(x, y, r * 0.6, 0, TAU);
+      g.arc(x, y, size * 0.56, 0, TAU);
       g.fill();
     }
     g.globalAlpha = 1;
   };
 
-  /** A few stars along the top edge of a box, at night: by day they would look like dirt on it. */
-  const dust = (g: Pen, b: Box, seed: number, n: number) => {
+  /** A few stars just over the top edge of a box, at night: by day they would look like dirt on it. They keep clear of what stands at `clearOf`. */
+  const dust = (g: Pen, b: Box, seed: number, n: number, clearOf: number | null = null) => {
     if (light) return;
     const q = seeded(seed * 17 + 2),
       right = q() < 0.5;
     for (let i = 0; i < n; i++) {
       const u = q() ** 1.7 * Math.min(b.w * 0.7, 170),
-        x = right ? b.x + b.w - b.r - u : b.x + b.r + u;
-      g.globalAlpha = 0.4 + q() * 0.5;
-      g.fillStyle = q() < 0.7 ? "#dfe8ff" : `rgb(${GO})`;
+        along = right ? b.x + b.w - b.r - u : b.x + b.r + u,
+        x = clearOf !== null && Math.abs(along - clearOf) < CLEAR ? clearOf + (along < clearOf ? -1 : 1) * (CLEAR + q() * 8) : along,
+        y = b.y - 1.6 - q() * 6.4,
+        ink = q() < 0.7 ? "#dfe8ff" : `rgb(${GO})`;
+      g.globalAlpha = 0.45 + q() * 0.5;
+      if (i % 3 === 0) {
+        spark(g, x, y, 1.6 + q() * 1.2, ink);
+        continue;
+      }
+      g.fillStyle = ink;
       g.beginPath();
-      g.arc(x, b.y - 0.6 - q() ** 2 * 4, 0.45 + q() * 0.6, 0, TAU);
+      g.arc(x, y, 0.35 + q() * 0.5, 0, TAU);
       g.fill();
     }
     g.globalAlpha = 1;
   };
 
-  return { spark, figure, meteor, chain, chainOver, drawChain, dust };
+  return { spark, figure, meteor, overEdge, drawJoined, dust };
 }

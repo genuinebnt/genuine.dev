@@ -66,7 +66,7 @@ export function keepsakes(look: Look) {
 
   /** A robin, its feet at 0, 0, facing right. 10 high. */
   const robin = (g: Pen, hop: number) =>
-    at(g, 0, -hop, 0.86, () => {
+    at(g, 0, -hop, 0.96, () => {
       const back = wash([146, 112, 84], light ? 0.92 : 0.8);
       draw(g, "M-.6 -1.6 V0 M1.4 -1.6 V0", 0.6, tone(light ? 0.8 : 0.7, [120, 84, 60]));
       form(g, "M-4.4 -4.6 L-10.4 -4.2 L-10 -2.8 L-4 -2.6 Z", back, 0.35);
@@ -81,11 +81,12 @@ export function keepsakes(look: Look) {
   /** A spade left standing after the path was cleared, and a robin on its handle that hops. */
   const spade: Standing = (g, x, on, since) => {
     at(g, x, 0, 1, () => {
-      form(g, "M-4.6 0 V-7 Q-4.6 -8.4 -3 -8.4 H3 Q4.6 -8.4 4.6 -7 V0 Z", wash(IRON, light ? 0.6 : 0.7), 0.5);
-      form(g, "M-.9 -8 V-17 H.9 V-8 Z", wash(WOOD, 0.85), 0.45);
-      form(g, "M-4 -17 H4 L3.2 -19.4 H-3.2 Z", wash(WOOD, 0.95), 0.45);
+      form(g, "M-4.6 0 V-5.4 Q-4.6 -6.6 -3 -6.6 H3 Q4.6 -6.6 4.6 -5.4 V0 Z", wash(IRON, light ? 0.6 : 0.7), 0.5);
+      form(g, "M-1 -5 L-.8 -16.6 H.8 L1 -5 Z", wash(WOOD, 0.85), 0.45);
+      draw(g, "M0 -16 C-.4 -17.4 -3 -17.4 -3 -19.8 H3 C3 -17.4 .4 -17.4 0 -16", 2, tone(light ? 0.9 : 0.6, [120, 78, 48]));
+      draw(g, "M0 -16 C-.4 -17.4 -3 -17.4 -3 -19.8 H3 C3 -17.4 .4 -17.4 0 -16", 1.2, wash(WOOD, 0.95));
     });
-    at(g, x, -19.3, 1, () => robin(g, on * Math.abs(Math.sin(since * 7)) * 1.8));
+    at(g, x, -20.8, 0.86, () => robin(g, on * Math.abs(Math.sin(since * 7)) * 1.8));
   };
 
   /** A fir and a hut under glass, on a wooden foot. The snow in it whirls. */

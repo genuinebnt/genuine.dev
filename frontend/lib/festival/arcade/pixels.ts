@@ -144,7 +144,7 @@ export function art(look: Look) {
     rows: [".....o.....", "....omo....", "....olo....", "...olmmo...", "..olmmmdo..", "...olmdo...", "..olmmmdo..", ".olmmmmmdo.", "...olmmo...", "..olmmmddo.", ".olmmmmmmdo", "ommmmmmddddo", "..oooboooo.", "....obo....", "....obo...."],
   };
   const flower = (petal: string): Sprite => ({ inks: { p: petal, y: ink.goldLit, g: ink.grassDark }, rows: [".p.", "pyp", ".p.", ".g.", "gg."] });
-  const mushroom = (cap: string): Sprite => ({ inks: { c: cap, w: ink.white, s: ink.woodLit }, rows: [".ccc.", "ccwcc", "..s.."] });
+  const mushroom = (cap: string): Sprite => ({ inks: { c: cap, w: ink.white, s: ink.white, d: ink.woodLit }, rows: [".cwc.", "ccccc", ".ssd."] });
   /** One without a stem, for where there is little room over the turf. */
   const bloom = (petal: string): Sprite => ({ inks: { p: petal, y: ink.goldLit }, rows: [".p.", "pyp", ".p."] });
   const stone: Sprite = { inks: { l: ink.stoneLit, m: ink.stone, d: ink.stoneDark }, rows: ["..lll..", ".lmmmd.", "lmmmmdd"] };

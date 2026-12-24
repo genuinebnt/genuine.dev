@@ -6,7 +6,7 @@ import { TAU, seeded, type Pen } from "../look";
 import { phase } from "../moon";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { trifleOn, withStanding } from "../standing";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { nightSkyAlive } from "./alive";
 import { camp } from "./camp";
@@ -22,7 +22,11 @@ const PERIOD = 12;
 /** How far the orbit round the avatar leans. */
 const LEAN = -0.46;
 /** How much room a constellation needs over a card. With less it is drawn flat. */
-const CHAIN_TALL = 20;
+const FIGURE_TALL = 28;
+/** How high one may reach over a number's tile, which is close under the header. */
+const UNDER_HEADER = 16;
+/** How far the light of a lamp or a fire reaches down over the front of what it stands on. */
+const LAMPLIGHT = 28;
 
 /** Stars caught on every edge, and a small constellation over some. Point at a card and its line is drawn again, from star to star. */
 export const nightSky: MakeCostume = (look, moving) => {
@@ -31,7 +35,7 @@ export const nightSky: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const { blue, violet, gold, lamp, moonlight, coat } = nightInks(look);
   const sky = stars(look);
-  const { spark, figure, meteor, chain, chainOver, drawChain, dust } = sky;
+  const { spark, figure, meteor, overEdge, drawJoined, dust } = sky;
   const hill = standing(look);
   const { pines, watcher } = hill;
   const { far, near } = nightScene(look);
@@ -46,26 +50,26 @@ export const nightSky: MakeCostume = (look, moving) => {
   const site = camp(look, moving, sky, hill);
   const { thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
   const { onCards, trifle } = keepsakes(look, { sky, site });
-  /** A constellation is over every second card, and beside what stands `at` a place on it, on the side with more room, so that it has something to look at. */
+  /** A constellation is over every card that nothing stands on, and beside what stands `at` a place on it where there is room, so that it has something to look at. */
   const card = ({ box, index, roomOver, isClearOver }: Part, at: number | null): Drawing => {
-    const isLow = (from: number, long: number) => roomOver() < CHAIN_TALL || !isClearOver({ x: from, y: -CHAIN_TALL, w: long, h: CHAIN_TALL });
-    const joined = chainOver(box, index, at, isLow);
-    const isResting = index % 2 === 1 || (at !== null && roomOver() >= CHAIN_TALL);
-    const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 11 : 6);
+    const roomFor = (from: number, long: number) => (roomOver() < FIGURE_TALL || !isClearOver({ x: from, y: -FIGURE_TALL, w: long, h: FIGURE_TALL }) ? 9 : FIGURE_TALL - 2);
+    const joined = overEdge(box, index, at, roomFor);
+    const isResting = at === null || roomOver() >= FIGURE_TALL;
+    const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 11 : 6, at);
     return {
-      area: edge(box, 20, 4),
+      area: edge(box, FIGURE_TALL + 4, LAMPLIGHT),
       still: (g) => {
         motes(g);
-        if (isResting || light) drawChain(g, joined);
+        if (isResting) drawJoined(g, joined);
       },
       touched: {
-        area: edge(box, 24, 6),
+        area: edge(box, FIGURE_TALL + 4, LAMPLIGHT),
         lasts: 0,
         draw: (g, away, since) => {
           motes(g);
-          drawChain(g, joined, Math.max(isResting ? 1 - away : 0, Math.min(1, since / 1.8)));
+          drawJoined(g, joined, Math.max(isResting ? 1 - away : 0, Math.min(1, since / 1.8)));
           if (since < 1.8) return;
-          for (const [x, y] of joined) {
+          for (const [x, y] of joined.stars) {
             const k = 0.5 + 0.5 * Math.sin(since * 5 + x);
             spark(g, x, y, 3 + k * 2.4, light ? tone(0.7, gold) : "#fff", k * 0.7 * away);
           }
@@ -282,29 +286,29 @@ export const nightSky: MakeCostume = (look, moving) => {
     tile: (part) => {
       const { box, index } = part;
       return {
-        area: { x: -2, y: -20, w: box.w + 4, h: box.h + 22 },
+        area: { x: -2, y: -FIGURE_TALL, w: box.w + 4, h: box.h + FIGURE_TALL + 2 },
         still: (g) => {
           // The observatory's lamp is just above the last tile.
           if (!light) rimLight(g, box, 1300 - part.sheetX, 120, 0.36, lamp);
-          dust(g, box, index + 23, 6);
-          if (index % 2) drawChain(g, chain(box, index + 24, 4));
+          dust(g, box, index + 23, 6, trifleAt.tile(box, index));
+          if (index % 2) drawJoined(g, overEdge(box, index >> 1, null, () => UNDER_HEADER));
           trifleOn.tile(g, box, index, trifle);
         },
       };
     },
     button: ({ box, index }) => ({
-      area: edge(box, 12, 4),
+      area: edge(box, 18, 9),
       still: (g) => {
-        dust(g, box, index + 50, 4);
+        dust(g, box, index + 50, 4, trifleAt.button(box, index));
         trifleOn.button(g, box, index, trifle);
       },
     }),
     bar: (part) => {
       const { box, index } = part;
       return {
-        area: edge(box, 12, 4),
+        area: edge(box, 18, 9),
         still: (g) => {
-          dust(g, box, index + 70, box.w > 200 ? 6 : 3);
+          dust(g, box, index + 70, box.w > 200 ? 6 : 3, trifleAt.bar(part));
           trifleOn.bar(g, part, trifle);
         },
       };

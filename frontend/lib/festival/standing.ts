@@ -20,17 +20,25 @@ export function restingEnd({ w, r }: Box, index: number): number {
   return share < 0.5 ? corner + share * 2 * stretch : w - corner - standing - (1 - share) * 2 * stretch;
 }
 
-/** Never on all of them: the same on every one reads as a pattern. */
+/** Where a trifle has its foot, if there is one. Never on all of them: the same on every one reads as a pattern. */
+export const trifleAt = {
+  tile: ({ w, r }: Box, index: number) => (index % 2 ? null : w - r - 14),
+  button: ({ r }: Box, index: number) => (index % 2 ? null : r + 11),
+  /** The bars at the top of the header have no room over them. */
+  bar: ({ box, index, roomOver }: Part) => (box.h > 20 && index % 3 < 2 && roomOver() >= TRIFLE.tall ? (index % 2 ? box.r + 14 : box.w - box.r - 14) : null),
+};
 export const trifleOn = {
   tile: (g: Pen, box: Box, index: number, trifle: Trifle) => {
-    if (index % 2 === 0) trifle(g, box.w - box.r - 14, index / 2);
+    const x = trifleAt.tile(box, index);
+    if (x !== null) trifle(g, x, index / 2);
   },
   button: (g: Pen, box: Box, index: number, trifle: Trifle) => {
-    if (index % 2 === 0) trifle(g, box.r + 11, index / 2, { size: TRIFLE.size });
+    const x = trifleAt.button(box, index);
+    if (x !== null) trifle(g, x, index / 2, { size: TRIFLE.size });
   },
-  /** The bars at the top of the header have no room over them. */
-  bar: (g: Pen, { box, index, roomOver }: Part, trifle: Trifle) => {
-    if (box.h > 20 && index % 3 < 2 && roomOver() >= TRIFLE.tall) trifle(g, index % 2 ? box.r + 14 : box.w - box.r - 14, index, { size: TRIFLE.size });
+  bar: (g: Pen, part: Part, trifle: Trifle) => {
+    const x = trifleAt.bar(part);
+    if (x !== null) trifle(g, x, part.index, { size: TRIFLE.size });
   },
 };
 
@@ -68,8 +76,10 @@ export function steam(g: Pen, from: number[], y: number, ink: string, on: number
 export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall, trifle }: OnCards): Drawing {
   const { box, index } = part;
   if (isTooClose(part, tall)) {
-    const x = index % 2 ? null : standingRoom(part, restingEnd(box, index), TRIFLE.half, TRIFLE.tall);
-    return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size: TRIFLE.size }));
+    // Small enough that it fits between the two whole.
+    const size = Math.min(TRIFLE.size, (part.roomOver() - 1) / TRIFLE.tall);
+    const x = index % 2 ? null : standingRoom(part, restingEnd(box, index), TRIFLE.half, TRIFLE.tall * size);
+    return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size }));
   }
   const x = standingRoom(part, cardEnd(box, index + 5, 22), half, tall);
   return standingIn(lie(x), box, x, tall, things[index % things.length]);

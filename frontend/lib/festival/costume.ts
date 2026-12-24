@@ -150,10 +150,10 @@ export type Dress = (part: Part) => Drawing | null;
 /** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. */
 export type Parts = Record<PartKind, Dress | LeftOut>;
 
-/** What a theme draws on a part. A block of an article where a card's own things have no room wears the small one of a bar. */
+/** What a theme draws on a part. A card where its own things have no room wears what a bar does: all of them wear something, or a reader sees some dressed and some not. */
 export function dressed(parts: Parts, part: Part): Drawing | null {
   const drawing = drawnFor(parts[part.kind])?.(part) ?? null;
-  return drawing || !part.isBlock ? drawing : (drawnFor(parts.bar)?.(part) ?? null);
+  return drawing || part.kind !== "card" ? drawing : (drawnFor(parts.bar)?.(part) ?? null);
 }
 
 /** What a finger can press, in pixels: a smaller `Secret.spot` is made this large round its middle. */
@@ -211,7 +211,7 @@ const OVERLAP = 0.35;
 export const isTooClose = (part: Part, tall: number) => part.roomOver() < (part.isCalm ? tall : tall * (1 - OVERLAP));
 
 /** What is kept free round something that stands on a card. */
-const AIR = 3;
+export const AIR = 3;
 /**
  * Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. A block keeps off the one above it
  * too; with words over both of its ends, as a list has its name and its count, it is tried between them.
@@ -219,7 +219,9 @@ const AIR = 3;
 export function standingRoom(part: Part, x: number, half: number, tall: number): number | null {
   const { box, isBlock, isClearOver } = part;
   if (isBlock && isTooClose(part, tall)) return null;
-  return [x, box.w - x, ...(isBlock ? [box.w * 0.64, box.w * 0.36] : [])].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
+  // Between two cards there is no air to keep, only the gap itself.
+  const high = Math.min(tall + AIR, Math.max(tall, part.roomOver() - 0.5));
+  return [x, box.w - x, ...(isBlock ? [box.w * 0.64, box.w * 0.36] : [])].find((at) => isClearOver({ x: at - half - AIR, y: -high, w: (half + AIR) * 2, h: high })) ?? null;
 }
 
 /** What lies along an edge without standing up: so low that it fits between two cards of a list. */

@@ -57,8 +57,9 @@ export const deep: MakeCostume = (look, moving) => {
       },
     },
     tile: (g, box, i) => {
-      // Weed up one side, with a star on the corner.
-      kelp(g, 1, box.h - box.r, box.h * 0.52, -3, light ? 0.5 : 0.5);
+      // Weed at one end, with a star on the other corner.
+      for (const [dx, h, sway] of [[4, 9, -2], [9, 15, 3], [14, 11, 2]]) kelp(g, box.r + dx, 0.5, h, sway, 0.74);
+      pebbles(g, box.r + 9, 0.5, 14, i);
       starfish(g, box.w - 9, 1, 4.6, colours[i % 5], 0.3 + i);
     },
     button: (g, x) => starfish(g, x + 3, -2.6, 4.4, ink.coral, 0.4),

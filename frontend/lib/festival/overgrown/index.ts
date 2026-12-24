@@ -1,4 +1,5 @@
 import { ownOf } from "../../themeOptions";
+import { adrift } from "../adrift";
 import type { MakeCostume } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, seeded, type Pen } from "../look";
@@ -15,7 +16,7 @@ const PERIOD = 60;
 /** A city many years after its people: plants have taken it back, and one small robot keeps a garden in the street. Each finished post is something more that grows there. */
 export const overgrown: MakeCostume = (look) => {
   const alive = overgrownAlive(look);
-  const { light, tone } = look;
+  const { light } = look;
   const { animals } = ownOf("overgrown", look);
   const plants = overgrownPlants(look);
   const garden = overgrownGarden(plants);
@@ -24,6 +25,7 @@ export const overgrown: MakeCostume = (look) => {
   const { robot, barrow, bench, pumpkin, sunflower } = garden;
   const { meter, screen, hydrant, shelter, lampPost, deer, fox, hedgehog, mushrooms } = city;
   const { line, form, draw, disc, plate, at } = pens;
+  const { dandelionSeed } = adrift(look);
   const { still, move } = overgrownStreet(plants, garden, city);
   const [deep, middling, , fresh] = greens(0.86);
 
@@ -33,11 +35,12 @@ export const overgrown: MakeCostume = (look) => {
     disc(g, x, y, r * 0.32, c(ink.sun, 0.95), 0.3);
   };
 
-  /** A poppy with its two leaves, 13 high. */
+  /** A poppy on its stem, 15 high, with two leaves at its foot. */
   const poppy = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
-    stem(g, deep, 1.1, 0, 0, 0.4, -4, 0, -8);
-    for (const turn of [-0.6, -2.54]) leaf(g, 0, -0.6, 6.4, 1.9, turn, close(ink.leaf, 0.95), 0.35);
+    stem(g, close(ink.leaf, light ? 1 : 0.9), 1.6, 0, 0, 0.6, -5, 0, -10);
+    for (const turn of [-0.3, -2.84]) leaf(g, 0, -0.4, 6, 1.7, turn, close(ink.leaf, 0.95), 0.35);
     const petal = close(ink.coral, 1);
+    g.translate(0, -2.4);
     for (const side of [-1, 1]) at(g, 0, -7.4, side, () => form(g, "M0 .4C3.4 1 5.8-1.2 5.2-4.2C3.6-5.8 1-5.4 0-3.6Z", petal, 0.5));
     form(g, "M0-6.9C-3.2-7.8-3.4-11-2.2-12.2C-1-13.2 1-13.2 2.2-12.2C3.4-11 3.2-7.8 0-6.9Z", petal, 0.5);
     disc(g, 0, -10.8, 1.5, dark, 0, 1.1);
@@ -239,13 +242,7 @@ export const overgrown: MakeCostume = (look) => {
           glow(g, sway, y, 9, [214, 240, 130], 0.5 * on);
           return disc(g, sway, y, 1, `rgba(244,255,196,${0.3 + 0.7 * on})`, 0);
         }
-        // The seed of a dandelion.
-        at(g, sway, y, 0.8 + size * 0.5, () => {
-          const thread = tone(light ? 0.4 : 0.46, ink.steel);
-          stem(g, thread, 0.5, 0, 5, 0, -1);
-          disc(g, 0, 5.6, 0.7, c(ink.wood, 0.9), 0, 1.4);
-          for (let k = -3; k <= 3; k++) stem(g, thread, 0.4, 0, -1, k * 1.5, -5 + Math.abs(k) * 0.7);
-        }, Math.sin(a * 2 + i) * 0.4);
+        dandelionSeed(g, sway, y, 0.8 + size * 0.4, Math.sin(a * 2 + i) * 0.4);
       },
     },
   });

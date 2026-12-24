@@ -18,18 +18,18 @@ type Drawn = { fallen: ReturnType<typeof litter>; trees: ReturnType<typeof wood>
  * What stands among the leaves on a card here and there: a squirrel with an acorn, mushrooms, a mug in its woollen cosy, a crate of apples, a
  * storm lantern, a pair of boots and a hedgehog. Each has its foot at x, 0.
  */
-export function keepsakes(look: Look, { fallen: { leafInk, maple, oak, acorn, mushroom }, trees: { hedgehog }, site: { squirrel, crate, oneApple, lantern } }: Drawn) {
+export function keepsakes(look: Look, { fallen: { maple, oak, lyingLeaf, acorn, mushroom }, trees: { hedgehog }, site: { squirrel, crate, oneApple, lantern } }: Drawn) {
   const { light, tone } = look;
   const { leaves, moss, lamp } = autumnInks(look);
   const { wash, form, draw, inside, disc, plate, at, lamp: lit } = kit(look, light ? [98, 72, 52] : [214, 190, 164]);
   const [rust, , red] = leaves;
   const cream = light ? "#fff8ec" : tone(0.84, [246, 230, 208]);
-  /** Leaves blown against the foot of a thing, from -half to half. */
+  /** Leaves blown against both sides of a thing that is `half` to each side. */
   const drift = (g: Pen, half: number, seed: number) => {
     const q = seeded(seed);
     for (const side of [-1, 1]) {
-      maple(g, side * half, -1.8, side * (1.2 + q() * 0.4), 8 + q() * 2, leafInk(q), 0.62);
-      if (q() < 0.6) oak(g, side * (half - 5), -1.4, q() * 0.3, 8.4, leafInk(q));
+      lyingLeaf(g, side * (half + 3), 0, q, 9 + q() * 2);
+      if (q() < 0.6) lyingLeaf(g, side * (half + 8), 0, q, 8.4);
     }
   };
 
@@ -74,7 +74,7 @@ export function keepsakes(look: Look, { fallen: { leafInk, maple, oak, acorn, mu
         disc(g, 0, 0, 4.6, wash([206, 154, 96], 0.86), 0.45);
         for (const [dx, y] of [[-1.8, -1.4], [1.4, -2], [0.2, 0.8], [2.4, 1.2], [-2, 2]]) disc(g, dx, y, 0.6, wash(COCOA, 0.9), 0);
       });
-      maple(g, 11.6, -1.8, 1.3, 9, tone(0.84, red), 0.62);
+      lyingLeaf(g, 15, 0, seeded(6), 9.6);
     });
 
   /** A crate of apples. One of them hops. */
@@ -122,12 +122,16 @@ export function keepsakes(look: Look, { fallen: { leafInk, maple, oak, acorn, mu
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) =>
     at(g, x, y, size, () => {
       if (i % 3 === 0) {
-        acorn(g, -3.4, -3, 1.05, 1.2);
-        acorn(g, 5, -3.2, 0.95, -1.9);
-        oak(g, 0.6, -1.2, 0.1, 10, tone(0.84, rust));
+        // One stands on its point against the other, or the two would be one brown lump.
+        at(g, 0, -1.2, 1, () => {
+          g.scale(1, 0.7);
+          oak(g, -11, 0, -0.05, 9, tone(0.84, leaves[3]));
+        });
+        acorn(g, 5.4, -3, 1, 1.75);
+        acorn(g, -1.4, -4.8, 0.82, -0.28);
       } else if (i % 3 === 1) {
-        mushroom(g, 0, 0.6, 1.05, red, -0.06);
-        mushroom(g, 7.4, 0.6, 0.7, rust, 0.12);
+        mushroom(g, 0, 0.4, 0.86, red, -0.06);
+        mushroom(g, 7, 0.4, 0.58, rust, 0.12);
       } else {
         const spikes = (from: number, to: number, r: number) => {
           g.strokeStyle = wash(HUSK, 1);

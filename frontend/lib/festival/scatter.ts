@@ -2,19 +2,31 @@ import { edge, type Air, type Area, type Drawing, type Part } from "./costume";
 import { TAU, seeded, type Box, type Pen, type Rand } from "./look";
 import { wholeStretch } from "./onTools";
 import { standAt } from "./pen";
-import { restingEnd } from "./standing";
+import { restingEnd, trifleAt, trifleOn, type Trifle } from "./standing";
 
 /** Puts one small thing down at x, y. `q` is its own stream, so it keeps its shape while others come and go; `wind` goes from 0, at rest, to 1 as it is blown off. */
 export type Place = (g: Pen, x: number, y: number, q: Rand, i: number, wind: number) => void;
-type Spread = { pile?: number; run?: number };
+/** `clearOf` is where something stands that they keep beside. */
+type Spread = { pile?: number; run?: number; clearOf?: number | null };
+
+/** How far beside the middle of what stands on an edge the first of them lies: over it they would hide something small. */
+const BESIDE = 19;
+/** The same place, or one beside what stands at `middle`, on the side it was on if there is room between `first` and `last`. */
+export function besideOf(middle: number | null, x: number, first: number, last: number): number {
+  if (middle === null || Math.abs(x - middle) >= BESIDE) return x;
+  const out = BESIDE + (BESIDE - Math.abs(x - middle)) * 0.9;
+  const [left, right] = [middle - out, middle + out];
+  return (x < middle && left >= first) || right > last ? left : right;
+}
 
 /** Where they lie: along the top of a box, `pile` of them in a drift `run` wide at one end. */
-function restingPlaces(box: Box, count: number, seed: number, { pile = 0.6, run = 54 }: Spread): number[] {
+function restingPlaces(box: Box, count: number, seed: number, { pile = 0.6, run = 54, clearOf = null }: Spread): number[] {
   const q = seeded(seed * 37 + 5);
   const fromRight = q() < 0.5;
   return Array.from({ length: count }, (_, i) => {
     const along = i < count * pile ? q() ** 1.5 * Math.min(run, box.w * 0.8) : q() * box.w * 0.82;
-    return fromRight ? box.x + box.w - box.r * 0.6 - 5 - along : box.x + box.r * 0.6 + 4 + along;
+    const [first, last] = [box.r * 0.6 + 4, box.w - box.r * 0.6 - 5];
+    return box.x + besideOf(clearOf, fromRight ? last - along : first + along, first, last);
   });
 }
 const shapeOf = (seed: number, i: number) => seeded(seed * 991 + i * 17);
@@ -24,8 +36,8 @@ export function scatter(g: Pen, box: Box, count: number, seed: number, place: Pl
   restingPlaces(box, count, seed, spread).forEach((x, i) => place(g, x, box.y, shapeOf(seed, i), i, 0));
 }
 
-/** On a card more than half of them lie together: against the foot of what stands there, never before its middle, where they would hide something small, or in a drift this far to both sides. */
-const TOGETHER = { share: 0.6, foot: [8, 30], drift: [0, 34] };
+/** On a card more than half of them lie together: this far to both sides of what stands there, or in a drift. */
+const TOGETHER = { share: 0.6, foot: [BESIDE, 46], drift: [0, 34] };
 /** Where about `count` of them lie on the card with this `index`: together round `middle`, or near an end where nothing stands, and the rest all along its edge. The next card in a list has more or fewer, in another place. */
 function placesOnCard(box: Box, middle: number | null, count: number, index: number): number[] {
   const q = seeded(index * 37 + 5);
@@ -34,11 +46,21 @@ function placesOnCard(box: Box, middle: number | null, count: number, index: num
   const [nearest, furthest] = middle === null ? TOGETHER.drift : TOGETHER.foot;
   const many = count - 1 + ((index * 2) % 5);
   const near = Math.round(many * TOGETHER.share);
-  return Array.from({ length: many }, (_, i) => {
-    if (i >= near) return first + q() * (last - first);
+  const inHeap = (i: number) => {
     const share = ((i + 0.15 + q() * 0.7) / near) * 2 - 1;
-    return Math.min(last, Math.max(first, from + Math.sign(share) * (nearest + Math.abs(share) ** 1.3 * (furthest - nearest))));
-  });
+    const out = nearest + Math.abs(share) ** 1.3 * (furthest - nearest);
+    const x = from + Math.sign(share) * out;
+    // What has no room on one side lies on the other.
+    return x < first ? from + out : x > last ? from - out : x;
+  };
+  const places: number[] = [];
+  for (let i = 0; i < many; i++) {
+    // Every second loose one, and now and then one of the others, lies right against the one before: at even distances they look like a dotted line.
+    const isAgainst = i > near ? (i - near) % 2 === 1 : i > 0 && i < near && q() < 0.35;
+    const x = isAgainst ? places[i - 1] + (q() < 0.5 ? -1 : 1) * (4 + q() * 4) : i >= near ? first + q() * (last - first) : inHeap(i);
+    places.push(besideOf(middle, Math.min(last, Math.max(first, x)), first, last));
+  }
+  return places;
 }
 /** Small things lying on the card with this `index`, round what stands at `middle` of it if something does. */
 export function gather(g: Pen, box: Box, middle: number | null, count: number, index: number, place: Place) {
@@ -50,6 +72,17 @@ export const onPanel = ({ box, index }: Part, [few, many]: [number, number], lyi
   area: edge(box, above, 8),
   still: (g) => scatter(g, box, box.w > 500 ? many : few, index + 31, lying),
 });
+/** Small things on the top edge of a bar in the header, beside a trifle if one lies there: the first count for a short bar, the second for a long one. */
+export const onBar = (part: Part, [few, many]: [number, number], lying: Place, trifle: Trifle): Drawing => {
+  const { box, index } = part;
+  return {
+    area: edge(box, 13, 4),
+    still: (g) => {
+      scatter(g, box, box.w > 200 ? many : few, index + 61, lying, { clearOf: trifleAt.bar(part) });
+      trifleOn.bar(g, part, trifle);
+    },
+  };
+};
 /** One small thing on the top edge of a key. */
 export const onKey = ({ box, index }: Part, above: number, lying: Place): Drawing => ({ area: edge(box, above, 3), still: (g) => scatter(g, box, 1, index + 83, lying) });
 

@@ -6,8 +6,8 @@ import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, gather, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
-import { trifleOn, withStanding } from "../standing";
+import { driftDown, gather, onBar, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { newYearAlive } from "./alive";
 import { fireworks } from "./fireworks";
@@ -26,7 +26,7 @@ import { tools } from "./tools";
 const PERIOD = 12;
 /** How long the confetti on a card stays up when someone points at it. */
 const JUMP = 2.4;
-/** One in a while of what lies on an edge is a curl of ribbon: on a card never more than the first. */
+/** One in a while of what lies on an edge is a paper streamer: on a card never more than the first. */
 const isCurl = (i: number) => i % 12 === 0;
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
@@ -51,7 +51,7 @@ export const newYear: MakeCostume = (look, moving) => {
   /** Confetti on an edge, larger than in the air: any smaller it looks like crumbs. */
   const flake = (g: Pen, x: number, y: number, q: () => number, a: number, turn: number) => at(g, x, y - 1.5, 0, 1.25, () => bit(g, 0, 0, q, a, turn));
   const lying: Place = (g, x, y, q, i) => {
-    if (isCurl(i)) curl(g, x - 8, y - 0.4, paper[Math.floor(q() * 3)], 2 + Math.floor(q() * 2), 5.4, 4.2);
+    if (isCurl(i)) curl(g, x - 8, y, paper[Math.floor(q() * 3)], 5.8 + q() * 1.2);
     else flake(g, x, y, q, 0, 0.75);
   };
   const onlyBits: Place = (g, x, y, q) => flake(g, x, y, q, 0, 0.75);
@@ -159,7 +159,7 @@ export const newYear: MakeCostume = (look, moving) => {
 
   /** The reading tools' round button is a pocket watch. */
   const pocketWatch = ({ box }: Part): Drawing => ({
-    area: { x: -2, y: -18, w: box.w + 4, h: box.h + 20 },
+    area: { x: -2, y: -10, w: box.w + 4, h: box.h + 12 },
     still: (g) => {
       const x = box.w / 2;
       const R = box.w / 2;
@@ -174,12 +174,13 @@ export const newYear: MakeCostume = (look, moving) => {
       minuteMarks(g, x, R, R - 4.8, { long: 3.8, short: 1.8 }, (_, hour) => (hour ? metal : tone(0.45)));
       g.fillStyle = metal;
       g.beginPath();
-      g.roundRect(x - 4.4, -5.6, 8.8, 5.4, 1.2);
+      g.roundRect(x - 3.6, -3, 7.2, 3.6, 1);
       g.fill();
       g.strokeStyle = metal;
-      g.lineWidth = 1.6;
+      g.lineWidth = 1.3;
       g.beginPath();
-      g.arc(x, -10, 4.6, 0, TAU);
+      // Low, for the words of a panel end right over it.
+      g.arc(x, -5, 2.8, 0, TAU);
       g.stroke();
     },
   });
@@ -240,22 +241,13 @@ export const newYear: MakeCostume = (look, moving) => {
             rimLight(g, box, 1262 - part.sheetX, 110, 0.5, gold);
             rimLight(g, box, 1146 - part.sheetX, 60, 0.4, lamp);
           }
-          scatter(g, box, 8, index + 3, lying);
+          scatter(g, box, 8, index + 3, lying, { clearOf: trifleAt.tile(box, index) });
           trifleOn.tile(g, box, index, trifle);
         },
       };
     },
     button: ({ box, index }) => ({ area: edge(box, 7, 4), still: (g) => scatter(g, box, 3, index + 50, lying) }),
-    bar: (part) => {
-      const { box, index } = part;
-      return {
-        area: edge(box, 12, 4),
-        still: (g) => {
-          scatter(g, box, box.w > 200 ? 6 : 3, index + 61, onlyBits);
-          trifleOn.bar(g, part, trifle);
-        },
-      };
-    },
+    bar: (part) => onBar(part, [3, 6], onlyBits, trifle),
     avatar: partyHat,
     rule: lines[own.line],
     ring: clock,
@@ -299,7 +291,7 @@ export const newYear: MakeCostume = (look, moving) => {
           at(g, fromRight(1272), 0, 0, 0.86, () => out.pair(g));
           at(g, fromRight(1190), 0, 0, 0.8, () => out.rockets(g));
           if (field) {
-            scatter(g, field, 9, 94, onlyBits);
+            scatter(g, field, 9, 94, onlyBits, { clearOf: field.w - 26 });
             trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           litWindows(g, bars);

@@ -132,10 +132,10 @@ export const christmas: MakeCostume = (look, moving) => {
 
   // ── The parts of the page ──
   const iceOn = ({ w }: Box) => (w > 500 ? 5 : w > 240 ? 3 : 1);
-  /** A trifle on top of the snow that `snowOn` lays on a box when it is told the same. */
-  const onSnow = (box: Box, deep: number, seed: number): Trifle => {
+  /** A trifle on top of the snow that `snowOn` lays on a box when it is told the same, `lift` higher where that snow comes down over its foot. */
+  const onSnow = (box: Box, deep: number, seed: number, lift = 0): Trifle => {
     const { topY } = layer(box, deep, seed);
-    return (g, x, i, { size } = {}) => trifle(g, x, i, { size, y: topY(x) });
+    return (g, x, i, { size } = {}) => trifle(g, x, i, { size, y: topY(x) - lift });
   };
   /** What opens over a page has snow on it too, which stays where it is. */
   const snowyPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 11, 22), still: (g) => {
@@ -209,7 +209,7 @@ export const christmas: MakeCostume = (look, moving) => {
         },
       },
     };
-    return withStanding(part, () => snowOnIt, { ...onCards, trifle: onSnow(box, depth, index + 2) });
+    return withStanding(part, () => snowOnIt, { ...onCards, trifle: onSnow(box, depth, index + 2, 1.6) });
   };
   /** The snow of a card a reader points at, on its way down. `p` runs from 0 to 1. */
   const slidingSnow = (g: Pen, w: number, p: number) => {

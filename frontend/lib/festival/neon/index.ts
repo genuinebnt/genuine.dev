@@ -1,8 +1,10 @@
 import { ownOf } from "../../themeOptions";
+import { adrift } from "../adrift";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
-import { TAU, seeded, smooth, type Box, type Pen } from "../look";
+import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
+import { standAt } from "../pen";
 import { onBar } from "../world";
 import { worldTools } from "../worldTools";
 import { neonAlive } from "./alive";
@@ -20,56 +22,32 @@ export const neon: MakeCostume = (look, moving) => {
   const neonSigns = signs(look);
   const { ink, tube, sign } = neonSigns;
   const things = gear(look, neonSigns);
-  const { steel, wash, plate, stroke, dot, stall, machine, cooler, drone, lens, headset } = things;
+  const { steel, wash, plate, stroke, dot, stall, machine, cooler, drone, taxi, cat, board, cans, lens, headset } = things;
   const town = city(look, neonSigns);
+  const { ring } = adrift(look);
   const tools = neonTools(look, neonSigns, things, town);
   const onTools = worldTools(tools);
 
   const scene: Costume["scene"] = [{ still: town.still, movesIn: { x: 900, y: 0, w: 540, h: 190 }, move: (g, t) => town.move(g, t, PERIOD, moving) }];
 
-  /** Wires from the header, with a small sign and a lantern on them. */
   // ── The parts of the page ──
-  /** A tube along the top edge, with the wire that feeds it. */
-  const strip = (g: Pen, box: Box, x: number, seed: number, on: number) => {
-    const way = x > box.w / 2 ? -1 : 1;
-    const from = x + way * 24;
-    const to = x + way * Math.min(88, box.w * 0.3);
+  /** The light that falls on the edge from what stands there. */
+  const shines = (g: Pen, box: Box, x: number, seed: number, on: number) => {
+    const reach = Math.min(110, box.w * 0.4);
+    const [from, to] = [Math.max(box.r, x - reach), Math.min(box.w - box.r, x + reach)];
     const colour = [ink.pink, ink.cyan, ink.violet][seed % 3];
-    tube(g, colour, 0.75 + on * 0.25, 0.8, () => {
-      g.beginPath();
-      g.moveTo(from, 0);
-      g.lineTo(to, 0);
-      g.stroke();
-    });
-    for (const u of [from, to]) plate(g, u - 1.4, -1.3, 2.8, 2.6, 0.7, steel, 0.4);
-    // It fades into the card's own edge, so it does not read as a border.
-    const tail = g.createLinearGradient(to, 0, to + way * 60, 0);
-    tail.addColorStop(0, `rgba(${colour},.5)`);
-    tail.addColorStop(1, `rgba(${colour},0)`);
-    g.fillStyle = tail;
-    g.fillRect(Math.min(to, to + way * 60), -0.3, 60, 0.8);
-  };
-  /** The lengths of tube that lie alone on one card of a list after another, each from its middle. */
-  const ALONE = [[[-24, 24]], [[-22, -4], [4, 22]], [[-13, 13]], [[-28, -18], [-10, 10], [18, 28]]] as const;
-  const tubes = (g: Pen, x: number, index: number) => {
-    const colour = [ink.pink, ink.cyan, ink.violet][index % 3];
-    for (const [from, to] of ALONE[index % ALONE.length]) {
-      tube(g, colour, 0.75, 0.8, () => {
-        g.beginPath();
-        g.moveTo(x + from, 0);
-        g.lineTo(x + to, 0);
-        g.stroke();
-      });
-      for (const end of [from, to]) plate(g, x + end - 1.4, -1.3, 2.8, 2.6, 0.7, steel, 0.4);
-    }
+    const fades = g.createLinearGradient(from, 0, to, 0);
+    for (const [at, alpha] of [[0, 0], [(x - from) / (to - from), 0.8 + on * 0.2], [1, 0]]) fades.addColorStop(at, `rgba(${colour},${alpha})`);
+    g.fillStyle = fades;
+    g.fillRect(from, -0.6, to - from, 1.4);
   };
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
     const x = standingRoom(part, cardEnd(box, index + 3), 19, 27);
-    if (x === null) return null;
+    if (x === null || isTooClose(part, 27)) return null;
     const kind = index % 4;
     const draw = (g: Pen, away: number, since: number) => {
-      strip(g, box, x, index, away);
+      shines(g, box, x, index, away);
       if (kind === 0) stall(g, x, 0.4, 0.94, away, since);
       else if (kind === 1) drone(g, x, 0.4, 1, smooth(away), since);
       else if (kind === 2) machine(g, x, 0.4, 0.94, away);
@@ -119,7 +97,7 @@ export const neon: MakeCostume = (look, moving) => {
 
   /** A section's line is a trace on a board: it steps aside, meets a chip and ends in a joint. */
   const trace = ({ box, index }: Part): Drawing => ({
-    area: around(box, 11),
+    area: around(box, 13),
     still: (g) => {
       const y = box.h / 2;
       const q = seeded(index * 29 + 6);
@@ -131,8 +109,9 @@ export const neon: MakeCostume = (look, moving) => {
       const path = (points: [number, number][], colour: string, width: number) => stroke(g, points, width, colour);
       const step = 5;
       path([[4, y], [chip * 0.3, y], [chip * 0.3 + step, y - step], [chip * 0.62, y - step], [chip * 0.62 + step, y], [chip - 14, y]], quiet, 1);
-      path([[chip * 0.42, y + step], [chip * 0.78, y + step], [chip * 0.78 + step - 2, y + 2.4], [chip - 14, y + 2.4]], quiet, 0.8);
-      path([[chip + 14, y], [chip + (box.w - chip) * 0.4, y], [chip + (box.w - chip) * 0.4 + step, y + step], [chip + (box.w - chip) * 0.7, y + step], [chip + (box.w - chip) * 0.7 + step, y], [box.w - 6, y]], quiet, 1);
+      // Everything steps up: what stands on the card below comes close to the line.
+      path([[chip * 0.42, y - 9], [chip * 0.74, y - 9], [chip * 0.74 + 6.4, y - 2.6], [chip - 14, y - 2.6]], quiet, 0.8);
+      path([[chip + 14, y], [chip + (box.w - chip) * 0.4, y], [chip + (box.w - chip) * 0.4 + step, y - step], [chip + (box.w - chip) * 0.7, y - step], [chip + (box.w - chip) * 0.7 + step, y], [box.w - 6, y]], quiet, 1);
       const colour = colours[index % 3];
       tube(g, colour, 1, 0.75, () => {
         g.beginPath();
@@ -140,7 +119,7 @@ export const neon: MakeCostume = (look, moving) => {
         g.lineTo(chip - 14, y);
         g.stroke();
       });
-      for (const [px, py] of [[4, y], [chip * 0.42, y + step], [box.w - 5, y]]) {
+      for (const [px, py] of [[4, y], [chip * 0.42, y - 9], [box.w - 5, y]]) {
         g.strokeStyle = quiet;
         g.lineWidth = 1;
         g.fillStyle = ground;
@@ -176,14 +155,26 @@ export const neon: MakeCostume = (look, moving) => {
     for (const [k, a] of [[0.45, 2.6], [0.7, 1.8]]) stroke(g, [[x - a, -h * k], [x + a, -h * k]], 0.6);
     dot(g, x, -h - 0.6, 1, colour);
   };
-  /** A mast with its box beside it; on a short bar only the mast. */
-  const aerials = (g: Pen, x: number, { box, index }: Part) => {
-    mast(g, x, box.w > 200 ? 8.6 : 5.6, index % 2 ? ink.cyan : ink.pink);
-    if (box.w < 200) return;
-    const way = index % 2 ? 1 : -1;
-    plate(g, x + way * 12 - 4, -3.6, 8, 3.8, 0.7, steel, 0.5);
-    dot(g, x + way * 12 + 2, -1.8, 0.6, ink.lime);
-  };
+  /** Somebody under an umbrella, light enough at night to be seen on a card. */
+  const passer = (g: Pen, x: number, size: number, colour: Rgb) => standAt(g, x, 0.4, size, () => town.person(g, 0, 0, colour, light ? undefined : tone(0.5, ink.line)));
+  /** Who and what is about in the street, by turns, on the part that has little room over it. */
+  const small: ((g: Pen, x: number) => void)[] = [
+    (g, x) => passer(g, x - 1.4, 1, ink.pink),
+    (g, x) => machine(g, x, 0.4, 0.62, 0),
+    (g, x) => stall(g, x, 0.4, 0.68, 0, 0),
+    (g, x) => drone(g, x, 0.4, 0.94, 0, 0),
+    (g, x) => {
+      passer(g, x - 7, 0.94, ink.cyan);
+      passer(g, x + 5, 1, ink.violet);
+    },
+  ];
+  /** What there is on an edge with another card right above, by turns. */
+  const low: ((g: Pen, x: number) => void)[] = [
+    (g, x) => taxi(g, x, 0.4),
+    (g, x) => cat(g, x, 0.4),
+    (g, x) => board(g, x, 0.4, "OPEN", ink.pink),
+    (g, x) => cans(g, x, 0.4),
+  ];
   const parts: Parts = {
     ...onTools,
     numeral: PLAIN_NUMBERS,
@@ -221,7 +212,7 @@ export const neon: MakeCostume = (look, moving) => {
             }
           },
         },
-    bar: onBar(aerials, tubes),
+    bar: onBar((g, x, { index }) => small[index % small.length](g, x), (g, x, index) => low[index % low.length](g, x)),
     avatar,
     rule: trace,
     ring: halo,
@@ -304,7 +295,7 @@ export const neon: MakeCostume = (look, moving) => {
   /** A little rain in the margins at night, and lit dust by day. */
   const air: Costume["air"] = (g, t, { w, h, left, right }) => {
     const r = seeded(9);
-    // Dust by day is there in any weather.
+    // The lit dust by day is there in any weather.
     const count = light ? 18 : { dry: 0, drizzle: 18, heavy: 44 }[ownOf("neon", look).rain];
     for (let i = 0; i < count; i++) {
       const margin = i % 2 ? right : left;
@@ -314,12 +305,8 @@ export const neon: MakeCostume = (look, moving) => {
       const x = i % 2 ? w - inner : inner;
       const fall = light ? 1 : 5 + (i % 3);
       const y = (((v + (t / PERIOD) * fall) % 1) * 1.06 - 0.03) * h;
-      if (light) {
-        g.fillStyle = `rgba(${[ink.pink, ink.cyan, ink.violet][i % 3]},.34)`;
-        g.beginPath();
-        g.arc(x + Math.sin((t / PERIOD) * TAU * 2 + i) * 3, h - y, 0.7 + size * 0.7, 0, TAU);
-        g.fill();
-      } else {
+      if (light) ring(g, x + Math.sin((t / PERIOD) * TAU * 2 + i) * 3, h - y, 2.4 + size * 1.6, [ink.pink, ink.cyan, ink.violet][i % 3], 0.75, i + (t / PERIOD) * TAU);
+      else {
         g.strokeStyle = `rgba(190,204,255,${0.14 + size * 0.14})`;
         g.lineWidth = 0.7;
         g.beginPath();

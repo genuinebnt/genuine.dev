@@ -179,7 +179,7 @@ export function keepsakes(look: Look, { sky: { spark }, site: { telescope, tent,
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) =>
     at(g, x, y, size, () => {
       if (i % 2) {
-        const tube = wash(HULL, light ? 0.8 : 0.72);
+        const tube = light ? wash(HULL, 0.8) : tone(0.86, [132, 146, 186]);
         for (const side of [-1, 1])
           at(g, side * 3, 0, 1, () => {
             form(g, "M-2.6 0 V-4.6 L-1.8 -7.6 H1.8 L2.6 -4.6 V0 Z", tube, 0.45);
@@ -191,8 +191,8 @@ export function keepsakes(look: Look, { sky: { spark }, site: { telescope, tent,
         draw(g, "M4.8 -6.8 C11 -8.4 12.6 -1 7 -.6 C4 -.4 10 .2 12.6 -.4", 0.8, wash(BRASS, 1));
         return;
       }
-      if (!light) glow(g, 0, -5, 15, gold, 0.4);
-      at(g, 0, -4.6, 1, () => {
+      if (!light) glow(g, 0, -5, 11, gold, 0.42);
+      at(g, 0, -5, 0.88, () => {
         const arms = "M0 -5.6 L1.6 -1.8 L5.6 -1.5 L2.6 1.1 L3.5 5 L0 2.9 L-3.5 5 L-2.6 1.1 L-5.6 -1.5 L-1.6 -1.8 Z";
         g.lineJoin = "round";
         draw(g, arms, 1.6, star);

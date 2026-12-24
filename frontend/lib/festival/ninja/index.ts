@@ -239,11 +239,13 @@ export const ninja: MakeCostume = (look, moving) => {
     (g) => kunai(g, 0),
     (g) => (at(g, -7, 0, 1, () => stalks(g, 15, 15)), stuckStar(g, 14, 4.4)),
     (g) => {
-      // A headband.
-      const d = "M-19-1.4C-12-6-6 1.6 0-2.2C6-5.6 12 .6 20-3";
-      draw(g, d, 4);
-      draw(g, d, 3, wash(ink.red, 0.95));
-      plate(g, -4.4, -4.2, 8.8, 3.6, 0.6, tone(light ? 0.36 : 0.74, ink.line), 0.5);
+      // A headband: its plate in front, and the two ends that are tied behind.
+      form(g, "M7-4.6L20-6.4L18.4-4.4L21-3.2L8-2.4Z", wash(ink.red, 0.8), 0.5);
+      form(g, "M7-3.4L21-1.8L19.2-.8L20.4 .4L7 0Z", wash(ink.red, 0.95), 0.5);
+      plate(g, -14, -5.2, 22, 5.2, 1, wash(ink.red, 0.95), 0.5);
+      plate(g, -10.4, -6.2, 14.8, 6.4, 0.9, tone(light ? 0.3 : 0.84, ink.line), 0.6);
+      for (const dx of [-8.8, 2.8]) disc(g, dx, -3, 0.7, dark, 0);
+      form(g, "M-6.2-1.4C-6-4.8-1.6-5.6 0-4.8C0-2.4-3-.8-6.2-1.4Z", dark, 0);
     },
     (g) => {
       // Stones that somebody had the time to put on each other.
@@ -265,7 +267,7 @@ export const ninja: MakeCostume = (look, moving) => {
     tile: (g, box, i) => {
       // Somebody left a scroll on one of them, and a star in another.
       const x = box.w - box.r - 10;
-      if (i % 4) star(g, x, 0, 3.4, 0.4);
+      if (i % 4) stuckStar(g, x, 6);
       else at(g, x, 0.4, 0.62, () => scroll(g, 0, 0, 0));
     },
     button: (g, x) => star(g, x + 3, -1.4, 3.8, 0.5),

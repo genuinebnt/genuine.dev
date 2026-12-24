@@ -6,7 +6,8 @@ import { easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { restingEnd, trifleOn, withStanding } from "../standing";
+import { besideOf } from "../scatter";
+import { restingEnd, trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { easterAlive } from "./alive";
 import { animals } from "./animals";
@@ -24,6 +25,10 @@ import { DAY_MS } from "../../dates";
 const PERIOD = 12;
 /** Half the stretch at a card's end where the eggs and canes stand. */
 const HUNT = 42;
+/** How far the grass goes on past what stands in it. */
+const BEYOND = 34;
+/** Half as wide as the smallest things that stand in it. */
+const FOOT = 9;
 /** With less than this over a card, the grass there is short. */
 const ROOMY = 22;
 
@@ -56,16 +61,24 @@ export const easter: MakeCostume = (look, moving) => {
   /** A strip of meadow along the top of a box, thick at one end: grass, daisies, sometimes eggs or two candy canes pushed into the ground. */
   const grow = (g: Pen, box: Box, seed: number, growth: Growth = {}) => {
     const q = seeded(seed * 29 + 11);
-    const { length = Math.min(box.w * 0.42, 150), h = 7, eggs: count = 1, eggHeight = 12, canes = 0 } = growth;
+    const { length = Math.min(box.w * 0.42, 150), h = 7, eggs: count = 1, eggHeight = 12, canes = 0, clearOf = null } = growth;
     const fromRight = growth.fromRight ?? q() < 0.5;
     const along = (u: number) => (fromRight ? box.x + box.w - box.r * 0.7 - 3 - u : box.x + box.r * 0.7 + 3 + u);
     const y = box.y + 0.6;
+    // The turf they grow out of, thin as a line at its ends: without it the last blades are a row of dots.
+    g.fillStyle = tone(light ? 0.5 : 0.4, grass);
+    g.beginPath();
+    g.moveTo(along(-2), y);
+    g.quadraticCurveTo(along(length * 0.3), y - 2.6, along(length + 6), y);
+    g.fill();
     for (let u = 0; u < length; u += 1.5) {
-      const thick = (1 - u / length) ** 0.8;
-      if (q() > thick + 0.12) continue;
-      const l = h * (0.35 + 0.75 * thick) * (0.6 + q() * 0.6);
-      const lean = (q() - 0.5) * l * 0.7;
+      // Shorter and shorter towards both of its ends. The footer's begins at the window's edge, where nothing ends.
+      const tall = (1 - u / length) ** 0.8 * (box.r ? Math.min(1, 0.3 + u / 16) : 1);
       const x = along(u);
+      // Low before what stands in it, so that a ladybird is not lost behind the blades.
+      const isBefore = clearOf !== null && Math.abs(x - clearOf) < FOOT;
+      const l = 1.4 + h * tall * (0.6 + q() * 0.6) * (isBefore ? 0.35 : 1);
+      const lean = (q() - 0.5) * l * 0.7;
       g.strokeStyle = tone((light ? 0.5 : 0.4) + q() * 0.34, grass);
       g.lineWidth = 0.65 + q() * 0.4;
       g.beginPath();
@@ -73,7 +86,7 @@ export const easter: MakeCostume = (look, moving) => {
       g.quadraticCurveTo(x + lean * 0.15, y - l * 0.6, x + lean, y - l);
       g.stroke();
     }
-    for (let k = 0; k < Math.ceil(length / 42); k++) daisy(g, along(6 + q() * length * 0.8), y, h * (0.6 + q() * 0.55), 2.5 + q() * 0.7, q);
+    for (let k = 0; k < Math.ceil(length / 42); k++) daisy(g, besideOf(clearOf, along(6 + q() * length * 0.8), box.x + box.r, box.x + box.w - box.r), y, h * (0.6 + q() * 0.55), 2.5 + q() * 0.7, q);
     if (canes) {
       const w = 3.1;
       cane(g, along(21), y - canes - w * 1.45 + 1.4, canes, w, -0.12, 1, caneInks[0]);
@@ -108,7 +121,7 @@ export const easter: MakeCostume = (look, moving) => {
   /** Grass along a card, thick where something stands `at` a place on it. */
   const card = (part: Part, at: number | null): Drawing => {
     const { box, index } = part;
-    const growth = at === null ? hunt(part) : { fromRight: at > box.w / 2, h: part.roomOver() < ROOMY ? 4 : box.w > 500 ? 9 : 7, eggs: 0 };
+    const growth = at === null ? hunt(part) : { fromRight: at > box.w / 2, length: Math.max(Math.min(box.w * 0.42, 150), Math.min(at, box.w - at) + BEYOND), h: part.roomOver() < ROOMY ? 4 : box.w > 500 ? 9 : 7, eggs: 0, clearOf: at };
     const still = (g: Pen) => grow(g, box, index + 3, growth);
     return {
       area: edge(box, 24, 4),
@@ -288,6 +301,7 @@ export const easter: MakeCostume = (look, moving) => {
         area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
         still: (g) => {
           if (!light) rimLight(g, box, 1330 - part.sheetX, 80, 0.3, [214, 230, 150]);
+          grow(g, box, index + 80, { length: box.w * (index % 2 ? 0.6 : 0.5), h: 6, eggs: index % 2, eggHeight: 10, fromRight: index % 4 !== 1, clearOf: trifleAt.tile(box, index) });
           trifleOn.tile(g, box, index, trifle);
         },
       };
@@ -298,7 +312,7 @@ export const easter: MakeCostume = (look, moving) => {
       return {
         area: edge(box, 12, 3),
         still: (g) => {
-          grow(g, box, index + 61, { length: box.w > 200 ? 52 : 26, h: 5, eggs: 0 });
+          grow(g, box, index + 61, { length: box.w > 200 ? 52 : 26, h: 5, eggs: 0, clearOf: trifleAt.bar(part) });
           trifleOn.bar(g, part, trifle);
         },
       };

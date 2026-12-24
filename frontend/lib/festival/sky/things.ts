@@ -42,7 +42,7 @@ export function skyThings(look: Look) {
   };
 
   const bush = (g: Pen, x: number, y: number, r: number, colour: Rgb = ink.leaf) => {
-    for (const [a, b, k, c] of [[-0.7, -0.6, 0.8, 0.62], [0.7, -0.6, 0.8, 0.7], [0, -1.1, 1, 0.52]]) disc(g, x + a * r, y + b * r, k * r, wash(colour, c), 0);
+    for (const [a, b, k, c] of [[-0.7, -0.6, 0.8, 0.8], [0.7, -0.6, 0.8, 0.94], [0, -1.1, 1, 0.7]]) disc(g, x + a * r, y + b * r, k * r, wash(colour, c), 0);
   };
   const tree = (g: Pen, x: number, y: number, r: number, colour: Rgb = ink.leaf) => {
     draw(g, `M${x} ${y}L${x} ${y - r * 1.6}`, Math.max(0.7, r * 0.26), tone(0.6, ink.shell));
@@ -51,9 +51,10 @@ export function skyThings(look: Look) {
   const vines = (g: Pen, x: number, y: number, count: number, wide: number, seed: number) => {
     const q = seeded(seed);
     for (let i = 0; i < count; i++) {
-      const [a, h] = [x + (i / (count - 1) - 0.5) * wide, 3 + q() * 8];
-      draw(g, `M${a.toFixed(1)} ${y}l0 ${h.toFixed(1)}`, 0.8, tone(light ? 0.6 : 0.5, ink.leaf));
-      disc(g, a, y + h, 0.9, tone(light ? 0.6 : 0.5, i % 4 ? ink.leaf : ink.coral), 0);
+      const [a, h] = [x + (i / (count - 1) - 0.5) * wide, 1.6 + q() * 3];
+      const leaf = tone(light ? 0.7 : 0.6, ink.leaf);
+      draw(g, `M${a.toFixed(1)} ${y}l0 ${h.toFixed(1)}`, 1, leaf);
+      for (const side of [-1, 1]) disc(g, a + side * 0.9, y + h - (side + 1) * 0.6, 1.5, leaf, 0, 0.8, side * 0.7);
     }
   };
 
@@ -209,11 +210,26 @@ export function skyThings(look: Look) {
       for (const dx of [-2.6, 1, 4.6, 8.2]) lamp(g, dx, 15, 0.8, ink.lamp, 1, 5);
     });
 
+  /** A low hedge on an edge, highest in its middle. */
+  const hedge = (g: Pen, x: number, w: number) => {
+    const count = Math.round(w / 5);
+    let d = `M${x - w / 2} .6`;
+    for (let i = 0; i < count; i++) d += `q${w / count / 2}-${(3 + 2.6 * Math.sin(((i + 0.5) / count) * Math.PI) + (i % 2)).toFixed(1)} ${w / count} 0`;
+    form(g, `${d}Z`, wash(ink.leaf, 0.9), 0.4);
+  };
+  /** A balloon with its basket, 15 high, for where there is little room. */
+  const smallBalloon = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      draw(g, "M-3.6-6.6L-1.6-3M3.6-6.6L1.6-3", 0.6);
+      form(g, "M0-15.4C-7-15.4-7-9-2.4-6L2.4-6C7-9 7-15.4 0-15.4Z", wash(ink.coral, 1), 0.6);
+      form(g, "M0-15.4C-3-13.4-2.6-8.6-1-6L1-6C2.6-8.6 3-13.4 0-15.4Z", white, 0.35);
+      plate(g, -2.2, -3.2, 4.4, 3.2, 0.7, wash(ink.gold, 1), 0.5);
+    });
   /** A strip of white on an edge, with a line of light in it. */
   const strip = (g: Pen, x: number, w: number) => {
     plate(g, x - w / 2, -1.6, w, 2.6, 1.3, white, 0.5);
     draw(g, `M${x - w / 2 + 4} -.3L${x + w / 2 - 4} -.3`, 0.6, `rgb(${ink.teal})`);
   };
-  return { ink, pens, white, shade, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip };
+  return { ink, pens, white, shade, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip, hedge, smallBalloon };
 }
 export type SkyThings = ReturnType<typeof skyThings>;

@@ -1,4 +1,4 @@
-import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { standAt as at } from "../pen";
 import { type Icons } from "./icons";
 
@@ -136,6 +136,40 @@ export function things(look: Look, { ink, line, wash, stroke, shape, shade, pain
     }
   };
 
+  /** A gold coin seen from the front. */
+  const coin = (g: Pen, x: number, y: number, r: number) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    paint(g, true, ink.gold, 1, 0.6);
+    g.strokeStyle = light ? "rgba(255,250,220,.95)" : "rgba(255,244,200,.6)";
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.arc(x, y, r * 0.55, 0, TAU);
+    g.stroke();
+  };
+  /** Coins on top of each other, seen from the side. */
+  const coins = (g: Pen, x: number, y: number, high: number) => {
+    for (let i = 0; i < high; i++) {
+      g.beginPath();
+      g.roundRect(x - 4 + (i % 2) * 0.6, y - (i + 1) * 2, 8, 2, 0.7);
+      paint(g, true, ink.gold, 0.96, 0.55);
+    }
+  };
+  /** A rolled-up map with a red ribbon, 28 wide. */
+  const scroll = (g: Pen, x: number, y: number) => {
+    const paper: Rgb = [240, 218, 168];
+    g.beginPath();
+    g.roundRect(x - 12, y - 6, 24, 6, 0.8);
+    paint(g, true, paper, light ? 1 : 0.8, 0.6);
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.ellipse(x + s * 12, y - 3, 1.7, 3.3, 0, 0, TAU);
+      paint(g, true, paper, light ? 0.8 : 0.6, 0.6);
+    }
+    g.fillStyle = wash(ink.trail, 0.95);
+    g.fillRect(x - 1.8, y - 6.3, 3.6, 6.6);
+  };
+
   /** A pointed hat for a round head 34 wide with its middle at 0, 0: a crown that has seen some weather, a band and a wide brim. */
   const hat = (g: Pen) => {
     const cloth = tone(light ? 0.86 : 0.78, ink.slate);
@@ -270,5 +304,5 @@ export function things(look: Look, { ink, line, wash, stroke, shape, shade, pain
       }
     });
 
-  return { grass, signpost, chest, lantern, books, cross, hat, traveller, fire, shade };
+  return { coin, coins, scroll, grass, signpost, chest, lantern, books, cross, hat, traveller, fire, shade };
 }

@@ -184,9 +184,16 @@ export function life(look: Look) {
     g.arc(x - r * 0.34, y - r * 0.36, r * 0.24, 0, TAU);
     g.fill();
   };
+  /** Pebbles in two small heaps, over `wide` in all: one that lies alone looks like dirt. */
   const pebbles = (g: Pen, x: number, y: number, wide: number, seed: number) => {
     const q = seeded(seed * 13 + 5);
-    for (let i = 0; i < 6; i++) disc(g, x + (q() - 0.5) * wide, y - 0.4, 0.8 + q() * 1.4, tone(light ? 0.3 + q() * 0.2 : 0.34 + q() * 0.2, i % 2 ? ink.sand : ink.rock), 0.35, 0.7 + q() * 0.6);
+    for (const [middle, sizes] of [[-0.32, [1.5, 2.3, 1.7, 1.2]], [0.32, [1.3, 2, 1.4]]] as const) {
+      let left = x + middle * wide - sizes.reduce((sum, r) => sum + r, 0);
+      for (const [i, r] of sizes.entries()) {
+        disc(g, left + r, y - r * 0.5, r, tone(light ? 0.4 + q() * 0.24 : 0.4 + q() * 0.2, i % 2 ? ink.sand : ink.rock), 0.45, r * 0.72);
+        left += r * 1.8;
+      }
+    }
   };
   return { ink, pens, white, glass, coral, kelp, fish, jelly, submarine, clam, octopus, hermit, diver, starfish, bubble, pebbles, lamp };
 }

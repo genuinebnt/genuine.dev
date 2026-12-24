@@ -1,7 +1,8 @@
 import { ownOf } from "../../themeOptions";
+import { adrift } from "../adrift";
 import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onBar } from "../world";
@@ -21,6 +22,7 @@ export const space: MakeCostume = (look, moving) => {
   const ship = craft(look);
   const { ink, line, shell, panel, dark, wash, stroke, fill, lamp, shuttle, dish, smallDish, rover, dome, astronaut, rocket, helmet } = ship;
   const { world } = planets(look);
+  const { glint } = adrift(look);
   const { far, near } = bridge(look, ship);
   const tools = spaceTools(look, ship);
   const onTools = worldTools(tools);
@@ -45,26 +47,10 @@ export const space: MakeCostume = (look, moving) => {
       }
     }
   };
-  /** What lies along an edge, by turns: a landing place with nobody on it, and what was unloaded. */
+  /** What lies along an edge, by turns: what is on its way out, and what came back. */
   const lying: ((g: Pen, x: number) => void)[] = [
-    (g, x) => {
-      pad(g, x, 54);
-      for (const [i, r] of [1.3, 1.7, 2.1, 1.7, 1.3].entries()) {
-        g.beginPath();
-        g.arc(x + (i - 2) * 7, -1.7, r, Math.PI, TAU);
-        g.closePath();
-        fill(g, wash(ink.mint, 1), 0.45);
-      }
-    },
-    (g, x) => {
-      // A tank in its two cradles.
-      for (const dx of [-9, 9]) ship.poly(g, [[x + dx - 3, 0.4], [x + dx - 1.8, -2], [x + dx + 1.8, -2], [x + dx + 3, 0.4]], panel, 0.5);
-      g.beginPath();
-      g.roundRect(x - 15, -6, 30, 4.8, 2.4);
-      fill(g, shell, 0.6);
-      g.fillStyle = wash(ink.warn);
-      for (const dx of [-7, 4.4]) g.fillRect(x + dx, -5.7, 2.6, 4.2);
-    },
+    (g, x) => ship.carriedRocket(g, x, 0.4),
+    (g, x) => ship.satellite(g, x, 0.4),
     (g, x) => {
       // Stones to look at under glass later.
       for (const [dx, w, h] of [[-8, 5, 3.4], [0, 8, 6], [8.6, 4, 2.6]]) ship.poly(g, [[x + dx - w, 0.4], [x + dx - w * 0.7, -h * 0.7], [x + dx - w * 0.1, -h], [x + dx + w * 0.6, -h * 0.8], [x + dx + w, 0.4]], tone(light ? 0.34 : 0.5, ink.hull), 0.6);
@@ -75,36 +61,26 @@ export const space: MakeCostume = (look, moving) => {
         g.fill();
       }
     },
-    (g, x) => {
-      pad(g, x, 30);
-      g.beginPath();
-      g.arc(x, -1.7, 3.2, Math.PI, TAU);
-      g.closePath();
-      fill(g, wash(ink.coral, 1), 0.5);
-    },
+    (g, x) => ship.saucer(g, x, 0.4),
   ];
-  /** Seams and rivets of a hull along the top edge, fading out. */
-  const plating = (g: Pen, box: Box, x: number, seed: number) => {
-    const q = seeded(seed * 13 + 1);
-    g.fillStyle = tone(light ? 0.42 : 0.42, ink.hull);
-    for (let k = 0; k < 9; k++)
+  /** Arrows along the top edge that point to the landing place, fading out. */
+  const guides = (g: Pen, box: Box, x: number) => {
+    for (let k = 0; k < 4; k++)
       for (const side of [-1, 1]) {
-        const at = x + side * (34 + k * 8);
-        if (at < box.r + 4 || at > box.w - box.r - 4) continue;
-        g.globalAlpha = (1 - k / 9) * (0.6 + q() * 0.4);
-        g.beginPath();
-        g.arc(at, 3.6, 0.75, 0, TAU);
-        g.fill();
+        const at = x + side * (32 + k * 7);
+        if (at < box.r + 6 || at > box.w - box.r - 6) continue;
+        g.globalAlpha = 1 - k / 4.6;
+        stroke(g, [[at + side * 1.7, 2], [at - side * 1.7, 4.4], [at + side * 1.7, 6.8]], 1.3, wash(ink.teal, 1));
       }
     g.globalAlpha = 1;
   };
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
     const x = standingRoom(part, cardEnd(box, index + 3), 25, 31);
-    if (x === null) return null;
+    if (x === null || isTooClose(part, 31)) return null;
     const kind = index % 4;
     const under = (g: Pen) => {
-      plating(g, box, x, index);
+      guides(g, box, x);
       pad(g, x, kind === 0 ? 46 : 34);
     };
     const draw = (g: Pen, away: number, since: number) => {
@@ -175,7 +151,7 @@ export const space: MakeCostume = (look, moving) => {
     },
   });
 
-  /** A section's line is a course: flown behind the ship, dashed ahead of it. */
+  /** A section's line is a course from one world to another. It is the same behind the ship and ahead of it: nothing here says how far a reader is. */
   const course = ({ box, index }: Part): Drawing => ({
     area: around(box, 11),
     still: (g) => {
@@ -184,13 +160,13 @@ export const space: MakeCostume = (look, moving) => {
       const at = box.w * (0.52 + q() * 0.26);
       g.fillStyle = ground;
       g.fillRect(0, y - 2, box.w, 4);
-      stroke(g, [[4, y], [at - 13, y]], 1.2, wash(ink.trace, 0.8));
-      g.setLineDash([2.6, 3.6]);
-      stroke(g, [[at + 15, y], [box.w - 10, y]], 1, tone(0.46, ink.hull));
+      g.setLineDash([4, 3.4]);
+      stroke(g, [[10, y], [at - 13, y]], 1.2, wash(ink.trace, 0.8));
+      stroke(g, [[at + 15, y], [box.w - 14, y]], 1.2, wash(ink.trace, 0.8));
       g.setLineDash([]);
       for (let x = 46; x < box.w - 26; x += 46) {
         if (Math.abs(x - at) < 22) continue;
-        stroke(g, [[x, y - 2.6], [x, y + 2.6]], 0.8, x < at ? wash(ink.trace, 0.8) : tone(0.46, ink.hull));
+        stroke(g, [[x, y - 2.6], [x, y + 2.6]], 0.8, wash(ink.trace, 0.8));
       }
       world(g, "moon", 4, y, 4, true, 3);
       world(g, (["ringed", "garden", "desert"] as const)[index % 3], box.w - 7, y, 5.4, true, 4);
@@ -289,27 +265,29 @@ export const space: MakeCostume = (look, moving) => {
     day: NO_DAY.world,
     date: NO_DAY.world,
     card,
-    tile: ({ box }) => ({
+    tile: ({ box, index }) => ({
       area: { x: -2, y: -16, w: box.w + 4, h: box.h + 20 },
       still: (g) => {
-        // The tiles are screens let into the desk.
+        // The tiles are screens let into the desk, each held by four rivets.
         for (const [x, y] of [[7, 7], [box.w - 7, 7], [7, box.h - 7], [box.w - 7, box.h - 7]]) {
           g.beginPath();
-          g.arc(x, y, 1.5, 0, TAU);
-          g.fillStyle = tone(light ? 0.22 : 0.3, ink.hull);
+          g.arc(x, y, 2.4, 0, TAU);
+          fill(g, tone(light ? 0.42 : 0.5, ink.hull), 0.6);
+          g.fillStyle = "rgba(255,255,255,.8)";
+          g.beginPath();
+          g.arc(x - 0.7, y - 0.8, 0.8, 0, TAU);
           g.fill();
-          stroke(g, [[x - 0.9, y - 0.5], [x + 0.9, y + 0.5]], 0.45, light ? "#fff" : dark);
         }
+        if (index % 2) lying[(index + 1) % lying.length](g, box.w * 0.6);
       },
     }),
     button: ({ box, index }) => index % 2 ? null : { area: edge(box, 12, 4), still: (g) => lamps(g, box.r + 6) },
     bar: onBar((g, x, { box, index }) => {
       if (index % 2) smallDish(g, x, 0.4);
-      else if (index % 4) astronaut(g, x, 0.4, 0.74);
+      else if (index % 4) ship.smallAstronaut(g, x, 0.4);
       else {
-        const isWide = box.w > 200;
-        aerial(g, x, isWide ? 8 : 5, ink.coral);
-        if (isWide) lamps(g, x - 18);
+        rocket(g, x, 0, 0.34);
+        if (box.w > 200) lamps(g, x - 18);
       }
     }, (g, x, index) => lying[index % lying.length](g, x)),
     avatar: inHelmet,
@@ -433,13 +411,9 @@ export const space: MakeCostume = (look, moving) => {
       if (margin < 14) continue;
       const inner = 6 + u * Math.min(26, margin - 12);
       const y = (((v + (t / PERIOD) * (i % 3 ? 0 : 1)) % 1) * 1.06 - 0.03) * h;
-      g.globalAlpha = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(q * 3 + i * 2));
-      g.fillStyle = light ? tone(0.5, ink.hull) : "#dfe8ff";
-      g.beginPath();
-      g.arc((i % 2 ? w - inner : inner) + Math.sin(q + i) * 3, y, 0.6 + size * 0.8, 0, TAU);
-      g.fill();
+      const shines = 0.6 + 0.35 * Math.sin(q * 3 + i * 2);
+      glint(g, (i % 2 ? w - inner : inner) + Math.sin(q + i) * 3, y, 3 + size * 3, light ? [ink.blue, ink.warn, ink.coral][i % 3] : [223, 232, 255], shines);
     }
-    g.globalAlpha = 1;
   };
 
   return { period: PERIOD, day: NO_DAY.world, avatarMargin: "0 14px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

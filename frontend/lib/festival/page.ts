@@ -32,7 +32,7 @@ const NOT_READ = `:not(:is(${READ}) *)`;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", `main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card)${NOT_READ}`],
+  ["card", `main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .wri-table)${NOT_READ}`],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
   ["card", `main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)${NOT_READ}`],
   ["button", `main .k-btn:not(.k-kbar *)${NOT_READ}`],

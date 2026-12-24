@@ -1,10 +1,10 @@
 import { ownOf } from "../../themeOptions";
+import { adrift, inMargins } from "../adrift";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
 import { standAt } from "../pen";
-import { driftDown, type Falling } from "../scatter";
 import { onBar } from "../world";
 import { worldTools } from "../worldTools";
 import { questAlive } from "./alive";
@@ -28,6 +28,7 @@ export const quest: MakeCostume = (look, moving) => {
   const onTools = worldTools(tools);
   const { far, near } = questMap(look, drawn);
   const trailInk = wash(ink.trail, 0.92);
+  const { dandelionSeed } = adrift(look);
 
   const scene: Costume["scene"] = [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 200 }, move: (g, t) => near(g, t, moving) }];
 
@@ -41,7 +42,7 @@ export const quest: MakeCostume = (look, moving) => {
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
     const x = standingRoom(part, spot(box, index + 2, 18).x, 20, 27);
-    if (x === null) return null;
+    if (x === null || isTooClose(part, 27)) return null;
     const side = x > box.w / 2 ? 1 : -1;
     const kind = index % 4;
     const draw = (g: Pen, away: number) => {
@@ -78,14 +79,14 @@ export const quest: MakeCostume = (look, moving) => {
   const lying: ((g: Pen, x: number) => void)[] = [
     (g, x) => grass(g, x - 26, 0.6, 52, 71, true),
     (g, x) => {
-      // The end of the trail comes out of nothing and stops at its cross.
-      const fades = g.createLinearGradient(x - 24, 0, x, 0);
+      // The end of the trail comes out of nothing and stops at the map somebody lost there.
+      const fades = g.createLinearGradient(x - 28, 0, x - 8, 0);
       fades.addColorStop(0, `rgba(${ink.trail},0)`);
       fades.addColorStop(1, trailInk);
       g.setLineDash([4.4, 3.6]);
-      stroke(g, [[x - 24, -2.6], [x + 14, -2.6]], true, 1.6, fades);
+      stroke(g, [[x - 28, -0.6], [x - 6, -0.6]], true, 1.6, fades);
       g.setLineDash([]);
-      cross(g, x + 20, -3.2, 2.8);
+      out.scroll(g, x + 9, 0.3);
     },
     (g, x) => {
       drawn.shape(g, [[x - 8, -3], [x + 18, -3], [x + 22, -1.7], [x + 18, -0.4], [x - 8, -0.4]], true, ink.slate, 0.5, 0.6);
@@ -94,11 +95,8 @@ export const quest: MakeCostume = (look, moving) => {
       stroke(g, [[x - 9, -5], [x - 9, 0.4]], true, 1.8, wash(ink.gold, 1));
     },
     (g, x) => {
-      for (const [dx, dy] of [[-6, -1], [-2, -1], [2, -1], [6, -1], [-4, -3], [0, -3], [4, -3], [-1.6, -5], [2, -5]]) {
-        g.beginPath();
-        g.ellipse(x + dx, dy + 0.2, 2.5, 1.2, 0, 0, TAU);
-        drawn.paint(g, true, ink.gold, 0.96, 0.5);
-      }
+      for (const [dx, high] of [[-9, 3], [0, 2]]) out.coins(g, x + dx, 0.3, high);
+      out.coin(g, x + 9, -3, 3.3);
     },
   ];
 
@@ -159,12 +157,20 @@ export const quest: MakeCostume = (look, moving) => {
 
   /** A section's line is a stretch of the trail, past a hill with two pines, to its cross. */
   const trailLine = ({ box, index }: Part): Drawing => ({
-    area: around(box, 13),
+    area: around(box, 18),
     still: (g) => {
       const y = box.h / 2;
       g.fillStyle = ground;
       g.fillRect(0, y - 2, box.w, 4);
       const wave = (x: number) => y + Math.sin(x * 0.045 + index) * 1.6;
+      const hill = box.w * 0.4;
+      g.save();
+      g.translate(hill, wave(hill));
+      g.rotate(Math.atan2(wave(hill + 16) - wave(hill - 16), 32));
+      drawn.hill(g, 0, 0, 36, 5.6, true);
+      drawn.pineTree(g, -6, -3.6, 13, true);
+      drawn.pineTree(g, 3, -3.8, 9.6, true);
+      g.restore();
       g.strokeStyle = trailInk;
       g.lineWidth = 1.4;
       g.setLineDash([4.4, 3.6]);
@@ -173,11 +179,6 @@ export const quest: MakeCostume = (look, moving) => {
       g.stroke();
       g.setLineDash([]);
       cross(g, box.w - 5, wave(box.w - 5), 3.4);
-      const hill = box.w * 0.4;
-      const foot = y - 4.6;
-      drawn.hill(g, hill, foot, 34, 6, true);
-      drawn.pineTree(g, hill - 6, foot - 4, 13, true);
-      drawn.pineTree(g, hill + 3, foot - 3.4, 9.6, true);
     },
   });
 
@@ -346,31 +347,13 @@ export const quest: MakeCostume = (look, moving) => {
     ];
   };
 
-  /** Seeds on the wind. */
-  const seeds: Falling = {
-    count: 8,
-    seconds: PERIOD,
-    place: (pen, x, y, q, i, p) => {
-      const a = q() * 0.8 - 0.4 + Math.sin(p * TAU * 2 + i) * 0.3;
-      pen.save();
-      pen.translate(x, y);
-      pen.rotate(a);
-      pen.strokeStyle = tone(0.5, ink.line);
-      pen.lineWidth = 0.5;
-      pen.beginPath();
-      pen.moveTo(0, 0);
-      pen.lineTo(0, -5);
-      for (let ray = -2; ray <= 2; ray++) {
-        pen.moveTo(0, -5);
-        pen.lineTo(Math.sin(ray * 0.5) * 4, -5 - Math.cos(ray * 0.5) * 3.4);
-      }
-      pen.stroke();
-      pen.restore();
-    },
-  };
+  const seeds = inMargins(PERIOD, {
+    count: 12, rounds: 1, rises: false,
+    draw: (g, x, y, i, size, turn) => dandelionSeed(g, x + Math.sin(turn * TAU * 2 + i) * 5, y, 0.8 + size * 0.4, Math.sin(turn * TAU * 3 + i) * 0.4),
+  });
   /** Fireflies in the margins by night, seeds by day. */
   const air: Costume["air"] = (g, t, place) => {
-    if (light) return driftDown(g, t, place, seeds);
+    if (light) return seeds(g, t, place);
     const r = seeded(14);
     for (let i = 0; i < 9; i++) {
       const margin = i % 2 ? place.right : place.left;
