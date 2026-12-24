@@ -49,8 +49,8 @@ export const isOn = (themes: Themes, outfit: Outfit, place: Place) => placesOf(o
 /** The parts a page has to do without. */
 export const placesOff = (themes: Themes, outfit: Outfit): ReadonlySet<Place> => new Set(PLACE_NAMES.filter((place) => !isOn(themes, outfit, place)));
 
-/** What the page itself leaves room for or colours, before any drawing is there: the stylesheet asks for these by name (`data-festival-off`). */
-const HAS_ROOM: readonly Place[] = ["logo", "menu", "home", "line", "search", "errors"];
+/** What the page itself colours or makes ready for a drawing before it is there, with room or by keeping still: the stylesheet asks for these by name (`data-festival-off`). */
+const HAS_ROOM: readonly Place[] = ["logo", "menu", "home", "line", "search", "errors", "footer"];
 export const layoutOff = (themes: Themes, outfit: Outfit) => HAS_ROOM.filter((place) => !isOn(themes, outfit, place)).join(" ");
 
 export const without = <T extends object>(all: T, name: keyof T): T => {

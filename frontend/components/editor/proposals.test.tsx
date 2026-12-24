@@ -6,7 +6,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adminAiCompose, adminCheckProposal } from "../../lib/admin/client";
-import { dropStaged, listStaged, stageEdit } from "../../lib/agent/staged";
 import { continueWriting, requestEdit } from "./aiTasks";
 import { CutCard } from "./CutCard";
 import { AiSuggestion, aiSuggestion, createRewrite, lastSigns } from "./extensions/aiSuggestion";
@@ -15,13 +14,7 @@ import { useSuggest, type Suggest } from "./useSuggest";
 import { useComposer, type Composer, type ComposeTarget } from "./useComposer";
 import type { EditorSession } from "./useEditorSession";
 import { useKeptRewrites } from "./useKeptRewrites";
-import { stagedInSave, useStagedEdits } from "./useStagedEdits";
 
-vi.mock("../../lib/agent/staged", () => ({
-  listStaged: vi.fn(),
-  dropStaged: vi.fn(async () => undefined),
-  stageEdit: vi.fn(async (_slug: string, quote: string, replacement: string) => ({ id: "staged-again", quote, replacement, staged_at: "" })),
-}));
 vi.mock("../../lib/admin/client", async (original) => ({ ...(await original<object>()), adminAiCompose: vi.fn(), adminCheckProposal: vi.fn() }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -43,7 +36,6 @@ let editor: Editor;
 let root: Root | null = null;
 
 beforeEach(() => {
-  vi.mocked(dropStaged).mockClear();
   editor = new Editor({ element: document.createElement("div"), extensions: [StarterKit, AiSuggestion], content: renderer.parse(`${FIRST}\n\n${SECOND}`) });
 });
 
@@ -191,89 +183,6 @@ describe("a reload with suggestions waiting", () => {
     held = session("");
     await openDraft();
     expect(aiSuggestion(editor.state).rewrites).toEqual([]);
-  });
-});
-
-describe("edits the assistant staged for a live post", () => {
-  const openPost = async () => {
-    vi.mocked(listStaged).mockResolvedValue([{ id: "staged-1", quote: FIRST, replacement: "The first is long.", staged_at: "" }]);
-    await mount(() => {
-      useStagedEdits(session(""));
-      return null;
-    });
-    expect(aiSuggestion(editor.state).rewrites).toHaveLength(1);
-  };
-
-  it("stay staged, and on screen, when another paragraph is shortened", async () => {
-    await openPost();
-    await act(async () => requestEdit(session("Second stays."), { kind: "Shorten", instruction: "Shorten." }, rangeOf(SECOND).from, rangeOf(SECOND).to));
-    expect(aiSuggestion(editor.state).rewrites.map((rewrite) => rewrite.kind)).toEqual(["Assistant", "Shorten"]);
-    expect(dropStaged).not.toHaveBeenCalled();
-  });
-
-  it("stay staged when the assistant continues a paragraph", async () => {
-    await openPost();
-    editor.commands.setTextSelection(rangeOf(SECOND).to);
-    await act(async () => continueWriting(session("And more.")));
-    expect(dropStaged).not.toHaveBeenCalled();
-  });
-
-  it("are dropped at once when rejected", async () => {
-    await openPost();
-    await act(async () => {
-      editor.commands.rejectRewrite(aiSuggestion(editor.state).rewrites[0].id);
-    });
-    expect(dropStaged).toHaveBeenCalledWith("post", "staged-1");
-  });
-
-  const pressAndSettle = (key: string) => act(async () => press(key));
-  const onScreen = () => aiSuggestion(editor.state).rewrites.map((rewrite) => rewrite.kind);
-  const apply = () =>
-    act(async () => {
-      editor.commands.acceptRewrite(aiSuggestion(editor.state).rewrites[0].id);
-    });
-  const save = () => act(async () => stagedInSave(editor, renderer as never, null)());
-
-  it("come back, on the server too, when the rejection is undone", async () => {
-    await openPost();
-    await pressAndSettle("Escape");
-    await pressAndSettle("Mod-z");
-    expect(onScreen()).toEqual(["Assistant"]);
-    expect(stageEdit).toHaveBeenCalledWith("post", FIRST, "The first is long.");
-
-    await apply();
-    await save();
-    expect(dropStaged).toHaveBeenLastCalledWith("post", "staged-again");
-  });
-
-  it("are dropped once applied and saved", async () => {
-    await openPost();
-    await apply();
-    expect(dropStaged).not.toHaveBeenCalled();
-    await save();
-    expect(dropStaged).toHaveBeenCalledWith("post", "staged-1");
-  });
-
-  it("stay staged when the apply is undone before the save", async () => {
-    await openPost();
-    await apply();
-    await pressAndSettle("Mod-z");
-    await save();
-    expect(dropStaged).not.toHaveBeenCalled();
-  });
-
-  it("stay staged when the save fails", async () => {
-    await openPost();
-    await apply();
-    await act(async () => void stagedInSave(editor, renderer as never, null));
-    expect(dropStaged).not.toHaveBeenCalled();
-  });
-
-  it("stay staged when the Markdown view takes the applied words out again before saving", async () => {
-    await openPost();
-    await apply();
-    await act(async () => stagedInSave(editor, renderer as never, `${FIRST}\n\n${SECOND}`)());
-    expect(dropStaged).not.toHaveBeenCalled();
   });
 });
 

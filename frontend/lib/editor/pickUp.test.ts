@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lastEdited, notesToSelf, pickUp, placeWords, waitingFor } from "./pickUp";
 
 const now = Date.parse("2026-12-21T12:00:00Z");
-const nothing = { count: 0, words: "", inInbox: 0 };
+const nothing = { count: 0, words: "" };
 
 describe("pick up where I left off", () => {
   it("welcomes a draft back after a day or more, never one touched today or an empty one", () => {
@@ -36,7 +36,7 @@ describe("pick up where I left off", () => {
     expect(lastEdited(draft, "")).toBeNull();
   });
 
-  it("counts the proposals waiting for this post, the staged edits among them, and leaves other posts' out", () => {
+  it("counts the proposals waiting for this post and leaves other posts' out", () => {
     const item = (tool: string, args: Record<string, unknown>) => ({ tool, args });
     const inbox = [
       item("docs.replace_text", { slug: "mine" }),
@@ -45,7 +45,7 @@ describe("pick up where I left off", () => {
       item("docs.replace_text", { slug: "theirs" }),
       item("series.delete", { slug: "mine" }),
     ];
-    expect(waitingFor("mine", inbox, 1)).toEqual({ count: 4, words: "2 rewrites, 1 alt text, 1 other change", inInbox: 3 });
-    expect(waitingFor("none", inbox, 0)).toEqual(nothing);
+    expect(waitingFor("mine", inbox)).toEqual({ count: 3, words: "1 rewrite, 1 alt text, 1 other change" });
+    expect(waitingFor("none", inbox)).toEqual(nothing);
   });
 });

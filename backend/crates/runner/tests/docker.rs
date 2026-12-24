@@ -183,3 +183,39 @@ async fn a_project_cannot_write_outside_the_tmpfs_or_reach_the_network() {
         ["offline", "read-only"]
     );
 }
+
+/// Needs the image of `backend/Dockerfile.rust-tools`, which CI builds before these tests.
+#[tokio::test]
+#[ignore = "needs Docker"]
+async fn miri_stops_at_undefined_behaviour_and_the_other_rust_tools_are_in_the_same_image() {
+    let ask = |task: Task, code: &str| {
+        run_request(RunRequest {
+            language: Language::Rust,
+            code: code.to_owned(),
+            project: None,
+            task,
+        })
+    };
+    let freed = "fn main() {\n    let v = vec![1u8];\n    let p = v.as_ptr();\n    drop(v);\n    println!(\"{}\", unsafe { *p });\n}\n";
+
+    let found = ask(Task::Miri, freed).await;
+    let sound = ask(Task::Miri, "fn main() {\n    println!(\"fine\");\n}\n").await;
+    let nothing = ask(Task::Miri, "pub fn one() -> u8 {\n    1\n}\n").await;
+    let linted = ask(
+        Task::Clippy,
+        "fn main() {\n    let x = 1;\n    let _y = x == x;\n}\n",
+    )
+    .await;
+    let formatted = ask(Task::Format, "fn main() {}\n").await;
+
+    assert_eq!(found.failure, None);
+    assert!(
+        found.stderr.contains("Undefined Behavior"),
+        "{}",
+        found.stderr
+    );
+    assert_eq!((sound.stdout.trim(), sound.exit_code), ("fine", Some(0)));
+    assert_eq!(nothing.exit_code, Some(runner::language::NOTHING_TO_RUN));
+    assert!(linted.stderr.contains("clippy::"), "{}", linted.stderr);
+    assert_eq!(formatted.exit_code, Some(0), "{}", formatted.stderr);
+}

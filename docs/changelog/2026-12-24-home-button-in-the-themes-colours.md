@@ -6,4 +6,3 @@
 - The theme's small drawing stands on the squares instead of over the upper right one, and Santa's cap sits on top of them, so all four are always seen. In the phone's bar the squares are a little smaller, so that the drawing stays inside the tile.
 - Thirteen of the drawings are redrawn with fewer and stronger shapes, because they were too pale on white or could not be made out at 15 pixels. Underwater has a fish instead of a dome, and Tiny world a computer chip instead of a house. The browser's tab and the settings show the same ones.
 - In a system's high contrast mode the squares keep their colours. They used to vanish.
-- `layout:hidden` no longer reports a menu that turns from above its button to under it when the scroll makes room there. It measured only how far the top of the menu was from the button, so the editor's topic menu failed the check whenever its button happened to stand low on a phone.

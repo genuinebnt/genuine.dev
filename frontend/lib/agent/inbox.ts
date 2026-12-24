@@ -12,8 +12,8 @@ export type Waiting = {
   asked_at: string;
   /** The saved routine whose run asked, when it was not a conversation. */
   routine?: string;
-  /** An edit to a post that is live or scheduled: accepting it stages the edit in the editor and saves nothing. */
-  stages?: boolean;
+  /** The post is live or scheduled: accepting puts the change into its pending changes, which readers see once the owner publishes them. */
+  live?: boolean;
   /** Set when the change was left in the inbox rather than asked by a run's card (a routine, Claude Desktop): it is answered through the proposals routes. */
   proposal?: { id: string; source: string };
   /** Why the change can no longer be made (its passage was edited since, its post is gone); only Discard is left. */
@@ -43,7 +43,7 @@ export function sourceWords(source: string, tool = ""): string {
   return "";
 }
 
-/** The owner's answer to a stored proposal: accepting makes the change (or stages it for a live post), rejecting drops it. */
+/** The owner's answer to a stored proposal: accepting makes the change, rejecting drops it. */
 export async function answerProposal(id: string, approve: boolean): Promise<void> {
   const res = await ownerFetch(`/api/admin/agent/proposals/${encodeURIComponent(id)}/${approve ? "accept" : "reject"}`, {
     method: "POST",

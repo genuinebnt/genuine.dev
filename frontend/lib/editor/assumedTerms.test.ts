@@ -1,7 +1,7 @@
 import { Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
-import { definedTerms, moveDefinition, termNotes, termOfTitle, termSources } from "./assumedTerms";
+import { definedTerms, moveDefinition, ownTerms, termNotes, termOfTitle, termSources } from "./assumedTerms";
 
 const schema = new Schema({
   nodes: {
@@ -41,6 +41,30 @@ describe("termNotes", () => {
   it("takes a heading that is the term as its explanation, and a plural as a use", () => {
     const notes = termNotes(doc(p("Epochs advance. The epoch moves on."), h("Epoch"), p("It is a counter.")), epoch);
     expect(notes).toMatchObject([{ kind: "before", term: "epoch", uses: 2 }]);
+  });
+});
+
+describe("ownTerms", () => {
+  const notes = (...blocks: ReturnType<typeof p>[]) => termNotes(doc(...blocks), ownTerms(doc(...blocks), epoch));
+
+  it("flags a short form that is never spelled out, and not one that is, whichever comes first", () => {
+    expect(notes(p("MVCC keeps versions."), p("With MVCC readers never wait."))).toMatchObject([{ kind: "never", term: "MVCC", uses: 2 }]);
+    expect(notes(p("The write-ahead log (WAL) comes first."), p("The WAL is flushed."))).toEqual([]);
+    expect(notes(p("A CAS (compare and swap) can fail."), p("Retry the CAS."))).toEqual([]);
+    expect(notes(p("The LSM, or log-structured merge tree, buffers."), p("An LSM compacts."))).toEqual([]);
+  });
+
+  it("says when a short form is spelled out only later", () => {
+    expect(notes(p("Read the WAL."), p("The write-ahead log (WAL) comes first."))).toMatchObject([{ kind: "before", term: "WAL", definedBlock: 2 }]);
+  });
+
+  it("leaves everyday short forms, ordinary words in lower case, headings and code alone", () => {
+    expect(notes(p("The API returns JSON."), p("The API is JSON over HTTP."))).toEqual([]);
+    expect(ownTerms(doc(h("RAII"), code("RAII RAII"), p("In any cas, a cas.")), [])).toEqual([]);
+  });
+
+  it("flags a term the draft explains itself, after using it", () => {
+    expect(notes(p("Put it on the limbo list."), p("A ", ["limbo list", "bold"], " is a list of nodes nobody may free yet."))).toMatchObject([{ kind: "before", term: "limbo list", block: 1, definedBlock: 2 }]);
   });
 });
 

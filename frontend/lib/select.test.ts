@@ -51,6 +51,18 @@ describe("placeMenu", () => {
     expect(placed.flipped).toBe(true);
     expect(placed.top + placed.maxHeight).toBe(474);
   });
+  it("stays above its trigger while it fits there, though a scroll made room below", () => {
+    const place = (top: number, flippedNow: boolean) => placeMenu({ trigger: { top, bottom: top + 40, left: 50, width: 200 }, viewport, heightAt: () => 250, flippedNow });
+    expect(place(290, false).flipped).toBe(false);
+    expect(place(290, true).flipped).toBe(true);
+    expect(place(200, true).flipped).toBe(false);
+  });
+  it("gives a long list, which scrolls inside itself, the side with room for what it shows", () => {
+    const place = (top: number, flippedNow: boolean) => placeMenu({ trigger: { top, bottom: top + 40, left: 50, width: 200 }, viewport: { width: 1000, height: 900 }, heightAt: () => 1200, flippedNow });
+    expect(place(480, false).flipped).toBe(false);
+    expect(place(560, false).flipped).toBe(true);
+    expect(place(400, true).flipped).toBe(true);
+  });
   it("keeps the menu inside the right edge", () => {
     const placed = placeMenu({ trigger: { top: 100, bottom: 140, left: 900, width: 100 }, viewport, heightAt: () => 100, minWidth: 220 });
     expect(placed.left + placed.width).toBeLessThanOrEqual(992);

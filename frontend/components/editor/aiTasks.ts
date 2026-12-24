@@ -1,5 +1,7 @@
 "use client";
 
+import type { Repeat } from "../../lib/editor/seriesContinuity";
+import { rewordPart } from "./otherParts";
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { moveDefinition } from "../../lib/editor/assumedTerms";
@@ -158,7 +160,7 @@ export function runCheckAction(
   session: EditorSession,
   action: CheckAction,
   ai: boolean,
-  ui: { focusField: (field: EditableField) => void; showLine: (line: number) => void },
+  ui: { focusField: (field: EditableField) => void; showLine: (line: number) => void; compareRepeat: (repeat: Repeat) => void },
 ) {
   switch (action.kind) {
     case "writeAlt":
@@ -177,6 +179,12 @@ export function runCheckAction(
       return;
     case "replaceText":
       replaceRange(session, action);
+      return;
+    case "compareRepeat":
+      ui.compareRepeat(action.repeat);
+      return;
+    case "rewordPart":
+      void rewordPart(session, action);
       return;
     case "defineTerm":
       session.openResult({ kind: "define", term: action.term, after: action.after, definition: action.definition });

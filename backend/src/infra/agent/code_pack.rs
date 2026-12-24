@@ -1,5 +1,5 @@
 //! The `code` pack (docs/AGENT-PLAN.md §61 `rust.check`, `bench.run`): the sandbox looks at a Rust snippet for the
-//! assistant. `code.rust_check` says whether it compiles, what clippy says and whether rustfmt would change it;
+//! assistant. `code.rust_check` says whether it compiles, what clippy says, whether rustfmt would change it and whether Miri finds undefined behaviour;
 //! `code.rust_bench` times a program in two containers and reports a range. Both go through the editor's own admin routes
 //! (`/admin/code/check`, `/admin/code/bench`), so the sandbox, its limits and the per-minute caps are the same ones the
 //! owner's own checks meet, and a site without a runner answers that it has none.
@@ -93,9 +93,10 @@ impl Tool for CodeTool {
                         "compile" => "check",
                         "clippy" => "clippy",
                         "format" => "format",
+                        "miri" => "miri",
                         other => {
                             return Err(invalid(format!(
-                                "`check` is compile, clippy or format, not `{other}`"
+                                "`check` is compile, clippy, format or miri, not `{other}`"
                             )));
                         }
                     };
@@ -145,15 +146,16 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
                 RUST_CHECK,
                 "Checks one Rust snippet in the sandbox (no network, std only). `check` is `compile` (does it type-check; \
                  errors and warnings with line, column, the offending source line and the compiler's own label), `clippy` \
-                 (lints) or `format` (would rustfmt change it, with the diff). A snippet without `fn main` is checked as a \
-                 library. Use it before a post shows code, and quote the compiler's message and line, never paraphrase from \
-                 memory. When it says the sandbox is missing, or clippy is not in the image, say that plainly; a missing check is \
-                 not a pass.",
+                 (lints), `format` (would rustfmt change it, with the diff) or `miri` (runs it in an interpreter that stops at \
+                 undefined behaviour, a data race or a leak; for a snippet with `unsafe`, raw pointers or threads that share \
+                 memory). A snippet without `fn main` is checked as a library; `miri` runs its `#[test]`s instead. Use it before a post shows code, and quote the compiler's message and line, never paraphrase from \
+                 memory. When it says the sandbox or a tool is missing, say that plainly; a missing check is not a pass, and a clean \
+                 `miri` run is one run, not a proof.",
                 json!({
                     "type": "object",
                     "properties": {
                         "code": { "type": "string", "description": "The snippet, exactly as the post shows it (at most 16,000 characters)" },
-                        "check": { "type": "string", "enum": ["compile", "clippy", "format"], "description": "compile if left out" }
+                        "check": { "type": "string", "enum": ["compile", "clippy", "format", "miri"], "description": "compile if left out" }
                     },
                     "required": ["code"]
                 }),
@@ -297,7 +299,7 @@ mod tests {
         );
         assert!(
             tools[0]
-                .call(context(), json!({ "code": "x", "check": "miri" }))
+                .call(context(), json!({ "code": "x", "check": "asan" }))
                 .await
                 .is_err()
         );

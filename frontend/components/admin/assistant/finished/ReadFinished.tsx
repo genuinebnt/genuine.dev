@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLayer } from "../../../../hooks/useLayer";
@@ -91,7 +90,7 @@ export default function ReadFinished({ slug, asked }: { slug: string; asked: Ask
         </div>
         {drawn && failed && <RefusedNote reason={failed} onRetry={reading.retry} />}
         {drawn && selected && <Card key={selected.id} item={selected} reading={reading} unmarked={unmarked.includes(selected.id)} />}
-        {drawn && <Foot reading={reading} leave={leave} />}
+        {drawn && <Foot reading={reading} />}
       </div>
     </Scrim>,
     document.body,
@@ -221,9 +220,7 @@ function Card({ item, reading, unmarked }: { item: Item; reading: FinishedReadin
       <OpenFindings findings={problems} />
       {refused && <RefusedNote reason={refused} onRetry={() => void (inDraft ? takeBack([item]) : put([item]))} />}
       <div className="rfn-acts">
-        {outcome?.state === "staged" ? (
-          <p>It waits in the editor for you.</p>
-        ) : inDraft ? (
+        {inDraft ? (
           outcome?.state === "made" && !outcome.canUndo ? (
             <p>This one can’t be taken back by itself. The version before it is in the post’s History.</p>
           ) : (
@@ -251,9 +248,8 @@ function Card({ item, reading, unmarked }: { item: Item; reading: FinishedReadin
 }
 
 /** One button in one place: Apply, and after it Undo all. */
-function Foot({ reading, leave }: { reading: FinishedReading; leave: () => Promise<void> }) {
-  const { post, session, applied, inDraft, ready, busy, put, takeBack, slug } = reading;
-  const router = useRouter();
+function Foot({ reading }: { reading: FinishedReading }) {
+  const { post, session, applied, inDraft, ready, busy, put, takeBack } = reading;
   const open = undecided(session).length;
   const sending = session.items.some((item) => session.outcomes[item.id]?.state === "sending");
   if (sending || !applied) {
@@ -271,7 +267,7 @@ function Foot({ reading, leave }: { reading: FinishedReading; leave: () => Promi
           ) : (
             <>
               <b>All looked at</b>
-              {post?.live ? "They go to the editor, not to the site" : "Undo stays right here"}
+              {post?.live ? "They go into the pending changes, not to the site" : "Undo stays right here"}
             </>
           )}
         </p>
@@ -282,24 +278,11 @@ function Foot({ reading, leave }: { reading: FinishedReading; leave: () => Promi
     );
   }
   const waiting = open > 0 ? `${open} still waiting for you` : null;
-  if (post?.live) {
-    return (
-      <footer className="rfn-foot done">
-        <p role="status">
-          <b>{plural(inDraft.length, "change")} in the editor</b>
-          {waiting ?? "The site changes when you save there"}
-        </p>
-        <button type="button" className="k-btn" onClick={() => void leave().then(() => router.push(`/admin/edit/${encodeURIComponent(slug)}`))}>
-          Open the editor
-        </button>
-      </footer>
-    );
-  }
   return (
     <footer className="rfn-foot done">
       <p role="status">
         <b>{plural(inDraft.length, "change")} applied</b>
-        {waiting ?? "Saved in your draft"}
+        {waiting ?? (post?.live ? "Readers see them when you publish the pending changes" : "Saved in your draft")}
       </p>
       <button type="button" className="k-btn" disabled={busy} onClick={() => void takeBack(inDraft)}>
         Undo all
