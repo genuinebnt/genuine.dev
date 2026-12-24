@@ -169,17 +169,28 @@ pub struct Source {
     pub cause: Option<String>,
 }
 
-/// The owner's run `run` as the turn of a conversation; none when it is not one of theirs.
-pub async fn source(pool: &PgPool, run: Uuid) -> Result<Option<Source>, AppError> {
+/// The owner's run `run` as a turn of `thread`, its own or one that came with it when it was copied; none when it is no turn of it.
+pub async fn source(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<Option<Source>, AppError> {
     Ok(sqlx::query_as(
-        "select turn.thread_id, thread.tip_run, run.agent, run.mode, run.standing, run.state, run.cause
-         from agent_runs run
-         join agent_thread_turns turn on turn.run_id = run.id
-         join agent_threads thread on thread.id = turn.thread_id
-         where run.id = $1 and run.audience = 'admin' and thread.deleted_at is null",
+        "select thread.id as thread_id, thread.tip_run, run.agent, run.mode, run.standing, run.state, run.cause
+         from agent_threads thread, agent_runs run
+         where thread.id = $1 and thread.deleted_at is null and run.id = $2 and run.audience = 'admin'
+           and run.id in (select w.run_id from agent_turns_of($1) w)",
     )
+    .bind(thread)
     .bind(run)
     .fetch_optional(pool)
+    .await?)
+}
+
+/// Whether `run` answered a question of the owner's in some conversation.
+pub async fn is_owners_turn(pool: &PgPool, run: Uuid) -> Result<bool, AppError> {
+    Ok(sqlx::query_scalar(
+        "select exists (select 1 from agent_runs run join agent_thread_turns turn on turn.run_id = run.id
+                        where run.id = $1 and run.audience = 'admin')",
+    )
+    .bind(run)
+    .fetch_one(pool)
     .await?)
 }
 
@@ -252,10 +263,11 @@ pub async fn lay_down(
     }
     sqlx::query(
         "insert into agent_thread_turns (run_id, thread_id, after_run, prompt, given, outside_text)
-         select $2, thread_id, after_run, prompt, given, outside_text from agent_thread_turns where run_id = $1",
+         select $2, $3, after_run, prompt, given, outside_text from agent_thread_turns where run_id = $1",
     )
     .bind(old)
     .bind(new.0)
+    .bind(source.thread_id)
     .execute(&mut *tx)
     .await?;
     sqlx::query(

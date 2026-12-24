@@ -251,7 +251,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
   }
 
   commands.push(
-    { id: "theme", section: "read", label: "Toggle theme", sub: "light · dark", keys: "T", keywords: ["dark", "light", "mode", "night"], run: () => run({ kind: "toggle-mode" }) },
+    { id: "theme", section: "read", label: "Toggle theme", sub: "dark · light · system", keys: "T", keywords: ["dark", "light", "system", "device", "mode", "night"], run: () => run({ kind: "toggle-mode" }) },
     { id: "zen", section: "read", label: "Zen mode", sub: "hide everything but the words", keys: "Z", keywords: ["focus", "distraction free", "reader"], run: () => run({ kind: "toggle-zen" }) },
     { id: "font-larger", section: "read", label: "Larger text", keywords: ["font size", "bigger", "zoom in"], run: () => stepFontScale(1) },
     { id: "font-smaller", section: "read", label: "Smaller text", keywords: ["font size", "zoom out"], run: () => stepFontScale(-1) },

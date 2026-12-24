@@ -11,8 +11,9 @@ for a branch from any step and §56 for a retry of one step and a resume from wh
 ## Decision
 - A run is its log, so a new run whose log begins with a copy of the old one up to a step stands where the old one stood
   (`infra::agent::fork`). The reducer and the driver need no new case: it is the path a restart takes.
-- `POST /admin/agent/runs/{id}/fork` takes `after` a call (the model is asked again from there), `again` a call (that call is made
-  again) or `stop` (what failed is taken again).
+- `POST /admin/agent/runs/{id}/fork` names the conversation it is asked in (a copied one shows
+  answers of the one it was copied from) and takes `after` a call (the model is asked again from there), `again` a call (that call
+  is made again) or `stop` (what failed is taken again).
 - The new run is another version of the same turn, as an edited question is. The old answer stays and can be paged back to.
 - A call that changes something and has no result may or may not have happened. The copy is then cut before the model asked for it,
   so the model decides again instead of the call being repeated.

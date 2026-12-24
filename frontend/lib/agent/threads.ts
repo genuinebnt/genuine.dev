@@ -1,10 +1,11 @@
 import { ownerFetch } from "../auth/session";
 import { DAY_MS } from "../dates";
 import { plural } from "../plural";
-import { AgentRefused } from "./client";
+import { AgentRefused, refusal } from "./client";
 import type { SentFile } from "./files";
 import type { Given } from "./given";
 import type { RunView } from "./reducer";
+import type { StoredWaiting } from "./waiting";
 
 /** A conversation as the history list shows it. */
 export type ThreadSummary = {
@@ -20,16 +21,19 @@ export type ThreadSummary = {
   hit: string | null;
   /** How it stands right now. Only the list says it. */
   state?: ThreadState;
+  /** The owner paused it. */
+  paused?: boolean;
   /** What it was started over: a post or a series. */
   about_scope?: "document" | "series" | null;
 };
 
 /** `idle` when nothing has happened for a day. */
-export type ThreadState = "running" | "paused" | "needs_you" | "done" | "failed" | "idle";
+export type ThreadState = "running" | "paused" | "queued" | "needs_you" | "done" | "failed" | "idle";
 
 const STATE_WORDS: Record<ThreadState, { text: string; color: string } | null> = {
   running: { text: "running", color: "var(--vio)" },
   paused: { text: "paused", color: "var(--warn)" },
+  queued: { text: "waits its turn", color: "var(--vio)" },
   needs_you: { text: "needs you", color: "var(--warn)" },
   done: { text: "done", color: "var(--grn)" },
   failed: { text: "failed", color: "var(--bad)" },
@@ -52,6 +56,8 @@ export type StoredTurn = { run_id: string; prompt: string; answer: string | null
 export type ThreadDetail = ThreadSummary & {
   /** The turns of the way the conversation now goes. */
   turns_list: StoredTurn[];
+  /** Its messages that have not started yet, in the order they go. */
+  waiting_list?: StoredWaiting[];
   /** What the owner took out of what the model is given here. */
   left_out: string[];
   context_limit_chars: number;
@@ -89,6 +95,13 @@ export async function repeatsOutsideWords(id: string, run: string): Promise<bool
 
 export async function patchThread(id: string, patch: ThreadPatch): Promise<void> {
   await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { method: "PATCH", headers, body: JSON.stringify(patch) }));
+}
+
+/** Starts a conversation that goes on from where this one stands, and returns its id. */
+export async function copyThread(id: string): Promise<string> {
+  const res = await ownerFetch(`/api/admin/agent/threads/${id}/copy`, { method: "POST", headers });
+  if (!res.ok) throw await refusal(res);
+  return ((await res.json()) as { id: string }).id;
 }
 
 /** What a conversation holds, for the dialog that clears it. */
@@ -131,13 +144,15 @@ export function clearRows(holds: ThreadHolds): { part: keyof ClearParts; title: 
   ];
 }
 
-export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean; /** Show the way that goes through this run. */ show?: string; left_out?: string[] };
+export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean; paused?: boolean; /** Show the way that goes through this run. */ show?: string; left_out?: string[] };
 
 /** The list as it reads once `patch` is applied: a thread that is archived, deleted or restored leaves the tab it is in. */
 export function afterPatch(rows: ThreadSummary[], id: string, patch: ThreadPatch): ThreadSummary[] {
   if (patch.archived !== undefined || patch.deleted !== undefined) return rows.filter((row) => row.id !== id);
-  const { title, pinned } = patch;
-  return rows.map((row) => (row.id === id ? { ...row, ...(title !== undefined && { title }), ...(pinned !== undefined && { pinned }) } : row));
+  const { title, pinned, paused } = patch;
+  // What it goes on to be is the server's to say; the list loads again once it has answered.
+  const held = paused === undefined ? {} : { paused, state: paused ? ("paused" as const) : undefined };
+  return rows.map((row) => (row.id === id ? { ...row, ...(title !== undefined && { title }), ...(pinned !== undefined && { pinned }), ...held } : row));
 }
 
 /** Puts a thread back as it was before `afterPatch`, at its old place when it had left the list. */

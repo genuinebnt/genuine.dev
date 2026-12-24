@@ -20,7 +20,6 @@ pub mod hooks;
 pub mod hub;
 pub mod key_shapes;
 pub mod limit;
-pub mod line;
 mod masked;
 pub mod offload;
 pub mod open_tools;

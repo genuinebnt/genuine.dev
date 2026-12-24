@@ -220,6 +220,7 @@ pub fn block_markdown(name: &str, args: &Map<String, Value>, body: &str) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::catalogue::ToldBy;
     use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
 
     fn generated_path() -> std::path::PathBuf {
@@ -325,7 +326,7 @@ mod tests {
     #[test]
     fn every_directive_with_a_figure_or_motion_says_what_it_needs() {
         for spec in DIRECTIVES {
-            if matches!(spec.name, "diagram" | "diagram-sequence" | "safe-svg") {
+            if spec.told_by != ToldBy::Words {
                 assert!(!spec.a11y.is_empty(), "{} needs an a11y note", spec.name);
             }
             assert!(spec.since >= 1);

@@ -4,6 +4,9 @@ export function figureWords(svg: string): string {
   return [...new Set(words)].join(" · ");
 }
 
+/** What stands between a block's opening and closing lines. */
+export const blockBody = (markdown: string): string => markdown.split("\n").slice(1, -1).join("\n").trim();
+
 const CAPTION_MAX_CHARS = 140;
 
 /** A model's caption as one plain line fit for a quoted argument: no quotes, no line breaks, not too long, not empty. */

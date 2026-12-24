@@ -2,8 +2,8 @@ import type { AgentResult } from "../actions/registry";
 import { ownerFetch } from "../auth/session";
 import type { ChatMode } from "./composer";
 import type { Background, OpenPage } from "./context";
-import type { Place } from "./queued";
 import type { Step } from "./reducer";
+import type { Place } from "./waiting";
 import { takeFrames } from "./stream";
 import type { Finding, Frame } from "./wire";
 
@@ -19,7 +19,8 @@ export class AgentRefused extends Error {
 
 const headers = { "content-type": "application/json" };
 
-async function refusal(res: Response): Promise<AgentRefused> {
+/** What the server said when it refused. */
+export async function refusal(res: Response): Promise<AgentRefused> {
   const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
   const fallback = res.status === 401 ? "Sign in again to use the assistant." : "The assistant couldn't start. Try again in a moment.";
   return new AgentRefused(res.status, body?.error ?? body?.message ?? fallback);
@@ -51,6 +52,12 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
 
 const placed = (place?: Place) => (!place ? {} : "after" in place ? { after: place.after } : { instead_of: place.insteadOf });
 
+/** What a message starts a run with. */
+export type StartRequest = { prompt: string; thread: string | null; context?: Background; open?: OpenPage; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean; place?: Place; /** Ids of the files that go with it. */ files?: string[] };
+
+export const startBody = (request: StartRequest) =>
+  JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context?.text, context_outside: request.context?.outside ?? false, open: request.open, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined, files: request.files?.length ? request.files : undefined, ...placed(request.place) });
+
 /**
  * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. The
  * start carries a request key, so one network error is retried: the server hands the retry the run the first send began
@@ -60,7 +67,7 @@ const placed = (place?: Place) => (!place ? {} : "after" in place ? { after: pla
  * still there while it has nothing to say.
  */
 export async function startRun(
-  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: Background; open?: OpenPage; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean; place?: Place; /** Ids of the files that go with it. */ files?: string[] },
+  request: StartRequest & { onThread: (thread: string) => void },
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
   onQuiet?: () => void,
@@ -70,7 +77,7 @@ export async function startRun(
     ownerFetch("/api/admin/agent/runs", {
       method: "POST",
       headers: { ...headers, "idempotency-key": requestKey },
-      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context?.text, context_outside: request.context?.outside ?? false, open: request.open, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined, files: request.files?.length ? request.files : undefined, ...placed(request.place) }),
+      body: startBody(request),
       signal,
       cache: "no-store",
     });
@@ -176,8 +183,8 @@ async function answer(run: string, action: string, body: unknown): Promise<void>
  */
 export type GoOnFrom = { from: "after"; call: string } | { from: "again"; call: string } | { from: "stop" };
 
-/** Starts a new version of the answer `run` that keeps everything up to `from`. The old one stays, as its other version. */
-export const forkRun = (run: string, from: GoOnFrom): Promise<void> => post(run, "fork", from);
+/** Starts a new version of the answer `run` in `thread` that keeps everything up to `from`. The old one stays, as its other version. */
+export const forkRun = (thread: string, run: string, from: GoOnFrom): Promise<void> => post(run, "fork", { thread, ...from });
 
 /** What an answer that is over did, step by step, as long as its log is kept. */
 export async function keptSteps(run: string): Promise<Step[]> {

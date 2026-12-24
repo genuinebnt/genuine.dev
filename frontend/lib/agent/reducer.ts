@@ -1,7 +1,7 @@
 import { compose, type Composing } from "./composing";
 import type { Estimate } from "./estimate";
 import type { Asked } from "./finished/open";
-import type { Standing } from "./line";
+import type { Standing } from "./waiting";
 import { modelProblem, ruleProblem, type Problem, type Waiting } from "./messages";
 import type { Finding, Frame, Run, ToolCall } from "./wire";
 

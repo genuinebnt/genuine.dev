@@ -6,7 +6,7 @@ use agent_runtime::hub::Hub;
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::agent::{call_of, follow_run, not_launched};
@@ -38,13 +38,21 @@ async fn steps(
     State(state): State<AppState>,
     Path(run): Path<Uuid>,
 ) -> Result<Json<Vec<fork::Step>>, ApiError> {
-    fork::source(&state.pool, run)
-        .await?
-        .ok_or(ApiError::NotFound)?;
+    if !fork::is_owners_turn(&state.pool, run).await? {
+        return Err(ApiError::NotFound);
+    }
     let log = fork::log_of(&state.pool, run).await?;
     fork::steps(&log)
         .map(Json)
         .map_err(|refused| ApiError::BadRequest(refused.to_string()))
+}
+
+#[derive(Deserialize)]
+struct ForkReq {
+    /// The conversation it is asked in: a copied one shows answers that belong to the one it was copied from.
+    thread: Uuid,
+    #[serde(flatten)]
+    from: fork::From,
 }
 
 #[derive(Serialize)]
@@ -60,10 +68,12 @@ async fn fork_run(
     State(state): State<AppState>,
     State(hub): State<Hub>,
     Path(old): Path<Uuid>,
-    Json(from): Json<fork::From>,
+    Json(ForkReq { thread, from }): Json<ForkReq>,
 ) -> Result<Json<Forked>, ApiError> {
     let pool = state.run_pool.0.clone();
-    let source = fork::source(&pool, old).await?.ok_or(ApiError::NotFound)?;
+    let source = fork::source(&pool, thread, old)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     if source.state == "running" {
         return Err(ApiError::BadRequest(
             "This answer is still being written. Stop it first, or wait for it.".to_owned(),
@@ -128,6 +138,8 @@ async fn fork_run(
                 .to_owned(),
         ));
     }
+    // Going on from here is going on with a conversation the owner paused.
+    threads::set_paused(&pool, thread, false).await?;
     fork::lay_down(&pool, user.user_id, old, &source, run, &kept).await?;
     let launched = hub.resume(
         Class::Interactive,
@@ -166,10 +178,21 @@ mod tests {
                 .method(method)
                 .uri(route.replace("{id}", &Uuid::nil().to_string()))
                 .header("content-type", "application/json")
-                .body(Body::from(r#"{"from":"stop"}"#))
+                .body(Body::from(
+                    r#"{"thread":"00000000-0000-0000-0000-000000000000","from":"stop"}"#,
+                ))
                 .expect("a request");
             let answer = app.clone().oneshot(request).await.expect("an answer");
             assert_eq!(answer.status(), StatusCode::UNAUTHORIZED);
         }
+    }
+
+    #[test]
+    fn a_request_names_the_conversation_beside_where_to_go_on_from() {
+        let thread = Uuid::now_v7();
+        let sent = serde_json::json!({ "thread": thread, "from": "after", "call": "call-3" });
+        let read: ForkReq = serde_json::from_value(sent).expect("what the page sends");
+        assert_eq!(read.thread, thread);
+        assert!(matches!(read.from, fork::From::After { .. }));
     }
 }

@@ -68,7 +68,8 @@ async fn conversations(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppEr
     let mut files = BTreeMap::new();
     for (id, title, started) in threads {
         let turns: Vec<(String, Option<String>)> = sqlx::query_as(
-            "select prompt, answer from agent_thread_turns where thread_id = $1 order by created_at",
+            "select prompt, answer from agent_thread_turns
+             where run_id in (select w.run_id from agent_turns_of($1) w) order by created_at",
         )
         .bind(id)
         .fetch_all(pool)

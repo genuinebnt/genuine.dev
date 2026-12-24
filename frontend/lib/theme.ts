@@ -183,6 +183,21 @@ function isLightMode(mode: ThemeMode, systemPrefersLight: boolean): boolean {
   return mode === "system" ? systemPrefersLight : mode === "light";
 }
 
+/**
+ * The mode one press further than `mode`: from system to the look the device is not in, then the one it is in, then system again.
+ * In this order a press on a device's own look always shows; only the step back to system looks the same.
+ */
+export function modeAfter(mode: ThemeMode, systemPrefersLight: boolean): ThemeMode {
+  const [device, other] = systemPrefersLight ? (["light", "dark"] as const) : (["dark", "light"] as const);
+  if (mode === "system") return other;
+  return mode === other ? device : "system";
+}
+
+/** The next step of `modeAfter` for this reader on this device. */
+export function nextReaderMode(): ThemeMode {
+  return modeAfter(readerMode(), systemPrefersLight());
+}
+
 export interface ResolvedTheme {
   theme: ThemeKey;
   /** Null is the theme's own. */
@@ -262,9 +277,13 @@ function show(look: ResolvedTheme) {
   window.__setTheme?.(look.theme);
 }
 
-/** Re-applies the theme and accent; the topic tint is reapplied by the post that owns it. */
+/**
+ * Re-applies the theme and accent; the topic tint is reapplied by the post that owns it. `data-theme-mode` is the mode asked for,
+ * which the look alone does not tell: the header's button is drawn from it (mirrored in the boot script).
+ */
 export function applyTheme() {
   if (typeof window === "undefined") return;
+  document.documentElement.dataset.themeMode = readerMode();
   show(currentTheme());
 }
 
@@ -340,11 +359,11 @@ export function setReaderMode(mode: ThemeMode, control?: Element) {
   else revealChange(applyTheme, control);
 }
 
-/** The header's sun/moon button and `T`: the other of light and dark. Landing on what the default gives follows the default again. */
-export function toggleMode(control?: Element) {
-  const wanted = isLightTheme() ? "dark" : "light";
-  const { default_mode: byDefault } = siteTheme();
-  setReaderMode((wanted === "light") === isLightMode(byDefault, systemPrefersLight()) ? byDefault : wanted, control);
+/** The header's button and `T`: light, dark and system in turn (`modeAfter`). Returns the mode it went to. */
+export function cycleMode(control?: Element): ThemeMode {
+  const next = nextReaderMode();
+  setReaderMode(next, control);
+  return next;
 }
 
 /** The site's accent-words default, for the reader's own Motion switch. */
@@ -381,11 +400,13 @@ export interface ReaderLook {
  * kept, so it goes on following the default.
  */
 export function keepLook({ family, light, accent }: ReaderLook) {
-  const fallback = defaultLook(siteTheme(), light);
+  const site = siteTheme();
+  const fallback = defaultLook(site, light);
   const isDefault = family === fallback.family;
   writeThemePrefs({ family: isDefault ? undefined : family, ...accentPrefs(isDefault && accent === fallback.accent ? "" : accent) });
-  if (light === isLightTheme()) applyTheme();
-  else toggleMode();
+  if (light === isLightTheme()) return applyTheme();
+  const givenByDefault = light === isLightMode(site.default_mode, systemPrefersLight());
+  setReaderMode(givenByDefault ? site.default_mode : light ? "light" : "dark");
 }
 
 /**
@@ -442,6 +463,7 @@ function __applyRouteTheme(){
   try{p=JSON.parse(localStorage.getItem('${THEME_PREFS_KEY}')||'{}')||{};}catch(e){}
   var known=function(k){return Object.prototype.hasOwnProperty.call(__fam,k);};
   var mode=${JSON.stringify(THEME_MODES)}.indexOf(p.mode)>=0?p.mode:s.default_mode;
+  d.dataset.themeMode=mode;
   var light=mode==='light'||(mode!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches);
   var own=light?s.light_theme:s.dark_theme;
   var offered=s.reader_families.filter(known);

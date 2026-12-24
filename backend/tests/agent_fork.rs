@@ -5,6 +5,8 @@ mod support;
 use agent_core::RunId;
 use genuine_dev::infra::agent::chat_mode::ChatMode;
 use genuine_dev::infra::agent::dials::Standing;
+use genuine_dev::infra::agent::findings::TookIn;
+use genuine_dev::infra::agent::threads::Ending;
 use genuine_dev::infra::agent::{fork, run_index, threads};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -61,7 +63,7 @@ async fn a_new_run_stands_beside_the_old_one_with_its_own_copy_of_the_steps_and_
     let pool = fresh_database().await;
     let (thread, old, long) = a_finished_turn(&pool).await;
     let owner = Uuid::now_v7();
-    let source = fork::source(&pool, old)
+    let source = fork::source(&pool, thread, old)
         .await
         .expect("read")
         .expect("the turn");
@@ -109,5 +111,42 @@ async fn a_new_run_stands_beside_the_old_one_with_its_own_copy_of_the_steps_and_
         fork::log_of(&pool, old).await.expect("the old log"),
         log,
         "the old run is untouched"
+    );
+}
+
+#[tokio::test]
+async fn going_on_in_a_copied_conversation_leaves_the_one_it_was_copied_from_as_it_was() {
+    let pool = fresh_database().await;
+    let (original, old, _) = a_finished_turn(&pool).await;
+    threads::end_turn(&pool, old, "", Ending::Failed, &TookIn::default())
+        .await
+        .expect("the turn is over");
+    let copy = threads::copy(&pool, original)
+        .await
+        .expect("copied")
+        .expect("something to copy");
+    let source = fork::source(&pool, copy, old)
+        .await
+        .expect("read")
+        .expect("the copy shows the turn too");
+    let new = Uuid::now_v7();
+
+    fork::lay_down(&pool, Uuid::now_v7(), old, &source, RunId(new), &[])
+        .await
+        .expect("laid down");
+
+    let tips: Vec<(Uuid, Option<Uuid>)> =
+        sqlx::query_as("select id, tip_run from agent_threads order by (id = $1)")
+            .bind(copy)
+            .fetch_all(&pool)
+            .await
+            .expect("both conversations");
+    assert_eq!(tips, [(original, Some(old)), (copy, Some(new))]);
+    assert!(
+        fork::source(&pool, original, new)
+            .await
+            .expect("read")
+            .is_none(),
+        "the original does not hold the new answer"
     );
 }
