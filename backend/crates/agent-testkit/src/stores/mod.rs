@@ -5,8 +5,10 @@ mod conversations;
 mod memories;
 mod pages;
 mod proposals;
+mod usage;
 
 pub use conversations::InMemoryConversations;
 pub use memories::InMemoryMemories;
 pub use pages::{InMemoryPages, IndexedPiece};
 pub use proposals::InMemoryProposals;
+pub use usage::{InMemoryUsage, RecordedCall};

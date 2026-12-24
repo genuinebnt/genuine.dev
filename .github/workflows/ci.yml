@@ -74,6 +74,9 @@ jobs:
       - name: Agent crate boundaries
         working-directory: .
         run: python3 scripts/check-agent-crates.py
+      - name: Store SQL stays behind the store traits
+        working-directory: .
+        run: python3 scripts/check-store-sql.py
       - name: Agent invariants
         working-directory: .
         run: python3 scripts/check-agent-invariants.py
@@ -315,7 +318,7 @@ jobs:
             files="backend/ frontend/ docs/redesign/ backend/Cargo.lock"
           fi
           workflow='^\.github/workflows/ci\.yml'
-          matches "^backend/|^deploy/|^gateway/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|scripts/check-agent-invariants\.py|^docs/AGENT-INVARIANTS\.md|$workflow" && backend=true || backend=false
+          matches "^backend/|^deploy/|^gateway/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|^scripts/check-store-sql\.py|scripts/check-agent-invariants\.py|^docs/AGENT-INVARIANTS\.md|$workflow" && backend=true || backend=false
           matches "^frontend/|^backend/src/api/|^docs/redesign/|$workflow" && frontend=true || frontend=false
           matches "^frontend/|^backend/|^docs/redesign/|$workflow" && parity=true || parity=false
           matches 'Cargo\.lock$' && lock=true || lock=false

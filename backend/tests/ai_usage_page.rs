@@ -17,7 +17,7 @@ use sqlx::PgPool;
 use time::macros::{date, datetime};
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 const MODEL: &str = "gemini-3.5-flash-lite";
 
@@ -243,9 +243,9 @@ async fn a_request_past_its_keep_time_goes_into_its_days_total_once() {
             .execute(&pool)
             .await
             .expect("aged");
-        assert_eq!(keep::trim(&pool).await.expect("trimmed"), 1);
+        assert_eq!(keep::trim(&*stores(&pool).usage).await.expect("trimmed"), 1);
     }
-    assert_eq!(keep::trim(&pool).await.expect("trimmed"), 0);
+    assert_eq!(keep::trim(&*stores(&pool).usage).await.expect("trimmed"), 0);
 
     let total: (i64, i64, i64) =
         sqlx::query_as("select requests, failed, input_tokens from ai_call_days")
@@ -394,4 +394,12 @@ async fn the_owner_hears_once_that_the_budget_is_nearly_spent_and_once_that_it_i
         [NEAR_KIND],
         "and it can be news again"
     );
+}
+
+/// The pages read the site's own tables, so the version that keeps requests in them passes the tests every other one passes.
+#[tokio::test]
+async fn the_sites_own_log_passes_the_tests_every_usage_store_passes() {
+    let pool = fresh_database().await;
+    let words = [AiFeature::Agent.key(), AiFeature::Companion.key()];
+    agent_testkit::conformance::usage_store_conformance(&*stores(&pool).usage, words).await;
 }

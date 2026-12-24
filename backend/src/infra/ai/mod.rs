@@ -34,7 +34,7 @@ use url::Url;
 use crate::app::ports::{AiFile, AiRequest, AiUsage, Role};
 use crate::domain::{AiProviderKind, AiSettings, ExtraModel, ProviderKeys, is_public_address};
 use crate::error::AppError;
-use crate::infra::ai_usage::{Call, Outcome, Sent};
+use crate::infra::ai_usage::{Call, Outcome, Sent, outcome_of_limit};
 
 /// Where the provider settings are kept in `site_settings`.
 pub const SETTINGS_KEY: &str = "ai_settings";
@@ -434,7 +434,7 @@ fn ending(finish_reason: Option<&FinishReason>) -> Outcome {
 /// What a failed request comes to in the usage log.
 fn failure(err: &PromptError) -> Outcome {
     match report_of(err) {
-        Some(report) if report.http_status == Some(429) => Outcome::of_limit(
+        Some(report) if report.http_status == Some(429) => outcome_of_limit(
             report.retry_after(std::time::SystemTime::now()),
             &err.to_string(),
         ),

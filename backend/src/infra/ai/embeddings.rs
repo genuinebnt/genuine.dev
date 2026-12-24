@@ -18,7 +18,7 @@ use sqlx::PgPool;
 use crate::app::ports::{Embedded, EmbeddingProvider, SiteSettingsRepository};
 use crate::domain::{AiProviderKind, AiSettings, EmbeddingProviderKind, EmbeddingSettings};
 use crate::error::AppError;
-use crate::infra::ai_usage::{Call, Outcome};
+use crate::infra::ai_usage::{Call, Outcome, outcome_of_limit};
 use crate::infra::embeddings_repo::{self, RetrievedChunk};
 use crate::infra::repo::PgSiteSettingsRepository;
 use agent_ports::stores::PageScope;
@@ -169,7 +169,7 @@ async fn embed_texts(
                 settings.model
             ));
             let outcome = if words.contains(TOO_MANY) {
-                Outcome::of_limit(asked_to_wait(&words), &words)
+                outcome_of_limit(asked_to_wait(&words), &words)
             } else {
                 Outcome::Failed
             };

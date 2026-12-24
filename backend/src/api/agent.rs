@@ -971,7 +971,7 @@ pub async fn list_threads(
     }
     let live = hub.live();
     let runs: Vec<Uuid> = live.iter().map(|run| run.run.0).collect();
-    let names = jobs::names(&pool, &runs).await?;
+    let names = jobs::names(&stores, &runs).await?;
     let now = time::OffsetDateTime::now_utc();
     Ok(Json(
         rows.into_iter()
@@ -1658,10 +1658,10 @@ pub async fn jobs(
     State(hub): State<Hub>,
     State(state): State<AppState>,
 ) -> Result<Json<Jobs>, ApiError> {
-    let running = jobs::running(&pool, hub.live()).await?;
+    let running = jobs::running(&state.stores, hub.live()).await?;
     let waiting = waiting_for_owner(&pool, &state, &user, false).await?;
     let runs: Vec<Uuid> = waiting.iter().map(|item| item.run).collect();
-    let names = jobs::names(&pool, &runs).await?;
+    let names = jobs::names(&state.stores, &runs).await?;
     let needs_you = waiting
         .into_iter()
         .map(|waiting| NeedsYou {

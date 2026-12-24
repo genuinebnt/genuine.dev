@@ -8,7 +8,7 @@ use agent_core::{ErrorClass, Message, Part, Role};
 use agent_ports::{BoxFuture, ChunkSink, ModelError, ModelPort, ModelRequest, ModelResponse};
 
 use crate::app::ports::AiUsage;
-use crate::infra::ai_usage::{Call, Held, Outcome};
+use crate::infra::ai_usage::{Call, Held, Outcome, outcome_of_limit};
 
 pub struct Metered<M> {
     pub inner: M,
@@ -64,7 +64,7 @@ impl<M: ModelPort> ModelPort for Metered<M> {
 
 fn outcome_of(error: &ModelError) -> Outcome {
     match error.class {
-        ErrorClass::RateLimited => Outcome::of_limit(
+        ErrorClass::RateLimited => outcome_of_limit(
             error.retry_after_ms.map(Duration::from_millis),
             &error.message,
         ),
