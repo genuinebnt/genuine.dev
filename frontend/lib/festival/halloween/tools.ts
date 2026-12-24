@@ -222,11 +222,12 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
   const inPatch = (part: Part, behind: (g: Pen, along: (share: number) => number) => void, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
-    const { area, at: along, top, ground } = shelf;
+    const { room, area, at: along, top, ground } = shelf;
     const place = (share: number) => ({ x: along(share), y: top(along(share)) + 2 });
     return {
       area,
       still: (g) => {
+        site.beyond(g, room, room.floor);
         behind(g, along);
         farWood(g, along(0.05), along(0.95) - along(0.05), place(0.5).y + 2, 40, 7);
         ground(g, soil, 0.95);

@@ -1,12 +1,14 @@
 import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { footOf, thinningOut } from "../onTools";
+import { footOf, stretchArea, thinningOut, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { streetLamp } from "../streetLamp";
 import type { birds } from "./birds";
 import { valentineInks } from "./inks";
 import type { roses } from "./roses";
+import { swanLake } from "./swanLake";
 
+type Room = NonNullable<Part["room"]>;
 /** Narrower than this nothing fits beside the title, and under `WIDE` only the letter box and a tree do. */
 const NARROWEST = 60;
 const WIDE = 300;
@@ -18,7 +20,8 @@ const DEEP = { phone: 46, wide: 70 };
 const HEADROOM = { phone: 46, empty: 108, lost: 108 };
 
 /** A park where somebody sells roses and somebody posts a letter: beside the Articles page's title, and where a page is not. */
-export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, petal }: ReturnType<typeof roses>, { bird }: ReturnType<typeof birds>) {
+export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, petal }: ReturnType<typeof roses>, { bird, swan }: ReturnType<typeof birds>) {
+  const beyond = swanLake(look, { swan });
   const { light, tone } = look;
   const { petals, leaf, wax, paper, lamp } = valentineInks(look);
   const pick = dayOrNight(look);
@@ -45,7 +48,7 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
   };
   /** A pillar letter box 38 high, a letter still in its slot. */
   const letterBox = (g: Pen) => {
-    const [body, dark, edge] = [tone(light ? 0.9 : 0.78, wax), tone(light ? 0.34 : 0.4, light ? [90, 10, 30] : [40, 6, 18]), tone(light ? 0.7 : 0.5, light ? [110, 24, 44] : [240, 170, 180])];
+    const [body, dark, edge] = [tone(light ? 0.9 : 0.78, wax), tone(light ? 0.9 : 0.78, light ? [130, 28, 48] : [128, 42, 58]), tone(light ? 0.7 : 0.5, light ? [110, 24, 44] : [240, 170, 180])];
     fill(g, body, "M-9 0 V-29 h18 V0 z");
     fill(g, dark, "M4.4 0 V-29 h4.6 V0 z");
     fill(g, pick("#4a3a44", "#2d2430"), "M-10 0 v-3.4 h20 V0 z");
@@ -182,10 +185,12 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
   // ── Beside the Articles title ──
   /** How far along the letter box stands, which a bird sits on. */
   const POSTED = 0.665;
-  const large = (g: Pen, x: number, w: number, y: number) => {
+  const large = (g: Pen, room: Room, y: number) => {
+    const { x, w } = room;
+    const land = wholeStretch(room);
     const put = (share: number) => x + w * share;
-    farTrees(g, x, w, y - 1, 30, 7);
-    path(g, x, w, y, 0.07);
+    beyond(g, room, y - 1);
+    path(g, land.x, land.w, y, 0.07);
     // One corner of the park: the stall, and the bench where its roses and the letters end up.
     const post = put(0.5);
     if (!light) haze(g, post, y - 1, 60, 4, 0, `rgb(${lamp})`, 0.36);
@@ -197,7 +202,7 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
     at(g, put(POSTED), y - 1, 0, 1, () => letterBox(g));
     fallenPetals(g, put(0.26), put(0.74), y - 1.2, 1, 22, 6);
   };
-  const small = (g: Pen, x: number, w: number, y: number) => {
+  const small = (g: Pen, { x, w }: Room, y: number) => {
     farTrees(g, x, w, y - 1, 20, 3);
     path(g, x, w, y, 0.1);
     at(g, x + w * 0.3, y - 1, 0, 0.8, () => letterBox(g));
@@ -210,9 +215,9 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
     const wide = w >= WIDE;
     const perch = wide ? { x: x + w * POSTED + 1, y: floor - 38.2, size: 0.86 } : { x: x + w * 0.3 + 1, y: floor - 31, size: 0.7 };
     return {
-      area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
+      area: stretchArea(room, TALLEST),
       movesIn: { x: perch.x - 20, y: perch.y - 20, w: 40, h: 24 },
-      still: (g) => (wide ? large : small)(g, x, w, floor - 0.5),
+      still: (g) => (wide ? large : small)(g, room, floor - 0.5),
       move: (g, t) => bird(g, perch.x, perch.y, perch.size, 1, BLUE, (t / LOOKS) * TAU),
     };
   };
@@ -304,5 +309,5 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
     };
   };
 
-  return { besideTitle, undelivered, letter, letterBox, roseTree, cart, bench, hedge, farTrees, fallenPetals, lampPost };
+  return { beyond, besideTitle, undelivered, letter, letterBox, roseTree, cart, bench, hedge, farTrees, fallenPetals, lampPost };
 }

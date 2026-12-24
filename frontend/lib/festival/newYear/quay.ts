@@ -98,13 +98,22 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
       if (age < 1) burst(g, x, y, R, age, ink, i + 40);
     });
   };
+  const farBalloons = (g: Pen, room: Room, y: number, q: number) => {
+    for (const [i, { x, up, size, lag }] of spread(room, room.x, FAR_BALLOONS).entries())
+      balloon(g, x + Math.sin(q + lag) * 1.4, y - up + Math.sin(q + lag * 2) * 1.4, size, [rose, blue, gold][i % 3], Math.sin(q + lag) * 0.05);
+  };
+  const farShots = (room: Room, y: number): Shot[] => spread(room, room.x, FAR_SHOTS).map((shot, i) => ({ ...shot, y: y - shot.up, ink: [rose, gold, blue][i % 3] }));
+  /** What is over the town left of a scene in which nothing moves: balloons by day, and rockets that stand open after dark. */
+  const overTown = (g: Pen, room: Room, y: number) => {
+    if (light) farBalloons(g, room, y, 0);
+    else for (const { x, y: up, R, ink } of farShots(room, y)) burst(g, x, up, R, 0.5, ink, 40);
+  };
   const drift = (g: Pen, room: Room, y: number, t: number) => {
     const { x, w } = room;
     const q = (t / SWING) * TAU;
     for (const [share, up, size, ink, lag] of [[0.33, 60, 0.62, gold, 0], [0.365, 72, 0.5, rose, 1.2], [0.7, 66, 0.56, blue, 2.6]] as const)
       balloon(g, x + w * share + Math.sin(q + lag) * 2, y - up + Math.sin(q + lag * 2) * 2, size, ink, Math.sin(q + lag) * 0.05);
-    for (const [i, { x: floats, up, size, lag }] of spread(room, x, FAR_BALLOONS).entries())
-      balloon(g, floats + Math.sin(q + lag) * 1.4, y - up + Math.sin(q + lag * 2) * 1.4, size, [rose, blue, gold][i % 3], Math.sin(q + lag) * 0.05);
+    farBalloons(g, room, y, q);
   };
   const large = (g: Pen, room: Room, y: number) => {
     const { x, w } = room;
@@ -141,7 +150,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     const wide = w >= WIDE;
     const childAt = x + w * (wide ? 0.715 : 0.5);
     const shots: Shot[] = wide
-      ? [[0.5, 88, 25, gold, 0.4], [0.3, 82, 20, blue, 3.6], [0.68, 92, 22, rose, 6.4], [0.42, 96, 17, gold, 9]].map(([share, up, R, ink, starts]) => ({ x: x + w * (share as number), y: y - (up as number), R: R as number, ink: ink as Rgb, starts: starts as number })).concat(spread(room, x, FAR_SHOTS).map((shot, i) => ({ ...shot, y: y - shot.up, ink: [rose, gold, blue][i % 3] })))
+      ? [[0.5, 88, 25, gold, 0.4], [0.3, 82, 20, blue, 3.6], [0.68, 92, 22, rose, 6.4], [0.42, 96, 17, gold, 9]].map(([share, up, R, ink, starts]) => ({ x: x + w * (share as number), y: y - (up as number), R: R as number, ink: ink as Rgb, starts: starts as number })).concat(farShots(room, y))
       : [{ x: x + w * 0.66, y: y - 62, R: 13, ink: gold, starts: 0.4 }, { x: x + w * 0.4, y: y - 66, R: 10, ink: rose, starts: 6 }];
     return {
       area: stretchArea(room, TALLEST),
@@ -245,5 +254,5 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     };
   };
 
-  return { besideTitle, morningAfter, farSide, stones };
+  return { besideTitle, overTown, morningAfter, farSide, stones };
 }

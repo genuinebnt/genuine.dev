@@ -1,11 +1,13 @@
 import type { Drawing, Part } from "../costume";
 import type { cherry } from "../cherry";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { footOf, thinningOut } from "../onTools";
+import { footOf, stretchArea, thinningOut, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { songbird } from "../songbird";
+import { brookside } from "./brookside";
 import { springInks } from "./inks";
 
+type Room = NonNullable<Part["room"]>;
 /** Narrower than this nothing fits beside the title, and under `WIDE` only a tree and a stone lantern do. */
 const NARROWEST = 60;
 const WIDE = 300;
@@ -22,6 +24,7 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
   const { vermilion, lamp } = springInks(look);
   const pick = dayOrNight(look);
   const bird = songbird(look);
+  const beyond = brookside(look, { pinks, bark });
   const olive: Rgb = light ? [122, 142, 72] : [164, 182, 112];
   const [red, redDark, redLight] = [tone(light ? 0.92 : 0.78, vermilion), tone(light ? 1 : 0.5, light ? [160, 50, 36] : vermilion), tone(light ? 0.8 : 0.92, light ? [236, 126, 98] : [240, 128, 98])];
   const [stone, stoneDark, stoneEdge] = [pick("#c3c6c4", "#7f858c"), pick("#a2a7a6", "#5f666e"), pick("#7f8685", "#a3abb3")];
@@ -213,11 +216,14 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
   // ── Beside the Articles title ──
   /** How far along the stone lantern stands, which a bird sits on. */
   const LANTERN = 0.49;
-  const large = (g: Pen, x: number, w: number, y: number) => {
+  const large = (g: Pen, room: Room, y: number) => {
+    const { x, w } = room;
+    const land = wholeStretch(room);
     const put = (share: number) => x + w * share;
+    beyond(g, room, y - 1.4);
     farTrees(g, x, w, y - 1, 30, 7);
-    g.fillStyle = thinningOut(g, x, w, moss, light ? 0.95 : 0.9, 0.08);
-    g.fillRect(x, y - 2.4, w, 2.8);
+    g.fillStyle = thinningOut(g, land.x, land.w, moss, light ? 0.95 : 0.9, 0.08);
+    g.fillRect(land.x, y - 2.4, land.w, 2.8);
     // Tea under the tree, by the bridge.
     const over = put(0.632);
     fence(g, put(0.717), put(0.817), y - 1.6);
@@ -231,7 +237,7 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     fallenPetals(g, put(0.18), put(0.46), y - 1.6, 1, 16, 6);
     fallenPetals(g, put(0.7), put(0.84), y - 1.6, 1, 11, 9);
   };
-  const small = (g: Pen, x: number, w: number, y: number) => {
+  const small = (g: Pen, { x, w }: Room, y: number) => {
     farTrees(g, x, w, y - 1, 20, 3);
     g.fillStyle = thinningOut(g, x, w, moss, light ? 0.95 : 0.9, 0.12);
     g.fillRect(x, y - 2.2, w, 2.6);
@@ -245,9 +251,9 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     const wide = w >= WIDE;
     const perch = wide ? { x: x + w * LANTERN - 1, y: floor - 51.4, size: 0.72 } : { x: x + w * 0.27 - 1, y: floor - 35.2, size: 0.58 };
     return {
-      area: { x: x - 10, y: floor - TALLEST, w: w + 20, h: TALLEST + 4 },
+      area: stretchArea(room, TALLEST),
       movesIn: { x: perch.x - 20, y: perch.y - 18, w: 40, h: 22 },
-      still: (g) => (wide ? large : small)(g, x, w, floor - 0.5),
+      still: (g) => (wide ? large : small)(g, room, floor - 0.5),
       move: (g, t) => bird(g, perch.x, perch.y, perch.size, -1, olive, (t / LOOKS) * TAU, true),
     };
   };
@@ -370,5 +376,5 @@ export function garden(look: Look, moving: boolean, { petal, blossom, pinks, bar
     };
   };
 
-  return { besideTitle, adrift, stoneLantern, teaBench, bridge, brook, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss };
+  return { beyond, besideTitle, adrift, stoneLantern, teaBench, bridge, brook, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss };
 }

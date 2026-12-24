@@ -4,6 +4,7 @@ import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look"
 import { at, fill, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import { snowInks } from "../snow";
+import { farVillage } from "./farVillage";
 import { DAY_LAMP, warmInk } from "./inks";
 
 const RED: Rgb = [198, 58, 62];
@@ -21,6 +22,7 @@ export function yard(look: Look) {
   const { light, tone } = look;
   const { snow, snowEdge } = snowInks(look);
   const { fir } = firs(look);
+  const beyond = farVillage(look, { fir });
   const warm = warmInk(look);
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
   const iron = light ? tone(0.76, [58, 66, 84]) : tone(0.46, [150, 160, 184]);
@@ -192,10 +194,11 @@ export function yard(look: Look) {
   const snowyGround = (part: Part, trees: number[][], stand: (g: Pen, at: (share: number) => number, top: (x: number) => number) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
-    const { area, at, top, ground } = shelf;
+    const { room, area, at, top, ground } = shelf;
     return {
       area,
       still: (g) => {
+        beyond(g, room, room.floor);
         const q = seeded(14);
         for (const [share, height, near] of trees) fir(g, q, at(share), top(at(share)) + 1 + near, height, (light ? 0.64 : 0.42) * near);
         if (light) ground(g, [255, 255, 255], 1, { ink: snowEdge, strength: 0.45 });
@@ -254,5 +257,5 @@ export function yard(look: Look) {
       },
     };
   };
-  return { besideLibrary, besideCalendar, christmasDay, lamp, letterBox, sledge };
+  return { beyond, besideLibrary, besideCalendar, christmasDay, lamp, letterBox, sledge };
 }

@@ -101,7 +101,10 @@ export function lakeBeside(look: Look) {
     g.fill();
     g.fillStyle = across(light ? [84, 118, 150] : [120, 150, 186], light ? 0.5 : 0.34);
     for (let tx = x; tx < x + w; tx += 2.2 + q() * 3) {
-      const h = 3.4 + q() * 6.4 * (0.6 + 0.4 * Math.sin(tx * 0.03));
+      // They stand in clumps, taller in the middle of one, with a clearing here and there.
+      const clump = Math.sin(tx * 0.019 + 1) * Math.sin(tx * 0.0067 + 2);
+      const h = (3 + q() * 5.4) * (1 + 0.9 * clump);
+      if (h < 2.2 || clump < -0.72) continue;
       g.beginPath();
       g.moveTo(tx - 1.7, far + 0.4);
       g.lineTo(tx, far - h);
@@ -151,6 +154,16 @@ export function lakeBeside(look: Look) {
     at(g, x + w * 0.24, y - 1, 0, 0.96 * s, () => fisher(g));
   };
   const coats = { rose: light ? [190, 74, 82] : [220, 116, 122], ochre: light ? [208, 152, 58] : [236, 190, 110], teal: light ? [58, 128, 140] : [112, 184, 194] } satisfies Record<string, Rgb>;
+  /** Everybody who is out on the lake left of `from`. */
+  const skating = (g: Pen, room: Room, from: number, y: number) => {
+    for (const { x: skates, up, size, dir, coat, swing, stick } of spread(room, from, SKATERS, room.free * 0.1)) {
+      const ice = y - up;
+      // The mark they leave.
+      line(g, light ? "rgba(255,255,255,.95)" : "rgba(196,214,246,.5)", 0.6 * size, `M${skates - dir * 34 * size} ${ice - 0.6} Q${skates - dir * 16 * size} ${ice + 2.4 * size} ${skates} ${ice}`);
+      skater(g, skates, ice, size, dir, coats[coat], swing);
+      if (stick) line(g, pick("#6f4f35", "#c8a98a"), 0.55, `M${skates + dir * 3.6 * size} ${ice - 8 * size} L${skates + dir * 8.4 * size} ${ice - 0.2} h${dir * 1.8}`);
+    }
+  };
   const large = (g: Pen, room: Room, y: number) => {
     const { x, w } = room;
     const lake = wholeStretch(room);
@@ -164,13 +177,7 @@ export function lakeBeside(look: Look) {
     birch(g, q, put(0.885), y, 62, 3.4, 0.08);
     reeds(g, 24, put(0.7), put(0.755), () => y, 11, 17);
     bank(g, put(0.825), y + 1.4, w * 0.2, 9);
-    for (const { x: skates, up, size, dir, coat, swing, stick } of spread(room, put(0.33), SKATERS, lake.w * 0.1)) {
-      const ice = y - up;
-      // The mark they leave.
-      line(g, light ? "rgba(255,255,255,.95)" : "rgba(196,214,246,.5)", 0.6 * size, `M${skates - dir * 34 * size} ${ice - 0.6} Q${skates - dir * 16 * size} ${ice + 2.4 * size} ${skates} ${ice}`);
-      skater(g, skates, ice, size, dir, coats[coat], swing);
-      if (stick) line(g, pick("#6f4f35", "#c8a98a"), 0.55, `M${skates + dir * 3.6 * size} ${ice - 8 * size} L${skates + dir * 8.4 * size} ${ice - 0.2} h${dir * 1.8}`);
-    }
+    skating(g, room, put(0.33), y);
     const seat = put(0.565);
     at(g, seat - 22, y - 1.6, 0, 1, () => kit(g));
     at(g, seat, y - 2, 0, 1.12, () => fisher(g));
@@ -181,5 +188,5 @@ export function lakeBeside(look: Look) {
     if (!room || room.w < NARROWEST) return null;
     return { area: stretchArea(room, TALLEST), still: (g) => (room.w < WIDE ? small : large)(g, room, room.floor - 0.5) };
   };
-  return { besideTitle, acrossLake: sheet, bank, fisher, kit, lantern };
+  return { besideTitle, acrossLake: sheet, skating, bank, fisher, kit, lantern };
 }

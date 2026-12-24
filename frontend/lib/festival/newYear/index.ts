@@ -45,8 +45,8 @@ export const newYear: MakeCostume = (look, moving) => {
   const onlyBits: Place = (g, x, y, q) => bit(g, x, y - 1.2, q, 0, 0.75);
 
   const out = people(look);
-  const { besideTitle, morningAfter, farSide, stones } = quay(look, moving, out);
-  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, lying);
+  const { besideTitle, overTown, morningAfter, farSide, stones } = quay(look, moving, out);
+  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, lying);
 
   /** A few cards have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };

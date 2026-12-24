@@ -1,7 +1,7 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
 import { phase } from "../moon";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
 import { at, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import type { camp } from "./camp";
@@ -243,14 +243,15 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
   const onHill = (part: Part, stand: (g: Pen, put: Put, place: (share: number) => { x: number; y: number }) => void): Drawing | null => {
     const shelf = shelfBeside(part);
     if (!shelf) return null;
-    const { area, at: along, top, ground } = shelf;
+    const { room, area, at: along, top, ground } = shelf;
     const place = (share: number) => ({ x: along(share), y: top(along(share)) + 2 });
     return {
       area,
       still: (g) => {
-        const [from, to] = [along(0.05), along(0.95)];
-        starry(g, from, to - from, place(0.5).y - 12, 66, 5);
-        farRidge(g, from, to - from, place(0.5).y + 3, 30);
+        const sky = wholeStretch(room);
+        starry(g, sky.x, sky.w, place(0.5).y - 12, 78, 5);
+        farRidge(g, sky.x, sky.w, place(0.5).y + 3, 30);
+        site.overhead(g, room, room.floor);
         ground(g, turf, 0.95);
         stand(g, (share, draw, size = 1) => at(g, place(share).x, place(share).y, 0, size, draw), place);
       },
