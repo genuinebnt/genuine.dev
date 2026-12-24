@@ -209,6 +209,9 @@
 @each $name, $t in $themes {
   [data-theme="#{$name}"] { @include theme-vars($t); }
 }
+// What is drawn once for each mode shows only in its own, from the first paint: the script in <head> sets data-scheme.
+html:not([data-scheme="light"]) .when-light, html[data-scheme="light"] .when-dark { display: none; }
+
 // `color-scheme` makes native controls (date/time pickers, native scrollbars,
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
 // The series of a chart (`:::chart` and Mermaid's): eight hues that stay apart for colour blind readers, in this order.

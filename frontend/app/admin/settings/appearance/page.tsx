@@ -216,9 +216,9 @@ function AppearancePanel() {
   );
 }
 
-/** The look this browser shows the site in now, kept in step with the header's Appearance menu and `T`. */
-function useOwnLook(): ReaderLook {
-  const [own, setOwn] = useState<ReaderLook>({ family: SITE_THEME_FALLBACK.dark_theme, light: false, accent: "" });
+/** The look this browser shows the site in now, kept in step with the header's Appearance menu and `T`; null until the browser has said, as the server does not know. */
+function useOwnLook(): ReaderLook | null {
+  const [own, setOwn] = useState<ReaderLook | null>(null);
   useEffect(() => {
     const sync = () => {
       const { theme, accent } = currentTheme();
@@ -238,15 +238,16 @@ function useOwnLook(): ReaderLook {
  */
 function PreviewPanel({ site, light: wanted, onMode }: { site: SiteTheme; light: boolean | null; onMode: (light: boolean | null) => void }) {
   const own = useOwnLook();
-  const light = wanted ?? own.light;
+  const light = wanted ?? own?.light ?? false;
   const { family, accent } = defaultLook(site, light);
   const look: ReaderLook = { family, light, accent: accent ?? "" };
-  const isOwn = look.family === own.family && look.light === own.light && look.accent === own.accent;
+  const isOwn = look.family === own?.family && look.light === own.light && look.accent === own.accent;
   // A family readers are not offered yet can't be anyone's own look until it is saved.
   const offered = pickableFamilies().some((f) => f.key === family);
 
   return (
-    <section className="ly-pn set-pn">
+    // Its room is kept while the look is unknown: a guess would show someone who reads in light the dark theme first.
+    <section className="ly-pn set-pn" style={own ? undefined : { visibility: "hidden" }}>
       <h5 className="ly-pnh">
         <span>Preview</span>
       </h5>

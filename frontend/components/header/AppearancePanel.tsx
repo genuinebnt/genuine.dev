@@ -129,14 +129,14 @@ function HolidaysOver({ site, pick }: { site: FestivalSettings; pick: SceneryPic
 }
 
 /** What the page wears between the holidays. Its picture opens the others (`SceneryGallery`). */
-function SceneryField({ site, pick, light, onMore }: { site: FestivalSettings; pick: SceneryPick; light: boolean; onMore: () => void }) {
+function SceneryField({ site, pick, onMore }: { site: FestivalSettings; pick: SceneryPick; onMore: () => void }) {
   const { offered, shown, turn } = sceneryChoice(site, pick);
   const world = shown === "turns" && turn.world ? turn.world.now : shown;
   return (
     <div className="thp-fld">
       <span className="k-lab">Scenery</span>
       <button type="button" className="thp-now" onClick={onMore}>
-        <SceneryPicture scenery={world} light={light} />
+        <SceneryPicture scenery={world} />
         <b>
           {SCENERY_NAME[world]}
           <small>
@@ -166,7 +166,7 @@ export function QuickLook() {
 
 /** Every scenery to choose from. It takes the panel's place, so the page beside or above it shows each pick at once. */
 export function SceneryGallery() {
-  const { light, scenery: pick } = useLook();
+  const { scenery: pick } = useLook();
   const site = siteFestivals();
   if (!site) return null;
   const { offered, shown, turn } = sceneryChoice(site, pick);
@@ -178,7 +178,6 @@ export function SceneryGallery() {
       <SceneryCards
         label="Scenery"
         offered={offered}
-        light={light}
         value={shown}
         turn={turn}
         onChange={(scenery) => writeSceneryPick({ scenery })}
@@ -207,7 +206,7 @@ export function AppearancePanel({ onScenery }: { onScenery: () => void }) {
         <FamilyCards label="Theme" families={pickableFamilies()} light={look.light} value={look.family} onChange={setReaderFamily} />
       </div>
       <FontField font={look.font} />
-      {site && <SceneryField site={site} pick={look.scenery} light={look.light} onMore={onScenery} />}
+      {site && <SceneryField site={site} pick={look.scenery} onMore={onScenery} />}
       <AccentField accent={look.accent} />
       <div className="thp-fld">
         <span className="k-lab">Motion</span>
