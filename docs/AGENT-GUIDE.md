@@ -48,7 +48,11 @@ Type `/` at the start of a line for the list and `@` for one of your posts.
 | `/remember` | Keeps something for later conversations |
 | `/run` | Runs one of your workflows |
 | `/attach`, `/speak` | Adds a file; says it instead of typing |
-| `/pin`, `/export`, `/new` | Pins or downloads the conversation, or starts another |
+| `/pin`, `/export`, `/new`, `/history` | Pins or downloads the conversation, starts another, or lists them |
+| `/pause`, `/resume`, `/stop` | Holds the conversation, lets it go on, or ends the answer |
+| `/copy`, `/archive`, `/delete` | Goes on in a copy, or puts the conversation away; both of the last two have Undo |
+
+Everything ⌘K can do works here too, once you type some of its name: `/calendar`, `/settings-topics`, `/publish` in the editor.
 
 While an answer is being written, a new message is added to that answer; ⌥↵ queues it for afterwards. **Stop** keeps what is already there.
 

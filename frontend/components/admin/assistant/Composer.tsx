@@ -1,7 +1,7 @@
 "use client";
 
 import { areaProps } from "@/lib/fieldKinds";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { onOutsidePress } from "../../../lib/outsidePress";
 import { adminGet, adminList } from "../../../lib/admin/client";
 import {
@@ -32,11 +32,16 @@ import { holdsImportedWords } from "../../../lib/imported";
 import { failureWords } from "../../../lib/failureWords";
 import { KeyHint } from "../../KeyHint";
 import type { Outgoing, Place } from "../../../lib/agent/waiting";
+import { registerSurface } from "../../../lib/actions/surfaces";
+import type { ChatSurface } from "../../../lib/actions/chat";
+import { runAction } from "../../../lib/actions/registry";
 import { useAssistantThread } from "./AssistantProvider";
 import Closable from "./Closable";
 import { FileCard, KeptFile } from "./FileCard";
 import { Icon } from "./icons";
+import { useAppCommands } from "./useAppCommands";
 import { useAttachedFiles } from "./useAttachedFiles";
+import { useConversationDeeds } from "./useConversationDeeds";
 import { filesOfSame } from "./useAssistant";
 import { useDictation } from "./useDictation";
 import { useStamped } from "./useStamped";
@@ -86,7 +91,8 @@ type Props = {
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, open, onSent, commands, globalKeys = true, disabled = false }, handle) {
-  const { turns, busy, restoring, send, queued, queue, unqueue: takeQueued, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
+  const { turns, busy, restoring, send, queued, queue, unqueue: takeQueued, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin, setHistoryOpen } = useAssistantThread();
+  const deeds = useConversationDeeds();
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -144,11 +150,12 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       .catch(() => setNotice("Your posts could not be listed. Try @ again in a moment."));
   }, [trigger?.kind, posts, setNotice]);
 
+  const { chat, app } = useAppCommands(trigger?.kind === "command");
   const menu = useMemo<{ kind: "mention"; items: PostChoice[] } | { kind: "command"; items: Command[] } | null>(() => !trigger
     ? null
     : trigger.kind === "mention"
       ? { kind: "mention", items: filterPosts(posts ?? [], trigger.query) }
-      : { kind: "command", items: filterCommands(trigger.query, commands?.()) }, [trigger, posts, commands]);
+      : { kind: "command", items: filterCommands(trigger.query, commands?.(), chat, app) }, [trigger, posts, commands, chat, app]);
   const menuSize = menu?.items.length ?? 0;
   const around = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -156,6 +163,12 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     return onOutsidePress((target) => Boolean(around.current?.contains(target)), () => setDismissed(triggerKey(trigger)));
   }, [trigger]);
   useEffect(() => setChoice(0), [trigger?.kind, trigger?.query]);
+  // The arrow keys can walk past the menu's edge; the chosen one stays in view.
+  const list = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  useEffect(() => {
+    list.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }, [choice, menu]);
 
   const chars = attachedChars(attachedPosts);
   const full = overBudget(chars);
@@ -267,6 +280,42 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     else void listen();
   };
 
+  // What the chat's actions act on (`lib/actions/chat.ts`): its buttons, ⌘K and the `/` menu all go through these.
+  const last = turns.at(-1);
+  const answer = last?.role === "bot" ? last.view : null;
+  const surface: ChatSurface = {
+    conversation: thread && { pinned: thread.pinned, paused: answer?.held === true || answer?.line?.is === "paused", going: busy || queued.length > 0 },
+    busy,
+    mode,
+    setMode,
+    togglePlanFirst,
+    stop: halt,
+    newChat,
+    togglePin,
+    setPaused: (paused) => thread && void deeds.setPaused(thread.id, paused),
+    copy: () => thread && void deeds.copy(thread.id),
+    archive: () => thread && void deeds.putAway(thread.id, "archived"),
+    remove: () => thread && void deeds.putAway(thread.id, "deleted"),
+    download: () => downloadConversation(thread?.title ?? "New chat", turns),
+    showHistory: () => setHistoryOpen(true),
+    attach: () => picker.current?.click(),
+    speak,
+  };
+  const surfaceNow = useRef(surface);
+  useLayoutEffect(() => {
+    surfaceNow.current = surface;
+  });
+  // The editor's AI tab and the pane can both be open: the box that was pressed or typed in last is the one that is meant.
+  const release = useRef<(() => void) | null>(null);
+  const claim = useCallback(() => {
+    release.current?.();
+    release.current = registerSurface("chat", () => surfaceNow.current);
+  }, []);
+  useEffect(() => {
+    claim();
+    return () => release.current?.();
+  }, [claim]);
+
   // Escape gives up the recording before it means anything else (closing the pane, stopping a run).
   useEffect(() => {
     if (!speaking) return;
@@ -320,12 +369,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     if (command.does === "insert") return finishChoice(command.text, trigger);
     finishChoice(command.does === "mode" ? (command.text ?? "") : "", trigger);
     if (command.does === "call") command.run();
-    else if (command.does === "mode") setMode(command.mode);
-    else if (command.action === "attach") picker.current?.click();
-    else if (command.action === "speak") speak();
-    else if (command.action === "pin") togglePin();
-    else if (command.action === "new") newChat();
-    else downloadConversation(thread?.title ?? "New chat", turns);
+    else setMode(command.mode);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -383,11 +427,11 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   /** The microphone and Send: at the end of the controls, and on a phone beside the words, in reach of a thumb. */
   const speakOrSend = (
     <div className="go">
-      <button type="button" className="cz-round" aria-label="Speak your message" data-tip="Speak: you check the words before they are sent" disabled={disabled} onClick={speak}>
+      <button type="button" className="cz-round" aria-label="Speak your message" data-tip="Speak: you check the words before they are sent" disabled={disabled} onClick={() => runAction("chat.speak")}>
         <Icon name="mic" size={16} />
       </button>
       {busy ? (
-        <button className="send stop" type="button" aria-label="Stop" onClick={halt}>
+        <button className="send stop" type="button" aria-label="Stop" onClick={() => runAction("chat.stop")}>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
             <rect x="1.5" y="1.5" width="9" height="9" rx="2" />
           </svg>
@@ -406,6 +450,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     <div
       ref={around}
       className={`cz ${variant}${over ? " over" : ""}`}
+      onPointerDownCapture={claim}
+      onFocusCapture={claim}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
@@ -416,10 +462,10 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       onDrop={onDrop}
     >
       {menu && menuSize > 0 && (
-        <div className="cz-menu" role="listbox" aria-label={menu.kind === "mention" ? "Posts" : "Commands"}>
+        <div ref={list} id={listId} className="cz-menu" role="listbox" aria-label={menu.kind === "mention" ? "Posts" : "Commands"}>
           {menu.kind === "mention"
             ? menu.items.map((post, index) => (
-                <button key={post.slug} type="button" role="option" aria-selected={index === choice} className={index === choice ? "on" : ""} onMouseEnter={() => setChoice(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => choosePost(post)}>
+                <button key={post.slug} id={`${listId}-${index}`} type="button" role="option" aria-selected={index === choice} className={index === choice ? "on" : ""} onMouseMove={() => setChoice(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => choosePost(post)}>
                   <b>{post.title}</b>
                   <small>
                     {post.status} · {post.slug}
@@ -427,7 +473,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
                 </button>
               ))
             : menu.items.map((command, index) => (
-                <button key={command.name} type="button" role="option" aria-selected={index === choice} className={index === choice ? "on" : ""} onMouseEnter={() => setChoice(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCommand(command)}>
+                <button key={command.name} id={`${listId}-${index}`} type="button" role="option" aria-selected={index === choice} className={index === choice ? "on" : ""} onMouseMove={() => setChoice(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCommand(command)}>
                   <b>/{command.name}</b>
                   <small>{command.hint}</small>
                 </button>
@@ -491,6 +537,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           {...areaProps("chat")}
           ref={box}
           aria-label="Message"
+          aria-autocomplete="list"
+          aria-controls={menuSize > 0 ? listId : undefined}
+          aria-activedescendant={menuSize > 0 ? `${listId}-${choice}` : undefined}
           autoFocus={autoFocus}
           disabled={disabled}
           placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
@@ -533,7 +582,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         <VoiceBar state={voice} listener={gate.listener ?? "your model"} onDone={finish} onCancel={cancelVoice} />
       ) : (
         <div className="tb">
-          <button type="button" className="k-btn xs ghost" aria-label="Attach a file" data-tip="Attach a picture, a PDF or a text file" onClick={() => picker.current?.click()}>
+          <button type="button" className="k-btn xs ghost" aria-label="Attach a file" data-tip="Attach a picture, a PDF or a text file" onClick={() => runAction("chat.attach")}>
             {variant === "page" ? (
               <>
                 ＋<span className="lb"> Attach</span>
@@ -558,12 +607,12 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           </button>
           <div className="seg" role="radiogroup" aria-label="What it may do" data-tip={modeNote}>
             {MODES.filter((item) => !item.byCommand || item.id === mode).map((item) => (
-              <button key={item.id} type="button" role="radio" aria-checked={mode === item.id} className={mode === item.id ? "on" : ""} onClick={() => setMode(item.id)}>
+              <button key={item.id} type="button" role="radio" aria-checked={mode === item.id} className={mode === item.id ? "on" : ""} onClick={() => runAction("chat.setMode", { mode: item.id })}>
                 {item.label}
               </button>
             ))}
           </div>
-          <button type="button" className={`k-btn xs ghost${planFirst ? " on" : ""}`} aria-pressed={planFirst} data-tip="For the next message: it shows its plan and a time and cost range first, and does nothing until you say go on" onClick={togglePlanFirst}>
+          <button type="button" className={`k-btn xs ghost${planFirst ? " on" : ""}`} aria-pressed={planFirst} data-tip="For the next message: it shows its plan and a time and cost range first, and does nothing until you say go on" onClick={() => runAction("chat.planFirst")}>
             Plan first
           </button>
           {chars > 0 && (
