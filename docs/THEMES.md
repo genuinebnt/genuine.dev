@@ -14,12 +14,12 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 
 1. Name it in `frontend/lib/outfits.ts`; the type checker then asks for its name, its colour, its icon, its words and its drawings. A
    world is also a `Scenery` in `backend/src/domain/festivals.rs`.
-2. Draw it in a folder of its own under `frontend/lib/festival/`. A world is made with `worldOf` and `worldTools`, which ask for each of
+2. Draw it in a folder of its own under `frontend/lib/festival/`. Its Home scene has a dawn and a dusk: the sky is `twilight`, with the
+   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. A world is made with `worldOf` and `worldTools`, which ask for each of
    its drawings by name. Its `alive.ts` has what makes it live:
    - `tale`: something in Home's scene that is a little further along every day of a festival, or every week of a world. Every chapter
      has to look different in both looks.
    - `secret`: one small thing that answers a press, and is changed again the next day. It stands where a phone shows it.
-   - `lamps`: what comes on one by one at dusk. The sky behind them is `twilight`, with the theme's own air where it needs one.
    - `sign`: the board of its error pages.
    - `icon`: its own sign, for the browser's tab and the settings.
 3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still.
@@ -29,7 +29,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 
 ## What every theme fills in
 
-- The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `lamps`, `secret`.
+- The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `secret`.
 - The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `timer`, `date`, `strip`.
 
 ## Festivals
@@ -456,32 +456,11 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 
 ## Left out, and why
 
-- `lamps`: Each is lit where it is drawn: they are on trees, on wires and in moving windows. (Christmas, Slice of life)
 - `corner`: Only what grows in from the edge of a page or spins a web there has a place over the headline. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
-- `lamps`: Each is lit where it is drawn: the clock, the quay, the string of bulbs, and boats that come and go. (New Year)
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
-- `lamps`: Each is lit where it is drawn: the ice lanterns stand on the lake, and the igloo waits for someone to live in it. (Winter)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
-- `lamps`: Each is lit where it is drawn: they hang on swaying cords, float on the water and shine through paper windows. (Chinese New Year)
-- `lamps`: Each is lit where it is drawn: the temple stands across the lake, and the candles sit in flowers that open one by one. (Valentine’s)
-- `lamps`: Each is lit where it is drawn: the lanterns sway on the bough, and the pagoda stands behind the blossom. (Spring)
-- `lamps`: Each is lit where it is drawn: the mill has the only windows, and the other lights are fireflies. (Easter)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
-- `lamps`: Each is lit where it is drawn: in the slit of the dome, in two windows and inside the tent. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
-- `lamps`: Each is lit where it is drawn: the bridge has only two, partly behind the trees. (Autumn)
-- `lamps`: Each is lit where it is drawn: they are inside carved pumpkins and behind the cottage’s glass. (Halloween)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
-- `lamps`: The windows and the fires belong to the stops on the map, and only those the reader has reached are lit. (Fantasy quest)
 - `date`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
-- `lamps`: There is no evening in space, only a change of watch: the instruments on the desk and the station's windows are lit where they are drawn. (Space opera)
-- `lamps`: A soft glow has no place among whole cells: the house's windows, the sun and the fireflies are drawn in cells. (Retro arcade)
-- `lamps`: Each is lit where it is drawn: the signs in their own colours, and the windows, which the wet street has to give back. (Neon city)
-- `lamps`: Every tower, garden and tram lights its own rooms where they are drawn, floor by floor. (Sky city)
-- `lamps`: The windows, the domes, the coral and the jellyfish each begin to shine where they are drawn. (Underwater city)
-- `lamps`: The lanterns on the way up, on the steps and behind the paper walls are lit where they hang, one after the other. (Ninja village)
-- `lamps`: The LED street lamps, the bus stop and the windows of the chips light up where they are drawn, each at its own moment. (Tiny world)
-- `lamps`: The lamplighter starts with the lamp on the terrace; windows, tram and the great dial are lit where they are drawn. (Clockwork city)
-- `lamps`: The lamps on the bridge, under the galleries and on the reading tables are lit where they stand and hang, one by one. (Endless library)
-- `lamps`: The greenhouse, the robot, the car and the few windows with a lamp in them light up where they are drawn. (Overgrown city)

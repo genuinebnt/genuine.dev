@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -100,7 +99,6 @@ export const libraryAlive = (look: Look): Alive => {
       face: { up: 34, size: 1.0, ink: "#463a3c" },
     },
     tale: { chapters: 12, draw: returned },
-    lamps: leftOut("The lamps on the bridge, under the galleries and on the reading tables are lit where they stand and hang, one by one."),
     secret: { spot: { x: 1228, y: 130, w: 24, h: 18 }, draw: left },
   };
 };

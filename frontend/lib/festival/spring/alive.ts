@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { type Look, type Pen } from "../look";
 import { springIcon } from "./icon";
@@ -76,7 +75,6 @@ export const springAlive = (look: Look): Alive => {
       face: { up: 23.5, size: 0.95, ink: light ? "#5a3426" : "#3c2018" },
     },
     tale: { chapters: GROWN + 1, draw: nest },
-    lamps: leftOut("Each is lit where it is drawn: the lanterns sway on the bough, and the pagoda stands behind the blossom."),
     secret: { spot: { x: 984, y: 146, w: 40, h: 30 }, draw: lotus },
   };
 };

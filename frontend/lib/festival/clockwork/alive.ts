@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -109,7 +108,6 @@ export const clockworkAlive = (look: Look): Alive => {
       face: { up: 31, size: 1.1, ink: "#2f3a56" },
     },
     tale: { chapters: 12, draw: tower },
-    lamps: leftOut("The lamplighter starts with the lamp on the terrace; windows, tram and the great dial are lit where they are drawn."),
     secret: { spot: { x: 1172, y: 150, w: 28, h: 20 }, draw: bird },
   };
 };

@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -89,7 +88,6 @@ export const ninjaAlive = (look: Look): Alive => {
       face: { up: 28, size: 1.05, ink: "#2f3548" },
     },
     tale: { chapters: STEPS.length + 2, draw: steps },
-    lamps: leftOut("The lanterns on the way up, on the steps and behind the paper walls are lit where they hang, one after the other."),
     secret: { spot: { x: 1132, y: 116, w: 26, h: 20 }, draw: snack },
   };
 };

@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { neonIcon } from "./icon";
@@ -105,7 +104,6 @@ export const neonAlive = (look: Look): Alive => {
       face: { up: 29.5, size: 1.02, ink: light ? "#8ff0ff" : "#a6f6ff" },
     },
     tale: { chapters: TOWER.floors + 4, draw: tower },
-    lamps: leftOut("Each is lit where it is drawn: the signs in their own colours, and the windows, which the wet street has to give back."),
     secret: { spot: { x: 1216, y: 124, w: 22, h: 20 }, draw: cat },
   };
 };

@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -104,7 +103,6 @@ export const spaceAlive = (look: Look): Alive => {
       face: { up: 29, size: 1.1, ink: light ? "#ffd69a" : "#ffdca4" },
     },
     tale: { chapters: 12, draw: station },
-    lamps: leftOut("There is no evening in space, only a change of watch: the instruments on the desk and the station's windows are lit where they are drawn."),
     secret: { spot: { x: 1358, y: 134, w: 32, h: 28 }, draw: pot },
   };
 };

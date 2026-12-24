@@ -100,18 +100,6 @@ describe.each(THEMES)("the theme %s", (theme) => {
     expect(isBesideThem || middle.y + Math.max(PRESSABLE, h) / 2 <= BOXES.top).toBe(true);
   });
 
-  it("has lamps that stand in the scene, or says why not", () => {
-    const { lamps } = costumes.get(theme)!(true);
-    if (isLeftOut(lamps)) return expect(lamps.leftOut).toMatch(/\w.*\.$/);
-    expect(lamps.length).toBeGreaterThan(2);
-    for (const [x, y] of lamps) {
-      expect(x).toBeGreaterThan(SCENE.left);
-      expect(x).toBeLessThan(SCENE.sheet);
-      expect(y).toBeGreaterThan(0);
-      expect(y).toBeLessThan(SCENE.height);
-    }
-  });
-
   it("says why for every part of a page it leaves out", () => {
     for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
   });

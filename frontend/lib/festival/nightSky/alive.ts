@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -83,7 +82,6 @@ export const nightSkyAlive = (look: Look): Alive => {
       face: { up: 29, ink: "#fff3cf" },
     },
     tale: { chapters: 4, draw: camp },
-    lamps: leftOut("Each is lit where it is drawn: in the slit of the dome, in two windows and inside the tent."),
     secret: { spot: { x: 990, y: 58, w: 40, h: 40 }, draw: wish },
   };
 };

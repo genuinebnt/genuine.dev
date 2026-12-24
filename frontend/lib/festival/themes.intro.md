@@ -14,12 +14,12 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 
 1. Name it in `frontend/lib/outfits.ts`; the type checker then asks for its name, its colour, its icon, its words and its drawings. A
    world is also a `Scenery` in `backend/src/domain/festivals.rs`.
-2. Draw it in a folder of its own under `frontend/lib/festival/`. A world is made with `worldOf` and `worldTools`, which ask for each of
+2. Draw it in a folder of its own under `frontend/lib/festival/`. Its Home scene has a dawn and a dusk: the sky is `twilight`, with the
+   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. A world is made with `worldOf` and `worldTools`, which ask for each of
    its drawings by name. Its `alive.ts` has what makes it live:
    - `tale`: something in Home's scene that is a little further along every day of a festival, or every week of a world. Every chapter
      has to look different in both looks.
    - `secret`: one small thing that answers a press, and is changed again the next day. It stands where a phone shows it.
-   - `lamps`: what comes on one by one at dusk. The sky behind them is `twilight`, with the theme's own air where it needs one.
    - `sign`: the board of its error pages.
    - `icon`: its own sign, for the browser's tab and the settings.
 3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still.

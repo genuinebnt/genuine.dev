@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { seeded, type Look } from "../look";
 import { overgrownIcon } from "./icon";
 import { overgrownPlants } from "./plants";
@@ -87,7 +86,6 @@ export const overgrownAlive = (look: Look): Alive => {
       face: { up: 33, size: 0.98, ink: "#3f3a24" },
     },
     tale: { chapters: 12, draw: car },
-    lamps: leftOut("The greenhouse, the robot, the car and the few windows with a lamp in them light up where they are drawn."),
     secret: { spot: { x: 1112, y: 146, w: 36, h: 28 }, draw: sprout },
   };
 };

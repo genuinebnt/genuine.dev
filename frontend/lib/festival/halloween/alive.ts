@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Pen, type Rgb } from "../look";
 import { halloweenIcon } from "./icon";
@@ -80,7 +79,6 @@ export const halloweenAlive = (look: Look): Alive => {
       face: { up: 27, size: 1, ink: "#f4e4d0" },
     },
     tale: { chapters: DAYS, draw: ghosts },
-    lamps: leftOut("Each is lit where it is drawn: they are inside carved pumpkins and behind the cottage’s glass."),
     secret: { spot: { x: 948, y: 122, w: 24, h: 18 }, draw: cat },
   };
 };

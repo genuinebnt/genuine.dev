@@ -1,6 +1,5 @@
 import { DAY_MS } from "../../dates";
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look } from "../look";
 import { newYearIcon } from "./icon";
@@ -100,7 +99,6 @@ export const newYearAlive = (look: Look): Alive => {
       face: { up: 28, size: 1.1, ink: "#fff3d2" },
     },
     tale: { chapters: LIT + 3, draw: year },
-    lamps: leftOut("Each is lit where it is drawn: the clock, the quay, the string of bulbs, and boats that come and go."),
     secret: { spot: { x: 880, y: 148, w: 34, h: 24 }, draw: bottle },
   };
 };

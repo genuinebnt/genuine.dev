@@ -1,31 +1,17 @@
-import { drawnFor, type Costume, type Found, type Lamp } from "./costume";
+import type { Costume, Found } from "./costume";
 import { glow, type Look, type Pen, type Rgb } from "./look";
 import { stroke } from "./pen";
-import { EVENING_LAMP, lendLight } from "./twilight";
+import { lendLight } from "./twilight";
 
 /** What makes a theme more than a picture that is put up and taken down: each theme's own is in its `alive.ts`. */
-export type Alive = Pick<Costume, "icon" | "sign" | "tale" | "secret" | "lamps">;
+export type Alive = Pick<Costume, "icon" | "sign" | "tale" | "secret">;
 
 /** How far a scene's own story has come: through a festival from its first day (0) to its last (1), or in weeks for a world, which begins again after its last chapter. */
 export type Along = { share: number } | { weeks: number };
 export const chapterOf = (along: Along, chapters: number) => ("share" in along ? Math.round(along.share * (chapters - 1)) : along.weeks % chapters);
 
-/** The lamps in their turn: by day's look each that is on shines, by night's one that is still off, or off again, stands in the dark. */
-function light(g: Pen, look: Look, lamps: readonly Lamp[]) {
-  const ink = look.ground.slice(4, -1).split(",").map(Number);
-  for (const [x, y, reach] of lamps) {
-    const isOn = look.isLit(x + y);
-    if (isOn === !look.light) continue;
-    if (!isOn) glow(g, x, y, reach * 1.2, ink, 0.8);
-    else {
-      glow(g, x, y, reach, EVENING_LAMP, 0.55);
-      glow(g, x, y, reach * 0.3, [255, 244, 206], 0.95);
-    }
-  }
-}
-
 /** Home's scene with its story, its hidden thing and the light of dawn and dusk in it. All of it is drawn into the layers that stand still, so it costs the page no canvas of its own. */
-export function sceneOf({ scene, tale, secret, lamps }: Costume, look: Look, { along, found }: { along: Along; found: Found }): Costume["scene"] {
+export function sceneOf({ scene, tale, secret }: Costume, look: Look, { along, found }: { along: Along; found: Found }): Costume["scene"] {
   const apart = (g: Pen, draw: () => void) => {
     g.save();
     draw();
@@ -43,7 +29,6 @@ export function sceneOf({ scene, tale, secret, lamps }: Costume, look: Look, { a
           apart(g, () => secret.draw(g, found));
         }
         lendLight(g, look);
-        if (i === last) light(g, look, drawnFor(lamps) ?? []);
       },
     };
   });

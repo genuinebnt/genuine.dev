@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import type { Look } from "../look";
 import { skyIcon } from "./icon";
@@ -98,7 +97,6 @@ export const skyAlive = (look: Look): Alive => {
       face: { up: 31, size: 1.05, ink: light ? "#2c4a68" : "#f2f6ff" },
     },
     tale: { chapters: 12, draw: island },
-    lamps: leftOut("Every tower, garden and tram lights its own rooms where they are drawn, floor by floor."),
     secret: { spot: { x: 934, y: 120, w: 30, h: 26 }, draw: kite },
   };
 };

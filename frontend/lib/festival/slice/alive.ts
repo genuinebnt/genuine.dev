@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import type { Look, Pen } from "../look";
 import { sliceIcon } from "./icon";
@@ -87,7 +86,6 @@ export const sliceAlive = (look: Look): Alive => {
       face: { up: 29, size: 1.02, ink: light ? "#39425a" : "#232637" },
     },
     tale: { chapters: 12, draw: row },
-    lamps: leftOut("Each is lit where it is drawn: they are on trees, on wires and in moving windows."),
     secret: { spot: { x: 1099, y: 146, w: 34, h: 28 }, draw: box },
   };
 };

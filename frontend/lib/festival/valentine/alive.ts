@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { type Look, type Pen, type Rgb } from "../look";
 import { valentineIcon } from "./icon";
@@ -8,7 +7,7 @@ import { roses } from "./roses";
 
 /** The nest among the reeds, left of the swans, and where each cygnet swims. */
 const NEST = { x: 1037, y: 172 };
-const CYGNETS = [[1101, 165], [1084, 158], [1068, 161]] as const;
+const CYGNETS = [[1107, 167], [1094, 161], [1080, 157]] as const;
 
 /** The swans have a nest: eggs on the first day, and a cygnet more behind them each day after. One bud on the bough is still closed. */
 export const valentineAlive = (look: Look): Alive => {
@@ -18,7 +17,7 @@ export const valentineAlive = (look: Look): Alive => {
   const k = kit(look, light ? [112, 72, 84] : [226, 204, 212]);
 
   const cygnet = (g: Pen, x: number, y: number) =>
-    k.at(g, x, y, 0.8, () => {
+    k.at(g, x, y, 0.74, () => {
       const down = light ? "rgb(214,206,204)" : "rgb(176,168,172)";
       k.disc(g, 0, 3.2, 8, light ? "rgba(255,255,255,.8)" : "rgba(190,200,230,.24)", 0, 1.2);
       k.form(g, "M-7-1.5Q-8-4-6-5Q-4-4.5-1-4.5Q3-5 3-9Q3.4-12 6-11.6Q8.6-11 7.6-8.6Q6-7 6.6-3Q5.5 3-1 3Q-6 3-7-1.5Z", down, 0.5);
@@ -67,7 +66,6 @@ export const valentineAlive = (look: Look): Alive => {
       face: { up: 28.5, size: 1, ink: "#7a2236" },
     },
     tale: { chapters: CYGNETS.length + 1, draw: nest },
-    lamps: leftOut("Each is lit where it is drawn: the temple stands across the lake, and the candles sit in flowers that open one by one."),
     secret: { spot: { x: 1246, y: 44, w: 32, h: 32 }, draw: bud },
   };
 };

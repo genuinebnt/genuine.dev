@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Pen, type Rgb } from "../look";
 import { deepIcon } from "./icon";
@@ -122,7 +121,6 @@ export const deepAlive = (look: Look): Alive => {
       face: { up: 30, size: 1.05, ink: "#26485f" },
     },
     tale: { chapters: 12, draw: reef },
-    lamps: leftOut("The windows, the domes, the coral and the jellyfish each begin to shine where they are drawn."),
     secret: { spot: { x: 1122, y: 146, w: 36, h: 28 }, draw: shell },
   };
 };

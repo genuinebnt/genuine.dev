@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { type Look, type Pen, type Rgb } from "../look";
 import { lunarNewYearIcon } from "./icon";
@@ -77,7 +76,6 @@ export const lunarNewYearAlive = (look: Look): Alive => {
       face: { up: 25.5, ink: "#7c1f1c" },
     },
     tale: { chapters: DAYS, draw: row },
-    lamps: leftOut("Each is lit where it is drawn: they hang on swaying cords, float on the water and shine through paper windows."),
     secret: { spot: { x: 1032, y: 149, w: 36, h: 24 }, draw: koi },
   };
 };

@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Rgb } from "../look";
 import { tinyIcon } from "./icon";
@@ -86,7 +85,6 @@ export const tinyAlive = (look: Look): Alive => {
       face: { up: 30.6, size: 1.08, ink: "#34404c" },
     },
     tale: { chapters: STOREYS + 4, draw: tower },
-    lamps: leftOut("The LED street lamps, the bus stop and the windows of the chips light up where they are drawn, each at its own moment."),
     secret: { spot: { x: 1138, y: 146, w: 36, h: 28 }, draw: led },
   };
 };

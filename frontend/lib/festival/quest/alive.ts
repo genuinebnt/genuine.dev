@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import type { Look, Pen } from "../look";
 import { questIcon } from "./icon";
@@ -104,7 +103,6 @@ export const questAlive = (look: Look): Alive => {
       face: { up: 27, size: 1.1, ink: "#4c3423" },
     },
     tale: { chapters: 13, draw: isle },
-    lamps: leftOut("The windows and the fires belong to the stops on the map, and only those the reader has reached are lit."),
     secret: { spot: { x: 1082, y: 146, w: 36, h: 28 }, draw: cross },
   };
 };

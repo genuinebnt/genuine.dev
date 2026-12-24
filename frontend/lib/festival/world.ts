@@ -6,7 +6,7 @@ import { isTooClose, type OnCards } from "./standing";
 import { worldTools, type WorldTools } from "./worldTools";
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */
-export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret" | "lamps"> & {
+export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
   period: number;
   avatarMargin?: string;
   scene: Costume["scene"][number];
@@ -128,8 +128,8 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     }
   };
 
-  const { period, avatarMargin, icon, sign, tale, secret, lamps } = parts;
-  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret, lamps };
+  const { period, avatarMargin, icon, sign, tale, secret } = parts;
+  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret };
 }
 
 /** A scene fades out under the tiles and towards the headline. */

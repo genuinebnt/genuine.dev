@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { seeded, type Look, type Pen } from "../look";
 import { autumnIcon } from "./icon";
@@ -76,7 +75,6 @@ export const autumnAlive = (look: Look): Alive => {
       face: { up: 29, size: 0.95, ink: "#4a2f1e" },
     },
     tale: { chapters: WEEKS, draw: heap },
-    lamps: leftOut("Each is lit where it is drawn: the bridge has only two, partly behind the trees."),
     secret: { spot: { x: 1021, y: 149, w: 26, h: 24 }, draw: oak },
   };
 };

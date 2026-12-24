@@ -1,5 +1,4 @@
 import type { Alive } from "../alive";
-import { leftOut } from "../costume";
 import { seeded, type Look, type Pen } from "../look";
 import { arcadeIcon } from "./icon";
 import { CELL, ROOM_FOR_BUSH, art, cell, dithered, sprite, type Sprite } from "./pixels";
@@ -105,7 +104,6 @@ export const arcadeAlive = (look: Look): Alive => {
       face: { x: 1, up: 31, size: 1, ink: "#4a2f2c" },
     },
     tale: { chapters: 12, draw: house },
-    lamps: leftOut("A soft glow has no place among whole cells: the house's windows, the sun and the fireflies are drawn in cells."),
     secret: { spot: { x: BLOCK.x * CELL - 2, y: (BLOCK.y - 14) * CELL, w: 28, h: 30 }, draw: block },
   };
 };
