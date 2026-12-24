@@ -1,7 +1,8 @@
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
+import { placeFor } from "../standing";
 import { worldTools } from "../worldTools";
 import { neonAlive } from "./alive";
 import { city } from "./city";
@@ -49,12 +50,12 @@ export const neon: MakeCostume = (look, moving) => {
   };
   const card = (part: Part): Drawing => {
     const { box, index } = part;
-    const free = standingRoom(part, cardEnd(box, index + 3), 19, 27);
+    const free = placeFor(part, cardEnd(box, index + 3), 19, 27);
     const x = free ?? cardEnd(box, index + 3);
     const kind = index % 4;
     const draw = (g: Pen, away: number, since: number) => {
       strip(g, box, x, index, away);
-      // Where the words over the card come too close, only the tube is there.
+      // Where words or another block come too close over it, only the tube is there.
       if (free === null) return;
       if (kind === 0) stall(g, x, 0.4, 0.94, away, since);
       else if (kind === 1) drone(g, x, 0.4, 1, smooth(away), since);
