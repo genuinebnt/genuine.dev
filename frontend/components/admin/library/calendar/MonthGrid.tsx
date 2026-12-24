@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react
 import type { CalendarDay, CalendarWeek, DayEvent } from "../../../../lib/publishingCalendar";
 import { routineLine, type RoutineRun } from "../../../../lib/calendarRoutines";
 import { usePhone } from "../../../../lib/phone";
+import type { Anchor } from "../../../../hooks/useBeside";
 import { useLongPress } from "../../../../hooks/useLongPress";
 import { topicColor } from "../../../../lib/topic";
 import { KIND_COLOR, KIND_LABEL } from "./constants";
@@ -64,9 +65,9 @@ export default function MonthGrid({
   draggingIdea: string | null;
   /** Posts of other topics fade while one topic is picked. */
   topic: string | null;
-  onPick: (key: string, at: DOMRect) => void;
+  onPick: (key: string, at: Anchor) => void;
   /** A finger rests on a day: add something there, whatever it already holds. */
-  onHold: (key: string, at: DOMRect) => void;
+  onHold: (key: string, at: Anchor) => void;
   /** A key moved the pick by days or months; the page decides where that lands. */
   onMove: (move: { days?: number; months?: number }) => void;
   onDragStart: (event: DayEvent) => void;
@@ -180,15 +181,15 @@ function DayCell({
   missing: number;
   onHover: (slug: string, element: HTMLElement) => void;
   onLeave: () => void;
-  onPick: (at: DOMRect) => void;
-  onHold: (at: DOMRect) => void;
+  onPick: (at: Anchor) => void;
+  onHold: (at: Anchor) => void;
   onDragStart: (event: DayEvent) => void;
   onDragEnd: () => void;
   onDragOver: () => void;
   onDrop: () => void;
 }) {
   const event = day.events[0];
-  const hold = useLongPress((element) => onHold(element.getBoundingClientRect()));
+  const hold = useLongPress(onHold);
   const phone = usePhone();
   // On a phone holding a day adds to it, and "Schedule here" moves a post; the browser would start its own drag on the same hold.
   const movable = !phone && ((event?.kind === "scheduled" && !!event.slug) || (event?.kind === "idea" && !!event.ideaId));
@@ -216,7 +217,7 @@ function DayCell({
       aria-label={label}
       aria-pressed={selected}
       {...hold}
-      onClick={(e) => onPick(e.currentTarget.getBoundingClientRect())}
+      onClick={(e) => onPick(e.currentTarget)}
       onPointerEnter={(e) => event?.slug && event.kind !== "due" && e.pointerType === "mouse" && onHover(event.slug, e.currentTarget)}
       onPointerLeave={onLeave}
       draggable={movable}

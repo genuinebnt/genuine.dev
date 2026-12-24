@@ -40,8 +40,8 @@ pub use outcomes::{record as record_outcome, summary as outcomes};
 pub use reply::draft as draft_reply;
 pub use review::{review, sections as review_sections};
 pub use settings::{
-    get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
-    put_settings, reembed_document, reindex,
+    get_embedding_settings, get_settings, index_status, offered_models, pause_reindex,
+    put_embedding_settings, put_settings, reembed_document, reindex,
 };
 pub use split::names as split_names;
 pub use start_post::{

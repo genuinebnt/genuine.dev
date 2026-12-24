@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { figureId, figureToPin, splitFigureRefs, type FigureBox, shownDrawing } from "../../lib/figures";
 import { followPage } from "../../lib/pageFrame";
 import { placeCard } from "../../lib/placement";
+import { useBeside } from "../../hooks/useBeside";
 
 const OPEN_DELAY_MS = 200;
 const CLOSE_DELAY_MS = 160;
@@ -70,7 +71,6 @@ const ZONE_FRACTION = 0.45;
 export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement | null>; html: string }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [pinned, setPinned] = useState<HTMLElement | null>(null);
-  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
@@ -91,7 +91,6 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
       openTimer.current = window.setTimeout(() => {
         const figure = root.querySelector<HTMLElement>(link.hash);
         if (!figure) return;
-        setPlace(null);
         setShown({ figure, link });
       }, OPEN_DELAY_MS);
     };
@@ -156,17 +155,12 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
     };
   }, [rootRef, html]);
 
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!shown || !card) return;
-    setPlace(
-      placeCard(
-        shown.link.getBoundingClientRect(),
-        { width: card.offsetWidth, height: card.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-      ),
-    );
-  }, [shown]);
+  const { floating } = useBeside({
+    cardRef,
+    shown,
+    anchor: () => shown?.link ?? null,
+    put: (link, card, room) => placeCard(link.getBoundingClientRect(), card, room),
+  });
 
   const pin = pinned
     ? createPortal(
@@ -195,7 +189,7 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
       ref={cardRef}
       className="hc hc-fig"
       data-tile="figure-card"
-      style={{ top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }}
+      {...floating}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
       onPointerLeave={() => setShown(null)}
     >

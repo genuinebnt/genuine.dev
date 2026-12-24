@@ -42,7 +42,8 @@ use crate::infra::agent::reader_context::{
     SeriesPartText, Task,
 };
 use crate::infra::agent::run_index;
-use crate::infra::ai::resolve_api_key;
+use crate::infra::agent::{fast_model_in_use, readers_can_be_answered};
+use crate::infra::ai::load_extra_models;
 use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
@@ -103,9 +104,9 @@ pub struct HelperStatus {
 /// "paused", never whether a key is missing.
 pub async fn status(State(pool): State<PgPool>) -> Result<Json<HelperStatus>, ApiError> {
     let features = ai_usage::load_features(&pool).await;
-    let key_present = resolve_api_key(&load(&pool).await?).is_some();
+    let can_answer = readers_can_be_answered(&load(&pool).await?);
     let spent = ai_usage::month_by_audience(&pool).await?;
-    let state = match features.availability(AiFeature::Companion, key_present, spent) {
+    let state = match features.availability(AiFeature::Companion, can_answer, spent) {
         AiAvailability::Ready => HelperState::Ready,
         AiAvailability::CapReached => HelperState::Paused,
         AiAvailability::NoKey | AiAvailability::SwitchedOff => HelperState::Off,
@@ -373,7 +374,7 @@ pub async fn ask(
         &pool,
         &guest_answers::Asked {
             instructions: &roster.system_prompt,
-            model: &settings.model,
+            model: &fast_model_in_use(&settings, &load_extra_models(&pool).await?),
             reading: reading.as_deref(),
             prompt: &same_question,
         },

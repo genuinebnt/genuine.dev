@@ -13,6 +13,7 @@ import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { EditorInsights } from "./EditorInsights";
 import { Fold } from "./Fold";
 import { runStylePass } from "./passTools";
+import { ReaderPass } from "./ReaderPass";
 import { ReadyCard } from "./ReadyCard";
 import { SheetRow } from "./SheetRow";
 import { SplitCard } from "./SplitCard";
@@ -40,6 +41,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
       {session.fields.slug && <EditorInsights slug={session.fields.slug} />}
       <BlockUpgrades session={session} />
       <Numbers session={session} />
+      <ReaderPass session={session} />
       <div className="ed-group">
         {styleCounts && (
           <Fold id="style" icon="style" title="Writing style" hint={styleTotal ? `${styleTotal} to look at` : "Clean"}>

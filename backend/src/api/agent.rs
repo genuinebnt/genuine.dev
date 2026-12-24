@@ -52,6 +52,7 @@ use crate::infra::agent::{
     memory, memory_cleanup, memory_export, memory_judge, memory_scope, reworded, style_sheet, voice,
 };
 use crate::infra::ai::model::MeteredModel;
+use crate::infra::ai::model_list;
 use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::insights::owner_clock;
 use crate::infra::ratelimit::RateLimiter;
@@ -295,16 +296,13 @@ fn turn_ending(state: &RunState) -> Ending {
     }
 }
 
-/// Folds what the next question will no longer be shown whole into the conversation's summary, with the fast model. Does
+/// Folds what the next question will no longer be shown whole into the conversation's summary, one of the small jobs. Does
 /// nothing when the assistant cannot be asked (no key, switched off, over its cap).
 async fn summarise_older_turns(pool: &PgPool, run: Uuid) -> Result<(), ApiError> {
     let Some(thread) = threads::thread_of(pool, run).await? else {
         return Ok(());
     };
-    let mut settings = load(pool).await?;
-    if let Some(fast) = settings.fast_model_name() {
-        settings.model = fast.to_owned();
-    }
+    let settings = load(pool).await?.for_small_jobs();
     let label = "conversation summary";
     if let Some(model) =
         MeteredModel::admitted(pool, Arc::new(settings), AiFeature::Agent, label).await
@@ -2195,9 +2193,14 @@ pub async fn available_models(
             .ok_or_else(|| ApiError::BadRequest("api_key: that model has no key saved".into()))?,
         (None, None) => return Err(ApiError::BadRequest("api_key: enter the key first".into())),
     };
-    crate::infra::ai::model_list::available(req.provider, req.base_url.as_deref(), key.trim())
+    let account = model_list::Account {
+        provider: req.provider,
+        base_url: req.base_url,
+        key: key.trim().to_owned(),
+    };
+    model_list::listed(&account)
         .await
-        .map(Json)
+        .map(|names| Json(model_list::for_chat(names)))
         .map_err(ApiError::BadRequest)
 }
 

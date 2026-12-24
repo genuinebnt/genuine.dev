@@ -1,26 +1,32 @@
 //! Provider configuration (chat + embeddings) and the corpus reindex the
 //! Embeddings panel starts, watches and pauses.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
+use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use super::{KEY, check_ai_rate_limit, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::state::AppState;
 use crate::app::ports::{ContentRepository, SiteSettingsRepository};
 use crate::domain::{
     AiProviderKind, AiSettings, AiSettingsView, EmbeddingProviderKind, EmbeddingSettings,
-    EmbeddingSettingsView,
+    EmbeddingSettingsView, ModelSharing,
 };
 use crate::infra::ai;
+use crate::infra::ai::model_check;
+use crate::infra::ai::model_list::{self, Account};
 use crate::infra::ai::reindex::{ReindexProgress, ReindexScope, Reindexer};
 use crate::infra::embeddings_repo;
+use crate::infra::insights;
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
@@ -116,10 +122,13 @@ pub async fn get_settings(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<AiSettingsView>, ApiError> {
-    let mut settings = load(&pool).await?;
+    let mut settings = ai::load_settings_as_saved(&pool).await?;
     // A key supplied by the environment is the one in use, so the form shows it (masked)
     // instead of claiming there is none.
-    settings.api_key = ai::resolve_api_key(&settings);
+    for provider in AiProviderKind::ALL {
+        let key = ai::resolve_key(&settings.api_keys, provider);
+        settings.api_keys.set(provider, key);
+    }
     Ok(Json((&settings).into()))
 }
 
@@ -128,40 +137,130 @@ pub struct AiSettingsUpdate {
     provider: AiProviderKind,
     model: String,
     #[serde(default)]
-    fast_model: Option<String>,
-    /// `None`/omitted → keep the currently stored key untouched. `Some("")` →
-    /// clear it. `Some(key)` → set it. A save that only changes `provider`/`model`
-    /// never has to resend the real key, so it never has to leave the client again.
+    fast_provider: Option<AiProviderKind>,
     #[serde(default)]
-    api_key: Option<String>,
+    fast_model: Option<String>,
+    #[serde(default)]
+    sharing: ModelSharing,
+    /// Only the keys that change: a provider left out keeps its key, an empty string clears it, a value sets it. A save
+    /// that only changes a model never has to resend a real key, so it never has to leave the client again.
+    #[serde(default)]
+    api_keys: BTreeMap<AiProviderKind, String>,
     #[serde(default)]
     base_url: Option<String>,
 }
 
 pub async fn put_settings(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(state): State<AppState>,
     Json(req): Json<AiSettingsUpdate>,
 ) -> Result<StatusCode, ApiError> {
-    let api_key = match req.api_key {
-        Some(key) if !key.trim().is_empty() => Some(key),
-        Some(_) => None,
-        None => load(&pool).await?.api_key,
-    };
+    let pool = state.pool;
+    let mut api_keys = load(&pool).await?.api_keys;
+    for (provider, key) in req.api_keys {
+        api_keys.set(provider, Some(key));
+    }
 
     let settings = AiSettings {
         provider: req.provider,
         model: req.model,
+        fast_provider: req.fast_provider,
         fast_model: req.fast_model,
-        api_key,
+        sharing: req.sharing,
+        api_keys,
         base_url: req.base_url,
     };
     settings.validate()?;
 
     let value = serde_json::to_value(&settings)
         .map_err(|_| ApiError::BadRequest("could not encode AI settings".to_owned()))?;
+    let had_gone = !model_check::gone(&pool).await?.is_empty();
     PgSiteSettingsRepository::new(pool).put(KEY, &value).await?;
+    if had_gone {
+        // The card about a retired model goes as soon as another one is picked, not at the next hourly look.
+        state.jobs.wake(insights::JOB_KEY);
+    }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// What one provider offers, for the model lists of the form.
+#[derive(Serialize)]
+pub struct ProviderModels {
+    provider: AiProviderKind,
+    models: Vec<String>,
+    /// Why the list could not be had; `models` is empty then.
+    problem: Option<String>,
+}
+
+/// The models of every provider that has a key, and which of the chosen ones are no longer offered.
+#[derive(Serialize)]
+pub struct OfferedModels {
+    providers: Vec<ProviderModels>,
+    main_gone: bool,
+    readers_gone: bool,
+}
+
+/// Asks every provider the owner has a key for what it offers now, so a new model is there to pick the day it comes out.
+pub async fn offered_models(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<OfferedModels>, ApiError> {
+    let settings = ai::load_settings(&pool).await?;
+    let accounts = AiProviderKind::ALL
+        .into_iter()
+        // The key of the environment also counts for a compatible server, which is not set up without its address.
+        .filter(|provider| {
+            *provider != AiProviderKind::OpenAiCompatible
+                || settings
+                    .base_url
+                    .as_deref()
+                    .is_some_and(|base| !base.trim().is_empty())
+        })
+        .filter_map(|provider| {
+            Some(Account {
+                provider,
+                base_url: settings.base_url.clone(),
+                key: ai::resolve_key(&settings.api_keys, provider)?,
+            })
+        });
+    let lists = join_all(accounts.map(|account| async move {
+        let listed = model_list::listed(&account).await;
+        (account, listed)
+    }))
+    .await;
+    let readers = settings.clone().fast_route();
+    let (main_gone, readers_gone) =
+        tokio::join!(is_gone(&lists, &settings), is_gone(&lists, &readers));
+    Ok(Json(OfferedModels {
+        main_gone,
+        readers_gone,
+        providers: lists
+            .into_iter()
+            .map(|(account, listed)| match listed {
+                Ok(names) => ProviderModels {
+                    provider: account.provider,
+                    models: model_list::for_chat(names),
+                    problem: None,
+                },
+                Err(problem) => ProviderModels {
+                    provider: account.provider,
+                    models: Vec::new(),
+                    problem: Some(problem),
+                },
+            })
+            .collect(),
+    }))
+}
+
+/// Whether its provider says it no longer has the model of `settings`. A provider that cannot be asked has said nothing.
+async fn is_gone(lists: &[(Account, Result<Vec<String>, String>)], settings: &AiSettings) -> bool {
+    let Some((account, Ok(listed))) = lists
+        .iter()
+        .find(|(account, _)| account.provider == settings.provider)
+    else {
+        return false;
+    };
+    model_list::knows(account, listed, &settings.model).await == Ok(false)
 }
 
 pub async fn get_embedding_settings(
