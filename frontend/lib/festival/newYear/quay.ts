@@ -62,7 +62,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
   const farSide = (g: Pen, x: number, w: number, y: number, high: number) => {
     const far = y - ACROSS;
     const tall = (at: number) => smooth(((at - x) / w) * 5) * smooth(((x + w - at) / w) * 5) * (0.72 + 0.28 * Math.sin(at * 0.021 + 1));
-    town(g, 31, x + w * 0.03, x + w * 0.95, far, high * 0.4, high, light ? 0.17 : 0.2, light ? 0.1 : 0.42, tall);
+    town(g, 31, x + w * 0.03, x + w * 0.95, far, high * 0.4, high, light ? 0.17 : 0.2, [0.1, 0.42], tall);
     g.fillStyle = across(g, x, w, water, light ? 0.24 : 0.2);
     g.fillRect(x, far, w, ACROSS);
     const q = seeded(12);
@@ -196,7 +196,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
         clip(g);
         const waterline = edgeOf - (phone ? 13 : 26);
         const fromLeft = phone ? 0 : w * 0.2;
-        town(g, 52, fromLeft, w + 10, waterline, phone ? 8 : 18, phone ? 22 : 54, light ? 0.13 : 0.15, light ? 0.06 : 0.16, (x) => smooth((x - fromLeft) / (w * 0.4)));
+        town(g, 52, fromLeft, w + 10, waterline, phone ? 8 : 18, phone ? 22 : 54, light ? 0.13 : 0.15, [0.06, 0.16], (x) => smooth((x - fromLeft) / (w * 0.4)));
         const G = g.createLinearGradient(0, 0, w, 0);
         G.addColorStop(0, `rgba(${water},${light ? 0.08 : 0.06})`);
         G.addColorStop(1, `rgba(${water},${light ? 0.28 : 0.22})`);

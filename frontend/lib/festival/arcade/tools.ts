@@ -2,7 +2,7 @@ import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME } from "../onTools";
 import { passed, places, traveller } from "../strip";
 import { isCorner, type WorldTools } from "../worldTools";
-import { CELL, cell, dithered, sprite, type Art, type Sprite } from "./pixels";
+import { CELL, ROOM_FOR_BUSH, cell, dithered, sprite, type Art, type Sprite } from "./pixels";
 
 /** Blocks in the focus timer's ring. */
 const BLOCKS = 24;
@@ -111,7 +111,7 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
   const missing: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
     headroom: { phone: 40, empty: 110, lost: 110 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }) => {
+    draw: (g, { w, h, ground: top, phone, number: lost, besideNumber }) => {
       const size = phone ? 1.5 : 3;
       inCells(
         g,
@@ -136,10 +136,10 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
             const x = gapAt + 5 + k * 12;
             for (const [cx, cy] of [[0, 0], [2, 0], [9, 0], [11, 0], [0, 2], [11, 2], [0, 9], [11, 9], [0, 11], [2, 11], [9, 11], [11, 11]]) cell(g, x + cx, y + cy, 1, 1, ink.ghost);
           }
-          number(g, 404, gapAt + 17, y + 3, ink.ghost);
+          number(g, Number(lost), gapAt + 17, y + 3, ink.ghost);
           sprite(g, sign, gapAt - 34, y);
           sprite(g, fox.stands, gapAt - 18, y);
-          sprite(g, bush, gapAt - 66, y);
+          if (w > ROOM_FOR_BUSH) sprite(g, bush, gapAt - 66, y);
           sprite(g, tree, over + 4, y);
           sprite(g, snail(true), over + 24, y, true);
           if (over + 60 < wide) goal(g, over + 44, y, 1.4);

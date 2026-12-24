@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
-import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
+import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import { floorOf, type LibraryStacks, type Reach, type Shelf, type View } from "./stacks";
 import type { Light, LibraryThings } from "./things";
@@ -14,7 +15,11 @@ const BRIDGE = { x1: 970, x2: 1326, y: floor(1, 0) } as const;
 /** Lamps on the bridge, and those that hang from the galleries: where, from which, how large, and whether the shade is cream. */
 const POSTS = [1056, 1200] as const;
 const HANGING = [[1384, 1, 1, false], [1424, 2, 1, true], [938, 1, 1, false], [1290, 1, 0.64, false], [1002, 2, 0.64, true], [1012, 0, 0.64, false], [1244, 0, 0.42, true], [1068, 4, 0.42, false]] as const;
-const LIGHTS: readonly Light[] = [...POSTS.map((x): Light => [x + 4, BRIDGE.y - 20, 42, 0.6]), ...HANGING.map(([x, n, s]): Light => [x, floor(s, n) + 14 * s, 26 + 46 * s, 1.05])];
+/** What the lamps that are on show of the shelves round them. */
+const lightsOf = (isLit: Look["isLit"]): Light[] => [
+  ...POSTS.filter(isLit).map((x): Light => [x + 4, BRIDGE.y - 20, 42, 0.6]),
+  ...HANGING.filter(([x]) => isLit(x)).map(([x, n, s]): Light => [x, floor(s, n) + 14 * s, 26 + 46 * s, 1.05]),
+];
 /** The window at the end of the hall. */
 const GLASS = { x: 1119, w: 64, top: 7, foot: 151 } as const;
 const GLASS_SHAPE = "M1119 151L1119 40C1119 16 1133 7 1151 7C1169 7 1183 16 1183 40L1183 151Z";
@@ -27,16 +32,18 @@ const [FAR_END, NEAR_END] = [1030, 1292];
 
 /** Home: a footbridge across the canyon of shelves, and a window as tall as a tower at the end of it. */
 export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks) {
-  const { light, tone, finished } = look;
+  const { light, tone, finished, hour, isLit } = look;
   const { ink, pens, shade, area, pool, enamel, hanging, post, row, ladder, trolley, archivist } = things;
   const { cliff, blade, stroke, rail } = stacks;
   const { line, form, draw, inside, disc, plate, at, fall, label } = pens;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
+  const { wash: evening } = twilight(look, GLASS.foot);
   const white = "rgb(255,255,255)";
   const iron = tone(light ? 0.66 : 0.46, ink.iron);
   const read = Math.min(SHELVES, finished);
 
-  const near: Reach = { s: 1, k: light ? 0.86 : 0.78, close: "bindings", lights: LIGHTS, ambient: 0.28, calm: 0.42 };
+  const near: Reach = { s: 1, k: light ? 0.86 : 0.78, close: "bindings", lights: lightsOf(isLit), ambient: 0.28 + 0.12 * hour.warm, calm: 0.42 };
+  const sun: Rgb = hour.rising ? [255, 220, 164] : [255, 158, 82];
   const nearer: Reach = { ...near, s: 0.64, k: light ? 0.62 : 0.48, ambient: 0.4, calm: 0.46 };
   const middle: Reach = { ...near, s: 0.42, k: light ? 0.42 : 0.34, close: "books", ambient: 0.5, calm: 0.3 };
   const back: Reach = { ...near, s: 0.27, k: light ? 0.27 : 0.24, close: "tone", ambient: 0.6 };
@@ -50,6 +57,16 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
     form(g, GLASS_SHAPE, light ? fall(g, 7, 151, tone(0.32, ink.sky), tone(0.12, ink.sky), "#ffffff") : fall(g, 7, 151, tone(0.24, ink.night), tone(0.4, ink.night), tone(0.6, [96, 118, 158])), 0);
     inside(g, GLASS_SHAPE, () => {
       const { x, w, foot } = GLASS;
+      evening(g);
+      if (light && hour.warm) {
+        // From here the sun is seen for these few minutes only, low in the window.
+        const y = 74 + hour.lamps * 34;
+        g.save();
+        g.globalAlpha = hour.warm;
+        glow(g, 1151, y, 52, sun, 0.9);
+        disc(g, 1151, y, 9, hour.rising ? "#fff4d6" : "#ff9a5c", 0);
+        g.restore();
+      }
       if (!light) {
         const q = seeded(23);
         for (let i = 0; i < 26; i++) disc(g, x + q() * w, 10 + q() * 96, 0.3 + q() * 0.35, `rgba(226,234,255,${0.35 + q() * 0.5})`, 0);
@@ -70,13 +87,13 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
   const tables = (g: Pen) => {
     const wood = tone(light ? 0.42 : 0.4, ink.wood);
     for (const [x, y, s] of [[1137, 170, 0.3], [1165, 174, 0.34], [1118, 180, 0.4]]) at(g, x, y, s, () => {
-      pool(g, 2, -9, 40, 13, 0.4);
+      pool(g, 2, -9, 40, 13, 0.4, x);
       plate(g, -18, -11, 36, 2.4, 0, wood, 0);
       for (const u of [-16, 14]) plate(g, u, -9, 2.4, 9, 0, wood, 0);
       for (const u of [-9, 7]) plate(g, u, -16, 5, 16, 0.5, tone(light ? 0.32 : 0.3, ink.deep), 0);
       plate(g, 1.4, -18, 1, 7, 0, wood, 0);
       form(g, "M-3-17.4L-1-21L5-21L7-17.4Z", tone(light ? 0.5 : 0.6, ink.shade), 0);
-      if (!light) plate(g, -1.6, -17.4, 7.2, 1.4, 0.4, "#ffe9b8", 0);
+      if (isLit(x)) plate(g, -1.6, -17.4, 7.2, 1.4, 0.4, light ? "#ffd06a" : "#ffe9b8", 0);
     });
   };
   const farBridge = (g: Pen, reach: Reach, x1: number, x2: number, y: number) => {
@@ -85,20 +102,38 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
     rail(g, reach, x1, x2, y);
     draw(g, `M${x1} ${y + 9 * s}Q${(x1 + x2) / 2} ${y + 1.6 * s} ${x2} ${y + 9 * s}`, s, shade(reach, ink.iron, 1.1, MIDDLE, y));
   };
+  /** How far to the side the light falls: by day beside the bridge's middle, and flat across the shelves when the sun is low. */
+  const lean = hour.warm * (hour.rising ? 136 : -44);
   /** Daylight comes in high and falls across the hall on to the bridge. The bars of the window part it. */
-  const beam = (g: Pen) => {
+  const RAYS: readonly (readonly [a: number, b: number, u: number, v: number, k: number])[] = [[1119, 1183, 994, 1176, 0.5], [1121, 1139, 1000, 1050, 0.24], [1143, 1159, 1062, 1110, 0.34], [1163, 1181, 1122, 1172, 0.34]];
+  const ray = (g: Pen, colour: Rgb, [a, b, u, v]: readonly [number, number, number, number], high: number, low: number) => {
+    const G = g.createLinearGradient((a + b) / 2, 40, (u + v) / 2, BRIDGE.y);
+    G.addColorStop(0, `rgba(${colour},0)`);
+    G.addColorStop(0.3, `rgba(${colour},${high})`);
+    G.addColorStop(1, `rgba(${colour},${low})`);
+    form(g, `M${a} 26L${b} 26L${v} ${BRIDGE.y}L${u} ${BRIDGE.y}Z`, G, 0);
+  };
+  const beam = (g: Pen, strength: number, content: () => void) => {
+    if (!strength) return;
     g.save();
     // Over the glass itself it is not seen: nothing there is darker than the light.
     g.clip(new Path2D(ALL_BUT_GLASS), "evenodd");
-    for (const [a, b, u, v, k] of [[1119, 1183, 994, 1176, 0.5], [1121, 1139, 1000, 1050, 0.24], [1143, 1159, 1062, 1110, 0.34], [1163, 1181, 1122, 1172, 0.34]]) {
-      const G = g.createLinearGradient((a + b) / 2, 40, (u + v) / 2, BRIDGE.y);
-      G.addColorStop(0, "rgba(255,250,236,0)");
-      G.addColorStop(0.3, `rgba(255,250,236,${k})`);
-      G.addColorStop(1, `rgba(255,250,236,${k * 0.6})`);
-      form(g, `M${a} 26L${b} 26L${v} ${BRIDGE.y}L${u} ${BRIDGE.y}Z`, G, 0);
-    }
+    g.globalAlpha *= strength;
+    content();
     g.restore();
   };
+  const daylight = (g: Pen) => beam(g, 1 - hour.warm, () => {
+    for (const [a, b, u, v, k] of RAYS) ray(g, [255, 250, 236], [a, b, u + lean, v + lean], k, k * 0.6);
+  });
+  /** The low sun's own beam has soft edges, and is nearly gone where it lands: the shelves behind it stay to be read. */
+  const SOFT = 6;
+  const lowSun = (g: Pen) => beam(g, hour.warm * (hour.rising ? 0.95 : 0.6), () => {
+    for (const [a, b, u, v, k] of RAYS)
+      for (let i = 0; i < SOFT; i++) {
+        const inset = i / SOFT / 2.4;
+        ray(g, sun, [a + (b - a) * inset, b - (b - a) * inset, u + lean + (v - u) * inset, v + lean - (v - u) * inset], (k * 1.2) / SOFT, (k * 0.24) / SOFT);
+      }
+  });
   const railing = (g: Pen) => {
     const { x1, x2, y } = BRIDGE;
     g.fillStyle = iron;
@@ -107,11 +142,11 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
   };
   const bridge = (g: Pen) => {
     const { x1, x2, y } = BRIDGE;
-    for (const x of POSTS) at(g, x, y, 1, () => post(g, 32));
+    for (const x of POSTS) at(g, x, y, 1, () => post(g, 32, ink.shade, x));
     plate(g, x1, y, x2 - x1, 3, 0, iron, 0.45);
     for (let u = x1 + 6; u < x2; u += 12.7) stroke(g, u, y + 3, u, y + 5 + 16 * ((u - MIDDLE) / 180) ** 2, iron, 0.5);
     draw(g, `M${x1} ${y + 21}Q${(x1 + x2) / 2} ${y - 11} ${x2} ${y + 21}`, 1.4, iron);
-    if (light) plate(g, 994, y - 0.2, 182, 1.7, 0, "rgb(255,248,230)", 0);
+    if (light) plate(g, 994 + lean, y - 0.2, 182, 1.7, 0, hour.warm ? `rgba(${sun},.7)` : "rgb(255,248,230)", 0);
     railing(g);
   };
 
@@ -174,7 +209,8 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
         lamps(c, true);
         blade(c, "man 1", BRIDGE.x2, floor(1, 2) + 8, 1, light ? 1 : 0.7);
         enamel(c, "/usr/lib", 1357, floor(1, 1) - 7.6, 41, 10.6, 7);
-        if (light) beam(c);
+        // By night's look the window shows the moon, and no sun comes in.
+        if (light) (daylight(c), lowSun(c));
         bridge(c);
         fadeScene(c, fadeLeft);
       }),
@@ -213,7 +249,7 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
       for (let i = 0; i < 22; i++) {
         const [u, v, size] = [q(), (q() + turn * (1 + (i % 2))) % 1, q()];
         const y = 60 + v * 92;
-        const left = 1121 - ((y - 26) / (BRIDGE.y - 26)) * 118;
+        const left = 1121 - ((y - 26) / (BRIDGE.y - 26)) * (118 - lean);
         g.fillStyle = `rgba(255,255,255,${0.9 * smooth(v * 5) * smooth((1 - v) * 5)})`;
         g.beginPath();
         g.arc(left + 8 + u * 74 + Math.sin(turn * TAU * 2 + i) * 4, y, 0.45 + size * 0.45, 0, TAU);

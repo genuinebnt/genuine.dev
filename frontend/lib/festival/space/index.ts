@@ -1,7 +1,9 @@
 import { SCENE } from "../backdrop";
-import { around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { worldTools } from "../worldTools";
+import { spaceAlive } from "./alive";
 import { bridge } from "./bridge";
 import { craft } from "./craft";
 import { planets } from "./planets";
@@ -11,6 +13,7 @@ const PERIOD = 24;
 
 /** The site as the outside of a small ship and the ground it lands on. Point at a card and what is parked there wakes up. */
 export const space: MakeCostume = (look, moving) => {
+  const alive = spaceAlive(look);
   const { light, tone, ground } = look;
   const ship = craft(look);
   const { ink, line, shell, panel, dark, wash, stroke, fill, lamp, shuttle, dish, rover, dome, astronaut, rocket, helmet } = ship;
@@ -238,47 +241,39 @@ export const space: MakeCostume = (look, moving) => {
     g.arc(x + i * 7, -2.4, 1.1, 0, TAU);
     g.fill();
   });
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return card(part);
-      case "tile":
-        return {
-          area: { x: -2, y: -16, w: box.w + 4, h: box.h + 20 },
-          still: (g) => {
-            // The tiles are screens let into the desk.
-            for (const [x, y] of [[7, 7], [box.w - 7, 7], [7, box.h - 7], [box.w - 7, box.h - 7]]) {
-              g.beginPath();
-              g.arc(x, y, 1.5, 0, TAU);
-              g.fillStyle = tone(light ? 0.22 : 0.3, ink.hull);
-              g.fill();
-              stroke(g, [[x - 0.9, y - 0.5], [x + 0.9, y + 0.5]], 0.45, light ? "#fff" : dark);
-            }
-          },
-        };
-      case "button":
-        return index % 2 ? null : { area: edge(box, 12, 4), still: (g) => lamps(g, box.r + 6) };
-      case "bar":
-        return {
-          area: edge(box, 16, 6),
-          still: (g) => {
-            const x = index % 2 ? box.r + 10 : box.w - box.r - 14;
-            aerial(g, x, box.w > 200 ? 8 : 5, index % 2 ? ink.amber : ink.coral);
-            if (box.w > 200) lamps(g, index % 2 ? x + 10 : x - 18);
-          },
-        };
-      case "avatar":
-        return inHelmet(part);
-      case "rule":
-        return course(part);
-      case "ring":
-        return collar(part);
-      case "tools":
-        return porthole(part);
-      default:
-        return onTools(part);
-    }
+  const parts: Parts = {
+    ...onTools,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
+    day: NO_DAY.world,
+    date: NO_DAY.world,
+    card,
+    tile: ({ box }) => ({
+      area: { x: -2, y: -16, w: box.w + 4, h: box.h + 20 },
+      still: (g) => {
+        // The tiles are screens let into the desk.
+        for (const [x, y] of [[7, 7], [box.w - 7, 7], [7, box.h - 7], [box.w - 7, box.h - 7]]) {
+          g.beginPath();
+          g.arc(x, y, 1.5, 0, TAU);
+          g.fillStyle = tone(light ? 0.22 : 0.3, ink.hull);
+          g.fill();
+          stroke(g, [[x - 0.9, y - 0.5], [x + 0.9, y + 0.5]], 0.45, light ? "#fff" : dark);
+        }
+      },
+    }),
+    button: ({ box, index }) => index % 2 ? null : { area: edge(box, 12, 4), still: (g) => lamps(g, box.r + 6) },
+    bar: ({ box, index }) => ({
+      area: edge(box, 16, 6),
+      still: (g) => {
+        const x = index % 2 ? box.r + 10 : box.w - box.r - 14;
+        aerial(g, x, box.w > 200 ? 8 : 5, index % 2 ? ink.amber : ink.coral);
+        if (box.w > 200) lamps(g, index % 2 ? x + 10 : x - 18);
+      },
+    }),
+    avatar: inHelmet,
+    rule: course,
+    ring: collar,
+    tools: porthole,
   };
 
   // ── The footer: a small outpost under a large neighbour ──
@@ -405,5 +400,5 @@ export const space: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 10px", scene, dress, footer, air };
+  return { period: PERIOD, day: NO_DAY.world, avatarMargin: "0 14px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

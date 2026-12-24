@@ -143,7 +143,7 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
   const lost: WorldTools["lost"] = {
     deep: { phone: 38, wide: 74 },
     headroom: { phone: 52, empty: 88, lost: 118 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const from = phone ? 0 : w * 0.12;
       const wide = w * 1.2 - from;
       const y = (top + h) / 2 + (phone ? 1 : 2);
@@ -191,7 +191,7 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
         plate(g, -21, -23, 46, 3, 0, wash(ink.teal, 0.8), 0);
         form(g, "M-1-23L5-23L2-20Z", wash(ink.red, 0.95), 0);
         const words = light ? line : dark;
-        label(g, "404", 2, -28.4, 6.6, words);
+        label(g, number, 2, -28.4, 6.6, words);
         label(g, "home", -13, -17.6, 3.2, words);
         label(g, "null", 17.6, -17.6, 3.2, words);
         if (phone) return cat(g, -38, -6, 0.8, ink.ginger);

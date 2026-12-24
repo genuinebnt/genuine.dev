@@ -1,5 +1,6 @@
 import { kit } from "../kit";
 import { TAU, glow, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 
 function ninjaInks({ light }: Look) {
   const pick = (day: Rgb, night: Rgb) => (light ? day : night);
@@ -25,7 +26,7 @@ function ninjaInks({ light }: Look) {
 
 /** What the village is built from, and the people who are hard to spot in it. `on` from 0 to 1 is how awake one is, `since` the seconds it has been. */
 export function ninjaThings(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const ink = ninjaInks(look);
   const pens = kit(look, ink.line);
   const { line, wash, form, draw, inside, disc, plate, at, label } = pens;
@@ -101,11 +102,13 @@ export function ninjaThings(look: Look) {
     }, turn);
   const lantern = (g: Pen, x: number, y: number, s: number, on: boolean, word?: string) =>
     at(g, x, y, s, () => {
-      if (on && !light) glow(g, 0, 5, 18, ink.lamp, 0.5);
+      // One that has been hung up is seen by day too; it burns after dark, each from its own minute on.
+      const burns = on && isLit(x);
+      if (burns) glow(g, 0, 5, light ? 22 : 18, light ? EVENING_LAMP : ink.lamp, light ? 0.75 : 0.5);
       draw(g, "M0-2.4L0 0", 0.6);
-      const skinColour = on ? (light ? tone(0.74, ink.gold) : "#ffcf88") : tone(light ? 0.12 : 0.3, ink.wall);
+      const skinColour = burns ? (light ? "#ffbe4e" : "#ffcf88") : on && light ? tone(0.74, ink.gold) : tone(light ? 0.12 : 0.3, ink.wall);
       form(g, "M-2.2.8C-5 2.6-5 8.4-2.2 10L2.2 10C5 8.4 5 2.6 2.2.8Z", skinColour, 0.55);
-      if (on) disc(g, 0, 5.6, 2.2, light ? "rgba(255,255,255,.7)" : "rgba(255,246,214,.85)", 0, 3);
+      if (burns || (on && light)) disc(g, 0, 5.6, 2.2, light ? "rgba(255,255,255,.7)" : "rgba(255,246,214,.85)", 0, 3);
       draw(g, "M-3.8 3.2L3.8 3.2M-4.2 5.4L4.2 5.4M-3.8 7.6L3.8 7.6", 0.3);
       plate(g, -2.4, -0.2, 4.8, 1.3, 0.3, dark, 0.3);
       plate(g, -2.4, 9.8, 4.8, 1.3, 0.3, dark, 0.3);
@@ -150,7 +153,12 @@ export function ninjaThings(look: Look) {
       for (let i = 0; i < panes; i++) {
         const px = a + 1.6 + (i * (wide - 3.2)) / panes;
         const pw = (wide - 3.2) / panes - 1.2;
-        plate(g, px, top - h + 2.6, pw, h - (f ? 4 : 2.6), 0.2, (i + f) % 3 === warm ? (light ? "#fff6da" : `rgba(${ink.lamp},.9)`) : light ? "#ffffff" : `rgba(${ink.lamp},.42)`, 0.4);
+        // Behind some screens the lamp itself stands, the others only let its light through.
+        const isWarm = (i + f) % 3 === warm;
+        const isOn = isLit(x + f * 5 + Number(isWarm));
+        if (isOn && light && isWarm) glow(g, px + pw / 2, top - h / 2, 13, EVENING_LAMP, 0.7);
+        const screen = light ? (isOn ? (isWarm ? "#ffc75c" : "#ffe7b0") : isWarm ? "#fff6da" : "#ffffff") : isOn ? `rgba(${ink.lamp},${isWarm ? 0.9 : 0.42})` : tone(0.3, ink.wall);
+        plate(g, px, top - h + 2.6, pw, h - (f ? 4 : 2.6), 0.2, screen, 0.4);
         draw(g, `M${px + pw / 2} ${top - h + 2.6}l0 ${h - (f ? 4 : 2.6)}M${px} ${top - h / 2}l${pw} 0`, 0.28);
       }
       const r = wide * 0.16 + 5;

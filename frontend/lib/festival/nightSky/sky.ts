@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, haze, seeded, type Look, type Pen } from "../look";
 import { phase } from "../moon";
+import { twilight } from "../twilight";
 import { standing } from "./hilltop";
 import { nightInks } from "./inks";
 import { FIGURES, stars } from "./stars";
@@ -10,8 +11,9 @@ const DUST = ["rgb(120,140,214)", "rgb(170,130,210)", "rgb(210,170,190)", "rgb(1
 
 /** The Milky Way over an observatory. By day, a pale moon and a chart of the same stars. */
 export function nightScene(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, hour } = look;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
+  const { wash: evening } = twilight(look, 172);
   const { blue: BL, gold: GO, coat } = nightInks(look);
   const { spark, figure, meteor } = stars(look);
   const { pines, observatory, watcher } = standing(look);
@@ -21,6 +23,8 @@ export function nightScene(look: Look) {
   const hilltop = (x: number) =>
     hz + 6 - 30 * Math.exp(-(((x - 1290) / 96) ** 2)) - 12 * Math.exp(-(((x - 1050) / 110) ** 2)) + Math.sin(x * 0.03) * 1.6;
 
+  /** While the sky is still warm only the brightest stars are out. */
+  const seen = 1 - 0.75 * hour.warm;
   /** Dust and more than a thousand small stars along one long slope. */
   const milkyWay = (g: Pen) => {
     const at = (u: number, d: number) => [850 + u * 620 + d * 0.32, 176 - u * 190 + d],
@@ -28,12 +32,12 @@ export function nightScene(look: Look) {
     for (let i = 0; i < 60; i++) {
       const u = q(),
         [x, y] = at(u, (q() - 0.5) * 46);
-      haze(g, x, y, 46 + q() * 42, 18 + q() * 12, -0.3, DUST[i % 4], 0.066);
+      haze(g, x, y, 46 + q() * 42, 18 + q() * 12, -0.3, DUST[i % 4], 0.066 * seen);
     }
     for (let i = 0; i < 15; i++) {
       const u = 0.1 + q() * 0.9,
         [x, y] = at(u, -2 + (q() - 0.5) * 15);
-      haze(g, x, y, 23 + q() * 32, 7 + q() * 5, -0.3 + (q() - 0.5) * 0.4, ground, 0.34);
+      haze(g, x, y, 23 + q() * 32, 7 + q() * 5, -0.3 + (q() - 0.5) * 0.4, ground, 0.34 * seen);
     }
     for (let i = 0; i < 1500; i++) {
       const band = q() < 0.74,
@@ -42,7 +46,7 @@ export function nightScene(look: Look) {
         [x, y] = band ? at(u, d) : [800 + q() * 640, q() * 170];
       if (y < 0 || y > hilltop(x)) continue;
       const r = 0.22 + q() ** 5 * 0.95;
-      g.globalAlpha = 0.25 + q() * 0.6;
+      g.globalAlpha = (0.25 + q() * 0.6) * seen;
       g.fillStyle = ["#fff", "#cfdcff", "#ffe9cf", "#e6d8ff"][Math.floor(q() * 4)];
       g.beginPath();
       g.arc(x, y, r, 0, TAU);
@@ -102,6 +106,7 @@ export function nightScene(look: Look) {
 
   const far = (g: Pen) => {
     if (light) stamp(g, sky([186, 202, 232], 0.7));
+    evening(g);
     stamp(
       g,
       aside((g) => {

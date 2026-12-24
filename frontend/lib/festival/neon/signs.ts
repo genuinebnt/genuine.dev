@@ -15,7 +15,7 @@ export type Sign = {
 
 /** Neon tubes. What the signs say is code, so nothing here is anybody's shop or brand. */
 export function signs(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, isLit } = look;
   const ink = neonInks(look);
   const box = light ? tone(0.86, [44, 42, 70]) : tone(0.05, ink.wall);
 
@@ -71,7 +71,7 @@ export function signs(look: Look) {
     const count = says.length;
     const w = kind === "tall" ? size * 1.36 : kind === "round" ? size * 2.1 : count * size * 0.62 + size * 0.8;
     const h = kind === "tall" ? count * size * 1.02 + size * 0.6 : kind === "round" ? w : size * 1.5;
-    if (on && !light) glow(g, x, y, Math.max(w, h) * 1.25, colour, 0.34 * on);
+    if (on && isLit(x)) glow(g, x, y, Math.max(w, h) * 1.25, colour, (light ? 0.42 : 0.34) * on);
     const outline = () => {
       g.beginPath();
       if (kind === "round") g.arc(x, y, w / 2 - 0.7, 0, TAU);

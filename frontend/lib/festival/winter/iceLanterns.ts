@@ -1,12 +1,13 @@
 import { TAU, type Look, type Pen } from "../look";
 import { putSprite, spriteOf } from "../sprite";
+import { EVENING_LAMP } from "../twilight";
 import { winterInks } from "./inks";
 
 type Lantern = { x: number; y: number; size: number };
 
-/** Blocks of ice with a candle in them, lit in the dark theme, one for each finished post: first round the rink, whose middle is at `rinkX`, `rinkY`, then along the near bank. */
+/** Blocks of ice with a candle in them, lit in the evening, one for each finished post: first round the rink, whose middle is at `rinkX`, `rinkY`, then along the near bank. */
 export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: number) => number) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { ice } = winterInks(look);
   const round: Lantern[] = Array.from({ length: 16 }, (_, i) => {
     const a = (i / 16) * TAU + 0.3;
@@ -18,21 +19,21 @@ export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: 
   const before = lit.filter(({ y }) => y >= rinkY);
 
   /** One lantern, its foot at 0, 0. */
-  const lantern = (g: Pen) => {
-    if (!light) {
+  const lantern = (burns: boolean) => (g: Pen) => {
+    if (burns) {
       g.save();
       g.scale(1, 0.34);
       const pool = g.createRadialGradient(0, 0, 0, 0, 0, 17);
-      pool.addColorStop(0, "rgba(255,196,110,.42)");
-      pool.addColorStop(1, "rgba(255,190,110,0)");
+      pool.addColorStop(0, light ? `rgba(${EVENING_LAMP},.6)` : "rgba(255,196,110,.42)");
+      pool.addColorStop(1, `rgba(${light ? EVENING_LAMP : "255,190,110"},0)`);
       g.fillStyle = pool;
       g.fillRect(-18, -18, 36, 36);
       g.restore();
     }
     const body = g.createLinearGradient(0, -8, 0, 0);
     body.addColorStop(0, light ? tone(0.3, ice) : "rgba(210,226,246,.6)");
-    body.addColorStop(0.5, light ? "#ffffff" : "#ffd792");
-    body.addColorStop(1, light ? tone(0.36, ice) : "#ffb95e");
+    body.addColorStop(0.5, burns ? "#ffd792" : light ? "#ffffff" : tone(0.4, ice));
+    body.addColorStop(1, burns ? "#ffb95e" : tone(light ? 0.36 : 0.26, ice));
     g.fillStyle = body;
     g.beginPath();
     g.moveTo(-3.2, 0);
@@ -47,9 +48,9 @@ export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: 
     g.beginPath();
     g.ellipse(0, -6.7, 2.7, 0.8, 0, 0, TAU);
     g.stroke();
-    if (light) {
+    if (!burns) {
       // The candle waits for the dark.
-      g.fillStyle = "#fdf6e6";
+      g.fillStyle = light ? "#fdf6e6" : tone(0.7, ice);
       g.fillRect(-1, -3.4, 2, 3.2);
       g.strokeStyle = tone(0.8, ice);
       g.beginPath();
@@ -63,14 +64,14 @@ export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: 
     g.ellipse(0, -2.6, 0.8, 1.7, 0, 0, TAU);
     g.fill();
     const halo = g.createRadialGradient(0, -3, 0, 0, -3, 10);
-    halo.addColorStop(0, "rgba(255,200,120,.42)");
-    halo.addColorStop(1, "rgba(255,200,120,0)");
+    halo.addColorStop(0, light ? `rgba(${EVENING_LAMP},.5)` : "rgba(255,200,120,.42)");
+    halo.addColorStop(1, `rgba(${light ? EVENING_LAMP : "255,200,120"},0)`);
     g.fillStyle = halo;
     g.fillRect(-10, -13, 20, 20);
   };
-  const sprite = spriteOf(18, look.dpr * 1.25, lantern);
+  const [waiting, burning] = [false, true].map((burns) => spriteOf(18, look.dpr * 1.25, lantern(burns)));
   const put = (g: Pen, lanterns: Lantern[]) => {
-    for (const { x, y, size } of lanterns) putSprite(g, sprite, x, y, size);
+    for (const { x, y, size } of lanterns) putSprite(g, isLit(x) ? burning : waiting, x, y, size);
   };
   return { behindSkaters: (g: Pen) => put(g, behind), beforeSkaters: (g: Pen) => put(g, before) };
 }

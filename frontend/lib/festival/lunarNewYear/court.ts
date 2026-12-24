@@ -4,6 +4,7 @@ import { branches, type Pt } from "../branches";
 import { at } from "../pen";
 import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
 import { phase } from "../moon";
+import { twilight } from "../twilight";
 import { moonOfTheYear } from "./calendar";
 import { dragons, type Spine } from "./dragon";
 import { lunarInks } from "./inks";
@@ -25,8 +26,9 @@ const DRAGON = { long: 374, thick: 8.4, bend: 172 };
 
 /** A palace by a lake on New Year's Eve: gold roofs on white stone, a pagoda, plum blossom, and a dragon in the sky after its pearl. */
 export function court(look: Look) {
-  const { light, tone, ground, finished } = look;
+  const { light, tone, ground, finished, hour, isLit } = look;
   const { aside, stamp, fadeLeft, sky, stars } = backdrop(look);
+  const { wash: evening, gleam } = twilight(look, SHORE);
   const { stone, water, bark } = lunarInks(look);
   const { limb } = branches(look);
   const { hang } = lanterns(look);
@@ -43,14 +45,16 @@ export function court(look: Look) {
   /** Behind the dragon: the sky, the moon of the new year, and the hills. */
   const far = (g: Pen) => {
     if (light) stamp(g, sky([186, 206, 226], 0.56));
-    else {
+    evening(g);
+    if (!light) {
       stars(g, 54);
       const grown = moonOfTheYear(today());
       g.save();
       g.translate(1086, 24);
       g.rotate(0.45);
       glow(g, 0, 0, 46, [244, 226, 200], 0.08 + 0.12 * grown);
-      phase(g, 0, 0, 10, grown, tone(0.84, [248, 236, 212]), tone(0.045, [200, 200, 220]));
+      // Its dark side is only seen against a black sky.
+      phase(g, 0, 0, 10, grown, tone(0.84, [248, 236, 212]), hour.warm ? "transparent" : tone(0.045, [200, 200, 220]));
       g.restore();
     }
     stamp(
@@ -109,6 +113,7 @@ export function court(look: Look) {
         G.addColorStop(1, ground);
         p.fillStyle = G;
         p.fillRect(760, SHORE + 1, SCENE.sheet, 104);
+        gleam(p, SCENE.left, SHORE + 1, SCENE.width, 54);
         p.save();
         p.beginPath();
         p.rect(700, SHORE + 3, 740, 60);
@@ -212,7 +217,8 @@ export function court(look: Look) {
       const y = SHORE + 6 + e() * 30;
       const a = 0.5 + 0.5 * Math.sin(q * 2 + i * 2.1);
       g.globalAlpha = a * (light ? 0.8 : 0.5);
-      g.strokeStyle = light ? "#fff" : i % 3 === 0 ? tone(0.6, [180, 200, 236]) : i % 3 === 1 ? "rgb(255,176,104)" : "rgb(226,92,66)";
+      const cool = light ? "#fff" : tone(0.6, [180, 200, 236]);
+      g.strokeStyle = i % 3 === 0 || !isLit(i) ? cool : i % 3 === 1 ? "rgb(255,176,104)" : light ? "rgb(240,130,96)" : "rgb(226,92,66)";
       g.lineWidth = 0.6;
       g.beginPath();
       g.moveTo(x - 3 - a * 4, y);
@@ -225,9 +231,9 @@ export function court(look: Look) {
       // They come in no order a reader would notice, so the row fills evenly.
       if ((place * 7) % ON_THE_WALL >= hungFor) continue;
       const [x, y] = place < 9 ? [HALL - 60 + place * 15, SHORE - 30] : [1286 + (place - 9) * 10, 71];
-      hang(g, x, y, 1, 0.42, Math.sin(q + place * 0.9) * 0.05, 1);
+      hang(g, x, y, 1, 0.42, Math.sin(q + place * 0.9) * 0.05);
     }
-    hang(g, 1413, 61, 6, 0.9, Math.sin(q) * 0.045, 1);
+    hang(g, 1413, 61, 6, 0.9, Math.sin(q) * 0.045);
     if (!moving) return;
     const p = seeded(15);
     for (let i = 0; i < 16; i++) {

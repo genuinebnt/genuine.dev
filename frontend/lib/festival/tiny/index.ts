@@ -2,6 +2,7 @@ import type { MakeCostume } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, haze, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
+import { tinyAlive } from "./alive";
 import { tinyBuildings } from "./buildings";
 import { square } from "./square";
 import { tinyThings } from "./things";
@@ -11,6 +12,7 @@ const PERIOD = 60;
 
 /** A town inside a computer: chips are houses, a memory stick is a long house of flats. Each finished post is somebody who moves in there. */
 export const tiny: MakeCostume = (look, moving) => {
+  const alive = tinyAlive(look);
   const { light, tone } = look;
   const things = tinyThings(look);
   const buildings = tinyBuildings(look, things);
@@ -31,6 +33,7 @@ export const tiny: MakeCostume = (look, moving) => {
   const resistor = (g: Pen, x: number, code: string, s: number) => at(g, x, 0.4, s, () => bench(g, -13, 0, 26, code));
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: tinyTools(look, things, buildings),
     avatarMargin: "0 9px",

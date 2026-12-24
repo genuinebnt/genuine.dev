@@ -6,7 +6,7 @@ import { deepInks } from "./inks";
 export function life(look: Look) {
   const ink = deepInks(look);
   const pens = kit(look, ink.line);
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const white = light ? "#ffffff" : tone(0.8, [224, 240, 252]);
   const dark = light ? "#24384a" : "#0c1420";
@@ -15,7 +15,7 @@ export function life(look: Look) {
   /** Coral: `kind` is its build. `up` from 0 to 1 is how far it has grown. */
   const coral = (g: Pen, x: number, y: number, h: number, kind: number, colour: Rgb, up = 1) =>
     at(g, x, y, (h / 20) * (0.3 + 0.7 * up), () => {
-      if (!light) glow(g, 0, -10, 16, colour, 0.3 * up);
+      if (isLit(x)) glow(g, 0, -10, 16, colour, (light ? 0.42 : 0.3) * up);
       const own = wash(colour, 0.78);
       if (kind % 4 === 0) {
         draw(g, "M0 0C0-6-1-9 0-13M0-5C-4-7-6-10-6.4-15M0-7C4-9 6-11 6-17M-4.6-9C-8-10-9.6-12-10-15M4.8-11C8-12 9.6-14 9.6-16M0-13C-2-16-1.4-18-2-20M0-13C2-15 2-18 2.6-19", 2.2, own);
@@ -62,7 +62,7 @@ export function life(look: Look) {
   const jelly = (g: Pen, x: number, y: number, s: number, colour: Rgb, beat: number) =>
     at(g, x, y, s, () => {
       const w = 1 + beat * 0.12;
-      if (!light) glow(g, 0, 0, 20, colour, 0.42);
+      if (isLit(x)) glow(g, 0, 0, 20, colour, light ? 0.5 : 0.42);
       for (let i = -2; i <= 2; i++) draw(g, `M${i * 2.4} 1C${i * 2.4 + 2} 6 ${i * 2.4 - 2} ${(10 + beat * 2).toFixed(1)} ${i * 2.6} ${15 - Math.abs(i) * 2}`, 0.7, `rgba(${colour},.7)`);
       g.scale(w, 1 / w);
       form(g, "M-7.4 1C-8-6-3.4-9 0-9C3.4-9 8-6 7.4 1C5.6 0 4.6 2.2 2.6 1.2C1-.2-1-.2-2.6 1.2C-4.6 2.2-5.6 0-7.4 1Z", `rgba(${colour},${light ? 0.42 : 0.5})`, 0.5);
@@ -85,8 +85,9 @@ export function life(look: Look) {
       form(g, "M-15-7.6C-14-13-6-14.4 1-14.4C10-14.4 16-12 16-7.6C16-3 10-1.6 1-1.6C-7-1.6-14-3-15-7.6Z", wash(ink.brass, light ? 0.62 : 0.66), 0.65);
       form(g, "M-14.6-6C-7-4.6 9-4.6 15.6-6C14-2.6 9-1.6 1-1.6C-7-1.6-13-2.6-14.6-6Z", wash(ink.coral, 0.62), 0.45);
       for (const dx of [-7, 0, 7]) {
-        if (!light) glow(g, dx, -9.4, 6, ink.lamp, 0.4);
-        disc(g, dx, -9.4, 2.5, light ? "#e6f6fb" : `rgb(${ink.lamp})`, 0.8);
+        const isOn = isLit(dx + 9);
+        if (isOn && !light) glow(g, dx, -9.4, 6, ink.lamp, 0.4);
+        disc(g, dx, -9.4, 2.5, light ? (isOn ? "#ffd876" : "#e6f6fb") : isOn ? `rgb(${ink.lamp})` : tone(0.2, ink.water), 0.8);
       }
       label(g, "sub mut", 0.4, -3.9, 2.9, white);
     });

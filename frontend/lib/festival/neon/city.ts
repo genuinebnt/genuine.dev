@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { fish } from "./fish";
 import { hologram } from "./hologram";
 import { shows } from "./shows";
@@ -40,12 +41,17 @@ export const SIGNS: Sign[] = [
 /** A city at the edge of the water in the rain: its signs come on as a reader finishes posts, a hologram stands over a noodle bar and a television hangs on a house. */
 export function city(look: Look, neon: Signs) {
   const { ink, tube, sign } = neon;
-  const { light, tone, ground, finished } = look;
+  const { light, tone, ground, finished, hour, isLit } = look;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
+  const { wash: evening, gleam } = twilight(look, 150);
   const { projector, billboards, flying } = shows(look, neon);
   const show = hologram(look, neon);
   const swimmer = fish(look, neon);
-  const lit = (i: number) => (i < finished + ALWAYS_LIT ? 1 : 0);
+  /** Its colour by day, its light by night: at dusk they come on one after the other. */
+  const lit = (i: number) => (i < finished + ALWAYS_LIT && (light || isLit(SIGNS[i].x)) ? 1 : 0);
+  /** Behind a window at `place`: `day` as long as nobody has put a light on, `night` once somebody has after dark. */
+  const pane = (place: number, day: string, night: string, off = tone(0.1, ink.wall)) => (isLit(place) ? (light ? "#ffcf74" : night) : light ? day : off);
+  const shine = (g: Pen, x: number, y: number, R: number, colour: Rgb, alpha: number) => glow(g, x, y, R, light ? EVENING_LAMP : colour, alpha);
   const line = (k: number) => tone(k, ink.line);
 
   /** Small windows in rows, some of them lit. */
@@ -58,7 +64,8 @@ export function city(look: Look, neon: Signs) {
         const on = p < share;
         if (!on && p > 0.72) continue;
         const colour = [ink.lamp, ink.lamp, ink.cyan, ink.pink][Math.floor(q() * 4)];
-        g.fillStyle = on ? (light ? `rgba(255,255,255,${0.55 * strength})` : `rgba(${colour},${(0.35 + q() * 0.5) * strength})`) : `rgba(${light ? ink.line : [0, 0, 0]},${light ? 0.12 * strength : 0.25})`;
+        const lamp = light ? 0 : (0.35 + (on ? q() : 0) * 0.5) * strength;
+        g.fillStyle = on && isLit(u * 3 + v) ? (light ? `rgba(255,186,66,${0.95 * strength})` : `rgba(${colour},${lamp})`) : on && light ? `rgba(255,255,255,${0.55 * strength})` : `rgba(${light ? ink.line : [0, 0, 0]},${light ? 0.12 * strength : 0.25})`;
         g.fillRect(u, v, 1.9, 2.1);
       }
   };
@@ -104,8 +111,8 @@ export function city(look: Look, neon: Signs) {
     if (kind === 0) {
       pole(0, 22);
       for (const [h, a] of [[8, 3], [13, 2.2], [17, 1.5]]) g.fillRect(x - a, y - h, a * 2, 0.8);
-      if (!light) glow(g, x, y - 22, 7, ink.pink, 0.6);
-      g.fillStyle = light ? tone(0.8, ink.pink) : `rgb(${ink.pink})`;
+      if (isLit(x)) glow(g, x, y - 22, 7, ink.pink, 0.6);
+      g.fillStyle = light ? tone(0.8, ink.pink) : isLit(x) ? `rgb(${ink.pink})` : tone(0.3, ink.pink);
       g.beginPath();
       g.arc(x, y - 22.4, 1.1, 0, TAU);
       g.fill();
@@ -134,7 +141,9 @@ export function city(look: Look, neon: Signs) {
       g.ellipse(x, y - 7.4, 14, 2.5, 0, 0, TAU);
       g.fill();
       for (let i = 0; i < 5; i++) {
-        g.fillStyle = light ? tone(0.8, ink.amber) : `rgb(${ink.amber})`;
+        const isOn = isLit(x + i * 7);
+        if (isOn && light) glow(g, x - 12 + i * 6, y - 5.4, 5, EVENING_LAMP, 0.7);
+        g.fillStyle = light ? tone(0.8, ink.amber) : isOn ? `rgb(${ink.amber})` : tone(0.3, ink.amber);
         g.beginPath();
         g.arc(x - 12 + i * 6, y - 6.4 + (i % 4 ? 1.6 : 0.4), 0.7, 0, TAU);
         g.fill();
@@ -202,7 +211,7 @@ export function city(look: Look, neon: Signs) {
     for (const [a, b, y] of [[1134, 1154, 96], [1324, 1342, 92], [1378, 1394, 108]]) {
       g.fillStyle = tone(face * 1.4, ink.wall);
       g.fillRect(a, y, b - a, 5);
-      g.fillStyle = light ? "rgba(255,255,255,.6)" : `rgba(${ink.lamp},.6)`;
+      g.fillStyle = pane(a, "rgba(255,255,255,.6)", `rgba(${ink.lamp},.6)`);
       for (let x = a + 2; x < b - 2; x += 3.4) g.fillRect(x, y + 1.4, 2, 1.8);
     }
   };
@@ -265,7 +274,9 @@ export function city(look: Look, neon: Signs) {
         const open = q() < 0.55;
         g.fillStyle = tone(face * (light ? 1.5 : 1.7), ink.wall);
         g.fillRect(u - 0.8, top + 4.6, 6.6, 8.6);
-        g.fillStyle = open ? (light ? "rgba(255,255,255,.72)" : `rgba(${ink.lamp},.72)`) : tone(face * (light ? 1.2 : 0.7), ink.wall);
+        const closed = tone(face * (light ? 1.2 : 0.7), ink.wall);
+        if (open && light && isLit(u)) glow(g, u + 2.5, top + 9, 9, EVENING_LAMP, 0.6);
+        g.fillStyle = open ? pane(u, "rgba(255,255,255,.72)", `rgba(${ink.lamp},.72)`, closed) : closed;
         g.fillRect(u, top + 5.4, 5, 7);
         g.fillStyle = tone(face * (light ? 1.7 : 0.55), ink.wall);
         if (open) g.fillRect(u + 2.2, top + 5.4, 0.6, 7);
@@ -282,9 +293,11 @@ export function city(look: Look, neon: Signs) {
       // What is lit inside the shop, and the awning over it.
       const [from, wide] = [x + 5, w - 14];
       const colour = [ink.lamp, ink.cyan, ink.lamp, ink.pink][n % 4];
+      const isOpen = isLit(n * 5 + 2);
+      if (isOpen && light) for (const u of [0.25, 0.75]) glow(g, from + wide * u, 164, 20, EVENING_LAMP, 0.5);
       const glass = g.createLinearGradient(0, 156, 0, STREET);
-      glass.addColorStop(0, light ? "rgba(255,255,255,.75)" : `rgba(${colour},.85)`);
-      glass.addColorStop(1, light ? "rgba(255,255,255,.4)" : `rgba(${colour},.36)`);
+      glass.addColorStop(0, light ? (isOpen ? "rgba(255,200,96,.95)" : "rgba(255,255,255,.75)") : isOpen ? `rgba(${colour},.85)` : `rgba(${colour},.12)`);
+      glass.addColorStop(1, light ? (isOpen ? "rgba(255,226,164,.8)" : "rgba(255,255,255,.4)") : isOpen ? `rgba(${colour},.36)` : `rgba(${colour},.06)`);
       g.fillStyle = glass;
       g.fillRect(from, 157, wide, STREET - 157);
       g.fillStyle = tone(face * (light ? 1.7 : 0.6), ink.wall);
@@ -305,8 +318,8 @@ export function city(look: Look, neon: Signs) {
         g.fillStyle = tone(light ? 0.55 : 0.34, ink.violet);
         g.fillRect(from - 1, 154.4, wide + 2, 2.4);
         for (const u of [from + 1.5, from + wide - 1.5]) {
-          if (!light) glow(g, u, 160, 8, ink.amber, 0.5);
-          g.fillStyle = light ? tone(0.7, ink.amber) : `rgb(${ink.amber})`;
+          if (isLit(u)) shine(g, u, 160, 8, ink.amber, light ? 0.8 : 0.5);
+          g.fillStyle = light ? tone(0.7, ink.amber) : isLit(u) ? `rgb(${ink.amber})` : tone(0.4, ink.amber);
           g.beginPath();
           g.ellipse(u, 160, 1.7, 2.3, 0, 0, TAU);
           g.fill();
@@ -373,6 +386,7 @@ export function city(look: Look, neon: Signs) {
       G.addColorStop(1, tone(light ? 0.34 : 0.2, ink.haze));
       c.fillStyle = G;
       c.fillRect(SCENE.left, 0, SCENE.width, STREET);
+      evening(c);
       if (!light) stars(c, 40);
       haze(c, 1240, 150, 250, 70, 0, tone(light ? 0.36 : 0.34, ink.haze), light ? 0.6 : 0.7);
       farCity(c);
@@ -405,6 +419,7 @@ export function city(look: Look, neon: Signs) {
         stamp(c, front);
         c.restore();
       }
+      gleam(c, SCENE.left, STREET, SCENE.width, 40);
       c.fillStyle = tone(light ? 0.44 : 0.34, ink.wall);
       c.fillRect(SCENE.left, STREET - 0.4, SCENE.width, 1.4);
       people(c);
@@ -476,7 +491,7 @@ export function city(look: Look, neon: Signs) {
       } else g.roundRect(x + dx - 11.4, -10, 22.8, 10.6, i ? 1 : [4, 1, 1, 4]);
       g.fill();
       g.stroke();
-      g.fillStyle = light ? tone(0.66, ink.wall) : `rgb(${ink.lamp})`;
+      g.fillStyle = hour.lamps > 0.3 ? (light ? "#ffc65c" : `rgb(${ink.lamp})`) : tone(light ? 0.66 : 0.16, ink.wall);
       for (let k = 0; k < 4; k++) g.fillRect(x + dx - 9 + k * 4.4, -7.8, 3.2, 3.2);
       g.fillStyle = `rgb(${ink.pink})`;
       g.fillRect(x + dx - 11, -3, i === 2 ? 23.6 : 22, 1);

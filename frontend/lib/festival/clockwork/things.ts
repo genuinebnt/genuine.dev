@@ -1,5 +1,6 @@
 import { kit, type Kit } from "../kit";
 import { TAU, haze, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 
 export const BRASS: Rgb = [190, 156, 94];
 export const VERDIGRIS: Rgb = [112, 160, 146];
@@ -31,7 +32,7 @@ export const ticking = (seconds: number) => Math.floor(seconds) + Math.min(1, (s
 
 /** The pens of the town at four distances, and the small things that everything in it is made of. */
 export function clockThings(look: Look) {
-  const { light } = look;
+  const { light, hour, isLit } = look;
   const pick = <T>(day: T, night: T): T => (light ? day : night);
   const AIR: Rgb = pick([214, 223, 232], [29, 37, 55]);
   /** A colour `away` from here: 0 is this side of the street, 1 is lost in the air. */
@@ -43,6 +44,11 @@ export function clockThings(look: Look) {
   const [near, mid, back, distant] = [pens(0), pens(0.3), pens(0.56), pens(0.76)];
   /** A window with somebody at home. */
   const lit = (k = 1) => css(mix([40, 34, 34], [255, 214, 146], k));
+  /** The glass of a window: by day, by night with its lamp on, and at dusk before its own turn comes. */
+  const glass = (place: number, day: string, night: string, away = 0) => {
+    if (isLit(place)) return light ? css(mix([255, 200, 100], AIR, away * 0.75)) : night;
+    return light ? day : hue(SLATE, away, 0.5);
+  };
   /** What is made of metal keeps a shine by lamplight. */
   const metal = {
     brass: pick(hue(BRASS), "rgb(204,160,90)"),
@@ -53,11 +59,12 @@ export function clockThings(look: Look) {
     enamel: pick("rgb(253,252,248)", "rgb(236,224,198)"),
     ink: pick("rgb(66,76,102)", "rgb(48,46,58)"),
   };
-  /** Lamplight without an edge. */
-  const shine = (g: Pen, x: number, y: number, R: number, alpha: number) => {
-    if (light) return;
+  /** Lamplight without an edge, from the lamp at `place`. */
+  const shine = (g: Pen, x: number, y: number, R: number, alpha: number, place = x) => {
+    if (!isLit(place)) return;
+    const [colour, strength] = light ? [EVENING_LAMP, Math.min(0.85, alpha * 1.5)] : [LAMP, alpha];
     const G = g.createRadialGradient(x, y, 0, x, y, R);
-    for (let i = 0; i <= 8; i++) G.addColorStop(i / 8, `rgba(${LAMP},${(alpha * (1 - i / 8) ** 2.1).toFixed(4)})`);
+    for (let i = 0; i <= 8; i++) G.addColorStop(i / 8, `rgba(${colour},${(strength * (1 - i / 8) ** 2.1).toFixed(4)})`);
     g.fillStyle = G;
     g.fillRect(x - R, y - R, R * 2, R * 2);
   };
@@ -167,7 +174,8 @@ export function clockThings(look: Look) {
   const streetLamp = (g: Pen, k: Kit, x: number, y: number, s: number, { on = 1, away = 0, wide = 44 }: { on?: number; away?: number; wide?: number } = {}) =>
     k.at(g, x, y, s, () => {
       const iron = hue(IRON, away);
-      shine(g, 0, -53, wide, 0.55 * on * (1 - away));
+      const burns = isLit(x);
+      shine(g, 0, -53, wide, 0.55 * on * (1 - away), x);
       k.plate(g, -3.2, -2.4, 6.4, 2.4, 0.4, iron, 0.45);
       k.form(g, "M-2.4-2.4L-1.7-12L1.7-12L2.4-2.4Z", iron, 0.45);
       k.plate(g, -2.3, -13.4, 4.6, 1.6, 0.6, hue(BRASS, away), 0.4);
@@ -175,10 +183,10 @@ export function clockThings(look: Look) {
       k.draw(g, "M-5-43.4L5-43.4", 0.9, iron);
       for (const dx of [-5, 5]) k.disc(g, dx, -43.4, 0.8, hue(BRASS, away), 0);
       k.plate(g, -2.2, -47.4, 4.4, 1.5, 0.4, iron, 0.4);
-      k.form(g, "M-2.6-47.4L-4.4-57.6L4.4-57.6L2.6-47.4Z", pick("rgba(238,245,249,.9)", on ? css(mix([60, 50, 44], [255, 226, 166], on * (1 - away * 0.6))) : "rgb(40,48,64)"), 0.5);
+      k.form(g, "M-2.6-47.4L-4.4-57.6L4.4-57.6L2.6-47.4Z", light ? (burns ? "#ffd27a" : "rgba(238,245,249,.9)") : on && burns ? css(mix([60, 50, 44], [255, 226, 166], on * (1 - away * 0.6))) : "rgb(40,48,64)", 0.5);
       k.draw(g, "M-1-47.4L-1.7-57.6M1-47.4L1.7-57.6", 0.3);
-      if (light) k.draw(g, "M0-48l0 2.6", 0.6, metal.brass);
-      else if (on) k.disc(g, 0, -51.4, 1, "#fffbe8", 0, 2.4);
+      if (light && !burns) k.draw(g, "M0-48l0 2.6", 0.6, metal.brass);
+      else if (on && burns) k.disc(g, 0, -51.4, 1, "#fffbe8", 0, 2.4);
       k.form(g, "M-5.4-57.4L-2-61.4L2-61.4L5.4-57.4Z", hue(VERDIGRIS, away, 0.1), 0.45);
       k.disc(g, 0, -62.6, 1.2, hue(BRASS, away), 0.35);
     });
@@ -215,6 +223,6 @@ export function clockThings(look: Look) {
     }, turn);
   const mist = (g: Pen, x: number, y: number, a: number, b: number, alpha: number) => haze(g, x, y, a, b, 0, pick("rgb(238,243,247)", "rgb(30,39,59)"), alpha);
 
-  return { light, pick, hue, near, mid, back, distant, lit, metal, shine, wheel, meshed, jewel, screw, windingKey, hands, smallClock, barDial, streetLamp, postClock, seedHead, seed, mist };
+  return { light, hour, isLit, pick, hue, near, mid, back, distant, lit, glass, metal, shine, wheel, meshed, jewel, screw, windingKey, hands, smallClock, barDial, streetLamp, postClock, seedHead, seed, mist };
 }
 export type ClockThings = ReturnType<typeof clockThings>;

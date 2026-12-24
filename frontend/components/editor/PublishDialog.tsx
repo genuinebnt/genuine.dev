@@ -14,6 +14,8 @@ import { toList } from "../../lib/editor/formState";
 import { nextSlot, shortWhen, toLocalInput } from "../../lib/editor/publishing";
 import { shareVariants, xLength, X_POST_LIMIT } from "../../lib/editor/shareText";
 import { SITE_URL } from "../../lib/site";
+import { keptFestivals } from "../../lib/festival/kept";
+import { worldForAll } from "../../lib/shareTheme";
 import { socialImagePath } from "../../lib/socialCard";
 import { Dialog, Switch } from "./Dialogs";
 import { comparePosts, readSources } from "./evidence";
@@ -442,7 +444,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
   );
   const variant = variants.find((candidate) => candidate.id === variantId) ?? variants[0];
   const length = variant.id === "short" ? xLength(variant.text, url) : [...variant.text].length;
-  const card = socialImagePath(fields.slug, { title: fields.title, reading_min: stats.readingMinutes, cover_image: fields.coverImage, metadata: { topic: fields.topic, tags, coverFocus: fields.coverFocus } });
+  const card = socialImagePath(fields.slug, { title: fields.title, reading_min: stats.readingMinutes, cover_image: fields.coverImage, metadata: { topic: fields.topic, tags, coverFocus: fields.coverFocus } }, worldForAll(keptFestivals()));
 
   useEffect(() => {
     if (!emails) return;

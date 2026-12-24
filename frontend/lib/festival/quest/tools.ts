@@ -151,20 +151,20 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
 
   // ── A page that is not on the map ──
   /** Where every way is named and none is yours. */
-  const crossroads = (g: Pen) => {
+  const crossroads = (g: Pen, number: string) => {
     signpost(g, 0, 0, 1.5);
     shape(g, [[-1.2, -25], [-1, -37], [1, -37], [1.2, -25]], true, ink.wood, 0.8, 0.6);
     shape(g, [[-3, -36], [15, -36.8], [19, -33.4], [15, -30], [-3, -30]], true, ink.wood, 0.84, 0.7);
     g.fillStyle = light ? "#fffaf0" : tone(0.96, ink.line);
     g.font = "600 5px ui-monospace, monospace";
     g.textAlign = "center";
-    g.fillText("404", 6.4, -31.6);
+    g.fillText(number, 6.4, -31.6);
   };
   /** A clearing at the edge of the wood, where the road ends. */
   const offTheMap: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
     headroom: { phone: 54, empty: 100, lost: 124 },
-    draw: (g, { w, h, ground, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground, phone, number, besideNumber }, s) => {
       const from = phone ? 0 : w * 0.12;
       const mid = phone ? w - 92 : Math.min(w - 250, besideNumber + 6);
       const y = (ground + h) / 2 - (phone ? 6 : 10);
@@ -204,7 +204,7 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
       g.globalAlpha = 1;
       at(g, mid, near(mid) + 4 * s, 0, s, () => {
         if (!light) glow(g, 12, -8, 70, ink.lamp, 0.3);
-        crossroads(g);
+        crossroads(g, number);
         at(g, -21, 1, 0, 1.36, () => walker(g));
         lantern(g, 19, 2, 1.3, 1);
         for (const [x, wide, seed] of [[-14, 14, 6], [4, 12, 9], [28, 18, 4], [-52, 16, 12]]) grass(g, x, 1.6, wide, seed);

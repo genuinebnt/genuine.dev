@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { adminGet, failureReason } from "../../../lib/admin/client";
 import { firstQuote, saveSocialCard } from "../../../lib/admin/authorTools";
 import type { AdminItem, EditDoc } from "../../../lib/admin/types";
+import { keptFestivals } from "../../../lib/festival/kept";
+import { worldForAll } from "../../../lib/shareTheme";
 import { SITE_URL } from "../../../lib/site";
 import {
   CARD_QUOTE_MAX,
@@ -78,6 +80,8 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
     coverUrl: doc?.cover_image ?? null,
     coverFocus: doc?.metadata?.coverFocus,
   });
+  // What everyone gets to see. A festival comes and goes with the day it is sent on.
+  const world = worldForAll(keptFestivals());
   const fits = shareFits(card.title ?? item.title);
   const changed = JSON.stringify(card) !== JSON.stringify(saved);
 
@@ -109,7 +113,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
       <h3>See the share image before it ships.</h3>
       <div className="at-sc">
         <ScaledCard>
-          <SocialCardArt model={model} />
+          <SocialCardArt model={model} scene={world && `/festivals/${world}-share.png`} />
         </ScaledCard>
         <div className="at-sc-form">
           <div className="k-fld">

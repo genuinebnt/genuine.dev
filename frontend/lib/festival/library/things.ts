@@ -1,5 +1,6 @@
 import { kit } from "../kit";
 import { TAU, haze, smooth, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 
 export const libraryInks = {
   line: [58, 50, 58], wood: [158, 116, 78], deep: [142, 114, 80], iron: [64, 88, 94], brass: [196, 156, 84], paper: [238, 228, 206], stone: [168, 158, 148],
@@ -23,7 +24,7 @@ export type Volume = readonly [wide: number, high: number, binding: number];
 
 /** The pens of a library as large as a canyon, its light, its furniture and its people, who are 26 tall at size 1. */
 export function libraryThings(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const pens = kit(look, ink.line);
   const { line, wash, form, draw, disc, plate, at, label } = pens;
   const dark = tone(light ? 0.72 : 0.5, ink.line);
@@ -53,9 +54,9 @@ export function libraryThings(look: Look) {
       g.fillRect(x + u, y + v, a + (u + a < w ? 0.3 : 0), b + (v + b < h ? 0.3 : 0));
     }
   };
-  /** A soft pool of lamplight, by night only. */
-  const pool = (g: Pen, x: number, y: number, a: number, b: number, alpha: number) => {
-    if (!light) haze(g, x, y, a, b, 0, `rgb(${ink.lamp})`, alpha);
+  /** A soft pool of light under the lamp at `place`, once that is on. */
+  const pool = (g: Pen, x: number, y: number, a: number, b: number, alpha: number, place = 0) => {
+    if (isLit(place)) haze(g, x, y, a, b, 0, `rgb(${light ? EVENING_LAMP : ink.lamp})`, light ? Math.min(0.5, alpha * 1.8) : alpha);
   };
 
   // ── Signs and lamps ──
@@ -64,28 +65,31 @@ export function libraryThings(look: Look) {
     label(g, words, x, y, size, light ? tone(0.86 * k, ink.line) : "rgb(24,24,32)");
   };
   /** The dome of a lamp, its opening at 0, 0 and 8 across, and the bulb in it. */
-  const dome = (g: Pen, k: number, colour: Rgb) => {
-    disc(g, 0, 0.2, light ? 1.2 : 1.6, light ? "#ffffff" : "#fff2cf", light ? 0.3 : 0);
+  const dome = (g: Pen, k: number, colour: Rgb, isOn: boolean) => {
+    if (isOn) disc(g, 0, 0.2, 1.6, light ? "#ffe08c" : "#fff2cf", 0);
+    else disc(g, 0, 0.2, 1.2, light ? "#ffffff" : tone(0.4, ink.paper), 0.3);
     form(g, "M-1-3.6L1-3.6Q3.8-2.3 4 0L-4 0Q-3.8-2.3-1-3.6Z", tone(light ? k : k * 0.98, colour), 0.4);
   };
   /** A lamp that hangs out from the edge of a gallery at x, y. */
   const hanging = (g: Pen, x: number, y: number, s: number, colour: Rgb = ink.shade) =>
     at(g, x, y, s, () => {
-      pool(g, 0, 8, 24, 24, 0.12 + 0.18 * s);
+      pool(g, 0, 8, 24, 24, 0.12 + 0.18 * s, x);
       draw(g, "M0 0L0 3", 0.9, steel);
-      at(g, 0, 6.2, 1, () => dome(g, 0.42 + 0.32 * s, colour));
+      at(g, 0, 6.2, 1, () => dome(g, 0.42 + 0.32 * s, colour, isLit(x)));
     });
-  /** A lamp on a post along a bridge or beside a stack. Its foot is at 0, 0. */
-  const post = (g: Pen, high: number, colour: Rgb = ink.shade) => {
-    if (!light) {
+  /** A lamp on a post along a bridge or beside a stack. Its foot is at 0, 0; `place` says when its turn comes. */
+  const post = (g: Pen, high: number, colour: Rgb = ink.shade, place = 0) => {
+    const isOn = isLit(place);
+    if (isOn) {
       const G = g.createLinearGradient(0, 4 - high, 0, 0);
-      G.addColorStop(0, `rgba(${ink.lamp},.3)`);
-      G.addColorStop(1, `rgba(${ink.lamp},0)`);
+      const beam = light ? EVENING_LAMP : ink.lamp;
+      G.addColorStop(0, `rgba(${beam},${light ? 0.45 : 0.3})`);
+      G.addColorStop(1, `rgba(${beam},0)`);
       form(g, `M1.4 ${4.4 - high}L6.6 ${4.4 - high}L${4 + high / 2} 0L${4 - high / 2} 0Z`, G, 0);
-      pool(g, 4, 6 - high, 24, 24, 0.24);
+      pool(g, 4, 6 - high, 24, 24, 0.24, place);
     }
     draw(g, `M0 0L0 ${2 - high}Q0 ${-1 - high} 3 ${-1 - high}L4 ${-1 - high}L4 ${1 - high}`, 0.85, light ? tone(0.6, ink.iron) : tone(0.5, ink.iron));
-    at(g, 4, 4.6 - high, 1, () => dome(g, 0.72, colour));
+    at(g, 4, 4.6 - high, 1, () => dome(g, 0.72, colour, isOn));
   };
   /** The lamp of a reading table, 34 tall: a heavy brass foot, a bent stem, a green shade. `on` makes it brighter still. */
   const deskLamp = (g: Pen, on = 0) => {

@@ -15,6 +15,7 @@ export default async function Gone() {
   if (!page) notFound();
   return (
     <StatusFrame
+      fault="missing"
       tone="var(--dim)"
       eyebrow="Gone"
       title={`${page.title} was retired on ${retiredOnLabel(page.retired_on)}.`}

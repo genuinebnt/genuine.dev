@@ -1,4 +1,4 @@
-import { timeOfDay } from "../festival/timeOfDay";
+import { plainHour } from "../festival/hour";
 import { wear } from "../festival/wear";
 import { daysOf, isMoving, isWorld, loadCostume, outfitOn, previewedFestival, today, withEveryFestival, type FestivalSettings, type SentFestivals } from "../festivals";
 import { festivalMoves, motionIsReduced, readMotionPrefs } from "../motion";
@@ -30,12 +30,12 @@ async function dress(settings: FestivalSettings) {
   const light = isLightTheme();
   wear(costume, { back, front }, {
     light,
-    time: timeOfDay(new Date().getHours(), light),
+    hour: plainHour(light),
     // Only Home's scene goes by what a reader has read.
     finished: 0,
     series: { finished: 0, posts: 0 },
     days: !isWorld(outfit) && isMoving(outfit) ? daysOf(settings.seasons, outfit) : undefined,
-    home: false,
+    home: null,
     admin: false,
     motion: festivalMoves(readMotionPrefs()) && !motionIsReduced(),
     slowdown: 1,

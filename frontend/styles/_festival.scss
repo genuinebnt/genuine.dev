@@ -11,6 +11,8 @@ html[data-festival] body { background: transparent; }
 html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
 .fest-back { z-index: -1; }
 .fest-front { z-index: 2; }
+// What is hidden in Home's scene. It is an extra for the curious, so nothing says it is there but the pointer.
+.fest-spot { position: absolute; inset: 0 auto auto 0; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 // The same, inside something that does not scroll with the page: the header, a rail, the reading tools' button.
 .fest-layer { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; z-index: 3; pointer-events: none; }
 // Behind the box's words, over its own colour.

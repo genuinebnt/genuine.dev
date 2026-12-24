@@ -1,4 +1,5 @@
 import { TAU, glow, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { partyInks } from "./inks";
 
 type Boat = { x: number; y: number; size: number; hull: Rgb; dir: 1 | -1 };
@@ -8,19 +9,22 @@ const MOORINGS = [
   [1390, 19, 0.96], [1168, 27, 1.1], [1344, 25, 1.08], [990, 28, 1.1], [1424, 13, 0.78], [1236, 29, 1.12], [1130, 23, 1.02],
 ];
 
-/** One sailing boat: `on` with its lamp lit, or its sail up by day, and `strung` with lights along its rigging. */
+/** One sailing boat: `read` ones have their sail up by day and their lamp lit by night, and `strung` ones have lights along their rigging. */
 export function sailingBoat(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { gold, rose, blue, mint, cream, lamp } = partyInks(look);
 
-  return (g: Pen, { x, y, size, hull, dir }: Boat, on: boolean, strung: boolean) => {
+  return (g: Pen, { x, y, size, hull, dir }: Boat, read: boolean, strung: boolean) => {
+    const burns = read && isLit(x);
+    const on = light ? read : burns;
+    const shed = light ? EVENING_LAMP : lamp;
     g.save();
     g.translate(x, y);
-    if (!light && on) {
+    if (burns) {
       g.globalAlpha = 0.5;
       const G = g.createLinearGradient(0, 1, 0, 20 * size);
-      G.addColorStop(0, `rgb(${lamp})`);
-      G.addColorStop(1, `rgba(${lamp},0)`);
+      G.addColorStop(0, `rgb(${shed})`);
+      G.addColorStop(1, `rgba(${shed},0)`);
       g.fillStyle = G;
       for (let k = 0; k < 8; k++) g.fillRect(-1.6 + Math.sin(k * 1.9) * 1.1, 2 + k * 2.2 * size, 3.4 - k * 0.2, 1.1);
       g.globalAlpha = 1;
@@ -51,7 +55,7 @@ export function sailingBoat(look: Look) {
     g.beginPath();
     g.roundRect(-8, -8.4, 6.4, 5.2, 0.8);
     g.fill();
-    g.fillStyle = on ? (light ? "#f0b64c" : "#ffd98a") : tone(light ? 0.5 : 0.14, light ? [86, 118, 154] : [150, 170, 210]);
+    g.fillStyle = on ? (light && !burns ? "#f0b64c" : "#ffd98a") : tone(light ? 0.5 : 0.14, light ? [86, 118, 154] : [150, 170, 210]);
     g.fillRect(-7, -7.2, 1.8, 2);
     g.fillRect(-4.4, -7.2, 1.8, 2);
     /* mast, stays, boom */
@@ -104,20 +108,20 @@ export function sailingBoat(look: Look) {
             X = 1 + (ex - 1) * u,
             Y = -22.6 + (ey + 22.6) * u,
             ink = [rose, gold, blue, mint][k % 4];
-          if (!light) glow(g, X, Y, 2.8, ink, 0.5);
+          if (burns) glow(g, X, Y, 2.8, ink, 0.5);
           g.fillStyle = `rgb(${ink})`;
           g.beginPath();
           g.arc(X, Y, 0.75, 0, TAU);
           g.fill();
         }
     if (on) {
-      if (!light) {
-        glow(g, 1, -24, 11, lamp, 0.7);
-        glow(g, -4.6, -6, 8, lamp, 0.4);
+      if (burns) {
+        glow(g, 1, -24, 11, shed, light ? 0.4 : 0.7);
+        glow(g, -4.6, -6, 8, shed, light ? 0.25 : 0.4);
       }
-      g.fillStyle = light ? tone(0.9, gold) : "#ffe9bd";
+      g.fillStyle = burns ? "#ffe9bd" : tone(0.9, gold);
       g.beginPath();
-      g.arc(1, -24, light ? 1 : 1.5, 0, TAU);
+      g.arc(1, -24, burns ? 1.5 : 1, 0, TAU);
       g.fill();
     }
     g.restore();

@@ -34,7 +34,7 @@
   flex: 1; min-inline-size: 0; min-block-size: 60px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px;
   border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
 }
-.fst-pic { display: grid; place-items: center; inline-size: 48px; block-size: 44px; border-radius: 10px; background: color-mix(in oklab, var(--c) 11%, transparent); svg { inline-size: 40px; block-size: 36px; } }
+.fst-pic { display: grid; place-items: center; inline-size: 48px; block-size: 44px; border-radius: 10px; background: color-mix(in oklab, var(--c) 11%, transparent); svg { inline-size: 40px; block-size: 40px; } }
 .fst-nm {
   display: grid; gap: 2px; min-inline-size: 0;
   b { font-weight: 600; font-size: 14px; color: var(--fg); }
@@ -43,6 +43,7 @@
 .fst-st { font: 500 11.5px var(--mono); color: var(--dim); &.now { color: var(--c); } }
 
 .fst-det > .ly-pnh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fst-name { display: flex; align-items: center; gap: 8px; svg { inline-size: 26px; block-size: 26px; flex: none; } }
 .fst-view {
   overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
   img { display: block; inline-size: 100%; block-size: auto; }

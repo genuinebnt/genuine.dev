@@ -1,4 +1,4 @@
-import { edge, type Costume, type Drawing, type Part } from "./costume";
+import { edge, type Drawing, type Part, type PartKind, type Parts } from "./costume";
 import { TAU, seeded, smooth, type Box, type Pen } from "./look";
 import { besideParts, besideSign, footOf, onFacts, timerRing, workingSign, type Nowhere } from "./onTools";
 import { at } from "./pen";
@@ -86,8 +86,10 @@ const PERCH = 76;
 /** Seconds in which a medal's own things come. */
 const MEDAL = 1.4;
 
-/** A world's drawings for those parts, or `null` for a part that is not one of them. */
-export function worldTools(tools: WorldTools): Costume["dress"] {
+/** The parts of a page beyond Home, and of the site's own tools. */
+type Beyond = Extract<PartKind, "shelf" | "heading" | "calendar" | "lost" | "empty" | "search" | "panel" | "lead" | "key" | "welcome" | "thinking" | "timer" | "strip" | "parts" | "medal">;
+
+export function worldTools(tools: WorldTools): Pick<Parts, Beyond> {
   const { few } = tools.shelf;
   const up = tools.aloft?.by ?? 0;
   const land = tools.aloft?.land ?? tools.land;
@@ -151,40 +153,21 @@ export function worldTools(tools: WorldTools): Costume["dress"] {
     arrives: { lasts: MEDAL, plays: fresh, draw: (g, p) => at(g, box.w / 2, box.h / 2, 0, 1, () => tools.medal(g, box.w / 2, smooth(p))) },
   });
 
-  return (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "shelf":
-        return besideTitle(part, tools.shelf);
-      case "heading":
-        return besideTitle(part, tools.library);
-      case "calendar":
-        return besideTitle(part, tools.calendar);
-      case "lost":
-      case "empty":
-        return nowhere(part);
-      case "search":
-        return search(part);
-      case "panel":
-        return panel(part);
-      case "lead":
-        return onFacts(part, { ground: (g, x, w, floor) => tools.land(g, x, w, floor - 1, 19), stands: [...tools.facts] });
-      case "key":
-        return { area: edge(box, 7, 3), still: (g) => tools.key(g, box.w, index) };
-      case "welcome":
-        return besideSign(part, tools.welcome);
-      case "thinking":
-        return workingSign(part, tools.working);
-      case "timer":
-        return timerRing(part, tools.timer);
-      case "strip":
-        return onStrip(tools.strip)(part);
-      case "parts":
-        return besideParts(part, tools.parts);
-      case "medal":
-        return medal(part);
-      default:
-        return null;
-    }
+  return {
+    shelf: (part) => besideTitle(part, tools.shelf),
+    heading: (part) => besideTitle(part, tools.library),
+    calendar: (part) => besideTitle(part, tools.calendar),
+    lost: nowhere,
+    empty: nowhere,
+    search,
+    panel: (part) => panel(part),
+    lead: (part) => onFacts(part, { ground: (g, x, w, floor) => tools.land(g, x, w, floor - 1, 19), stands: [...tools.facts] }),
+    key: ({ box, index }) => ({ area: edge(box, 7, 3), still: (g) => tools.key(g, box.w, index) }),
+    welcome: (part) => besideSign(part, tools.welcome),
+    thinking: (part) => workingSign(part, tools.working),
+    timer: (part) => timerRing(part, tools.timer),
+    strip: onStrip(tools.strip),
+    parts: (part) => besideParts(part, tools.parts),
+    medal,
   };
 }

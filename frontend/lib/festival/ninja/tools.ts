@@ -118,14 +118,14 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     for (const [x, y, s] of [[0, -88, 1], [15, -94, 0.8], [27, -87, 0.8], [-150, -72, 0.6], [-162, -76, 0.5]]) at(g, x, y, s, () => draw(g, "M-6-2.4Q-3-3.4 0 0Q3-3.4 6-2.4", 1, tone(light ? 0.5 : 0.56, ink.cliff)));
   };
   /** The one you were looking for has left this in their place. */
-  const log = (g: Pen) => {
+  const log = (g: Pen, number = "404") => {
     plate(g, -5, -20, 10, 20, 1.4, wash(ink.wood, 0.7), 0.65);
     disc(g, 0, -20, 5, wash(ink.wood, 0.36), 0.6, 1.8);
     disc(g, 0, -20, 2.4, "rgba(0,0,0,0)", 0.4, 0.9);
     draw(g, "M-3-16L-3-8M3-14L3-4M-2-6L-2-2", 0.4);
     draw(g, "M5-12C9-13 9-16 12-17", 1.1, wash(ink.wood, 0.9));
     plate(g, -4.6, -14, 9.2, 6.8, 0.4, white, 0.4);
-    label(g, "404", 0, -10.6, 4, inkOn);
+    label(g, number, 0, -10.6, 4, inkOn);
   };
   /** Nothing but eyes, between the leaves. */
   const eyes = (g: Pen, x: number, y: number) => {
@@ -137,7 +137,7 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
   const lost: WorldTools["lost"] = {
     deep: { phone: 38, wide: 74 },
     headroom: { phone: 48, empty: 88, lost: 118 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const from = phone ? 0 : w * 0.12;
       const wide = w * 1.2 - from;
       const y = (top + h) / 2 + (phone ? 0 : 2);
@@ -178,7 +178,7 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
       if (!light) glow(g, mid + 58 * s, rise(mid) - 20 * s, 60 * s, ink.lamp, 0.26);
       stand(58, 1, () => stoneLantern(g));
       stand(0, 1.24, () => {
-        log(g);
+        log(g, number);
         puff(g, -13, -5, 6, 0.9);
         puff(g, 12, -4, 4.6, 0.8);
         puff(g, 7, -25, 4, 0.7);

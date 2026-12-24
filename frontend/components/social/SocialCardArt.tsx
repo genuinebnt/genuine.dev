@@ -1,19 +1,24 @@
 import type { CSSProperties } from "react";
-import { CARD_COLORS as C, CARD_HEIGHT, CARD_WIDTH, splitLastWord, titleSize, type SocialCardModel } from "../../lib/socialCard";
+import { CARD_COLORS as C, CARD_HEIGHT, CARD_WIDTH, SCENE_HEIGHT, SCENE_WIDTH, splitLastWord, titleSize, type SocialCardModel } from "../../lib/socialCard";
 
 /**
  * The share image (docs/redesign AuthorTools `.og`), drawn once for both places it
  * appears: rendered to PNG by `app/social/[slug]` (Satori, so flex layout and inline
  * styles only) and shown scaled in the Author tools preview.
+ *
+ * `scene` is the address or the data of a theme's picture. It stands along the foot of
+ * the card, and the words move up to leave it free.
  */
-export function SocialCardArt({ model }: { model: SocialCardModel }) {
+export function SocialCardArt({ model, scene = null }: { model: SocialCardModel; scene?: string | null }) {
   const frame: CSSProperties = {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
     display: "flex",
     flexDirection: "column",
-    justifyContent: "space-between",
-    padding: "64px 72px",
+    position: "relative",
+    justifyContent: scene ? "flex-start" : "space-between",
+    gap: scene ? 30 : 0,
+    padding: scene ? "56px 72px" : "64px 72px",
     color: C.fg,
     fontFamily: "Inter",
     backgroundColor: C.bg,
@@ -26,19 +31,35 @@ export function SocialCardArt({ model }: { model: SocialCardModel }) {
     border: `2px solid ${C.line}`,
   };
 
+  const domain = <span style={{ display: "flex", fontFamily: "JetBrains Mono", fontSize: 26, color: C.dim }}>{model.domain}</span>;
+  const isTitle = !(model.layout === "quote" && model.quote) && !(model.layout === "diagram" && model.image);
+
   return (
     <div style={frame}>
-      <Eyebrow model={model} />
-      {model.layout === "quote" && model.quote ? (
-        <QuoteBody model={model} />
-      ) : model.layout === "diagram" && model.image ? (
-        <DiagramBody model={model} />
-      ) : (
+      {scene && <Scene src={scene} height={isTitle ? SCENE_HEIGHT : SCENE_HEIGHT * BESIDE_MORE} />}
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <Eyebrow model={model} />
+        {scene && domain}
+      </div>
+      {isTitle ? (
         <Title text={model.title} size={titleSize(model.title)} />
+      ) : model.layout === "quote" ? (
+        <QuoteBody model={model} tight={scene !== null} />
+      ) : (
+        <DiagramBody model={model} tight={scene !== null} />
       )}
-      <span style={{ display: "flex", fontFamily: "JetBrains Mono", fontSize: 26, color: C.dim }}>{model.domain}</span>
+      {!scene && domain}
     </div>
   );
+}
+
+/** How much of a scene's size is left under a quote or a cover, which are taller than a title. */
+const BESIDE_MORE = 0.76;
+
+function Scene({ src, height }: { src: string; height: number }) {
+  const width = Math.round((height * SCENE_WIDTH) / SCENE_HEIGHT);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" width={width} height={height} style={{ position: "absolute", right: 0, bottom: 0 }} />;
 }
 
 function Eyebrow({ model }: { model: SocialCardModel }) {
@@ -79,6 +100,9 @@ function Title({ text, size }: { text: string; size: number }) {
           backgroundImage: `linear-gradient(90deg, ${C.accent}, ${C.violet}, ${C.blue})`,
           backgroundClip: "text",
           color: "transparent",
+          // The colour ends with the line, which is tighter than a letter that hangs below it.
+          paddingBottom: "0.14em",
+          marginBottom: "-0.14em",
         }}
       >
         {last}
@@ -87,10 +111,12 @@ function Title({ text, size }: { text: string; size: number }) {
   );
 }
 
-function QuoteBody({ model }: { model: SocialCardModel }) {
+function QuoteBody({ model, tight }: { model: SocialCardModel; tight: boolean }) {
+  const isLong = (model.quote ?? "").length > 140;
+  const size = tight ? (isLong ? 34 : 46) : isLong ? 40 : 52;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 28, maxWidth: 1000 }}>
-      <span style={{ display: "flex", fontSize: model.quote && model.quote.length > 140 ? 40 : 52, fontWeight: 800, lineHeight: 1.18, letterSpacing: "-0.02em" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: tight ? 16 : 28, maxWidth: 1000 }}>
+      <span style={{ display: "flex", fontSize: size, fontWeight: 800, lineHeight: 1.18, letterSpacing: "-0.02em" }}>
         “{model.quote}”
       </span>
       <span style={{ display: "flex", fontSize: 28, color: C.muted }}>{model.title}</span>
@@ -98,9 +124,9 @@ function QuoteBody({ model }: { model: SocialCardModel }) {
   );
 }
 
-function DiagramBody({ model }: { model: SocialCardModel }) {
+function DiagramBody({ model, tight }: { model: SocialCardModel; tight: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 48 }}>
+    <div style={{ display: "flex", alignItems: tight ? "flex-start" : "center", justifyContent: "space-between", gap: 48 }}>
       <div style={{ display: "flex", width: 520 }}>
         <Title text={model.title} size={Math.min(titleSize(model.title), 56)} />
       </div>
@@ -109,8 +135,8 @@ function DiagramBody({ model }: { model: SocialCardModel }) {
       <img
         src={model.image ?? ""}
         alt=""
-        width={480}
-        height={300}
+        width={tight ? 400 : 480}
+        height={tight ? 250 : 300}
         style={{ objectFit: "cover", objectPosition: model.imagePosition, borderRadius: 18, border: `2px solid ${C.line}` }}
       />
     </div>

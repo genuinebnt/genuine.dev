@@ -1,6 +1,9 @@
 import { twoDigits } from "../../dates";
 import { type Look, type Pen, type Rand } from "../look";
 
+/** A card of an error page as wide as this has room for the bush beside its sign. */
+export const ROOM_FOR_BUSH = 1000;
+
 /** Everything here is drawn in cells: whole numbers, one colour each. A part of the page draws them two pixels wide. */
 export const CELL = 2;
 export const cell = (g: Pen, x: number, y: number, w: number, h: number, colour: string) => {
@@ -67,6 +70,11 @@ export function arcadeInks({ light, tone }: Look) {
     cloudDark: c("#dfe8f4", "#383f62"),
     ghost: tone(light ? 0.42 : 0.5),
   };
+}
+/** `from` moved towards `to`, both written as #rrggbb. */
+export function mixed(from: string, to: string, share: number) {
+  const part = (colour: string, i: number) => parseInt(colour.slice(i, i + 2), 16);
+  return `rgb(${[1, 3, 5].map((i) => Math.round(part(from, i) + (part(to, i) - part(from, i)) * share)).join()})`;
 }
 export type ArcadeInks = ReturnType<typeof arcadeInks>;
 

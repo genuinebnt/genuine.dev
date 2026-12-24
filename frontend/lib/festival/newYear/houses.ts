@@ -1,12 +1,13 @@
 import { TAU, seeded, type Look, type Pen } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { partyInks } from "./inks";
 
 /** Rows of town houses. */
 export function houses(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { lamp } = partyInks(look);
 
-  /** Gables, flat roofs with tanks, domes, stepped tops and spires, standing on `base` from x0 to x1; `lit` of the windows have a light. */
+  /** Gables, flat roofs with tanks, domes, stepped tops and spires, standing on `base` from x0 to x1. `lit` is the share of the windows with somebody behind them, by day and by night: those of the night light up. */
   return (
     g: Pen,
     seed: number,
@@ -16,7 +17,7 @@ export function houses(look: Look) {
     h0: number,
     h1: number,
     k: number,
-    lit: number,
+    lit: readonly [day: number, night: number],
     tall: (x: number) => number = () => 1,
   ) => {
     const q = seeded(seed);
@@ -76,9 +77,12 @@ export function houses(look: Look) {
       g.fillRect(x - 0.5, y - 0.2, w + 1, 0.9);
       for (let a = x + 1.8; a < x + w - 2; a += 2.9)
         for (let b = y + 3; b < base - 2.5; b += 4) {
-          const [on, bright] = [glass() < lit, glass()];
-          if (on) {
-            g.fillStyle = light ? tone(0.3, [96, 122, 150]) : `rgba(${lamp},${0.55 + bright * 0.4})`;
+          const [chance, bright] = [glass(), glass()];
+          if (chance < lit[1] && isLit(a + b)) {
+            g.fillStyle = `rgba(${light ? EVENING_LAMP : lamp},${0.55 + bright * 0.4})`;
+            g.fillRect(a, b, 1.35, 2);
+          } else if (light && chance < lit[0]) {
+            g.fillStyle = tone(0.3, [96, 122, 150]);
             g.fillRect(a, b, 1.35, 2);
           } else if (bright < 0.55) {
             g.fillStyle = light ? tone(kk * 1.5) : tone(kk * 0.55);

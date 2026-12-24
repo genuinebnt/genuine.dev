@@ -247,7 +247,7 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
         const { x: x0, w } = wholeStretch(room);
         const x1 = x0 + w;
         const tall = (x: number) => smooth(((x - x0) / w) * 5) * smooth(((x1 - x) / w) * 5) * (0.72 + 0.28 * Math.sin(x * 0.021 + 1));
-        town(g, 44, x0, x1, top(along(0.5)) + 5, 14, 36, light ? 0.13 : 0.16, light ? 0.08 : 0.34, tall);
+        town(g, 44, x0, x1, top(along(0.5)) + 5, 14, 36, light ? 0.13 : 0.16, [0.08, 0.34], tall);
         overTown(g, room, room.floor);
         ground(g, light ? [206, 210, 220] : [78, 90, 116], light ? 0.9 : 0.8);
         const q = seeded(37);

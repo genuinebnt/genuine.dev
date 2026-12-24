@@ -1,4 +1,5 @@
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { questInks } from "./inks";
 
 /** What a map-maker draws on a map. Each stands with its foot at 0, 0, first as a thin outline and in colour once `inked`. */
@@ -6,13 +7,16 @@ export type Icon = (g: Pen, inked: boolean) => void;
 type P = readonly [number, number];
 
 export function icons(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const ink = questInks(look);
   const line = tone(light ? 0.78 : 0.72, ink.line);
   const pencil = tone(light ? 0.4 : 0.5, ink.line);
   /** Paper with nothing on it yet. */
   const blank = tone(light ? 0.18 : 0.24, ink.paper);
   const lit = `rgba(${ink.lamp},${light ? 0 : 0.95})`;
+  /** A window nobody has lit a candle behind, and one where somebody has. */
+  const pane = (isOn: boolean) => (light ? (isOn ? "#ffc24a" : line) : isOn ? lit : tone(0.1, ink.line));
+  const shine = (g: Pen, x: number, y: number, R: number, alpha: number) => glow(g, x, y, R, light ? EVENING_LAMP : ink.lamp, alpha);
   const wash = (colour: Rgb, amount = 0.72) => tone(light ? amount : amount * 0.86, colour);
 
   /** A shape: filled first, so what stands in front covers what is behind, and then its line. */
@@ -45,8 +49,9 @@ export function icons(look: Look) {
     g.fill();
   };
   const windowAt = (g: Pen, x: number, y: number, inked: boolean, w = 1.5, h = 2.4) => {
-    if (inked && !light) glow(g, x + w / 2, y + h / 2, 7, ink.lamp, 0.34);
-    g.fillStyle = inked ? (light ? line : lit) : pencil;
+    const isOn = isLit(x * 3.7 + y * 1.3);
+    if (inked && isOn) shine(g, x + w / 2, y + h / 2, 7, light ? 0.6 : 0.34);
+    g.fillStyle = inked ? pane(isOn) : pencil;
     g.beginPath();
     g.roundRect(x, y, w, h, [w / 2, w / 2, 0, 0]);
     g.fill();
@@ -396,7 +401,7 @@ export function icons(look: Look) {
     g.closePath();
     g.fillStyle = inked ? (light ? tone(0.82, ink.line) : tone(0.06, ink.line)) : pencil;
     g.fill();
-    if (inked && !light) glow(g, -5.4, 0, 9, ink.lamp, 0.5);
+    if (inked && isLit(9)) shine(g, -5.4, 0, 9, light ? 0.75 : 0.5);
     stroke(g, [[-9.8, 3], [-9.8, -4.4], [-1, -4.4], [-1, 3]], inked, 1.2, inked ? wash(ink.wood, 1) : pencil);
   };
   const pass: Icon = (g, inked) => {
@@ -428,14 +433,14 @@ export function icons(look: Look) {
     const tent = (x: number, y: number, s: number, colour: Rgb) => {
       shape(g, [[x - 7 * s, y], [x - 0.4 * s, y - 9.6 * s], [x + 5 * s, y]], inked, colour, 0.74);
       shape(g, [[x + 5 * s, y], [x - 0.4 * s, y - 9.6 * s], [x + 7 * s, y - 10.4 * s], [x + 12 * s, y - 1.4 * s]], inked, colour, 0.6);
-      shape(g, [[x - 2.4 * s, y], [x - 0.6 * s, y - 6 * s], [x + 1.2 * s, y]], inked, inked && !light ? ink.lamp : ink.line, 0.8, 0.5);
+      shape(g, [[x - 2.4 * s, y], [x - 0.6 * s, y - 6 * s], [x + 1.2 * s, y]], inked, inked && isLit(x) ? ink.lamp : ink.line, 0.8, 0.5);
     };
     tent(-10, -4, 0.8, ink.gold);
     tent(7, -1, 1, ink.roof);
     stroke(g, [[-4.6, 4], [0.4, 1.8]], inked, 1);
     stroke(g, [[-4, 1.8], [0.8, 4]], inked, 1);
     if (!inked) return;
-    if (!light) glow(g, -2, 0, 13, ink.lamp, 0.4);
+    if (isLit(13)) shine(g, -2, 0, 13, light ? 0.6 : 0.4);
     g.fillStyle = `rgb(${light ? ink.gold : ink.lamp})`;
     g.beginPath();
     g.moveTo(-3.8, 2);
@@ -472,7 +477,7 @@ export function icons(look: Look) {
     g.arc(0.6, -9.6, 4.2, Math.PI, TAU);
     g.lineTo(4.8, -5);
     g.closePath();
-    g.fillStyle = inked ? (light ? wash(ink.wood, 1) : lit) : pencil;
+    g.fillStyle = inked ? (light && !isLit(15) ? wash(ink.wood, 1) : pane(isLit(15))) : pencil;
     g.fill();
     g.strokeStyle = inked ? line : pencil;
     g.lineWidth = 0.6;

@@ -1,7 +1,9 @@
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { fadeScene, worldCostume } from "../world";
+import { sliceAlive } from "./alive";
 import { sliceThings } from "./things";
 import { sliceTools } from "./tools";
 
@@ -13,11 +15,16 @@ export const BIRDS = 16;
 
 /** An ordinary afternoon in a small town by the sea. Each finished post is one more bird on the wires. */
 export const slice: MakeCostume = (look, moving) => {
-  const { light, tone, finished } = look;
+  const alive = sliceAlive(look);
+  const { light, tone, finished, hour, isLit } = look;
   const things = sliceThings(look);
   const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
+  const { wash: evening, gleam } = twilight(look, 122);
+  /** A window or a lamp at x, by day, dark, or lit. */
+  const lit = (x: number, day: string, on = `rgb(${ink.lamp})`) => (isLit(x) ? (light ? "#ffd670" : on) : light ? day : tone(0.24, ink.roof));
+  const shine = (g: Pen, x: number, y: number, R: number, alpha: number) => glow(g, x, y, R, light ? EVENING_LAMP : ink.lamp, alpha);
   const settled = Math.min(BIRDS, finished);
 
   // ── The town ──
@@ -79,13 +86,13 @@ export const slice: MakeCostume = (look, moving) => {
       inside(g, body, () => (plate(g, -31, -11, 62, 9, 0, wash(ink.teal, 0.76), 0), plate(g, -31, -12.6, 62, 1.2, 0, wash(ink.yellow, 0.9), 0)));
       draw(g, body, 0.65);
       plate(g, -27, -27, 54, 2.2, 1, tone(light ? 0.5 : 0.44, ink.stone), 0.45);
-      if (!light) glow(g, 0, -17, 38, ink.lamp, 0.26);
-      for (const u of [-26, -8, 2, 20]) plate(g, u, -21.6, 6.4, 7, 0.8, light ? "#e4f4fb" : `rgb(${ink.lamp})`, 0.45);
-      for (const u of [-18, 11]) plate(g, u, -22, 7.4, 18.4, 0.6, light ? "#eef8fb" : "#fff0c6", 0.5);
+      if (hour.lamps > 0.3) shine(g, 0, -17, 38, 0.26);
+      for (const u of [-26, -8, 2, 20]) plate(g, u, -21.6, 6.4, 7, 0.8, lit(0.5, "#e4f4fb"), 0.45);
+      for (const u of [-18, 11]) plate(g, u, -22, 7.4, 18.4, 0.6, lit(0.5, "#eef8fb", "#fff0c6"), 0.5);
       for (const u of [-23.4, -5, 4.6, 22.6]) disc(g, u, -16.6, 1.6, light ? tone(0.6, ink.line) : dark, 0);
       for (const u of [-22, -14, 14, 22]) disc(g, u, -1.8, 2, dark, 0.35);
       if (i === 0) label(g, "main", 0, -7.4, 4, "#fff");
-      if (i === cars - 1) (lamp(g, 30, -8, 1.3, ink.yellow, 1, 14), plate(g, 27, -21.6, 3, 7, 0.4, light ? "#e4f4fb" : `rgb(${ink.lamp})`, 0.4));
+      if (i === cars - 1) (lamp(g, 30, -8, 1.3, ink.yellow, 1, 14), plate(g, 27, -21.6, 3, 7, 0.4, lit(0.5, "#e4f4fb"), 0.4));
     });
   };
   const CROSS = 1290;
@@ -99,6 +106,7 @@ export const slice: MakeCostume = (look, moving) => {
         G.addColorStop(1, tone(light ? 0.5 : 0.5, ink.dusk));
         c.fillStyle = G;
         c.fillRect(SCENE.left, 0, SCENE.width, 240);
+        evening(c);
         if (!light) {
           stars(c, 150);
           glow(c, 1012, 40, 40, [255, 246, 220], 0.24);
@@ -110,6 +118,7 @@ export const slice: MakeCostume = (look, moving) => {
         // The sea, and a headland with a small lighthouse.
         c.fillStyle = tone(light ? 0.52 : 0.46, ink.sea);
         c.fillRect(SCENE.left, 118, SCENE.width, 60);
+        gleam(c, SCENE.left, 118, SCENE.width, 34);
         for (let i = 0; i < 26; i++) draw(c, `M${900 + ((i * 97) % 420)} ${121 + ((i * 7) % 16)}l${6 + ((i * 5) % 12)} 0`, 0.7, light ? "rgba(255,255,255,.8)" : "rgba(210,220,255,.34)");
         form(c, "M880 120C910 108 950 106 984 112C1004 115 1020 118 1034 120Z", tone(light ? 0.4 : 0.36, ink.leaf), 0);
         // The hill, with houses all the way up.
@@ -141,7 +150,7 @@ export const slice: MakeCostume = (look, moving) => {
           draw(c, "M-40-4L44-4", 1, wash(ink.yellow, 0.9));
           for (const dx of [-28, 0, 28]) plate(c, dx - 1.2, -30, 2.4, 25, 0.3, white, 0.45);
           plate(c, -26, -25, 26, 20, 0.3, tone(light ? 0.34 : 0.4, ink.wall), 0.45);
-          plate(c, -22, -20, 7, 6, 0.4, pane, 0.4);
+          plate(c, -22, -20, 7, 6, 0.4, lit(3, pane), 0.4);
           plate(c, -12, -20, 7, 15, 0.4, tone(0.6, ink.wood), 0.4);
           form(c, "M-38-29L-32-36L36-36L42-29Z", wash(ink.tile, 0.62), 0.55);
           for (let u = -34; u < 40; u += 4) draw(c, `M${u} -29l1-7`, 0.25);
@@ -150,7 +159,7 @@ export const slice: MakeCostume = (look, moving) => {
           label(c, "localhost", 19.5, -20.6, 4.3);
           plate(c, 8, -10, 16, 1.6, 0.4, wash(ink.teal, 0.8), 0.4);
           draw(c, "M10-8.4L10-5M22-8.4L22-5", 0.7);
-          if (!light) for (const dx of [-14, 20]) lamp(c, dx, -28.4, 1.4, ink.lamp, 1, 16);
+          for (const dx of [-14, 20]) if (isLit(dx)) (shine(c, dx, -26, 17, 0.5), disc(c, dx, -28.4, 1.4, lit(dx, ""), 0));
         });
         for (const [x, y, r] of [[968, 160, 14], [986, 160, 10], [1108, 160, 9]]) tree(c, x, y, r, x + 5, 0.6);
         // The street this side: a wall, a road, and the way over the line.
@@ -229,6 +238,7 @@ export const slice: MakeCostume = (look, moving) => {
   };
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: sliceTools(look, things),
     avatarMargin: "8px 10px 0 8px",

@@ -32,6 +32,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [CONTENT-BACKUP.md](CONTENT-BACKUP.md) | Sample-content switch and the GitHub content backup: layout, token scopes, restore steps. |
 | [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) | **One-page runbook** to rebuild the site on a new VM, and what the monthly restore drill proves. |
 | [UI-GUIDELINES.md](UI-GUIDELINES.md) | **Read before any UI change.** The layout rules, the checks behind them (`just check-ui`), and what they cannot see. |
+| [THEMES.md](THEMES.md) | **Read before adding a theme, or a new part to any theme.** Everything a theme has, what each one does there, and how the list keeps itself complete. |
 | [EDGE-COPIES.md](EDGE-COPIES.md) | Public pages kept near the readers by Cloudflare: what is kept, when copies go, how to switch it on; read before adding a public page, answer or table. |
 | [SANDBOX.md](SANDBOX.md) | One-command dev sandbox for cloud and agent sessions (`scripts/sandbox.sh`): Postgres + pgvector, WASM, dev servers by pid, gotchas. |
 | [RUNNABLE-CODE.md](RUNNABLE-CODE.md) | Runnable code blocks: how Run works, the sandbox runner, threat model, what is not built. |

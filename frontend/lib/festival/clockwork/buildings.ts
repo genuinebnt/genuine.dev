@@ -23,7 +23,7 @@ const leanOf = (w: number, roof: number) => Math.min(roof * 0.5, w * 0.2);
 
 /** The houses of the town, the workshop on the corner and the house of the great wheel. */
 export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, finished: number) {
-  const { light, pick, hue, near, distant, lit, metal, shine, wheel, meshed, jewel, screw, smallClock, barDial, hands } = things;
+  const { light, isLit, pick, hue, near, distant, lit, glass: glassOf, metal, shine, wheel, meshed, jewel, screw, smallClock, barDial, hands } = things;
 
   /** A thread of smoke that goes up from x, y and is gone after `high`. */
   const smoke = (g: Pen, x: number, y: number, high: number) => {
@@ -76,11 +76,12 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
       const on = q() < 0.46;
       if (r === rows - 1 && c === door) {
         k.plate(g, middle - s * 0.55, y - s * 2.2, s * 1.1, s * 2.2, 0, hue(VERDIGRIS, away, 0.24), s > 3 ? 0.35 : 0);
-        if (s > 3) k.plate(g, middle - s * 0.34, y - s * 2, s * 0.68, s * 0.7, 0, pick(hue(SLATE, away, 0.1), lit(0.8 - away * 0.4)), 0);
+        if (s > 3) k.plate(g, middle - s * 0.34, y - s * 2, s * 0.68, s * 0.7, 0, glassOf(seed, hue(SLATE, away, 0.1), lit(0.8 - away * 0.4), away), 0);
         continue;
       }
       const [wx, wy] = [middle - ww / 2, t + (h * (r + 0.5)) / rows - wh / 2 + s * 0.1];
-      k.plate(g, wx, wy, ww, wh, 0, light ? hue(SLATE, away, 0.22) : on ? lit(0.86 - away * 0.55) : hue(SLATE, away, 0.5), s > 3 ? 0.35 : 0);
+      const day = hue(SLATE, away, 0.22);
+      k.plate(g, wx, wy, ww, wh, 0, on ? glassOf(seed + r * 7 + c * 3, day, lit(0.86 - away * 0.55), away) : light ? day : hue(SLATE, away, 0.5), s > 3 ? 0.35 : 0);
       if (s > 3) {
         k.draw(g, `M${n(wx + ww / 2)} ${n(wy)}l0 ${n(wh)}M${n(wx)} ${n(wy + wh * 0.42)}l${n(ww)} 0`, 0.25, light ? hue(ENAMEL, away) : k.line);
         k.plate(g, wx - s * 0.15, wy + wh, ww + s * 0.3, s * 0.18, 0, hue(STONE, away, 0.1), 0.25);
@@ -104,8 +105,10 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
 
   const sash = (g: Pen, x: number, y: number, w: number, h: number, on: boolean) => {
     near.plate(g, x - 1, y - 1, w + 2, h + 2, 0.3, hue(ENAMEL), 0.45);
-    near.plate(g, x, y, w, h, 0, light ? "rgb(190,206,218)" : on ? "rgb(248,204,134)" : "rgb(26,34,50)", 0.4);
-    if (light || on) for (const side of [1, -1]) near.at(g, side > 0 ? x : x + w, y, side, () => near.form(g, `M0 0L0 ${n(h * 0.8)}C${n(w * 0.24)} ${n(h * 0.6)} ${n(w * 0.3)} ${n(h * 0.3)} ${n(w * 0.34)} 0Z`, pick("rgb(244,242,234)", "rgb(214,162,100)"), 0.25));
+    const isOn = on && isLit(x);
+    near.plate(g, x, y, w, h, 0, light ? (isOn ? "#ffcd74" : "rgb(190,206,218)") : isOn ? "rgb(248,204,134)" : "rgb(26,34,50)", 0.4);
+    if (isOn && light) shine(g, x + w / 2, y + h / 2, h * 1.1, 0.34, x);
+    if (light || isOn) for (const side of [1, -1]) near.at(g, side > 0 ? x : x + w, y, side, () => near.form(g, `M0 0L0 ${n(h * 0.8)}C${n(w * 0.24)} ${n(h * 0.6)} ${n(w * 0.3)} ${n(h * 0.3)} ${n(w * 0.34)} 0Z`, pick("rgb(244,242,234)", "rgb(214,162,100)"), 0.25));
     near.draw(g, `M${n(x)} ${n(y + h / 2)}l${w} 0M${n(x + w / 2)} ${n(y)}l0 ${h}`, 0.6, pick("#fdfcf6", "rgb(110,84,62)"));
     near.plate(g, x - 2.4, y + h + 0.6, w + 4.8, 1.8, 0.2, hue(STONE, 0, 0.06), 0.4);
   };
@@ -160,7 +163,7 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
     k.plate(g, 9, -56.4, wide - 9, 10.4, 0.2, wood, 0.5);
     k.label(g, "cron & sons", 44, -51.2, 8.4, pick("#fbf5e2", "rgb(248,230,190)"), SERIF);
     k.plate(g, 9, -46, wide - 9, 46, 0, hue(VERDIGRIS, 0, 0.14), 0.45);
-    const glass = pick("rgb(218,229,235)", "rgb(236,190,120)");
+    const glass = glassOf(13, "rgb(218,229,235)", "rgb(236,190,120)");
     const timber = pick(hue(WOOD, 0.2), "rgb(120,82,52)");
     k.plate(g, 13, -43, 40, 29, 0.4, glass, 0.55);
     k.at(g, 13, 0, 1, () => {
@@ -171,6 +174,7 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
         else if (y < -30) k.disc(g, x, y - r, 0.5, metal.deep, 0);
       }
     });
+    if (light && isLit(13)) shine(g, 33, -28, 40, 0.3, 13);
     if (light) k.draw(g, "M44-18L50-32M47.4-17L51.4-26", 0.7, "rgba(255,255,255,.55)");
     k.plate(g, 12, -14, 42, 1.8, 0.2, wood, 0.4);
     k.plate(g, 14, -10.4, 38, 8, 0.4, "rgba(0,0,0,0)", 0.35);

@@ -86,7 +86,7 @@ export function NewsletterOutcome({ action, token, latest }: Props) {
       return <ExpiredLink email={outcome.email} />;
     case "unknown-link":
       return (
-        <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
+        <StatusCentre fault="closed" tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
           <p>It may have been used already, or copied with a character missing.</p>
           <div className="st-row">
             <Link className="k-btn go" href={FOLLOW_EMAIL_HREF}>Subscribe again</Link>
@@ -96,7 +96,7 @@ export function NewsletterOutcome({ action, token, latest }: Props) {
       );
     case "failed":
       return (
-        <StatusCentre tone="var(--bad)" title="Something broke on our side.">
+        <StatusCentre fault="broken" tone="var(--bad)" title="Something broke on our side.">
           <p>The server didn&rsquo;t answer. Nothing you did; open the link again in a moment.</p>
         </StatusCentre>
       );
@@ -136,7 +136,7 @@ function ExpiredLink({ email }: { email: string }) {
   }
 
   return (
-    <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link has expired.">
+    <StatusCentre fault="closed" tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link has expired.">
       <p>Confirmation links last 24 hours. Send a fresh one.</p>
       <form className="st-form" onSubmit={send}>
         <input {...fieldProps("email")} type="email" required value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Email" />
