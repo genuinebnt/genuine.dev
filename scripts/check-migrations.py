@@ -11,8 +11,6 @@
    Postgres is the only source of truth, so the safe shape is additive: add columns or tables, copy, then stop
    reading the old ones. The comment makes an intended loss visible in review and in the deploy log.
 
-3. Every table a migration makes is named in docs/ARCHITECTURE.md, so its diagram never falls behind.
-
 Every deploy also backs the database up first (deploy/deploy.sh), so this is the early warning, not the only one.
 """
 import pathlib
@@ -22,7 +20,6 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MIGRATIONS = "backend/migrations"
-DIAGRAM = "docs/ARCHITECTURE.md"
 
 DESTRUCTIVE = [
     (r"\bDROP\s+TABLE\b", "DROP TABLE"),
@@ -42,17 +39,6 @@ def destructive_statements(sql):
     """The kinds of destructive statement in a migration, ignoring comments."""
     code = re.sub(r"--[^\n]*", "", sql)
     return [name for pattern, name in DESTRUCTIVE if re.search(pattern, code, re.I)]
-
-
-def undrawn_tables():
-    """The tables the migrations leave behind that the diagram does not name."""
-    tables = set()
-    for migration in sorted((ROOT / MIGRATIONS).glob("*.sql")):
-        code = re.sub(r"--[^\n]*", "", migration.read_text())
-        tables |= set(re.findall(r"\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(\w+)", code, re.I))
-        tables -= set(re.findall(r"\bdrop\s+table\s+(?:if\s+exists\s+)?(\w+)", code, re.I))
-    drawn = set(re.findall(r"\w+", (ROOT / DIAGRAM).read_text()))
-    return sorted(tables - drawn)
 
 
 def main():
@@ -78,9 +64,6 @@ def main():
                 f"migration {paths[0]} can destroy stored data ({', '.join(found)}). Add columns or tables and copy "
                 "instead. Only if the loss is truly intended, say why in a `-- allow-data-loss: <why>` comment"
             )
-
-    for table in undrawn_tables():
-        problems.append(f"the table {table} is not in the diagram of {DIAGRAM}; add a line that says what it holds")
 
     for loss in intended_losses:
         print(f"::warning::intended data loss in {loss}")

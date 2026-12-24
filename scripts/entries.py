@@ -12,7 +12,8 @@ pick the same one:
     python3 scripts/entries.py check [--base REV]     names and shapes are valid; ids are unique; with --base,
                                                       nothing new is written into the frozen archive or ADR table
 
-See docs/changelog/README.md and docs/adr/README.md. `check` runs in CI and in `just check-docs`.
+See docs/changelog/README.md and docs/adr/README.md. `check` runs in CI and in `just check-docs`; it also asks
+that docs/ARCHITECTURE.md names every table the migrations make.
 """
 import argparse
 import datetime
@@ -158,6 +159,18 @@ def check_migration_names(problems):
         versions[version] = path.name
 
 
+def check_drawn_tables(problems):
+    """Every table the migrations leave behind is named in ARCHITECTURE.md, so its diagram never falls behind."""
+    tables = set()
+    for migration in sorted(MIGRATIONS.glob("*.sql")):
+        code = re.sub(r"--[^\n]*", "", migration.read_text())
+        tables |= set(re.findall(r"\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(\w+)", code, re.I))
+        tables -= set(re.findall(r"\bdrop\s+table\s+(?:if\s+exists\s+)?(\w+)", code, re.I))
+    drawn = set(re.findall(r"\w+", ARCHITECTURE.read_text()))
+    for table in sorted(tables - drawn):
+        problems.append(f"the table {table} is not in the diagram of docs/ARCHITECTURE.md; add a line that says what it holds")
+
+
 def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
@@ -188,6 +201,7 @@ def check(base):
     check_entry_files(ADR_DIR, "adr", problems, require_status=True)
     check_legacy_adr_ids(problems)
     check_migration_names(problems)
+    check_drawn_tables(problems)
     for problem in problems:
         print(f"::error::{problem}")
     if problems:
