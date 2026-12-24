@@ -4,12 +4,13 @@
 use std::sync::Arc;
 
 use agent_ports::stores::{
-    ConversationStore, MemorySearch, MemoryStore, PageIndex, ProposalStore, TurnSearch,
+    ConversationStore, MemorySearch, MemoryStore, PageIndex, ProposalStore, TurnSearch, UsageStore,
 };
 use agent_store_postgres::{PgConversations, PgMemories, PgProposals};
 use sqlx::PgPool;
 
 use super::journal::JournalRecords;
+use crate::infra::ai_usage::store::PgUsage;
 use crate::infra::page_index::PgPageIndex;
 
 /// One of each store.
@@ -25,8 +26,16 @@ pub struct Stores {
     pub memories: Arc<dyn MemoryStore>,
     /// The same, to find by meaning.
     pub memory_search: Arc<dyn MemorySearch>,
+    /// What requests to models cost.
+    pub usage: Arc<dyn UsageStore>,
     /// The site's pages, to look things up in.
     pub pages: Arc<dyn PageIndex>,
+}
+
+/// The store of what requests cost, for whoever has only a pool: requests leave from every part of the app, and most of
+/// those know nothing of the assistant.
+pub fn usage(pool: &PgPool) -> Arc<dyn UsageStore> {
+    Arc::new(PgUsage::new(pool.clone()))
 }
 
 impl Stores {
@@ -42,6 +51,7 @@ impl Stores {
             turns: conversations,
             memories: memories.clone(),
             memory_search: memories,
+            usage: usage(pool),
             proposals: Arc::new(PgProposals::new(pool.clone())),
             pages: Arc::new(PgPageIndex::new(pool.clone())),
         }

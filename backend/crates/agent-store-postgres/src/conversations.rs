@@ -484,6 +484,31 @@ impl ConversationStore for PgConversations {
         })
     }
 
+    fn finished_after(
+        &self,
+        after_ms: u64,
+        most: usize,
+    ) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>> {
+        Box::pin(async move {
+            // Compared as a reader sees them, in whole milliseconds, or the last turn read would be found again.
+            let rows: Vec<TurnRow> = sqlx::query_as(concat!(
+                "select ",
+                turn_columns!(),
+                " from agent_thread_turns t \
+                 where t.status = 'finished' and date_trunc('milliseconds', t.created_at) > to_timestamp($1 / 1000.0) \
+                 order by t.created_at desc, t.run_id desc limit $2"
+            ))
+            .bind(i64::try_from(after_ms).map_err(failed)?)
+            .bind(count(most))
+            .fetch_all(&self.pool)
+            .await
+            .map_err(failed)?;
+            let mut turns: Vec<Turn> = read(rows)?;
+            turns.reverse();
+            Ok(turns)
+        })
+    }
+
     fn turns(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>> {
         Box::pin(async move {
             let rows: Vec<TurnRow> = sqlx::query_as(concat!(

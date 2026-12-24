@@ -197,7 +197,7 @@ pub async fn generate(
         Err(error) => {
             match &error {
                 AppError::Ai(_) | AppError::AiRateLimited(_) => {
-                    sent.refused(Outcome::of_error(&error), "").await;
+                    sent.refused(ai_usage::outcome_of_error(&error), "").await;
                 }
                 _ => sent.never_left(),
             }

@@ -126,6 +126,13 @@ async fn a_turn_reads_back_and_ends(store: &dyn ConversationStore) {
     assert!(ended.outside_text);
     assert_eq!(ended.offered, ["ring"]);
     assert!(ok(store.by_run(&[self::run()]).await).is_empty());
+
+    let going = begun(store, id, Some(run), "Still going").await;
+    let newest = ok(store.finished_after(0, 1).await);
+    assert_eq!(runs(&newest), [run], "one still going is not finished");
+    let after = ok(store.finished_after(ended.asked_at_ms, 10).await);
+    assert!(!runs(&after).contains(&run), "a turn is not after itself");
+    ok(store.end(going, answered("Done.")).await);
 }
 
 async fn going_another_way_keeps_the_way_it_leaves(store: &dyn ConversationStore) {

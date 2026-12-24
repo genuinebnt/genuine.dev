@@ -165,7 +165,7 @@ pub async fn clear_old(pool: &PgPool, stores: &Stores) -> JobOutcome {
         ),
         swept(
             "AI requests",
-            crate::infra::ai_usage::keep::trim(pool).await,
+            crate::infra::ai_usage::keep::trim(&*stores.usage).await,
         ),
         swept("memory recalls", trim_recalls(stores).await),
     ];
