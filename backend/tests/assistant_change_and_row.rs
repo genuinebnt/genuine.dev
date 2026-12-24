@@ -14,7 +14,7 @@ use genuine_dev::infra::seed_control::{self, SeedChoice};
 use serde_json::json;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 /// Takes back a change nobody made, which the journal refuses.
 fn refused() -> ChangeNote {
@@ -88,19 +88,25 @@ async fn a_saved_view_and_the_sample_choice_stay_as_they_were_when_the_row_is_re
 async fn a_memory_is_not_kept_or_trashed_when_the_row_is_refused() {
     let pool = fresh_database().await;
     let everywhere = genuine_dev::infra::agent::memory_scope::Scope::Everywhere;
-    let kept = memory::keep_noted(&pool, &everywhere, "Short titles", false, None, |_, _| {
-        Some(refused())
-    })
+    let kept = memory::keep_noted(
+        &stores(&pool),
+        &everywhere,
+        "Short titles",
+        false,
+        None,
+        |_, _| Some(refused()),
+    )
     .await;
     assert!(kept.is_err());
     assert!(
-        memory::list(&pool, None, false)
+        memory::list(&stores(&pool), None, false)
             .await
             .expect("list")
             .is_empty()
     );
 
-    let Ok(Ok(Kept::New(id))) = memory::keep(&pool, "Short titles", false, None).await else {
+    let Ok(Ok(Kept::New(id))) = memory::keep(&stores(&pool), "Short titles", false, None).await
+    else {
         panic!("a new memory");
     };
     let trashed = Patch {
@@ -108,11 +114,14 @@ async fn a_memory_is_not_kept_or_trashed_when_the_row_is_refused() {
         ..Patch::default()
     };
     assert!(
-        memory::update_noted(&pool, id, trashed, Some(&refused()))
+        memory::update_noted(&stores(&pool), id, trashed, Some(&refused()))
             .await
             .is_err()
     );
-    let memory = memory::get(&pool, id).await.expect("read").expect("there");
+    let memory = memory::get(&stores(&pool), id)
+        .await
+        .expect("read")
+        .expect("there");
     assert!(memory.trashed_at.is_none());
 }
 

@@ -2,9 +2,11 @@
 //! is gone when the process stops.
 
 mod conversations;
+mod memories;
 mod pages;
 mod proposals;
 
 pub use conversations::InMemoryConversations;
+pub use memories::InMemoryMemories;
 pub use pages::{InMemoryPages, IndexedPiece};
 pub use proposals::InMemoryProposals;

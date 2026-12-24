@@ -3013,7 +3013,7 @@ owner dropped on 2026-12-22 that comes back here says so.
 `infra/ai_usage`, so nothing but this site's Postgres can hold them. Each gets a trait in `agent-ports`, an in-memory version in `agent-testkit`
 and a Postgres version, and both pass the same list of cases, as the run log already does (`agent-testkit::conformance`). Nothing a reader or the
 owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector`), without a crate of its own.
-- [ ] P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
+- [x] (2026-12-24, `agent_ports::stores::{MemoryStore, MemorySearch}`, `infra/agent/memory*.rs`) P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
 - [x] (2026-12-24, `agent_ports::stores::{ConversationStore, TurnSearch}`, `infra/agent/{threads,context,turn_search,thread_clear}.rs`) P1 Conversations: threads, turns, running summary, search over past turns, clear and undo
 - [x] (2026-12-24, `agent_ports::stores::PageIndex`, `infra/page_index.rs`, `agent_core::retrieval`) P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
 - [x] (2026-12-24, `agent_ports::stores::ProposalStore`, ADR 2026-12-24-assistant-stores-behind-traits) P1 Proposals: leave, list, decide once, go stale
@@ -3021,10 +3021,10 @@ owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector
 - [ ] P1 The host reaches these five stores only through the interfaces; a check fails when SQL on their tables turns up elsewhere
 - [ ] P2 Start-up says which stores keep nothing across a restart, and `require_durable` refuses to start with one
 
-**71.2 The current MCP version.** Our server speaks 2025-06-18 and our client 2025-03-26. The current one, 2026-07-28, drops the handshake and
+**71.2 The current MCP version.** Our server spoke 2025-06-18 and our client 2025-03-26. The current one, 2026-07-28, drops the handshake and
 sessions: each request carries its version, and a result says whether it is complete or needs an answer. Older clients and servers keep working.
 - [x] (2026-12-24, `infra/agent/mcp_wire.rs`, ADR 2026-12-24-mcp-current-version; tests/mcp_server.rs and curl) P1 Server: `server/discover`, version and capabilities read from each request, `Mcp-Method` and `Mcp-Name` checked against the body, `resultType`, `ttlMs` and `cacheScope`, the new error codes; 2025-06-18 and older still answered with the handshake
-- [ ] P1 Client: asks each server which version it speaks and uses 2026-07-28 where it can, the handshake elsewhere; an answer that asks for input is a clear refusal, never a silent success
+- [x] (2026-12-24, `agent-connect/src/mcp/wire.rs`, tests/mcp_versions.rs; tried on five public servers) P1 Client: asks each server which version it speaks and uses 2026-07-28 where it can, the handshake elsewhere; an answer that asks for input is a clear refusal, never a silent success
 - [x] (2026-12-24, `proposal_state`, only for suggestions that came through MCP) P2 A proposal left through MCP can be followed: its state (waiting, accepted, turned down, out of date) is read back with a tool
 
 **71.3 Working on admin pages.** The assistant's screen actions stop at the editor and at opening a page. A page registers what it has (filters,

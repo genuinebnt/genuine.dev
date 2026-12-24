@@ -278,7 +278,7 @@ async fn the_export_holds_conversations_memories_and_runs_and_nothing_deleted() 
         .execute(&pool)
         .await
         .expect("deleted");
-    memory::keep(&pool, "Writes British English", false, None)
+    memory::keep(&stores(&pool), "Writes British English", false, None)
         .await
         .expect("a note")
         .expect("not refused");

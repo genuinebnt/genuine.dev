@@ -19,6 +19,7 @@ use super::journal;
 use super::memory::{self, Kept, Patch, Refused};
 use super::memory_cleanup;
 use super::memory_scope::Scope;
+use super::stores::Stores;
 use super::turn_search;
 use super::undo::Reversal;
 use crate::app::ports::{ChangeNote, MadeChange};
@@ -101,7 +102,7 @@ impl Tool for SearchConversations {
 
 struct Review {
     descriptor: ToolDescriptor,
-    pool: PgPool,
+    stores: Stores,
 }
 
 impl Tool for Review {
@@ -115,7 +116,7 @@ impl Tool for Review {
         _args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let review = memory_cleanup::review(&self.pool)
+            let review = memory_cleanup::review(&self.stores)
                 .await
                 .map_err(|error| ToolError {
                     class: ToolErrorClass::Failed,
@@ -133,6 +134,7 @@ impl Tool for Review {
 struct Remember {
     descriptor: ToolDescriptor,
     pool: PgPool,
+    stores: Stores,
 }
 
 #[derive(Deserialize)]
@@ -208,7 +210,7 @@ impl Tool for Remember {
             let run = Some(context.run.0);
             let entry = Uuid::now_v7();
             let kept = memory::keep_noted(
-                &self.pool,
+                &self.stores,
                 &scope,
                 &args.text,
                 args.always,
@@ -266,7 +268,7 @@ fn noted<T>(written: Result<Result<T, Refused>, AppError>) -> Result<Reversal, T
 /// Forgets the note (Undo: it goes to the Memory page's Trash, so it can still be brought back there) or remembers it again
 /// (Redo), unless the owner has edited or pinned it since.
 pub async fn reverse(
-    pool: &PgPool,
+    stores: &Stores,
     entry: &journal::Entry,
     key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
@@ -284,7 +286,7 @@ pub async fn reverse(
             "this change was not written down in a way that can be taken back".to_owned(),
         ));
     };
-    let kept = memory::get(pool, id).await.map_err(failed)?;
+    let kept = memory::get(stores, id).await.map_err(failed)?;
     let wording = if now.is_null() { then } else { now };
     let untouched = |kept: &memory::Memory| {
         wording["body"] == kept.body.as_str() && wording["always"] == json!(kept.always)
@@ -294,7 +296,7 @@ pub async fn reverse(
             trashed: Some(trashed),
             ..Patch::default()
         };
-        noted(memory::update_noted(pool, id, patch, Some(&taken_back(entry, key, None))).await)
+        noted(memory::update_noted(stores, id, patch, Some(&taken_back(entry, key, None))).await)
     };
     match (now.is_null(), kept) {
         // Undo: the note is still there as it was written.
@@ -312,7 +314,7 @@ pub async fn reverse(
             let text = then["body"].as_str().unwrap_or_default();
             let scope = journalled_scope(then);
             let always = then["always"] == json!(true);
-            let again = memory::keep_noted(pool, &scope, text, always, entry.run_id, |new, _| {
+            let again = memory::keep_noted(stores, &scope, text, always, entry.run_id, |new, _| {
                 Some(taken_back(entry, key, Some(new)))
             })
             .await;
@@ -327,10 +329,7 @@ pub async fn reverse(
 }
 
 /// The pack's read-only tool (tier T0), registered apart from the one that proposes a change (tier T1).
-pub fn read_tools(
-    pool: &PgPool,
-    turns: Arc<dyn TurnSearch>,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn read_tools(pool: &PgPool, stores: &Stores) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![
         Arc::new(SearchConversations {
             descriptor: ToolDescriptor {
@@ -358,7 +357,7 @@ pub fn read_tools(
                 owner_when_tainted: false,
             },
             pool: pool.clone(),
-            turns,
+            turns: stores.turns.clone(),
         }),
         Arc::new(Review {
             descriptor: ToolDescriptor {
@@ -377,13 +376,13 @@ pub fn read_tools(
                 requires_owner: false,
                 owner_when_tainted: false,
             },
-            pool: pool.clone(),
+            stores: stores.clone(),
         }),
     ])
 }
 
 /// The tool that proposes keeping a note, ready to register at tier T1.
-pub fn tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(pool: &PgPool, stores: &Stores) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![
         Arc::new(Remember {
         descriptor: ToolDescriptor {
@@ -413,6 +412,7 @@ pub fn tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
             owner_when_tainted: false,
         },
         pool: pool.clone(),
+        stores: stores.clone(),
     }),
     ])
 }

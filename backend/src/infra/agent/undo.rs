@@ -9,6 +9,7 @@ use agent_ports::ToolError;
 
 use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
+use super::stores::Stores;
 use super::{
     calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
     media_pack, memory_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
@@ -106,6 +107,7 @@ fn lookup_failed(error: sqlx::Error) -> ToolError {
 pub async fn undo(
     dispatch: &dyn AdminDispatch,
     pool: &PgPool,
+    stores: &Stores,
     entry: &Entry,
     key: Option<&str>,
 ) -> Result<Undo, ToolError> {
@@ -152,7 +154,7 @@ pub async fn undo(
         lifecycle_pack::SET_STATUS | calendar_pack::MOVE => {
             lifecycle_pack::reverse_status(dispatch, entry, key).await?
         }
-        memory_pack::REMEMBER => memory_pack::reverse(pool, entry, key).await?,
+        memory_pack::REMEMBER => memory_pack::reverse(stores, entry, key).await?,
         calendar_pack::SET_DUE => calendar_pack::reverse_due(dispatch, entry, key).await?,
         reply_pack::REPLY => reply_pack::reverse(dispatch, entry, key).await?,
         notifications_pack::MARK_READ => notifications_pack::reverse(dispatch, entry, key).await?,

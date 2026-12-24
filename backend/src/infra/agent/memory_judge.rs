@@ -4,6 +4,10 @@
 //! the words it quotes are really there. Nothing is kept or removed here: a proposal waits for Approve or Reject, and a finding
 //! is shown for the owner to act on (an accepted removal is an ordinary move to the Trash).
 
+use agent_core::RunId;
+use agent_ports::stores::{
+    AboutFilter, Added, Likeness, MemoryFilter, MemoryId, MemoryState, NewMemory,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -11,6 +15,7 @@ use uuid::Uuid;
 
 use super::memory::{self, Memory};
 use super::memory_verdicts::{self, Fresh, Known};
+use super::stores::Stores;
 use super::style_sheet;
 use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::error::AppError;
@@ -37,12 +42,12 @@ const MAX_SIMILARITY: f64 = 0.92;
 /// Pairs one check sends to the judge: each is a model call. Pairs judged before cost nothing and do not count.
 const MAX_PAIRS: usize = 12;
 /// Alike pairs one check looks at, judged before or not.
-const MAX_CANDIDATES: i64 = 200;
+const MAX_CANDIDATES: usize = 200;
 /// Notes held against the style sheet in one call, the newest first.
-const MAX_SHEET_NOTES: i64 = 60;
+const MAX_SHEET_NOTES: usize = 60;
 const SHEET_MAX_TOKENS: u32 = 900;
 /// How many notes a proposal is held against; the oldest are past the point of being asked again.
-const NOTES_SHOWN: i64 = 80;
+const NOTES_SHOWN: usize = 80;
 
 /// `site_settings` key holding when the last suggestion run stopped reading, so a turn is never read twice.
 const READ_UNTIL_KEY: &str = "agent_memory_suggested_until";
@@ -263,41 +268,29 @@ async fn move_read_until(pool: &PgPool, key: &str, until: OffsetDateTime) -> Res
 }
 
 /// The newest notes in any state, a rejected one included: what a proposal must not repeat.
-async fn answered_notes(pool: &PgPool) -> Result<Vec<String>, AppError> {
-    Ok(
-        sqlx::query_scalar("select body from agent_memories order by created_at desc limit $1")
-            .bind(NOTES_SHOWN)
-            .fetch_all(pool)
-            .await?,
-    )
+async fn answered_notes(stores: &Stores) -> Result<Vec<String>, AppError> {
+    let notes = stores.memories.list(&MemoryFilter::default()).await?;
+    let newest = notes.into_iter().take(NOTES_SHOWN);
+    Ok(newest.map(|note| note.text).collect())
 }
 
 /// Adds each proposal as a proposed memory unless the same text is held in any state (approved, rejected or trashed), so a
 /// rejected note stays rejected. Returns the rows added.
-async fn add_proposed(pool: &PgPool, proposals: Vec<Proposal>) -> Result<Vec<Memory>, AppError> {
+async fn add_proposed(stores: &Stores, proposals: Vec<Proposal>) -> Result<Vec<Memory>, AppError> {
     let mut added = Vec::new();
     for proposal in proposals {
-        let known: bool = sqlx::query_scalar(
-            "select exists (select 1 from agent_memories where lower(body) = lower($1))",
-        )
-        .bind(&proposal.body)
-        .fetch_one(pool)
-        .await?;
-        if known {
-            continue;
-        }
         let id = Uuid::now_v7();
-        sqlx::query(
-            "insert into agent_memories (id, body, state, source_run, origin) values ($1, $2, 'proposed', $3, $4)",
-        )
-        .bind(id)
-        .bind(&proposal.body)
-        .bind(proposal.source_run)
-        .bind(&proposal.origin)
-        .execute(pool)
-        .await?;
-        if let Some(memory) = memory::get(pool, id).await? {
-            added.push(memory);
+        let note = NewMemory {
+            id: MemoryId(id),
+            text: proposal.body,
+            about: None,
+            state: MemoryState::Proposed,
+            always: false,
+            learned_in: proposal.source_run.map(RunId),
+            origin: Some(proposal.origin),
+        };
+        if stores.memories.add(note, None).await? == Added::New {
+            added.extend(memory::get(stores, id).await?);
         }
     }
     Ok(added)
@@ -307,6 +300,7 @@ async fn add_proposed(pool: &PgPool, proposals: Vec<Proposal>) -> Result<Vec<Mem
 /// memory. The reading position moves on only when the model answered, so a failed call loses nothing.
 pub async fn suggest<M: TextModel>(
     pool: &PgPool,
+    stores: &Stores,
     model: &M,
 ) -> Result<Option<Suggested>, AppError> {
     let since = read_until(pool, READ_UNTIL_KEY).await?;
@@ -335,11 +329,11 @@ pub async fn suggest<M: TextModel>(
         })
         .collect();
 
-    let answered = answered_notes(pool).await?;
+    let answered = answered_notes(stores).await?;
     let Some(proposals) = propose(model, Reading::Chats, &said, &answered).await else {
         return Ok(None);
     };
-    let proposed = add_proposed(pool, proposals).await?;
+    let proposed = add_proposed(stores, proposals).await?;
     move_read_until(pool, READ_UNTIL_KEY, newest).await?;
     Ok(Some(Suggested {
         read: said.len(),
@@ -349,7 +343,11 @@ pub async fn suggest<M: TextModel>(
 
 /// First-run seeding (plan §48): reads the owner's latest published posts that were not read before (sample content is
 /// skipped) and proposes habits of their writing. Each waits for Approve like any other proposal.
-pub async fn seed<M: TextModel>(pool: &PgPool, model: &M) -> Result<Option<Suggested>, AppError> {
+pub async fn seed<M: TextModel>(
+    pool: &PgPool,
+    stores: &Stores,
+    model: &M,
+) -> Result<Option<Suggested>, AppError> {
     let since = read_until(pool, SEEDED_UNTIL_KEY).await?;
     let mut posts: Vec<(String, String, OffsetDateTime)> = sqlx::query_as(
         "select title, body_markdown, published_at from documents
@@ -377,11 +375,11 @@ pub async fn seed<M: TextModel>(pool: &PgPool, model: &M) -> Result<Option<Sugge
         })
         .collect();
 
-    let answered = answered_notes(pool).await?;
+    let answered = answered_notes(stores).await?;
     let Some(proposals) = propose(model, Reading::Posts, &read, &answered).await else {
         return Ok(None);
     };
-    let proposed = add_proposed(pool, proposals).await?;
+    let proposed = add_proposed(stores, proposals).await?;
     move_read_until(pool, SEEDED_UNTIL_KEY, newest).await?;
     Ok(Some(Suggested {
         read: read.len(),
@@ -398,31 +396,17 @@ pub struct Pair {
 
 /// The alike-but-not-duplicate pairs among the approved, un-trashed notes, the most alike first. Only notes of one scope that
 /// were embedded by one model are compared, so a note about one post is never set against another's.
-pub async fn candidates(pool: &PgPool) -> Result<Vec<Pair>, AppError> {
-    let ids: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "select a.id, b.id
-         from agent_memories a
-         join agent_memories b on a.id < b.id
-           and a.scope = b.scope and a.scope_ref is not distinct from b.scope_ref
-           and a.embedding_model = b.embedding_model
-         where a.state = 'approved' and a.trashed_at is null
-           and b.state = 'approved' and b.trashed_at is null
-           and a.embedding is not null and b.embedding is not null
-           and 1 - (a.embedding <=> b.embedding) >= $1
-           and 1 - (a.embedding <=> b.embedding) < $2
-         order by a.embedding <=> b.embedding
-         limit $3",
-    )
-    .bind(MIN_SIMILARITY)
-    .bind(MAX_SIMILARITY)
-    .bind(MAX_CANDIDATES)
-    .fetch_all(pool)
-    .await?;
+pub async fn candidates(stores: &Stores) -> Result<Vec<Pair>, AppError> {
+    let alike = Likeness {
+        least: MIN_SIMILARITY,
+        below: Some(MAX_SIMILARITY),
+    };
+    let ids = stores.memory_search.pairs(alike, MAX_CANDIDATES).await?;
     let mut pairs = Vec::with_capacity(ids.len());
     for (first, second) in ids {
         let (Some(first), Some(second)) = (
-            memory::get(pool, first).await?,
-            memory::get(pool, second).await?,
+            memory::get(stores, first.0).await?,
+            memory::get(stores, second.0).await?,
         ) else {
             continue;
         };
@@ -685,21 +669,20 @@ async fn judge_sheet<M: TextModel>(
 /// post or series is left alone: it is there because that one is different.
 async fn covered_by_sheet<M: TextModel>(
     pool: &PgPool,
+    stores: &Stores,
     model: &M,
 ) -> Result<(Vec<InStyleSheet>, usize), AppError> {
     let sheet = style_sheet::get(pool).await?;
     if sheet.trim().is_empty() {
         return Ok((Vec::new(), 0));
     }
-    let notes: Vec<Memory> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "select {} from agent_memories
-         where state = 'approved' and trashed_at is null and scope = 'global' and not always
-         order by created_at desc limit $1",
-        memory::COLUMNS
-    )))
-    .bind(MAX_SHEET_NOTES)
-    .fetch_all(pool)
-    .await?;
+    let everywhere = MemoryFilter {
+        about: Some(AboutFilter::Everywhere),
+        ..MemoryFilter::recallable()
+    };
+    let mut notes = memory::matching(stores, &everywhere).await?;
+    notes.retain(|note| !note.always);
+    notes.truncate(MAX_SHEET_NOTES);
     let key = |note: &Memory| memory_verdicts::key("sheet", &note.body, &sheet);
     let keys: Vec<String> = notes.iter().map(key).collect();
     let mut verdicts: Known<SaidBySheet> = memory_verdicts::load(pool, &keys).await?;
@@ -739,13 +722,17 @@ async fn covered_by_sheet<M: TextModel>(
 
 /// The check the Clean up panel runs on request: candidate pairs by meaning and notes against the style sheet, each judged by
 /// the model once for the same words.
-pub async fn conflicts<M: TextModel>(pool: &PgPool, model: &M) -> Result<Conflicts, AppError> {
-    let pairs = candidates(pool).await?;
+pub async fn conflicts<M: TextModel>(
+    pool: &PgPool,
+    stores: &Stores,
+    model: &M,
+) -> Result<Conflicts, AppError> {
+    let pairs = candidates(stores).await?;
     let keys: Vec<String> = pairs.iter().map(pair_key).collect();
     let known = memory_verdicts::load(pool, &keys).await?;
     let (mut found, fresh) = judge_pairs(model, pairs, &known).await;
     memory_verdicts::store(pool, &fresh).await?;
-    (found.in_style_sheet, found.against_sheet) = covered_by_sheet(pool, model).await?;
+    (found.in_style_sheet, found.against_sheet) = covered_by_sheet(pool, stores, model).await?;
     Ok(found)
 }
 

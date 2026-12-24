@@ -1,6 +1,7 @@
 //! What a memory is about: everything, one series or one post (docs/AGENT-PLAN.md §5). A post is named by its slug and a
 //! series by its own; a rename of either carries its notes along (`follow_rename`).
 
+use agent_ports::stores::Subject;
 use serde::Deserialize;
 use sqlx::PgPool;
 
@@ -33,6 +34,14 @@ impl Scope {
             Self::Everywhere => None,
             Self::Series(slug) | Self::Post(slug) => Some(slug),
         }
+    }
+
+    /// The same as the stores name it; nothing for everywhere.
+    pub fn subject(&self) -> Option<Subject> {
+        Some(Subject {
+            kind: self.kind().to_owned(),
+            reference: self.reference()?.to_owned(),
+        })
     }
 
     /// The scope stored as `kind` and `reference`; `None` for a pair that names nothing.

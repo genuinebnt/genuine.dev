@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -176,7 +177,7 @@ pub trait ContentRepository {
 }
 
 /// What the assistant's action journal says about a document save, written with it (see `ContentRepository::upsert_noted`).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ChangeNote {
     /// The save is a change the assistant made: a new journal row, which the caller gave its id.
     Made(MadeChange),
@@ -191,7 +192,7 @@ pub enum ChangeNote {
 }
 
 /// A journal row for a change the assistant made.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MadeChange {
     pub id: uuid::Uuid,
     pub run: uuid::Uuid,

@@ -9,7 +9,9 @@
 
 mod conversations;
 mod grouped;
+mod memories;
 mod proposals;
+mod sql;
 
 pub use grouped::GroupedRunStore;
 
@@ -20,6 +22,7 @@ use agent_ports::{
 use sqlx::PgPool;
 
 pub use conversations::PgConversations;
+pub use memories::{PgMemories, RecordWriter};
 pub use proposals::PgProposals;
 
 /// The SQL that creates the tables. A host adds it to its own numbered migrations.
@@ -34,6 +37,9 @@ pub const PROPOSALS_MIGRATION_SQL: &str = include_str!("../migrations/0003_agent
 /// The SQL for the tables of [`PgConversations`]. It needs the pgvector extension.
 pub const CONVERSATIONS_MIGRATION_SQL: &str =
     include_str!("../migrations/0004_agent_conversations.sql");
+
+/// The SQL for the tables of [`PgMemories`]. It needs the pgvector extension.
+pub const MEMORIES_MIGRATION_SQL: &str = include_str!("../migrations/0005_agent_memories.sql");
 
 /// The run log, over a connection pool the host owns.
 #[derive(Debug, Clone)]

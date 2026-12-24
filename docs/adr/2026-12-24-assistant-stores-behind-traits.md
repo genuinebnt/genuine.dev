@@ -14,6 +14,8 @@ A Postgres version lives in `agent-store-postgres` when its table says nothing a
 
 Conversations are two traits. `ConversationStore` keeps them and `TurnSearch` finds past turns, because a store that keeps turns need not hold vectors. The rules that are the same everywhere (which turns are one way of a conversation, which are versions of each other) are plain functions beside the trait, so no store writes them again. A summary says up to which turn it reads, not until when. What a clearing set aside in other stores is a list of ids it hands back on Undo, since a memory may be kept elsewhere: the clearing is written first, so nothing is ever in the Trash that Undo does not know of.
 
+Memories are two traits in the same way, `MemoryStore` and `MemorySearch`. A change to a memory can carry a record: a value the store does not read, which stands if, and only if, the change does. The Postgres store hands it to a `RecordWriter` the app gave it, inside its own transaction, and that is how the assistant's journal row is written with the change (`JournalRecords`). A store without a writer refuses a record; it never drops one. What stays as SQL in the app: the move of a memory when its post is renamed, which is part of the rename, and the kept verdicts of the clean-up, which are a cache of the app's own.
+
 ## Why
 - One trait per store, not one large one: a product can keep conversations in its own database and leave the rest in memory.
 - Trait objects, because the choice is made when the app starts and a boxed future costs nothing beside a query.
