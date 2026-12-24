@@ -2,6 +2,7 @@ import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
 import { footOf, spread, stretchArea, thinningOut, wholeStretch } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
+import { thinSmoke } from "../smoke";
 import type { standing } from "./hilltop";
 import { nightInks } from "./inks";
 import { FIGURES, type stars } from "./stars";
@@ -20,6 +21,13 @@ const OVERHEAD = [
   { off: 588, up: 60, size: 0.66, of: FIGURES.crown },
   { off: 850, up: 88, size: 1, of: FIGURES.dolphin },
 ];
+/** The shooting stars over it in one round: when each comes and how long it takes, in seconds, how far left of the camp's own stretch it starts, how high, and how far it goes. */
+const SHOOTING = [
+  { starts: 2.2, lasts: 1.4, off: -400, up: 92, far: 90 },
+  { starts: 8.4, lasts: 1.2, off: 300, up: 90, far: 120 },
+];
+/** How long one round of the smoke takes, in seconds. */
+const SMOKE = 12;
 /** A figure that is on no chart: the stars of a question mark, the last of them apart from the rest. */
 const UNKNOWN = {
   stars: [
@@ -47,6 +55,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
   const { light, tone } = look;
   const { spark, figure, meteor } = sky;
   const { pines, observatory } = hill;
+  const smoke = thinSmoke(look);
   const { blue, gold, lamp, coat } = nightInks(look);
   const pick = dayOrNight(look);
   const turf: Rgb = light ? [196, 206, 222] : [38, 48, 74];
@@ -203,7 +212,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
     const fire = { x: put(0.44), y: y - 1 };
     return {
       area: stretchArea(room, TALLEST),
-      movesIn: wide && !light ? { x: fire.x - 40, y: fire.y - 44, w: 80, h: 46 } : undefined,
+      movesIn: light ? { x: fire.x - 10, y: fire.y - 44, w: 40, h: 46 } : undefined,
       still: (g) => {
         starry(g, sky.x, sky.w, y - 14, wide ? 78 : 44, 5);
         farRidge(g, sky.x, sky.w, y, wide ? 24 : 15);
@@ -224,7 +233,13 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
         at(g, put(0.505), y - 1, 0, 1.04, () => (chair(g), stargazer(g)));
         at(g, put(0.605), y - 1, 0, 1.08, () => telescope(g));
       },
-      move: wide && !light ? (g, t) => at(g, fire.x, fire.y, 0, 1, () => flame(g, moving ? t : 0.3)) : undefined,
+      move: wide
+        ? (g, t) => {
+            if (light) return at(g, fire.x, fire.y, 0, 1, () => smoke(g, t / SMOKE, 32));
+            if (moving) for (const { x, up, starts, lasts, far } of spread(room, room.x, SHOOTING, 90)) meteor(g, (t - starts) / lasts, x, y - up, far, 0.3);
+            at(g, fire.x, fire.y, 0, 1, () => flame(g, moving ? t : 0.3));
+          }
+        : undefined,
     };
   };
 

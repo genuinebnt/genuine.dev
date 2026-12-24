@@ -3,6 +3,7 @@ import { firs, pineInk } from "../firs";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
 import { stretchArea } from "../onTools";
 import { at, fill, line } from "../pen";
+import { thinSmoke } from "../smoke";
 import { snowInks } from "../snow";
 import { DAY_LAMP, warmInk } from "./inks";
 import { yard } from "./yard";
@@ -14,6 +15,12 @@ const WIDE = 300;
 /** The width the small scene is drawn for. */
 const SMALL = 104;
 const TALLEST = 124;
+/** Where the shop stands, as a share of the stretch. */
+const SHOP = 0.42;
+/** The top of its chimney, measured from the middle of its foot. */
+const CHIMNEY = { x: 17.6, y: -62 };
+/** How long one round of its smoke takes, in seconds. */
+const SMOKE = 6;
 /** The firs behind the shop: how far from it each stands, how tall it is and how near, from 0 to 1. The far ones come first. */
 const FIRS = [[-96, 40, 0.5], [-26, 84, 0.45], [16, 74, 0.4], [118, 52, 0.45], [176, 40, 0.5], [-70, 66, 0.8], [-46, 50, 1], [136, 82, 0.85], [162, 58, 1], [-112, 32, 0.9]];
 
@@ -23,6 +30,7 @@ export function bookshopBeside(look: Look) {
   const { snow, snowEdge } = snowInks(look);
   const { fir } = firs(look);
   const { lamp, beyond } = yard(look);
+  const smoke = thinSmoke(look);
   const pine = pineInk(look);
   const warm = warmInk(look);
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
@@ -126,7 +134,7 @@ export function bookshopBeside(look: Look) {
     beyond(g, room, y + 1);
     const q = seeded(31);
     // The shop is what the scene is about: the lamp stands at its door, and the snowman has just come out with a book.
-    const shop = x + w * 0.42;
+    const shop = x + w * SHOP;
     const [post, reader] = [shop + 42, shop + 70];
     for (const [from, h, near] of FIRS) fir(g, q, shop + from, y + 1.5, h, (light ? 0.66 : 0.44) * near);
     if (!light) haze(g, post + 8, y + 1, 62, 5, 0, `rgb(${warm})`, 0.4);
@@ -145,7 +153,11 @@ export function bookshopBeside(look: Look) {
 
   const besideTitle = ({ room }: Part): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
-    return { area: stretchArea(room, TALLEST), still: (g) => (room.w < WIDE ? small : large)(g, room, room.floor - 2.6) };
+    const y = room.floor - 2.6;
+    const area = stretchArea(room, TALLEST);
+    if (room.w < WIDE) return { area, still: (g) => small(g, room, y) };
+    const chimney = { x: room.x + room.w * SHOP + CHIMNEY.x, y: y + CHIMNEY.y };
+    return { area, still: (g) => large(g, room, y), move: (g, t) => at(g, chimney.x, chimney.y, 0, 1, () => smoke(g, t / SMOKE, 26)) };
   };
   return { besideTitle, snowman };
 }

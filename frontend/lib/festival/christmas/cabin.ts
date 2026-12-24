@@ -1,5 +1,7 @@
 import { kit } from "../kit";
 import { TAU, glow, type Look, type Pen, type Rgb } from "../look";
+import { at } from "../pen";
+import { thinSmoke } from "../smoke";
 import { snowInks } from "../snow";
 import { DAY_LAMP, warmInk } from "./inks";
 
@@ -46,17 +48,8 @@ export function logCabin(look: Look) {
     form(g, "M-26 -14.6 C-22 -20 -18 -28.6 -15 -30.4 H15 C18 -28.6 22 -20 26 -14.6 C22 -12.2 18 -15.4 13 -13.8 C7 -12.2 2 -15.4 -5 -13.8 C-12 -12.2 -18 -15.4 -26 -14.6 Z", white, 0);
     draw(g, "M-26 -14.6 C-22 -20 -18 -28.6 -15 -30.4 H15 C18 -28.6 22 -20 26 -14.6", 0.5, rim);
   };
+  const rising = thinSmoke(look);
   /** Smoke from its chimney, `high` over it, `turn` from 0 to 1 for one round. */
-  const smoke = (g: Pen, turn: number, high: number) => {
-    for (let i = 0; i < 8; i++) {
-      const p = (turn + i / 8) % 1;
-      g.fillStyle = light ? tone(0.2, snowEdge) : tone(0.3, [170, 186, 214]);
-      g.globalAlpha = Math.sin(p * Math.PI) * 0.5;
-      g.beginPath();
-      g.arc(CHIMNEY.x + Math.sin(p * 4 + i) * 2 + p * 9, CHIMNEY.y - 2 - p * high, 1.4 + p * 3.6, 0, TAU);
-      g.fill();
-    }
-    g.globalAlpha = 1;
-  };
+  const smoke = (g: Pen, turn: number, high: number) => at(g, CHIMNEY.x, CHIMNEY.y, 0, 1, () => rising(g, turn, high));
   return { cabin, smoke };
 }
