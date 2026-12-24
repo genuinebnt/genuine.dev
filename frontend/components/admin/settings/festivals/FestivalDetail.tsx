@@ -199,6 +199,30 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
     { where: "Progress ring", what: "A station clock whose hand is where you are" },
     { where: "Footer", what: "A shop's wall, sunflowers and a house with its washing" },
   ],
+  tiny: [
+    { where: "Home", what: "A town in a computer; each post read lights a window" },
+    { where: "Cards", what: "A street sweeper, a fan; they wake when you point" },
+    { where: "Progress ring", what: "A coil, its copper wound as far as you have read" },
+    { where: "Footer", what: "A shop in a chip, a kiosk and towers" },
+  ],
+  clockwork: [
+    { where: "Home", what: "A great clock with the reader’s own time; each post read adds one to the shop" },
+    { where: "Cards", what: "A tin mouse, an alarm clock; they wake when you point" },
+    { where: "Progress ring", what: "A dial whose hand is where you are" },
+    { where: "Footer", what: "A clockmaker’s workshop and the tram to it" },
+  ],
+  library: [
+    { where: "Home", what: "Shelves up to the window; each post read fills one" },
+    { where: "Cards", what: "A lamp, a globe, a trolley; they wake when you point" },
+    { where: "Progress ring", what: "Books in a circle, a new one with every part" },
+    { where: "Footer", what: "The stacks by night and the box for returns" },
+  ],
+  overgrown: [
+    { where: "Home", what: "A robot waters a street gone green; each post read lets something grow" },
+    { where: "Cards", what: "A bird on a parking meter, flowers; they wake when you point" },
+    { where: "Progress ring", what: "A wreath whose leaves come out as you read" },
+    { where: "Footer", what: "What grows between the houses" },
+  ],
 };
 
 /** One festival, or scenery for the whole year, up close: how it looks on three pages, what it does, and a festival's dates (`children`). */

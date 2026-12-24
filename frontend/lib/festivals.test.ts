@@ -109,9 +109,9 @@ describe("worlds that take turns", () => {
   const summer = on("2027-07-01");
   const at = (turns: Pace, day: number, hour = 0, visit = 0) => outfitOn(taking(turns), day, NO_PICK, { hour, visit });
 
-  it("have all had one after eight days, visits or hours, each a different one", () => {
-    const eight = [...WORLDS.keys()];
-    for (const seen of [eight.map((n) => at("day", summer + n)), eight.map((n) => at("visit", summer, 0, n)), eight.map((n) => at("hour", summer, n))]) expect(new Set(seen)).toEqual(new Set(WORLDS));
+  it("have all had one after as many days, visits or hours as there are worlds", () => {
+    const round = [...WORLDS.keys()];
+    for (const seen of [round.map((n) => at("day", summer + n)), round.map((n) => at("visit", summer, 0, n)), round.map((n) => at("hour", summer, n))]) expect(new Set(seen)).toEqual(new Set(WORLDS));
   });
 
   it("change only with what they go by", () => {

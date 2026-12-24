@@ -1,0 +1,4 @@
+## Four new worlds: Tiny world, Clockwork city, Endless library and Overgrown city
+- Scenery for the whole year has four more places: a town inside a computer, a town round one great clock that shows the reader's own time, a library without an end, and a street that plants and a watering robot have taken back. Each has its own drawings for every page and tool, by day and by night (`frontend/lib/festival/tiny`, `clockwork`, `library`, `overgrown`).
+- "Take turns" goes through all twelve. The number that keeps one hour from always showing the same world is now worked out from how many worlds there are (`HOUR_TURNS_A_DAY`), because the old one only fitted eight.
+- The line between two sections and the ground of a footer fade the same way in every new world: `fadingEnds` and `strongEnds` in `kit.ts`.

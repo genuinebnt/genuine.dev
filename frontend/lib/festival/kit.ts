@@ -8,6 +8,17 @@ function pathOf(d: string): Path2D {
   return path;
 }
 
+/** One colour over a line's whole width, as strong at each share of the way as `strengths` says. */
+function alongLine(g: Pen, w: number, colour: Rgb, strengths: (readonly [number, number])[]): CanvasGradient {
+  const paint = g.createLinearGradient(0, 0, w, 0);
+  for (const [share, alpha] of strengths) paint.addColorStop(share, `rgba(${colour},${alpha})`);
+  return paint;
+}
+/** The line between two sections: gone at both ends. */
+export const fadingEnds = (g: Pen, w: number, colour: Rgb, alpha: number) => alongLine(g, w, colour, [[0, 0], [0.12, alpha], [0.88, alpha], [1, 0]]);
+/** The ground under a footer: strongest at both ends, where the things stand, and thin behind the words. */
+export const strongEnds = (g: Pen, w: number, colour: Rgb, alpha: number) => alongLine(g, w, colour, [[0, alpha], [0.24, alpha * 0.5], [0.5, alpha * 0.22], [0.76, alpha * 0.5], [1, alpha]]);
+
 /** The pens one world is drawn with: every outline in `ink`, every colour moved from the page's own ground. */
 export function kit(look: Look, ink: Rgb) {
   const { light, tone } = look;
@@ -26,7 +37,7 @@ export function kit(look: Look, ink: Rgb) {
     g.lineWidth = width;
     g.stroke(path);
   };
-  const draw = (g: Pen, d: string, width = 0.7, colour: string = line) => {
+  const draw = (g: Pen, d: string, width = 0.7, colour: string | CanvasGradient = line) => {
     g.strokeStyle = colour;
     g.lineWidth = width;
     g.stroke(pathOf(d));

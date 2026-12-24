@@ -168,6 +168,14 @@ pub enum Scenery {
     Ninja,
     /// A summer day at a station by the sea.
     Slice,
+    /// A town inside a computer, whose houses are its parts.
+    Tiny,
+    /// A town that is one great clock, its people inside.
+    Clockwork,
+    /// A library without an end.
+    Library,
+    /// A city that plants have taken back.
+    Overgrown,
     /// Winter, spring and autumn, each in its own days.
     #[default]
     Seasons,
