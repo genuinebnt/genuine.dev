@@ -227,10 +227,11 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 .thc-slices {
   display: flex; block-size: var(--slices-h, 74px); overflow: hidden; border-block-end: 1px solid var(--line2);
   i {
-    flex: 1; min-inline-size: 0; margin-inline: -9px -8px; background-size: auto 128%; background-position: var(--at) 60%;
+    flex: 1; min-inline-size: 0; margin-inline: -9px -8px; background-image: var(--in-dark); background-size: auto 128%; background-position: var(--at) 60%;
     clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
     &:first-child { margin-inline-start: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
     &:last-child { margin-inline-end: 0; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
+    html[data-scheme="light"] & { background-image: var(--in-light); }
   }
 }
 .thc-note { padding: 2px 11px 10px; font: 400 12px/1.45 var(--sans); color: var(--mut); }

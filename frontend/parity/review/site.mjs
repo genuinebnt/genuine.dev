@@ -27,7 +27,10 @@ export async function login() {
   return owner;
 }
 
-/** A page of its own for one screen at one width, signed in when `owner` is given. `blocked` collects what the page's own content policy refuses. */
+/**
+ * A page of its own for one screen at one width, signed in when `owner` is given. `blocked` collects what the page's own content policy refuses,
+ * `wrongMode` the dark pictures (`…-dark.webp`) that a page shown in light asked for: someone who reads in light saw them flash by.
+ */
 export async function openPage(browser, screen, width, owner, reducedMotion = "reduce") {
   const phone = width <= TOUCH_MAX_WIDTH;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion, hasTouch: phone, isMobile: phone });
@@ -41,9 +44,11 @@ export async function openPage(browser, screen, width, owner, reducedMotion = "r
   const blocked = new Set();
   await context.exposeBinding("reportBlocked", (_source, what) => blocked.add(what));
   await context.addInitScript(() => addEventListener("securitypolicyviolation", (event) => window.reportBlocked(`${event.effectiveDirective} ${event.blockedURI} ${event.sourceFile ?? ""}:${event.lineNumber}`)));
+  const wrongMode = new Set();
+  context.on("request", (request) => /-dark\.\w+$/.test(new URL(request.url()).pathname) && wrongMode.add(new URL(request.url()).pathname));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
-  return { context, page, blocked };
+  return { context, page, blocked, wrongMode };
 }
 
 /** What the content policy refused, said as an error; an empty string when nothing was. */

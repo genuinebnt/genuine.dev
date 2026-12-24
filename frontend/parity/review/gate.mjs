@@ -41,7 +41,7 @@ const browser = await chromium.launch({
 });
 
 async function check({ screen, width }) {
-  const { context, page, blocked } = await openPage(browser, screen, width, screen.auth ? owner : null);
+  const { context, page, blocked, wrongMode } = await openPage(browser, screen, width, screen.auth ? owner : null);
   const label = `${screen.name} at ${width}px`;
   try {
     await visit(page, screen);
@@ -50,6 +50,7 @@ async function check({ screen, width }) {
       await settle(page);
     }
     if (blocked.size) throw new Error(refusals(blocked));
+    if (wrongMode.size) throw new Error(`the page is light and still asked for ${[...wrongMode].join(", ")}: draw both modes and let when-light and when-dark choose (docs/UI-GUIDELINES.md)`);
     const findings = await layoutFindings(page);
     let crops = 0;
     for (const finding of findings) {
