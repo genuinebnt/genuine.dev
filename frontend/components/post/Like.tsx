@@ -94,7 +94,7 @@ export function LikeProvider({ slug, children }: { slug: string; children: React
 
 export function LikeCount() {
   const { count } = useContext(LikeContext);
-  return <span className="px-likes">♥ {count}</span>;
+  return count > 0 && <span className="px-likes">♥ {count}</span>;
 }
 
 export function LikeButton() {
@@ -105,12 +105,12 @@ export function LikeButton() {
         <path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z" />
       </svg>
       {liked ? "Liked" : "Like"}
-      <em>· {count}</em>
+      {count > 0 && <em>· {count}</em>}
     </button>
   );
 }
 
-/** "Useful / Clear / Made me think": one pick per reader, counts only. */
+/** "Useful / Clear / Made me think": one pick per reader, counts only. A counter at zero says nothing, so it is not drawn. */
 export function ReactionPicks() {
   const { counts, mine, pick, refused } = useContext(LikeContext);
   return (
@@ -118,10 +118,11 @@ export function ReactionPicks() {
       <div className="rx" role="group" aria-label="What did you think of it?">
         {PICK_KINDS.map(({ kind, label }) => {
           const on = mine.includes(kind);
+          const count = counts[kind] ?? 0;
           return (
             <button key={kind} className={on ? "on" : undefined} type="button" aria-pressed={on} onClick={() => pick(kind)}>
               {label}
-              <em>· {counts[kind] ?? 0}</em>
+              {count > 0 && <em>· {count}</em>}
             </button>
           );
         })}

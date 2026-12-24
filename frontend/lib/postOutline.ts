@@ -34,3 +34,9 @@ export function minutesLeft(readingMin: number, progressPercent: number): number
   if (progressPercent >= 100) return 0;
   return Math.max(1, Math.round(readingMin * (1 - progressPercent / 100)));
 }
+
+/** What is left to read, in words: "4 min left", and "Done" at the end. */
+export function timeLeft(readingMin: number, progressPercent: number): string {
+  const minutes = minutesLeft(readingMin, progressPercent);
+  return minutes === 0 ? "Done" : `${minutes} min left`;
+}
