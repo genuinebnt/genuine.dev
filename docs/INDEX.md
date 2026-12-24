@@ -117,7 +117,7 @@ Full runbook: [DEPLOY.md](DEPLOY.md). Deploying from Settings → Deploy (host a
    `latest` and runs `deploy <sha>` on the VPS over SSH with a forced-command key, the same pipeline as
    anneal. The owner-only setup (key, three secrets) is DEPLOY.md "One-time setup". CI also fails a
    migration that edits an applied one or destroys data without `-- allow-data-loss: <why>`.
-2. **On the VPS** (`deploy@46.224.108.227`, shared with anneal): the checkout at `~/genuine.dev` + a host `.env` with `POSTGRES_PASSWORD`,
+2. **On the VPS** (user `deploy`, shared with anneal): the checkout at `~/genuine.dev` + a host `.env` with `POSTGRES_PASSWORD`,
    `SITE_URL=https://blog.genuinebasil.dev`, `DOMAIN=genuinebasil.dev`, `JWT_SECRET`, `ADMIN_USERNAME`,
    `ADMIN_PASSWORD` (required: no prod default). Mount `./uploads` (chowned to 65532) so uploads survive
    redeploys.
