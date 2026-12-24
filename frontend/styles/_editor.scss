@@ -1055,7 +1055,7 @@
 
 // ── More like this (docs/redesign/SearchInPost.dc.html) ─────────────────────
 .ed-alike {
-  display: grid; gap: 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px;
   .row { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; &:hover { background: var(--hover); } }
   .row div { flex: 1; min-width: 0; }
   .row b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
