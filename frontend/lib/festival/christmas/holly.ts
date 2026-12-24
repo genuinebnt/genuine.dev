@@ -1,5 +1,7 @@
-
+import type { Part } from "../costume";
 import { TAU, smooth, type Look, type Pen, type Rgb } from "../look";
+import { besideParts } from "../onTools";
+import { at } from "../pen";
 
 const LEAF: Rgb = [64, 138, 96];
 const RIBBON: Rgb = [206, 62, 70];
@@ -101,6 +103,28 @@ export function holly(look: Look) {
     g.stroke();
     g.restore();
   };
+  /** Down the left of a series' parts hangs a ribbon from its bow, with a sprig of holly at each part that is read. */
+  const ribbonDown = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      const half = phone ? 1.3 : 1.7;
+      const end = foot + 8;
+      const hang = (y: number) => x + Math.sin(y * 0.045) * (phone ? 0.8 : 1.3);
+      g.fillStyle = tone(light ? 0.88 : 0.84, RIBBON);
+      g.beginPath();
+      for (let y = -4; y <= end; y += 3) g.lineTo(hang(y) - half, y);
+      g.lineTo(hang(end) - half, end + 3);
+      g.lineTo(hang(end), end);
+      g.lineTo(hang(end) + half, end + 3);
+      for (let y = end; y >= -4; y -= 3) g.lineTo(hang(y) + half, y);
+      g.fill();
+      g.strokeStyle = light ? "rgba(255,255,255,.5)" : "rgba(255,255,255,.24)";
+      g.lineWidth = 0.5;
+      g.beginPath();
+      for (let y = -4; y <= end; y += 3) g.lineTo(hang(y) - half * 0.4, y);
+      g.stroke();
+      at(g, hang(-4), -4, 0, phone ? 0.5 : 0.62, () => bow(g, 0, 0, 1));
+      for (const { y, read } of rows) if (read) sprig(g, hang(y), y - 1, phone ? 0.7 : 0.86);
+    });
 
   /** What a wreath of radius `R` gets once the post is finished: berries one after another, then its bow. `p` from 0 to 1. */
   const finishWreath = (g: Pen, x: number, y: number, R: number, p: number) => {
@@ -113,5 +137,5 @@ export function holly(look: Look) {
     bow(g, x, y + R + 0.5, smooth((p - 0.6) / 0.4));
   };
 
-  return { berry, bow, sprig, finishWreath };
+  return { berry, bow, sprig, ribbonDown, finishWreath };
 }

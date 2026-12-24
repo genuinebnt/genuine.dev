@@ -1,6 +1,6 @@
 import { around, type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
 import { at } from "../pen";
 import { shelfBeside } from "../shelf";
 import { growingCrystal } from "./crystal";
@@ -9,6 +9,7 @@ import type { iceHut } from "./hut";
 import { winterInks } from "./inks";
 import type { lakeBeside } from "./lakeside";
 import type { shore } from "./shore";
+import { trail } from "./trail";
 
 /** Seconds in which the thinking crystal grows, stays, and melts, and how long it takes to turn once. */
 const GROWS = 3;
@@ -17,9 +18,10 @@ type Drawn = { frost: ReturnType<typeof crystals>; shore: ReturnType<typeof shor
 
 /** Winter on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox, reeds, skater }, hut: { hut, skates }, lakeside: { bank, acrossLake, skating, lantern } }: Drawn) {
-  const { light, tone } = look;
+  const { light, tone, ground: paper } = look;
   const { ice, snow, scarf } = winterInks(look);
   const crystal = growingCrystal(look);
+  const { downTo } = trail(look);
 
   // ── The focus timer: a ring that freezes ──
   const freeze = (g: Pen, R: number, p: number, small: boolean) => {
@@ -109,6 +111,19 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
   };
 
   // ── What reading earns ──
+  /** Somebody walked down along a series' parts, and at each part that is read grows a crystal. */
+  const besideTheParts = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      downTo(g, x, -10, foot + 6);
+      for (const { y, read } of rows) {
+        if (!read) continue;
+        g.fillStyle = paper;
+        g.beginPath();
+        g.arc(x, y, phone ? 7 : 9, 0, TAU);
+        g.fill();
+        at(g, x, y, 0, 1, () => crystal(g, phone ? 6.6 : 8.6, 1, { width: 1.1 }));
+      }
+    });
   /** The medal of a finished post is set in ice, and ferns of frost shoot out of it when the post ends. */
   const medalIce = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -187,5 +202,5 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
       at(g, put(0.42).x - 40, put(0).y, 0, 0.95, () => skates(g));
     });
 
-  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, medalIce, besideLibrary, besideCalendar };
+  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, besideTheParts, medalIce, besideLibrary, besideCalendar };
 }

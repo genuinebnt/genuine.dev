@@ -8,12 +8,12 @@ import { planets, type World } from "./planets";
 
 /** Seconds the small moon round the assistant's star takes. */
 const ORBIT = 2.4;
-/** The worlds the focus timer goes past. */
+/** The worlds the focus timer and a series' parts go past. */
 const ON_THE_WAY: readonly World[] = ["moon", "ocean", "desert", "garden", "ice"];
 
 /** Space opera on the pages beyond Home and on the site's own tools: a small base on a quiet moon. */
 export function spaceTools(look: Look, ship: Craft): WorldTools {
-  const { light, tone } = look;
+  const { light, tone, ground } = look;
   const { ink, line, panel, wash, stroke, poly, fill, lamp, shuttle, dish, rover, dome, astronaut, rocket } = ship;
   const { world, outline } = planets(look);
   const dust = light ? ink.sand : ink.hull;
@@ -260,6 +260,30 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
   };
 
   // ── What reading earns ──
+  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
+    const flown = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
+    const bend = (y: number) => x + Math.sin(y * 0.045) * (phone ? 1 : 1.8);
+    const way = (from: number, to: number, colour: string, width: number, dash: number[]) => {
+      if (to <= from) return;
+      g.strokeStyle = colour;
+      g.lineWidth = width;
+      g.setLineDash(dash);
+      g.beginPath();
+      for (let y = from; y <= to; y += 2) g.lineTo(bend(y), y);
+      g.stroke();
+      g.setLineDash([]);
+    };
+    way(flown, foot, outline, 0.9, [1.6, 3]);
+    way(-6, flown, wash(ink.teal, 0.94), 1.5, []);
+    rows.forEach(({ y, read }, i) => {
+      const R = phone ? 4.2 : 6;
+      g.fillStyle = ground;
+      g.beginPath();
+      g.arc(bend(y), y, R + 1.6, 0, TAU);
+      g.fill();
+      world(g, ON_THE_WAY[(i + 1) % ON_THE_WAY.length], bend(y), y, R, read, i + 5);
+    });
+  };
   /** A crew's patch, sewn round the medal, with a ship that has come all the way round. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     const edge = R + 7.4;
@@ -370,6 +394,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     working,
     timer,
     strip,
+    parts,
     medal,
   };
 }

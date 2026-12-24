@@ -38,7 +38,7 @@ export const nightSky: MakeCostume = (look, moving) => {
 
   // ── The parts of the page ──
   const site = camp(look, moving, sky, hill);
-  const { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
+  const { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
   const { onCards, trifle } = keepsakes(look, { sky, site });
   /** A figure rests on every other card that has nothing standing `at` a place on it. */
   const card = ({ box, index, isClearOver }: Part, at: number | null): Drawing => {
@@ -333,6 +333,8 @@ export const nightSky: MakeCostume = (look, moving) => {
         return thinking(part);
       case "timer":
         return timerMoons(part);
+      case "parts":
+        return partsFigure(part);
       case "medal":
         return medalStar(part);
       case "heading":

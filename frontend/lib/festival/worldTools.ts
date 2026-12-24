@@ -1,6 +1,6 @@
 import { edge, type Costume, type Drawing, type Part } from "./costume";
 import { TAU, seeded, smooth, type Box, type Pen } from "./look";
-import { besideSign, footOf, onFacts, timerRing, workingSign, type Nowhere } from "./onTools";
+import { besideParts, besideSign, footOf, onFacts, timerRing, workingSign, type Nowhere } from "./onTools";
 import { at } from "./pen";
 import { onStrip, type AlongStrip } from "./strip";
 
@@ -48,6 +48,7 @@ export type WorldTools = {
   working: (g: Pen, t: number) => void;
   timer: (g: Pen, R: number, share: number, small: boolean) => void;
   strip: AlongStrip;
+  parts: (g: Pen, x: number, foot: number, rows: Part["rows"], phone: boolean) => void;
   /** Round the medal of a finished post, its middle at 0, 0. Words begin 14 to its right: nothing there reaches further than 8 out. `p` goes from 0 to 1 when the post has just been finished. */
   medal: (g: Pen, R: number, p: number) => void;
 };
@@ -178,6 +179,8 @@ export function worldTools(tools: WorldTools): Costume["dress"] {
         return timerRing(part, tools.timer);
       case "strip":
         return onStrip(tools.strip)(part);
+      case "parts":
+        return besideParts(part, tools.parts);
       case "medal":
         return medal(part);
       default:

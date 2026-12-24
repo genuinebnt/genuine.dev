@@ -1,6 +1,6 @@
 import { type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, fill, line } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -17,8 +17,8 @@ type Drawn = { flowers: ReturnType<typeof roses>; perched: ReturnType<typeof bir
 
 /** Valentine's Day on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal }, perched: { bird }, garden, lying, cutRose }: Drawn) {
-  const { light, tone } = look;
-  const { petals, leaf, lamp } = valentineInks(look);
+  const { light, tone, ground: page } = look;
+  const { petals, leaf, wax, paper, lamp } = valentineInks(look);
   const { letter, letterBox, roseTree, cart, bench, hedge, farTrees, fallenPetals, lampPost } = garden;
   const [BLUE, RUST]: Rgb[] = light ? [[96, 128, 168], [190, 118, 96]] : [[142, 172, 210], [214, 150, 124]];
   const grass: Rgb = light ? [206, 218, 198] : [62, 80, 70];
@@ -149,6 +149,45 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
   const petalKey = (part: Part) => onKey(part, 7, lying);
 
   // ── What reading earns ──
+  /** A heart pressed into sealing wax, `R` round. */
+  const seal = (g: Pen, R: number) => {
+    g.fillStyle = tone(light ? 0.94 : 0.86, wax);
+    g.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * TAU;
+      const r = R * (1 + Math.sin(a * 5 + 1) * 0.05 + Math.sin(a * 3) * 0.05);
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.fill();
+    g.strokeStyle = tone(light ? 0.5 : 0.7, petals.d);
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.arc(0, 0, R * 0.74, 0, TAU);
+    g.stroke();
+    heart(g, 0, 0, R * 0.42);
+    g.fillStyle = light ? "#ffe9e6" : tone(0.94, paper);
+    g.fill();
+  };
+  /** Down the left of a series' parts runs a sewn thread, with a wax seal at each part that is read. */
+  const partsThread = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      g.strokeStyle = tone(light ? 0.7 : 0.62, petals.b);
+      g.lineWidth = phone ? 1.2 : 1.4;
+      g.lineCap = "round";
+      g.beginPath();
+      for (let y = -6; y < foot + 4; y += 9) {
+        g.moveTo(x, y);
+        g.lineTo(x, y + 5);
+      }
+      g.stroke();
+      for (const { y, read } of rows)
+        if (read)
+          at(g, x, y, 0, phone ? 0.82 : 1, () => {
+            g.fillStyle = page;
+            g.fillRect(-4, -10, 8, 20);
+            seal(g, 7.4);
+          });
+    });
   /** The medal of a finished post lies in a rose, whose outer petals open when the post ends. */
   const medalRose = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -246,5 +285,5 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
     still: (g) => at(g, -13, box.h / 2 + 5.4, -0.06, 1, () => letter(g)),
   });
 
-  return { timerStem, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate };
+  return { timerStem, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsThread, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate };
 }

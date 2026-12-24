@@ -1,4 +1,4 @@
-import { TAU, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
 import { THIN, isCorner, type Stand, type WorldTools } from "../worldTools";
@@ -12,7 +12,7 @@ const RIDE = 46;
 
 /** Tiny world on the pages beyond Home and on the site's own tools: further along the same board. */
 export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildings): WorldTools {
-  const { light, tone } = look;
+  const { light, tone, ground } = look;
   const { ink, pens, dark, white, skin, far, pane, block, cut, head, silk, ledLamp, bus, fluff, via, track, bench, sweeper, cart, waiting } = things;
   const { tower, terraces, clock, lowChip, groundHouse, kiosk, cooler } = buildings;
   const { wash, form, draw, disc, plate, at, lamp, label } = pens;
@@ -260,6 +260,34 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
   };
 
   // ── What reading earns ──
+  /** One joint for each part of a series: soldered once it has been read, and the iron is at the next one. */
+  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
+    const last = rows.findLastIndex(({ read }) => read);
+    const reached = last < 0 ? 0 : rows[last].y;
+    const wide = phone ? 2 : 2.8;
+    draw(g, `M${x}-6L${x} ${foot}`, wide + 0.8, tone(light ? 0.4 : 0.46, ink.mask));
+    draw(g, `M${x}-6L${x} ${foot}`, wide, tone(light ? 0.26 : 0.32, ink.mask));
+    if (reached) track(g, `M${x}-6L${x} ${reached}`, wide * 0.8);
+    const R = phone ? 3.4 : 4.6;
+    for (const { y, read } of rows) {
+      disc(g, x, y, R + 1.2, ground, 0);
+      disc(g, x, y, R, wash(ink.copper, read ? 0.7 : 0.5), 0.5);
+      if (!read) disc(g, x, y, R * 0.44, light ? tone(0.6, ink.line) : dark, 0);
+      else {
+        disc(g, x, y, R * 0.78, wash(ink.tin, 0.95), 0.4);
+        disc(g, x - R * 0.24, y - R * 0.26, R * 0.24, "rgba(255,255,255,.9)", 0);
+      }
+    }
+    const next = rows[last + 1];
+    if (last < 0 || !next) return;
+    at(g, x - R * 0.7, next.y - R * 0.7, phone ? 0.6 : 0.82, () => {
+      if (!light) glow(g, 0, 0, 9, ink.orange, 0.6);
+      draw(g, "M0 0L-3-9", 1.7, wash(ink.tin, 1));
+      draw(g, "M0 0L-.8-2.5", 1.7, wash(ink.orange, 1));
+      draw(g, "M-3-9L-5.8-17.6", 5, pens.line);
+      draw(g, "M-3-9L-5.8-17.6", 3.9, wash(ink.red, 0.86));
+    });
+  };
   /** Switched on, and every part of it answers: legs all round, and the note from the test bench. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     const legs = 16;
@@ -332,6 +360,7 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
     working,
     timer,
     strip,
+    parts,
     medal,
   };
 }

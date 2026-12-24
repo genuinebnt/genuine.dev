@@ -51,7 +51,7 @@ export const newYear: MakeCostume = (look, moving) => {
   const out = people(look);
   const { onCards, trifle } = keepsakes(look, out);
   const { besideTitle, overTown, morningAfter, farSide, stones } = quay(look, moving, out);
-  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, lying);
+  const { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, lying);
 
   /** A few cards have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
@@ -276,6 +276,8 @@ export const newYear: MakeCostume = (look, moving) => {
         return timerFuse(part);
       case "date":
         return newYearDate(part);
+      case "parts":
+        return partsRibbon(part);
       case "medal":
         return medalRosette(part);
       case "heading":

@@ -23,6 +23,7 @@ const PARTS: [PartKind, string][] = [
   // The end of a post: its card, and the medal on it.
   ["card", "main section.done"],
   ["medal", "main .done .fmed"],
+  ["parts", "main :is(.sr-parts, .sq-parts)"],
   ["tools", ".rdl-fab"],
   // The card of a page that is not there.
   ["lost", "main .st-frame:has(.st-code)"],
@@ -30,6 +31,8 @@ const PARTS: [PartKind, string][] = [
   // The Articles page: a computer's title row over the insights, a phone's filter row over the newest post.
   ["shelf", "main :is(.ly-head:has(+ .wri-ins), .pa-tools:has(+ .pa-list .pa-lead .pa-cv))"],
 ];
+/** The parts a theme can draw on and the site leaves plain: the owner took the line down the side of a series off (2026-12-24). A switch in Settings can take one out of here. */
+const SWITCHED_OFF: ReadonlySet<PartKind> = new Set<PartKind>(["parts"]);
 /** The admin's: on its panels and beside its titles, and none of it on a button, in a table or a chart, or on the text being written. */
 const ADMIN_PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
@@ -119,6 +122,13 @@ const overCard = (element: Element): string => Array.from(upFrom(element), ({ pr
 
 /** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
 const shareOf = (ring: HTMLElement) => (Number(ring.style.getPropertyValue("--p")) || 0) / (ring.matches(".ly-bigring") ? 100 : 1);
+
+/** The parts of a series in a list: a computer's page and a phone's name them differently. */
+const rowsOf = (list: HTMLElement, { top }: PagePlace) =>
+  Array.from(list.querySelectorAll<HTMLElement>(".k-part, .sq-part"), (row) => {
+    const at = placeOf(row);
+    return { y: Math.round(at.top - top + at.height / 2), read: row.matches(".done, [data-state='done']") };
+  });
 /** The row that a fact over ⌘K's rows stands in, from its own left edge, and how many facts come after it. */
 function rowOf(fact: HTMLElement, { left }: PagePlace): Part["row"] {
   const facts = Array.from(fact.closest("ul")?.querySelectorAll<HTMLElement>(".sp-fact") ?? []).filter((one) => one.checkVisibility());
@@ -150,9 +160,10 @@ function find(kinds: [PartKind, string][]): Found[] {
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? shareOf(element) : 0;
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
+      const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -168,7 +179,7 @@ export function partsHere(admin: boolean, days: readonly string[]): Found[] {
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+  return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own].filter(([kind]) => !SWITCHED_OFF.has(kind)));
 }
 
 /**

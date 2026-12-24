@@ -9,12 +9,15 @@ import { keepsakes } from "./keepsakes";
 import { lanterns } from "./lantern";
 import { plum } from "./plum";
 
+/** Under this width a list or a card has a phone's shape. */
+const PHONE = 500;
+
 /** What Chinese New Year does with the page's own parts: gilt corners, plum petals, red cord with knots, papercuts and small lanterns. */
 export function pieces(look: Look) {
   const { light, tone, ground } = look;
   const { red, deep, gold, lamp, leaf, bark } = lunarInks(look);
   const { petal, twig, flower, bud } = plum(look);
-  const { hang } = lanterns(look);
+  const { shape, hang } = lanterns(look);
   const { onCards, trifle } = keepsakes(look, { flower, petal });
   const gilt = tone(light ? 0.86 : 0.72, gold);
   const silk = tone(light ? 0.9 : 0.8, red);
@@ -308,5 +311,30 @@ export function pieces(look: Look) {
     },
   });
 
-  return { lying, trifle, card, tile, button, bar, cord, knot, tassel, cordLine, windowRing, lanternButton, mandarin, hang, gilt, silk, fold };
+  /** Down the left of a series' parts hangs a red cord with a small lantern at each part, alight once it is read. */
+  const lanternCord = ({ rows, box }: Part): Drawing | null => {
+    const last = rows.at(-1);
+    if (!last) return null;
+    const phone = box.w < PHONE;
+    const x = phone ? -7.5 : -10;
+    const size = phone ? 0.44 : 0.58;
+    return {
+      area: { x: -24, y: -14, w: 30, h: last.y + 36 },
+      still: (g) => {
+        cord(g, (u) => [x + Math.sin(u * last.y * 0.03) * 0.6, -6 + u * (last.y + 2)], last.y, 1.3);
+        for (const { y, read } of rows) {
+          // The cord goes behind the lantern, which would otherwise look threaded on it.
+          if (read && !light) glow(g, x, y, 14, lamp, 0.36);
+          at(g, x, y - 1, 0, size, () => {
+            if (light && !read) g.globalAlpha = 0.36;
+            shape(g, read ? 1 : 0.12, 0);
+          });
+          g.globalAlpha = 1;
+        }
+      },
+    };
+  };
+
+
+  return { lying, trifle, card, tile, button, bar, cord, knot, tassel, cordLine, windowRing, lanternButton, mandarin, lanternCord, hang, gilt, silk, fold };
 }

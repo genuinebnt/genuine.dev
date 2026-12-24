@@ -43,7 +43,7 @@ export const winter: MakeCostume = (look, moving) => {
   const hut = iceHut(look, moving, clear, onShore);
   const { onCards, trifle } = keepsakes(look, hut.skates);
   const { alongLine } = trail(look);
-  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
+  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, besideTheParts, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
@@ -261,6 +261,8 @@ export const winter: MakeCostume = (look, moving) => {
         return thinking(part);
       case "timer":
         return timerIce(part);
+      case "parts":
+        return besideTheParts(part);
       case "medal":
         return medalIce(part);
       case "heading":

@@ -41,7 +41,7 @@ export const christmas: MakeCostume = (look, moving) => {
   const { ball, bells } = baubles(look);
   const cap = santaCap(look);
   const { lostInTheSnow, foxAsleep } = clearing(look, moving);
-  const { berry, finishWreath } = holly(look);
+  const { berry, ribbonDown, finishWreath } = holly(look);
   const { onCards, trifle, barCap } = keepsakes(look);
   const railway = toyRailway(look);
   const { cabin, smoke } = logCabin(look);
@@ -349,6 +349,8 @@ export const christmas: MakeCostume = (look, moving) => {
       case "ring":
       case "medal":
         return wreath(part);
+      case "parts":
+        return ribbonDown(part);
       case "heading":
         return besideLibrary(part);
       case "calendar":

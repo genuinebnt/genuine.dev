@@ -1,8 +1,8 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
 import { phase } from "../moon";
-import { WELCOME, assistantStar, besideSign, onFacts, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
-import { at } from "../pen";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
+import { at, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import type { camp } from "./camp";
 import type { standing } from "./hilltop";
@@ -22,7 +22,7 @@ type Drawn = { sky: ReturnType<typeof stars>; hill: ReturnType<typeof standing>;
 
 /** The night sky on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
-  const { light, tone } = look;
+  const { light, tone, ground: page } = look;
   const { blue, gold, lamp, moonlight, coat } = nightInks(look);
   const { spark, figure, chain, drawChain, dust } = sky;
   const { pines, observatory, watcher } = hill;
@@ -168,6 +168,46 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
   const starKey = ({ box, index }: Part): Drawing => ({ area: edge(box, 6, 3), still: (g) => spark(g, box.w * (0.3 + ((index * 3) % 5) * 0.12), 0, 3.2, index % 2 ? goldInk : starInk) });
 
   // ── What reading earns ──
+  /** Down the left of a series' parts is a figure of its own: its stars come out as the parts are read, and two in a row are joined. */
+  const partsFigure = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      const place = (i: number) => x + (i % 2 ? 1 : -1) * (phone ? 1.6 : 2.4);
+      const q = seeded(7);
+      for (let y = -4; y < foot; y += 5 + q() * 8) {
+        g.fillStyle = q() < 0.75 ? starInk : goldInk;
+        g.globalAlpha = 0.25 + q() * 0.4;
+        g.beginPath();
+        g.arc(x + (q() - 0.5) * (phone ? 6 : 11), y, 0.4 + q() * 0.4, 0, TAU);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      for (let i = 1; i < rows.length; i++) {
+        const isJoined = rows[i - 1].read && rows[i].read;
+        g.setLineDash(isJoined ? [] : [1.4, 3.4]);
+        line(g, tone(isJoined ? (light ? 0.6 : 0.66) : light ? 0.36 : 0.34, blue), isJoined ? 1 : 0.7, `M${place(i - 1)} ${rows[i - 1].y + 8} L${place(i)} ${rows[i].y - 8}`);
+      }
+      g.setLineDash([]);
+      for (const [i, { y, read }] of rows.entries()) {
+        g.fillStyle = page;
+        g.beginPath();
+        g.arc(place(i), y, 5.4, 0, TAU);
+        g.fill();
+        if (!read) {
+          g.strokeStyle = tone(light ? 0.5 : 0.5, blue);
+          g.lineWidth = 0.8;
+          g.beginPath();
+          g.arc(place(i), y, 2.2, 0, TAU);
+          g.stroke();
+          continue;
+        }
+        if (!light) glow(g, place(i), y, 11, gold, 0.4);
+        spark(g, place(i), y, phone ? 6.4 : 7.6, goldInk);
+        g.fillStyle = light ? goldInk : "#fff";
+        g.beginPath();
+        g.arc(place(i), y, 1.6, 0, TAU);
+        g.fill();
+      }
+    });
   /** The medal of a finished post is a bright star, whose rays come out when the post ends. */
   const medalStar = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -238,5 +278,5 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
       figure(g, FIGURES.plough, place(0.42).x, place(0.5).y - 84, 0.6, 0.9);
     });
 
-  return { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, medalStar, besideLibrary, besideCalendar };
+  return { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar };
 }

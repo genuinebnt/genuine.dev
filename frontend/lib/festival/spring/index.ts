@@ -29,6 +29,7 @@ export const spring: MakeCostume = (look, moving) => {
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far, move: (g, t) => near(g, t, moving) }];
 
+
   // ── The parts of the page ──
   /** At night they are as dusty as the trees, and fewer: pale ones on a dark edge look like scratches. */
   const lying: Place = (g, x, y, q, i, wind) => {
@@ -38,7 +39,7 @@ export const spring: MakeCostume = (look, moving) => {
     petal(g, x, y - size * 0.24 * turn - q() * 1.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : light ? turn : -turn, light ? 1 : 0.68);
   };
   const grounds = garden(look, moving, flowers);
-  const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
+  const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
   const { onCards, trifle, paperBoat } = keepsakes(look, { flowers, grounds });
   const streamLine = stream(look, flowers, paperBoat);
   const card = ({ box, index, isEmpty }: Part): Drawing => {
@@ -253,6 +254,8 @@ export const spring: MakeCostume = (look, moving) => {
         return thinking(part);
       case "timer":
         return timerBranch(part);
+      case "parts":
+        return partsTwig(part);
       case "medal":
         return medalFlower(part);
       case "heading":

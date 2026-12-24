@@ -1,4 +1,4 @@
 ## No festival line down the side of a series
 
-- The ribbon, twig, ladder or trail down the left of a series' parts is gone from every festival and world; the owner wants only the horizontal section lines. With it go the part kind `parts`, `Part.rows` and what only it used.
+- The ribbon, twig, ladder or trail down the left of a series' parts is off in every festival and world; only the horizontal section lines are left. Every theme keeps its drawing, and `SWITCHED_OFF` in `frontend/lib/festival/page.ts` is the one place that leaves it out, for a switch in Settings to come.
 - Settings > Festivals says what each festival's section lines are.
