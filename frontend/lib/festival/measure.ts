@@ -24,11 +24,12 @@ export function contentsOf(element: Element, also: string, from = placeOf(elemen
   const range = document.createRange();
   const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   for (let text = texts.nextNode(); text; text = texts.nextNode()) {
-    if (!text.textContent?.trim()) continue;
+    // What a closed fold holds is still measured where it would be if it were open.
+    if (!text.textContent?.trim() || !text.parentElement?.checkVisibility()) continue;
     range.selectNodeContents(text);
     boxes.push(...range.getClientRects());
   }
-  for (const other of element.querySelectorAll(also)) boxes.push(other.getBoundingClientRect());
+  for (const other of element.querySelectorAll(also)) if (other.checkVisibility()) boxes.push(other.getBoundingClientRect());
   return boxes.map(inside);
 }
 

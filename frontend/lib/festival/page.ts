@@ -1,7 +1,7 @@
 import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
-import { framedBlocks } from "./blocks";
+import { framedBlocks, quietOnes } from "./blocks";
 import { twoDigits } from "../dates";
 import { PHONE_QUERY } from "../phone";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
@@ -170,7 +170,7 @@ function find(kinds: [PartKind, string | HTMLElement[]][]): Found[] {
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: element.closest(ARTICLE) !== null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: element.closest(ARTICLE) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -187,7 +187,10 @@ export function partsHere(admin: boolean, days: readonly string[]): Found[] {
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
   const blocks = Array.from(document.querySelectorAll(`main ${ARTICLE}`), framedBlocks).flat();
-  return find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+  const found = find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+  const worn = found.filter(({ isBlock }) => isBlock);
+  const quiet = quietOnes(worn.map(({ place }) => place.top));
+  return found.map((part) => (part.isBlock ? { ...part, isQuiet: quiet[worn.indexOf(part)] } : part));
 }
 
 /**
