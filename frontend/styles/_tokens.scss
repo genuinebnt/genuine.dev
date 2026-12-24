@@ -149,6 +149,11 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
 // A key drawn as a keycap.
 @mixin keycap { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
 // The smaller one: inside the editor, a menu, a field.
+@mixin menu-shell {
+  border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--shadow) 50%, transparent), 0 18px 44px -18px var(--shadow);
+}
+/// A small keycap.
 @mixin keycap-small { font: 600 10px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--dim); }
 
 // The number of a choice or a part, in a small box ahead of it.

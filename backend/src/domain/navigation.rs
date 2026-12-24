@@ -120,6 +120,8 @@ impl NavigationSettings {
 pub struct NavSummary {
     /// Every published post, newest first.
     pub writing: Vec<String>,
+    /// When each of `writing` went out, in Unix seconds: a reader's own browser counts what came out since they were last here.
+    pub published: Vec<i64>,
     /// Every series with its parts in reading order, series sorted by name.
     pub series: Vec<SeriesSlugs>,
     /// Every wiki book with its pages in reading order.
@@ -170,6 +172,11 @@ impl NavSummary {
 
         Self {
             writing: newest_first.iter().map(|d| d.slug.clone()).collect(),
+            published: newest_first
+                .iter()
+                .filter_map(|d| d.published_at())
+                .map(OffsetDateTime::unix_timestamp)
+                .collect(),
             series: series
                 .into_iter()
                 .map(|((name, slug), mut parts)| {
@@ -252,6 +259,8 @@ mod tests {
             }]
         );
         assert_eq!(summary.writing, ["db-3", "standalone", "db-2", "db-1"]);
+        let days_ago = [1, 2, 9, 30].map(|days| (now() - Duration::days(days)).unix_timestamp());
+        assert_eq!(summary.published, days_ago);
     }
 
     #[test]

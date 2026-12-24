@@ -50,7 +50,7 @@ export function NoteList({ notes, topics, today }: { notes: TilNote[]; topics: R
     return () => window.removeEventListener("hashchange", openFromHash);
   }, [notes, setOpen]);
 
-  if (notes.length === 0) return <EmptyState title="No notes yet" text="Small things learned along the way land here, without needing a full post." />;
+  if (notes.length === 0) return <EmptyState title="No notes yet" query="til" text="Small things learned along the way land here, without needing a full post." />;
 
   return (
     <>

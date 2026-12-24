@@ -1,7 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP, twilight } from "../twilight";
-import { eel } from "./eel";
+import { fish } from "./fish";
 import { hologram } from "./hologram";
 import { shows } from "./shows";
 import type { Sign, Signs } from "./signs";
@@ -46,7 +46,7 @@ export function city(look: Look, neon: Signs) {
   const { wash: evening, gleam } = twilight(look, 150);
   const { projector, billboards, flying } = shows(look, neon);
   const show = hologram(look, neon);
-  const swimmer = eel(look, neon);
+  const swimmer = fish(look, neon);
   /** Its colour by day, its light by night: at dusk they come on one after the other. */
   const lit = (i: number) => (i < finished + ALWAYS_LIT && (light || isLit(SIGNS[i].x)) ? 1 : 0);
   /** Behind a window at `place`: `day` as long as nobody has put a light on, `night` once somebody has after dark. */
@@ -517,9 +517,8 @@ export function city(look: Look, neon: Signs) {
       train(g, x);
       g.restore();
     }
-    // Where nothing moves it is on its way past us.
     const swum = moving ? t : 0;
-    show(g, [HOLOGRAM.x, HOLOGRAM.roof - 7.5], swum, period, (c) => swimmer(c, swum / period + 0.42, (swum / period) * 15));
+    show(g, [HOLOGRAM.x, HOLOGRAM.roof - 7.5], swum, period, (c) => swimmer(c, swum / period));
     g.save();
     g.translate(TELEVISION.x, TELEVISION.y);
     billboards(g, moving ? (t / period) % 1 : 0);

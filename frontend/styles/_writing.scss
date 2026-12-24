@@ -41,6 +41,13 @@
   &.on { color: var(--acc); }
 }
 
+// Where the reader left off: what came out since stands above it.
+.wri-visit {
+  display: flex; align-items: center; gap: 12px; padding: 7px 22px; font: 500 11.5px/1 var(--mono); color: var(--acc);
+  &::before, &::after { content: ""; flex: 1; block-size: 1px; background: color-mix(in oklab, var(--acc) 40%, transparent); }
+  @media (max-width: $phone-max) { padding: 14px 0; font-size: 13px; }
+}
+
 .wri-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
 
 .wri-tl { display: grid; gap: 14px; }

@@ -2,7 +2,9 @@
 
 import { useId } from "react";
 import { useEditorState } from "@tiptap/react";
-import { formLabel, formsFor, lineOf } from "../../lib/editor/pastedLink";
+import { formLabel, formsFor, lineOf, type LinkForm } from "../../lib/editor/pastedLink";
+import { MenuGroup, MenuRow } from "../ui/MenuRow";
+import type { MenuIconName } from "../ui/menuIcons";
 import Sheet from "../ui/Sheet";
 import { caretRect, useActiveDescendant, useMenuKeys } from "./CanvasMenus";
 import { pastedLinkIn } from "./extensions/pastedLink";
@@ -12,6 +14,8 @@ import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
 type Editor = NonNullable<EditorSession["editor"]>;
+
+const FORM_ICONS: Record<LinkForm, MenuIconName> = { title: "text", card: "aside", keep: "link" };
 
 /** What a pasted address can be: its page's title, a card (which plays a video), or itself (drawing: "Paste a link"). */
 export function PasteAsMenu({ session, editor }: { session: EditorSession; editor: Editor }) {
@@ -35,10 +39,20 @@ export function PasteAsMenu({ session, editor }: { session: EditorSession; edito
   useActiveDescendant(editor, listId, open && !phone ? `${listId}-${active}` : null);
 
   const rows = forms.map((form, index) => (
-    <button key={form} id={`${listId}-${index}`} type="button" role="option" tabIndex={phone ? 0 : -1} aria-selected={active === index} className={active === index ? "on" : ""} onMouseMove={() => active !== index && setActive(index)} onClick={() => void choose(index)}>
+    <MenuRow
+      key={form}
+      id={`${listId}-${index}`}
+      icon={FORM_ICONS[form]}
+      keys={phone ? undefined : form === "keep" ? "esc" : active === index ? "↵" : undefined}
+      role="option"
+      tabIndex={phone ? 0 : -1}
+      aria-selected={active === index}
+      className={active === index ? "on" : undefined}
+      onMouseMove={() => active !== index && setActive(index)}
+      onClick={() => void choose(index)}
+    >
       {link && formLabel(form, link.url)}
-      {!phone && (form === "keep" ? <kbd>esc</kbd> : active === index && <kbd aria-hidden="true">↵</kbd>)}
-    </button>
+    </MenuRow>
   ));
   if (phone) {
     return (
@@ -52,7 +66,7 @@ export function PasteAsMenu({ session, editor }: { session: EditorSession; edito
   if (!open) return null;
   return (
     <Popover anchor={() => caretRect(editor, link.from)} onClose={() => editor.commands.dropPastedLink()} className="ed-list ed-blockmenu">
-      <div className="mg">Paste as</div>
+      <MenuGroup>Paste as</MenuGroup>
       <div role="listbox" id={listId} aria-label="Paste as">
         {rows}
       </div>

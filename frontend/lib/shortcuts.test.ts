@@ -25,13 +25,13 @@ describe("resolveShortcut", () => {
   });
 
   it("forgets the G prefix after the window, treating the next key on its own", () => {
-    const pending: PendingPrefix = { key: "g", at: 1_000 };
+    const pending: PendingPrefix = { key: "g", until: 1_000 + PREFIX_WINDOW_MS };
     const late = resolveShortcut(press("t", { now: 1_000 + PREFIX_WINDOW_MS + 1 }), pending);
     expect(late.action).toEqual({ kind: "toggle-mode" });
   });
 
   it("only jumps to admin areas when signed in", () => {
-    const pending: PendingPrefix = { key: "g", at: 1_000 };
+    const pending: PendingPrefix = { key: "g", until: 1_000 + PREFIX_WINDOW_MS };
     expect(resolveShortcut(press("l"), pending).action).toBeNull();
     expect(resolveShortcut(press("l", { signedIn: true }), pending).action).toEqual({ kind: "go", href: "/admin" });
   });

@@ -1,9 +1,11 @@
 "use client";
 
 import { useLeaveRef } from "@/lib/leaveMotion";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AdminItem } from "../../../lib/admin/types";
+import { dropdownKey } from "../../ui/menuKeyboard";
+import { MenuRow } from "../../ui/MenuRow";
 import { useFloatingMenu } from "../../ui/useFloatingMenu";
 import { askAbout } from "../../../lib/agent/askAbout";
 import { useAssistantOn } from "../../../lib/agent/available";
@@ -28,7 +30,11 @@ export default function RowMenu({
     if (returnFocus) triggerRef.current?.focus();
   }, []);
   // On <body>: the table cuts off whatever reaches past its last row.
-  const { placement } = useFloatingMenu({ open: open !== null, triggerRef, menuRef, onClose: close, minWidth: open === "schedule" ? 264 : 180, measureKey: open });
+  const { placement } = useFloatingMenu({ open: open !== null, triggerRef, menuRef, onClose: close, minWidth: open === "schedule" ? 264 : 214, measureKey: open });
+
+  useEffect(() => {
+    if (open === "menu") menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+  }, [open]);
 
   const pick = (run: () => void) => () => {
     close(false);
@@ -54,14 +60,15 @@ export default function RowMenu({
             ref={menuLeave}
             className={`k-menu lb-rowmenu${placement?.flipped ? " up" : ""}`}
             style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, maxHeight: placement?.maxHeight, visibility: placement ? "visible" : "hidden" }}
+            onKeyDown={(event) => open === "menu" && dropdownKey(event, menuRef.current, () => close(false))}
           >
             {open === "menu" ? (
-              <div className="lb-menu" role="menu">
+              <div role="menu" aria-label={`Actions for ${row.title}`}>
                 <RowActions row={row} onLifecycle={onLifecycle} onDelete={onDelete} onDuplicate={onDuplicate} onSchedule={() => setOpen("schedule")} pick={pick}>
                   {assistant && (
-                    <button role="menuitem" type="button" onClick={pick(() => askAbout({ id: `document:${row.slug}`, label: row.title, text: `The owner asks about the ${row.kind} “${row.title}” (slug: ${row.slug}, ${row.status}).`, outside: holdsImportedWords(row) }, `What should I do next with “${row.title}”?`))}>
+                    <MenuRow icon="star" onClick={pick(() => askAbout({ id: `document:${row.slug}`, label: row.title, text: `The owner asks about the ${row.kind} “${row.title}” (slug: ${row.slug}, ${row.status}).`, outside: holdsImportedWords(row) }, `What should I do next with “${row.title}”?`))}>
                       Ask the assistant
-                    </button>
+                    </MenuRow>
                   )}
                 </RowActions>
               </div>

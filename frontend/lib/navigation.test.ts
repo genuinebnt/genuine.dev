@@ -20,7 +20,7 @@ const summary: NavSummary = {
     { slug: "net", name: "net", slugs: ["c"] },
   ],
   wiki: [{ book: "w1", pages: ["w1", "w2"] }],
-  new_this_week: 1,
+  published: [], new_this_week: 1,
   topics: 2,
 };
 
@@ -58,7 +58,7 @@ describe("areaProgress", () => {
   });
 
   it("shows empty progress for an empty site rather than dividing by zero", () => {
-    const empty = areaProgress({ writing: [], series: [], wiki: [], new_this_week: 0, topics: 0 }, new Set());
+    const empty = areaProgress({ writing: [], series: [], wiki: [], published: [], new_this_week: 0, topics: 0 }, new Set());
     expect(empty.writing).toEqual({ small: "0/0", detail: "0 of 0 read" });
     expect(empty.wiki.small).toBe("");
   });

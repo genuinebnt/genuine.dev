@@ -146,7 +146,7 @@ export default timed(async function DiscoverPage({
         </div>
 
         {!discovery ? (
-          <EmptyState className="dsc-none" title="Nothing published yet" text="Discover searches the published articles, and there isn't any." />
+          <EmptyState className="dsc-none" title="Nothing published yet" query="posts" text="Discover searches the published articles, and there isn't any." />
         ) : (
           <div className="ly-lay dsc-lay rails-drawer">
             <DiscoverRail pages={graph?.nodes ?? null} current={discovery.source?.slug} state={state} />

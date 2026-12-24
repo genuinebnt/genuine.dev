@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { applyReadingPrefs } from "../lib/siteExtras";
 import { runLoops, type Loops } from "../lib/loops";
 import { applyTheme } from "../lib/theme";
+import { helloConsole } from "../lib/consoleHello";
 import { installPressEffects } from "../lib/pressEffects";
 import { watchPresses } from "../lib/pressMotion";
 import { Suspense } from "react";
@@ -14,8 +15,8 @@ import PageLinks from "./motion/PageLinks";
 import ScrollReveal from "./motion/ScrollReveal";
 import { TooltipLayer } from "./ui/TooltipLayer";
 
-/** Applies the reader's reading preferences (and again whenever they change), installs the press ripple, moves what a press opens and closes, draws tooltips and lets loops rest off screen. */
-export default function SiteEnhancements() {
+/** Applies the reader's reading preferences (and again whenever they change), installs the press ripple, moves what a press opens and closes, draws tooltips, lets loops rest off screen and says hello in the console. */
+export default function SiteEnhancements({ brand }: { brand: string }) {
   useEffect(() => {
     // Where the server's page and the browser's differ, React draws the page again without what the boot script wrote on it.
     if (!document.documentElement.dataset.theme) applyTheme();
@@ -27,6 +28,7 @@ export default function SiteEnhancements() {
 
   useEffect(() => installPressEffects(), []);
   useEffect(() => watchPresses(), []);
+  useEffect(() => helloConsole(brand), [brand]);
   const pathname = usePathname();
   const loops = useRef<Loops | null>(null);
   useEffect(() => {

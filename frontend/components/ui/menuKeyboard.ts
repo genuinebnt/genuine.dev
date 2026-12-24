@@ -24,5 +24,5 @@ export function dropdownKey(event: Parameters<typeof moveMenuFocus>[0], menu: HT
     if (event.key === "Tab") {
         event.preventDefault();
         close();
-    } else if (menu) moveMenuFocus(event, menu, "[role=menuitem]");
+    } else if (menu) moveMenuFocus(event, menu, "[role^=menuitem]");
 }
