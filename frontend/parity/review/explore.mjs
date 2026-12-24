@@ -4,7 +4,7 @@
  * presses every control of a page once, runs the layout detectors on each new state, and goes on with the controls
  * that appeared.
  *
- *   node parity/review/explore.mjs [--only editor,library] [--widths 1440,390] [--update] [--jobs 4] [--shots DIR] [--live] [--counts] [--shard 1/3]
+ *   node parity/review/explore.mjs [--only editor,library] [--widths 1440,390] [--update] [--jobs 4] [--shots DIR] [--live] [--counts] [--shard 1/3] [--font serif]
  *
  * Nothing it presses can change data: every request that is not a read is answered with an error, which also puts the
  * failure states on screen; the ones that ask the model get a made-up answer (answers.mjs), so its cards show. Findings that predate the check are in known-hidden.txt; the list can only shrink. Each new

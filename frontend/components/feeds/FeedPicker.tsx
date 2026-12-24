@@ -61,7 +61,7 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
                       <Checkbox checked={picked.has(row.path)} onChange={(on) => pick(row.path, on)}>
                         <span className="k-spoken">Take {row.label}</span>
                       </Checkbox>
-                      <button type="button" className="fe-name" aria-expanded={isOpen} onClick={(event) => toggle(row.path, event.currentTarget)}>
+                      <button type="button" className="fe-name" data-sentence="" aria-expanded={isOpen} onClick={(event) => toggle(row.path, event.currentTarget)}>
                         {row.label}
                       </button>
                       <CopyLink href={`${BROWSER_API}${row.path}`} name={`the ${row.label} feed address`} />

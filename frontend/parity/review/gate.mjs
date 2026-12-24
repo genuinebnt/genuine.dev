@@ -2,7 +2,7 @@
  * The layout check: opens every screen in layout-screens.mjs at three widths, runs the detectors, and fails on any
  * layout finding that is not already recorded in known-layout.txt. The list can shrink but never grow by accident.
  *
- *   node parity/review/gate.mjs [--only post-diagrams,editor] [--update] [--base URL] [--api URL] [--jobs 4]
+ *   node parity/review/gate.mjs [--only post-diagrams,editor] [--update] [--base URL] [--api URL] [--jobs 4] [--font serif]
  *
  * Needs the site and API running on seeded content (`just check-ui` starts them). Each new finding gets a crop with
  * the problem boxed in parity/layout-out/.

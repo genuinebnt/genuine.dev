@@ -9,6 +9,8 @@ export const option = (name, fallback) => {
   return at >= 0 ? args[at + 1] : fallback;
 };
 export const base = option("base", process.env.PARITY_BASE ?? "http://localhost:3107");
+/** Opens every page as a reader who picked this font (serif, mono, clear) sees it; the letters of each take another room. */
+const font = option("font", "");
 export const api = option("api", process.env.PARITY_API ?? "http://localhost:3001");
 
 /**
@@ -34,7 +36,7 @@ export async function openPage(browser, screen, width, owner, reducedMotion = "r
   await context.addInitScript((storage) => {
     localStorage.setItem("folio-mode", "light");
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
-  }, screen.storage ?? {});
+  }, { ...(font && { readingPrefs: JSON.stringify({ fontFamily: font }) }), ...screen.storage });
   for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: typeof body === "function" ? body(route.request().postDataJSON()) : body }));
   const blocked = new Set();
   await context.exposeBinding("reportBlocked", (_source, what) => blocked.add(what));

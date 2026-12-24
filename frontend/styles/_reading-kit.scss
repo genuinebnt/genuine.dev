@@ -723,7 +723,8 @@ a.cp-x { text-decoration: none; }
   &::-webkit-scrollbar { display: none; }
 }
 .cp .tree {
-  font: 400 12.5px/1 var(--sans);
+  // A row has a height of its own; the line leaves room for the taller letters of the other fonts, which a name would cut off.
+  font: 400 12.5px/1.4 var(--sans);
   .it {
     position: relative; display: flex; align-items: center; gap: 8px; height: var(--row-h, 34px); padding: 0 8px 0 calc(8px + 14px * var(--lv, 0)); border-radius: 6px; color: var(--mut);
     white-space: nowrap; inline-size: 100%; text-align: start; transition: background var(--dur-fast), color var(--dur-fast); overflow: hidden;
