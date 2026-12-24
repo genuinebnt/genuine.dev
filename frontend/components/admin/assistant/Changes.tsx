@@ -4,12 +4,10 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { AgentRefused } from "../../../lib/agent/client";
 import { changesOf, listJournal, undoChange, undoMany, undoSummary, type Change } from "../../../lib/agent/journal";
 import { undoRefusedProblem, type Problem } from "../../../lib/agent/messages";
-import { notify } from "../../../lib/agent/notify";
 import { onPresence, tellPresence } from "../../../lib/agent/presence/bus";
 import { TOPICS } from "../../../lib/live/changes";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { formatTime } from "../../../lib/dates";
-import { dismissToast } from "../../../lib/toast";
 import Closable from "./Closable";
 import { useStamped } from "./useStamped";
 import Notice from "./Notice";
@@ -46,8 +44,8 @@ export default function Changes({
   const [changes, setChanges] = useState<Change[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [refused, setRefused] = useStamped<{ change: Change; problem: Problem }>();
-  // The toast a change last raised, taken down when that change is pressed again so it cannot say the opposite of the list.
-  const told = useRef(new Map<string, number>());
+  /** The list shows what a press did; someone who cannot see it is told. */
+  const [spoken, setSpoken] = useState("");
   const [summary, setSummary] = useState<{ text: string; warn: boolean } | null>(null);
 
   const names = runs.join(" ");
@@ -83,18 +81,13 @@ export default function Changes({
   if (changes.length === 0 && !heading) return null;
 
   const press = async (change: Change) => {
-    const name = nameOf(change);
-    const earlier = told.current.get(name);
-    if (earlier !== undefined) dismissToast(earlier);
     setBusy(change.head);
     setRefused(null);
     setSummary(null);
     try {
-      const written = await undoChange(change.head);
+      await undoChange(change.head);
       tellOthers();
-      const said = change.inEffect ? "change_undone" : "change_redone";
-      const redo = () => void press({ ...change, head: written.id, inEffect: false });
-      told.current.set(name, notify({ id: said, vars: { label: change.label } }, change.inEffect ? { redo } : {}));
+      setSpoken(`${change.inEffect ? "Undone" : "Made again"}: ${change.label}`);
     } catch (error) {
       setRefused({ change, problem: error instanceof AgentRefused ? undoRefusedProblem(error.message) : { id: "undo_failed" } });
     }
@@ -124,6 +117,9 @@ export default function Changes({
 
   return (
     <div className="ag-hs" role="group" aria-label="What changed">
+      <span className="k-spoken" role="status">
+        {spoken}
+      </span>
       {heading ?? (
         <div className="g">
           <span>What changed</span>

@@ -60,16 +60,13 @@ it("a closed change stays as a line that opens it again, and Accept all leaves i
   expect(cards()).toEqual(["card a", "card b", "card c"]);
 });
 
-it("Undo puts a closed card back, and one that was not undone is still closed after a reload", async () => {
+it("a closed change is still closed after a reload, and raises no toast, because its line opens it again", async () => {
   show([edit("a")]);
-  await press(host.querySelector('[aria-label="Close"]'));
-  await act(async () => getToasts().at(-1)?.action?.run());
-  expect(cards()).toEqual(["card a"]);
-
   await press(host.querySelector('[aria-label="Close"]'));
   act(() => root.unmount());
   forgetClosedCards();
   root = createRoot(host);
   show([edit("a")]);
   expect(cards()).toEqual([]);
+  expect(getToasts()).toEqual([]);
 });
