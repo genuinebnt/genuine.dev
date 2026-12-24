@@ -38,7 +38,7 @@ export const sliceAlive = (look: Look): Alive => {
   };
 
   const box: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1142, 184, 1, () => {
+    k.at(g, 1116, 181, 1, () => {
       const card = k.wash([206, 164, 116], light ? 0.9 : 0.8);
       const fur = light ? "#fbf5ec" : k.wash([226, 220, 224], 0.9);
       const patch = k.wash(ink.ginger, 0.95);
@@ -88,6 +88,6 @@ export const sliceAlive = (look: Look): Alive => {
     },
     tale: { chapters: 12, draw: row },
     lamps: leftOut("Each is lit where it is drawn: they are on trees, on wires and in moving windows."),
-    secret: { spot: { x: 1126, y: 162, w: 34, h: 28 }, draw: box },
+    secret: { spot: { x: 1099, y: 146, w: 34, h: 28 }, draw: box },
   };
 };

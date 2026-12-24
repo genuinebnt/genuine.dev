@@ -37,7 +37,7 @@ export const libraryAlive = (look: Look): Alive => {
   const returned: Alive["tale"]["draw"] = (g, chapter) => {
     if (isLit(1056)) glow(g, 1096, 150, 34, light ? EVENING_LAMP : ink.lamp, light ? 0.3 : 0.16);
     const first = pile(g, 1092, Math.min(8, 1 + chapter), 3);
-    if (chapter > 5) pile(g, 1110, Math.min(4, chapter - 5), 8);
+    const top = pile(g, 1110, Math.max(0, Math.min(4, chapter - 5)), 8);
     if (chapter > 8) {
       // One stands and leans on the rest.
       k.at(g, 1079, FLOOR, 1, () => {
@@ -46,22 +46,25 @@ export const libraryAlive = (look: Look): Alive => {
       }, 0.3);
     }
     if (chapter > 9) {
-      // The house cat has found the warmest place.
-      const fur = cover([112, 104, 108]);
-      const y = FLOOR - 13.4;
-      k.form(g, `M1103 ${y}C1101 ${y - 6} 1106 ${y - 8.4} 1111 ${y - 7.6}C1117 ${y - 7.4} 1119 ${y - 3} 1118 ${y}Z`, fur, 0.55);
-      k.form(g, `M1102 ${y - 2}L1101.4 ${y - 7.4}L1104 ${y - 5.8}H1106L1108.4 ${y - 7.4}L1108 ${y - 2}Q1105 ${y + 1.6} 1102 ${y - 2}Z`, fur, 0.5);
-      k.draw(g, `M1103 ${y - 3}h1.4M1105.8 ${y - 3}h1.4`, 0.5, light ? "#2c262c" : "#120e12");
-      k.draw(g, `M1118 ${y - 0.6}Q1121 ${y + 4} 1118.4 ${y + 7}`, 1.6, fur);
+      // The house cat has found the warmest place, and sleeps curled up on it.
+      k.at(g, 1110, top, 0.86, () => {
+        const fur = cover([214, 206, 204]);
+        const dim = cover([158, 150, 154]);
+        k.form(g, "M-8 0C-10-6-4-10.4 2-10C8-9.4 11-5 9.6 0Z", fur, 0.7);
+        k.draw(g, "M1.4-9.8Q2.6-7.6 1.6-5.4M4.8-9Q6-7 5-4.8M7.6-7Q8.6-5.4 7.8-3.6", 0.9, dim);
+        k.form(g, "M-11-4L-11.4-9.6L-8.6-7.6H-5.4L-2.6-9.6L-3-4Q-3.2-.2-7-.2T-11-4Z", fur, 0.7);
+        k.draw(g, "M-9.6-4.2q1 1 2 0M-6.4-4.2q1 1 2 0", 0.7, light ? "#2c262c" : "#120e12");
+        k.form(g, "M-7.6-2.6h1.2l-.6.8Z", cover([196, 132, 130]), 0);
+        k.form(g, "M9.8-2.6Q9 .6 3 .6Q-1.6.6-3.6-.8Q-3.6-2.6-2-2.6Q3-1.4 7.4-4Z", fur, 0.6);
+        k.draw(g, "M-1.8-2.2l-.2 2M.6-1.8v2", 0.8, dim);
+      });
     }
-    if (chapter > 10) {
-      // Somebody left a flag in the middle of the pile: this one next.
-      k.form(g, `M1099 ${first + 7}h7l-1.6 1.6 1.6 1.6h-7Z`, k.wash(ink.slip, 1), 0.3);
-    }
+    // Somebody left a slip in the middle of the pile: this one next.
+    if (chapter > 10) k.form(g, `M1086 ${first + 7}h-6l1.4 1.5-1.4 1.5h6Z`, k.wash(ink.mustard, 1), 0.3);
   };
 
   const left: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1238, RAIL, 1, () => {
+    k.at(g, 1238, RAIL, 0.52, () => {
       k.plate(g, -12, -0.4, 30, 1.8, 0.4, k.wash(ink.wood, light ? 0.9 : 0.7), 0.5);
       if (!found) {
         lying(g, 0, -0.6, 15, 3.8, ink.red);
@@ -98,6 +101,6 @@ export const libraryAlive = (look: Look): Alive => {
     },
     tale: { chapters: 12, draw: returned },
     lamps: leftOut("The lamps on the bridge, under the galleries and on the reading tables are lit where they stand and hang, one by one."),
-    secret: { spot: { x: 1222, y: 124, w: 38, h: 28 }, draw: left },
+    secret: { spot: { x: 1228, y: 130, w: 24, h: 18 }, draw: left },
   };
 };

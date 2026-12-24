@@ -53,7 +53,7 @@ export const tinyAlive = (look: Look): Alive => {
     });
 
   const led: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1156, 186, 1, () => {
+    k.at(g, 1156, 171, 1, () => {
       const colour: Rgb = found === 1 ? ink.orange : GREEN;
       k.form(g, "M-15 2.6L-12-2.4H12L15 2.6Z", light ? "rgba(40,70,60,.18)" : "rgba(0,0,0,.3)", 0);
       for (const way of [-1, 1]) k.form(g, `M${way * 6} 1.6V-4.4h${way * 6}l${way * 1.6} 6Z`, k.wash(ink.gold, 0.95), 0.5);
@@ -64,7 +64,8 @@ export const tinyAlive = (look: Look): Alive => {
       if (found !== 2) return;
       // Two of those who live here have come to sit in its light.
       for (const [x, c] of [[-20, ink.red], [20, ink.denim]] as const) {
-        k.form(g, `M${x - 3} 2Q${x - 3.4}-6 ${x} -6.4T${x + 3} 2Z`, k.wash(c, 0.95), 0.5);
+        k.draw(g, `M${x - 1.3} -1V3.4M${x + 1.3} -1V3.4`, 1.5, k.wash(ink.slate, 1));
+        k.form(g, `M${x - 2.8} -.4Q${x - 3.2}-6 ${x} -6.4T${x + 2.8} -.4Z`, k.wash(c, 0.95), 0.5);
         k.disc(g, x, -8.6, 2.6, light ? "#f0c8a4" : "rgb(214,176,148)", 0.5);
         k.form(g, `M${x - 2.6}-9A2.7 2.7 0 0 1 ${x + 2.6}-9Q${x}-10 ${x - 2.6}-9Z`, k.wash(ink.slate, 1), 0);
       }
@@ -86,6 +87,6 @@ export const tinyAlive = (look: Look): Alive => {
     },
     tale: { chapters: STOREYS + 4, draw: tower },
     lamps: leftOut("The LED street lamps, the bus stop and the windows of the chips light up where they are drawn, each at its own moment."),
-    secret: { spot: { x: 1138, y: 166, w: 36, h: 28 }, draw: led },
+    secret: { spot: { x: 1138, y: 146, w: 36, h: 28 }, draw: led },
   };
 };

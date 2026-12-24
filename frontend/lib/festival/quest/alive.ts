@@ -62,16 +62,18 @@ export const questAlive = (look: Look): Alive => {
         k.plate(g, 14, 0.4, 8, 4.6, 0.6, wood, 0.5);
         k.form(g, "M14 .4C14-3.6 22-3.6 22 .4Z", gold, 0.5);
       }
-      // And something large that lives round it.
-      if (chapter > 11) {
-        k.form(g, "M28 13C28 8 34 8 34 13ZM36 13C36 6.4 43 6.4 43 13Z", k.wash(ink.scale, 0.9), 0.5);
-        k.form(g, "M45 13C45 4 45 0 50-1C55-1.6 57 1.4 53 2.6C49 3 50 8 49.6 13Z", k.wash(ink.scale, 0.9), 0.5);
-        k.disc(g, 50.6, 0.8, 0.6, k.line, 0);
-      }
+      // And something large that lives far out.
+      if (chapter > 11)
+        k.at(g, -78, -78, 1.1, () => {
+          k.form(g, "M28 13C28 8 34 8 34 13ZM36 13C36 6.4 43 6.4 43 13Z", k.wash(ink.scale, 0.9), 0.5);
+          k.form(g, "M45 13C45 4 45 0 50-1C55-1.6 57 1.4 53 2.6C49 3 50 8 49.6 13Z", k.wash(ink.scale, 0.9), 0.5);
+          k.disc(g, 50.6, 0.8, 0.6, k.line, 0);
+          k.draw(g, "M24 14.6q3-1.6 6 0t6 0 6 0 6 0 6 0", 0.6, pencil);
+        });
     });
 
   const cross: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1090, 184, 1, () => {
+    k.at(g, 1100, 173, 0.8, () => {
       if (!found) return k.draw(g, "M-4-2.6L4 2.6M4-2.6L-4 2.6", 1.7, k.wash(ink.trail, light ? 0.62 : 0.7));
       k.disc(g, 1, 1, 12, k.wash([96, 70, 50], light ? 0.78 : 0.7), 0.7, 4);
       k.form(g, "M10 3C11-3 15-5 18-3.6C22-5 25-1 26 3.6Q18 6 10 3Z", k.wash(ink.wood, 0.7), 0.6);
@@ -103,6 +105,6 @@ export const questAlive = (look: Look): Alive => {
     },
     tale: { chapters: 13, draw: isle },
     lamps: leftOut("The windows and the fires belong to the stops on the map, and only those the reader has reached are lit."),
-    secret: { spot: { x: 1074, y: 166, w: 36, h: 28 }, draw: cross },
+    secret: { spot: { x: 1082, y: 146, w: 36, h: 28 }, draw: cross },
   };
 };

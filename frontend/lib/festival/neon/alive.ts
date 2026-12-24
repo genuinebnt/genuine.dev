@@ -60,7 +60,7 @@ export const neonAlive = (look: Look): Alive => {
   };
 
   const cat: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1218, 141.4, 1, () => {
+    k.at(g, 1226, 141.4, 0.52, () => {
       const body = light ? "#f6f6fb" : tone(0.86, [198, 202, 232]);
       const dull = light ? "#d5d6e4" : tone(0.62, [150, 152, 190]);
       const eyes = (y: number, x: number) => {
@@ -106,6 +106,6 @@ export const neonAlive = (look: Look): Alive => {
     },
     tale: { chapters: TOWER.floors + 4, draw: tower },
     lamps: leftOut("Each is lit where it is drawn: the signs in their own colours, and the windows, which the wet street has to give back."),
-    secret: { spot: { x: 1204, y: 116, w: 34, h: 28 }, draw: cat },
+    secret: { spot: { x: 1216, y: 124, w: 22, h: 20 }, draw: cat },
   };
 };

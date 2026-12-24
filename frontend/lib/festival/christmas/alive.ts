@@ -33,10 +33,12 @@ export const christmasAlive = (look: Look): Alive => {
     k.disc(g, x - r * 0.32, y - r * 0.34, r * 0.28, "rgba(255,255,255,.8)", 0);
   };
   const parcel = (g: Pen, i: number) => {
-    const [x, w, h, paper, bow] = ([[1030, 13, 10, RED, GOLD], [1080, 15, 8, BLUE, [240, 240, 246]], [1094, 9, 12, PLUM, GOLD]] as const)[i];
-    k.plate(g, x, 166 - h, w, h, 0.8, k.wash(paper, 0.92), 0.5);
-    k.form(g, `M${x + w / 2 - 1} ${166 - h}h2v${h}h-2Z`, k.wash(bow, 0.95), 0);
-    k.draw(g, `M${x + w / 2} ${166 - h}q-5-4-3.4 0q-1.6 0 3.4 0q5-4 3.4 0`, 1.1, k.wash(bow, 0.95));
+    const [x, w, h, paper, bow] = ([[1032, 13, 10, RED, GOLD], [1080, 15, 8, BLUE, [240, 240, 246]], [1092, 9, 12, PLUM, GOLD]] as const)[i];
+    k.at(g, x, 166, 0.74, () => {
+      k.plate(g, 0, -h, w, h, 0.8, k.wash(paper, 0.92), 0.6);
+      k.form(g, `M${w / 2 - 1} ${-h}h2v${h}h-2Z`, k.wash(bow, 0.95), 0);
+      k.draw(g, `M${w / 2} ${-h}q-5-4-3.4 0q-1.6 0 3.4 0q5-4 3.4 0`, 1.1, k.wash(bow, 0.95));
+    });
   };
 
   const lump = (g: Pen, x: number, y: number, r: number) => {
@@ -44,26 +46,26 @@ export const christmasAlive = (look: Look): Alive => {
     k.form(g, `M${x + r * 0.9} ${y - r * 0.3}A${r} ${r} 0 0 1 ${x - r * 0.5} ${y + r * 0.8}A${r * 1.2} ${r * 1.2} 0 0 0 ${x + r * 0.9} ${y - r * 0.3}Z`, shade, 0);
   };
   const carrot = (g: Pen, x: number, y: number) => k.form(g, `M${x} ${y - 1}L${x + 6.4} ${y + 0.6}L${x} ${y + 1.2}Z`, k.wash([238, 134, 52], 0.95), 0.3);
-  const snowman: Alive["secret"]["draw"] = (g, found) => {
-    const [x, foot] = [962, 177];
-    k.disc(g, x + 2, foot, 13, light ? "rgba(120,146,186,.25)" : "rgba(0,0,0,.3)", 0, 2);
-    lump(g, x, foot - 7.4, 8);
-    if (!found) {
-      lump(g, x + 15, foot - 3, 3.4);
-      return carrot(g, x + 9, foot - 0.6);
-    }
-    lump(g, x, foot - 18.4, 5.9);
-    if (found === 1) return;
-    lump(g, x, foot - 26.6, 4.3);
-    const dark = light ? "#3a4358" : "#1b2130";
-    for (const [dx, dy, r] of [[-1.2, -27.6, 0.6], [1.8, -27.6, 0.6], [0.4, -19.8, 0.7], [0.4, -16.4, 0.7]]) k.disc(g, x + dx, foot + dy, r, dark, 0);
-    carrot(g, x + 0.6, foot - 26.2);
-    k.draw(g, `M${x - 5.4} ${foot - 19}L${x - 13} ${foot - 25}M${x - 10.6} ${foot - 23}l-1-3.4M${x + 5.4} ${foot - 19}L${x + 12.6} ${foot - 23}M${x + 10} ${foot - 21.6}l2.6 1`, 0.9, k.wash([112, 82, 60], 0.9));
-    k.form(g, `M${x - 4.6} ${foot - 24.2}q4.6 2.4 9.2 0l.4 2q-1.5.9-3 1.2l.6 5.2-2.8.2-.6-5q-2.4.1-4.2-1.6Z`, k.wash(RED, 0.94), 0.35);
-    k.plate(g, x - 5, foot - 31.4, 10, 1.6, 0.6, dark, 0);
-    k.plate(g, x - 3.2, foot - 38, 6.4, 7, 0.7, dark, 0);
-    k.form(g, `M${x - 3.2} ${foot - 33.4}h6.4v1.6h-6.4Z`, k.wash(RED, 0.94), 0);
-  };
+  const snowman: Alive["secret"]["draw"] = (g, found) =>
+    k.at(g, 962, 177, 0.7, () => {
+      k.disc(g, 2, 0, 13, light ? "rgba(120,146,186,.25)" : "rgba(0,0,0,.3)", 0, 2);
+      lump(g, 0, -7.4, 8);
+      if (!found) {
+        lump(g, 15, -3, 3.4);
+        return carrot(g, 9, -0.6);
+      }
+      lump(g, 0, -18.4, 5.9);
+      if (found === 1) return;
+      lump(g, 0, -26.6, 4.3);
+      const dark = light ? "#3a4358" : "#1b2130";
+      for (const [dx, dy, r] of [[-1.2, -27.6, 0.6], [1.8, -27.6, 0.6], [0.4, -19.8, 0.7], [0.4, -16.4, 0.7]]) k.disc(g, dx, dy, r, dark, 0);
+      carrot(g, 0.6, -26.2);
+      k.draw(g, "M-5.4-19L-13-25M-10.6-23l-1-3.4M5.4-19L12.6-23M10-21.6l2.6 1", 0.9, k.wash([112, 82, 60], 0.9));
+      k.form(g, "M-4.6-24.2q4.6 2.4 9.2 0l.4 2q-1.5.9-3 1.2l.6 5.2-2.8.2-.6-5q-2.4.1-4.2-1.6Z", k.wash(RED, 0.94), 0.35);
+      k.plate(g, -5, -31.4, 10, 1.6, 0.6, dark, 0);
+      k.plate(g, -3.2, -38, 6.4, 7, 0.7, dark, 0);
+      k.form(g, "M-3.2-33.4h6.4v1.6h-6.4Z", k.wash(RED, 0.94), 0);
+    });
 
   return {
     icon: christmasIcon,
@@ -87,6 +89,6 @@ export const christmasAlive = (look: Look): Alive => {
       },
     },
     lamps: leftOut("Each is lit where it is drawn: they are on trees, on wires and in moving windows."),
-    secret: { spot: { x: 944, y: 138, w: 40, h: 42 }, draw: snowman },
+    secret: { spot: { x: 948, y: 148, w: 28, h: 26 }, draw: snowman },
   };
 };

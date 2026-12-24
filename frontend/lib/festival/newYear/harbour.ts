@@ -114,7 +114,7 @@ export function harbour(look: Look) {
       g.lineTo(x, QUAY - 10);
       g.stroke();
       const on = isLit(x);
-      if (on) glow(g, x, QUAY - 11, light ? 11 : 8, shed, light ? 0.75 : 0.6);
+      if (on) glow(g, x, QUAY - 11, light ? 11 : 8, shed, light ? 0.4 : 0.6);
       g.fillStyle = light ? "#fff6de" : on ? "#ffe9bd" : tone(0.5);
       g.beginPath();
       g.arc(x, QUAY - 11, 1.5, 0, TAU);

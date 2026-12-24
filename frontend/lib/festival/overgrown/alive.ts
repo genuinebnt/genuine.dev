@@ -10,7 +10,7 @@ export const overgrownAlive = (look: Look): Alive => {
   const { ink, pens: k, c, close, white, dark, lit, tuft, flower, ivy, tree, seedling, bird } = overgrownPlants(look);
 
   const car: Alive["tale"]["draw"] = (g, chapter) =>
-    k.at(g, 958, 176, 1, () => {
+    k.at(g, 960, 177, 1.22, () => {
       const paint = c(ink.coral, 0.62, 0.52);
       const shade = c(ink.stone, 0.7);
       k.disc(g, 0, 1, 31, light ? "rgba(60,80,60,.16)" : "rgba(0,0,0,.3)", 0, 3.4);
@@ -49,7 +49,7 @@ export const overgrownAlive = (look: Look): Alive => {
     });
 
   const sprout: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1130, 184, 1, () => {
+    k.at(g, 1130, 172, 1, () => {
       k.draw(g, "M-15 1L-8-1.6L-3 .6L4-1.2L9 1.4L16-.6", 1.2, c(ink.soil, 0.9));
       k.disc(g, 0, 0, 4, close(ink.soil, 0.9), 0.4, 1.5);
       if (!found) return seedling(g, 0, 0, 5.6, 1);
@@ -88,6 +88,6 @@ export const overgrownAlive = (look: Look): Alive => {
     },
     tale: { chapters: 12, draw: car },
     lamps: leftOut("The greenhouse, the robot, the car and the few windows with a lamp in them light up where they are drawn."),
-    secret: { spot: { x: 1112, y: 158, w: 36, h: 30 }, draw: sprout },
+    secret: { spot: { x: 1112, y: 146, w: 36, h: 28 }, draw: sprout },
   };
 };

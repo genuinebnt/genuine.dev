@@ -105,19 +105,35 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
   /** How far to the side the light falls: by day beside the bridge's middle, and flat across the shelves when the sun is low. */
   const lean = hour.warm * (hour.rising ? 136 : -44);
   /** Daylight comes in high and falls across the hall on to the bridge. The bars of the window part it. */
-  const beam = (g: Pen, colour: Rgb, strength: number) => {
+  const RAYS: readonly (readonly [a: number, b: number, u: number, v: number, k: number])[] = [[1119, 1183, 994, 1176, 0.5], [1121, 1139, 1000, 1050, 0.24], [1143, 1159, 1062, 1110, 0.34], [1163, 1181, 1122, 1172, 0.34]];
+  const ray = (g: Pen, colour: Rgb, [a, b, u, v]: readonly [number, number, number, number], high: number, low: number) => {
+    const G = g.createLinearGradient((a + b) / 2, 40, (u + v) / 2, BRIDGE.y);
+    G.addColorStop(0, `rgba(${colour},0)`);
+    G.addColorStop(0.3, `rgba(${colour},${high})`);
+    G.addColorStop(1, `rgba(${colour},${low})`);
+    form(g, `M${a} 26L${b} 26L${v} ${BRIDGE.y}L${u} ${BRIDGE.y}Z`, G, 0);
+  };
+  const beam = (g: Pen, strength: number, content: () => void) => {
+    if (!strength) return;
     g.save();
     // Over the glass itself it is not seen: nothing there is darker than the light.
     g.clip(new Path2D(ALL_BUT_GLASS), "evenodd");
-    for (const [a, b, u, v, k] of [[1119, 1183, 994, 1176, 0.5], [1121, 1139, 1000, 1050, 0.24], [1143, 1159, 1062, 1110, 0.34], [1163, 1181, 1122, 1172, 0.34]]) {
-      const G = g.createLinearGradient((a + b) / 2, 40, (u + v) / 2 + lean, BRIDGE.y);
-      G.addColorStop(0, `rgba(${colour},0)`);
-      G.addColorStop(0.3, `rgba(${colour},${k * strength})`);
-      G.addColorStop(1, `rgba(${colour},${k * strength * 0.6})`);
-      form(g, `M${a} 26L${b} 26L${v + lean} ${BRIDGE.y}L${u + lean} ${BRIDGE.y}Z`, G, 0);
-    }
+    g.globalAlpha *= strength;
+    content();
     g.restore();
   };
+  const daylight = (g: Pen) => beam(g, 1 - hour.warm, () => {
+    for (const [a, b, u, v, k] of RAYS) ray(g, [255, 250, 236], [a, b, u + lean, v + lean], k, k * 0.6);
+  });
+  /** The low sun's own beam has soft edges, and is nearly gone where it lands: the shelves behind it stay to be read. */
+  const SOFT = 6;
+  const lowSun = (g: Pen) => beam(g, hour.warm * (hour.rising ? 0.95 : 0.6), () => {
+    for (const [a, b, u, v, k] of RAYS)
+      for (let i = 0; i < SOFT; i++) {
+        const inset = i / SOFT / 2.4;
+        ray(g, sun, [a + (b - a) * inset, b - (b - a) * inset, u + lean + (v - u) * inset, v + lean - (v - u) * inset], (k * 1.2) / SOFT, (k * 0.24) / SOFT);
+      }
+  });
   const railing = (g: Pen) => {
     const { x1, x2, y } = BRIDGE;
     g.fillStyle = iron;
@@ -130,7 +146,7 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
     plate(g, x1, y, x2 - x1, 3, 0, iron, 0.45);
     for (let u = x1 + 6; u < x2; u += 12.7) stroke(g, u, y + 3, u, y + 5 + 16 * ((u - MIDDLE) / 180) ** 2, iron, 0.5);
     draw(g, `M${x1} ${y + 21}Q${(x1 + x2) / 2} ${y - 11} ${x2} ${y + 21}`, 1.4, iron);
-    if (light) plate(g, 994 + lean, y - 0.2, 182, 1.7, 0, hour.warm ? `rgb(${sun})` : "rgb(255,248,230)", 0);
+    if (light) plate(g, 994 + lean, y - 0.2, 182, 1.7, 0, hour.warm ? `rgba(${sun},.7)` : "rgb(255,248,230)", 0);
     railing(g);
   };
 
@@ -193,8 +209,8 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
         lamps(c, true);
         blade(c, "man 1", BRIDGE.x2, floor(1, 2) + 8, 1, light ? 1 : 0.7);
         enamel(c, "/usr/lib", 1357, floor(1, 1) - 7.6, 41, 10.6, 7);
-        if (light && hour.warm < 1) beam(c, [255, 250, 236], 1 - hour.warm);
-        if (hour.warm) beam(c, sun, hour.warm * (light ? 0.95 : 0.55));
+        // By night's look the window shows the moon, and no sun comes in.
+        if (light) (daylight(c), lowSun(c));
         bridge(c);
         fadeScene(c, fadeLeft);
       }),

@@ -6,8 +6,10 @@ import { halloweenIcon } from "./icon";
 import { halloweenInks } from "./inks";
 
 /** The washing line goes from the cottage's wall to a post. */
-const LINE = { from: 984, to: 1072, y: 143, sag: 5 };
+const LINE = { from: 982, to: 1021, y: 150, sag: 2 };
+/** From the 24th to the 31st. The line is empty on the first evening, and full before the last. */
 const DAYS = 8;
+const GHOSTS = 6;
 
 /** Every evening one more little ghost hangs on the cottage's washing line, and on the 31st they wake up. On its roof something is watching. */
 export const halloweenAlive = (look: Look): Alive => {
@@ -20,16 +22,16 @@ export const halloweenAlive = (look: Look): Alive => {
   const ghosts: Alive["tale"]["draw"] = (g, chapter) => {
     const { from, to, y, sag } = LINE;
     const at = (u: number) => ({ x: from + (to - from) * u, y: y + sag * 4 * u * (1 - u) });
-    k.draw(g, `M${to} ${y - 3}V${y + 30}M${to - 5} ${y}H${to + 5}`, 1.5, k.wash([104, 88, 92], 0.8));
+    k.draw(g, `M${to} ${y - 2}V${y + 32}M${to - 3} ${y}H${to + 3}`, 1.2, k.wash([104, 88, 92], 0.8));
     g.beginPath();
     for (let i = 0; i <= 16; i++) g.lineTo(at(i / 16).x, at(i / 16).y);
     g.lineWidth = 0.7;
     g.strokeStyle = k.line;
     g.stroke();
     const awake = chapter === DAYS - 1;
-    for (let i = 0; i <= chapter; i++) {
-      const { x, y: top } = at((i + 0.7) / (DAYS + 0.4));
-      const s = i % 3 === 1 ? 0.8 : 1;
+    for (let i = 0; i < Math.min(GHOSTS, chapter); i++) {
+      const { x, y: top } = at((i + 0.7) / (GHOSTS + 0.3));
+      const s = i % 3 === 1 ? 0.48 : 0.56;
       if (awake && !light) glow(g, x, top + 6, 10, [220, 226, 255], 0.3);
       k.at(g, x, top - (awake ? 2 : 0), s, () => {
         k.form(g, "M-4.2 0Q-4.5-4.2 0-4.4T4.2 0L4.8 12L2.4 10.2L0 12.4L-2.4 10.2L-4.8 12Z", sheet, 0.5);
@@ -40,28 +42,27 @@ export const halloweenAlive = (look: Look): Alive => {
     }
   };
 
-  const eyes = (g: Pen, x: number, y: number) => {
-    if (!light) glow(g, x, y, 7, lamp as Rgb, 0.5);
+  const eyes = (g: Pen, y: number) => {
+    if (!light) glow(g, 0, y, 7, lamp as Rgb, 0.5);
     for (const way of [-1, 1]) {
-      k.disc(g, x + way * 1.9, y, 1.25, light ? "#e8a43c" : "#ffd98a", 0, 1.4);
-      k.disc(g, x + way * 1.9, y, 0.4, "#17141f", 0, 1.2);
+      k.disc(g, way * 1.9, y, 1.25, light ? "#e8a43c" : "#ffd98a", 0, 1.4);
+      k.disc(g, way * 1.9, y, 0.4, "#17141f", 0, 1.2);
     }
   };
-  const cat: Alive["secret"]["draw"] = (g, found) => {
-    // On the roof's ridge.
-    const [x, y] = [959, 137];
-    const coat = light ? "#474059" : "#2c2738";
-    const head = (up: number) => {
-      k.form(g, `M${x - 4.8} ${y - up}L${x - 5}  ${y - up - 7}L${x - 1.5} ${y - up - 4.2}H${x + 1.5}L${x + 5} ${y - up - 7}L${x + 4.8} ${y - up}Q${x + 3} ${y - up + 3} ${x} ${y - up + 3}T${x - 4.8} ${y - up}Z`, coat, 0.5);
-      eyes(g, x, y - up - 0.5);
-    };
-    if (!found) return eyes(g, x, y - 1.5);
-    if (found === 2) {
-      k.draw(g, `M${x + 5} ${y - 1}Q${x + 14} ${y - 2} ${x + 11} ${y - 9}Q${x + 9} ${y - 14} ${x + 13} ${y - 16}`, 2.2, coat);
-      k.form(g, `M${x - 5} ${y + 0.5}Q${x - 5} ${y - 9} ${x} ${y - 11}Q${x + 7} ${y - 8} ${x + 7} ${y + 0.5}Z`, coat, 0.5);
-    }
-    head(found === 2 ? 13 : 3);
-  };
+  // On the roof's ridge.
+  const cat: Alive["secret"]["draw"] = (g, found) =>
+    k.at(g, 959, 136.6, 0.62, () => {
+      const coat = light ? "#474059" : "#2c2738";
+      if (!found) return eyes(g, -2);
+      if (found === 2) {
+        k.draw(g, "M5-1Q14-2 11-9Q9-14 13-16", 2.2, coat);
+        k.form(g, "M-5 .5Q-5-9 0-11Q7-8 7 .5Z", coat, 0.5);
+      }
+      k.at(g, 0, found === 2 ? -13 : -3, 1, () => {
+        k.form(g, "M-4.8 0L-5-7L-1.5-4.2H1.5L5-7L4.8 0Q3 3 0 3T-4.8 0Z", coat, 0.5);
+        eyes(g, -0.5);
+      });
+    });
 
   return {
     icon: halloweenIcon,
@@ -80,6 +81,6 @@ export const halloweenAlive = (look: Look): Alive => {
     },
     tale: { chapters: DAYS, draw: ghosts },
     lamps: leftOut("Each is lit where it is drawn: they are inside carved pumpkins and behind the cottage’s glass."),
-    secret: { spot: { x: 942, y: 117, w: 34, h: 26 }, draw: cat },
+    secret: { spot: { x: 948, y: 122, w: 24, h: 18 }, draw: cat },
   };
 };

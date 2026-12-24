@@ -116,8 +116,8 @@ export function sailingBoat(look: Look) {
         }
     if (on) {
       if (burns) {
-        glow(g, 1, -24, 11, shed, 0.7);
-        glow(g, -4.6, -6, 8, shed, 0.4);
+        glow(g, 1, -24, 11, shed, light ? 0.4 : 0.7);
+        glow(g, -4.6, -6, 8, shed, light ? 0.25 : 0.4);
       }
       g.fillStyle = burns ? "#ffe9bd" : tone(0.9, gold);
       g.beginPath();

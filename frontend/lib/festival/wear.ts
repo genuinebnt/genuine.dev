@@ -1,7 +1,7 @@
 import { ANSWERS, sceneOf, sparks, type Along } from "./alive";
 import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
-import { drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
+import { PRESSABLE, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
 import type { Icon } from "./icon";
 import { lookOf, type ReaderLook } from "./look";
 import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, type Found, type PageAir } from "./page";
@@ -21,8 +21,6 @@ const SCENE_FADE = 40;
 const READY_WITHIN = "320px 0px";
 /** How much of a frame may go into making canvases. */
 const MAKE_MS = 6;
-/** What a finger can press, in pixels. */
-const PRESSABLE = 44;
 /** Longer than any lift on the site, so a drawing follows its card all the way. */
 const LIFT_MS = 500;
 /** Seconds between two pictures of what drifts in the margins. It moves less than a pixel in that time, and a reader stays on an article for long. */

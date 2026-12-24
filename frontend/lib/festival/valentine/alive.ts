@@ -8,7 +8,7 @@ import { roses } from "./roses";
 
 /** The nest among the reeds, left of the swans, and where each cygnet swims. */
 const NEST = { x: 1037, y: 172 };
-const CYGNETS = [[1088, 183], [1072, 187], [1056, 190]] as const;
+const CYGNETS = [[1101, 165], [1084, 158], [1068, 161]] as const;
 
 /** The swans have a nest: eggs on the first day, and a cygnet more behind them each day after. One bud on the bough is still closed. */
 export const valentineAlive = (look: Look): Alive => {
@@ -17,14 +17,15 @@ export const valentineAlive = (look: Look): Alive => {
   const { rose } = roses(look);
   const k = kit(look, light ? [112, 72, 84] : [226, 204, 212]);
 
-  const cygnet = (g: Pen, x: number, y: number) => {
-    const down = light ? "rgb(214,206,204)" : "rgb(176,168,172)";
-    k.disc(g, x, y + 3.2, 8, light ? "rgba(255,255,255,.8)" : "rgba(190,200,230,.24)", 0, 1.2);
-    k.form(g, `M${x - 7} ${y - 1.5}Q${x - 8} ${y - 4} ${x - 6} ${y - 5}Q${x - 4} ${y - 4.5} ${x - 1} ${y - 4.5}Q${x + 3} ${y - 5} ${x + 3} ${y - 9}Q${x + 3.4} ${y - 12} ${x + 6} ${y - 11.6}Q${x + 8.6} ${y - 11} ${x + 7.6} ${y - 8.6}Q${x + 6} ${y - 7} ${x + 6.6} ${y - 3}Q${x + 5.5} ${y + 3} ${x - 1} ${y + 3}Q${x - 6} ${y + 3} ${x - 7} ${y - 1.5}Z`, down, 0.5);
-    k.draw(g, `M${x - 4} ${y - 2}Q${x - 1} ${y + 0.5} ${x + 3} ${y - 1.5}`, 0.6);
-    k.form(g, `M${x + 8} ${y - 10.2}l3 .8-3 1Z`, light ? "#6a5660" : "#4a3c44", 0);
-    k.disc(g, x + 6.2, y - 9.9, 0.6, light ? "#33242b" : "#1c1418", 0);
-  };
+  const cygnet = (g: Pen, x: number, y: number) =>
+    k.at(g, x, y, 0.8, () => {
+      const down = light ? "rgb(214,206,204)" : "rgb(176,168,172)";
+      k.disc(g, 0, 3.2, 8, light ? "rgba(255,255,255,.8)" : "rgba(190,200,230,.24)", 0, 1.2);
+      k.form(g, "M-7-1.5Q-8-4-6-5Q-4-4.5-1-4.5Q3-5 3-9Q3.4-12 6-11.6Q8.6-11 7.6-8.6Q6-7 6.6-3Q5.5 3-1 3Q-6 3-7-1.5Z", down, 0.5);
+      k.draw(g, "M-4-2Q-1 0.5 3-1.5", 0.6);
+      k.form(g, "M8-10.2l3 .8-3 1Z", light ? "#6a5660" : "#4a3c44", 0);
+      k.disc(g, 6.2, -9.9, 0.6, light ? "#33242b" : "#1c1418", 0);
+    });
   const nest: Alive["tale"]["draw"] = (g, chapter) => {
     const { x, y } = NEST;
     const reed = k.wash(leaf, 0.8);

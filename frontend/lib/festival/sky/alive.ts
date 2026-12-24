@@ -5,7 +5,7 @@ import type { Look } from "../look";
 import { skyIcon } from "./icon";
 import { skyThings } from "./things";
 
-/** Between two parts of the city a small island grows from bare rock to somebody's home. By the lone hut on its cloud a kite has been left. */
+/** Between two parts of the city a small island grows from a rock with one sapling to somebody's home. By the lone hut on its cloud a kite has been left. */
 export const skyAlive = (look: Look): Alive => {
   const { light, tone } = look;
   const { ink, white, room, shed, bush, tree } = skyThings(look);
@@ -15,12 +15,16 @@ export const skyAlive = (look: Look): Alive => {
 
   const island: Alive["tale"]["draw"] = (g, chapter) =>
     k.at(g, 1122, 148, 1, () => {
-      const wide = 10 + Math.min(4, chapter) * 2.4;
+      const wide = 11 + Math.min(4, chapter) * 2.15;
       // It hangs in the air by itself, its rock pointing down.
       k.form(g, `M${-wide} 0L${-wide * 0.7} 6L${-wide * 0.42} 9L${-wide * 0.2} ${wide}L${wide * 0.1} ${wide * 1.2}L${wide * 0.34} 10L${wide * 0.72} 6L${wide} 0Z`, light ? tone(0.34, ink.shell) : tone(0.4, ink.shell), 0.6);
       k.draw(g, `M${-wide * 0.4} 1L${-wide * 0.24} 8M${wide * 0.3} 1L${wide * 0.18} 9`, 0.4);
-      if (!chapter) return k.form(g, `M${-wide} 0Q0-3 ${wide} 0Z`, light ? tone(0.2, ink.shell) : tone(0.5, ink.shell), 0.5);
       k.form(g, `M${-wide - 0.6} .8Q${-wide} -2.6 ${-wide * 0.5} -2.4H${wide * 0.5}Q${wide} -2.6 ${wide + 0.6} .8Q0 2.6 ${-wide - 0.6} .8Z`, k.wash(ink.leaf, 0.8), 0.5);
+      if (chapter < 4) {
+        // One sapling, on hardly more than a rock.
+        k.draw(g, "M-4-2Q-4.4-5-4-9", 0.9, wood);
+        k.form(g, "M-4-8.4Q-9-8.4-9.4-12Q-4.6-12.4-4-8.4ZM-4-6.4Q.4-6.4 1-9.8Q-3.4-10-4-6.4Z", k.wash(ink.leaf, 0.9), 0.45);
+      }
       if (chapter > 6) {
         // The house stands behind what grows round it.
         k.plate(g, -7, -12, 12, 10, 0.4, white, 0.6);
@@ -42,10 +46,13 @@ export const skyAlive = (look: Look): Alive => {
       if (chapter > 9) k.form(g, `M${wide - 6} 1C${wide - 6} 8 ${wide - 5} 14 ${wide - 5.4} 20L${wide - 2.6} 20C${wide - 3.4} 14 ${wide - 3} 8 ${wide - 3.2} 1Z`, light ? tone(0.26, ink.sky) : tone(0.5, [150, 190, 250]), 0);
       if (chapter > 10) {
         // Visitors have tied up their balloon.
-        k.draw(g, "M3-19Q9-22 12-27M9.4-31.4L10.6-28M14.6-31.4L13.4-28", 0.4);
-        k.form(g, "M12-46C18.6-46 19.4-37 14.6-31.4H9.4C4.6-37 5.4-46 12-46Z", k.wash(ink.gold, 0.9), 0.6);
-        k.form(g, "M12-46C14.6-44 14.6-36 13-31.4H11C9.4-36 9.4-44 12-46Z", k.wash(ink.coral, 0.9), 0.35);
-        k.plate(g, 10.4, -28, 3.2, 2.6, 0.5, wood, 0.4);
+        k.draw(g, "M-19 .4Q-26 3-33-4.4", 0.4);
+        k.at(g, -45, 21, 1, () => {
+          k.draw(g, "M9.4-31.4L10.6-28M14.6-31.4L13.4-28", 0.4);
+          k.form(g, "M12-46C18.6-46 19.4-37 14.6-31.4H9.4C4.6-37 5.4-46 12-46Z", k.wash(ink.gold, 0.9), 0.6);
+          k.form(g, "M12-46C14.6-44 14.6-36 13-31.4H11C9.4-36 9.4-44 12-46Z", k.wash(ink.coral, 0.9), 0.35);
+          k.plate(g, 10.4, -28, 3.2, 2.6, 0.5, wood, 0.4);
+        });
       }
     });
 
@@ -55,12 +62,12 @@ export const skyAlive = (look: Look): Alive => {
     for (const [dx, dy, r] of [[-14, 5, 5], [2, 5, 5], [-6, 5, 8]]) k.disc(g, px + dx, py + dy, r, light ? "#ffffff" : tone(0.34, ink.shell), 0, r * 0.62);
     if (!found) {
       // It lies against its post on the cloud.
-      return k.at(g, px - 3, py, 1, () => {
+      return k.at(g, px - 2, py, 0.64, () => {
         k.form(g, "M-6 0L-9-6L-3-12L1-3Z", k.wash(ink.coral, 0.9), 0.6);
         k.draw(g, "M-6 0L-3-12M-9-6L1-3M-6 0Q-10 1-13-1", 0.5);
       });
     }
-    const [x, y, s] = found === 1 ? [938, 100, 1] : [930, 70, 1.25];
+    const [x, y, s] = found === 1 ? [940, 104, 0.6] : [932, 76, 0.75];
     k.draw(g, `M${px} ${py - 4}Q${px - 2} ${(y + py) / 2 + 12} ${x} ${y}`, 0.5);
     k.draw(g, `M${px} ${py}v-6`, 1, wood);
     k.at(g, x, y, s, () => {

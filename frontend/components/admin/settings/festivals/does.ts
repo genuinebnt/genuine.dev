@@ -277,7 +277,7 @@ export const DOES: Record<Outfit, Record<Place, string>> = {
   },
   sky: {
     home: "Towers in the clouds; each post read adds a floor",
-    story: "A small island grows from bare rock to somebody’s home",
+    story: "A small island grows from a rock with one sapling to somebody’s home",
     hidden: "A kite left on a cloud",
     dusk: "The sun sinks into the clouds and the towers light up floor by floor",
     cards: "A robot gardener, a pod; they wake when you point",

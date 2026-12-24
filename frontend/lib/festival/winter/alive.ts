@@ -52,7 +52,7 @@ export const winterAlive = (look: Look): Alive => {
 
   const cub: Alive["secret"]["draw"] = (g, found) => {
     const [x, y] = [1364, 173];
-    const mound = (w: number, h: number) => k.form(g, `M${x - w} ${y + 1}Q${x - w * 0.6} ${y - h} ${x} ${y - h}T${x + w} ${y + 1}Z`, light ? "#ffffff" : "rgb(190,202,226)", 0.4);
+    const mound = (w: number, h: number) => k.form(g, `M${x - w} ${y + 1}Q${x - w * 0.6} ${y - h} ${x} ${y - h}T${x + w} ${y + 1}Z`, light ? "#ffffff" : "rgb(190,202,226)", 0);
     const ear = (dx: number, dy: number, way: number) => {
       k.form(g, `M${x + dx} ${y + dy}l${way * 0.8}-5.4 ${way * 3.6} 3.6Z`, fur, 0.4);
       k.form(g, `M${x + dx + way * 0.9} ${y + dy - 1.2}l${way * 0.2}-2.6 ${way * 1.8} 1.9Z`, dark, 0);

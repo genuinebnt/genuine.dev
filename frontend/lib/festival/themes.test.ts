@@ -5,7 +5,7 @@ import { DOES, PLACES, type Place } from "../../components/admin/settings/festiv
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
 import { SCENE } from "./backdrop";
-import { drawnFor, type Costume, type LeftOut } from "./costume";
+import { PRESSABLE, drawnFor, type Costume, type LeftOut } from "./costume";
 import { fakeBrowser, notesFrom, painted, type Notes } from "./fakePen";
 import { hourAt, type Hour } from "./hour";
 import { drawIcon } from "./icon";
@@ -20,6 +20,8 @@ const THEMES: readonly Outfit[] = [...FESTIVALS, ...WORLDS];
 const FRONTEND = path.resolve(__dirname, "../..");
 /** What a phone shows of the scene's sheet begins here. */
 const PHONE_FROM = 840;
+/** Where the three boxes with numbers stand in front of the scene on a wide screen. */
+const BOXES = { left: 914, right: 1388, top: 183 };
 
 const NOON = new Date(2027, 2, 20, 12);
 const MIDNIGHT = new Date(2027, 2, 20, 23);
@@ -89,6 +91,13 @@ describe.each(THEMES)("the theme %s", (theme) => {
     expect(x + w).toBeLessThanOrEqual(SCENE.sheet);
     expect(y).toBeGreaterThanOrEqual(0);
     expect(y + h).toBeLessThanOrEqual(SCENE.height);
+  });
+
+  it("keeps what is pressed there off the boxes with numbers", () => {
+    const { x, y, w, h } = costumes.get(theme)!(true).secret.spot;
+    const middle = { x: x + w / 2, y: y + h / 2 };
+    const isBesideThem = middle.x < BOXES.left || middle.x > BOXES.right;
+    expect(isBesideThem || middle.y + Math.max(PRESSABLE, h) / 2 <= BOXES.top).toBe(true);
   });
 
   it("has lamps that stand in the scene, or says why not", () => {

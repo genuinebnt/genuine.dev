@@ -28,22 +28,27 @@ export const ninjaAlive = (look: Look): Alive => {
     });
     // The last weeks: a feast at the top, and a glimpse of who it was.
     if (chapter > STEPS.length - 1) {
-      k.draw(g, "M1262 124V108", 1, k.wash(ink.wood, 1));
-      k.form(g, "M1262.6 108.6h8q-1.6 6 .4 12h-8Z", k.wash(ink.red, 0.94), 0.5);
-      k.disc(g, 1266.6, 114.4, 2, light ? "#fff" : "#f6e8d0", 0);
+      k.draw(g, "M1254 100.6V84", 1, k.wash(ink.wood, 1));
+      k.form(g, "M1254.6 84.6h7q-1.4 4.6.4 9h-7.4Z", k.wash(ink.red, 0.94), 0.5);
+      k.disc(g, 1258, 89, 1.7, light ? "#fff" : "#f6e8d0", 0);
     }
     if (chapter > STEPS.length) {
-      const [x, y] = [1216, 125.4];
-      k.disc(g, x, y - 4, 4.6, k.wash(ink.cloth, 1), 0.5);
-      k.form(g, `M${x - 4.4} ${y - 5.4}h8.8v2.6h-8.8Z`, light ? "#f6d9bd" : "rgb(214,184,164)", 0);
-      for (const way of [-1, 1]) k.disc(g, x + way * 1.8, y - 4.1, 0.6, dark, 0);
-      k.form(g, `M${x + 4} ${y - 5.6}q4-3 7 0q-3 0-7 2Z`, k.wash(ink.red, 1), 0.3);
-      k.form(g, `M${x - 6} ${y + 0.6}Q${x} ${y - 1.4} ${x + 6} ${y + 0.6}Z`, k.wash(ink.moss, 1), 0);
+      // They lie at the brink and look down, both hands in the grass.
+      k.at(g, 1280, 100.4, 0.9, () => {
+        k.form(g, "M-7.4 .6Q-7-3.6-2.6-4H2.6Q7-3.6 7.4 .6Z", k.wash(ink.cloth, 1), 0.5);
+        k.draw(g, "M3.6-7.4Q8-9.6 10.6-7Q8-7.4 5.4-5.4", 1.4, k.wash(ink.red, 1));
+        k.disc(g, 0, -4.6, 4.2, k.wash(ink.cloth, 1), 0.5);
+        k.form(g, "M-4-6h8v2.4h-8Z", light ? "#f6d9bd" : "rgb(214,184,164)", 0);
+        for (const way of [-1, 1]) {
+          k.disc(g, way * 1.6, -4.8, 0.55, dark, 0);
+          k.plate(g, way * 6.4 - 1.3, -0.4, 2.6, 2.8, 1.2, k.wash(ink.cloth, 1), 0.4);
+        }
+      });
     }
   };
 
   const snack: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1145, 131.4, 1, () => {
+    k.at(g, 1145, 131.2, 0.62, () => {
       const leaf = () => k.form(g, "M-10 0C-6-3 7-3 11-.4C6 2-6 2-10 0Z", k.wash(ink.bamboo, 0.95), 0.5);
       const ball = (x: number, s: number) =>
         k.at(g, x, -0.6, s, () => {
@@ -85,6 +90,6 @@ export const ninjaAlive = (look: Look): Alive => {
     },
     tale: { chapters: STEPS.length + 2, draw: steps },
     lamps: leftOut("The lanterns on the way up, on the steps and behind the paper walls are lit where they hang, one after the other."),
-    secret: { spot: { x: 1128, y: 110, w: 38, h: 28 }, draw: snack },
+    secret: { spot: { x: 1132, y: 116, w: 26, h: 20 }, draw: snack },
   };
 };

@@ -16,7 +16,7 @@ export const spaceAlive = (look: Look): Alive => {
   const LAMP: Rgb = ink.lamp;
 
   const station: Alive["tale"]["draw"] = (g, chapter) =>
-    k.at(g, 978, 34, 1, () => {
+    k.at(g, 944, 40, 0.68, () => {
       const windows = (x: number, y: number, count: number) => {
         const isOn = isLit(x);
         if (isOn && light) glow(g, x + 1.5, y, 7, EVENING_LAMP, 0.8);

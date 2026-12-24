@@ -229,8 +229,10 @@ export function bay(look: Look) {
         ]) {
           const G = g.createLinearGradient(0, y - 9, 0, y + 9);
           const k = light ? "246,247,249" : "8,10,16";
+          // The mist of the night would lie across the evening's sky as a dark band.
+          const thick = light ? a : a * (1 - look.hour.warm);
           G.addColorStop(0, `rgba(${k},0)`);
-          G.addColorStop(0.5, `rgba(${k},${a})`);
+          G.addColorStop(0.5, `rgba(${k},${thick})`);
           G.addColorStop(1, `rgba(${k},0)`);
           g.fillStyle = G;
           g.fillRect(820, y - 9, 640, 18);

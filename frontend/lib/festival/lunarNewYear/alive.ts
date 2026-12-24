@@ -41,29 +41,26 @@ export const lunarNewYearAlive = (look: Look): Alive => {
       k.form(g, "M5-2.9Q1-3.9-1-1.5Q2 .6 5-2.9ZM-3 .5Q-7 0-7.5 1.5Q-4 3.2-3 .5Z", k.wash(spots, 0.95), 0);
       for (const way of [-1, 1]) k.disc(g, 7.2, way * 1.7, 0.55, light ? "#2b2020" : "#120c0c", 0);
     }, turn);
-  const koi: Alive["secret"]["draw"] = (g, found) => {
-    const [x, y] = [1050, 185];
-    const ring = (a: number, alpha: number) => {
-      g.strokeStyle = light ? `rgba(255,255,255,${alpha})` : `rgba(190,212,240,${alpha * 0.6})`;
-      g.lineWidth = 0.9;
-      g.beginPath();
-      g.ellipse(x, y, a, a * 0.32, 0, 0, Math.PI * 2);
-      g.stroke();
-    };
-    const white: Rgb = [250, 244, 238];
-    if (!found) {
-      k.disc(g, x, y, 9, light ? "rgba(214,96,70,.3)" : "rgba(240,130,96,.24)", 0, 2.4);
-      ring(9, 0.9);
-      return ring(16, 0.5);
-    }
-    ring(22, 0.5);
-    if (found === 1) {
-      ring(12, 0.7);
-      return fish(g, x, y - 1, -0.12, 1.05, white, red);
-    }
-    fish(g, x - 9, y + 2, 0.24, 1.1, white, red);
-    fish(g, x + 12, y - 4, Math.PI + 0.2, 1, gold, red);
-  };
+  const koi: Alive["secret"]["draw"] = (g, found) =>
+    k.at(g, 1050, 170, 0.52, () => {
+      const ring = (a: number, alpha: number) => k.draw(g, `M${-a} 0A${a} ${a * 0.32} 0 1 0 ${a} 0A${a} ${a * 0.32} 0 1 0 ${-a} 0Z`, 1.3, light ? `rgba(255,255,255,${alpha})` : `rgba(190,212,240,${alpha * 0.6})`);
+      const white: Rgb = [250, 244, 238];
+      ring(24, 0.6);
+      if (!found) {
+        // Something golden, still under the water.
+        ring(15, 0.95);
+        g.globalAlpha = 0.8;
+        k.form(g, "M11 0Q7-4.6 0-4.2T-10-.6Q-14-5-18-3.4Q-15.6 0-18 4Q-14 5-10 .8T0 4.2Q7 4.6 11 0Z", k.wash(gold, 0.9), 0);
+        g.globalAlpha = 1;
+        return;
+      }
+      if (found === 1) {
+        ring(13, 0.8);
+        return fish(g, 0, -1, -0.12, 1.05, white, red);
+      }
+      fish(g, -10, 2, 0.24, 1.1, white, red);
+      fish(g, 13, -4, Math.PI + 0.2, 1, gold, red);
+    });
 
   return {
     icon: lunarNewYearIcon,
@@ -81,6 +78,6 @@ export const lunarNewYearAlive = (look: Look): Alive => {
     },
     tale: { chapters: DAYS, draw: row },
     lamps: leftOut("Each is lit where it is drawn: they hang on swaying cords, float on the water and shine through paper windows."),
-    secret: { spot: { x: 1026, y: 169, w: 48, h: 30 }, draw: koi },
+    secret: { spot: { x: 1032, y: 149, w: 36, h: 24 }, draw: koi },
   };
 };

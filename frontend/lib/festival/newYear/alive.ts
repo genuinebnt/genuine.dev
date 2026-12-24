@@ -59,33 +59,34 @@ export const newYearAlive = (look: Look): Alive => {
     if (chapter > LIT) k.form(g, `M${x + step * 1.5} ${y - 32}l1.7 4 4.2.3-3.2 2.8 1 4.2-3.7-2.2-3.7 2.2 1-4.2-3.2-2.8 4.2-.3Z`, `rgb(${gold})`, 0.4);
   };
 
-  const bottle: Alive["secret"]["draw"] = (g, found) => {
-    const [x, y] = [1026, 189];
-    const wave = light ? "rgba(255,255,255,.9)" : "rgba(170,196,236,.6)";
-    const paper = light ? "#fffaf0" : "#e2dcd0";
-    if (found === 2) {
-      // The letter has been read, folded, and put to sea.
-      k.form(g, `M${x - 13} ${y - 5}L${x + 13} ${y - 5}L${x + 8} ${y + 2}L${x - 8} ${y + 2}Z`, paper, 0.6);
-      k.form(g, `M${x} ${y - 17}L${x + 7.5} ${y - 5}L${x - 7.5} ${y - 5}Z`, paper, 0.6);
-      k.draw(g, `M${x} ${y - 17}V${y - 5}`, 0.4);
-      k.form(g, `M${x} ${y - 17}v-5l6 2-6 2Z`, `rgb(${rose})`, 0.4);
-    } else {
-      k.at(g, x, y - 1, 1, () => {
-        k.form(g, "M-9-3.6H3Q5-3.6 6-1.7H10.5V1.5H6Q5 3.5 3 3.5H-9Q-10.5 3.5-10.5 0T-9-3.6Z", light ? "rgba(140,196,170,.75)" : "rgba(110,168,146,.7)", 0.6);
-        k.form(g, "M-7.5-1.7H2V1.7H-7.5Z", paper, 0.35);
-        if (!found) k.form(g, "M10.5-1.6h3v3h-3Z", k.wash([176, 128, 82], 0.95), 0.4);
-        k.draw(g, "M-8-2.5H1", 0.6, "rgba(255,255,255,.8)");
-      }, -0.5);
-      if (found) {
-        // The cork is out, and the letter with it.
-        k.at(g, x + 19, y - 9, 1, () => {
-          k.form(g, "M-7-5H6Q8-5 8-3V5H-5Q-7 5-7 3Z", paper, 0.6);
-          k.draw(g, "M-4.5-2H5M-4.5.5H5M-4.5 3H1", 0.6, k.wash([90, 100, 130], 0.7));
-        }, 0.14);
+  // Left of the boats, on open water.
+  const bottle: Alive["secret"]["draw"] = (g, found) =>
+    k.at(g, 897, 166, 0.6, () => {
+      const wave = light ? "rgba(255,255,255,.9)" : "rgba(170,196,236,.6)";
+      const paper = light ? "#fffaf0" : "#e2dcd0";
+      if (found === 2) {
+        // The letter has been read, folded, and put to sea.
+        k.form(g, "M-13-5L13-5L8 2L-8 2Z", paper, 0.6);
+        k.form(g, "M0-17L7.5-5L-7.5-5Z", paper, 0.6);
+        k.draw(g, "M0-17V-5", 0.4);
+        k.form(g, "M0-17v-5l6 2-6 2Z", `rgb(${rose})`, 0.4);
+      } else {
+        k.at(g, 0, -1, 1, () => {
+          k.form(g, "M-9-3.6H3Q5-3.6 6-1.7H10.5V1.5H6Q5 3.5 3 3.5H-9Q-10.5 3.5-10.5 0T-9-3.6Z", light ? "rgba(140,196,170,.75)" : "rgba(110,168,146,.7)", 0.6);
+          k.form(g, "M-7.5-1.7H2V1.7H-7.5Z", paper, 0.35);
+          if (!found) k.form(g, "M10.5-1.6h3v3h-3Z", k.wash([176, 128, 82], 0.95), 0.4);
+          k.draw(g, "M-8-2.5H1", 0.6, "rgba(255,255,255,.8)");
+        }, -0.5);
+        if (found) {
+          // The cork is out, and the letter with it.
+          k.at(g, 19, -9, 1, () => {
+            k.form(g, "M-7-5H6Q8-5 8-3V5H-5Q-7 5-7 3Z", paper, 0.6);
+            k.draw(g, "M-4.5-2H5M-4.5.5H5M-4.5 3H1", 0.6, k.wash([90, 100, 130], 0.7));
+          }, 0.14);
+        }
       }
-    }
-    k.draw(g, `M${x - 15} ${y + 3}q4-2.2 8 0t8 0t8 0t8 0M${x - 9} ${y + 6}q4-2 8 0t8 0`, 0.9, wave);
-  };
+      k.draw(g, "M-15 3q4-2.2 8 0t8 0t8 0t8 0M-9 6q4-2 8 0t8 0", 0.9, wave);
+    });
 
   return {
     icon: newYearIcon,
@@ -100,6 +101,6 @@ export const newYearAlive = (look: Look): Alive => {
     },
     tale: { chapters: LIT + 3, draw: year },
     lamps: leftOut("Each is lit where it is drawn: the clock, the quay, the string of bulbs, and boats that come and go."),
-    secret: { spot: { x: 1008, y: 165, w: 44, h: 32 }, draw: bottle },
+    secret: { spot: { x: 880, y: 148, w: 34, h: 24 }, draw: bottle },
   };
 };
