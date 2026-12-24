@@ -8,8 +8,6 @@ import type { things } from "./things";
 
 /** Seconds a page of the assistant's book takes to turn. */
 const PAGE = 1.5;
-/** Points round the timer where the map has something. */
-const STOPS_ROUND = 12;
 /** Where the road comes to the camp, from the left end of the place. */
 const CAMP = 336;
 const EARTH: Rgb = [198, 160, 104];
@@ -246,42 +244,6 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     }
   };
 
-  // ── The focus timer: once round the country ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const angle = (u: number) => u * TAU - Math.PI / 2;
-    const ring = (to: number, ink: string, width: number, dash: number[]) => {
-      g.strokeStyle = ink;
-      g.lineWidth = width;
-      g.setLineDash(dash);
-      g.beginPath();
-      g.arc(0, 0, R, angle(0), angle(to));
-      g.stroke();
-      g.setLineDash([]);
-    };
-    ring(1, pencil, small ? 0.9 : 1.1, small ? [1.6, 1.8] : [2, 3.4]);
-    if (share > 0) ring(share, trailInk, small ? 1.9 : 2.3, small ? [3, 1.7] : [5, 3.4]);
-    if (!small)
-      for (let i = 1; i < STOPS_ROUND; i++) {
-        const u = i / STOPS_ROUND;
-        const a = angle(u);
-        at(g, Math.cos(a) * (R + 2.6), Math.sin(a) * (R + 2.6), a + Math.PI / 2, 1, () => {
-          const seen = share >= u;
-          if (i % 3 === 0) drawn.house(g, -1.6, 0, 4.2, 3, seen);
-          else if (i % 3 === 1) drawn.pineTree(g, 0, 0, 9, seen);
-          else drawn.roundTree(g, 0, 0, 2.3, seen, i);
-        });
-      }
-    const a = angle(share);
-    const [x, y] = [Math.cos(a) * R, Math.sin(a) * R];
-    if (share >= 1) return cross(g, 0, -R, small ? 2.6 : 4.4);
-    if (share > 0) {
-      g.fillStyle = trailInk;
-      g.beginPath();
-      g.arc(x, y, small ? 2 : 3, 0, TAU);
-      g.fill();
-    }
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -433,7 +395,6 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     lost: offTheMap,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

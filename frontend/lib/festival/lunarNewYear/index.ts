@@ -58,7 +58,6 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     heading: place.besideLibrary,
     calendar: place.besideCalendar,
     day: place.theDay,
-    timer: tool.timerCord,
     welcome: tool.welcome,
     thinking: tool.thinking,
     date: tool.theDate,

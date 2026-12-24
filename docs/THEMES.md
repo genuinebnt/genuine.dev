@@ -35,7 +35,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 ## What every theme fills in
 
 - The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `secret`.
-- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `timer`, `date`, `strip`.
+- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`.
 
 ## Festivals
 
@@ -418,7 +418,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Cards and buttons:** A log, a target, a scroll; they move when you point
 - **Blocks in articles:** Grass, with somebody in it who should not be seen, a target or a badger
 - **Progress ring:** One stroke of a brush, as long as you have read
-- **Articles:** A yard under an old pine beside the title, and somebody very quiet in it
+- **Articles:** A yard under an old pine beside the title, and somebody so quiet that they leave the ground
 - **Progress line:** Somebody runs along it, and at the end there is only a log
 - **Search:** Eyes between the leaves, the mountains in the cards
 - **Section lines:** A brook, and the stones across it
@@ -510,7 +510,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Cards and buttons:** A lamp, a globe, a trolley; they wake when you point
 - **Blocks in articles:** A card catalogue, a book trolley or a globe
 - **Progress ring:** Books in a circle, a new one with every part
-- **Articles:** The floor of the great hall beside the title
+- **Articles:** The great hall beside the title, and a trolley of books going back to their shelves
 - **Progress line:** What has been read is put on the shelf
 - **Search:** A lamp on its edge, the stacks in the cards
 - **Section lines:** A shelf with a few books on it

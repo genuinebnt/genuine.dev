@@ -291,7 +291,6 @@ export const halloween: MakeCostume = (look, moving) => {
     panel: onTools.leafPanel,
     welcome: onTools.welcome,
     thinking: onTools.thinking,
-    timer: onTools.timerWeb,
     parts: onTools.partsCandles,
     medal: onTools.medalMoon,
     heading: onTools.besideLibrary,

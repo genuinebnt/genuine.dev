@@ -227,46 +227,6 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     at(g, 0, 0, 1.1, () => assistantStar(g, look));
   };
 
-  // ── The focus timer: a ring of melon, eaten as the time goes ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const top = -Math.PI / 2;
-    const end = top + TAU * Math.min(1, share);
-    const band = (r1: number, r2: number, from: number, to: number, colour: string) => {
-      g.beginPath();
-      g.arc(0, 0, r2, from, to);
-      g.arc(0, 0, r1, to, from, true);
-      g.closePath();
-      g.fillStyle = colour;
-      g.fill();
-    };
-    const [inner, rind] = small ? [R - 1.6, R + 0.8] : [R - 1.4, R + 4.4];
-    band(rind, rind + (small ? 1 : 2.6), 0, TAU, wash(ink.leaf, 0.95));
-    band(rind - (small ? 0.6 : 1.4), rind, 0, TAU, tone(light ? 0.24 : 0.4, ink.leaf));
-    if (share < 1) band(inner, rind - (small ? 0.6 : 1.4), end, top + TAU, wash(ink.red, 0.74));
-    if (small) return;
-    for (let i = 0; i < 30; i++) at(g, 0, 0, 1, () => draw(g, `M0 ${-rind - 0.2}l${i % 2 ? 0.6 : -0.6} -2.2`, 1, tone(light ? 0.86 : 0.4, ink.leaf)), (i / 30) * TAU);
-    g.strokeStyle = line;
-    g.lineWidth = 0.6;
-    g.beginPath();
-    g.arc(0, 0, rind + 2.8, 0, TAU);
-    g.stroke();
-    for (let i = 0; i < 20; i++) {
-      const u = (i + 0.5) / 20;
-      if (u > share + 0.02) at(g, 0, 0, 1, () => disc(g, 0, -R - 0.6 - (i % 2) * 1.2, 0.6, dark, 0, 1), u * TAU);
-    }
-    // The last bite.
-    if (share > 0 && share < 1) {
-      g.fillStyle = ground;
-      for (const [i, r] of [1.8, 1.5, 1.7].entries()) {
-        const a = end + (i % 2 ? -0.01 : 0.03);
-        const out = R + 0.4 + i * 1.6;
-        g.beginPath();
-        g.arc(Math.cos(a) * out, Math.sin(a) * out, r, 0, TAU);
-        g.fill();
-      }
-    }
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -397,7 +357,6 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     lost,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

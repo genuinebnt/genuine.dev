@@ -5,6 +5,7 @@ import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import { floorOf, type LibraryStacks, type Reach, type Shelf, type View } from "./stacks";
 import type { Light, LibraryThings } from "./things";
+import { leftAt, pushTrolley, thereAndBack } from "./walk";
 
 /** How many shelves of the nearest stack wait for books: one for each finished post. */
 const SHELVES = 16;
@@ -35,7 +36,7 @@ const [FAR_END, NEAR_END] = [1030, 1292];
 export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks) {
   const own = ownOf("library", look);
   const { light, tone, finished, hour, isLit } = look;
-  const { ink, pens, shade, area, pool, enamel, hanging, post, row, ladder, trolley, archivist } = things;
+  const { ink, pens, shade, area, pool, enamel, hanging, post, row, ladder } = things;
   const { cliff, blade, stroke, rail } = stacks;
   const { line, form, draw, inside, disc, plate, at, fall, label } = pens;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
@@ -231,18 +232,9 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
       plate(g, -6.4, -11.8, 12.8, 1.2, 0.2, steel, 0.3);
     });
   };
-  /** There and back over the bridge, with a rest at each end while the trolley is turned round. */
-  const walk = (turn: number): { x: number; way: number; steps: number } => {
-    const [length, half] = [NEAR_END - FAR_END, (turn * 2) % 1];
-    const gone = Math.min(1, half / 0.86);
-    const back = turn >= 0.5;
-    const way = 1 - 2 * smooth((half - 0.9) / 0.06);
-    return { x: back ? FAR_END + length * gone : NEAR_END - length * gone, way: back ? way : -way, steps: gone * length };
-  };
   const move = (g: Pen, t: number, period: number, moving: boolean) => {
     const turn = moving ? (t / period + 0.2) % 1 : 0;
-    // The trolley goes nowhere by itself.
-    const { x, way, steps } = moving && own.people ? walk(turn) : { x: 1156, way: -1, steps: 0 };
+    const walk = moving && own.people ? thereAndBack(turn, NEAR_END, FAR_END) : leftAt(1156);
     // It goes up, waits to be unloaded, and comes down again.
     const up = moving ? smooth((turn % 1) / 0.3) * (1 - smooth((turn - 0.5) / 0.3)) : 0.5;
     cage(g, LIFT.foot - (LIFT.foot - LIFT.top) * up);
@@ -259,17 +251,11 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
         g.fill();
       }
     }
-    // Nobody is flat, not even while turning.
-    const side = Math.abs(way) < 0.24 ? Math.sign(way || 1) * 0.24 : way;
     g.save();
     g.beginPath();
     g.rect(SCENE.left, 0, SCENE.width, BRIDGE.y + 0.4);
     g.clip();
-    g.translate(x + way * -16, BRIDGE.y);
-    g.scale(side, 1);
-    pool(g, 14, 0, 26, 5, 0.12);
-    trolley(g, steps / 1.4);
-    archivist(g, moving && steps && Math.abs(way) === 1 ? steps / 4.6 : undefined);
+    pushTrolley(g, things, walk, BRIDGE.y);
     g.restore();
     railing(g);
   };

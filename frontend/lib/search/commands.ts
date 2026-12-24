@@ -13,7 +13,6 @@ import { setTrayOpen } from "../agent/jobsStore";
 import { INSERT_ITEMS } from "../editor/blocks";
 import { COLLECTION_ORDER, COLLECTIONS } from "../library";
 import { runAction } from "../actions/registry";
-import { toggleTimer, resetTimer } from "../focusTimer";
 import { areaLabel, defaultNavigation, editHref, OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug, seriesNeighbours, type NavSummary, type NavigationSettings, type PublicArea } from "../navigation";
 import { postPath } from "../cmsPages";
 import { toggleSaved } from "../savedPosts";
@@ -31,7 +30,7 @@ export type CommandContext = {
   topics: string[];
   run: (action: ShortcutAction) => void;
   navigate: (href: string) => void;
-  /** The owner's areas and header widgets: which pages are on, what they are called, whether the timer is shown. */
+  /** The owner's areas and header widgets: which pages are on and what they are called. */
   navigation?: NavigationSettings;
   /** The series order, for next and previous part. */
   summary?: NavSummary | null;
@@ -114,15 +113,6 @@ function postCommands(slug: string, saved: ReadonlySet<string>, summary: NavSumm
   if (neighbours?.next) commands.push({ id: "series-next", section: "page", label: "Next part", sub: neighbours.name, keywords: ["series", "continue", "following"], run: () => navigate(postPath(neighbours.next as string)) });
   if (neighbours?.previous) commands.push({ id: "series-previous", section: "page", label: "Previous part", sub: neighbours.name, keywords: ["series", "back", "earlier"], run: () => navigate(postPath(neighbours.previous as string)) });
   return commands;
-}
-
-/** The header's focus timer, offered only while the owner shows it. */
-function timerCommands(navigation: NavigationSettings): Command[] {
-  if (!navigation.widgets.pomodoro) return [];
-  return [
-    { id: "timer-toggle", section: "read", label: "Start or pause the timer", sub: "the header's focus timer", keywords: ["pomodoro", "focus", "stopwatch", "countdown"], run: toggleTimer },
-    { id: "timer-reset", section: "read", label: "Reset the timer", keywords: ["pomodoro", "focus", "stopwatch", "countdown", "clear"], typedOnly: true, run: resetTimer },
-  ];
 }
 
 export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set(), settingsFacts = null, schedule }: CommandContext): Command[] {
@@ -265,7 +255,6 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     { id: "zen", section: "read", label: "Zen mode", sub: "hide everything but the words", keys: "Z", keywords: ["focus", "distraction free", "reader"], run: () => run({ kind: "toggle-zen" }) },
     { id: "font-larger", section: "read", label: "Larger text", keywords: ["font size", "bigger", "zoom in"], run: () => stepFontScale(1) },
     { id: "font-smaller", section: "read", label: "Smaller text", keywords: ["font size", "zoom out"], run: () => stepFontScale(-1) },
-    ...timerCommands(navigation),
     { id: "shortcuts", section: "site", label: "Keyboard shortcuts", keys: "?", keywords: ["keys", "help", "hotkeys"], run: () => run({ kind: "help" }) },
   );
 

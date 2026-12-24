@@ -54,7 +54,7 @@ export const autumn: MakeCostume = (look, moving) => {
   const own = ownOf("autumn", look);
   const lines = { fence: fence(look, lying), twig_with_leaves: leafyTwig(look, fallen) };
   const site = orchard(look, moving, fallen, trees);
-  const { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
+  const { thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
   const { onCards, trifle } = keepsakes(look, { fallen, trees, site });
   const card = ({ box, index }: Part): Drawing => {
     const { touched, ...lies } = gusty(box, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index + 7, lying);
@@ -230,7 +230,6 @@ export const autumn: MakeCostume = (look, moving) => {
     panel: leafPanel,
     welcome,
     thinking,
-    timer: timerWreath,
     parts: partsTwig,
     medal: medalLeaves,
     heading: besideLibrary,

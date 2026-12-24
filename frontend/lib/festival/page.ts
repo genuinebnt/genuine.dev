@@ -55,7 +55,7 @@ const ADMIN_PARTS: [PartKind, string][] = [
   // Who is not signed in sees this and nothing else of the admin.
   LOST,
 ];
-/** What a reader or the owner opens over any page, and the header's timer. */
+/** What a reader or the owner opens over any page. */
 const TOOL_PARTS: [PartKind, string][] = [
   ["search", ".sp-pal"],
   ["panel", ":is(.sp-sheet, .ag-sheet) .k-sheet, .ag-dk, .ag-fl"],
@@ -65,7 +65,6 @@ const TOOL_PARTS: [PartKind, string][] = [
   ["empty", ".sp-main:has(.sp-none)"],
   ["welcome", ".ag-wl > .orb"],
   ["thinking", ".bot.working > .av"],
-  ["timer", ".hd-tarc, .ft-ring"],
   // Wherever the site shows how far someone is (`components/ui/ProgressLine.tsx`), the owner's pages included.
   ["strip", ".k-line"],
 ];
@@ -83,7 +82,6 @@ const SWITCH_OF: Record<Exclude<PartKind, "panel" | "card">, Place> = {
   numeral: "cards",
   bar: "cards",
   tools: "cards",
-  timer: "cards",
   rule: "series",
   parts: "beside",
   ring: "ring",

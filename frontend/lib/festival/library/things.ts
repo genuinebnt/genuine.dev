@@ -337,12 +337,12 @@ export function libraryThings(look: Look) {
   };
 
   /** A ring of brass, `wide` across. */
-  const rail = (g: Pen, radius: number, wide: number, from = 0, to = TAU, colour = brass) => {
-    for (const [width, tint] of [[wide + 1, line], [wide, colour]] as const) {
+  const rail = (g: Pen, radius: number, wide: number) => {
+    for (const [width, tint] of [[wide + 1, line], [wide, brass]] as const) {
       g.strokeStyle = tint;
       g.lineWidth = width;
       g.beginPath();
-      g.arc(0, 0, radius, from, to);
+      g.arc(0, 0, radius, 0, TAU);
       g.stroke();
     }
   };

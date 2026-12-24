@@ -59,7 +59,7 @@ export const valentine: MakeCostume = (look, moving) => {
     g.restore();
   };
   const garden = park(look, moving, flowers, perched);
-  const { timerStem, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsThread, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate } = tools(look, { flowers, perched, garden, lying, cutRose });
+  const { thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsThread, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate } = tools(look, { flowers, perched, garden, lying, cutRose });
   const { onCards, trifle } = keepsakes(look, { flowers, perched, garden });
   /** A sealed letter standing behind the edge, `up` of it in sight. */
   const letter = (g: Pen, x: number, up: number) => {
@@ -304,7 +304,6 @@ export const valentine: MakeCostume = (look, moving) => {
     panel: petalPanel,
     welcome,
     thinking,
-    timer: timerStem,
     date: valentineDate,
     parts: partsThread,
     medal: medalRose,

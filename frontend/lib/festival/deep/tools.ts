@@ -206,40 +206,6 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
     at(g, Math.cos(a) * 11.4, Math.sin(a) * 11.4, 1, () => fish(g, 0, 0, 0.86, ink.coral, Math.sin(t * 14) * 1.6), a + Math.PI / 2);
   };
 
-  // ── The focus timer: a string of pearls that light up one by one ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const top = -Math.PI / 2;
-    const ring = (w: number, colour: string, to = TAU) => {
-      g.strokeStyle = colour;
-      g.lineWidth = w;
-      g.beginPath();
-      g.arc(0, 0, R, top, top + to);
-      g.stroke();
-    };
-    ring(small ? 1.8 : 2.6, line);
-    ring(small ? 1.1 : 1.7, tone(light ? 0.5 : 0.54, ink.brass));
-    if (share > 0) ring(small ? 2 : 1.7, wash(ink.glow, 1), TAU * share);
-    if (small) return;
-    const count = 24;
-    for (let i = 0; i < count; i++) {
-      const u = i / count;
-      const on = smooth((share - u) * count);
-      const big = i % 6 === 0;
-      at(g, 0, 0, 1, () => {
-        if (big) {
-          at(g, 0, -R + 0.6, 1.1, () => {
-            form(g, "M0 1C-4 .6-6-3-5.4-6C-3.6-7.6 3.6-7.6 5.4-6C6-3 4 .6 0 1Z", on ? wash([ink.coral, ink.pink, ink.violet, ink.brass][i / 6], 0.3 + 0.4 * on) : tone(light ? 0.16 : 0.24, ink.rock), 0.55);
-            draw(g, "M0 .4L0-6.8M-.8 .2L-3-6.4M.8 .2L3-6.4", 0.4);
-          });
-          return;
-        }
-        if (on && !light) glow(g, 0, -R - 0.4, 6, ink.glow, 0.5 * on);
-        disc(g, 0, -R - 0.4, 1.9, on ? (light ? tone(0.2 + 0.6 * on, ink.glow) : `rgba(214,250,246,${0.4 + 0.6 * on})`) : tone(light ? 0.1 : 0.2, ink.rock), 0.5);
-        if (on) disc(g, -0.6, -R - 1, 0.6, `rgba(255,255,255,${on})`, 0);
-      }, TAU * u);
-    }
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -392,7 +358,6 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
     lost,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,
