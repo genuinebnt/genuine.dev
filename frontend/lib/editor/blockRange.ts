@@ -8,8 +8,10 @@ import type { EditorView } from "@tiptap/pm/view";
 import { NodeRangeSelection } from "@tiptap/extension-node-range";
 import { plural } from "../plural";
 
+/** The first and last index of neighbouring top-level blocks. */
+export type Reach = { first: number; last: number };
 /** A run of top-level blocks: the first and last index, and the document range they cover. */
-export type BlockRun = { first: number; last: number; from: number; to: number };
+export type BlockRun = Reach & { from: number; to: number };
 
 export const countOf = (run: BlockRun): number => run.last - run.first + 1;
 export const blocksLabel = (count: number): string => plural(count, "block");
@@ -90,7 +92,7 @@ export function blocksIn(doc: Node, run: BlockRun): { from: number; to: number }
  * The blocks selected after a tap on the one at `index`: a tap outside reaches to it, a tap on a selected one lets go of it.
  * A selection is always neighbours, so letting go of one in the middle lets go of those after it too. `null` is none left.
  */
-export function tapBlock({ first, last }: { first: number; last: number }, index: number): { first: number; last: number } | null {
+export function tapBlock({ first, last }: Reach, index: number): Reach | null {
   if (index < first) return { first: index, last };
   if (index > last) return { first, last: index };
   if (first === last) return null;
@@ -123,9 +125,11 @@ export function boxBetween(a: { x: number; y: number }, b: { x: number; y: numbe
   return { left: Math.min(a.x, b.x), top: Math.min(a.y, b.y), right: Math.max(a.x, b.x), bottom: Math.max(a.y, b.y) };
 }
 
-/** The first and last of `blocks` that `box` touches, or `null` when it touches none. */
-export function blocksTouched(box: Box, blocks: readonly Box[]): { first: number; last: number } | null {
+/** The first and last of `blocks` that `box` touches, reaching to the blocks of `keep` as well, or `null` when that is none. */
+export function blocksReached(box: Box, blocks: readonly Box[], keep: Reach | null): Reach | null {
   const touches = (block: Box) => block.left < box.right && block.right > box.left && block.top < box.bottom && block.bottom > box.top;
   const first = blocks.findIndex(touches);
-  return first === -1 ? null : { first, last: blocks.findLastIndex(touches) };
+  if (first === -1) return keep;
+  const last = blocks.findLastIndex(touches);
+  return keep ? { first: Math.min(first, keep.first), last: Math.max(last, keep.last) } : { first, last };
 }

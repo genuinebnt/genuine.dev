@@ -10,7 +10,7 @@
   &[data-fade-start] { --fade-a: 0px; }
   table { inline-size: 100%; border-collapse: separate; border-spacing: 0; }
   :is(th, td) { padding: 0; border-block-end: 1px solid var(--line2); border-inline-end: 1px solid var(--line2); &:last-child { border-inline-end: 0; } }
-  tbody tr:last-child > * { border-block-end: 0; }
+  tbody tr:last-child > :is(td, th) { border-block-end: 0; }
   thead th { min-inline-size: calc(var(--ch) * 1ch + 21px); background: var(--inset); font: 500 12px var(--mono); }
   // The names stay in sight while the numbers scroll under them.
   :is(thead th, tbody th):first-child { position: sticky; inset-inline-start: 0; z-index: 1; }

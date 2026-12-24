@@ -1,6 +1,6 @@
 import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
-import { blockRunOf, blocksTouched, boxBetween, selectBlocks, stepBlocks, tapBlock, targetBlocks } from "./blockRange";
+import { blockRunOf, blocksReached, boxBetween, selectBlocks, stepBlocks, tapBlock, targetBlocks } from "./blockRange";
 import { p, testDoc, text } from "./testing";
 
 const doc = testDoc([p(text("one")), { type: "horizontalRule" }, p(text("three")), { type: "horizontalRule" }, p(text("five"))]);
@@ -36,13 +36,19 @@ describe("the blocks a rectangle touches", () => {
   const blocks = [row(0), row(60), row(120), row(180)];
 
   it("is the run between the first and last touched, drawn in either direction", () => {
-    expect(blocksTouched(boxBetween({ x: 20, y: 70 }, { x: 300, y: 130 }), blocks)).toEqual({ first: 1, last: 2 });
-    expect(blocksTouched(boxBetween({ x: 300, y: 130 }, { x: 20, y: 70 }), blocks)).toEqual({ first: 1, last: 2 });
+    expect(blocksReached(boxBetween({ x: 20, y: 70 }, { x: 300, y: 130 }), blocks, null)).toEqual({ first: 1, last: 2 });
+    expect(blocksReached(boxBetween({ x: 300, y: 130 }, { x: 20, y: 70 }), blocks, null)).toEqual({ first: 1, last: 2 });
   });
 
   it("is nothing while the rectangle stays in the margin or in the gap between blocks", () => {
-    expect(blocksTouched(boxBetween({ x: 20, y: 0 }, { x: 90, y: 200 }), blocks)).toBeNull();
-    expect(blocksTouched(boxBetween({ x: 20, y: 45 }, { x: 300, y: 55 }), blocks)).toBeNull();
+    expect(blocksReached(boxBetween({ x: 20, y: 0 }, { x: 90, y: 200 }), blocks, null)).toBeNull();
+    expect(blocksReached(boxBetween({ x: 20, y: 45 }, { x: 300, y: 55 }), blocks, null)).toBeNull();
+  });
+
+  it("reaches from the blocks Shift keeps, which stay when it touches none", () => {
+    const keep = { first: 3, last: 3 };
+    expect(blocksReached(boxBetween({ x: 20, y: 70 }, { x: 300, y: 80 }), blocks, keep)).toEqual({ first: 1, last: 3 });
+    expect(blocksReached(boxBetween({ x: 20, y: 0 }, { x: 90, y: 200 }), blocks, keep)).toEqual(keep);
   });
 });
 

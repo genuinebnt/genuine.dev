@@ -213,9 +213,12 @@ export function useEditorSession(initial: EditDoc) {
     }),
   );
 
+  // Read once: this hook runs again on every change of the workspace, and a long post takes milliseconds to read.
+  const [opened] = useState(() => withPurposes(renderer.parse(initial.body_markdown), storedPurposes(initial.metadata)));
   const editor = useEditor({
     extensions,
-    content: withPurposes(renderer.parse(initial.body_markdown), storedPurposes(initial.metadata)),
+    content: opened,
+    injectCSS: false, // styles/_prosemirror.scss
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
     editorProps: {
