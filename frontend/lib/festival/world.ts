@@ -1,8 +1,8 @@
 import { SCENE } from "./backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, lowRoom, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, lowRoom, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
 import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
-import { isTooClose, type OnCards } from "./standing";
+import type { OnCards } from "./standing";
 import { worldTools, type WorldTools } from "./worldTools";
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */

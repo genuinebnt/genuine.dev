@@ -51,7 +51,9 @@ export type Part = {
   sheetX: number;
   /** For a card: whether it is a block of what is read from top to bottom, an article or a series. All of those wear something, or a reader sees some dressed and some not. */
   isBlock: boolean;
-  /** For a block: whether another close over it has something standing on it, or it is not the first of a stack, so this one wears only what lies along its edge or the small thing of a bar. */
+  /** For a block: whether the owner wants it calm where it is, in an article or in the middle of a series. */
+  isCalm: boolean;
+  /** For a calm one: whether another close over it has something standing on it, or it is not the first of a stack, so this one wears only what lies along its edge or the small thing of a bar. */
   isQuiet: boolean;
   /** 0 to 1, for a progress ring. */
   share: number;
@@ -205,14 +207,20 @@ export type Costume = {
 
 export type MakeCostume = (look: Look, moving: boolean) => Costume;
 
+/** How much of a thing may stand before the foot of the card above it. Never where it is calm (`standingRoom`): between two blocks of an article it looks like a mistake. */
+const OVERLAP = 0.35;
+/** Cards that follow each other closely have no room for something as tall as that. */
+export const isTooClose = (part: Part, tall: number) => part.roomOver() < tall * (1 - OVERLAP);
+
 /** What is kept free round something that stands on a card. */
 const AIR = 3;
 /**
  * Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. A block keeps off the one above it
  * too; with words over both of its ends, as a list has its name and its count, it is tried between them.
  */
-export function standingRoom({ box, isBlock, isQuiet, roomOver, isClearOver }: Part, x: number, half: number, tall: number): number | null {
-  if (isQuiet || (isBlock && roomOver() < tall)) return null;
+export function standingRoom(part: Part, x: number, half: number, tall: number): number | null {
+  const { box, isBlock, isCalm, isQuiet, isClearOver } = part;
+  if (isQuiet || (isCalm ? part.roomOver() < tall : isBlock && isTooClose(part, tall))) return null;
   return [x, box.w - x, ...(isBlock ? [box.w * 0.64, box.w * 0.36] : [])].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
 }
 
