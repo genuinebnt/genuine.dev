@@ -55,7 +55,7 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
   ],
   lunar_new_year: [
     { where: "Home", what: "A dragon over a palace by a lake; a lantern for each post read" },
-    { where: "Cards", what: "Gilt corners, plum petals and a flowering twig" },
+    { where: "Cards", what: "Gilt corners and petals, and a lion's head, a rabbit lantern or dumplings on top" },
     { where: "Progress ring", what: "Red lacquer and gilt, with a plum twig" },
     { where: "Articles", what: "A dragon dance in front of an old town" },
     { where: "Progress line", what: "A small dragon flies along a red cord to a lantern" },
@@ -63,7 +63,7 @@ const DOES: Record<Outfit, { where: string; what: string }[]> = {
     { where: "Search", what: "A dragon over its edge, the old town in the cards" },
     { where: "Series", what: "A red cord; a lantern lights at each part read" },
     { where: "Finished post", what: "A knot and tassel, and blossom that opens" },
-    { where: "Footer", what: "A long plum branch with two lanterns" },
+    { where: "Footer", what: "A plum branch with two lanterns, and tea laid out under a third" },
     { where: "Admin", what: "Dinner in a pavilion, firecrackers by the calendar" },
     { where: "Assistant", what: "A small lantern that glows while it works" },
   ],

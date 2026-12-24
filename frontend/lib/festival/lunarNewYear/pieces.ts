@@ -3,7 +3,9 @@ import { TAU, glow, smooth, type Look, type Pen } from "../look";
 import { at, fill, line } from "../pen";
 import { rimLight } from "../rim";
 import { gusty, scatter, type Place } from "../scatter";
+import { trifleOn, withStanding } from "../standing";
 import { lunarInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { lanterns } from "./lantern";
 import { plum } from "./plum";
 
@@ -16,6 +18,7 @@ export function pieces(look: Look) {
   const { red, deep, gold, lamp, leaf, bark } = lunarInks(look);
   const { petal, twig, flower, bud } = plum(look);
   const { shape, hang } = lanterns(look);
+  const { onCards, trifle } = keepsakes(look, { flower, petal });
   const gilt = tone(light ? 0.86 : 0.72, gold);
   const silk = tone(light ? 0.9 : 0.8, red);
   const fold = tone(light ? 0.95 : 0.46, deep);
@@ -54,7 +57,7 @@ export function pieces(look: Look) {
     g.stroke();
     g.globalAlpha = 1;
   };
-  const card = ({ box, index, isEmpty }: Part): Drawing => {
+  const lyingOnCard = ({ box, index, isEmpty }: Part): Drawing => {
     const fret = Math.max(4.6, box.r * 0.5) + 18;
     const wide = box.w > 240;
     const tall = box.h > 84;
@@ -77,8 +80,9 @@ export function pieces(look: Look) {
     };
     return gusty(box, box.w > 500 ? 7 : box.w > 300 ? 5 : 4, index + 5, lying, under);
   };
+  const card = (each: Part) => withStanding(each, () => lyingOnCard(each), onCards);
   const tile = ({ box, index, sheetX }: Part): Drawing => ({
-    area: { x: -4, y: -8, w: box.w + 8, h: box.h + 12 },
+    area: { x: -4, y: -13, w: box.w + 8, h: box.h + 17 },
     still: (g) => {
       if (!light) {
         rimLight(g, box, 1296 - sheetX, 96, 0.6, lamp);
@@ -95,13 +99,19 @@ export function pieces(look: Look) {
         g.fillRect(0, 0, box.w, 1.2);
         g.restore();
       }
-      scatter(g, box, 4, index + 23, lying);
+      scatter(g, box, 2, index + 23, lying);
+      trifleOn.tile(g, box, index, trifle);
     },
   });
-  const lyingOn = (above: number, count: number, seed: number) => ({ box, index }: Part): Drawing => ({
-    area: edge(box, above, 4),
-    still: (g) => scatter(g, box, box.w > 200 ? count + 1 : count, index + seed, lying),
+  const lyingOn = ({ box, index }: Part, seed: number, beside: (g: Pen) => void): Drawing => ({
+    area: edge(box, 12, 4),
+    still: (g) => {
+      if (box.w > 200 || index % 2) scatter(g, box, box.w > 200 ? 3 : 1, index + seed, lying);
+      beside(g);
+    },
   });
+  const button = (each: Part) => lyingOn(each, 50, (g) => trifleOn.button(g, each.box, each.index, trifle));
+  const bar = (each: Part) => lyingOn(each, 61, (g) => trifleOn.bar(g, each, trifle));
 
   /** An endless knot of silk cord, about 13 wide at size 1. */
   const knot = (g: Pen, x: number, y: number, size: number) =>
@@ -326,5 +336,5 @@ export function pieces(look: Look) {
   };
 
 
-  return { lying, card, tile, lyingOn, cord, knot, tassel, cordLine, windowRing, lanternButton, mandarin, lanternCord, hang, gilt, silk, fold };
+  return { lying, trifle, card, tile, button, bar, cord, knot, tassel, cordLine, windowRing, lanternButton, mandarin, lanternCord, hang, gilt, silk, fold };
 }
