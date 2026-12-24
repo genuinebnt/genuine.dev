@@ -20,7 +20,7 @@ import { fencedBody, partAt, partName, placeOfPart } from "../../lib/editor/draw
 import { loadedRenderer } from "../../lib/editor/renderWasm";
 import { lintMermaid } from "../../lib/editor/rustTypes";
 import { onOutsidePress } from "../../lib/outsidePress";
-import { Segmented } from "../admin/settings/controls";
+import Segmented from "../ui/Segmented";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
 import { useFocusTrap } from "../ui/useFocusTrap";

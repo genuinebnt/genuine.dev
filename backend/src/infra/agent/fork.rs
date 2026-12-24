@@ -2,9 +2,11 @@
 //! copy of the log up to a step stands exactly where the old one stood: nothing before that step is asked, paid for or done
 //! again. The old run and its turn stay as they were; the new one is another version of the same turn.
 
-use agent_core::{CallId, Event, RunId, ToolCall};
+use std::collections::BTreeMap;
+
+use agent_core::{CallId, Event, RunId, ToolCall, ToolOutcome};
 use agent_ports::StepRecord;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
@@ -33,6 +35,49 @@ pub enum Refused {
     NoLog,
     #[error("That step is not in this answer.")]
     NoSuchStep,
+}
+
+/// One call a run made, as the conversation lists it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Step {
+    pub call: ToolCall,
+    pub state: StepState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StepState {
+    Ok,
+    Failed,
+}
+
+/// The calls of `log` that were answered, in the order the model asked for them.
+pub fn steps(log: &[StepRecord]) -> Result<Vec<Step>, Refused> {
+    if log.is_empty() {
+        return Err(Refused::NoLog);
+    }
+    let mut asked = Vec::new();
+    let mut ended = BTreeMap::new();
+    for record in log {
+        match record.decode().map_err(|_| Refused::NoLog)?.0 {
+            Event::ModelFinished { calls, .. } => asked.extend(calls),
+            Event::ToolResult { call, outcome, .. } => {
+                let state = match outcome {
+                    ToolOutcome::Ok { .. } => StepState::Ok,
+                    ToolOutcome::Err { .. } => StepState::Failed,
+                };
+                ended.insert(call, state);
+            }
+            _ => {}
+        }
+    }
+    Ok(asked
+        .into_iter()
+        .filter_map(|call| {
+            let state = *ended.get(&call.id)?;
+            Some(Step { call, state })
+        })
+        .collect())
 }
 
 /// The part of `log` a run going on from `from` begins with, numbered from the start. `reads` says whether a tool only looks: a call that changes something and has no result may have been made or not, so the log is then cut
@@ -255,7 +300,7 @@ fn pointing_at(payload: &Value, copies: &[(Uuid, Uuid)]) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agent_core::{ErrorClass, ToolName, ToolOutcome, Usage};
+    use agent_core::{ErrorClass, ToolName, Usage};
     use serde_json::json;
 
     fn id(text: &str) -> CallId {
@@ -334,6 +379,35 @@ mod tests {
             ["start", "model_finished", "tool_result", "tool_result"]
         );
         assert!(kept.iter().zip(0..).all(|(record, seq)| record.seq == seq));
+    }
+
+    #[test]
+    fn the_steps_of_a_log_are_the_calls_that_were_answered_and_how() {
+        let mut events = vec![
+            begun(),
+            asks(
+                110,
+                &[("a", "docs.get"), ("b", "docs.get"), ("c", "docs.edit")],
+            ),
+            answered(120, "b"),
+        ];
+        events.push(Event::ToolResult {
+            now_ms: 130,
+            call: id("a"),
+            outcome: ToolOutcome::Err {
+                class: agent_core::ToolErrorClass::Timeout,
+                failure: 0,
+            },
+        });
+
+        let found = steps(&log(events)).expect("steps");
+
+        let read: Vec<_> = found
+            .iter()
+            .map(|step| (step.call.id.as_str(), step.state))
+            .collect();
+        assert_eq!(read, [("a", StepState::Failed), ("b", StepState::Ok)]);
+        assert_eq!(steps(&[]).unwrap_err(), Refused::NoLog);
     }
 
     #[test]

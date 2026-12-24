@@ -23,7 +23,7 @@ import { formatDay } from "../../../lib/dates";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import SettingField from "./SettingField";
-import { Segmented } from "./controls";
+import Segmented from "../../ui/Segmented";
 
 const NOT_DELETED = "Nothing was deleted. Try again in a moment.";
 const conversations = (n: number) => plural(n, "conversation");

@@ -23,7 +23,8 @@ import { ModelsPanel } from "../../../../components/admin/settings/ModelsPanel";
 import { RunLimitsPanel } from "../../../../components/admin/settings/RunLimitsPanel";
 import { McpPanel } from "../../../../components/admin/settings/McpPanel";
 import { InboxSettingsPanel } from "../../../../components/admin/settings/InboxSettingsPanel";
-import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
+import { SecretField, Switch } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import {
   adminGetAiFeatures,
   adminGetAiSettings,
@@ -465,19 +466,16 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
   );
 }
 
-/** What the assistant's research and "Suggest more" may search: the public indexes always, the whole web once a provider and its key are saved (the key never comes back), and never the sites listed here. */
+/** What the assistant's research and "Suggest more" may search: the public indexes always, the whole web once a provider and its key are saved (the key never comes back), and only the sites the two lists leave. */
 function ReferenceSearchPanel() {
   const [saved, setSaved] = useState<ReferenceSearchView | null>(null);
   const [provider, setProvider] = useState<ReferenceSearchProvider>("off");
   const [error, setError] = useState<string | null>(null);
-  const [sites, setSites] = useState("");
-  const [sitesError, setSitesError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const view = await adminGetReferenceSearch();
     setSaved(view);
     setProvider(view.provider);
-    setSites(view.skipped_sites.join(", "));
   }, []);
 
   useEffect(() => {
@@ -492,18 +490,6 @@ function ReferenceSearchPanel() {
     } catch {
       setError("Couldn't save. A provider needs its key.");
       throw new Error("save failed");
-    }
-  }
-
-  async function saveSites() {
-    const next = sites.split(/[\s,]+/).filter(Boolean);
-    if (!saved || next.join() === saved.skipped_sites.join()) return;
-    setSitesError(null);
-    try {
-      await adminPutReferenceSearch({ skipped_sites: next });
-      await load();
-    } catch {
-      setSitesError("Couldn't save. Write each site as a name, such as example.com.");
     }
   }
 
@@ -536,25 +522,58 @@ function ReferenceSearchPanel() {
           onSave={(key) => save(provider, key)}
         />
       )}
-      <SettingField
-        id="ref-search-skipped"
-        label="Sites to skip"
-        labelFor="ref-search-skipped-input"
-        help="Never searched or opened, their subdomains included. Separate them with commas."
-        error={sitesError}
-      >
-        <input
-          id="ref-search-skipped-input"
-          {...fieldProps("code")}
-          className={`k-inp${sitesError ? " err" : ""}`}
-          placeholder="example.com, another.org"
-          value={sites}
-          onChange={(e) => setSites(e.target.value)}
-          onBlur={() => void saveSites()}
-          onKeyDown={(e) => e.key === "Enter" && void saveSites()}
-        />
-      </SettingField>
+      {saved && (
+        <>
+          <SitesField
+            id="ref-search-only"
+            label="Only these sites"
+            help="Leave it empty for all of them. With names here, its research opens nothing else, their subdomains included."
+            saved={saved.allowed_sites}
+            onSave={(allowed_sites) => adminPutReferenceSearch({ allowed_sites }).then(load)}
+          />
+          <SitesField
+            id="ref-search-skipped"
+            label="Sites to skip"
+            help="Never searched or opened, their subdomains included. Separate them with commas."
+            saved={saved.skipped_sites}
+            onSave={(skipped_sites) => adminPutReferenceSearch({ skipped_sites }).then(load)}
+          />
+        </>
+      )}
     </section>
+  );
+}
+
+/** A list of sites by name, saved when the owner leaves the field. */
+function SitesField({ id, label, help, saved, onSave }: { id: string; label: string; help: string; saved: string[]; onSave: (sites: string[]) => Promise<void> }) {
+  const [text, setText] = useState(saved.join(", "));
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setText(saved.join(", ")), [saved]);
+
+  async function save() {
+    const next = text.split(/[\s,]+/).filter(Boolean);
+    if (next.join() === saved.join()) return;
+    setError(null);
+    try {
+      await onSave(next);
+    } catch {
+      setError("Couldn't save. Write each site as a name, such as example.com.");
+    }
+  }
+
+  return (
+    <SettingField id={id} label={label} labelFor={`${id}-input`} help={help} error={error}>
+      <input
+        id={`${id}-input`}
+        {...fieldProps("code")}
+        className={`k-inp${error ? " err" : ""}`}
+        placeholder="example.com, another.org"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => void save()}
+        onKeyDown={(e) => e.key === "Enter" && void save()}
+      />
+    </SettingField>
   );
 }
 

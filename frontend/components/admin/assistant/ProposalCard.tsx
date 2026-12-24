@@ -5,7 +5,7 @@ import type { Asker } from "../../../lib/agent/basedOn";
 import type { Finding, ToolCall } from "../../../lib/agent/wire";
 import RefusedNote from "../../ui/RefusedNote";
 import BasedOn from "./BasedOn";
-import DialOnCard, { useDialOf } from "./DialOnCard";
+import { useDialOnCard } from "./DialOnCard";
 import OpenFindings from "./OpenFindings";
 import { useBrowserChecks } from "./useBrowserChecks";
 import { useReword } from "./useReword";
@@ -55,14 +55,15 @@ export default function ProposalCard({
 }) {
   const said = describeCall(call);
   const reword = useReword(call, editable);
-  const dial = useDialOf(call.tool);
+  const dial = useDialOnCard(call.tool);
   const checks = useBrowserChecks([reword.call])(reword.call);
   return (
     <div className="ag-pd" role="group" aria-label={said.title}>
       <div className="h">
         <span>{said.title}</span>
-        {inChat && dial && <DialOnCard row={dial} />}
+        {inChat && dial.label}
       </div>
+      {inChat && dial.opened}
       {reword.field}
       {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
       <BasedOn askers={[asker]} />

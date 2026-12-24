@@ -4,7 +4,7 @@ use agent_core::{EffectClass, Run, RunId, fold};
 use agent_runtime::capacity::Class;
 use agent_runtime::hub::Hub;
 use axum::extract::{Path, State};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
 use uuid::Uuid;
@@ -23,10 +23,28 @@ use crate::infra::agent::{run_index, threads};
 use crate::infra::ai_usage;
 
 const FORK: &str = "/admin/agent/runs/{id}/fork";
+const STEPS: &str = "/admin/agent/runs/{id}/steps";
 
-/// The route of a new run that begins where a step of an old one left off.
+/// The steps of an answer that is over, and the new run that begins at one of them.
 pub fn routes() -> Router<AppState> {
-    Router::new().route(FORK, post(fork_run))
+    Router::new()
+        .route(FORK, post(fork_run))
+        .route(STEPS, get(steps))
+}
+
+/// What an answer of the owner's did, for a conversation opened after it ended.
+async fn steps(
+    _owner: AuthUser,
+    State(state): State<AppState>,
+    Path(run): Path<Uuid>,
+) -> Result<Json<Vec<fork::Step>>, ApiError> {
+    fork::source(&state.pool, run)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let log = fork::log_of(&state.pool, run).await?;
+    fork::steps(&log)
+        .map(Json)
+        .map_err(|refused| ApiError::BadRequest(refused.to_string()))
 }
 
 #[derive(Serialize)]
@@ -140,14 +158,18 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn only_the_owner_goes_on_from_a_step() {
+    async fn only_the_owner_sees_the_steps_and_goes_on_from_one() {
         let pool = PgPool::connect_lazy("postgres://nobody@127.0.0.1:1/none").expect("a lazy pool");
         let app = routes().with_state(AppState::new(pool));
-        let request = Request::post(FORK.replace("{id}", &Uuid::nil().to_string()))
-            .header("content-type", "application/json")
-            .body(Body::from(r#"{"from":"stop"}"#))
-            .expect("a request");
-        let answer = app.oneshot(request).await.expect("an answer");
-        assert_eq!(answer.status(), StatusCode::UNAUTHORIZED);
+        for (method, route) in [("POST", FORK), ("GET", STEPS)] {
+            let request = Request::builder()
+                .method(method)
+                .uri(route.replace("{id}", &Uuid::nil().to_string()))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"from":"stop"}"#))
+                .expect("a request");
+            let answer = app.clone().oneshot(request).await.expect("an answer");
+            assert_eq!(answer.status(), StatusCode::UNAUTHORIZED);
+        }
     }
 }

@@ -5,7 +5,8 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
 import TestAction, { useTestAction } from "./TestAction";
-import { Segmented, ShareSelect, Switch } from "./controls";
+import { ShareSelect, Switch } from "./controls";
+import Segmented from "../../ui/Segmented";
 import {
   adminAgentRoutes,
   adminAvailableModels,

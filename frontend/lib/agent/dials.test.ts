@@ -15,6 +15,6 @@ describe("what the owner reads before leaving a change to the assistant", () => 
   });
 
   it("does not pretend to know when it never asked", () => {
-    expect(latelyWords({ ...lately, asked: 0, refused: 0 })).toBe("It has not asked you about this in the last 30 days.");
+    expect(latelyWords({ ...lately, asked: 0, refused: 0 })).toBe("You have not answered one of these in the last 30 days.");
   });
 });

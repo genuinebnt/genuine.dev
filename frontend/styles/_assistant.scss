@@ -227,7 +227,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-rc .rh .ok { color: var(--grn); }
 .ag-rc .rh .bad { color: var(--bad); }
 .ag-rc .rh .sp { flex: 1; }
-.ag-rc .rh button { height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: none; font: 600 11px var(--sans); color: var(--fg); cursor: pointer; }
 .ag-rc .stp { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .ag-rc .stp i { font-style: normal; color: var(--grn); }
 .ag-rc .stp i.run { color: var(--vio); }
@@ -235,13 +234,14 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-rc .stp small { font: 500 11px var(--mono); color: var(--dim); }
 // "Go on from here" takes the place of the time while the pointer or the keyboard is on its row. A touch screen has neither, so there it
 // stands under the step.
-.ag-rc .stp button {
-  grid-column: 2 / -1; justify-self: start; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 11px var(--sans); color: var(--fg); cursor: pointer;
+.go-on {
+  height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 11px var(--sans); color: var(--fg); cursor: pointer;
   &:disabled { opacity: 0.5; cursor: default; }
+  .at-step > & { grid-column: 2 / -1; justify-self: start; }
 }
 @media (hover: hover) {
-  .ag-rc .stp.at { min-height: 22px; button { grid-area: 1 / 2 / auto / -1; justify-self: end; opacity: 0; transition: opacity var(--dur-fast) var(--ease); } }
-  .ag-rc .stp.at:hover button, .ag-rc .stp.at button:focus-visible { opacity: 1; }
+  .at-step { min-height: 22px; > span { grid-area: 1 / 2; } > small { grid-area: 1 / 3; } > .go-on { grid-area: 1 / 2 / auto / -1; justify-self: end; opacity: 0; transition: opacity var(--dur-fast) var(--ease); } }
+  .at-step:hover > .go-on, .at-step > .go-on:focus-visible { opacity: 1; }
 }
 
 // A proposed change, with its answer (board 16, `.mx2-diff`).
@@ -278,7 +278,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 // What it may do alone (docs/redesign `Refresh28`, M286): the label on a proposed change that opens the dial, and the question before "Do it",
 // here and in Settings.
-.ag-pd .h { flex-wrap: wrap; align-items: baseline; > span:first-child { flex: 1; min-width: 0; } }
+.ag-pd .h { align-items: baseline; > span:first-child { flex: 1; min-width: 0; } }
 .dial-at {
   flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px;
   background: none; font: 600 11px var(--sans); color: var(--mut); cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast);
@@ -287,8 +287,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   &[aria-expanded="true"] .chev { rotate: 180deg; }
 }
 .dial-in {
-  flex: 1 1 100%; display: grid; gap: 8px; padding-block: 4px 6px;
-  &[hidden] { display: none; }
+  display: grid; gap: 8px; padding-block: 4px 6px;
   p { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--mut); }
 }
 .dial-ask {

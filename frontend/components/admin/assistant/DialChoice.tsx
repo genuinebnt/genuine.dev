@@ -4,7 +4,7 @@ import { useState } from "react";
 import { chooseDial, DIAL_MEANS, dialLately, DIALS, latelyWords, type Dial, type DialRow, type Lately } from "../../../lib/agent/dials";
 import { formatDay } from "../../../lib/dates";
 import { failureWords } from "../../../lib/failureWords";
-import { Segmented } from "../settings/controls";
+import Segmented from "../../ui/Segmented";
 
 const NOT_SAVED = "Not saved. Try again in a moment.";
 

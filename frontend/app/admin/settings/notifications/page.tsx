@@ -5,7 +5,7 @@ import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
-import { Segmented } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import { isChanged } from "../../../../lib/admin/settingsDraft";
 import { ALERT_EVENTS, DEFAULT_OWNER_ALERTS, fetchOwnerAlerts, saveOwnerAlerts, usesEmail, type Channel, type OwnerAlerts } from "../../../../lib/ownerAlerts";
 

@@ -36,7 +36,7 @@ import AskAssistant from "../assistant/AskAssistant";
 import Sheet from "../../ui/Sheet";
 import { Typeahead } from "../../ui/Typeahead";
 import LoadError from "../LoadError";
-import { Segmented } from "../settings/controls";
+import Segmented from "../../ui/Segmented";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
 

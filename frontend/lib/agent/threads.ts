@@ -91,17 +91,6 @@ export async function patchThread(id: string, patch: ThreadPatch): Promise<void>
   await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { method: "PATCH", headers, body: JSON.stringify(patch) }));
 }
 
-/**
- * Where a new version of an answer takes over from the old one: once a step was answered, at a step that is taken again, or where
- * the answer ended badly.
- */
-export type GoOnFrom = { from: "after"; call: string } | { from: "again"; call: string } | { from: "stop" };
-
-/** Starts a new version of the answer `run` that keeps everything up to `from`. The old one stays, as its other version. */
-export async function forkRun(run: string, from: GoOnFrom): Promise<void> {
-  await check(await ownerFetch(`/api/admin/agent/runs/${run}/fork`, { method: "POST", headers, body: JSON.stringify(from) }));
-}
-
 /** What a conversation holds, for the dialog that clears it. */
 export type ThreadHolds = { messages: number; runs: number; working: boolean; memories: number; proposed: number };
 
@@ -181,7 +170,7 @@ export function groupThreads(threads: ThreadSummary[], now: Date): Group[] {
   return buckets.filter((group) => group.threads.length > 0);
 }
 
-/** What the screen shows for a turn that was stored: its answer as it ended, with no steps (those live in the run log). */
+/** What the screen shows for a turn that was stored: its answer as it ended. Its steps are in the run's log, read when the owner asks for them. */
 export function viewFromStored(turn: StoredTurn): RunView {
   const status: RunView["status"] = turn.status === "finished" ? "done" : turn.status === "running" ? "stopped" : turn.status === "failed" ? "failed" : "stopped";
   return {
@@ -189,6 +178,7 @@ export function viewFromStored(turn: StoredTurn): RunView {
     runId: turn.run_id,
     text: turn.answer ?? "",
     steps: [],
+    stepsUnread: turn.status !== "running",
     pending: [],
     denied: [],
     changedNothing: turn.changed === false,

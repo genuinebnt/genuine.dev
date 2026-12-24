@@ -4,7 +4,8 @@ import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
-import { Segmented, Switch } from "../../../../components/admin/settings/controls";
+import { Switch } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import { DEFAULT_FEED_SETTINGS, type FeedContent, type FeedItems } from "../../../../lib/feedSettings";
 import { fetchFeedSettings, saveFeedSettings } from "../../../../lib/siteTheme";
 

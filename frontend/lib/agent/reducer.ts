@@ -36,6 +36,8 @@ export type RunView = {
   composing?: Composing;
   /** The server tool calls so far, oldest first. */
   steps: Step[];
+  /** An answer read back from its conversation: what it did is known only once it is asked for (`keptSteps`). */
+  stepsUnread?: boolean;
   /** Calls waiting for the owner's answer or for this browser to run them, oldest first. */
   pending: Pending[];
   /** Tools the model was refused, so the screen can say so rather than look stuck. */
@@ -163,6 +165,7 @@ export function reduce(view: RunView, action: Action): RunView {
         ...emptyView,
         // The estimate is asked for when the message is sent, which may be before the stream says it started.
         estimate: view.estimate,
+        stepsUnread: view.stepsUnread,
         status: "streaming",
         runId: action.run,
         contractMismatch: action.contract.split(".")[0] !== "0" ? true : undefined,

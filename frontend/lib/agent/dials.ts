@@ -68,7 +68,7 @@ export const dialLately = async (tool: string): Promise<Lately> => (await authed
 
 /** What the owner is told before they choose "Do it": how often it asked, how often they refused, and what would still ask. */
 export function latelyWords({ days, asked: times, refused, still_ask }: Lately): string {
-  if (times === 0) return `It has not asked you about this in the last ${days} days.`;
+  if (times === 0) return `You have not answered one of these in the last ${days} days.`;
   const said = `In the last ${days} days it asked you ${plural(times, "time")}, and you said no to ${refused === 0 ? "none" : refused === times ? "all" : refused}.`;
   return still_ask === 0 ? said : `${said} ${still_ask === times ? "All" : still_ask} of them would still ask, because it had read words you did not write.`;
 }

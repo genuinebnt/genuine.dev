@@ -39,6 +39,7 @@ export default function AiUsageChart({ data, openLog }: { data: UsageReport; ope
   const bars = stacks(parts, data.steps.length);
   const totals = bars.map((bar) => bar.reduce((sum, segment) => sum + segment.value, 0));
   const top = axisTop(Math.max(0, ...totals));
+  const noCost = measure === "cost_micros" && totals.every((total) => total === 0);
   const last = data.steps.length - 1;
   // A pick is kept by its moment: the bars move along as hours pass.
   const at = Math.max(0, picked === null ? last : data.steps.includes(picked) ? data.steps.indexOf(picked) : last);
@@ -55,30 +56,36 @@ export default function AiUsageChart({ data, openLog }: { data: UsageReport; ope
         <Segments label="Measure" names={MEASURES} value={measure} onChange={setMeasure} />
         <Segments label="Split by" names={SPLITS} value={split} onChange={setSplit} />
       </div>
-      {phone && data.steps[at] !== undefined && (
-        <div className="aiu-read">
-          <span aria-live={picked === null ? "off" : "polite"}>
-            <b>{stepText(data.steps[at], data.step)}</b>
-            {word(totals[at])}
-          </span>
-          {totals[at] > 0 && (
-            <button type="button" className="aiu-lk" onClick={() => openStep(at)}>
-              Open in the log
-            </button>
+      {noCost ? (
+        <p>Nothing in this range had a cost. A model whose price is not known counts as $0.</p>
+      ) : (
+        <>
+          {phone && data.steps[at] !== undefined && (
+            <div className="aiu-read">
+              <span aria-live={picked === null ? "off" : "polite"}>
+                <b>{stepText(data.steps[at], data.step)}</b>
+                {word(totals[at])}
+              </span>
+              {totals[at] > 0 && (
+                <button type="button" className="aiu-lk" onClick={() => openStep(at)}>
+                  Open in the log
+                </button>
+              )}
+            </div>
           )}
-        </div>
+          <StepChart
+            steps={data.steps}
+            step={data.step}
+            top={top}
+            format={figure}
+            bars={bars}
+            tip={phone ? null : (index) => <BarTip parts={parts} step={index} total={totals[index]} figure={figure} />}
+            label={(index) => `${stepText(data.steps[index], data.step)}: ${word(totals[index])}${phone ? "" : ". Open in the log"}`}
+            picked={phone ? (picked === null ? null : at) : undefined}
+            onPress={(index) => (phone ? setPicked(data.steps[index]) : openStep(index))}
+          />
+        </>
       )}
-      <StepChart
-        steps={data.steps}
-        step={data.step}
-        top={top}
-        format={figure}
-        bars={bars}
-        tip={phone ? null : (index) => <BarTip parts={parts} step={index} total={totals[index]} figure={figure} />}
-        label={(index) => `${stepText(data.steps[index], data.step)}: ${word(totals[index])}${phone ? "" : ". Open in the log"}`}
-        picked={phone ? (picked === null ? null : at) : undefined}
-        onPress={(index) => (phone ? setPicked(data.steps[index]) : openStep(index))}
-      />
       <UsageTable parts={parts} split={split} measure={measure} openRow={(key) => openLog(rowFilter(split, key))} />
     </section>
   );

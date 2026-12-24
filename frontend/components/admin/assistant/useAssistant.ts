@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, flagAnswer, followRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered } from "../../../lib/agent/client";
+import { AgentRefused, cancelRun, flagAnswer, followRun, forkRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered, type GoOnFrom } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { registerSurface } from "../../../lib/actions/surfaces";
 import { hasSession } from "../../../lib/auth/session";
@@ -20,7 +20,7 @@ import type { Given } from "../../../lib/agent/given";
 import { answeredHere, answerWaiting, onAnswered } from "../../../lib/agent/jobsStore";
 import { neverAcceptable } from "./useBrowserChecks";
 import { keepQueued, queuedFor, type Outgoing, type Place } from "../../../lib/agent/queued";
-import { forkRun, getThread, patchThread, viewFromStored, type GoOnFrom, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
+import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
@@ -398,8 +398,8 @@ export function useAssistant() {
     queue(null);
   }, [queue]);
 
-  /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
-  const openThread = useCallback(async (id: string) => {
+  /** Shows a stored conversation (`goingOn` right after one of its answers was taken up from a step); the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
+  const openThread = useCallback(async (id: string, goingOn = false) => {
     // Showing another conversation over one that is still answering would cut the answer off the screen.
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     const mine = (asked.current += 1);
@@ -422,7 +422,8 @@ export function useAssistant() {
     // Its last question may still be being answered, or its card be waiting: the run lives on the server, so join it.
     const [stored, shown] = [detail.turns_list.at(-1), loaded.at(-1)];
     if (stored?.status !== "running" || shown?.role !== "bot") return;
-    setView(shown.id, { ...emptyView, status: "streaming", runId: stored.run_id });
+    // One that goes on from a step of another began with steps that were never on screen.
+    setView(shown.id, { ...emptyView, status: "streaming", runId: stored.run_id, stepsUnread: goingOn });
     void join(shown.id, stored.run_id, stored);
   }, [join, setView]);
 
@@ -471,7 +472,7 @@ export function useAssistant() {
       const id = threadId.current;
       if (!id || active.current) return;
       await forkRun(run, from);
-      await openThread(id);
+      await openThread(id, true);
     },
     [openThread],
   );
