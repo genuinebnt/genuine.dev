@@ -14,7 +14,7 @@ as well, so the motif catalogue came with every article.
 - The Next server draws every formula of a post, a note, a wiki page and a printed series before it answers (`frontend/lib/typeset.ts`),
   and keeps the last 2000 drawings in memory. The API still stores the TeX, so nothing stored changes.
 - A browser fetches KaTeX only for a formula that arrived undrawn: a preview, a note that slides in, the editor.
-- `lib/formula.ts` is the one way to draw a formula, on both sides. A display formula is cut at the writer's own `\\quad` or `\\qquad`
+- `lib/formula.ts` is the one way to draw a formula, on both sides. A display formula is cut at the writer's own `\quad` or `\qquad`
   into statements that stand side by side, or under each other where there is no room, and may break after a comma as well as after a sign.
 - `components/cover/PageCover.tsx` draws an article's cover on the server.
 - The editor's actions register themselves (`lib/actions/editor.ts`), so an article does not carry the editor's code.
