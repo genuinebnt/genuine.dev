@@ -48,8 +48,10 @@ function watchPopups(stays) {
         const fresh = floating().filter((element) => !before.has(element) && !element.closest(stays) && element.getAttribute("aria-hidden") !== "true");
         // A popup says what it is, or its button says that it opened something; a card or a drawing that came with new content does neither.
         const POPUP = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [popover], .k-menu, .ed-pop";
-        const isPopup = (element) => element.matches(POPUP) || (page.has(element.parentElement) && pressed?.isConnected && pressed.getAttribute("aria-expanded") === "true") || (coversPage(element) && element.querySelector(POPUP) !== null);
-        popups = fresh.filter((element) => !fresh.some((other) => other !== element && other.contains(element)) && area(element) > 6000 && element.textContent.trim() !== "" && isPopup(element));
+        // A toolbar over what is selected goes with the selection; a menu in it is a popup of its own.
+        const isSelectionBar = (element) => element.matches("[role=toolbar], :has(> [role=toolbar])");
+        const isPopup = (element) => element.matches(POPUP) || (!isSelectionBar(element) && page.has(element.parentElement) && pressed?.isConnected && pressed.getAttribute("aria-expanded") === "true") || (coversPage(element) && element.querySelector(POPUP) !== null);
+        popups = fresh.filter((element) => !fresh.some((other) => other !== element && !isSelectionBar(other) && other.contains(element)) && area(element) > 6000 && element.textContent.trim() !== "" && isPopup(element));
         return popups.map((element) => {
           const { x, y, width, height } = element.getBoundingClientRect();
           return { place: place(element), text: element.textContent.trim().replace(/\s+/g, " ").slice(0, 60), box: { x: x + scrollX, y: y + scrollY, width, height } };
