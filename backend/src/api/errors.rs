@@ -6,12 +6,12 @@ use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
 
 use axum::Json;
-use axum::extract::{MatchedPath, Request, State};
+use axum::extract::{MatchedPath, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use futures_util::FutureExt;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -21,7 +21,8 @@ use crate::infra::errors::{self, ErrorGroup, ErrorReport, ErrorSource};
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 
-const GROUPS_SHOWN: i64 = 100;
+/// Groups on one page of the admin list.
+const PAGE: i64 = 10;
 /// Beacons per client per minute: enough for a crash loop's first reports, not a flood.
 const BEACONS_PER_MINUTE: usize = 10;
 /// The beacon is tiny by design; anything bigger is not a crash report.
@@ -148,12 +149,32 @@ fn top_of_stack(stack: Option<&str>) -> String {
         .join("\n")
 }
 
-/// `GET /api/admin/errors`: the groups, most recently seen first.
+#[derive(Deserialize)]
+pub struct ListQuery {
+    #[serde(default)]
+    offset: i64,
+}
+
+#[derive(Serialize)]
+pub struct ListOut {
+    groups: Vec<ErrorGroup>,
+    /// How many there are in all, of which this is one page.
+    total: i64,
+    page_size: i64,
+}
+
+/// `GET /api/admin/errors`: one page of the groups, most recently seen first.
 pub async fn list(
     _user: AuthUser,
     State(pool): State<PgPool>,
-) -> Result<Json<Vec<ErrorGroup>>, ApiError> {
-    Ok(Json(errors::recent(&pool, GROUPS_SHOWN).await?))
+    Query(query): Query<ListQuery>,
+) -> Result<Json<ListOut>, ApiError> {
+    let (groups, total) = errors::recent(&pool, PAGE, query.offset.max(0)).await?;
+    Ok(Json(ListOut {
+        groups,
+        total,
+        page_size: PAGE,
+    }))
 }
 
 #[cfg(test)]

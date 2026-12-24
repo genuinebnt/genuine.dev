@@ -70,6 +70,7 @@ import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
 import { Select } from "@/components/ui/Select";
 import { DateTimeField } from "@/components/ui/DateTimeField";
+import Pager from "@/components/ui/Pager";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import RefreshButton from "@/components/ui/RefreshButton";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -300,8 +301,6 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const tiles = libraryTiles(items, now);
   const trend = views ? trendPercent(views.views_30d, views.views_previous_30d) : null;
   const selection = [...selected];
-  const first = visible.length === 0 ? 0 : (clampPage(page, visible.length, PAGE_SIZE) - 1) * PAGE_SIZE + 1;
-  const last = Math.min(visible.length, first + PAGE_SIZE - 1);
   const def = COLLECTIONS[collection];
   const device = phone ? "phone" : "desktop";
   const narrowed = status !== "all" || query.trim() !== "" || since !== "";
@@ -330,14 +329,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         ) : (
           <>
             <PhoneRows rows={pageRows} bookTitles={bookTitles} now={now} handlersOf={handlersOf} />
-            <Pager
-              first={first}
-              last={last}
-              total={visible.length}
-              page={clampPage(page, visible.length, PAGE_SIZE)}
-              pages={Math.max(1, Math.ceil(visible.length / PAGE_SIZE))}
-              onPage={setPage}
-            />
+            <Pager page={clampPage(page, visible.length, PAGE_SIZE)} pageSize={PAGE_SIZE} total={visible.length} onPage={setPage} />
           </>
         )}
         {shows("suggestion") && !narrowed && <LibrarySuggestion />}
@@ -564,14 +556,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           )}
 
           {view === "list" && collection !== "wiki" && collection !== "series" && (
-            <Pager
-              first={first}
-              last={last}
-              total={visible.length}
-              page={clampPage(page, visible.length, PAGE_SIZE)}
-              pages={Math.max(1, Math.ceil(visible.length / PAGE_SIZE))}
-              onPage={setPage}
-            />
+            <Pager page={clampPage(page, visible.length, PAGE_SIZE)} pageSize={PAGE_SIZE} total={visible.length} onPage={setPage} />
           )}
         </div>
 
@@ -599,58 +584,3 @@ async function loadSavedViews(): Promise<SavedView[]> {
     return [];
   }
 }
-
-function Pager({
-  first,
-  last,
-  total,
-  page,
-  pages,
-  onPage,
-}: {
-  first: number;
-  last: number;
-  total: number;
-  page: number;
-  pages: number;
-  onPage: (page: number) => void;
-}) {
-  const shown = pageWindow(page, pages);
-  return (
-    <div className="lb-foot">
-      <span className="k-cap">
-        {total === 0 ? "Nothing matches" : `${first}–${last} of ${total}`}
-      </span>
-      <nav className="k-pg" aria-label="Pages">
-        <button type="button" disabled={page === 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
-          ←
-        </button>
-        {shown.map((n, i) =>
-          n === null ? (
-            <span key={`gap-${i}`}>…</span>
-          ) : (
-            <button key={n} type="button" className={n === page ? "on" : ""} onClick={() => onPage(n)} aria-current={n === page ? "page" : undefined}>
-              {n}
-            </button>
-          ),
-        )}
-        <button type="button" disabled={page === pages} onClick={() => onPage(page + 1)} aria-label="Next page">
-          →
-        </button>
-      </nav>
-    </div>
-  );
-}
-
-/** First, last, and the pages around the current one; `null` is a gap. */
-function pageWindow(page: number, pages: number): (number | null)[] {
-  const keep = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages));
-  const sorted = [...keep].sort((a, b) => a - b);
-  const out: (number | null)[] = [];
-  sorted.forEach((n, i) => {
-    if (i > 0 && n - sorted[i - 1] > 1) out.push(null);
-    out.push(n);
-  });
-  return out;
-}
-

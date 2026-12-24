@@ -133,12 +133,18 @@ const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const errorGroup = (fingerprint, source, message, place, count) => ({
   fingerprint, source, message, place, count, first_seen: "2026-12-20T08:00:00Z", last_seen: "2026-12-24T02:00:00Z", sample: { kind: "render" },
 });
+/** The first page of a log of three, so its pages are drawn too. */
 const SITE_ERRORS = {
-  "/api/admin/errors": [
-    errorGroup("a", "browser", `The drawing library did not answer in 15 seconds. ${"It was asked for the second time after the first answer was cut off. ".repeat(6)}`, "/writing/building-ssa-form-by-hand", 4),
-    errorGroup("b", "server", "connection reset by peer", "GET /api/posts/a-ring-buffer-file-by-file", 128),
-    errorGroup("c", "panic", `index_out_of_bounds_${"in_the_page_cache_".repeat(9)}`, "backend/src/infra/cache.rs:118", 1),
-  ],
+  "/api/admin/errors?offset=0": {
+    total: 27,
+    page_size: 10,
+    groups: [
+      errorGroup("a", "browser", `The drawing library did not answer in 15 seconds. ${"It was asked for the second time after the first answer was cut off. ".repeat(6)}`, "/writing/building-ssa-form-by-hand", 4),
+      errorGroup("b", "server", "connection reset by peer", "GET /api/posts/a-ring-buffer-file-by-file", 128),
+      errorGroup("c", "panic", `index_out_of_bounds_${"in_the_page_cache_".repeat(9)}`, "backend/src/infra/cache.rs:118", 1),
+      ...Array.from({ length: 7 }, (_, n) => errorGroup(`more-${n}`, "server", `statement timeout after ${n + 5} s`, `GET /api/series/${n}`, n + 2)),
+    ],
+  },
 };
 
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });

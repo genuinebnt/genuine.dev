@@ -1055,7 +1055,10 @@ export type ErrorGroup = {
   sample: { kind?: string; status?: number; stack?: string };
 };
 
-export const adminErrors = async (): Promise<ErrorGroup[]> => (await authed("/api/admin/errors")).json();
+/** One page of the error log, the newest first, and how many groups there are in all. */
+export type ErrorPage = { groups: ErrorGroup[]; total: number; page_size: number };
+
+export const adminErrors = async (offset: number): Promise<ErrorPage> => (await authed(`/api/admin/errors?offset=${offset}`)).json();
 
 export type LinkState = "fine" | "broken" | "timeout" | "refused" | "skipped" | "unreachable" | "unknown" | "pending";
 
