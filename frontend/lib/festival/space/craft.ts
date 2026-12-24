@@ -124,6 +124,30 @@ export function craft(look: Look) {
       g.restore();
       g.globalAlpha = 1;
     });
+  /** One for where there is little room, 13 high: thicker, on a foot, and without a light that would shine on words. */
+  const smallDish = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      stroke(g, [[0, -1], [0, -6]], 1.8);
+      g.beginPath();
+      g.roundRect(-4, -1.8, 8, 1.8, 0.8);
+      fill(g, panel, 0.5);
+      g.save();
+      g.translate(0, -7);
+      g.rotate(-0.66);
+      g.beginPath();
+      g.moveTo(-6, -1);
+      g.quadraticCurveTo(0, 7.4, 6, -1);
+      g.closePath();
+      fill(g, shell, 0.65);
+      g.beginPath();
+      g.ellipse(0, -1, 6, 1.6, 0, 0, TAU);
+      fill(g, panel, 0.55);
+      stroke(g, [[0, -1], [0, -5]], 0.8);
+      g.beginPath();
+      g.arc(0, -5.2, 1.4, 0, TAU);
+      fill(g, wash(ink.coral, 1), 0.4);
+      g.restore();
+    });
   /** A six-wheeled rover with a camera on a mast. */
   const rover = (g: Pen, x: number, y: number, s = 1, looks = 0) =>
     at(g, x, y, s, () => {
@@ -199,6 +223,104 @@ export function craft(look: Look) {
       fill(g, shell, 0.55);
     });
   /** Someone in a suit. `wave` turns the raised arm. */
+  /** One for where there is little room, 16 high: most of it is helmet, and it waves. */
+  const smallAstronaut = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      g.beginPath();
+      g.roundRect(-5.4, -8.6, 4, 6, 1.2);
+      fill(g, panel, 0.5);
+      for (const dx of [-2.1, 2.1]) {
+        g.beginPath();
+        g.roundRect(dx - 1.7, -3, 3.4, 3, 1);
+        fill(g, shell, 0.55);
+      }
+      stroke(g, [[3, -6.4], [7.4, -10.6]], 3, line);
+      stroke(g, [[3, -6.4], [7.2, -10.4]], 2, shell);
+      g.beginPath();
+      g.roundRect(-3.8, -8.4, 7.6, 6.4, 1.8);
+      fill(g, shell, 0.6);
+      g.fillStyle = wash(ink.coral, 1);
+      g.fillRect(-3.5, -4, 7, 1.4);
+      g.beginPath();
+      g.arc(0, -11, 4.8, 0, TAU);
+      fill(g, shell, 0.65);
+      g.beginPath();
+      g.ellipse(0.9, -10.9, 3.2, 2.7, 0, 0, TAU);
+      fill(g, tone(light ? 0.7 : 0.42, ink.blue), 0.5);
+      stroke(g, [[-0.6, -12.2], [0.4, -12.7]], 0.8, "rgba(255,255,255,.9)");
+    });
+  /** A rocket that lies on its cart, on the way to where it will stand. 34 wide and 7 high. */
+  const carriedRocket = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 0.88, () => {
+      g.beginPath();
+      g.roundRect(-15, -2.8, 26, 1.4, 0.5);
+      fill(g, panel, 0.5);
+      for (const dx of [-12, -4, 4, 8.6]) {
+        g.beginPath();
+        g.arc(dx, -1.1, 1.1, 0, TAU);
+        fill(g, dark, 0.4);
+      }
+      poly(g, [[-18, -8], [-11, -6.8], [-11, -3.6], [-18, -2.4]], wash(ink.coral, 1), 0.55);
+      g.beginPath();
+      g.moveTo(-16, -7.4);
+      g.lineTo(9, -7.6);
+      g.quadraticCurveTo(17, -7.2, 20, -5.1);
+      g.quadraticCurveTo(17, -3, 9, -2.7);
+      g.lineTo(-16, -2.9);
+      g.closePath();
+      fill(g, shell, 0.65);
+      g.beginPath();
+      g.moveTo(11, -7.5);
+      g.quadraticCurveTo(17, -7.2, 20, -5.1);
+      g.quadraticCurveTo(17, -3, 11, -2.8);
+      g.closePath();
+      fill(g, wash(ink.coral, 1), 0.5);
+      for (const dx of [-5, 0.6, 6.2]) {
+        g.beginPath();
+        g.arc(dx, -5.2, 1.3, 0, TAU);
+        fill(g, wash(ink.blue, 0.9), 0.4);
+      }
+    });
+  /** A satellite that came back, its two wings still open. 40 wide and 7 high. */
+  const satellite = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.roundRect(side < 0 ? -20 : 6, -5.6, 14, 4.6, 0.5);
+        fill(g, wash(ink.blue, light ? 0.8 : 0.75), 0.55);
+        for (const u of [9.5, 13, 16.5]) stroke(g, [[side * u, -5.6], [side * u, -1]], 0.45, "rgba(255,255,255,.75)");
+        stroke(g, [[side * 6, -3.3], [side * 20, -3.3]], 0.45, "rgba(255,255,255,.75)");
+        stroke(g, [[side * 4, -3.3], [side * 6, -3.3]], 1);
+      }
+      g.beginPath();
+      g.roundRect(-4, -6.4, 8, 6.4, 1);
+      fill(g, tone(light ? 0.62 : 0.8, ink.amber), 0.6);
+      g.beginPath();
+      g.arc(0, -3.2, 1.7, 0, TAU);
+      fill(g, shell, 0.5);
+    });
+  /** Visitors: a flying saucer on its three feet, 23 wide and 7 high. */
+  const saucer = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 0.88, () => {
+      for (const dx of [-6, 0, 6]) stroke(g, [[dx * 0.8, -2], [dx, 0]], 0.9);
+      g.beginPath();
+      g.arc(0, -4, 4, Math.PI, TAU);
+      g.closePath();
+      fill(g, tone(light ? 0.4 : 0.6, ink.mint), 0.55);
+      g.fillStyle = dark;
+      g.beginPath();
+      g.arc(0, -5, 1.2, 0, TAU);
+      g.fill();
+      g.beginPath();
+      g.ellipse(0, -3.2, 13, 2.1, 0, 0, TAU);
+      fill(g, shell, 0.6);
+      for (const [i, dx] of [-8, -2.7, 2.7, 8].entries()) {
+        g.fillStyle = wash(i % 2 ? ink.warn : ink.coral, 1);
+        g.beginPath();
+        g.arc(dx, -3, 0.95, 0, TAU);
+        g.fill();
+      }
+    });
   const astronaut = (g: Pen, x: number, y: number, s = 1, colour: Rgb = ink.coral, wave = 0) =>
     at(g, x, y, s, () => {
       g.beginPath();
@@ -349,6 +471,6 @@ export function craft(look: Look) {
     g.stroke();
   };
 
-  return { ink, line, shell, panel, dark, glass, wash, poly, stroke, fill, lamp, at, shuttle, dish, rover, dome, astronaut, rocket, station, helmet };
+  return { ink, line, shell, panel, dark, glass, wash, poly, stroke, fill, lamp, at, shuttle, dish, smallDish, rover, dome, astronaut, smallAstronaut, carriedRocket, satellite, saucer, rocket, station, helmet };
 }
 export type Craft = ReturnType<typeof craft>;

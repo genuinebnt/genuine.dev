@@ -1,7 +1,7 @@
 import type { Outfit } from "./outfits";
 import type { OwnChoices } from "./themeOptions";
 
-/** Everywhere a theme can be seen, in the order the settings list it. Each has a switch, and every theme says what it does there (`DOES`). */
+/** Everywhere a theme can be seen, in the order the settings list it. Each has a switch (`placesOf`), and every theme says what it does there (`DOES`). */
 export const PLACES = {
   home: "Home",
   story: "Over the days",
@@ -25,7 +25,11 @@ export const PLACES = {
   assistant: "Assistant",
 } as const;
 export type Place = keyof typeof PLACES;
-export const PLACE_NAMES = Object.keys(PLACES) as Place[];
+const PLACE_NAMES = Object.keys(PLACES) as Place[];
+/** What lies on their cards is so heavy that a page reads calmer with less of it. In the others the two look alike, so every card is dressed and there is no switch. */
+const CAN_BE_CALM: readonly Outfit[] = ["christmas", "winter"];
+/** The places a theme has a switch for. */
+export const placesOf = (outfit: Outfit) => PLACE_NAMES.filter((place) => place !== "calm" || CAN_BE_CALM.includes(outfit));
 /** Taken out by the owner (24 Dec 2026), and kept as a drawing to switch on. */
 const OFF_AT_FIRST: readonly Place[] = ["beside"];
 const comesOn = (place: Place) => !OFF_AT_FIRST.includes(place);
@@ -40,12 +44,12 @@ export type Themes = Partial<Record<Outfit, ThemeChoices>>;
 const NOTHING_SET: ThemeChoices = { parts: {}, own: {} };
 export const choicesOf = (themes: Themes, outfit: Outfit): ThemeChoices => themes[outfit] ?? NOTHING_SET;
 /** Whether the switch of a part is on. */
-export const isOn = (themes: Themes, outfit: Outfit, place: Place) => choicesOf(themes, outfit).parts[place] ?? comesOn(place);
+export const isOn = (themes: Themes, outfit: Outfit, place: Place) => placesOf(outfit).includes(place) && (choicesOf(themes, outfit).parts[place] ?? comesOn(place));
 /** The parts a page has to do without. */
 export const placesOff = (themes: Themes, outfit: Outfit): ReadonlySet<Place> => new Set(PLACE_NAMES.filter((place) => !isOn(themes, outfit, place)));
 
-/** What the page itself leaves room for, before any drawing is there: the stylesheet asks for these by name (`data-festival-off`). */
-const HAS_ROOM: readonly Place[] = ["home", "line", "search", "errors"];
+/** What the page itself makes ready for a drawing before it is there, with room or by keeping still: the stylesheet asks for these by name (`data-festival-off`). */
+const HAS_ROOM: readonly Place[] = ["home", "line", "search", "errors", "footer"];
 export const layoutOff = (themes: Themes, outfit: Outfit) => HAS_ROOM.filter((place) => !isOn(themes, outfit, place)).join(" ");
 
 export const without = <T extends object>(all: T, name: keyof T): T => {

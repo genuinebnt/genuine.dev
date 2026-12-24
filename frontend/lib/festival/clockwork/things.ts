@@ -52,7 +52,7 @@ export function clockThings(look: Look) {
   const metal = {
     brass: pick(hue(BRASS), "rgb(204,160,90)"),
     deep: pick(hue(BRASS, 0, 0.24), "rgb(142,106,62)"),
-    steel: pick("rgb(176,186,200)", "rgb(140,146,162)"),
+    steel: pick("rgb(176,186,200)", "rgb(176,184,202)"),
     blued: pick(hue(BLUED, 0, 0.04), "rgb(92,118,186)"),
     ruby: pick(hue(RUBY), "rgb(206,82,102)"),
     enamel: pick("rgb(253,252,248)", "rgb(236,224,198)"),
@@ -213,15 +213,8 @@ export function clockThings(look: Look) {
     }, (i / 11) * TAU);
     near.disc(g, x + lean, top, r * 0.24, pick("rgb(128,120,100)", "rgb(150,140,120)"), 0);
   };
-  /** One of its seeds on the way. */
-  const seed = (g: Pen, x: number, y: number, s: number, turn: number) =>
-    near.at(g, x, y, s, () => {
-      const thread = pick("rgb(136,150,174)", "rgb(170,182,208)");
-      near.draw(g, "M0 5L0-1M0-1L-3.8-4.4M0-1L-2-5.4M0-1L0-5.8M0-1L2-5.4M0-1L3.8-4.4", 0.5, thread);
-      near.draw(g, "M0 5L0 7.4", 1.2, pick("rgb(128,112,92)", "rgb(158,140,116)"));
-    }, turn);
   const mist = (g: Pen, x: number, y: number, a: number, b: number, alpha: number) => haze(g, x, y, a, b, 0, pick("rgb(238,243,247)", "rgb(30,39,59)"), alpha);
 
-  return { light, hour, isLit, pick, hue, near, mid, back, distant, lit, glass, metal, shine, wheel, meshed, jewel, screw, windingKey, hands, smallClock, barDial, streetLamp, postClock, seedHead, seed, mist };
+  return { light, hour, isLit, pick, hue, near, mid, back, distant, lit, glass, metal, shine, wheel, meshed, jewel, screw, windingKey, hands, smallClock, barDial, streetLamp, postClock, seedHead, mist };
 }
 export type ClockThings = ReturnType<typeof clockThings>;

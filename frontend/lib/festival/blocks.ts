@@ -29,17 +29,6 @@ export const onTop = <T>(blocks: T[], placeOf: (block: T) => Place): T[] => {
   };
   return blocks.filter((_, i) => !places.some((high) => isUnder(places[i], high)));
 };
-/** How far apart things stand in an article: hardly ever two on one screen. */
-const APART = 900;
-/** For blocks from the top of the page down, whether each is too close under one that has something standing on it. */
-export const quietOnes = (tops: number[]): boolean[] => {
-  let last = -Infinity;
-  return tops.map((top) => {
-    if (top - last < APART) return true;
-    last = top;
-    return false;
-  });
-};
 
 /**
  * The blocks of an article that have a frame, whatever they are: a callout, code, a chart, each card of a row. Found by looking and not by
