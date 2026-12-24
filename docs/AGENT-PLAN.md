@@ -294,7 +294,7 @@ save (ADR-026/027). Changes, all driven by evals not taste:
 **Lives in.** `infra/embeddings_repo.rs`, `infra/ai/embeddings.rs` (extended), `infra/agent/tools/retrieval.rs`.
 
 - [x] P2 Retrieval tool with scope filter and heading anchors (2026-12-22: `site.passages` for published pages and `docs.passages` for the owner's, the scope fixed per tool and in every query; one passage per page with its heading's anchor; `tests/hybrid_retrieval.rs`. No live model has called them. ADR 2026-12-22-hybrid-retrieval-exact-scan)
-- [ ] P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions — partial, not ticked (2026-12-22: built for posts (`infra::retrieval`, words and vectors at once, `domain::retrieval::fuse`, words alone when embeddings are off or fail) and for memories (2026-12-21), tested with stand-in embedders. The eval is NOT done: there are no recorded owner questions and no live embedding key. Only the word-only fallback was measured, on questions written by the builder ([perf/retrieval-b4.md](perf/retrieval-b4.md)))
+- [ ] P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions — partial, not ticked (2026-12-22: built for posts (`infra::retrieval`, words and vectors at once, `agent_core::retrieval::fuse`, words alone when embeddings are off or fail) and for memories (2026-12-21), tested with stand-in embedders. The eval is NOT done: there are no recorded owner questions and no live embedding key. Only the word-only fallback was measured, on questions written by the builder ([perf/retrieval-b4.md](perf/retrieval-b4.md)))
 - [x] (partial 2026-12-21: memories are embedded and recalled by meaning (migration 0106); past runs are not) P2 Corpora: memories, past runs 2026-12-22: past chats and routine runs are embedded and searched by meaning as well (ADR 2026-12-22-past-chats-by-meaning).
 - [ ] P3 Corpora: cover catalogue, UI manifest (2026-12-23: the cover catalogue needs no corpus, the cover card of `docs.offer_covers` reads it in the browser; left: the UI manifest)
 - [x] P2 Reader helper retrieval over published posts (Companion "Not built" item) *Checked against master 2026-12-22: the guests' reader spec holds the `site` pack, whose `site.search` reads published posts only.*
@@ -3012,7 +3012,7 @@ and a Postgres version, and both pass the same list of cases, as the run log alr
 owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector`), without a crate of its own.
 - [ ] P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
 - [ ] P1 Conversations: threads, turns, running summary, search over past turns, clear and undo
-- [ ] P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
+- [x] (2026-12-24, `agent_ports::stores::PageIndex`, `infra/page_index.rs`, `agent_core::retrieval`) P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
 - [x] (2026-12-24, `agent_ports::stores::ProposalStore`, ADR 2026-12-24-assistant-stores-behind-traits) P1 Proposals: leave, list, decide once, go stale
 - [ ] P1 Usage: what a call cost, and what a day or month holds for each audience
 - [ ] P1 The host reaches these five stores only through the interfaces; a check fails when SQL on their tables turns up elsewhere

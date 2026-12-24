@@ -16,6 +16,7 @@ pub mod hash;
 pub mod ids;
 pub mod message;
 pub mod policy;
+pub mod retrieval;
 pub mod run;
 pub mod stagnation;
 pub mod stop;

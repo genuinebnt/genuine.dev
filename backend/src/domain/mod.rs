@@ -62,7 +62,6 @@ mod reference_suggestion;
 mod references;
 mod related;
 mod retirement;
-pub mod retrieval;
 mod review;
 mod revision;
 pub mod search;

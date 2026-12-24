@@ -1,8 +1,10 @@
 //! Conformance suites, one per store: the behaviours every backend must share, so the in-memory version and a database
 //! adapter are held to the same rules (an adapter's own tests call the suite of what it stores).
 
+mod pages;
 mod proposals;
 
+pub use pages::{PageShelf, WrittenPage, page_index_conformance};
 pub use proposals::{Words, proposal_store_conformance, proposal_store_conformance_with};
 
 use agent_core::RunId;

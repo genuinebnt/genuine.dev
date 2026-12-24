@@ -2,8 +2,10 @@
 //! each: `agent-testkit` holds everything in memory, `agent-store-postgres` in tables, and `agent-testkit::conformance`
 //! has the cases any other version must pass too.
 
+mod pages;
 mod proposals;
 
+pub use pages::{NearPiece, PageIndex, PageScope, StoredPage};
 pub use proposals::{
     Made, NewProposal, Proposal, ProposalFilter, ProposalId, ProposalState, ProposalStore,
 };

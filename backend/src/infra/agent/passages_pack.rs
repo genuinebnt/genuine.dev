@@ -16,8 +16,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::infra::ai_usage::{Call, CallKind, StartedBy};
-use crate::infra::embeddings_repo::Scope;
 use crate::infra::retrieval::{self, Meaning};
+use agent_ports::stores::{PageIndex, PageScope};
 
 /// The owner's search, which also reads drafts.
 pub const OWNER_PASSAGES: &str = "docs.passages";
@@ -30,8 +30,9 @@ const OUTPUT_CAP_BYTES: u32 = 24 * 1024;
 
 struct Passages {
     descriptor: ToolDescriptor,
-    scope: Scope,
+    scope: PageScope,
     pool: PgPool,
+    pages: Arc<dyn PageIndex>,
 }
 
 #[derive(Deserialize)]
@@ -68,8 +69,8 @@ impl Tool for Passages {
                 .unwrap_or(DEFAULT_PASSAGES)
                 .clamp(1, MAX_PASSAGES);
             let asker = match self.scope {
-                Scope::PublishedOnly => StartedBy::Reader,
-                Scope::EveryDocument => StartedBy::Owner,
+                PageScope::PublishedOnly => StartedBy::Reader,
+                PageScope::EveryPage => StartedBy::Owner,
             };
             let embedder = retrieval::configured_embedder(
                 &self.pool,
@@ -79,7 +80,7 @@ impl Tool for Passages {
             )
             .await;
             let found = retrieval::passages(
-                &self.pool,
+                &*self.pages,
                 &args.query,
                 self.scope,
                 limit,
@@ -103,8 +104,9 @@ impl Tool for Passages {
 
 fn passages_tool(
     pool: &PgPool,
+    pages: &Arc<dyn PageIndex>,
     name: &str,
-    scope: Scope,
+    scope: PageScope,
     description: &str,
 ) -> Result<Arc<dyn Tool>, IdError> {
     Ok(Arc::new(Passages {
@@ -130,15 +132,20 @@ fn passages_tool(
         },
         scope,
         pool: pool.clone(),
+        pages: pages.clone(),
     }))
 }
 
 /// `site.passages`: published pages only, for every audience.
-pub fn public_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn public_tools(
+    pool: &PgPool,
+    pages: &Arc<dyn PageIndex>,
+) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![passages_tool(
         pool,
+        pages,
         "site.passages",
-        Scope::PublishedOnly,
+        PageScope::PublishedOnly,
         "Finds the passages of published pages that answer a question, by its words and its meaning. Use it to answer \
          from what the site says, not from memory. Each passage has its page's title, the section it is in and a url that \
          opens that section: cite what you use as a Markdown link to that url. A passage may not answer the question; say \
@@ -147,11 +154,15 @@ pub fn public_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
 }
 
 /// `docs.passages`: every page, drafts and scheduled posts too. For the owner only.
-pub fn owner_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn owner_tools(
+    pool: &PgPool,
+    pages: &Arc<dyn PageIndex>,
+) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![passages_tool(
         pool,
+        pages,
         OWNER_PASSAGES,
-        Scope::EveryDocument,
+        PageScope::EveryPage,
         "Finds the passages that answer a question in everything the owner has written, drafts and scheduled posts \
          included, by its words and its meaning. Each passage says whether its page is published; never present a draft \
          as something readers can see. Use it when the owner asks what they have written on a subject.",

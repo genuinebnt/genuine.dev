@@ -51,6 +51,7 @@ use super::research_pack;
 use super::router_port::{LateRouter, RouterPort};
 use super::skill_log::PgSkillLog;
 use super::spec_agents::SpecAgents;
+use super::stores::Stores;
 use super::{
     blocks_pack, calendar_pack, cover_pack, docs_pack, drafts_pack, editor_pack, glossary_pack,
     grammar_pack, ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack,
@@ -1200,9 +1201,12 @@ fn host_bindings(
             .collect()
     };
     let mut site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    site.extend(passages_pack::public_tools(pool).map_err(|error| config_error("tools", error))?);
+    let pages = Stores::postgres(pool).pages;
+    site.extend(
+        passages_pack::public_tools(pool, &pages).map_err(|error| config_error("tools", error))?,
+    );
     let own_passages =
-        passages_pack::owner_tools(pool).map_err(|error| config_error("tools", error))?;
+        passages_pack::owner_tools(pool, &pages).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;

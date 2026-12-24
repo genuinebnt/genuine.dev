@@ -10,7 +10,7 @@ Only the run log and the ledger had a port. Proposals, conversations, memory, se
 ## Decision
 `agent_ports::stores` has one trait per store. Each has a version in memory (`agent_testkit::stores`) and one in Postgres, and both pass the same cases (`agent_testkit::conformance`). The app picks its versions in `infra/agent/stores.rs` (`Stores`), which handlers take from `AppState` and workers are given; runs get `run_stores`, over their own connections. The rules of this blog (who may leave a proposal, what accepting one saves) stay in `infra/agent`, on top of the trait.
 
-A Postgres version lives in `agent-store-postgres` when its table says nothing about posts, and in the app when it does. `agent_proposals` gained `target`, a copy of `slug` under a name any app can use; a trigger keeps the two the same, so the version of the app being replaced and one put back both still work.
+A Postgres version lives in `agent-store-postgres` when its table says nothing about posts, and in the app when it does. `agent_proposals` gained `target`, a copy of `slug` under a name any app can use; a trigger keeps the two the same, so the version of the app being replaced and one put back both still work. Pages are the app's own (`infra/page_index.rs`), and the trait only looks up: writing pages and their index stays with whoever owns them.
 
 ## Why
 - One trait per store, not one large one: a product can keep conversations in its own database and leave the rest in memory.
