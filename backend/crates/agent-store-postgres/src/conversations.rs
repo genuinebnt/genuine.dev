@@ -10,6 +10,8 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::sql::{anywhere, count, failed, ids, read};
+
 /// Conversations in the tables `agent_threads` and `agent_thread_turns`, and what belongs to them.
 #[derive(Debug, Clone)]
 pub struct PgConversations {
@@ -21,18 +23,6 @@ impl PgConversations {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
-}
-
-fn failed(error: impl std::fmt::Display) -> StoreFailed {
-    StoreFailed(error.to_string())
-}
-
-fn ids(runs: &[RunId]) -> Vec<Uuid> {
-    runs.iter().map(|run| run.0).collect()
-}
-
-fn count(number: usize) -> i64 {
-    i64::try_from(number).unwrap_or(i64::MAX)
 }
 
 /// The turn the summary of the conversation `h` ends at. It is kept as the time that turn was asked.
@@ -173,23 +163,6 @@ impl TryFrom<TurnRow> for Turn {
 
 fn state(text: &str) -> Result<TurnState, StoreFailed> {
     TurnState::parse(text).ok_or_else(|| failed(format!("unknown state {text:?}")))
-}
-
-fn read<R, T: TryFrom<R, Error = StoreFailed>>(rows: Vec<R>) -> Result<Vec<T>, StoreFailed> {
-    rows.into_iter().map(T::try_from).collect()
-}
-
-/// `text` as a pattern that finds it anywhere, its own `%`, `_` and `\` taken as they are.
-fn anywhere(text: &str) -> String {
-    let mut pattern = String::from("%");
-    for c in text.chars() {
-        if matches!(c, '%' | '_' | '\\') {
-            pattern.push('\\');
-        }
-        pattern.push(c);
-    }
-    pattern.push('%');
-    pattern
 }
 
 /// The most words of a question that are looked for.

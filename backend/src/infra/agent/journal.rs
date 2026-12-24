@@ -1,6 +1,7 @@
 //! The action journal (docs/AGENT-PLAN.md §56): what the assistant changed, and how to take it back. A row is never edited
 //! except to say it was undone; undoing adds a row that is the inverse, so redo is undoing the undo.
 
+use agent_ports::stores::StoreFailed;
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -374,6 +375,26 @@ pub async fn commit_noted(
     }
     tx.commit().await?;
     Ok(())
+}
+
+/// Writes a [`ChangeNote`](crate::app::ports::ChangeNote) into the journal with the change that a store makes.
+pub struct JournalRecords;
+
+impl agent_store_postgres::RecordWriter for JournalRecords {
+    fn write<'a>(
+        &'a self,
+        change: &'a mut sqlx::PgConnection,
+        record: serde_json::Value,
+    ) -> agent_ports::BoxFuture<'a, Result<Option<String>, StoreFailed>> {
+        Box::pin(async move {
+            let note = serde_json::from_value(record).map_err(|e| StoreFailed(e.to_string()))?;
+            match note_in(change, &note).await {
+                Ok(()) => Ok(None),
+                Err(crate::error::AppError::Validation(why)) => Ok(Some(why)),
+                Err(error) => Err(StoreFailed(error.to_string())),
+            }
+        })
+    }
 }
 
 /// The newest row that takes `entry` back (or puts it back), when there is one.

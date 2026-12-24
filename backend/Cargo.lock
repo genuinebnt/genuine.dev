@@ -25,6 +25,7 @@ dependencies = [
  "agent-domain",
  "agent-ports",
  "axum",
+ "base64 0.23.1",
  "reqwest 0.13.5",
  "serde_json",
  "tokio",

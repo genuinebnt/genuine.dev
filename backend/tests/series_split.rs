@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 fn owner() -> AuthUser {
     AuthUser {
@@ -284,7 +284,10 @@ async fn undo_removes_the_series_and_its_drafts_redo_makes_them_again_and_a_part
         .expect("the journal row");
     assert_eq!(row.tool, "series.split_post");
 
-    let Undo::Done(inverse) = undo(&routes, &pool, &row, None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&routes, &pool, &stores(&pool), &row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("an untouched split is taken back");
     };
     assert!(part_slugs(&pool).await.is_empty(), "the series is gone");
@@ -297,7 +300,10 @@ async fn undo_removes_the_series_and_its_drafts_redo_makes_them_again_and_a_part
         "its drafts are gone"
     );
 
-    let Undo::Done(again) = undo(&routes, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(again) = undo(&routes, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("redo makes the series again");
     };
     assert_eq!(
@@ -313,7 +319,10 @@ async fn undo_removes_the_series_and_its_drafts_redo_makes_them_again_and_a_part
         .expect("draft");
     draft.body_markdown.push_str("\n\nThe owner wrote more.");
     content.upsert(&draft).await.expect("write in the draft");
-    let Undo::Refused(reason) = undo(&routes, &pool, &again, None).await.expect("undo") else {
+    let Undo::Refused(reason) = undo(&routes, &pool, &stores(&pool), &again, None)
+        .await
+        .expect("undo")
+    else {
         panic!("a part written in since is kept");
     };
     assert!(reason.contains("written in"), "{reason}");
@@ -429,7 +438,10 @@ async fn a_template_series_is_saved_with_one_row_describing_every_draft_or_not_a
         pool: pool.clone(),
         content: content.clone(),
     };
-    let Undo::Done(inverse) = undo(&routes, &pool, &row, None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&routes, &pool, &stores(&pool), &row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("an untouched template series goes");
     };
     assert!(

@@ -693,7 +693,7 @@ pub async fn update(
         return Ok(false);
     }
     match patch.deleted {
-        Some(false) => thread_clear::undo(pool, stores, thread).await?,
+        Some(false) => thread_clear::undo(stores, thread).await?,
         Some(true) => waiting::hold_for_deleted(pool, thread).await?,
         None => {}
     }

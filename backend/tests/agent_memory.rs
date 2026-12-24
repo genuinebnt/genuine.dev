@@ -6,12 +6,14 @@ mod support;
 
 use agent_core::{CallId, RunId};
 use agent_ports::ToolContext;
+use agent_testkit::conformance;
 use genuine_dev::infra::agent::memory::{self, Kept, Patch, Refused};
 use genuine_dev::infra::agent::memory_cleanup;
 use genuine_dev::infra::agent::memory_export;
 use genuine_dev::infra::agent::memory_judge;
 use genuine_dev::infra::agent::memory_pack;
 use genuine_dev::infra::agent::memory_scope::{self, Open, Scope};
+use genuine_dev::infra::agent::retention;
 use genuine_dev::infra::agent::style_sheet;
 use genuine_dev::infra::agent::threads;
 use genuine_dev::infra::agent::voice;
@@ -22,7 +24,7 @@ use uuid::Uuid;
 use support::{fresh_database, stores};
 
 async fn keep(pool: &PgPool, body: &str) -> Uuid {
-    match memory::keep(pool, body, false, None)
+    match memory::keep(&stores(pool), body, false, None)
         .await
         .expect("db")
         .expect("accepted")
@@ -40,18 +42,23 @@ async fn the_same_words_are_not_kept_twice_and_a_bad_memory_is_refused() {
     let pool = fresh_database().await;
     let first = keep(&pool, "Prefers short posts").await;
 
-    let again = memory::keep(&pool, "  prefers   SHORT posts ", false, None)
+    let again = memory::keep(&stores(&pool), "  prefers   SHORT posts ", false, None)
         .await
         .expect("db")
         .expect("accepted");
 
     assert_eq!(again, Kept::Already(first));
     assert_eq!(
-        memory::keep(&pool, "   ", false, None).await.expect("db"),
+        memory::keep(&stores(&pool), "   ", false, None)
+            .await
+            .expect("db"),
         Err(Refused::Empty)
     );
     assert_eq!(
-        memory::list(&pool, None, false).await.expect("list").len(),
+        memory::list(&stores(&pool), None, false)
+            .await
+            .expect("list")
+            .len(),
         1
     );
 }
@@ -68,7 +75,7 @@ async fn a_rejected_or_trashed_memory_is_never_recalled() {
         .await
         .expect("reject");
     memory::update(
-        &pool,
+        &stores(&pool),
         trashed,
         Patch {
             trashed: Some(true),
@@ -79,7 +86,7 @@ async fn a_rejected_or_trashed_memory_is_never_recalled() {
     .expect("db")
     .expect("ok");
 
-    let recalled = memory::recall(&pool, "how do I write tags", &[])
+    let recalled = memory::recall(&stores(&pool), "how do I write tags", &[])
         .await
         .expect("recall");
 
@@ -103,12 +110,16 @@ async fn scope_never_leaks_between_documents() {
             .expect("insert");
     }
 
-    let nothing_open = memory::recall(&pool, "anything", &[])
+    let nothing_open = memory::recall(&stores(&pool), "anything", &[])
         .await
         .expect("recall");
-    let in_a = memory::recall(&pool, "anything", &[Scope::Post("post-a".to_owned())])
-        .await
-        .expect("recall");
+    let in_a = memory::recall(
+        &stores(&pool),
+        "anything",
+        &[Scope::Post("post-a".to_owned())],
+    )
+    .await
+    .expect("recall");
 
     assert_eq!(bodies(&nothing_open), ["A global preference"]);
     let mut seen = bodies(&in_a);
@@ -119,10 +130,15 @@ async fn scope_never_leaks_between_documents() {
 #[tokio::test]
 async fn with_many_memories_recall_brings_the_always_on_ones_and_the_matching_ones_only() {
     let pool = fresh_database().await;
-    memory::keep(&pool, "Always answer in British English", true, None)
-        .await
-        .expect("db")
-        .expect("ok");
+    memory::keep(
+        &stores(&pool),
+        "Always answer in British English",
+        true,
+        None,
+    )
+    .await
+    .expect("db")
+    .expect("ok");
     for body in [
         "Likes diagrams for concurrency posts",
         "Newsletter goes out on Mondays",
@@ -134,7 +150,7 @@ async fn with_many_memories_recall_brings_the_always_on_ones_and_the_matching_on
         keep(&pool, body).await;
     }
 
-    let recalled = memory::recall(&pool, "Add a diagram to my concurrency post", &[])
+    let recalled = memory::recall(&stores(&pool), "Add a diagram to my concurrency post", &[])
         .await
         .expect("recall");
 
@@ -151,9 +167,13 @@ async fn with_many_memories_recall_brings_the_always_on_ones_and_the_matching_on
 async fn recalling_counts_a_use_and_the_budget_caps_what_is_shown() {
     let pool = fresh_database().await;
     let id = keep(&pool, "Prefers short posts").await;
-    memory::recall(&pool, "q", &[]).await.expect("recall");
+    memory::recall(&stores(&pool), "q", &[])
+        .await
+        .expect("recall");
 
-    let listed = memory::list(&pool, None, false).await.expect("list");
+    let listed = memory::list(&stores(&pool), None, false)
+        .await
+        .expect("list");
 
     assert_eq!(listed[0].id, id);
     assert_eq!(listed[0].uses, 1);
@@ -162,7 +182,9 @@ async fn recalling_counts_a_use_and_the_budget_caps_what_is_shown() {
     for n in 0..5 {
         keep(&pool, &format!("{n} {}", "long note ".repeat(40))).await;
     }
-    let shown = memory::recall(&pool, "q", &[]).await.expect("recall");
+    let shown = memory::recall(&stores(&pool), "q", &[])
+        .await
+        .expect("recall");
     let total: usize = shown.iter().map(|m| m.body.chars().count()).sum();
     assert!(
         total < 1_500 + 500,
@@ -176,7 +198,7 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
     let id = keep(&pool, "Prefers short posts").await;
 
     memory::update(
-        &pool,
+        &stores(&pool),
         id,
         Patch {
             trashed: Some(true),
@@ -187,18 +209,21 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
     .expect("db")
     .expect("ok");
     assert!(
-        memory::list(&pool, None, false)
+        memory::list(&stores(&pool), None, false)
             .await
             .expect("list")
             .is_empty()
     );
     assert_eq!(
-        memory::list(&pool, None, true).await.expect("trash").len(),
+        memory::list(&stores(&pool), None, true)
+            .await
+            .expect("trash")
+            .len(),
         1
     );
 
     memory::update(
-        &pool,
+        &stores(&pool),
         id,
         Patch {
             trashed: Some(false),
@@ -210,7 +235,7 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
     .await
     .expect("db")
     .expect("ok");
-    let listed = memory::list(&pool, Some("long"), false)
+    let listed = memory::list(&stores(&pool), Some("long"), false)
         .await
         .expect("list");
     assert_eq!(
@@ -219,7 +244,7 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
     );
     assert_eq!(
         memory::update(
-            &pool,
+            &stores(&pool),
             id,
             Patch {
                 body: Some(String::new()),
@@ -231,7 +256,7 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
         Err(Refused::Empty)
     );
     assert_eq!(
-        memory::update(&pool, Uuid::now_v7(), Patch::default())
+        memory::update(&stores(&pool), Uuid::now_v7(), Patch::default())
             .await
             .expect("db"),
         Ok(false)
@@ -241,7 +266,7 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
 #[tokio::test]
 async fn the_remember_tool_keeps_the_note_once_even_when_called_twice() {
     let pool = fresh_database().await;
-    let tools = memory_pack::tools(&pool).expect("tools");
+    let tools = memory_pack::tools(&pool, &stores(&pool)).expect("tools");
     let context = || {
         ToolContext::detached(
             RunId(Uuid::now_v7()),
@@ -261,7 +286,10 @@ async fn the_remember_tool_keeps_the_note_once_even_when_called_twice() {
     let refused = tools[0].call(context(), json!({ "text": "  " })).await;
 
     assert_eq!(
-        memory::list(&pool, None, false).await.expect("list").len(),
+        memory::list(&stores(&pool), None, false)
+            .await
+            .expect("list")
+            .len(),
         1
     );
     assert!(refused.is_err(), "an empty note is refused, not kept");
@@ -316,7 +344,7 @@ async fn many_memories(pool: &PgPool) {
     ] {
         keep(pool, body).await;
     }
-    memory::embed_pending(pool, &Topics, MODEL)
+    memory::embed_pending(&stores(pool), &Topics, MODEL)
         .await
         .expect("embedded");
 }
@@ -328,10 +356,13 @@ async fn a_memory_is_found_by_meaning_when_it_shares_no_word_with_the_question()
     let question = "How can I make these lookups quicker?";
     let question_vector = memory::Question::new(vector_of(question), MODEL);
 
-    let by_words = memory::recall(&pool, question, &[]).await.expect("recall");
-    let by_meaning = memory::recall_by_meaning(&pool, question, &[], Some(&question_vector))
+    let by_words = memory::recall(&stores(&pool), question, &[])
         .await
         .expect("recall");
+    let by_meaning =
+        memory::recall_by_meaning(&stores(&pool), None, question, &[], Some(&question_vector))
+            .await
+            .expect("recall");
 
     assert!(bodies(&by_words).is_empty(), "no word is shared");
     assert_eq!(
@@ -354,7 +385,8 @@ async fn meaning_never_reaches_another_documents_note_or_another_models_vectors(
     let question = "speed";
 
     let in_a = memory::recall_by_meaning(
-        &pool,
+        &stores(&pool),
+        None,
         question,
         &[Scope::Post("post-a".to_owned())],
         Some(&memory::Question::new(vector_of(question), MODEL)),
@@ -362,7 +394,8 @@ async fn meaning_never_reaches_another_documents_note_or_another_models_vectors(
     .await
     .expect("recall");
     let other_model = memory::recall_by_meaning(
-        &pool,
+        &stores(&pool),
+        None,
         question,
         &[],
         Some(&memory::Question::new(vector_of(question), "another-model")),
@@ -388,7 +421,7 @@ async fn an_edited_memory_loses_its_vector_and_only_the_missing_ones_are_embedde
             .expect("id");
 
     memory::update(
-        &pool,
+        &stores(&pool),
         id,
         Patch {
             body: Some("Prefers a cache to a second pass".to_owned()),
@@ -403,14 +436,14 @@ async fn an_edited_memory_loses_its_vector_and_only_the_missing_ones_are_embedde
             .fetch_one(&pool)
             .await
             .expect("count");
-    let embedded = memory::embed_pending(&pool, &Topics, MODEL)
+    let embedded = memory::embed_pending(&stores(&pool), &Topics, MODEL)
         .await
         .expect("embedded");
 
     assert_eq!(without, 1, "only the edited one lost its vector");
     assert_eq!(embedded, 1);
     assert_eq!(
-        memory::embed_pending(&pool, &Topics, MODEL)
+        memory::embed_pending(&stores(&pool), &Topics, MODEL)
             .await
             .expect("nothing left"),
         0
@@ -441,7 +474,7 @@ async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
     )
     .await
     .expect("end");
-    let tool = memory_pack::read_tools(&pool, stores(&pool).turns)
+    let tool = memory_pack::read_tools(&pool, &stores(&pool))
         .expect("tools")
         .remove(0);
 
@@ -470,7 +503,7 @@ async fn the_trash_is_emptied_only_after_thirty_days() {
     let kept = keep(&pool, "A note that stays").await;
     for id in [long_ago, just_now] {
         memory::update(
-            &pool,
+            &stores(&pool),
             id,
             Patch {
                 trashed: Some(true),
@@ -487,14 +520,29 @@ async fn the_trash_is_emptied_only_after_thirty_days() {
         .await
         .expect("backdate");
 
-    let purged = memory_cleanup::purge_trashed(&pool, memory_cleanup::TRASH_DAYS)
+    let purged = memory_cleanup::purge_trashed(&stores(&pool), memory_cleanup::TRASH_DAYS)
         .await
         .expect("purge");
 
     assert_eq!(purged, 1);
-    assert!(memory::get(&pool, long_ago).await.expect("db").is_none());
-    assert!(memory::get(&pool, just_now).await.expect("db").is_some());
-    assert!(memory::get(&pool, kept).await.expect("db").is_some());
+    assert!(
+        memory::get(&stores(&pool), long_ago)
+            .await
+            .expect("db")
+            .is_none()
+    );
+    assert!(
+        memory::get(&stores(&pool), just_now)
+            .await
+            .expect("db")
+            .is_some()
+    );
+    assert!(
+        memory::get(&stores(&pool), kept)
+            .await
+            .expect("db")
+            .is_some()
+    );
 }
 
 #[tokio::test]
@@ -529,11 +577,13 @@ async fn the_review_names_alike_memories_of_one_scope_and_the_ones_nobody_recall
         .execute(&pool)
         .await
         .expect("pin");
-    memory::embed_pending(&pool, &Topics, MODEL)
+    memory::embed_pending(&stores(&pool), &Topics, MODEL)
         .await
         .expect("embedded");
 
-    let review = memory_cleanup::review(&pool).await.expect("review");
+    let review = memory_cleanup::review(&stores(&pool))
+        .await
+        .expect("review");
 
     assert_eq!(review.duplicates.len(), 1);
     assert_eq!(review.duplicates[0].keep.id, newer);
@@ -554,7 +604,7 @@ async fn the_review_names_alike_memories_of_one_scope_and_the_ones_nobody_recall
 async fn the_review_tool_reads_and_changes_nothing() {
     let pool = fresh_database().await;
     keep(&pool, "Newsletter goes out on Mondays").await;
-    let tool = memory_pack::read_tools(&pool, stores(&pool).turns)
+    let tool = memory_pack::read_tools(&pool, &stores(&pool))
         .expect("tools")
         .into_iter()
         .find(|tool| tool.descriptor().name.as_str() == memory_pack::REVIEW)
@@ -575,7 +625,10 @@ async fn the_review_tool_reads_and_changes_nothing() {
     assert!(!tool.descriptor().requires_owner);
     assert_eq!(answer.content["duplicates"], json!([]));
     assert_eq!(
-        memory::list(&pool, None, false).await.expect("list").len(),
+        memory::list(&stores(&pool), None, false)
+            .await
+            .expect("list")
+            .len(),
         1
     );
 }
@@ -599,10 +652,12 @@ async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recal
         .await
         .expect("scoped memory");
     }
-    memory::embed_pending(&pool, &Topics, MODEL)
+    memory::embed_pending(&stores(&pool), &Topics, MODEL)
         .await
         .expect("embedded");
-    let counts = memory_cleanup::scopes(&pool).await.expect("scopes");
+    let counts = memory_cleanup::scopes(&stores(&pool))
+        .await
+        .expect("scopes");
     assert_eq!(
         counts
             .iter()
@@ -616,18 +671,15 @@ async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recal
     );
 
     let forgotten = memory_cleanup::forget(
-        &pool,
-        &memory_cleanup::Forgetting::Scope {
-            scope: "document".to_owned(),
-            reference: Some("wal".to_owned()),
-        },
+        &stores(&pool),
+        &memory_cleanup::Forgetting::About(Scope::Post("wal".to_owned())),
     )
     .await
     .expect("forget");
 
     assert_eq!(forgotten, 2);
     let shown = memory::recall(
-        &pool,
+        &stores(&pool),
         "post",
         &[Scope::Post("wal".into()), Scope::Post("other".into())],
     )
@@ -648,16 +700,20 @@ async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recal
     .expect("count");
     assert_eq!(vectors, 0);
     assert_eq!(
-        memory::list(&pool, None, true).await.expect("trash").len(),
+        memory::list(&stores(&pool), None, true)
+            .await
+            .expect("trash")
+            .len(),
         2
     );
 
-    let everything = memory_cleanup::forget(&pool, &memory_cleanup::Forgetting::Everything)
-        .await
-        .expect("forget all");
+    let everything =
+        memory_cleanup::forget(&stores(&pool), &memory_cleanup::Forgetting::Everything)
+            .await
+            .expect("forget all");
     assert_eq!(everything, 2);
     assert!(
-        memory::recall(&pool, "post", &[Scope::Post("other".into())])
+        memory::recall(&stores(&pool), "post", &[Scope::Post("other".into())])
             .await
             .expect("recall")
             .is_empty()
@@ -682,10 +738,14 @@ async fn a_proposed_memory_waits_for_a_decision_and_a_rejected_one_is_never_list
         ids.push(id);
     }
 
-    let waiting = memory::recall(&pool, "intros", &[]).await.expect("recall");
-    let listed = memory::list(&pool, None, false).await.expect("list");
+    let waiting = memory::recall(&stores(&pool), "intros", &[])
+        .await
+        .expect("recall");
+    let listed = memory::list(&stores(&pool), None, false)
+        .await
+        .expect("list");
     memory::update(
-        &pool,
+        &stores(&pool),
         ids[0],
         Patch {
             decision: Some(memory::Decision::Approved),
@@ -696,7 +756,7 @@ async fn a_proposed_memory_waits_for_a_decision_and_a_rejected_one_is_never_list
     .expect("db")
     .expect("accepted");
     memory::update(
-        &pool,
+        &stores(&pool),
         ids[1],
         Patch {
             decision: Some(memory::Decision::Rejected),
@@ -709,9 +769,13 @@ async fn a_proposed_memory_waits_for_a_decision_and_a_rejected_one_is_never_list
 
     assert!(waiting.is_empty());
     assert_eq!(listed.len(), 2, "a proposal is listed so it can be decided");
-    let after = memory::list(&pool, None, false).await.expect("list");
+    let after = memory::list(&stores(&pool), None, false)
+        .await
+        .expect("list");
     assert_eq!(bodies(&after), vec!["Avoid rhetorical questions in intros"]);
-    let recalled = memory::recall(&pool, "intros", &[]).await.expect("recall");
+    let recalled = memory::recall(&stores(&pool), "intros", &[])
+        .await
+        .expect("recall");
     assert_eq!(
         bodies(&recalled),
         vec!["Avoid rhetorical questions in intros"]
@@ -757,7 +821,7 @@ async fn a_suggestion_adds_a_proposed_note_once_and_never_again_after_it_is_reje
         r#"{"notes":[{"note":"Never use semicolons in posts.","quote":"never use semicolons"}]}"#,
     );
 
-    let first = memory_judge::suggest(&pool, &model)
+    let first = memory_judge::suggest(&pool, &stores(&pool), &model)
         .await
         .expect("db")
         .expect("model answered");
@@ -778,14 +842,14 @@ async fn a_suggestion_adds_a_proposed_note_once_and_never_again_after_it_is_reje
     );
     // The proposal is not recalled until the owner approves it.
     assert!(
-        memory::recall(&pool, "semicolons", &[])
+        memory::recall(&stores(&pool), "semicolons", &[])
             .await
             .expect("recall")
             .is_empty()
     );
 
     // Nothing new was said, so nothing is read and no model is asked.
-    let again = memory_judge::suggest(&pool, &model)
+    let again = memory_judge::suggest(&pool, &stores(&pool), &model)
         .await
         .expect("db")
         .expect("no model needed");
@@ -793,7 +857,7 @@ async fn a_suggestion_adds_a_proposed_note_once_and_never_again_after_it_is_reje
 
     // A rejected note is never proposed again, even when more is said.
     memory::update(
-        &pool,
+        &stores(&pool),
         first.proposed[0].id,
         Patch {
             decision: Some(memory::Decision::Rejected),
@@ -804,7 +868,7 @@ async fn a_suggestion_adds_a_proposed_note_once_and_never_again_after_it_is_reje
     .expect("db")
     .expect("valid");
     said(&pool, thread, "Again: never use semicolons.").await;
-    let later = memory_judge::suggest(&pool, &model)
+    let later = memory_judge::suggest(&pool, &stores(&pool), &model)
         .await
         .expect("db")
         .expect("model answered");
@@ -830,13 +894,13 @@ async fn a_suggestion_run_that_fails_does_not_use_up_the_messages() {
     said(&pool, thread, "Please never use semicolons in my posts.").await;
 
     assert!(
-        memory_judge::suggest(&pool, &Down)
+        memory_judge::suggest(&pool, &stores(&pool), &Down)
             .await
             .expect("db")
             .is_none()
     );
 
-    let retry = memory_judge::suggest(&pool, &Says(r#"{"notes":[]}"#))
+    let retry = memory_judge::suggest(&pool, &stores(&pool), &Says(r#"{"notes":[]}"#))
         .await
         .expect("db")
         .expect("answered");
@@ -891,7 +955,9 @@ async fn candidates_are_alike_but_not_duplicates_and_stay_within_one_scope() {
         .expect("embed");
     embed_at(&pool, elsewhere, 0.75).await;
 
-    let pairs = memory_judge::candidates(&pool).await.expect("candidates");
+    let pairs = memory_judge::candidates(&stores(&pool))
+        .await
+        .expect("candidates");
 
     let names: Vec<(&str, &str)> = pairs
         .iter()
@@ -954,7 +1020,7 @@ async fn seeding_proposes_habits_from_the_owners_posts_only_and_reads_each_post_
     let model =
         Says(r#"{"notes":[{"note":"Write cache line as two words.","quote":"never cacheline"}]}"#);
 
-    let first = memory_judge::seed(&pool, &model)
+    let first = memory_judge::seed(&pool, &stores(&pool), &model)
         .await
         .expect("db")
         .expect("model answered");
@@ -974,7 +1040,7 @@ async fn seeding_proposes_habits_from_the_owners_posts_only_and_reads_each_post_
             .expect("source");
     assert_eq!(source, None);
 
-    let again = memory_judge::seed(&pool, &model)
+    let again = memory_judge::seed(&pool, &stores(&pool), &model)
         .await
         .expect("db")
         .expect("no model needed");
@@ -989,7 +1055,7 @@ async fn seeding_proposes_habits_from_the_owners_posts_only_and_reads_each_post_
         0,
     )
     .await;
-    let later = memory_judge::seed(&pool, &Says(
+    let later = memory_judge::seed(&pool, &stores(&pool), &Says(
         r#"{"notes":[{"note":"End each part with a recap.","quote":"ends with a short recap"}]}"#,
     ))
     .await
@@ -1016,7 +1082,7 @@ async fn an_export_holds_every_note_except_rejected_proposals() {
         .await
         .expect("reject");
 
-    let exported = memory_export::all(&pool).await.expect("export");
+    let exported = memory_export::all(&stores(&pool)).await.expect("export");
 
     let mut ids: Vec<Uuid> = exported.iter().map(|m| m.id).collect();
     ids.sort();
@@ -1029,21 +1095,22 @@ async fn an_export_holds_every_note_except_rejected_proposals() {
 async fn a_memory_remembers_the_questions_it_was_shown_for_and_old_records_are_trimmed() {
     let pool = fresh_database().await;
     let id = keep(&pool, "Prefers short posts").await;
-    let other = keep(&pool, "Newsletter goes out on Mondays").await;
     let thread = threads::create(&stores(&pool), "Chat")
         .await
         .expect("thread");
     let asked = said(&pool, thread, "How long should this intro be?").await;
-    let shown = memory::get(&pool, id).await.expect("db").expect("memory");
 
-    memory::record_recall(&pool, asked, std::slice::from_ref(&shown))
-        .await
-        .expect("record");
-    memory::record_recall(&pool, asked, std::slice::from_ref(&shown))
-        .await
-        .expect("a second record of the same pair is harmless");
+    // Twice, as when a run is taken up again.
+    for _ in 0..2 {
+        memory::recall_by_meaning(&stores(&pool), Some(asked), "intros", &[], None)
+            .await
+            .expect("recall");
+    }
+    let other = keep(&pool, "Newsletter goes out on Mondays").await;
 
-    let why = memory::recalled_for(&pool, id, 5).await.expect("why");
+    let why = memory::recalled_for(&stores(&pool), id, 5)
+        .await
+        .expect("why");
     assert_eq!(why.len(), 1);
     assert_eq!(why[0].run_id, asked);
     assert_eq!(
@@ -1051,7 +1118,7 @@ async fn a_memory_remembers_the_questions_it_was_shown_for_and_old_records_are_t
         Some("How long should this intro be?")
     );
     assert!(
-        memory::recalled_for(&pool, other, 5)
+        memory::recalled_for(&stores(&pool), other, 5)
             .await
             .expect("why")
             .is_empty()
@@ -1061,7 +1128,11 @@ async fn a_memory_remembers_the_questions_it_was_shown_for_and_old_records_are_t
         .execute(&pool)
         .await
         .expect("backdate");
-    assert_eq!(memory::trim_recalls(&pool, 90).await.expect("trim"), 1);
+    retention::clear_old(&pool, &stores(&pool))
+        .await
+        .expect("the daily job");
+    let why = memory::recalled_for(&stores(&pool), id, 5).await;
+    assert!(why.expect("why").is_empty());
 }
 
 #[tokio::test]
@@ -1131,7 +1202,7 @@ async fn the_first_run_card_counts_own_posts_notes_waiting_and_in_force_and_the_
         .expect("put")
         .expect("accepted");
 
-    let setup = first_run::read(&pool, AiAvailability::NoKey, 1000, 0, false)
+    let setup = first_run::read(&pool, &stores(&pool), AiAvailability::NoKey, 1000, 0, false)
         .await
         .expect("setup");
 
@@ -1172,7 +1243,7 @@ async fn post_in_series(pool: &PgPool, slug: &str, series: Option<&str>) {
 }
 
 async fn keep_about(pool: &PgPool, scope: Scope, body: &str) {
-    memory::keep_for(pool, &scope, body, false, None)
+    memory::keep_for(&stores(pool), &scope, body, false, None)
         .await
         .expect("db")
         .expect("accepted");
@@ -1200,7 +1271,7 @@ async fn an_open_post_brings_its_own_notes_and_its_series_notes_before_the_match
     let scopes = memory_scope::scopes_of(&pool, &open("wal"))
         .await
         .expect("scopes");
-    let in_wal = memory::recall(&pool, "unrelated words", &scopes)
+    let in_wal = memory::recall(&stores(&pool), "unrelated words", &scopes)
         .await
         .expect("recall");
     let unsaved = memory_scope::scopes_of(&pool, &open("not-saved-yet"))
@@ -1251,7 +1322,7 @@ async fn a_note_follows_its_post_and_its_series_when_they_are_renamed() {
         .await
         .expect("scopes");
     assert_eq!(
-        memory::recall(&pool, "anything", &scopes)
+        memory::recall(&stores(&pool), "anything", &scopes)
             .await
             .expect("recall")
             .len(),
@@ -1263,7 +1334,9 @@ async fn a_note_follows_its_post_and_its_series_when_they_are_renamed() {
 async fn the_remember_tool_keeps_a_note_about_one_post_and_refuses_a_post_that_does_not_exist() {
     let pool = fresh_database().await;
     post_in_series(&pool, "wal", None).await;
-    let remember = memory_pack::tools(&pool).expect("tools").remove(0);
+    let remember = memory_pack::tools(&pool, &stores(&pool))
+        .expect("tools")
+        .remove(0);
     let context = || {
         ToolContext::detached(
             RunId(Uuid::now_v7()),
@@ -1289,7 +1362,9 @@ async fn the_remember_tool_keeps_a_note_about_one_post_and_refuses_a_post_that_d
         )
         .await;
 
-    let kept = memory::list(&pool, None, false).await.expect("list");
+    let kept = memory::list(&stores(&pool), None, false)
+        .await
+        .expect("list");
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].about(), Some(Scope::Post("wal".into())));
     assert!(nowhere.is_err() && both.is_err());
@@ -1339,9 +1414,11 @@ async fn the_same_words_are_judged_once_and_an_edited_note_is_judged_again() {
         .expect("fits");
     let model = Judge::default();
 
-    let first = memory_judge::conflicts(&pool, &model).await.expect("first");
+    let first = memory_judge::conflicts(&pool, &stores(&pool), &model)
+        .await
+        .expect("first");
     let after_first = model.calls();
-    let second = memory_judge::conflicts(&pool, &model)
+    let second = memory_judge::conflicts(&pool, &stores(&pool), &model)
         .await
         .expect("second");
     let after_second = model.calls();
@@ -1349,7 +1426,9 @@ async fn the_same_words_are_judged_once_and_an_edited_note_is_judged_again() {
         .await
         .expect("db")
         .expect("fits");
-    memory_judge::conflicts(&pool, &model).await.expect("third");
+    memory_judge::conflicts(&pool, &stores(&pool), &model)
+        .await
+        .expect("third");
 
     assert_eq!(first.contradictions.len(), 1);
     assert_eq!(
@@ -1374,4 +1453,14 @@ async fn the_same_words_are_judged_once_and_an_edited_note_is_judged_again() {
     .await
     .expect("count");
     assert_eq!(quoting, 0, "a verdict goes with the note it quotes");
+}
+
+/// The connector's own tests run against the tables its crate makes. The site keeps the ones it had, so they have to pass as
+/// well.
+#[tokio::test]
+async fn the_sites_own_tables_pass_the_tests_every_memory_store_passes() {
+    let pool = fresh_database().await;
+    let stores = stores(&pool);
+    conformance::memory_store_conformance(&*stores.memories).await;
+    conformance::memory_search_conformance(&*stores.memories, &*stores.memory_search, 1024).await;
 }

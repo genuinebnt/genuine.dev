@@ -545,10 +545,16 @@ pub(super) async fn begin(
         Vec::new()
     } else {
         let asked = super::ai::leading_chars(prompt, 1_000);
-        let by_meaning = memory::embed_question(&pool, asked, run.0).await;
-        memory::recall_by_meaning(&pool, asked, &scopes, by_meaning.as_ref()).await?
+        let by_meaning = memory::embed_question(&pool, &state.run_stores, asked, run.0).await;
+        memory::recall_by_meaning(
+            &state.run_stores,
+            Some(run.0),
+            asked,
+            &scopes,
+            by_meaning.as_ref(),
+        )
+        .await?
     };
-    memory::record_recall(&pool, run.0, &recalled).await?;
     let sheet = if left_out.has(GivenKind::StyleSheet) {
         String::new()
     } else {
@@ -597,7 +603,7 @@ pub(super) async fn begin(
         notes
     };
     // Memories kept since the last run get their vector now, for the next one.
-    memory::embed_in_background(pool.clone());
+    memory::embed_in_background(pool.clone(), state.run_stores.clone());
     run_index::register_chat(
         &pool,
         run.0,
@@ -991,11 +997,10 @@ pub async fn list_threads(
 /// What a conversation holds, for the dialog that clears it.
 pub async fn thread_holds(
     _user: AuthUser,
-    State(pool): State<PgPool>,
     State(stores): State<Stores>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<thread_clear::Holds>, ApiError> {
-    let holds = thread_clear::holds(&pool, &stores, id).await?;
+    let holds = thread_clear::holds(&stores, id).await?;
     holds.map(Json).ok_or(ApiError::NotFound)
 }
 
@@ -1172,20 +1177,20 @@ pub struct MemoryListQuery {
 /// What the assistant has been asked to remember.
 pub async fn list_memories(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Query(query): Query<MemoryListQuery>,
 ) -> Result<Json<Vec<memory::Memory>>, ApiError> {
     Ok(Json(
-        memory::list(&pool, query.q.as_deref(), query.trashed).await?,
+        memory::list(&stores, query.q.as_deref(), query.trashed).await?,
     ))
 }
 
 /// What looks worth tidying among the memories (duplicates, unused for 90 days); nothing is changed.
 pub async fn review_memories(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
 ) -> Result<Json<memory_cleanup::Review>, ApiError> {
-    Ok(Json(memory_cleanup::review(&pool).await?))
+    Ok(Json(memory_cleanup::review(&stores).await?))
 }
 
 /// A model check costs a call per pair, so a runaway tab is stopped.
@@ -1207,6 +1212,7 @@ enum Proposing {
 /// Asks the model for memories to propose, on the owner's button so the spend is never silent.
 async fn propose_memories(
     pool: PgPool,
+    stores: Stores,
     limiter: Arc<RateLimiter>,
     headers: HeaderMap,
     which: Proposing,
@@ -1227,8 +1233,8 @@ async fn propose_memories(
         return Ok(model_unavailable());
     };
     let done = match which {
-        Proposing::Chats => memory_judge::suggest(&pool, &model).await?,
-        Proposing::Posts => memory_judge::seed(&pool, &model).await?,
+        Proposing::Chats => memory_judge::suggest(&pool, &stores, &model).await?,
+        Proposing::Posts => memory_judge::seed(&pool, &stores, &model).await?,
     };
     Ok(match done {
         Some(done) => Json(
@@ -1242,26 +1248,29 @@ async fn propose_memories(
 pub async fn suggest_memories(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiError> {
-    propose_memories(pool, limiter, headers, Proposing::Chats).await
+    propose_memories(pool, stores, limiter, headers, Proposing::Chats).await
 }
 
 /// Reads the owner's latest published posts and proposes habits of their writing as memories to approve or reject.
 pub async fn seed_memories(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiError> {
-    propose_memories(pool, limiter, headers, Proposing::Posts).await
+    propose_memories(pool, stores, limiter, headers, Proposing::Posts).await
 }
 
 /// Memories that contradict a newer one, or that a pinned one already says; nothing is changed.
 pub async fn memory_conflicts(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiError> {
@@ -1278,7 +1287,7 @@ pub async fn memory_conflicts(
     else {
         return Ok(model_unavailable());
     };
-    let found = memory_judge::conflicts(&pool, &model).await?;
+    let found = memory_judge::conflicts(&pool, &stores, &model).await?;
     Ok(Json(
         serde_json::json!({ "available": true, "found": found }),
     ))
@@ -1294,6 +1303,7 @@ pub struct WordingReq {
 pub async fn memory_wording(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(req): Json<WordingReq>,
@@ -1304,7 +1314,7 @@ pub async fn memory_wording(
             memory_merge::MOST_NOTES
         )));
     }
-    let notes = memory_merge::notes(&pool, &req.notes).await?;
+    let notes = memory_merge::notes(&stores, &req.notes).await?;
     if notes.len() < 2 {
         return Err(ApiError::Conflict(
             "Those notes have changed. Look at the list again.".to_owned(),
@@ -1371,15 +1381,17 @@ pub async fn read_voice(
 }
 
 /// How many past questions "why was this recalled" lists.
-const RECALLS_SHOWN: i64 = 5;
+const RECALLS_SHOWN: usize = 5;
 
 /// The latest questions a memory was shown for.
 pub async fn memory_recalls(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<memory::Recalled>>, ApiError> {
-    Ok(Json(memory::recalled_for(&pool, id, RECALLS_SHOWN).await?))
+    Ok(Json(
+        memory::recalled_for(&stores, id, RECALLS_SHOWN).await?,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -1392,10 +1404,10 @@ pub struct ExportQuery {
 /// Every note the assistant holds, as a file to keep: Markdown by default, or JSON.
 pub async fn export_memories(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Query(query): Query<ExportQuery>,
 ) -> Result<Response, ApiError> {
-    let notes = memory_export::all(&pool).await?;
+    let notes = memory_export::all(&stores).await?;
     let day = time::OffsetDateTime::now_utc().date();
     let (content_type, extension, body) = match query.format.as_deref() {
         None | Some("md") => (
@@ -1426,9 +1438,9 @@ pub async fn export_memories(
 /// How many memories each scope holds, for the Forget buttons' counts.
 pub async fn memory_scopes(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
 ) -> Result<Json<Vec<memory_cleanup::ScopeCount>>, ApiError> {
-    Ok(Json(memory_cleanup::scopes(&pool).await?))
+    Ok(Json(memory_cleanup::scopes(&stores).await?))
 }
 
 #[derive(Deserialize)]
@@ -1443,26 +1455,22 @@ pub struct ForgetReq {
 /// Moves a scope's memories (or all of them) to the Trash and drops their vectors; they are deleted for good after 30 days.
 pub async fn forget_memories(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Json(req): Json<ForgetReq>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    let what = match (req.scope.as_str(), req.reference.filter(|r| !r.is_empty())) {
-        ("all", None) => memory_cleanup::Forgetting::Everything,
-        ("global", None) => memory_cleanup::Forgetting::Scope {
-            scope: "global".to_owned(),
-            reference: None,
-        },
-        (scope @ ("series" | "document"), Some(reference)) => memory_cleanup::Forgetting::Scope {
-            scope: scope.to_owned(),
-            reference: Some(reference),
-        },
-        _ => {
-            return Err(ApiError::BadRequest(
-                "name `all`, `global`, or a `series` or `document` with its reference".to_owned(),
-            ));
+    let reference = req.reference.as_deref().filter(|r| !r.is_empty());
+    let what = match (req.scope.as_str(), reference) {
+        ("all", None) => Some(memory_cleanup::Forgetting::Everything),
+        (kind, reference) => {
+            memory_scope::Scope::from_stored(kind, reference).map(memory_cleanup::Forgetting::About)
         }
     };
-    let forgotten = memory_cleanup::forget(&pool, &what).await?;
+    let what = what.ok_or_else(|| {
+        ApiError::BadRequest(
+            "name `all`, `global`, or a `series` or `document` with its reference".to_owned(),
+        )
+    })?;
+    let forgotten = memory_cleanup::forget(&stores, &what).await?;
     Ok(Json(serde_json::json!({ "forgotten": forgotten })))
 }
 
@@ -1698,7 +1706,7 @@ pub async fn undo_change(
         .ok_or(ApiError::NotFound)?;
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     let port = state.agent_domains.owner_port(token);
-    match undo::undo(&*port, &pool, &entry, key.as_deref()).await {
+    match undo::undo(&*port, &pool, &state.stores, &entry, key.as_deref()).await {
         Ok(Undo::Done(inverse)) => Ok(Json(*inverse)),
         Ok(Undo::AlreadyUndone) => Err(ApiError::Conflict(
             "that change was already taken back".to_owned(),
@@ -1735,6 +1743,7 @@ pub struct AddedMemory {
 pub async fn add_memory(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Json(req): Json<AddMemoryReq>,
 ) -> Result<(StatusCode, Json<AddedMemory>), ApiError> {
     let kind = req.scope.as_deref().unwrap_or("global");
@@ -1750,7 +1759,7 @@ pub async fn add_memory(
             "that series or post does not exist".to_owned(),
         ));
     }
-    let kept = memory::keep_for(&pool, &scope, &req.body, req.always, None)
+    let kept = memory::keep_for(&stores, &scope, &req.body, req.always, None)
         .await?
         .map_err(|refusal| ApiError::BadRequest(refusal.to_string()))?;
     let (status, id, already) = match kept {
@@ -1772,7 +1781,7 @@ pub struct MemoryPatchReq {
 /// Edits, pins or trashes (and restores) a memory, or decides a proposed one.
 pub async fn update_memory(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(id): Path<Uuid>,
     Json(req): Json<MemoryPatchReq>,
 ) -> Result<StatusCode, ApiError> {
@@ -1792,7 +1801,7 @@ pub async fn update_memory(
         trashed: req.trashed,
         decision,
     };
-    match memory::update(&pool, id, patch).await? {
+    match memory::update(&stores, id, patch).await? {
         Ok(true) => Ok(StatusCode::NO_CONTENT),
         Ok(false) => Err(ApiError::NotFound),
         Err(refusal) => Err(ApiError::BadRequest(refusal.to_string())),
@@ -2045,6 +2054,7 @@ pub async fn reach(_user: AuthUser) -> Json<crate::infra::agent::admin_ops::Reac
 pub async fn setup(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
 ) -> Result<Json<crate::infra::agent::first_run::Setup>, ApiError> {
     let settings = load(&pool).await?;
     let features = ai_usage::load_features(&pool).await;
@@ -2053,6 +2063,7 @@ pub async fn setup(
     Ok(Json(
         crate::infra::agent::first_run::read(
             &pool,
+            &stores,
             features.availability(AiFeature::Agent, key_present, spent),
             features.monthly_cap_cents,
             (spent.total_usd * 100.0).round() as u32,

@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 /// One draft held in memory; a save replaces its text the way the save route would.
 struct Draft {
@@ -118,7 +118,10 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     );
 
     // Undo: the words are back, the change is marked undone and its inverse is recorded.
-    let Undo::Done(inverse) = undo(&*draft, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*draft, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the undo should have been made");
     };
     assert_eq!(text(&draft), "The log protects commits. Then it flushes.");
@@ -139,7 +142,9 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
 
     // A second Undo of the same row, say from another tab, does nothing.
     assert!(matches!(
-        undo(&*draft, &pool, &again, None).await.expect("undo"),
+        undo(&*draft, &pool, &stores(&pool), &again, None)
+            .await
+            .expect("undo"),
         Undo::AlreadyUndone
     ));
     assert_eq!(
@@ -148,7 +153,10 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     );
 
     // Redo is an undo of the undo.
-    let Undo::Done(redone) = undo(&*draft, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(redone) = undo(&*draft, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the redo should have been made");
     };
     assert_eq!(text(&draft), "The log keeps commits safe. Then it flushes.");
@@ -167,7 +175,10 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
         &draft,
         "The log keeps commits really safe. Then it flushes.",
     );
-    let Undo::Refused(reason) = undo(&*draft, &pool, &redone, None).await.expect("undo") else {
+    let Undo::Refused(reason) = undo(&*draft, &pool, &stores(&pool), &redone, None)
+        .await
+        .expect("undo")
+    else {
         panic!("an edited passage must not be overwritten");
     };
     assert!(reason.contains("Nothing was changed"), "{reason}");
@@ -202,7 +213,10 @@ async fn a_change_that_removed_words_cannot_be_undone_and_says_where_to_look() {
         .await
         .expect("the change is made");
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Refused(reason) = undo(&*draft, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Refused(reason) = undo(&*draft, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("a deletion has nowhere to put the words back");
     };
     assert!(reason.contains("revision history"), "{reason}");
@@ -323,20 +337,26 @@ async fn an_added_idea_is_taken_back_put_back_under_the_same_id_and_taken_back_a
     let first = lane.id_of("Lock-free queues");
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*lane, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*lane, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the idea should come off the lane");
     };
     assert!(lane.titles().is_empty());
 
     // Redo puts it back under the id it had, so the chain never moves.
-    let Undo::Done(redone) = undo(&*lane, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(redone) = undo(&*lane, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the idea should come back");
     };
     assert_eq!(lane.titles(), ["Lock-free queues"]);
     assert_eq!(lane.id_of("Lock-free queues"), first);
     assert_eq!(redone.target_id, first);
 
-    let Undo::Done(_) = undo(&*lane, &pool, &redone, None)
+    let Undo::Done(_) = undo(&*lane, &pool, &stores(&pool), &redone, None)
         .await
         .expect("undo again")
     else {
@@ -370,7 +390,10 @@ async fn an_idea_edited_since_is_left_alone_and_an_untouched_one_goes_back_as_it
         .iter()
         .find(|e| e.tool == "ideas.update")
         .expect("row");
-    let Undo::Done(_) = undo(&*lane, &pool, update_row, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*lane, &pool, &stores(&pool), update_row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("an untouched idea goes back");
     };
     assert_eq!(lane.titles(), ["Queues"]);
@@ -381,7 +404,10 @@ async fn an_idea_edited_since_is_left_alone_and_an_untouched_one_goes_back_as_it
         ideas[0]["title"] = json!("Queues, my way");
     }
     let add_row = entries.iter().find(|e| e.tool == "ideas.add").expect("row");
-    let Undo::Refused(reason) = undo(&*lane, &pool, add_row, None).await.expect("undo") else {
+    let Undo::Refused(reason) = undo(&*lane, &pool, &stores(&pool), add_row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("an edited idea must be left alone");
     };
     assert!(reason.contains("Nothing was changed"), "{reason}");
@@ -513,7 +539,10 @@ async fn a_defined_term_is_found_by_name_changed_and_both_are_taken_back() {
         .iter()
         .find(|e| e.tool == "glossary.update")
         .expect("row");
-    let Undo::Done(_) = undo(&*book, &pool, update_row, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*book, &pool, &stores(&pool), update_row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the definition goes back");
     };
     assert_eq!(
@@ -524,7 +553,10 @@ async fn a_defined_term_is_found_by_name_changed_and_both_are_taken_back() {
         .iter()
         .find(|e| e.tool == "glossary.add")
         .expect("row");
-    let Undo::Done(_) = undo(&*book, &pool, add_row, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*book, &pool, &stores(&pool), add_row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the term comes off");
     };
     assert!(book.terms.lock().expect("lock").is_empty());
@@ -615,7 +647,10 @@ async fn a_redirect_is_set_changed_and_taken_back_but_an_automatic_one_is_never_
     assert_eq!(entries.len(), 2);
 
     // Newest first: pointing back at /new, then removing the rule.
-    let Undo::Done(_) = undo(&*rules, &pool, &entries[1], None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*rules, &pool, &stores(&pool), &entries[1], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the redirect points back");
     };
     let current = rules.rules.lock().expect("lock").clone();
@@ -624,7 +659,10 @@ async fn a_redirect_is_set_changed_and_taken_back_but_an_automatic_one_is_never_
             .iter()
             .any(|r| r["from"] == "/old" && r["to"] == "/new")
     );
-    let Undo::Done(_) = undo(&*rules, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*rules, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the redirect comes off");
     };
     let current = rules.rules.lock().expect("lock").clone();
@@ -773,7 +811,7 @@ async fn a_tag_merge_is_taken_back_exactly_with_its_aliases_and_redone_and_never
     );
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*cleanup, &pool, &entries[0], None)
+    let Undo::Done(inverse) = undo(&*cleanup, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
@@ -788,7 +826,10 @@ async fn a_tag_merge_is_taken_back_exactly_with_its_aliases_and_redone_and_never
     );
     assert_eq!(tags_of(&pool, "c").await, json!(["unrelated"]));
 
-    let Undo::Done(_) = undo(&*cleanup, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*cleanup, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the merge goes in again");
     };
     assert_eq!(tags_of(&pool, "a").await, json!(["rust", "async"]));
@@ -801,10 +842,15 @@ async fn a_tag_merge_is_taken_back_exactly_with_its_aliases_and_redone_and_never
     .await
     .expect("edit");
     let latest = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Refused(reason) = undo(&*cleanup, &pool, latest.last().expect("row"), None)
-        .await
-        .expect("undo")
-    else {
+    let Undo::Refused(reason) = undo(
+        &*cleanup,
+        &pool,
+        &stores(&pool),
+        latest.last().expect("row"),
+        None,
+    )
+    .await
+    .expect("undo") else {
         panic!("an edited tag list is left alone");
     };
     assert!(
@@ -840,7 +886,7 @@ async fn removing_a_tag_is_taken_back_on_every_document_that_carried_it() {
     );
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(_) = undo(&*cleanup, &pool, &entries[0], None)
+    let Undo::Done(_) = undo(&*cleanup, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
@@ -1044,7 +1090,7 @@ async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_n
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 2);
     // Taking the rename back moves the series to its old address again, and the chain follows it there.
-    let Undo::Done(inverse) = undo(&*library, &pool, &entries[1], None)
+    let Undo::Done(inverse) = undo(&*library, &pool, &stores(&pool), &entries[1], None)
         .await
         .expect("undo")
     else {
@@ -1060,7 +1106,10 @@ async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_n
         .expect("old address");
     assert_eq!(back.series.status.as_str(), "in_progress");
     assert_eq!(inverse.target_id, "inside-postgres");
-    let Undo::Done(_) = undo(&*library, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*library, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the rename goes in again");
     };
     assert!(
@@ -1072,10 +1121,15 @@ async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_n
         .unwrap()
         .is_some()
     );
-    let Undo::Done(_) = undo(&*library, &pool, &inverse_chain(&pool, run).await, None)
-        .await
-        .expect("undo again")
-    else {
+    let Undo::Done(_) = undo(
+        &*library,
+        &pool,
+        &stores(&pool),
+        &inverse_chain(&pool, run).await,
+        None,
+    )
+    .await
+    .expect("undo again") else {
         panic!("the rename comes back once more");
     };
 
@@ -1085,7 +1139,7 @@ async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_n
         .execute(&pool)
         .await
         .expect("part");
-    let Undo::Refused(reason) = undo(&*library, &pool, &entries[0], None)
+    let Undo::Refused(reason) = undo(&*library, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
@@ -1096,7 +1150,7 @@ async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_n
         .execute(&pool)
         .await
         .expect("part off");
-    let Undo::Done(_) = undo(&*library, &pool, &entries[0], None)
+    let Undo::Done(_) = undo(&*library, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
@@ -1185,7 +1239,7 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
     assert_eq!(placement_of(&pool, "a1").await.1, Some(1));
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*library, &pool, &entries[0], None)
+    let Undo::Done(inverse) = undo(&*library, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
@@ -1208,7 +1262,10 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
         (Some("beta".into()), Some(1), None)
     );
 
-    let Undo::Done(_) = undo(&*library, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*library, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the move goes in again");
     };
     assert_eq!(placement_of(&pool, "a2").await.0, Some("beta".into()));
@@ -1218,10 +1275,15 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
         .await
         .expect("hand");
     let latest = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Refused(_) = undo(&*library, &pool, latest.last().expect("row"), None)
-        .await
-        .expect("undo")
-    else {
+    let Undo::Refused(_) = undo(
+        &*library,
+        &pool,
+        &stores(&pool),
+        latest.last().expect("row"),
+        None,
+    )
+    .await
+    .expect("undo") else {
         panic!("a post moved since is left alone");
     };
     assert_eq!(
@@ -1391,11 +1453,17 @@ async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_
         .expect("added");
     assert_eq!(post.notes.lock().expect("lock").len(), 1);
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*post, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*post, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the note comes off");
     };
     assert!(post.notes.lock().expect("lock").is_empty());
-    let Undo::Done(again) = undo(&*post, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(again) = undo(&*post, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the note goes on again");
     };
     assert_eq!(post.notes.lock().expect("lock").len(), 1);
@@ -1403,7 +1471,10 @@ async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_
         again.target_id, entries[0].target_id,
         "a new note has a new id, and the chain follows it"
     );
-    let Undo::Done(_) = undo(&*post, &pool, &again, None).await.expect("undo again") else {
+    let Undo::Done(_) = undo(&*post, &pool, &stores(&pool), &again, None)
+        .await
+        .expect("undo again")
+    else {
         panic!("and comes off once more");
     };
     assert!(post.notes.lock().expect("lock").is_empty());
@@ -1456,7 +1527,10 @@ async fn a_social_card_is_set_and_taken_back_to_the_default_and_never_over_a_lat
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 2);
 
-    let Undo::Done(_) = undo(&*post, &pool, &entries[1], None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*post, &pool, &stores(&pool), &entries[1], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the title comes off");
     };
     let card = post.social.lock().expect("lock").clone().expect("card");
@@ -1464,7 +1538,10 @@ async fn a_social_card_is_set_and_taken_back_to_the_default_and_never_over_a_lat
     assert!(card.get("title").is_none());
     // The owner changes the card by hand: undoing the first change must not overwrite that.
     *post.social.lock().expect("lock") = Some(json!({ "layout": "diagram" }));
-    let Undo::Refused(_) = undo(&*post, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Refused(_) = undo(&*post, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("a card changed since is left alone");
     };
     assert_eq!(
@@ -1496,11 +1573,17 @@ async fn a_review_link_is_revoked_by_undo_opened_again_by_redo_and_its_token_is_
     assert_eq!(post.links.lock().expect("lock").len(), 1);
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*post, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*post, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the link is revoked");
     };
     assert_eq!(post.links.lock().expect("lock")[0].1["state"], "revoked");
-    let Undo::Done(again) = undo(&*post, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(again) = undo(&*post, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("a new link opens");
     };
     let links = post.links.lock().expect("lock").clone();
@@ -1768,7 +1851,10 @@ async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only
         .expect("started");
     assert!(desk.slugs().contains(&"group-commit".to_owned()));
     let rows = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(_) = undo(&*desk, &pool, &rows[0], None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*desk, &pool, &stores(&pool), &rows[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the new draft goes");
     };
     assert!(!desk.slugs().contains(&"group-commit".to_owned()));
@@ -1783,11 +1869,17 @@ async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only
         .iter()
         .find(|row| row.tool == "docs.duplicate")
         .expect("row");
-    let Undo::Done(inverse) = undo(&*desk, &pool, row, None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*desk, &pool, &stores(&pool), row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the copy goes");
     };
     assert!(!desk.slugs().contains(&"wal-copy".to_owned()));
-    let Undo::Done(again) = undo(&*desk, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(again) = undo(&*desk, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the copy is made again");
     };
     assert!(desk.slugs().contains(&"wal-copy".to_owned()));
@@ -1796,7 +1888,10 @@ async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only
             doc["body_markdown"] = json!("The owner wrote more.");
         }
     }
-    let Undo::Refused(reason) = undo(&*desk, &pool, &again, None).await.expect("undo") else {
+    let Undo::Refused(reason) = undo(&*desk, &pool, &stores(&pool), &again, None)
+        .await
+        .expect("undo")
+    else {
         panic!("a draft written in is kept");
     };
     assert!(reason.contains("written in"), "{reason}");
@@ -1813,7 +1908,10 @@ async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only
         .iter()
         .find(|row| row.tool == "ideas.make_draft")
         .expect("row");
-    let Undo::Done(_) = undo(&*desk, &pool, row, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*desk, &pool, &stores(&pool), row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the draft goes and the idea returns");
     };
     assert_eq!(desk.lane.lock().expect("lock").as_slice(), [IDEA]);
@@ -1834,7 +1932,10 @@ async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only
         .find(|row| row.tool == "series.from_template")
         .expect("row");
     desk.series.lock().expect("lock")[0].1.push("wal".into());
-    let Undo::Refused(_) = undo(&*desk, &pool, row, None).await.expect("undo") else {
+    let Undo::Refused(_) = undo(&*desk, &pool, &stores(&pool), row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("a series with another part stays");
     };
     assert_eq!(
@@ -1846,7 +1947,10 @@ async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only
         "nothing was removed"
     );
     desk.series.lock().expect("lock")[0].1.pop();
-    let Undo::Done(_) = undo(&*desk, &pool, row, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*desk, &pool, &stores(&pool), row, None)
+        .await
+        .expect("undo")
+    else {
         panic!("an untouched template series goes");
     };
     assert!(desk.series.lock().expect("lock").is_empty());
@@ -2005,12 +2109,18 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].target_id, "theme");
-    let Undo::Done(inverse) = undo(&*site, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*site, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the theme goes back");
     };
     assert_eq!(site.at("/api/theme")["light_theme"], "genuine");
     assert_eq!(site.at("/api/theme")["accent_words"], true);
-    let Undo::Done(_) = undo(&*site, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*site, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("redo puts the change in again");
     };
     assert_eq!(site.at("/api/theme")["light_theme"], "nord");
@@ -2024,7 +2134,10 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
         .expect("lock")
         .insert("/api/theme".to_owned(), by_hand);
     let last = rows.last().expect("row");
-    let Undo::Refused(_) = undo(&*site, &pool, last, None).await.expect("undo") else {
+    let Undo::Refused(_) = undo(&*site, &pool, &stores(&pool), last, None)
+        .await
+        .expect("undo")
+    else {
         panic!("a setting changed since is left alone");
     };
 
@@ -2205,7 +2318,10 @@ async fn a_dictionary_word_and_a_checker_rule_are_changed_and_put_back_by_undo()
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 3);
     for entry in &entries {
-        let Undo::Done(_) = undo(&*checker, &pool, entry, None).await.expect("undo") else {
+        let Undo::Done(_) = undo(&*checker, &pool, &stores(&pool), entry, None)
+            .await
+            .expect("undo")
+        else {
             panic!("each change goes back");
         };
     }
@@ -2254,7 +2370,10 @@ async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
         .expect("age it");
     store_features(&pool, json!({ "journal_keep_days": 30 })).await;
     let old = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Refused(why) = undo(&*site, &pool, &old[0], None).await.expect("undo") else {
+    let Undo::Refused(why) = undo(&*site, &pool, &stores(&pool), &old[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("a change past the keep time is refused even before it is shrunk");
     };
     assert!(why.contains("30 days"), "{why}");
@@ -2277,7 +2396,9 @@ async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
         "once is enough"
     );
     assert!(matches!(
-        undo(&*site, &pool, &shrunk[0], None).await.expect("undo"),
+        undo(&*site, &pool, &stores(&pool), &shrunk[0], None)
+            .await
+            .expect("undo"),
         Undo::Refused(_)
     ));
 }
@@ -2318,7 +2439,10 @@ async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_own
 
     // Taking a change back is not a new change, so the limit does not trap the owner.
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(_) = undo(&*site, &pool, &entries[1], None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*site, &pool, &stores(&pool), &entries[1], None)
+        .await
+        .expect("undo")
+    else {
         panic!("undo works at the limit");
     };
 }
@@ -2375,11 +2499,17 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
         .iter()
         .find(|entry| entry.tool == removals_pack::IDEAS)
         .expect("journaled");
-    let Undo::Done(inverse) = undo(&*lane, &pool, removal, None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*lane, &pool, &stores(&pool), removal, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the idea comes back");
     };
     assert_eq!(lane.titles(), ["A post about vacuum"]);
-    let Undo::Done(_) = undo(&*lane, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*lane, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("redo removes it again");
     };
     assert!(lane.titles().is_empty());
@@ -2411,7 +2541,10 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
         .iter()
         .find(|entry| entry.tool == removals_pack::GLOSSARY)
         .expect("journaled");
-    let Undo::Done(_) = undo(&*book, &pool, removal, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*book, &pool, &stores(&pool), removal, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the term comes back");
     };
     assert_eq!(book.terms.lock().expect("lock").len(), 1);
@@ -2441,7 +2574,10 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
         .expect("removed");
     assert_eq!(rules.rules.lock().expect("lock").len(), 1);
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(_) = undo(&*rules, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*rules, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the redirect comes back");
     };
     assert_eq!(rules.rules.lock().expect("lock").len(), 2);
@@ -2480,7 +2616,10 @@ async fn a_series_is_deleted_only_when_it_has_no_parts_and_comes_back_on_undo() 
         .iter()
         .find(|entry| entry.tool == removals_pack::SERIES)
         .expect("journaled");
-    let Undo::Done(_) = undo(&*library, &pool, removal, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*library, &pool, &stores(&pool), removal, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the series comes back");
     };
     assert!(
@@ -2672,14 +2811,19 @@ async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 2);
     // Taking the schedule back puts the post to published, and making it public is the owner's press: refused, nothing changes.
-    let Undo::Refused(why) = undo(&*shelf, &pool, &entries[1], None).await.expect("undo") else {
+    let Undo::Refused(why) = undo(&*shelf, &pool, &stores(&pool), &entries[1], None)
+        .await
+        .expect("undo")
+    else {
         panic!("a second publish is refused");
     };
     assert!(why.contains("public again"), "{why}");
     assert_eq!(shelf.status_of("wal").as_deref(), Some("scheduled"));
     // Taking the publish back (draft is where it was) is fine, but not while it was changed since: it is scheduled now.
     assert!(matches!(
-        undo(&*shelf, &pool, &entries[0], None).await.expect("undo"),
+        undo(&*shelf, &pool, &stores(&pool), &entries[0], None)
+            .await
+            .expect("undo"),
         Undo::Refused(_)
     ));
     assert_eq!(*shelf.emailed.lock().expect("lock"), 1);
@@ -2701,11 +2845,17 @@ async fn scheduling_a_draft_is_taken_back_to_a_draft_and_scheduled_again_by_redo
     .await
     .expect("scheduled");
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*shelf, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*shelf, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("it goes back to a draft");
     };
     assert_eq!(shelf.status_of("wal").as_deref(), Some("draft"));
-    let Undo::Done(_) = undo(&*shelf, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*shelf, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("redo schedules it again");
     };
     assert_eq!(shelf.status_of("wal").as_deref(), Some("scheduled"));
@@ -2731,7 +2881,10 @@ async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_i
     assert_eq!(shelf.status_of("wal"), None);
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*shelf, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(inverse) = undo(&*shelf, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the document comes back");
     };
     assert_eq!(
@@ -2748,11 +2901,16 @@ async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_i
     // Somebody writes in the restored draft: a redo must not delete their work.
     shelf.docs.lock().expect("lock")[0]["body_markdown"] = json!("Rewritten since.");
     assert!(matches!(
-        undo(&*shelf, &pool, &inverse, None).await.expect("redo"),
+        undo(&*shelf, &pool, &stores(&pool), &inverse, None)
+            .await
+            .expect("redo"),
         Undo::Refused(_)
     ));
     shelf.docs.lock().expect("lock")[0]["body_markdown"] = json!("The log protects commits.");
-    let Undo::Done(_) = undo(&*shelf, &pool, &inverse, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*shelf, &pool, &stores(&pool), &inverse, None)
+        .await
+        .expect("redo")
+    else {
         panic!("redo deletes the untouched copy again");
     };
     assert_eq!(shelf.status_of("wal"), None);
@@ -2777,7 +2935,10 @@ async fn a_deleted_document_comes_back_from_the_journal_once_the_trash_was_empti
     shelf.trash.lock().expect("lock").clear();
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(_) = undo(&*shelf, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*shelf, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the document comes back");
     };
     assert_eq!(shelf.status_of("wal").as_deref(), Some("draft"));
@@ -2906,11 +3067,17 @@ async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_
     );
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(redo) = undo(&*wall, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(redo) = undo(&*wall, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the note is hidden again");
     };
     assert_eq!(wall.notes.lock().expect("lock")[0]["approved"], false);
-    let Undo::Done(_) = undo(&*wall, &pool, &redo, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*wall, &pool, &stores(&pool), &redo, None)
+        .await
+        .expect("redo")
+    else {
         panic!("approved again");
     };
     assert_eq!(wall.notes.lock().expect("lock")[0]["approved"], true);
@@ -2926,7 +3093,10 @@ async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_
         .iter()
         .find(|entry| entry.tool == moderation_pack::DELETE_NOTE)
         .expect("journaled");
-    let Undo::Done(_) = undo(&*wall, &pool, removal, None).await.expect("undo") else {
+    let Undo::Done(_) = undo(&*wall, &pool, &stores(&pool), removal, None)
+        .await
+        .expect("undo")
+    else {
         panic!("the note comes back");
     };
     let after = wall.notes.lock().expect("lock")[0].clone();
@@ -2953,7 +3123,10 @@ async fn a_change_note_is_removed_and_comes_back_as_it_was() {
         .expect("removed");
     assert!(wall.changes.lock().expect("lock").is_empty());
     for entry in journal::for_run(&pool, run).await.expect("journal") {
-        let Undo::Done(_) = undo(&*wall, &pool, &entry, None).await.expect("undo") else {
+        let Undo::Done(_) = undo(&*wall, &pool, &stores(&pool), &entry, None)
+            .await
+            .expect("undo")
+        else {
             panic!("{} comes back", entry.tool);
         };
     }
@@ -3012,11 +3185,17 @@ async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_t
     );
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(redo) = undo(&*wall, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(redo) = undo(&*wall, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the link opens again");
     };
     assert_eq!(wall.links.lock().expect("lock")[1]["state"], "open");
-    let Undo::Done(_) = undo(&*wall, &pool, &redo, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*wall, &pool, &stores(&pool), &redo, None)
+        .await
+        .expect("redo")
+    else {
         panic!("closed again");
     };
     assert_eq!(wall.links.lock().expect("lock")[1]["state"], "revoked");
@@ -3111,7 +3290,10 @@ async fn a_file_nothing_uses_is_shelved_and_comes_back_on_undo_but_a_used_one_is
     assert_eq!(files.items.lock().expect("lock").len(), 1);
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(redo) = undo(&*files, &pool, &entries[0], None).await.expect("undo") else {
+    let Undo::Done(redo) = undo(&*files, &pool, &stores(&pool), &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the file comes back");
     };
     let back = files.items.lock().expect("lock")[1].clone();
@@ -3120,7 +3302,10 @@ async fn a_file_nothing_uses_is_shelved_and_comes_back_on_undo_but_a_used_one_is
         back["created_at"], "2026-12-01T10:00:00Z",
         "it keeps its upload time"
     );
-    let Undo::Done(_) = undo(&*files, &pool, &redo, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*files, &pool, &stores(&pool), &redo, None)
+        .await
+        .expect("redo")
+    else {
         panic!("removed again");
     };
     assert_eq!(files.items.lock().expect("lock").len(), 1);
@@ -3215,14 +3400,14 @@ async fn a_saved_view_is_made_changed_and_taken_back_by_name_in_any_case() {
     );
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(_) = undo(&*views, &pool, &entries[1], None)
+    let Undo::Done(_) = undo(&*views, &pool, &stores(&pool), &entries[1], None)
         .await
         .expect("undo change")
     else {
         panic!("the earlier filter comes back");
     };
     assert_eq!(views.saved.lock().expect("lock")[0]["query"], "");
-    let Undo::Done(_) = undo(&*views, &pool, &entries[0], None)
+    let Undo::Done(_) = undo(&*views, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo save")
     else {
@@ -3315,14 +3500,17 @@ async fn a_review_comment_is_resolved_and_opened_again_by_undo_and_resolved_agai
     );
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(redo) = undo(&*review, &pool, &entries[0], None)
+    let Undo::Done(redo) = undo(&*review, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
         panic!("it is open again");
     };
     assert!(!*review.resolved.lock().expect("lock"));
-    let Undo::Done(_) = undo(&*review, &pool, &redo, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*review, &pool, &stores(&pool), &redo, None)
+        .await
+        .expect("redo")
+    else {
         panic!("resolved again");
     };
     assert!(*review.resolved.lock().expect("lock"));
@@ -3352,7 +3540,7 @@ async fn the_sample_content_is_hidden_and_shown_again_by_undo() {
     assert!(!*review.samples_shown.lock().expect("lock"));
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(_) = undo(&*review, &pool, &entries[0], None)
+    let Undo::Done(_) = undo(&*review, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
@@ -3429,7 +3617,7 @@ async fn an_operation_is_journaled_with_what_happened_and_undo_says_why_it_canno
         entries[1].after["operation"]["said"],
         "Sent 2 files to the GitHub mirror"
     );
-    let Undo::Refused(reason) = undo(&*outside, &pool, &entries[1], None)
+    let Undo::Refused(reason) = undo(&*outside, &pool, &stores(&pool), &entries[1], None)
         .await
         .expect("undo")
     else {

@@ -17,7 +17,7 @@ use genuine_dev::infra::agent::undo::{Undo, undo};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 /// One draft held in memory, counting how many saves reached it.
 struct Draft {
@@ -102,7 +102,7 @@ async fn pressing_again_with_the_same_key_returns_the_first_row_and_takes_nothin
     let (draft, pool, run) = changed_draft().await;
     let entries = journal::for_run(&pool, run).await.expect("journal");
 
-    let Undo::Done(first) = undo(&*draft, &pool, &entries[0], Some("press-1"))
+    let Undo::Done(first) = undo(&*draft, &pool, &stores(&pool), &entries[0], Some("press-1"))
         .await
         .expect("undo")
     else {
@@ -111,7 +111,7 @@ async fn pressing_again_with_the_same_key_returns_the_first_row_and_takes_nothin
     let saves_after_first = *draft.saves.lock().expect("lock");
 
     // The answer was lost, so the page presses again: the stored row of the first press is the answer.
-    let Undo::Done(again) = undo(&*draft, &pool, &entries[0], Some("press-1"))
+    let Undo::Done(again) = undo(&*draft, &pool, &stores(&pool), &entries[0], Some("press-1"))
         .await
         .expect("retry")
     else {
@@ -131,7 +131,7 @@ async fn pressing_again_with_the_same_key_returns_the_first_row_and_takes_nothin
 
     // The same press without a key is what it always was: the change is already taken back.
     assert!(matches!(
-        undo(&*draft, &pool, &entries[0], None)
+        undo(&*draft, &pool, &stores(&pool), &entries[0], None)
             .await
             .expect("again"),
         Undo::AlreadyUndone
@@ -142,7 +142,7 @@ async fn pressing_again_with_the_same_key_returns_the_first_row_and_takes_nothin
 async fn a_key_used_for_one_change_never_serves_another() {
     let (draft, pool, run) = changed_draft().await;
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*draft, &pool, &entries[0], Some("press-1"))
+    let Undo::Done(inverse) = undo(&*draft, &pool, &stores(&pool), &entries[0], Some("press-1"))
         .await
         .expect("undo")
     else {
@@ -150,7 +150,7 @@ async fn a_key_used_for_one_change_never_serves_another() {
     };
 
     // The redo is a different change, so it may not borrow the first press's key.
-    let Undo::Refused(reason) = undo(&*draft, &pool, &inverse, Some("press-1"))
+    let Undo::Refused(reason) = undo(&*draft, &pool, &stores(&pool), &inverse, Some("press-1"))
         .await
         .expect("redo")
     else {
@@ -163,7 +163,7 @@ async fn a_key_used_for_one_change_never_serves_another() {
         "nothing was done"
     );
 
-    let Undo::Done(_) = undo(&*draft, &pool, &inverse, Some("press-2"))
+    let Undo::Done(_) = undo(&*draft, &pool, &stores(&pool), &inverse, Some("press-2"))
         .await
         .expect("redo")
     else {
@@ -182,7 +182,7 @@ async fn an_undo_that_stopped_before_the_journal_was_written_finishes_when_asked
     *draft.body.lock().expect("lock") = "The log protects commits.".to_owned();
     assert_eq!(entries[0].state, "applied");
 
-    let Undo::Done(inverse) = undo(&*draft, &pool, &entries[0], Some("press-1"))
+    let Undo::Done(inverse) = undo(&*draft, &pool, &stores(&pool), &entries[0], Some("press-1"))
         .await
         .expect("asked again")
     else {

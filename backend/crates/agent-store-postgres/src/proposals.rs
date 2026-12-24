@@ -7,6 +7,8 @@ use agent_ports::stores::{
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::sql::failed;
+
 /// Proposals in the table `agent_proposals`.
 #[derive(Debug, Clone)]
 pub struct PgProposals {
@@ -18,10 +20,6 @@ impl PgProposals {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
-}
-
-fn failed(error: impl std::fmt::Display) -> StoreFailed {
-    StoreFailed(error.to_string())
 }
 
 /// The columns of a [`Row`]; a macro because sqlx only takes SQL that is known at compile time.

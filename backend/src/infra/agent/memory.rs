@@ -1,17 +1,21 @@
-//! The assistant's durable memory (docs/AGENT-PLAN.md §5, §54): what the owner asked it to keep in mind. Plain `sqlx` over
-//! migration 0083's table. Recall is by scope first, then by two rankings of what is left, fused: the words the question
-//! shares with a memory, and (when an embedding provider is configured) how close its meaning is (migration 0106).
+//! The assistant's durable memory (docs/AGENT-PLAN.md §5, §54): what the owner asked it to keep in mind. Recall is by scope first, then by two rankings of what is left, fused: the words the question
+//! shares with a memory, and (when an embedding provider is configured) how close its meaning is.
 
 use std::time::{Duration, Instant};
 
-use pgvector::Vector;
+use agent_core::RunId;
+use agent_ports::stores::{
+    self as kept, AboutFilter, Added, Changed, MemoryChange, MemoryFilter, MemoryId, MemoryState,
+    NewMemory, StoreFailed,
+};
 use serde::Serialize;
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::journal::commit_noted;
 use super::memory_scope::Scope;
+use super::stores::Stores;
+use super::threads::moment;
 use crate::app::ports::{ChangeNote, EmbeddingProvider};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
@@ -27,18 +31,21 @@ const SHOW_ALL_UP_TO: usize = 6;
 /// at once.
 const EMBED_WITHIN: Duration = Duration::from_millis(1_500);
 
-const RECALL_LIMIT: i64 = 8;
+const RECALL_LIMIT: usize = 8;
 /// How many nearest memories by meaning are put into the fusion.
-const NEAREST: i64 = 12;
+const NEAREST: usize = 12;
 /// A memory this much less alike than the question (cosine similarity) is not a match by meaning. Not yet measured against
 /// the owner's real memories: kept loose on purpose, since the fusion and the budget bound what is shown anyway.
 const MIN_SIMILARITY: f64 = 0.45;
 /// Memories embedded in one call.
-const EMBED_BATCH: i64 = 20;
+const EMBED_BATCH: usize = 20;
+/// The most notes the owner's list shows.
+const MOST_LISTED: usize = 500;
 /// What recall may add to a run's context, so memory can never crowd out the question.
 pub(super) const RECALL_CHAR_BUDGET: usize = 1_500;
 
-#[derive(Debug, Clone, Serialize, FromRow)]
+/// A note as the pages, the export and the assistant's tools show it.
+#[derive(Debug, Clone, Serialize)]
 pub struct Memory {
     pub id: Uuid,
     pub body: String,
@@ -57,6 +64,28 @@ pub struct Memory {
     pub origin: Option<String>,
 }
 
+impl From<kept::Memory> for Memory {
+    fn from(note: kept::Memory) -> Self {
+        let (scope, scope_ref) = match note.about {
+            Some(about) => (about.kind, Some(about.reference)),
+            None => (Scope::Everywhere.kind().to_owned(), None),
+        };
+        Self {
+            id: note.id.0,
+            body: note.text,
+            scope,
+            scope_ref,
+            state: note.state.as_str().to_owned(),
+            always: note.always,
+            uses: i32::try_from(note.uses).unwrap_or(i32::MAX),
+            last_used_at: note.last_used_at_ms.map(moment),
+            trashed_at: note.trashed_at_ms.map(moment),
+            created_at: moment(note.created_at_ms),
+            origin: note.origin,
+        }
+    }
+}
+
 impl Memory {
     /// Whether the note is shown whatever the question is: pinned, or about the very thing that is open (a recall sees no
     /// other scoped note).
@@ -69,16 +98,6 @@ impl Memory {
         Scope::from_stored(&self.scope, self.scope_ref.as_deref())
     }
 }
-
-/// Which memories a recall may see at all: approved, not in the Trash, and global or of a scope the caller named (`$1` kinds,
-/// `$2` references). Every query of a recall includes it, so no ranking can reach a memory of another document.
-const SCOPED: &str = "state = 'approved' and trashed_at is null
-    and (scope = 'global' or exists (
-        select 1 from unnest($1::text[], $2::text[]) as s(kind, reference)
-        where s.kind = agent_memories.scope and s.reference = agent_memories.scope_ref))";
-
-pub(super) const COLUMNS: &str =
-    "id, body, scope, scope_ref, state, always, uses, last_used_at, trashed_at, created_at, origin";
 
 /// Why a memory could not be kept.
 #[derive(Debug, PartialEq, Eq)]
@@ -118,29 +137,29 @@ pub enum Kept {
 
 /// Keeps an approved memory for every conversation. See `keep_for`.
 pub async fn keep(
-    pool: &PgPool,
+    stores: &Stores,
     body: &str,
     always: bool,
     source_run: Option<Uuid>,
 ) -> Result<Result<Kept, Refused>, AppError> {
-    keep_for(pool, &Scope::Everywhere, body, always, source_run).await
+    keep_for(stores, &Scope::Everywhere, body, always, source_run).await
 }
 
 /// Keeps an approved memory about `scope`. The same words (ignoring case) are not kept twice for one scope.
 pub async fn keep_for(
-    pool: &PgPool,
+    stores: &Stores,
     scope: &Scope,
     body: &str,
     always: bool,
     source_run: Option<Uuid>,
 ) -> Result<Result<Kept, Refused>, AppError> {
-    keep_noted(pool, scope, body, always, source_run, |_, _| None).await
+    keep_noted(stores, scope, body, always, source_run, |_, _| None).await
 }
 
 /// `keep_for` that also writes the assistant's journal row in the same transaction: `note` is given the new memory's id and
-/// its words as they are kept, and is not asked when nothing new is kept.
+/// its words as they are kept. The row is not written when nothing new is kept.
 pub async fn keep_noted(
-    pool: &PgPool,
+    stores: &Stores,
     scope: &Scope,
     body: &str,
     always: bool,
@@ -151,79 +170,64 @@ pub async fn keep_noted(
         Ok(text) => text,
         Err(refusal) => return Ok(Err(refusal)),
     };
-    let existing: Option<Uuid> = sqlx::query_scalar(
-        "select id from agent_memories
-         where lower(body) = lower($1) and scope = $2 and scope_ref is not distinct from $3
-           and state = 'approved' and trashed_at is null",
-    )
-    .bind(&text)
-    .bind(scope.kind())
-    .bind(scope.reference())
-    .fetch_optional(pool)
-    .await?;
-    if let Some(id) = existing {
-        return Ok(Ok(Kept::Already(id)));
-    }
     let id = Uuid::now_v7();
-    let mut tx = pool.begin().await?;
-    sqlx::query(
-        "insert into agent_memories (id, body, always, source_run, scope, scope_ref) values ($1, $2, $3, $4, $5, $6)",
-    )
-    .bind(id)
-    .bind(&text)
-    .bind(always)
-    .bind(source_run)
-    .bind(scope.kind())
-    .bind(scope.reference())
-    .execute(&mut *tx)
-    .await?;
-    commit_noted(tx, note(id, &text).as_ref()).await?;
-    Ok(Ok(Kept::New(id)))
+    let record = note(id, &text).as_ref().map(as_record).transpose()?;
+    let new = NewMemory {
+        id: MemoryId(id),
+        text,
+        about: scope.subject(),
+        state: MemoryState::Approved,
+        always,
+        learned_in: source_run.map(RunId),
+        origin: None,
+    };
+    match stores.memories.add(new, record).await? {
+        Added::New => Ok(Ok(Kept::New(id))),
+        Added::Already(same) => Ok(Ok(Kept::Already(same.0))),
+        Added::RecordRefused(why) => Err(AppError::Validation(why)),
+    }
+}
+
+fn as_record(note: &ChangeNote) -> Result<serde_json::Value, StoreFailed> {
+    serde_json::to_value(note).map_err(|error| StoreFailed(error.to_string()))
+}
+
+/// The memories `filter` lets through, newest first.
+pub(super) async fn matching(
+    stores: &Stores,
+    filter: &MemoryFilter,
+) -> Result<Vec<Memory>, AppError> {
+    let found = stores.memories.list(filter).await?;
+    Ok(found.into_iter().map(Memory::from).collect())
 }
 
 /// One memory by id, trashed or not; `None` when there is none.
-pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Memory>, AppError> {
-    let sql = format!("select {COLUMNS} from agent_memories where id = $1");
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(id)
-        .fetch_optional(pool)
-        .await?)
-}
-
-/// Escapes `%`, `_` and `\` so a search for them finds them.
-fn like_pattern(query: &str) -> String {
-    let mut out = String::from("%");
-    for c in query.chars() {
-        if matches!(c, '%' | '_' | '\\') {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out.push('%');
-    out
+pub async fn get(stores: &Stores, id: Uuid) -> Result<Option<Memory>, AppError> {
+    let only = MemoryFilter {
+        only: Some(vec![MemoryId(id)]),
+        ..MemoryFilter::default()
+    };
+    Ok(matching(stores, &only).await?.pop())
 }
 
 /// The owner's list: pinned first, then newest. `trashed` shows the Trash instead. A rejected proposal is not listed: it is
 /// kept only so it is never proposed or recalled again.
 pub async fn list(
-    pool: &PgPool,
+    stores: &Stores,
     query: Option<&str>,
     trashed: bool,
 ) -> Result<Vec<Memory>, AppError> {
-    let pattern = query
-        .map(str::trim)
-        .filter(|q| !q.is_empty())
-        .map(like_pattern);
-    let sql = format!(
-        "select {COLUMNS} from agent_memories
-         where (trashed_at is not null) = $1 and state <> 'rejected' and ($2::text is null or body ilike $2)
-         order by always desc, created_at desc limit 500"
-    );
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(trashed)
-        .bind(pattern)
-        .fetch_all(pool)
-        .await?)
+    let text = query.map(str::trim).filter(|query| !query.is_empty());
+    let filter = MemoryFilter {
+        states: Some(vec![MemoryState::Approved, MemoryState::Proposed]),
+        trashed: Some(trashed),
+        text: text.map(str::to_owned),
+        ..MemoryFilter::default()
+    };
+    let mut found = matching(stores, &filter).await?;
+    found.sort_by_key(|memory| std::cmp::Reverse(memory.always));
+    found.truncate(MOST_LISTED);
+    Ok(found)
 }
 
 /// What may change about a memory.
@@ -243,27 +247,27 @@ pub enum Decision {
     Rejected,
 }
 
-impl Decision {
-    fn state(self) -> &'static str {
-        match self {
-            Self::Approved => "approved",
-            Self::Rejected => "rejected",
+impl From<Decision> for MemoryState {
+    fn from(decision: Decision) -> Self {
+        match decision {
+            Decision::Approved => Self::Approved,
+            Decision::Rejected => Self::Rejected,
         }
     }
 }
 
 /// Applies `patch`; false when there is no such memory. An edited body goes through the same checks as a new one.
 pub async fn update(
-    pool: &PgPool,
+    stores: &Stores,
     id: Uuid,
     patch: Patch,
 ) -> Result<Result<bool, Refused>, AppError> {
-    update_noted(pool, id, patch, None).await
+    update_noted(stores, id, patch, None).await
 }
 
 /// `update` that also writes `note` (the assistant's journal row) in the same transaction.
 pub async fn update_noted(
-    pool: &PgPool,
+    stores: &Stores,
     id: Uuid,
     patch: Patch,
     note: Option<&ChangeNote>,
@@ -272,30 +276,18 @@ pub async fn update_noted(
         Ok(body) => body,
         Err(refusal) => return Ok(Err(refusal)),
     };
-    let mut tx = pool.begin().await?;
-    let done = sqlx::query(
-        "update agent_memories set
-            body = coalesce($2, body),
-            embedding = case when $2::text is null then embedding end,
-            embedding_model = case when $2::text is null then embedding_model end,
-            always = coalesce($3, always),
-            state = coalesce($5, state),
-            trashed_at = case when $4::boolean is null then trashed_at when $4 then coalesce(trashed_at, now()) else null end,
-            updated_at = now()
-         where id = $1",
-    )
-    .bind(id)
-    .bind(body)
-    .bind(patch.always)
-    .bind(patch.trashed)
-    .bind(patch.decision.map(Decision::state))
-    .execute(&mut *tx)
-    .await?;
-    if done.rows_affected() == 0 {
-        return Ok(Ok(false));
+    let change = MemoryChange {
+        text: body,
+        always: patch.always,
+        state: patch.decision.map(MemoryState::from),
+        trashed: patch.trashed,
+    };
+    let record = note.map(as_record).transpose()?;
+    match stores.memories.change(MemoryId(id), change, record).await? {
+        Changed::Yes => Ok(Ok(true)),
+        Changed::Gone => Ok(Ok(false)),
+        Changed::RecordRefused(why) => Err(AppError::Validation(why)),
     }
-    commit_noted(tx, note).await?;
-    Ok(Ok(true))
 }
 
 /// The words of a question that can be matched against a memory: letters and digits, three or more, no repeats.
@@ -330,11 +322,11 @@ impl Question {
 
 /// What to show the assistant before `question`, by its words alone. See `recall_by_meaning`.
 pub async fn recall(
-    pool: &PgPool,
+    stores: &Stores,
     question: &str,
     scopes: &[Scope],
 ) -> Result<Vec<Memory>, AppError> {
-    recall_by_meaning(pool, question, scopes, None).await
+    recall_by_meaning(stores, None, question, scopes, None).await
 }
 
 /// What to show the assistant before `question`: with few memories, all of them; with many, the always-on ones, then the ones
@@ -342,24 +334,21 @@ pub async fn recall(
 /// question, by the words it shares with them and, when `by_meaning` is given, by how close their meaning
 /// is, the two rankings fused. Only approved, un-trashed memories, global ones and those of a scope in `scopes`
 /// (`memory_scope::scopes_of`); the scope is part of every query, so no ranking can reach another document's notes. Within a
-/// character budget; each one shown counts as used.
+/// character budget; each one shown counts as used, and is noted as shown to `run`, so the Memory page can say what for.
 pub async fn recall_by_meaning(
-    pool: &PgPool,
+    stores: &Stores,
+    run: Option<Uuid>,
     question: &str,
     scopes: &[Scope],
     by_meaning: Option<&Question>,
 ) -> Result<Vec<Memory>, AppError> {
-    let (scope_kinds, scope_refs): (Vec<&str>, Vec<&str>) = scopes
-        .iter()
-        .filter_map(|scope| Some((scope.kind(), scope.reference()?)))
-        .unzip();
-    let all: Vec<Memory> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "select {COLUMNS} from agent_memories where {SCOPED} order by always desc, created_at desc"
-    )))
-    .bind(&scope_kinds)
-    .bind(&scope_refs)
-    .fetch_all(pool)
-    .await?;
+    let open = scopes.iter().filter_map(Scope::subject).collect();
+    let filter = MemoryFilter {
+        about: Some(AboutFilter::EverywhereOr(open)),
+        ..MemoryFilter::recallable()
+    };
+    let mut all = matching(stores, &filter).await?;
+    all.sort_by_key(|memory| std::cmp::Reverse(memory.always));
 
     let chosen: Vec<Memory> = if all.len() <= SHOW_ALL_UP_TO {
         all
@@ -377,7 +366,7 @@ pub async fn recall_by_meaning(
         matching.sort_by_key(|(hits, _)| std::cmp::Reverse(*hits));
         let by_words: Vec<Uuid> = matching.iter().map(|(_, m)| m.id).collect();
         let near = match by_meaning {
-            Some(question) => nearest(pool, &scope_kinds, &scope_refs, question).await?,
+            Some(question) => nearest(stores, &all, question).await?,
             None => Vec::new(),
         };
         let mut picked: Vec<Memory> = all.iter().filter(|m| m.stands()).cloned().collect();
@@ -387,7 +376,7 @@ pub async fn recall_by_meaning(
                 picked.push(memory.clone());
             }
         }
-        picked.truncate(usize::try_from(RECALL_LIMIT).unwrap_or(8));
+        picked.truncate(RECALL_LIMIT);
         picked
     };
 
@@ -401,36 +390,14 @@ pub async fn recall_by_meaning(
         shown.push(memory);
     }
     if !shown.is_empty() {
-        let ids: Vec<Uuid> = shown.iter().map(|m| m.id).collect();
-        sqlx::query(
-            "update agent_memories set uses = uses + 1, last_used_at = now() where id = any($1)",
-        )
-        .bind(&ids)
-        .execute(pool)
-        .await?;
+        let ids: Vec<MemoryId> = shown.iter().map(|m| MemoryId(m.id)).collect();
+        stores.memories.recalled(run.map(RunId), &ids).await?;
     }
     Ok(shown)
 }
 
-/// Notes that a run was shown, kept so the Memory page can say what each was recalled for.
-pub async fn record_recall(pool: &PgPool, run: Uuid, shown: &[Memory]) -> Result<(), AppError> {
-    if shown.is_empty() {
-        return Ok(());
-    }
-    let ids: Vec<Uuid> = shown.iter().map(|m| m.id).collect();
-    sqlx::query(
-        "insert into agent_memory_recalls (run_id, memory_id)
-         select $1, unnest($2::uuid[]) on conflict do nothing",
-    )
-    .bind(run)
-    .bind(&ids)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
 /// A question a memory was shown for.
-#[derive(Debug, Serialize, FromRow)]
+#[derive(Debug, Serialize)]
 pub struct Recalled {
     pub run_id: Uuid,
     /// What the owner asked in that run; none when the conversation was cleared.
@@ -441,98 +408,71 @@ pub struct Recalled {
 
 /// The latest runs `memory` was shown to, newest first.
 pub async fn recalled_for(
-    pool: &PgPool,
+    stores: &Stores,
     memory: Uuid,
-    limit: i64,
+    most: usize,
 ) -> Result<Vec<Recalled>, AppError> {
-    Ok(sqlx::query_as(
-        "select r.run_id, t.prompt as question, r.recalled_at
-         from agent_memory_recalls r left join agent_thread_turns t on t.run_id = r.run_id
-         where r.memory_id = $1 order by r.recalled_at desc limit $2",
-    )
-    .bind(memory)
-    .bind(limit)
-    .fetch_all(pool)
-    .await?)
-}
-
-/// Deletes recall rows older than `days`; the counts on the memories themselves stay.
-pub async fn trim_recalls(pool: &PgPool, days: i32) -> Result<u64, sqlx::Error> {
-    Ok(sqlx::query(
-        "delete from agent_memory_recalls where recalled_at < now() - make_interval(days => $1)",
-    )
-    .bind(days)
-    .execute(pool)
-    .await?
-    .rows_affected())
+    let recalls = stores.memories.recalls(MemoryId(memory), most).await?;
+    let runs: Vec<RunId> = recalls.iter().map(|recall| recall.run).collect();
+    let turns = stores.conversations.by_run(&runs).await?;
+    let asked = |run: RunId| turns.iter().find(|turn| turn.asked.run == run);
+    Ok(recalls
+        .iter()
+        .map(|recall| Recalled {
+            run_id: recall.run.0,
+            question: asked(recall.run).map(|turn| turn.asked.question.clone()),
+            recalled_at: moment(recall.at_ms),
+        })
+        .collect())
 }
 
 /// The visible memories closest in meaning to the question, nearest first: only those embedded with the question's model,
-/// and only the ones that are alike enough.
+/// and only the ones that are alike enough. Notes that are shown anyway are not asked for.
 async fn nearest(
-    pool: &PgPool,
-    scope_kinds: &[&str],
-    scope_refs: &[&str],
+    stores: &Stores,
+    visible: &[Memory],
     question: &Question,
 ) -> Result<Vec<Uuid>, AppError> {
-    let sql = format!(
-        "select id from agent_memories
-         where {SCOPED} and not always and scope = 'global' and embedding_model = $3 and embedding is not null
-           and 1 - (embedding <=> $4) >= $5
-         order by embedding <=> $4 limit $6"
-    );
-    Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
-        .bind(scope_kinds)
-        .bind(scope_refs)
-        .bind(&question.model)
-        .bind(Vector::from(question.vector.clone()))
-        .bind(MIN_SIMILARITY)
-        .bind(NEAREST)
-        .fetch_all(pool)
-        .await?)
+    // The pinned ones may be found too, so there is room for them beside the ones that are looked for.
+    let pinned = visible.iter().filter(|memory| memory.always).count();
+    let found = stores
+        .memory_search
+        .by_meaning(
+            &AboutFilter::Everywhere,
+            question.vector.clone(),
+            &question.model,
+            MIN_SIMILARITY,
+            NEAREST + pinned,
+        )
+        .await?;
+    Ok(found.into_iter().map(|id| id.0).collect())
 }
 
 /// Embeds the approved memories that have no vector from `model` yet, one batch of them. Returns how many it embedded.
 pub async fn embed_pending<P: EmbeddingProvider>(
-    pool: &PgPool,
+    stores: &Stores,
     provider: &P,
     model: &str,
 ) -> Result<usize, AppError> {
-    let pending: Vec<(Uuid, String)> = sqlx::query_as(
-        "select id, body from agent_memories
-         where state = 'approved' and trashed_at is null and embedding_model is distinct from $1
-         order by created_at limit $2",
-    )
-    .bind(model)
-    .bind(EMBED_BATCH)
-    .fetch_all(pool)
-    .await?;
+    let search = &stores.memory_search;
+    let pending = search.without_meaning(model, EMBED_BATCH).await?;
     if pending.is_empty() {
         return Ok(0);
     }
-    let embedded = provider
-        .embed(pending.iter().map(|(_, body)| body.clone()).collect())
-        .await?;
+    let texts = pending.iter().map(|memory| memory.text.clone()).collect();
+    let embedded = provider.embed(texts).await?;
     let mut stored = 0;
-    for ((id, body), vector) in pending.iter().zip(embedded.vectors) {
+    for (memory, vector) in pending.iter().zip(embedded.vectors) {
         // A memory edited while it was being embedded keeps no vector for words it no longer has.
-        let done = sqlx::query(
-            "update agent_memories set embedding = $2, embedding_model = $3 where id = $1 and body = $4",
-        )
-        .bind(id)
-        .bind(Vector::from(vector))
-        .bind(model)
-        .bind(body)
-        .execute(pool)
-        .await?;
-        stored += usize::try_from(done.rows_affected()).unwrap_or(0);
+        let kept = search.keep_meaning(memory.id, &memory.text, model, vector);
+        stored += usize::from(kept.await?);
     }
     Ok(stored)
 }
 
 /// Starts embedding the memories that lack a vector, with the configured provider, without making the caller wait. Nothing
 /// happens when no embedding key is set; a failure is logged and the next run tries again.
-pub fn embed_in_background(pool: PgPool) {
+pub fn embed_in_background(pool: PgPool, stores: Stores) {
     tokio::spawn(async move {
         let settings = embeddings::load_settings(&pool).await;
         if embeddings::resolve_api_key(&settings).is_none() {
@@ -542,7 +482,7 @@ pub fn embed_in_background(pool: PgPool) {
             settings.clone(),
             Call::by_itself(&pool, CallKind::Embeddings, "Indexed new memories"),
         );
-        if let Err(error) = embed_pending(&pool, &provider, &settings.model).await {
+        if let Err(error) = embed_pending(&stores, &provider, &settings.model).await {
             tracing::warn!(%error, "memories could not be embedded");
         }
     });
@@ -550,14 +490,18 @@ pub fn embed_in_background(pool: PgPool) {
 
 /// The question as a vector, when meaning can help: an embedding key is set and there are more memories than are all shown.
 /// `run` is the run it is for. Any failure is no vector, so recall falls back to words (a failed embedding must never cost a run its memories).
-pub async fn embed_question(pool: &PgPool, question: &str, run: Uuid) -> Option<Question> {
-    let count: i64 = sqlx::query_scalar(
-        "select count(*) from agent_memories where state = 'approved' and trashed_at is null",
-    )
-    .fetch_one(pool)
-    .await
-    .ok()?;
-    if usize::try_from(count).unwrap_or(0) <= SHOW_ALL_UP_TO || question.trim().is_empty() {
+pub async fn embed_question(
+    pool: &PgPool,
+    stores: &Stores,
+    question: &str,
+    run: Uuid,
+) -> Option<Question> {
+    let held = stores
+        .memories
+        .list(&MemoryFilter::recallable())
+        .await
+        .ok()?;
+    if held.len() <= SHOW_ALL_UP_TO || question.trim().is_empty() {
         return None;
     }
     let settings = embeddings::load_settings(pool).await;

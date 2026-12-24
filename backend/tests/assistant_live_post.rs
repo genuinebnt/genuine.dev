@@ -18,7 +18,7 @@ use genuine_dev::infra::agent::{docs_pack, journal, metadata_pack};
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use support::fresh_database;
+use support::{fresh_database, stores};
 use uuid::Uuid;
 
 const LIVE: &str = "The log is written first.\n\nThen the page.";
@@ -96,7 +96,7 @@ impl Site {
             .await
             .expect("read")
             .expect("row");
-        undo(&*self.owner, &self.pool, &entry, None)
+        undo(&*self.owner, &self.pool, &stores(&self.pool), &entry, None)
             .await
             .expect("answered")
     }
@@ -154,9 +154,15 @@ async fn taking_the_only_change_back_leaves_nothing_pending_and_it_can_be_put_ba
         panic!("taken back");
     };
     let after_undo = site.opened().await;
-    let again = undo(&*site.owner, &site.pool, &inverse, None)
-        .await
-        .expect("answered");
+    let again = undo(
+        &*site.owner,
+        &site.pool,
+        &stores(&site.pool),
+        &inverse,
+        None,
+    )
+    .await
+    .expect("answered");
 
     assert!(after_undo.get("pending").is_none(), "{after_undo}");
     assert!(matches!(again, Undo::Done(_)));

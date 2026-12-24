@@ -1415,9 +1415,9 @@ fn host_bindings(
     );
     let own_passages = passages_pack::owner_tools(pool, &stores.pages)
         .map_err(|error| config_error("tools", error))?;
-    let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    let recall = memory_pack::read_tools(pool, stores.turns.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let memory = memory_pack::tools(pool, &stores).map_err(|error| config_error("tools", error))?;
+    let recall =
+        memory_pack::read_tools(pool, &stores).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     docs.extend(blocks_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(notes_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);

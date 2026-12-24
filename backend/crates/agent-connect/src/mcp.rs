@@ -1,25 +1,23 @@
 //! An MCP server a contract declared, reached over streamable HTTP (JSON-RPC in the body of a request).
 //!
-//! The first call connects: initialize, then list the server's tools and compare each pinned tool's schema with the pin.
-//! A tool whose schema no longer matches is switched off until the owner approves the new hash; a tool the server offers
-//! that no pin names does not exist here. Calls then go out one request each.
+//! The first call connects: find out which version the server speaks ([`wire`]), then list its tools and compare each pinned
+//! tool's schema with the pin. A tool whose schema no longer matches is switched off until the owner approves the new hash; a
+//! tool the server offers that no pin names does not exist here. Calls then go out one request each.
+
+mod wire;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use agent_domain::{ConnectorDecl, PinnedTool, Request, Response, schema_sha256};
-use reqwest::header::{ACCEPT, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::CONTENT_TYPE;
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
 use crate::{Common, describe_sent, read_capped};
+use wire::{CALL, Era, Failure, Greeting, Heard, Mirrored, ONCE};
 
-const PROTOCOL: &str = "2025-03-26";
-const SESSION: &str = "mcp-session-id";
-/// Where the key of a call travels: the protocol has no field for it, and lets a client add its own under `_meta`.
-const ONCE: &str = "idempotency-key";
 const LIST_PAGES: usize = 10;
-const CALL: &str = "tools/call";
 
 pub(crate) struct Mcp {
     common: Common,
@@ -64,7 +62,9 @@ pub struct Offer {
 
 #[derive(Clone)]
 struct Connection {
-    session: Option<HeaderValue>,
+    era: Era,
+    /// The arguments each tool wants repeated in headers, for the tools that want any.
+    mirrored: BTreeMap<String, Vec<Mirrored>>,
     /// The pinned tools whose schema the server still offers unchanged.
     approved: BTreeSet<String>,
     /// The pinned tools the server offers with a different schema (its hash) or no longer offers (`None`).
@@ -155,22 +155,18 @@ impl Mcp {
         let _slot = self.common.gate.enter(self.common.timeout).await?;
         let mut connection = self.connected(client).await?;
         if !connection.approved.contains(tool) {
-            return Err(format!(
-                "the server's schema for `{tool}` is not the one the owner approved, or the server no longer offers it; \
-                 it stays off until the owner approves the new schema or the pin in the contract is updated"
-            ));
+            return Err(not_approved(tool));
         }
-        let arguments = request.body.unwrap_or_else(|| json!({}));
-        let mut params = json!({ "name": tool, "arguments": arguments });
-        if let Some(once) = &request.once {
-            params["_meta"] = json!({ ONCE: once });
-        }
-        let answer = match self.rpc(client, &connection, CALL, params.clone()).await {
-            // The server forgot the session (it restarted): connect again once.
-            Err(Failure::SessionGone) => {
+        let params = wire::call_params(tool, request);
+        let answer = match self.call_tool(client, &connection, &params).await {
+            // The server restarted, was updated or changed the tool: connect again once. If the tool did change, it is off now.
+            Err(Failure::Stale(_)) => {
                 *self.connection.lock().await = None;
                 connection = self.connected(client).await?;
-                self.rpc(client, &connection, CALL, params).await
+                if !connection.approved.contains(tool) {
+                    return Err(not_approved(tool));
+                }
+                self.call_tool(client, &connection, &params).await
             }
             other => other,
         }
@@ -225,32 +221,9 @@ impl Mcp {
         self.open(client).await.map(|(_, offer)| offer)
     }
 
-    /// A new session, and what the server says it offers in it.
+    /// How to speak to the server, and what it says it offers.
     async fn open(&self, client: &reqwest::Client) -> Result<(Connection, Offer), String> {
-        let mut connection = Connection {
-            session: None,
-            approved: BTreeSet::new(),
-            refused: BTreeMap::new(),
-        };
-        let init = json!({
-            "protocolVersion": PROTOCOL,
-            "capabilities": {},
-            "clientInfo": { "name": "agent-connect", "version": "0.1" }
-        });
-        let (hello, session) = self
-            .send(client, &connection, Some(self.id()), "initialize", init)
-            .await
-            .map_err(Failure::text)?;
-        connection.session = session;
-        self.send(
-            client,
-            &connection,
-            None,
-            "notifications/initialized",
-            json!({}),
-        )
-        .await
-        .map_err(Failure::text)?;
+        let (era, server) = self.greet(client).await.map_err(Failure::text)?;
         let mut tools = Vec::new();
         let mut cursor: Option<String> = None;
         for _ in 0..LIST_PAGES {
@@ -258,7 +231,7 @@ impl Mcp {
                 .as_ref()
                 .map_or_else(|| json!({}), |c| json!({ "cursor": c }));
             let page = self
-                .rpc(client, &connection, "tools/list", params)
+                .rpc(client, &era, "tools/list", params, &[])
                 .await
                 .map_err(Failure::text)?;
             tools.extend(
@@ -274,57 +247,120 @@ impl Mcp {
                 break;
             }
         }
-        let info = &hello["serverInfo"];
-        let server = info["title"]
-            .as_str()
-            .or_else(|| info["name"].as_str())
-            .map(str::to_owned);
+        let mut mirrored = BTreeMap::new();
+        // A tool that marks an argument no header can carry may not be used at all (the specification says to leave it out).
+        if matches!(era, Era::PerRequest) {
+            tools.retain(|tool| {
+                let marks = wire::mirrored(&tool.input_schema);
+                let usable = marks.is_some();
+                if let Some(marks) = marks.filter(|marks| !marks.is_empty()) {
+                    mirrored.insert(tool.name.clone(), marks);
+                }
+                usable
+            });
+        }
+        let connection = Connection {
+            era,
+            mirrored,
+            approved: BTreeSet::new(),
+            refused: BTreeMap::new(),
+        };
         Ok((connection, Offer { server, tools }))
+    }
+
+    /// Finds out which version the server speaks, shaking hands with one that wants it. Also its name for itself.
+    async fn greet(&self, client: &reqwest::Client) -> Result<(Era, Option<String>), Failure> {
+        let asked = self
+            .send(
+                client,
+                &Era::PerRequest,
+                Some(self.id()),
+                "server/discover",
+                json!({}),
+                &[],
+            )
+            .await?;
+        if let Greeting::Current(name) = asked.greeting()? {
+            return Ok((Era::PerRequest, name));
+        }
+        let (agreed, name) = self
+            .send(
+                client,
+                &Era::Handshake(None),
+                Some(self.id()),
+                "initialize",
+                wire::hello(),
+                &[],
+            )
+            .await?
+            .agreed()?;
+        let era = Era::Handshake(Some(agreed));
+        let heard = self
+            .send(
+                client,
+                &era,
+                None,
+                "notifications/initialized",
+                json!({}),
+                &[],
+            )
+            .await?;
+        if !heard.status.is_success() {
+            return Err(Failure::Other(format!(
+                "the server answered {}",
+                heard.status
+            )));
+        }
+        Ok((era, name))
     }
 
     fn id(&self) -> u64 {
         self.next_id.fetch_add(1, Ordering::Relaxed)
     }
 
+    /// One call of a tool, whose name is in `params`.
+    async fn call_tool(
+        &self,
+        client: &reqwest::Client,
+        connection: &Connection,
+        params: &Value,
+    ) -> Result<Value, Failure> {
+        let tool = params["name"].as_str().unwrap_or_default();
+        let mirrored = connection.mirrored.get(tool).map_or(&[][..], Vec::as_slice);
+        self.rpc(client, &connection.era, CALL, params.clone(), mirrored)
+            .await
+    }
+
     /// One request that expects a result, returned as the `result` object.
     async fn rpc(
         &self,
         client: &reqwest::Client,
-        connection: &Connection,
+        era: &Era,
         method: &str,
         params: Value,
+        mirrored: &[Mirrored],
     ) -> Result<Value, Failure> {
-        self.send(client, connection, Some(self.id()), method, params)
-            .await
-            .map(|(result, _)| result)
+        self.send(client, era, Some(self.id()), method, params, mirrored)
+            .await?
+            .result(era)
     }
 
     /// One JSON-RPC message. With an `id` it waits for the matching answer; without one it is a notification.
     async fn send(
         &self,
         client: &reqwest::Client,
-        connection: &Connection,
+        era: &Era,
         id: Option<u64>,
         method: &str,
         params: Value,
-    ) -> Result<(Value, Option<HeaderValue>), Failure> {
+        mirrored: &[Mirrored],
+    ) -> Result<Heard, Failure> {
+        let params = era.params(params);
         let mut message = json!({ "jsonrpc": "2.0", "method": method, "params": &params });
         if let Some(id) = id {
             message["id"] = json!(id);
         }
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            ACCEPT,
-            HeaderValue::from_static("application/json, text/event-stream"),
-        );
-        headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-        if let Some(session) = &connection.session {
-            headers.insert(HeaderName::from_static(SESSION), session.clone());
-            headers.insert(
-                HeaderName::from_static("mcp-protocol-version"),
-                HeaderValue::from_static(PROTOCOL),
-            );
-        }
+        let mut headers = era.headers(method, &params, mirrored);
         let calls = (method == CALL).then(|| params["name"].as_str()).flatten();
         if let Some((name, value)) = self.common.credential(calls).map_err(Failure::Other)? {
             headers.insert(name, value);
@@ -338,10 +374,7 @@ impl Mcp {
             .await
             .map_err(|e| Failure::Other(describe_sent(&e, params["_meta"][ONCE].as_str())))?;
         let status = response.status();
-        if status == reqwest::StatusCode::NOT_FOUND && connection.session.is_some() {
-            return Err(Failure::SessionGone);
-        }
-        let session = response.headers().get(SESSION).cloned();
+        let session = response.headers().get(wire::SESSION).cloned();
         let event_stream = response
             .headers()
             .get(CONTENT_TYPE)
@@ -350,34 +383,19 @@ impl Mcp {
         let bytes = read_capped(response, self.common.max_bytes)
             .await
             .map_err(Failure::Other)?;
-        if !status.is_success() {
-            return Err(Failure::Other(format!("the server answered {status}")));
-        }
-        let Some(id) = id else {
-            return Ok((Value::Null, session));
-        };
-        let reply = reply_with_id(&bytes, event_stream, id)
-            .ok_or_else(|| Failure::Other("the server sent no answer to the request".to_owned()))?;
-        if let Some(error) = reply.get("error") {
-            let said = error["message"].as_str().unwrap_or("an error");
-            return Err(Failure::Other(format!("the server refused: {said}")));
-        }
-        Ok((reply["result"].clone(), session))
+        Ok(Heard {
+            status,
+            session,
+            message: id.and_then(|id| reply_with_id(&bytes, event_stream, id)),
+        })
     }
 }
 
-enum Failure {
-    SessionGone,
-    Other(String),
-}
-
-impl Failure {
-    fn text(self) -> String {
-        match self {
-            Self::SessionGone => "the server closed the session".to_owned(),
-            Self::Other(text) => text,
-        }
-    }
+fn not_approved(tool: &str) -> String {
+    format!(
+        "the server's schema for `{tool}` is not the one the owner approved, or the server no longer offers it; \
+         it stays off until the owner approves the new schema or the pin in the contract is updated"
+    )
 }
 
 fn offered(tool: &Value) -> Option<Offered> {
@@ -391,7 +409,8 @@ fn offered(tool: &Value) -> Option<Offered> {
     })
 }
 
-/// The JSON-RPC message answering `id`, from a plain JSON body or from an event stream's `data:` lines.
+/// The JSON-RPC message answering `id`, from a plain JSON body or from an event stream's `data:` lines. An error with no id
+/// is about the one request that was sent: the server could not read which one it was.
 fn reply_with_id(bytes: &[u8], event_stream: bool, id: u64) -> Option<Value> {
     let text = String::from_utf8_lossy(bytes);
     let mut candidates: Vec<Value> = Vec::new();
@@ -414,5 +433,7 @@ fn reply_with_id(bytes: &[u8], event_stream: bool, id: u64) -> Option<Value> {
             Value::Array(batch) => batch,
             single => vec![single],
         })
-        .find(|message| message["id"] == json!(id))
+        .find(|message| {
+            message["id"] == json!(id) || (message["id"].is_null() && message["error"].is_object())
+        })
 }

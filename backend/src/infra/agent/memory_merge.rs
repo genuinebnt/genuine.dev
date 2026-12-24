@@ -1,10 +1,11 @@
 //! One wording for notes that say the same thing (docs/AGENT-PLAN.md §54, "Clean up"). The model only words it: the owner reads
 //! it, changes it and keeps it, or leaves the notes as they are.
 
-use sqlx::PgPool;
+use agent_ports::stores::{MemoryFilter, MemoryId};
 use uuid::Uuid;
 
-use super::memory::{MAX_BODY_CHARS, Memory};
+use super::memory::{self, MAX_BODY_CHARS, Memory};
+use super::stores::Stores;
 use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::error::AppError;
 
@@ -19,15 +20,14 @@ const SYSTEM: &str = "You are given notes an assistant keeps about its owner's p
     two differ, the later one is right. Answer with the note alone: no quotes around it, no introduction.";
 
 /// The notes among `ids` that are approved and not in the Trash, oldest first.
-pub async fn notes(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<Memory>, AppError> {
-    Ok(sqlx::query_as(
-        "select id, body, scope, scope_ref, state, always, uses, last_used_at, trashed_at, created_at, origin
-         from agent_memories where id = any($1) and state = 'approved' and trashed_at is null
-         order by created_at, id",
-    )
-    .bind(ids)
-    .fetch_all(pool)
-    .await?)
+pub async fn notes(stores: &Stores, ids: &[Uuid]) -> Result<Vec<Memory>, AppError> {
+    let named = MemoryFilter {
+        only: Some(ids.iter().copied().map(MemoryId).collect()),
+        ..MemoryFilter::recallable()
+    };
+    let mut notes = memory::matching(stores, &named).await?;
+    notes.reverse();
+    Ok(notes)
 }
 
 /// One note that says what all of `notes` say; `None` when the model gave none that could be kept.

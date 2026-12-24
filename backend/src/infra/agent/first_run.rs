@@ -2,9 +2,11 @@
 //! "First run"): which of the first steps are already done, read from what exists rather than from a "seen" flag, so a step
 //! the owner did elsewhere (a style sheet written in Memory) is shown as done here too.
 
+use agent_ports::stores::{MemoryFilter, MemoryState};
 use serde::Serialize;
 use sqlx::PgPool;
 
+use super::stores::Stores;
 use super::style_sheet;
 use crate::domain::AiAvailability;
 use crate::error::AppError;
@@ -22,9 +24,9 @@ pub struct Setup {
     /// Size of the style sheet in bytes; 0 when none is written.
     pub style_sheet_bytes: usize,
     /// Notes waiting for approve or reject.
-    pub proposed: i64,
+    pub proposed: usize,
     /// Notes in force.
-    pub approved: i64,
+    pub approved: usize,
     /// The practice draft is there to open (it is sample content, so hiding the sample removes it).
     pub sample_draft: bool,
     /// Changes to site settings are made without an Allow card ("turn on and tell me"); off unless the owner switched it on.
@@ -36,6 +38,7 @@ pub struct Setup {
 /// Reads what exists; the caller passes in what the AI settings say, since keys are resolved at the web edge.
 pub async fn read(
     pool: &PgPool,
+    stores: &Stores,
     availability: AiAvailability,
     cap_cents: u32,
     spent_cents: u32,
@@ -46,12 +49,12 @@ pub async fn read(
     )
     .fetch_one(pool)
     .await?;
-    let (proposed, approved): (i64, i64) = sqlx::query_as(
-        "select count(*) filter (where state = 'proposed'), count(*) filter (where state = 'approved')
-         from agent_memories where trashed_at is null",
-    )
-    .fetch_one(pool)
-    .await?;
+    let kept = MemoryFilter {
+        trashed: Some(false),
+        ..MemoryFilter::default()
+    };
+    let notes = stores.memories.list(&kept).await?;
+    let noted = |state| notes.iter().filter(|note| note.state == state).count();
     let sample_draft: bool = sqlx::query_scalar(
         "select exists (select 1 from documents where slug = $1 and status = 'draft')",
     )
@@ -67,8 +70,8 @@ pub async fn read(
         spent_cents,
         posts,
         style_sheet_bytes: style_sheet::get(pool).await?.len(),
-        proposed,
-        approved,
+        proposed: noted(MemoryState::Proposed),
+        approved: noted(MemoryState::Approved),
         sample_draft,
         settings_without_card,
         routines_on,
