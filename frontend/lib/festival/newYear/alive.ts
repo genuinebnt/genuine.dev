@@ -89,7 +89,7 @@ export const newYearAlive = (look: Look): Alive => {
   return {
     icon: newYearIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.43, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 175, y: h - 10, size: 0.9 } : { x: w - 549, y: h - 18, size: 1.35 }),
       board: (g) => {
         k.draw(g, "M-9-14L-13 1M9-14L13 1M-11.5-5H11.5", 1.6, iron);
         k.plate(g, -17, -42, 34, 28, 3, light ? "#38415c" : "#262d42", 0.8);

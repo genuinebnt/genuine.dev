@@ -68,7 +68,7 @@ export const christmasAlive = (look: Look): Alive => {
   return {
     icon: christmasIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 46 : w * 0.4, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 211, y: h - 38, size: 0.9 } : { x: w - 520, y: h - 46, size: 1.35 }),
       board: (g) => {
         const wood = k.wash([158, 116, 80], 0.9);
         k.form(g, "M-2-14L2-14L2.4 1L-2.4 1Z", k.wash([124, 88, 62], 0.9), 0.5);

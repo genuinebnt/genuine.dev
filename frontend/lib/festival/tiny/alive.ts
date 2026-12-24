@@ -72,7 +72,7 @@ export const tinyAlive = (look: Look): Alive => {
   return {
     icon: tinyIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 284, y: h - 10, size: 0.9 } : { x: w - 540, y: h - 17, size: 1.35 }),
       board: (g) => {
         // A chip stood on its edge, on two of its own legs.
         for (const x of [-10, 10]) k.form(g, `M${x - 1.6} -16H${x + 1.6}V-3L${x + 4} 1H${x - 1.6}Z`, tin, 0.6);

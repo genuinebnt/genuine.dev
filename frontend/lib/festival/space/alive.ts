@@ -87,7 +87,7 @@ export const spaceAlive = (look: Look): Alive => {
   return {
     icon: spaceIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 240, y: h - 12, size: 0.9 } : { x: w - 547, y: h - 22, size: 1.35 }),
       board: (g) => {
         // A beacon left where something needs watching.
         k.form(g, "M-9 1L-3-8H3L9 1ZM-3-8L-1.6-14H1.6L3-8Z", shade, 0.6);

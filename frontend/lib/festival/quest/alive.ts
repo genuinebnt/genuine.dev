@@ -90,7 +90,7 @@ export const questAlive = (look: Look): Alive => {
   return {
     icon: questIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 262, y: h - 16, size: 0.9 } : { x: w - 525, y: h - 36, size: 1.35 }),
       board: (g) => {
         k.plate(g, -1.8, -46, 3.6, 47, 0.6, wood, 0.6);
         // A page of the map, nailed to a post, its corners curling.

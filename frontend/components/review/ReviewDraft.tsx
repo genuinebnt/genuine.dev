@@ -42,14 +42,14 @@ export function ReviewDraft({ token }: { token: string }) {
   }
   if (page === "failed") {
     return (
-      <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="The draft didn't load.">
+      <StatusCentre fault="broken" tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="The draft didn't load.">
         <p>Try again in a moment.</p>
       </StatusCentre>
     );
   }
   if (page === null) {
     return (
-      <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
+      <StatusCentre fault="closed" tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
         <p>It may have expired, been closed by the author, or been copied with a character missing. Ask the author for the link again.</p>
       </StatusCentre>
     );

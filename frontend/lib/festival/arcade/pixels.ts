@@ -1,6 +1,9 @@
 import { twoDigits } from "../../dates";
 import { type Look, type Pen, type Rand } from "../look";
 
+/** A card of an error page as wide as this has room for the bush beside its sign. */
+export const ROOM_FOR_BUSH = 1000;
+
 /** Everything here is drawn in cells: whole numbers, one colour each. A part of the page draws them two pixels wide. */
 export const CELL = 2;
 export const cell = (g: Pen, x: number, y: number, w: number, h: number, colour: string) => {

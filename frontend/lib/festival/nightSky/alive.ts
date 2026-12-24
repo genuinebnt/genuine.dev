@@ -67,7 +67,7 @@ export const nightSkyAlive = (look: Look): Alive => {
   return {
     icon: nightSkyIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 211, y: h - 12, size: 0.9 } : { x: w - 547, y: h - 18, size: 1.35 }),
       board: (g) => {
         k.draw(g, "M-7-14L-12 1M7-14L12 1M0-14V1", 1.5, k.wash([120, 98, 84], 0.9));
         k.disc(g, 0, -29, 17, light ? "#33406a" : "#1c2646", 0.8);

@@ -99,12 +99,16 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   let making = 0;
   const makeSome = () => {
     const until = performance.now() + MAKE_MS;
-    for (const piece of waiting) {
-      waiting.delete(piece);
-      piece.setNear(true);
-      if (performance.now() > until) break;
+    try {
+      for (const piece of waiting) {
+        waiting.delete(piece);
+        piece.setNear(true);
+        if (performance.now() > until) break;
+      }
+    } finally {
+      // A drawing that fails is reported like any error, and the others still come.
+      making = waiting.size ? requestAnimationFrame(makeSome) : 0;
     }
-    making = waiting.size ? requestAnimationFrame(makeSome) : 0;
   };
   const watcher = new IntersectionObserver(
     (entries) => {

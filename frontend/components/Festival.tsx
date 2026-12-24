@@ -10,6 +10,7 @@ import { finishedSeries, isAdminPath, isSeriesPrintPath, type NavSummary } from 
 import { readSlugs } from "../lib/readHistory";
 import type { Dressing, SceneStory } from "../lib/festival/wear";
 import { foundOn, markFound } from "../lib/festival/found";
+import { keepFestivals } from "../lib/festival/kept";
 import { oncePageSettled } from "../lib/pageSettled";
 import { clockNow, countVisit, onSceneryPick, readSceneryPick } from "../lib/scenery";
 import { wearTabIcon } from "../lib/festival/tabIcon";
@@ -42,6 +43,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
 
   const [picks, setPicks] = useState(0);
   useEffect(() => onSceneryPick(() => setPicks((count) => count + 1)), []);
+  useEffect(() => keepFestivals(settings), [settings]);
 
   useEffect(() => {
     const root = document.documentElement;

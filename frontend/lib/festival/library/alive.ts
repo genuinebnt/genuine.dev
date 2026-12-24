@@ -83,7 +83,7 @@ export const libraryAlive = (look: Look): Alive => {
   return {
     icon: libraryIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 220, y: h - 12, size: 0.9 } : { x: w - 438, y: h - 22, size: 1.35 }),
       board: (g) => {
         // A notice on the brass stand that also keeps people out of the stacks.
         k.plate(g, -1.4, -18, 2.8, 18, 0.4, k.wash(ink.brass, 1), 0.6);

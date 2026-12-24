@@ -73,7 +73,7 @@ export const overgrownAlive = (look: Look): Alive => {
   return {
     icon: overgrownIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 237, y: h - 22, size: 0.9 } : { x: w - 452, y: h - 42, size: 1.35 }),
       board: (g) => {
         // A road sign that plants have started on.
         k.plate(g, -1.6, -20, 3.2, 21, 0.4, c(ink.steel, 0.9), 0.6);

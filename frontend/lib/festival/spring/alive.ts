@@ -63,7 +63,7 @@ export const springAlive = (look: Look): Alive => {
   return {
     icon: springIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 270, y: h - 10, size: 0.9 } : { x: w - 540, y: h - 18, size: 1.35 }),
       board: (g) => {
         // A votive board from the gate, hung from a small gate of its own.
         const red = k.wash(vermilion as [number, number, number], 0.94);

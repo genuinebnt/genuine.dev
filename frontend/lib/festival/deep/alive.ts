@@ -104,7 +104,7 @@ export const deepAlive = (look: Look): Alive => {
   return {
     icon: deepIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 255, y: h - 14, size: 0.9 } : { x: w - 525, y: h - 22, size: 1.35 }),
       board: (g) => {
         // A board from a wreck, on a chain between two floats.
         k.draw(g, "M-12-16L-6-1M12-16L6-1", 0.8);

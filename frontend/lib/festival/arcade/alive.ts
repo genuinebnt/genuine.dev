@@ -1,7 +1,7 @@
 import type { Alive } from "../alive";
 import { seeded, type Look, type Pen } from "../look";
 import { arcadeIcon } from "./icon";
-import { CELL, art, cell, sprite, type Sprite } from "./pixels";
+import { CELL, ROOM_FOR_BUSH, art, cell, sprite, type Sprite } from "./pixels";
 
 /** The island in the air, in cells: its left end, its top and how wide it is. */
 const ISLE = { x: 462, y: 45, w: 26 };
@@ -14,8 +14,10 @@ export const arcadeAlive = (look: Look): Alive => {
   const drawn = art(look);
   const { ink } = drawn;
   const inCells = (g: Pen, draw: () => void) => {
+    g.save();
     g.scale(CELL, CELL);
     draw();
+    g.restore();
   };
   const box = (g: Pen, x: number, y: number, w: number, h: number, body: string, lit: string, dark: string) => {
     cell(g, x, y, w, h, ink.edge);
@@ -88,7 +90,7 @@ export const arcadeAlive = (look: Look): Alive => {
   return {
     icon: arcadeIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 254, y: h - 23, size: 0.9 } : { x: w - (w > ROOM_FOR_BUSH ? 708 : 606), y: h - 45, size: 1.35 }),
       board: (g) =>
         inCells(g, () => {
           cell(g, -1, -9, 3, 9, ink.edge);

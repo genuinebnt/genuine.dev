@@ -102,7 +102,7 @@ export const easterAlive = (look: Look): Alive => {
   return {
     icon: easterIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 273, y: h - 14, size: 0.9 } : { x: w - 715, y: h - 18, size: 1.35 }),
       board: (g) => {
         k.form(g, "M-2-14L2-14L2.4 1L-2.4 1Z", k.wash([150, 116, 84], 0.9), 0.5);
         k.form(g, "M-17-20Q-17-42-2-42H2Q17-42 17-20Q17-13 0-13T-17-20Z", k.wash(paints.y, light ? 0.62 : 0.85), 0.7);

@@ -67,7 +67,7 @@ export const lunarNewYearAlive = (look: Look): Alive => {
   return {
     icon: lunarNewYearIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 255, y: h - 10, size: 0.9 } : { x: w - 103, y: h - 18, size: 1.35 }),
       board: (g) => {
         const lacquer = k.wash(red, 0.95);
         for (const x of [-15, 12]) k.plate(g, x, -40, 3, 41, 0.6, lacquer, 0.5);

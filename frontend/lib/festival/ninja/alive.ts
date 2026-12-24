@@ -64,7 +64,7 @@ export const ninjaAlive = (look: Look): Alive => {
   return {
     icon: ninjaIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 190, y: h - 16, size: 0.9 } : { x: w - 510, y: h - 26, size: 1.35 }),
       board: (g) => {
         // A scroll hung in a frame of bamboo.
         const cane = k.wash(ink.bamboo, 0.95);

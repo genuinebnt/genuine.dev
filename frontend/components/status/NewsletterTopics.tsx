@@ -56,7 +56,7 @@ export function NewsletterTopics({ token, topic }: { token: string; topic: strin
       );
     case "unknown":
       return (
-        <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
+        <StatusCentre fault="closed" tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
           <p>It may be from an address that has since unsubscribed, or copied with a character missing.</p>
           <div className="st-row">
             <Link className="k-btn go" href={FOLLOW_EMAIL_HREF}>Subscribe again</Link>
@@ -66,7 +66,7 @@ export function NewsletterTopics({ token, topic }: { token: string; topic: strin
       );
     case "failed":
       return (
-        <StatusCentre tone="var(--bad)" title="Something broke on our side.">
+        <StatusCentre fault="broken" tone="var(--bad)" title="Something broke on our side.">
           <p>The server didn&rsquo;t answer. Nothing you did; open the link again in a moment.</p>
         </StatusCentre>
       );
