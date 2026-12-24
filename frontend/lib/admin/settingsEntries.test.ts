@@ -13,8 +13,9 @@ function sourceOf(section: string): string {
 }
 
 describe("finding one setting", () => {
-  it("only names rows their section draws, so a result never opens a page without it", () => {
-    const missing = SETTING_ENTRIES.filter(({ section, id }) => !sourceOf(section).includes(`id="${id}"`));
+  it("only names rows and panels their section draws, so a result never opens a page without it", () => {
+    // A row is named by its id; a panel carries the whole anchor.
+    const missing = SETTING_ENTRIES.filter(({ section, id }) => ![`id="${id}"`, `id="set-${id}"`].some((anchor) => sourceOf(section).includes(anchor)));
     expect(missing).toEqual([]);
   });
 

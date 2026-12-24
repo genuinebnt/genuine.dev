@@ -75,6 +75,16 @@ export function drawHighlights(root: HTMLElement, highlights: Highlight[]): Set<
   return missing;
 }
 
+/** The stretch of the article that highlight `id` is drawn over, or null when it is not drawn. */
+export function markedText(root: HTMLElement, id: string): Range | null {
+  const marks = [...root.querySelectorAll<HTMLElement>(MARK)].filter((mark) => mark.dataset.hl === id);
+  if (marks.length === 0) return null;
+  const range = document.createRange();
+  range.setStart(marks[0], 0);
+  range.setEndAfter(marks[marks.length - 1]);
+  return range;
+}
+
 /** A link that opens the page scrolled to the quote (a text fragment). */
 export function quoteUrl(href: string, quote: string): string {
   const url = new URL(href, window.location.origin);

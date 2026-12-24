@@ -20,8 +20,11 @@ interface SelectProps {
   /** Filter field in the menu; on by default for long lists. */
   searchable?: boolean;
   mono?: boolean;
-  /** Typing text no option matches offers `Create "text"`, so the value can be anything. Implies a filter field. */
-  creatable?: boolean;
+  /**
+   * Typing text no option matches offers `Create "text"`, so the value can be anything; a function gives the rows to offer
+   * for the text instead. Implies a filter field.
+   */
+  creatable?: boolean | ((typed: string) => SelectOption[]);
   className?: string;
 }
 
@@ -42,11 +45,12 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
 
-  const filterable = creatable || (searchable ?? options.length > SEARCHABLE_FROM);
+  const filterable = Boolean(creatable) || (searchable ?? options.length > SEARCHABLE_FROM);
   const matches = filterOptions(options, query);
   const wanted = query.trim();
-  const offersCreate = creatable && wanted !== "" && !options.some((option) => option.label.toLowerCase() === wanted.toLowerCase());
-  const shown = offersCreate ? [...matches, { value: wanted, label: `Create “${wanted}”` }] : matches;
+  const isNew = wanted !== "" && !options.some((option) => option.label.toLowerCase() === wanted.toLowerCase());
+  const created = !creatable || !isNew ? [] : creatable === true ? [{ value: wanted, label: `Create “${wanted}”` }] : creatable(wanted);
+  const shown = [...matches, ...created];
   const selected = options.find((option) => option.value === value) ?? (creatable && value ? { value, label: value } : undefined);
 
   const close = useCallback((returnFocus = true) => {

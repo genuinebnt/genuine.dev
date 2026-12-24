@@ -1124,7 +1124,7 @@ fn host_series(history: &[HostSample], start: OffsetDateTime, range: ServerRange
             .collect();
         average_by_step(&readings, start, range.step(), ServerRange::POINTS as usize)
     };
-    let percent = |used: u64, total: u64| (total > 0).then(|| used as f64 / total as f64 * 100.0);
+    let percent = |used: u64, total: u64| (total > 0).then_some(used as f64 / total as f64 * 100.0);
     HostSeries {
         cpu_pct: series(&|s| Some(f64::from(s.cpu_pct))),
         load: series(&|s| s.load.map(|load| load[0])),

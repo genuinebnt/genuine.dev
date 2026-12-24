@@ -137,14 +137,12 @@ async fn with_speech_model(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::ModelTier;
+    use crate::domain::{ModelTier, ProviderKeys};
 
     fn main(provider: AiProviderKind, key: Option<&str>) -> AiSettings {
         AiSettings {
-            provider,
-            model: "a-model".to_owned(),
-            api_key: key.map(str::to_owned),
-            ..AiSettings::default_unconfigured()
+            api_keys: ProviderKeys::one(provider, key.map(str::to_owned)),
+            ..AiSettings::of(provider, "a-model")
         }
     }
 

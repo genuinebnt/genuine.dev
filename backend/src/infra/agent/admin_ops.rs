@@ -1078,6 +1078,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/ai/settings", "sets the AI provider key"),
     (
         "GET",
+        "/admin/ai/settings/models",
+        "sends the owner's keys to every provider to fill the model lists of the settings page",
+    ),
+    (
+        "GET",
         "/admin/ai/models",
         "carries the keys of the extra models, even masked",
     ),

@@ -41,7 +41,8 @@ pub struct Receiver {
 pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
     let main = ai::load_settings(pool).await?;
     let extras = ai::load_extra_models(pool).await?;
-    let models = std::iter::once(main.clone())
+    let models = [main.clone(), main.clone().fast_route()]
+        .into_iter()
         .chain(extras.iter().map(ai::extra_as_settings))
         .filter(|settings| ai::resolve_api_key(settings).is_some())
         .map(|settings| Receiver {

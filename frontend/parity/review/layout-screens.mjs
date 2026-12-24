@@ -250,6 +250,22 @@ const waitingFor = (changes) => ({
     ]),
   ),
 });
+/** The AI settings with keys of two providers, whose lists have come. `gone` says the readers' model was retired. */
+const MODELS_OF_TWO = (gone) => ({
+  "/api/admin/ai/settings": {
+    provider: "anthropic", model: "strong-5", fast_provider: "gemini", fast_model: "light-2.5-flash-preview", base_url: null,
+    sharing: { readers_may_use_main: false, small_jobs: "readers" }, api_keys_masked: { anthropic: "sk-...a1b2", gemini: "sk-...c3d4" },
+  },
+  "/api/admin/ai/settings/models": {
+    providers: [
+      { provider: "anthropic", models: ["light-4", "strong-4", "strong-5", "strong-5-with-a-very-long-name-2026-12-01"], problem: null },
+      { provider: "openai", models: [], problem: "the provider refused the key" },
+      { provider: "gemini", models: ["light-3-flash", "light-3.1-flash", "strong-3-pro"], problem: null },
+    ],
+    main_gone: false,
+    readers_gone: gone,
+  },
+});
 /** Findings about the site's health, as the admin home gets them, worst first. */
 const FAULTS = [
   ["failed_deploy", "act", "Deploy 4f2a91c was rolled back", "The site is running the version before it.", "Open deploys", "/admin/settings/deploy"],
@@ -656,6 +672,23 @@ export const SCREENS = [
   }),
   // One screen for each tab of the AI settings.
   ...["overview", "models", "helps", "writing", "permissions", "data"].map((tab) => admin(`settings-ai-${tab}`, `/admin/settings/ai?tab=${tab}`, { widths: [DESKTOP, PHONE] })),
+
+  admin("settings-ai-model-list", "/admin/settings/ai?tab=models", {
+    widths: [DESKTOP, PHONE],
+    mock: MODELS_OF_TWO(false),
+    open: async (p) => {
+      await p.locator("#ai-model-input").click();
+      await p.locator(".k-menu .k-opt", { hasText: "light-3.1-flash" }).waitFor();
+    },
+  }),
+  admin("settings-ai-model-retired", "/admin/settings/ai?tab=models", {
+    widths: [DESKTOP, PHONE],
+    mock: MODELS_OF_TWO(true),
+    open: async (p) => {
+      await p.locator("#set-ai-fast-model .set-err").waitFor();
+      await p.locator("#set-ai-fast-model").scrollIntoViewIfNeeded();
+    },
+  }),
 
   ...beside("home", "/"),
   ...beside("writing", "/writing"),

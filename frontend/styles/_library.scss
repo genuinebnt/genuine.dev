@@ -566,11 +566,11 @@
 
 // Board 32 M327/M333/M334: quick add, hover preview and the checks flag.
 .c-qa {
-  position: fixed; z-index: 30; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise);
+  position: fixed; z-index: 30; inline-size: 300px; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise);
   box-shadow: 0 18px 40px -18px #000;
 }
 .c-pv {
-  position: fixed; z-index: 30; display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-top-width: 3px; border-radius: 12px; background: var(--raise);
+  position: fixed; z-index: 30; inline-size: 280px; display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-top-width: 3px; border-radius: 12px; background: var(--raise);
   box-shadow: 0 18px 40px -18px #000; pointer-events: none;
   b { font: 700 13.5px var(--sans); color: var(--fg); }
 }
