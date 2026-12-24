@@ -63,7 +63,7 @@ function Versions({ session, history, onCompare }: { session: EditorSession; his
   }, [showing]);
 
   const { revisions } = history;
-  if (!initial.slug) return <EmptyState title="No history yet" text="Save the document once to start its history." />;
+  if (!initial.slug) return <EmptyState title="No history yet" query="revisions" text="Save the document once to start its history." />;
   if (history.failed)
     return (
       <EmptyState
@@ -167,7 +167,7 @@ function Versions({ session, history, onCompare }: { session: EditorSession; his
           </button>
         ))}
 
-        {revisions.length === 0 && <EmptyState title="No versions yet" text="The next save makes the first." />}
+        {revisions.length === 0 && <EmptyState title="No versions yet" query="revisions" text="The next save makes the first." />}
       </div>
     </>
   );

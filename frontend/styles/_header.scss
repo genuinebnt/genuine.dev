@@ -315,11 +315,12 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
   &.ovf { visibility: hidden; pointer-events: none; }
   svg { color: var(--dim); flex: none; }
 }
-.hd-lib em, .hd-lib-item em {
+.hd-lib em, .hd-lib-menu em {
   font: 700 10.5px var(--mono); font-style: normal; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; background: var(--line2);
   color: var(--fg); display: grid; place-items: center; font-variant-numeric: tabular-nums;
   &.hot { background: var(--acc); color: var(--on-acc); }
 }
+.hd-lib-menu em { margin-inline-start: auto; }
 .hd-lib-dv { width: 1px; height: 18px; margin: 0 6px; background: var(--line); flex: none; }
 .hd-lib-thumb {
   top: 7px; height: 30px; border-radius: 9px; --tc: var(--acc);
@@ -329,11 +330,6 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
   flex: none; margin-inline-start: auto; text-align: start; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px;
   font: 600 12.5px var(--mono); color: var(--fg); cursor: pointer; background: none;
   &:hover, &[aria-expanded="true"] { background: var(--raise); }
-}
-.hd-lib-item {
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font: 600 12.5px var(--mono); color: var(--mut); text-decoration: none;
-  svg { color: var(--dim); } em { margin-inline-start: auto; }
-  &:hover { background: var(--raise); color: var(--fg); }
 }
 // Under 1100px the tools keep their icons and give up their words; the name stays for screen readers and in the tooltip.
 @media (max-width: 1100px) {
@@ -434,7 +430,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
 
 // ── clock and focus timer (anneal's frame.css `hd-clock` / `hd-timer`, focus-timer.css `ft-*`) ──
 .hd-clock {
-  display: grid; line-height: 1.15; text-align: right; padding: 0 4px; flex: none;
+  display: grid; line-height: 1.15; text-align: end; padding: 4px 6px; border: 0; border-radius: 8px; background: none; flex: none; white-space: nowrap;
   b { font: 600 12.5px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
   span { font: 500 10.5px var(--mono); color: var(--dim); }
 }
@@ -470,7 +466,8 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   .hd-timer:hover &, &:focus-visible, .hd-tlive & { opacity: 1; }
   &:hover { background: color-mix(in oklab, var(--acc) 9%, transparent); color: var(--fg); }
 }
-@media (max-width: 1500px) { .hd-clock span { display: none; } }
+// UTC and Unix time are not told apart from one's own without their words.
+@media (max-width: 1500px) { .hd-clock:not([data-face="utc"], [data-face="unix"]) span { display: none; } }
 @media (max-width: 1300px) { .hd-clock { display: none; } }
 @media (max-width: 1100px) { .hd-ttime, .hd-treset { display: none; } .hd-timer { padding: 0 3px; } }
 

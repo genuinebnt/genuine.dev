@@ -27,6 +27,8 @@ export type NavigationSettings = { areas: AreaSetting[]; widgets: HeaderWidgets 
 
 export type NavSummary = {
   writing: string[];
+  /** When each of `writing` went out, in Unix seconds. */
+  published: number[];
   series: { slug: string; name: string; slugs: string[] }[];
   /** Every wiki book with its pages in reading order. */
   wiki: { book: string; pages: string[] }[];

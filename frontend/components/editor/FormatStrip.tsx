@@ -8,7 +8,9 @@ import { blockRunOf } from "../../lib/editor/blockRange";
 import { INSERT_ITEMS } from "../../lib/editor/blocks";
 import { afterTableAt } from "../../lib/editor/tables";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
+import { MenuRow } from "../ui/MenuRow";
 import { Popover } from "./Popover";
+import { TURN_MARKS } from "./turnMarks";
 import type { EditorSession } from "./useEditorSession";
 
 /** A strip tool's label, which the rewrite card shows as what produced the change. */
@@ -105,10 +107,9 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
       {styleMenu && (
         <Popover anchor={styleMenu} onClose={() => setStyleMenu(null)} className="ed-list" menu="Block style">
           {STYLES.map((style) => (
-            <button key={style.id} type="button" role="menuitemradio" aria-checked={style.id === state.style} className={style.id === state.style ? "on" : ""} onClick={() => applyStyle(style.id)}>
+            <MenuRow key={style.id} {...TURN_MARKS[style.id]} keys={style.keys} role="menuitemradio" aria-checked={style.id === state.style} onClick={() => applyStyle(style.id)}>
               {style.label}
-              <kbd>{style.keys}</kbd>
-            </button>
+            </MenuRow>
           ))}
         </Popover>
       )}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { dropdownKey } from "../ui/menuKeyboard";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 import type { HeaderTab, ToolIcon } from "../../lib/navigation";
 import { PHONE_QUERY, usePhone } from "../../lib/phone";
@@ -82,7 +83,10 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
     return () => window.removeEventListener("keydown", onKey);
   }, [collections, firstTool, router]);
 
-  const { placement } = useFloatingMenu({ open, triggerRef: moreButton, menuRef: menu, onClose: () => setOpen(false), minWidth: 200, measureKey: folded });
+  const { placement } = useFloatingMenu({ open, triggerRef: moreButton, menuRef: menu, onClose: () => setOpen(false), minWidth: 214, measureKey: folded });
+  useEffect(() => {
+    if (open) menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+  }, [open]);
   const foldedTabs = tabs.slice(tabs.length - folded);
 
   return (
@@ -123,13 +127,15 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
               <div
                 ref={menuLeave}
                 role="menu"
-                className="k-menu"
+                aria-label="More of the Library"
+                className="k-menu hd-lib-menu"
+                onKeyDown={(event) => dropdownKey(event, menu.current, () => setOpen(false))}
                 style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, maxHeight: placement?.maxHeight, visibility: placement ? "visible" : "hidden" }}
               >
                 {foldedTabs.map((tab) => (
-                  <Link key={tab.href} role="menuitem" href={tab.href} className="hd-lib-item" onClick={() => setOpen(false)}>
+                  <Link key={tab.href} role="menuitem" href={tab.href} className="k-mi" onClick={() => setOpen(false)}>
                     {tab.tool && <ToolMark icon={tab.tool} />}
-                    {tab.label}
+                    <span>{tab.label}</span>
                     {tab.count !== undefined && <em>{tab.count}</em>}
                     {tab.waiting !== undefined && <em className="hot">{tab.waiting}</em>}
                   </Link>

@@ -497,7 +497,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                   />
                 </>
               ) : (
-                <EmptyState className="cp-empty" title="No files yet" text="Add a file in the list to start." />
+                <EmptyState className="cp-empty" title="No files yet" query="files" text="Add a file in the list to start." />
               )}
               <div className="cpe-steps" role="group" aria-label="Walkthrough steps">
                 <span className="lab">Steps</span>

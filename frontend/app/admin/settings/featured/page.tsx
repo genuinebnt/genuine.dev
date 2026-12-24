@@ -94,6 +94,7 @@ export default function FeaturedSettingsPage() {
           {draft.length === 0 ? (
             <EmptyState
               title="Nothing picked"
+              query="featured"
               text="Home shows your four newest posts until you pick some."
               action={
                 <button type="button" className="set-btn" onClick={() => picker.current?.focus()}>

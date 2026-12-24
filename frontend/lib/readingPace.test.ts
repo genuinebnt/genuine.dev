@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_GAP_MS, observe, personalMinutes, sampleOf, startTracker, withSample, type PaceSample } from "./readingPace";
+import { IDLE_GAP_MS, observe, personalMinutes, readSentence, sampleOf, startTracker, withSample, type PaceSample } from "./readingPace";
 
 /** Reads from `from` to `to` percent in `stepMs` per percent. */
 function readThrough(from: number, to: number, stepMs: number, start = 0) {
@@ -47,5 +47,28 @@ describe("reading pace", () => {
     const first: PaceSample = { slug: "a", ratio: 1, at: 1 };
     const again: PaceSample = { slug: "a", ratio: 0.5, at: 2 };
     expect(withSample([first], again)).toEqual([again]);
+  });
+
+  it("knows how long a post took only when nearly all of it was read", () => {
+    expect(sampleOf(readThrough(0, 100, 5_400), "a", 11, 0)?.took).toBe(9);
+    expect(sampleOf(readThrough(0, 50, 5_400), "a", 11, 0)?.took).toBeUndefined();
+  });
+
+  it("counts going back over a part, and a long look at one place up to the idle gap", () => {
+    let tracker = readThrough(0, 100, 5_400);
+    tracker = observe(tracker, 80, tracker.lastAt + 30_000);
+    tracker = observe(tracker, 100, tracker.lastAt + 60 * 60_000);
+    expect(tracker.activeMs).toBe(540_000);
+    expect(tracker.spentMs).toBe(540_000 + 30_000 + IDLE_GAP_MS);
+  });
+
+  it("keeps the time of a whole read when the post is opened again for a part", () => {
+    expect(withSample([{ slug: "a", ratio: 1, at: 1, took: 9 }], { slug: "a", ratio: 0.5, at: 2 })[0].took).toBe(9);
+  });
+
+  it("says the length of a post and the reader's own time", () => {
+    expect(readSentence(11, 9)).toBe("An 11 minute read. You took 9.");
+    expect(readSentence(8, null)).toBe("An 8 minute read.");
+    expect(readSentence(12, null)).toBe("A 12 minute read.");
   });
 });

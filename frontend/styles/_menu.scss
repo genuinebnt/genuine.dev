@@ -1,0 +1,30 @@
+@use "tokens" as *;
+
+// A row of any small menu (components/ui/MenuRow.tsx): its mark, its name, and one note or key at the end. The same in a dropdown, a
+// right-click menu and a phone's sheet. The row under the pointer or the keys is shaded, in place of a ring around it.
+// `[role]` puts a row above the button resets of the places it is drawn in.
+.k-mi[role] {
+  display: flex; flex: none; align-items: center; gap: 11px; inline-size: 100%; min-block-size: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: none;
+  font: 500 13.5px/1.35 var(--sans); color: var(--fg); text-align: start; text-decoration: none; white-space: nowrap; cursor: pointer;
+  > svg { flex: none; inline-size: 17px; block-size: 17px; color: var(--mut); }
+  > i { flex: none; inline-size: 17px; font: 700 11px/1 var(--mono); font-style: normal; text-align: center; color: var(--c, var(--mut)); }
+  > i.dot { inline-size: 9px; block-size: 9px; margin-inline: 4px; border-radius: 50%; background: var(--c); }
+  > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+  > :is(small, kbd) { flex: none; margin-inline-start: auto; padding: 0; padding-inline-start: 15px; border: 0; background: none; font: 500 11.5px/1 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+  &[aria-checked="true"] { background: color-mix(in oklab, var(--acc) 10%, transparent); > svg { color: var(--acc); } }
+  &:is(:hover, :focus-visible, .on) { background: var(--raise); outline: 0; > svg { color: var(--acc); } }
+  &.bad { color: var(--bad); > svg { color: var(--bad); } }
+  &:disabled { opacity: 0.45; background: none; cursor: default; > svg { color: var(--mut); } }
+  @media (pointer: coarse) { min-block-size: 44px; }
+  // The system palette takes the shade away.
+  @media (forced-colors: active) { &:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } }
+}
+.k-mi-line { inline-size: auto; block-size: 0; margin: 6px 10px; border: 0; border-block-start: 1px solid var(--line2); }
+:is(.k-mi-line, .k-mi-group) + .k-mi-line, .k-mi-line:is(:first-child, :last-child) { display: none; }
+.k-mi-group { padding: 7px 10px 5px; font: 600 10.5px/1.2 var(--mono); letter-spacing: 0.06em; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+// In a phone's sheet the rows are as tall as a thumb and part by a line.
+.k-sheet {
+  .k-mi[role] { gap: 14px; min-block-size: 50px; padding: 0; border-block-end: 1px solid var(--line2); border-radius: 0; font-size: 16px; > svg { inline-size: 20px; block-size: 20px; } > small { font: 400 14px/1.3 var(--sans); } &:is(:hover, .on) { background: none; } &:active { opacity: 0.6; } &:last-child { border-block-end: 0; } }
+  .k-mi-line { display: none; }
+}

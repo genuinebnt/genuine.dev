@@ -180,7 +180,7 @@ export default function ImagesBoard() {
                 />
               </div>
               {assets?.length === 0 ? (
-                <EmptyState title="No images yet" text="Pictures you upload here or in the editor are kept in this library." />
+                <EmptyState title="No images yet" query="images" text="Pictures you upload here or in the editor are kept in this library." />
               ) : (
                 <div className="ad-med" aria-busy={assets === null}>
                   {found.slice(0, shown).map((asset) => (
