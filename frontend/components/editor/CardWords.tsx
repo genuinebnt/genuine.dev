@@ -3,6 +3,7 @@
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { drawCards, wordPlace, type CardDrawing, type WordPlace } from "../../lib/editor/cardDrawing";
 import { addCard, cleanWord, insertCard, moveCard, placeInMarkdown, readCards, removeCard, tidyCard, writeWord, type Cards } from "../../lib/editor/cardWords";
 import { loadedRenderer } from "../../lib/editor/renderWasm";
@@ -301,7 +302,7 @@ export function CardWords({ cards, selected, editor, getPos, onChange, onAsk }: 
     const { noun } = block.kind;
     showUndoToast(`${noun[0].toUpperCase()}${noun.slice(1)} deleted`, () => {
       // Untouched since, the history takes it back whole; typed past, only the card returns, where it was.
-      if (editor.state.doc === after) editor.commands.undo();
+      if (editor.state.doc === after) runAction("editor.undo", { stay: true });
       else latest.current.onChange(insertCard(latest.current.cards.block, Math.min(at, latest.current.cards.block.cards.length), card));
     });
   };

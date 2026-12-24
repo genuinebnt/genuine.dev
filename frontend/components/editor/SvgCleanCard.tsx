@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { cleanRows, DESCRIBE_DRAWING, drawingFacts, extractSvg, readDescription, withCleanedSvg, type DrawingWords } from "../../lib/editor/svgClean";
 import type { SvgCleaned } from "../../lib/editor/renderWasm";
 import { useHeldRange } from "./useHeldRange";
@@ -54,7 +55,7 @@ export function SvgCleanCard({ session, block, markdown, onClose }: { session: E
       onClose();
       return;
     }
-    editor.chain().focus().insertContentAt({ from, to }, renderer.parse(withCleanedSvg(markdown, found, outcome.cleaned.svg)).content ?? []).run();
+    runAction("editor.putIn", { from, to, markdown: withCleanedSvg(markdown, found, outcome.cleaned.svg) });
     onClose();
   };
 

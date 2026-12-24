@@ -6,13 +6,24 @@ import { blockOnScreen, blockRunOf, blocksLabel, countOf, selectBlocks, targetBl
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
 import { describeBlock, SLASH_ITEMS } from "../editor/blocks";
 import { afterTableAt } from "../editor/tables";
+import type { Check } from "../editor/checks";
 import { findMatches, replaceMatches } from "../editor/find";
+import { onItsOwnLine } from "../editor/formulas";
+import { acceptAllRewrites } from "../../components/editor/extensions/aiSuggestion";
+import { writeCode } from "../editor/blockCode";
+import { moveDefinition } from "../editor/assumedTerms";
+import { applyFinding, sectionStart, type ReviewItem } from "../editor/review";
+import { alignColumn, stepTable, type Axis, type CellAt, type Side, type TableStep } from "../editor/tableShape";
 import type { EditorFields } from "../editor/formState";
+import type { PartWording } from "../editor/otherPart";
 import { isMovable, rightViews, type Layout, type LayoutAction, type LeftPanel, type MovableView, type PanelSideName, type RightTab } from "../editor/layout";
 import { currentEntry, moveSection, outlineOf, sectionAt } from "../editor/outline";
 import type { DocStatus } from "../lifecycle";
 import { bringEditor } from "./registry";
 import { always, done, NOTHING, refused, type Action, type Schema } from "./types";
+
+/** What is said when fields were changed for the author. */
+type FieldsNotice = { text: string; detail?: string };
 
 /** What the open editor gives its actions; `EditorWorkspace` registers it. */
 export type EditorSurface = {
@@ -31,6 +42,8 @@ export type EditorSurface = {
   status: DocStatus;
   fields: EditorFields;
   setField: <Key extends keyof EditorFields>(key: Key, value: EditorFields[Key]) => void;
+  /** Sets fields as one step that can be taken back, and says so. */
+  takeFields: (fields: Partial<EditorFields>, notice: FieldsNotice) => void;
   parse: (markdown: string) => JSONContent[];
   /** Saves, asking first where that would put changes in front of readers. */
   save: () => void;
@@ -50,6 +63,12 @@ export type EditorSurface = {
   openTabs: readonly string[];
   tab: string;
   closeTab: (tab: string) => void;
+  /** Does what the button of a note in Checks says. */
+  doCheck: (check: Check) => void;
+  /** Reads the finished page for accessibility, as Checks does. */
+  readPage: () => void;
+  /** Changes a wording in another part of the series; whether it was changed. */
+  rewordPart: (wording: PartWording) => Promise<boolean>;
   /** Says what the assistant changed, with a button that puts it back. */
   announce: (text: string, undo: () => void) => void;
   /** Says a block was deleted, with a button that brings it back. */
@@ -136,10 +155,6 @@ function selectionRect(editor: Editor): DOMRect {
   const start = editor.view.coordsAtPos(from);
   const end = editor.view.coordsAtPos(to);
   return new DOMRect(start.left, start.top, Math.max(1, end.right - start.left), end.bottom - start.top);
-}
-
-function insertMarkdown(surface: EditorSurface, source: string) {
-  surface.editor.chain().focus().insertContent(surface.parse(source)).run();
 }
 
 /** A template's blocks without its sample words: a block written in place opens empty, with a hint where the words go. */
@@ -366,6 +381,30 @@ const openMedia: EditorAction<{ mode: "upload" | "library" }> = {
   run: (surface, { mode }) => (surface.openMedia(mode), done()),
 };
 
+const openCode: EditorAction<{ pos: number; window?: boolean }> = {
+  id: "editor.openCode",
+  tier: "T0",
+  input: schema({ pos: { type: "integer" }, window: { type: "boolean" } }, ["pos"]),
+  enabled: visual,
+  run: ({ editor }, { pos, window: large }) => ((large ? editor.commands.openCodeWindow(pos) : editor.commands.openSource(pos)) ? done() : refused("That block has no code to open.")),
+};
+
+const askDrawing: EditorAction<{ pos: number }> = {
+  id: "editor.askDrawing",
+  tier: "T0",
+  input: schema({ pos: { type: "integer" } }, ["pos"]),
+  enabled: visual,
+  run: ({ editor }, { pos }) => (editor.commands.askDrawing(pos) ? done() : refused("That block is not a drawing.")),
+};
+
+const readPage: EditorAction<None> = {
+  id: "editor.readPage",
+  tier: "T0",
+  input: NOTHING,
+  enabled: always,
+  run: (surface) => (surface.showPanel("checks"), surface.readPage(), done()),
+};
+
 // ── T2: preferences of this browser ──
 
 const setTypewriter: EditorAction<{ on?: boolean }> = {
@@ -442,6 +481,38 @@ const wikilink: EditorAction<None> = {
   run: ({ editor }) => (toggleWikilink(editor), done()),
 };
 
+/** Takes away whichever link the cursor is in, the whole of it and not only the selected part. */
+function removeLink(editor: Editor) {
+  for (const mark of ["link", "wikilink"]) {
+    if (editor.isActive(mark)) editor.chain().extendMarkRange(mark).unsetMark(mark).run();
+  }
+}
+
+/** Links the selection to an address or a page, in place of any link there; with nothing selected or linked, `words` go in as the link. */
+const setLink: EditorAction<{ url?: string; page?: string; words: string }> = {
+  id: "editor.setLink",
+  tier: "T1",
+  input: schema({ url: { type: "string" }, page: { type: "string" }, words: { type: "string" } }, ["words"]),
+  enabled: visual,
+  run: ({ editor }, { url, page, words }) => {
+    if (!url && !page) return refused("Give an address or a page.");
+    const mark = url ? { type: "link", attrs: { href: url } } : { type: "wikilink", attrs: { target: page } };
+    removeLink(editor);
+    const chain = editor.chain().focus();
+    if (editor.state.selection.empty) chain.insertContent({ type: "text", text: words, marks: [mark] }).run();
+    else chain.unsetMark("link").unsetMark("wikilink").setMark(mark.type, mark.attrs).run();
+    return done();
+  },
+};
+
+const unlink: EditorAction<None> = {
+  id: "editor.unlink",
+  tier: "T1",
+  input: NOTHING,
+  enabled: visual,
+  run: ({ editor }) => (removeLink(editor), done()),
+};
+
 const toggleList: EditorAction<{ list: (typeof LISTS)[number] }> = {
   id: "editor.toggleList",
   tier: "T1",
@@ -464,12 +535,188 @@ const insertTable: EditorAction<None> = {
   run: ({ editor }) => (editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), done()),
 };
 
-const insertSource: EditorAction<{ source: string }> = {
-  id: "editor.insertMarkdown",
+// These are run from the panels too, which work on the page while the Markdown view covers it: the page comes back with the change on it.
+
+/** What goes into the draft: Markdown, or the editor's own nodes when Markdown does not hold what is meant. */
+type PutIn = { markdown?: string; content?: JSONContent[]; from?: number; to?: number; stay?: boolean };
+
+/**
+ * Puts text or blocks at the cursor, at `from`, or in the place of what stands from `from` to `to`; nothing at all takes that away.
+ * `stay` leaves the cursor and the keys where they are. One press is one undo step.
+ */
+const putIn: EditorAction<PutIn> = {
+  id: "editor.putIn",
   tier: "T1",
-  input: schema({ source: { type: "string" } }, ["source"]),
+  input: schema({ markdown: { type: "string" }, content: { type: "array" }, from: { type: "integer" }, to: { type: "integer" }, stay: { type: "boolean" } }),
+  enabled: always,
+  run: ({ editor, parse }, { markdown, content = markdown ? parse(markdown) : [], from, to = from, stay = false }) => {
+    const size = editor.state.doc.content.size;
+    if (from !== undefined && to !== undefined && (from < 0 || to < from || to > size)) return refused("The draft changed since, so that place is gone.");
+    if (content.length === 0 && from === to) return refused("There is nothing to insert.");
+    const chain = editor.chain().command(({ tr }) => (closeHistory(tr), true));
+    if (!stay) chain.focus();
+    if (from === undefined || to === undefined) chain.insertContent(content);
+    else if (content.length === 0) chain.deleteRange({ from, to });
+    else chain.insertContentAt({ from, to }, content, { updateSelection: !stay });
+    return chain.run() ? done({ at: from ?? null }) : refused("It does not fit there.");
+  },
+};
+
+/** Changes words in place, all of them in one undo step. `was` is what a place has to say still, for a change worked out earlier. */
+const replaceWords: EditorAction<{ changes: { from: number; to: number; with: string; was?: string }[] }> = {
+  id: "editor.replaceWords",
+  tier: "T1",
+  input: schema({ changes: { type: "array", description: "Places in the draft and what each one says instead" } }, ["changes"]),
+  enabled: always,
+  run: ({ editor }, { changes }) => {
+    const { doc, tr } = editor.state;
+    if (changes.length === 0) return refused("There is nothing to change.");
+    if (changes.some(({ from, to, was }) => to > doc.content.size || (was !== undefined && doc.textBetween(from, to) !== was))) return refused("The draft changed since.");
+    // Last first, so that an earlier change never moves the later ones.
+    for (const { from, to, with: words } of [...changes].sort((a, b) => b.from - a.from)) tr.insertText(words, from, to);
+    editor.view.dispatch(tr);
+    return done({ changed: changes.length });
+  },
+};
+
+const linkWords: EditorAction<{ from: number; to: number; slug: string; was: string }> = {
+  id: "editor.linkWords",
+  tier: "T1",
+  input: schema({ from: { type: "integer" }, to: { type: "integer" }, slug: { type: "string" }, was: { type: "string" } }, ["from", "to", "slug", "was"]),
+  enabled: always,
+  run: ({ editor }, { from, to, slug, was }) => {
+    const { doc, tr, schema: nodes } = editor.state;
+    if (to > doc.content.size || doc.textBetween(from, to) !== was) return refused("The draft changed since.");
+    editor.view.dispatch(tr.addMark(from, to, nodes.marks.wikilink.create({ target: slug })));
+    return done();
+  },
+};
+
+/** Changes the block (or image) at `pos` where it stands: its settings, what kind of block it is, the code it holds. */
+const setBlock: EditorAction<{ pos: number; attributes?: Record<string, unknown>; type?: string; code?: string }> = {
+  id: "editor.setBlock",
+  tier: "T1",
+  input: schema({ pos: { type: "integer" }, attributes: { type: "object" }, type: { type: "string" }, code: { type: "string" } }, ["pos"]),
+  enabled: always,
+  run: ({ editor }, { pos, attributes, type, code }) => {
+    const { doc, tr, schema: nodes } = editor.state;
+    const node = pos <= doc.content.size ? doc.nodeAt(pos) : null;
+    if (!node) return refused("That block is not there any more.");
+    if (type) tr.setNodeMarkup(pos, nodes.nodes[type], attributes);
+    else if (attributes) tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attributes });
+    if (code !== undefined) writeCode(tr, pos, node, code);
+    editor.view.dispatch(tr);
+    return done();
+  },
+};
+
+/** Puts another text in the place of the whole draft, as one edit: an earlier version, or the draft with its blocks mended. */
+const setBody: EditorAction<{ body: JSONContent }> = {
+  id: "editor.setBody",
+  tier: "T1",
+  input: schema({ body: { type: "object" } }, ["body"]),
+  enabled: always,
+  run: ({ editor }, { body }) => (editor.commands.setContent(body) ? done() : refused("The text could not be put in.")),
+};
+
+const acceptRewrite: EditorAction<{ id?: string; stay?: boolean }> = {
+  id: "editor.acceptRewrite",
+  tier: "T1",
+  input: schema({ id: { type: "string" }, stay: { type: "boolean" } }),
+  enabled: always,
+  run: ({ editor }, { id, stay }) => ((stay ? editor.chain() : editor.chain().focus()).acceptRewrite(id).run() ? done() : refused("There is no such suggestion.")),
+};
+
+const acceptRewrites: EditorAction<None> = {
+  id: "editor.acceptRewrites",
+  tier: "T1",
+  input: NOTHING,
+  enabled: always,
+  run: ({ editor }) => (acceptAllRewrites(editor) ? done() : refused("No suggestion is waiting.")),
+};
+
+const acceptGhost: EditorAction<None> = {
+  id: "editor.acceptGhost",
+  tier: "T1",
+  input: NOTHING,
   enabled: visual,
-  run: (surface, { source }) => (source ? (insertMarkdown(surface, source), done()) : refused("There is nothing to insert.")),
+  run: ({ editor }) => (editor.chain().focus().acceptGhost().run() ? done() : refused("No suggestion is waiting.")),
+};
+
+/** Makes the changes a review proposes; `done` holds the ids of those that still had their place. */
+const applyFindings: EditorAction<{ items: ReviewItem[] }> = {
+  id: "editor.applyFindings",
+  tier: "T1",
+  input: schema({ items: { type: "array" } }, ["items"]),
+  enabled: always,
+  run: ({ editor }, { items }) => {
+    const { tr } = editor.state;
+    const applied = items.filter((item) => applyFinding(tr, item, sectionStart(tr.doc, item.heading))).map((item) => item.id);
+    if (applied.length === 0) return refused("The draft changed since.");
+    editor.view.dispatch(tr);
+    return done({ applied });
+  },
+};
+
+const moveDefinitionUp: EditorAction<{ term: string; pos: number; to: number }> = {
+  id: "editor.moveDefinition",
+  tier: "T1",
+  input: schema({ term: { type: "string" }, pos: { type: "integer" }, to: { type: "integer" } }, ["term", "pos", "to"]),
+  enabled: always,
+  run: ({ editor }, input) =>
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => moveDefinition(tr, input))
+      .scrollIntoView()
+      .run()
+      ? done()
+      : refused("The draft changed since."),
+};
+
+const formulaAlone: EditorAction<{ from: number; to: number; tex: string }> = {
+  id: "editor.formulaAlone",
+  tier: "T1",
+  input: schema({ from: { type: "integer" }, to: { type: "integer" }, tex: { type: "string" } }, ["from", "to", "tex"]),
+  enabled: visual,
+  run: ({ editor }, { from, to, tex }) =>
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => onItsOwnLine(tr, { from, to, tex, display: false }) !== null)
+      .run()
+      ? done()
+      : refused("The formula cannot stand on its own line there."),
+};
+
+const changeTable: EditorAction<{ at: CellAt; axis?: Axis; step?: TableStep; side?: Side }> = {
+  id: "editor.changeTable",
+  tier: "T1",
+  input: schema({ at: { type: "object", description: "The table's position and the row and column of a cell" }, axis: { type: "string", enum: ["row", "column"] }, step: { type: "string" }, side: { type: "string" } }, ["at"]),
+  enabled: visual,
+  run: ({ editor }, { at, axis, step, side }) => {
+    const tr = side ? alignColumn(editor.state, at, side) : axis && step ? stepTable(editor.state, at, axis, step) : null;
+    if (tr) editor.view.dispatch(tr);
+    editor.view.focus();
+    return tr ? done() : refused("The table cannot do that there.");
+  },
+};
+
+const doCheck: EditorAction<{ check: Check }> = {
+  id: "editor.doCheck",
+  tier: "T1",
+  input: schema({ check: { type: "object", description: "A note of Checks, with the button that was pressed as its action" } }, ["check"]),
+  enabled: always,
+  run: (surface, { check }) => (check.action ? (surface.doCheck(check), done()) : refused("That note has no button.")),
+};
+
+/** The other part gets it in its draft, or in the pending changes of a live one, with Undo. */
+const rewordPart: EditorAction<PartWording> = {
+  id: "editor.rewordPart",
+  tier: "T1",
+  input: schema({ slug: { type: "string" }, part: { type: "integer" }, find: { type: "string" }, with: { type: "string" } }, ["slug", "part", "find", "with"]),
+  enabled: always,
+  run: (surface, wording) => ({ ok: true, settled: surface.rewordPart(wording) }),
 };
 
 const insertItem: EditorAction<{ item: string; from?: number; to?: number }> = {
@@ -606,20 +853,21 @@ const replace: EditorAction<{ query: string; replacement: string; all?: boolean;
   },
 };
 
-const undo: EditorAction<None> = {
+/** `stay` keeps the keys in the field the press came from, such as a code window's. */
+const undo: EditorAction<{ stay?: boolean }> = {
   id: "editor.undo",
   tier: "T1",
-  input: NOTHING,
+  input: schema({ stay: { type: "boolean" } }),
   enabled: visual,
-  run: ({ editor }) => (editor.chain().focus().undo().run(), done()),
+  run: ({ editor }, { stay }) => ((stay ? editor.chain() : editor.chain().focus()).undo().run(), done()),
 };
 
-const redo: EditorAction<None> = {
+const redo: EditorAction<{ stay?: boolean }> = {
   id: "editor.redo",
   tier: "T1",
-  input: NOTHING,
+  input: schema({ stay: { type: "boolean" } }),
   enabled: visual,
-  run: ({ editor }) => (editor.chain().focus().redo().run(), done()),
+  run: ({ editor }, { stay }) => ((stay ? editor.chain() : editor.chain().focus()).redo().run(), done()),
 };
 
 const setPurpose: EditorAction<{ pos: number; line: string }> = {
@@ -637,15 +885,17 @@ const setPurpose: EditorAction<{ pos: number; line: string }> = {
   },
 };
 
-const setFields: EditorAction<{ fields: Partial<EditorFields> }> = {
+/** With a `notice` the change is said, with Undo on it: what the assistant wrote and the author took. */
+const setFields: EditorAction<{ fields: Partial<EditorFields>; notice?: FieldsNotice }> = {
   id: "editor.setFields",
   tier: "T1",
-  input: schema({ fields: { type: "object", description: "Field names of the Document panel and their new values" } }, ["fields"]),
+  input: schema({ fields: { type: "object", description: "Field names of the Document panel and their new values" }, notice: { type: "object" } }, ["fields"]),
   enabled: always,
-  run: (surface, { fields }) => {
+  run: (surface, { fields, notice }) => {
     const unknown = Object.keys(fields).find((key) => !(key in surface.fields));
     if (unknown) return refused(`There is no field called ${unknown}.`);
-    for (const key of Object.keys(fields) as (keyof EditorFields)[]) surface.setField(key, fields[key] as EditorFields[typeof key]);
+    if (notice) surface.takeFields(fields, notice);
+    else for (const key of Object.keys(fields) as (keyof EditorFields)[]) surface.setField(key, fields[key] as EditorFields[typeof key]);
     return done();
   },
 };
@@ -693,6 +943,9 @@ const EDITOR_ACTIONS = {
   openLink,
   openInsertMenu,
   openMedia,
+  openCode,
+  askDrawing,
+  readPage,
   setTypewriter,
   setGrammar,
   moveView,
@@ -701,7 +954,22 @@ const EDITOR_ACTIONS = {
   toggleWikilink: wikilink,
   toggleList,
   insertTable,
-  insertMarkdown: insertSource,
+  setLink,
+  unlink,
+  putIn,
+  replaceWords,
+  linkWords,
+  setBlock,
+  setBody,
+  acceptRewrite,
+  acceptRewrites,
+  acceptGhost,
+  applyFindings,
+  moveDefinition: moveDefinitionUp,
+  formulaAlone,
+  changeTable,
+  doCheck,
+  rewordPart,
   insertItem,
   insertBlockBelow,
   moveBlock,

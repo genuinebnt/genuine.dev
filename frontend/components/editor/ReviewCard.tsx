@@ -2,8 +2,9 @@
 
 import type { Transaction } from "@tiptap/pm/state";
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewReader, type ReviewSection } from "../../lib/admin/client";
-import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
+import { locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
 import { postBrief } from "../../lib/editor/postBrief";
 import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
@@ -125,10 +126,7 @@ export function ReviewCard({ session, reader }: { session: EditorSession; reader
   const accept = (item: ReviewItem) => {
     if (!editor) return;
     editor.commands.removeRewrites([cards.current.get(item.id) ?? ""]);
-    const tr = editor.state.tr;
-    if (!applyFinding(tr, item, sectionStart(editor.state.doc, item.heading))) return;
-    editor.view.dispatch(tr);
-    update(item.id, "accepted");
+    if (runAction("editor.applyFindings", { items: [item] }).ok) update(item.id, "accepted");
   };
 
   const show = (item: ReviewItem) => {
@@ -166,13 +164,9 @@ export function ReviewCard({ session, reader }: { session: EditorSession; reader
   const acceptAllFixes = () => {
     if (!editor) return;
     editor.commands.removeRewrites(fixable.flatMap((item) => cards.current.get(item.id) ?? []));
-    const tr = editor.state.tr;
-    const applied: number[] = [];
-    for (const item of fixable) {
-      if (applyFinding(tr, item, sectionStart(tr.doc, item.heading))) applied.push(item.id);
-    }
-    if (applied.length === 0) return;
-    editor.view.dispatch(tr);
+    const done = runAction("editor.applyFindings", { items: fixable });
+    if (!done.ok) return;
+    const { applied } = done.content as { applied: number[] };
     setRun((current) => (current ? { ...current, items: current.items.map((item) => (applied.includes(item.id) ? { ...item, state: "accepted" } : item)) } : current));
   };
 

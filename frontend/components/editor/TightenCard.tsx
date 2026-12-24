@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 import { ResultHead } from "./ResultHead";
@@ -51,7 +52,7 @@ export function TightenCard({ session, section, heading, onClose }: { session: E
       session.notify({ icon: "!", tone: "var(--warn)", text: "The section changed since", detail: "press Try again to tighten the new text" });
       return;
     }
-    editor.chain().focus().insertContentAt({ from, to }, renderer.parse(phase.markdown).content ?? []).run();
+    runAction("editor.putIn", { from, to, markdown: phase.markdown });
     onClose();
   };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { blockOfClaim } from "../../lib/editor/claims";
 import { byStanding, comparisonLine, STANDING_CHIP, type CompareReport } from "../../lib/editor/contradictions";
 import { comparePosts } from "./evidence";
@@ -35,7 +36,7 @@ export function ContradictionsCard({ session }: { session: EditorSession }) {
   const goTo = (claimId: string) => {
     const claim = rendered?.claims.find((candidate) => candidate.id === claimId);
     const at = editor && claim ? blockOfClaim(editor.state.doc, claim) : null;
-    if (editor && at) editor.chain().focus().setTextSelection(Math.min(at.pos + 1, editor.state.doc.content.size)).scrollIntoView().run();
+    if (at) runAction("editor.goTo", { pos: at.pos });
   };
 
   const ordered = [...comparisons].sort(byStanding);

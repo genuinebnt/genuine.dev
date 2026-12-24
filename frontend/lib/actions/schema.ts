@@ -11,6 +11,8 @@ function fits(value: unknown, property: Property): boolean {
       return Number.isInteger(value);
     case "object":
       return typeof value === "object" && value !== null && !Array.isArray(value);
+    case "array":
+      return Array.isArray(value);
     default:
       return true;
   }
@@ -26,7 +28,7 @@ export function invalidInput(schema: Schema, input: unknown): string | null {
     if (value === undefined) continue;
     const property = schema.properties[name];
     if (!property) return `There is no argument called \`${name}\`.`;
-    if (!fits(value, property)) return `\`${name}\` is not ${property.enum ? `one of ${property.enum.join(", ")}` : `a ${property.type}`}.`;
+    if (!fits(value, property)) return `\`${name}\` is not ${property.enum ? `one of ${property.enum.join(", ")}` : `${/^[aeiou]/.test(property.type ?? "") ? "an" : "a"} ${property.type}`}.`;
   }
   return null;
 }

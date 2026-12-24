@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import type { CodeTarget } from "../../lib/editor/codeBlocks";
 import { MAX_FIX_ROUNDS, canFix, describeOutcome, diffLines, runsToShow, type CodeOutcome, type LineChange } from "../../lib/editor/codeResults";
 import FillBar from "../ui/FillBar";
@@ -17,13 +18,13 @@ const DIFF_CONTEXT = 1;
  * none of it is marked "Readers can run it", and stays off with the reason when the site has no sandbox.
  */
 export function CodeBlocksGroup({ session }: { session: EditorSession }) {
-  const { codeBlocks, editor, aiModel } = session;
+  const { codeBlocks, aiModel } = session;
   const { hasCode, targets, results, status, testing, fix } = codeBlocks;
   const [shown, setShown] = useState<number | null>(null);
   if (!hasCode) return null;
 
   const off = status !== null && !status.available;
-  const goTo = (target: CodeTarget) => editor.chain().focus().setTextSelection(Math.min(target.pos + 1, editor.state.doc.content.size)).scrollIntoView().run();
+  const goTo = (target: CodeTarget) => void runAction("editor.goTo", { pos: target.pos });
 
   return (
     <div className="ed-codes" role="group" aria-label="Code blocks">

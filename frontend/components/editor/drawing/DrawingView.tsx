@@ -17,6 +17,7 @@ import { openSourceAt } from "../extensions/sourceView";
 import { cardsOf, CardWords } from "../CardWords";
 import { Rendered } from "../Rendered";
 import { SourceBox } from "../SourceBox";
+import { useSetAttributes } from "../useSetAttributes";
 import { DrawingAskBox } from "./DrawingAskBox";
 import { FlowFigure } from "./FlowFigure";
 import { LinesFigure } from "./LinesFigure";
@@ -29,7 +30,8 @@ import { useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
  * A timeline and a table are words, so a tap types in them; their ask box opens from the bar or the ✦ on an entry, and while it is open a
  * tap points at a part, as in the others.
  */
-export function DrawingView({ node, selected, updateAttributes, editor, getPos }: NodeViewProps) {
+export function DrawingView({ node, selected, editor, getPos }: NodeViewProps) {
+  const setAttributes = useSetAttributes(getPos);
   const drawing: DrawingSource = useMemo(() => ({ name: String(node.attrs.name ?? ""), source: String(node.attrs.source ?? "") }), [node.attrs.name, node.attrs.source]);
   const state = useEditorState({
     editor,
@@ -41,7 +43,7 @@ export function DrawingView({ node, selected, updateAttributes, editor, getPos }
       return { around, sourceOpen: openSourceAt(e.state) === pos, open, part: open ? asking.part : null };
     },
   });
-  const ask = useDrawingAsk({ editor, getPos, drawing, write: updateAttributes });
+  const ask = useDrawingAsk({ editor, getPos, drawing, write: setAttributes });
   const { phase, preview } = ask;
   const proposed = preview && !(phase.name === "ready" && phase.before) ? preview : null;
   const shown = proposed?.block ?? drawing.source;
@@ -88,7 +90,7 @@ export function DrawingView({ node, selected, updateAttributes, editor, getPos }
           ) : flow ? (
             <FlowFigure markdown={shown} parts={flow.parts} picked={state.part} fresh={fresh} onPick={tap} />
           ) : cards && !state.open && phase.name === "idle" ? (
-            <CardWords cards={cards} selected={selected} editor={editor} getPos={getPos} onChange={(source) => updateAttributes({ source })} onAsk={canAsk ? askAbout : undefined} />
+            <CardWords cards={cards} selected={selected} editor={editor} getPos={getPos} onChange={(source) => setAttributes({ source })} onAsk={canAsk ? askAbout : undefined} />
           ) : drawing.name !== "flow" ? (
             <LinesFigure directive={drawing.name} markdown={shown} picked={state.part} fresh={fresh} onDrawn={setDrawn} onPick={tap} />
           ) : (
@@ -130,7 +132,7 @@ export function DrawingView({ node, selected, updateAttributes, editor, getPos }
           <SourceBox
             source={drawing.source}
             label={`${describeBlock(node).name} source`}
-            onChange={(source) => updateAttributes({ source })}
+            onChange={(source) => setAttributes({ source })}
             onDone={() => {
               editor.commands.closeSource();
               editor.view.focus();

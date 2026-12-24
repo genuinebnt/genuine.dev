@@ -26,6 +26,7 @@ import { blockAtLine } from "../../lib/editor/blockLines";
 import { draftBlockTexts } from "../../lib/editor/referenceTies";
 import { ReferenceTie } from "./ReferenceTie";
 import { ReferenceHealth } from "./ReferenceHealth";
+import { useSetField } from "./useSetField";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
@@ -41,7 +42,8 @@ const Arrow = ({ down }: { down?: boolean }) => (
  * its body. Rows reorder with the arrows; authors already used on other posts are offered as you type.
  */
 export function ReferencesFold({ session }: { session: EditorSession }) {
-  const { fields, setField, docs } = session;
+  const { fields, docs } = session;
+  const setField = useSetField();
   const rows = fields.references;
   const [aiOpen, setAiOpen] = useState(false);
 

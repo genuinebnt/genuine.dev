@@ -1,5 +1,6 @@
 "use client";
 
+import { runAction } from "../../lib/actions/registry";
 import { useEffect, useState } from "react";
 import { useEditorState } from "@tiptap/react";
 import { acceptAllRewrites, aiSuggestion, type Rewrite } from "./extensions/aiSuggestion";
@@ -63,7 +64,7 @@ export function PendingProposals({ session }: { session: EditorSession }) {
       <span className="new">{current.text}</span>
       {current.stale && <span className="stale">you edited this block</span>}
       <div className="btns">
-        <button type="button" className="p" onClick={() => editor.chain().acceptRewrite(current.id).run()}>
+        <button type="button" className="p" onClick={() => void runAction("editor.acceptRewrite", { id: current.id, stay: true })}>
           Apply
         </button>
         <button type="button" onClick={edit}>

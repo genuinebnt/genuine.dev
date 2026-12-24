@@ -95,13 +95,13 @@ export function BlockTab({ session }: { session: EditorSession }) {
       <BlockSettings session={session} pos={pos} node={node} />
 
       {node.type.name === "directive" && attrs.name === "codebase" && (
-        <CodebaseInspector source={String(attrs.source ?? "")} commit={(source) => editor.commands.command(({ tr }) => Boolean(tr.setNodeMarkup(pos, undefined, { ...attrs, source })))} />
+        <CodebaseInspector source={String(attrs.source ?? "")} commit={(source) => runAction("editor.setBlock", { pos, attributes: { source } }).ok} />
       )}
 
       {hasCodeWindow(node) && (
         <div className="k-fld">
           <span className="k-fld-l">Source</span>
-          <button type="button" className="k-btn xs ed-ins-code" onClick={() => editor.commands.openCodeWindow(pos)}>
+          <button type="button" className="k-btn xs ed-ins-code" onClick={() => void runAction("editor.openCode", { pos, window: true })}>
             <ExpandIcon />
             Open the code window
           </button>

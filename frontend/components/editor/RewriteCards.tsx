@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useEditorState } from "@tiptap/react";
 import { acceptAllRewrites, aiSuggestion, type DiffLayout, type Rewrite } from "./extensions/aiSuggestion";
 import { tweakRewrite } from "./aiTasks";
+import { runAction } from "../../lib/actions/registry";
 import type { DiffOp } from "../../lib/editor/wordDiff";
 import { wordDelta } from "../../lib/editor/wordDiff";
 import { Popover } from "./Popover";
@@ -190,7 +191,7 @@ function PartCard({
         </div>
       )}
       <div className="k-ai-acts ag-tw">
-        <button type="button" className="go" onClick={() => editor.chain().focus().acceptRewrite(rewrite.id).run()}>
+        <button type="button" className="go" onClick={() => void runAction("editor.acceptRewrite", { id: rewrite.id })}>
           Accept <kbd>⌘↵</kbd>
         </button>
         <button type="button" onClick={() => editor.chain().focus().rejectRewrite(rewrite.id).run()}>
@@ -271,7 +272,7 @@ export function PhoneRewriteBar({ session }: { session: EditorSession }) {
   const tweakable = Boolean(first.instruction);
   return (
     <div className="ed-mrbar" role="group" aria-label="Proposed change">
-      <button type="button" className="go" onClick={() => editor.chain().focus().acceptRewrite(first.id).run()}>
+      <button type="button" className="go" onClick={() => void runAction("editor.acceptRewrite", { id: first.id })}>
         Accept
       </button>
       <button type="button" onClick={() => editor.chain().focus().rejectRewrite(first.id).run()}>
@@ -298,7 +299,7 @@ export function PhoneRewriteBar({ session }: { session: EditorSession }) {
                 type="button"
                 className="k-btn sm"
                 onClick={() => {
-                  acceptAllRewrites(editor);
+                  runAction("editor.acceptRewrites");
                   setMore(null);
                 }}
               >

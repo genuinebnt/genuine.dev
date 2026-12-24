@@ -47,21 +47,11 @@ const SHARED_HELPERS = [
   },
 ];
 
-/**
- * Every control of the editor runs an action from lib/actions (docs/AGENT-PLAN.md §31), so the assistant and ⌘K can do what a
- * button does. These hold the surfaces already moved: the layout, formatting and whole blocks.
- */
-const EDITS_WITHOUT_ACTION = [
-  {
-    selector: "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.name='dispatchLayout']",
-    message: "Run an action from lib/actions instead of changing the layout in an event handler.",
-  },
-  {
-    selector:
-      "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.property.name=/^(toggle(Bold|Italic|Strike|Code|BulletList|TaskList|Blockquote|CodeBlock)|setHeading|insertTable|duplicateBlock|moveBlock|deleteBlock|undo|redo)$/]:has(MemberExpression[property.name=/^(chain|commands)$/])",
-    message: "Run an action from lib/actions instead of editing in an event handler.",
-  },
-];
+/** The handlers of the workspace itself, which holds the layout; everything else in the editor is held by `genuine/edits-run-actions`. */
+const LAYOUT_IN_HANDLER = {
+  selector: "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.name='dispatchLayout']",
+  message: "Run an action from lib/actions instead of changing the layout in an event handler.",
+};
 
 /** @type {import("eslint").Linter.Config[]} */
 const eslintConfig = [
@@ -95,7 +85,14 @@ const eslintConfig = [
   },
   {
     files: ["components/editor/**/*.tsx"],
-    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, ...SHARED_HELPERS, RAW_ERROR_ON_SCREEN, ...EDITS_WITHOUT_ACTION] },
+    rules: { "no-restricted-syntax": ["error", SCROLL_IN_EFFECT, SERVER_ADDRESS_IN_MARKUP, ...SHARED_HELPERS, RAW_ERROR_ON_SCREEN, LAYOUT_IN_HANDLER] },
+  },
+  {
+    // The session loads documents and merges what was saved elsewhere, and an extension is what the editor itself does with a key or a paste.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "components/editor/extensions/**", "components/editor/useEditorSession.ts"],
+    plugins: { genuine },
+    rules: { "genuine/edits-run-actions": "error" },
   },
   {
     // Where the shared helpers are written, tests that stand in for the browser's clipboard, and scripts, which Node runs without the app's TypeScript.

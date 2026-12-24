@@ -2,11 +2,11 @@
 
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { existingLine, placesOf, readSeriesAnswer, reworded, seriesInstruction, seriesMaterial, type SeriesContext, type SeriesLine, type SeriesProposals, type Synonym } from "../../lib/editor/seriesLines";
 import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 import { insertBlocks } from "./aiTasks";
-import { rewordPart } from "./otherParts";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
@@ -55,7 +55,7 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
   const changed = () => session.notify({ icon: "!", tone: "var(--warn)", text: "The draft changed since", detail: "ask again to place this" });
 
   const accept = (line: SeriesLine) => {
-    const { editor, renderer } = session;
+    const { editor } = session;
     const text = (tweaks[line.kind] ?? line.text).trim();
     if (!editor || !text) return;
     if (line.current === null) {
@@ -63,7 +63,7 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
     } else {
       const found = existingLine(editor.state.doc, line.kind);
       if (!found || found.text !== line.current) return changed();
-      editor.chain().focus().insertContentAt({ from: found.from, to: found.to }, renderer.parse(text).content ?? []).run();
+      runAction("editor.putIn", { from: found.from, to: found.to, markdown: text });
     }
     settle(line.kind, "accepted");
   };
@@ -73,16 +73,13 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
     if (!editor) return;
     const places = placesOf(editor.state.doc, synonym.here);
     if (places.length === 0) return changed();
-    // Last first, so an earlier change never moves the later ones; one transaction, so one undo takes all of it back.
-    const tr = editor.state.tr;
-    for (const place of [...places].reverse()) tr.insertText(reworded(place, synonym.there), place.from, place.to);
-    editor.view.dispatch(tr);
-    settle(synonym.here, "accepted");
+    if (runAction("editor.replaceWords", { changes: places.map((place) => ({ from: place.from, to: place.to, with: reworded(place, synonym.there) })) }).ok) settle(synonym.here, "accepted");
   };
 
   const unifyThere = async (synonym: Synonym) => {
     const other = context.others.find((part) => part.part === synonym.part);
-    if (other && (await rewordPart(session, { slug: other.slug, part: synonym.part, find: synonym.there, with: synonym.here }))) settle(synonym.here, "accepted");
+    const asked = other && runAction("editor.rewordPart", { slug: other.slug, part: synonym.part, find: synonym.there, with: synonym.here });
+    if (asked?.ok && (await asked.settled)) settle(synonym.here, "accepted");
   };
 
   const tag = (key: string, name: string) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { TITLE_SHOWN } from "../../lib/editor/metadata";
 import { measureIdea, measureOpening, OPENING_SHOWN } from "../../lib/editor/titleLab";
 import { draftShareTitle } from "./aiTasks";
@@ -24,7 +25,7 @@ export function SharePreview({ session, onOpenLab }: { session: EditorSession; o
   const writeShareTitle = () => {
     setBusy(true);
     draftShareTitle(session)
-      .then((proposed) => proposed && session.takeFields({ ogTitle: proposed }, { text: "Share title written" }))
+      .then((proposed) => proposed && runAction("editor.setFields", { fields: { ogTitle: proposed }, notice: { text: "Share title written" } }))
       .catch(session.aiFailed)
       .finally(() => setBusy(false));
   };

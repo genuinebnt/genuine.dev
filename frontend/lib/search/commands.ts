@@ -174,6 +174,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
       { id: "editor-save", section: "page", label: "Save now", keys: "⌘S", run: () => runAction("editor.save") },
       { id: "editor-preview", section: "page", label: "Toggle preview", keys: "⌘P", run: () => runAction("editor.setPreview") },
       { id: "editor-typewriter", section: "page", label: "Toggle typewriter mode", keywords: ["focus", "center", "dim", "writing"], run: () => runAction("editor.setTypewriter") },
+      { id: "editor-read-page", section: "page", label: "Check accessibility", sub: "reads the finished page", keywords: ["a11y", "screen reader", "checks", "contrast"], run: () => runAction("editor.readPage") },
       { id: "editor-publish", section: "page", label: "Publish", sub: "make it public now", keys: "⌘⇧P", keywords: ["release", "ship", "go live"], run: () => runAction("editor.publish", { mode: "now" }) },
       { id: "editor-schedule", section: "page", label: "Schedule publishing", sub: "pick a date and time", keywords: ["later", "queue"], run: () => runAction("editor.publish", { mode: "schedule" }) },
       { id: "editor-unpublish", section: "page", label: "Unpublish", sub: "move it back to drafts", keywords: ["draft", "hide", "take down"], run: () => runAction("editor.unpublish") },

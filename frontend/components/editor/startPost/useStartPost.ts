@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
+import { runAction } from "../../../lib/actions/registry";
 import { adminStartFacts, adminStartOutlines, adminStartPromise, adminStartQuestion, adminStartSection, adminStartSource, ApiRequestError, type PromiseReview, type SourceReference } from "../../../lib/admin/client";
 import { aiErrorMessage } from "../../../lib/editor/aiErrorMessage";
 import type { EditorFields } from "../../../lib/editor/formState";
@@ -28,13 +29,12 @@ export function useStartPost(deps: {
   editor: Editor | null;
   renderer: MarkdownRenderer;
   fields: () => EditorFields;
-  setField: <K extends keyof EditorFields>(key: K, value: EditorFields[K]) => void;
   markdown: () => string;
   aiReady: boolean;
   notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
   onActiveChange: (active: boolean) => void;
 }) {
-  const { tab, editor, renderer, fields, setField, markdown, notify, onActiveChange } = deps;
+  const { tab, editor, renderer, fields, markdown, notify, onActiveChange } = deps;
   const [flow, setFlow] = useState(INITIAL_FLOW);
   // The ref moves with the action, not with the render after it, so a call made right after an action reads what the action did.
   const flowRef = useRef(flow);
@@ -108,11 +108,10 @@ export function useStartPost(deps: {
     (action: FlowAction) => {
       dispatchFlow(action);
       // The kind and promise belong to the draft (its metadata), so they are saved with it and seen from another device.
-      if (action.type === "chooseKind") setField("postKind", action.kind);
-      if (action.type === "setPromise") setField("promise", action.promise);
+      if (action.type === "chooseKind") runAction("editor.setFields", { fields: { postKind: action.kind } });
+      if (action.type === "setPromise") runAction("editor.setFields", { fields: { promise: action.promise } });
       if (action.type === "reset") {
-        setField("postKind", "");
-        setField("promise", "");
+        runAction("editor.setFields", { fields: { postKind: "", promise: "" } });
         cancel();
         setError(null);
         setRemoved([]);
@@ -121,7 +120,7 @@ export function useStartPost(deps: {
         setUnread(null);
       }
     },
-    [dispatchFlow, setField, cancel],
+    [dispatchFlow, cancel],
   );
 
   /** Runs one server call: a stale answer (the flow moved on) is dropped, and a refusal is shown on the step, not as a toast. */
@@ -169,10 +168,11 @@ export function useStartPost(deps: {
         return;
       }
       // Notes kept in this browser before pages could be read say no kind; they were all papers.
-      setField("references", [...references, { ...blankReference(), kind: kindForUrl(reference.url, reference.kind ?? "paper"), title: reference.title, url: reference.url, author: reference.author }]);
+      const added = { ...blankReference(), kind: kindForUrl(reference.url, reference.kind ?? "paper"), title: reference.title, url: reference.url, author: reference.author };
+      runAction("editor.setFields", { fields: { references: [...references, added] } });
       notify({ icon: "✓", tone: "var(--grn)", text: "Added to references", detail: reference.title });
     },
-    [fields, setField, notify],
+    [fields, notify],
   );
 
   const findFacts = useCallback(

@@ -4,6 +4,7 @@ import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useEditorState } from "@tiptap/react";
+import { runAction } from "../../../lib/actions/registry";
 import { checkPromise, PROMISE_EXAMPLES, PROMISE_LIMIT, summaryFromPromise } from "../../../lib/editor/startPost/promise";
 import { changeFor, changeProblem, MAX_EXTRA_NEEDS, MAX_HEADINGS } from "../../../lib/editor/startPost/recipeChanges";
 import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
@@ -52,7 +53,7 @@ export function StartEntry({ session }: { session: EditorSession }) {
   const half = flow.kind !== null || flow.pieces.length > 0;
   const open = () => {
     dispatch({ type: "begin" });
-    session.dispatchLayout({ type: "openRight", tab: "start" });
+    runAction("editor.openPanel", { panel: "start" });
   };
   if (half) {
     const where = flow.way === "interview" ? `Interview, question ${questionsAsked(flow)}` : STEP_NAME[flow.step];
@@ -167,7 +168,7 @@ export function PromiseBar({ session }: { session: EditorSession }) {
         <span className="ab-k">Promise</span>
         <span>{flow.promise}</span>
         {seeds && (
-          <button type="button" className="ab-btn ghost sm" onClick={() => session.takeFields({ summary }, { text: "Summary set" })}>
+          <button type="button" className="ab-btn ghost sm" onClick={() => runAction("editor.setFields", { fields: { summary }, notice: { text: "Summary set" } })}>
             Use as summary
           </button>
         )}

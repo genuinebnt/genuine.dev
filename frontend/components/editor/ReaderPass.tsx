@@ -27,7 +27,12 @@ const ANSWER_LIMIT_MS = 30_000;
 export function ReaderPass({ session }: { session: EditorSession }) {
   const [state, setState] = useState<State>({ phase: "idle" });
   const draft = useDraftMessage(session, READER_VIEWS[0].theme);
-  const start = () => draft && setState({ phase: "reading", draft, view: 0, found: [] });
+  const { pageAsked, setPageAsked } = session;
+  useEffect(() => {
+    if (!pageAsked || !draft) return;
+    setPageAsked(false);
+    setState({ phase: "reading", draft, view: 0, found: [] });
+  }, [pageAsked, setPageAsked, draft]);
 
   if (state.phase === "reading") {
     return (
@@ -63,7 +68,7 @@ export function ReaderPass({ session }: { session: EditorSession }) {
     <>
       <div className="ed-group">
         <SheetRow name="Accessibility" about={about} count={state.phase === "done" ? state.found.length : undefined}>
-          <button type="button" className="k-btn xs" disabled={!draft} onClick={start}>
+          <button type="button" className="k-btn xs" disabled={!draft} onClick={() => runAction("editor.readPage")}>
             {state.phase === "idle" ? "Read the page" : "Read again"}
           </button>
         </SheetRow>

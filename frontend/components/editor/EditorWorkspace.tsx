@@ -24,6 +24,7 @@ import { openPhotoDrawing, runCodeTool } from "./runTool";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { FormulaBox } from "./FormulaBox";
+import { rewordPart } from "./otherParts";
 import { PasteAsMenu } from "./PasteAsMenu";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
 import { TraceDialog } from "./TraceDialog";
@@ -245,12 +246,12 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   );
   const showLine = useCallback(
     (line: number) => {
-      if (layout.view !== "markdown") dispatchLayout({ type: "setView", view: "markdown" });
+      runAction("editor.setView", { view: "markdown" });
       setJumpLine(line);
     },
-    [layout.view, dispatchLayout],
+    [],
   );
-  const onCheckAction = (check: Check) => check.action && runCheckAction(session, check.action.run, check.action.ai, { focusField, showLine, compareRepeat: (repeat) => setOverlay({ kind: "repeat", repeat }) });
+  const onCheckAction = (check: Check) => void runAction("editor.doCheck", { check });
 
   /** Writes the block the owner described: the composer shows it as a card, checked, and inserts it on Accept. */
   const describeBlock = (description: string) => {
@@ -290,6 +291,10 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     status: fields.status,
     fields,
     setField: session.setField,
+    takeFields: session.takeFields,
+    doCheck: ({ action }) => action && runCheckAction(session, action.run, action.ai, { focusField, showLine, compareRepeat: (repeat) => setOverlay({ kind: "repeat", repeat }) }),
+    readPage: () => session.setPageAsked(true),
+    rewordPart: (wording) => rewordPart(session, wording),
     parse: (source) => session.renderer.parse(source).content ?? [],
     save: () => void saveOrPublish(),
     unpublish: () => void session.unpublish(),

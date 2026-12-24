@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
+import { runAction } from "../../lib/actions/registry";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { withPurposes, type PurposeLine } from "../../lib/editor/purposes";
 import type { ComposeTarget } from "./useComposer";
@@ -19,5 +20,5 @@ export function blockSpan(doc: Node, target: ComposeTarget): [number, number] {
 export function applyAnswer(editor: Editor, renderer: MarkdownRenderer, target: ComposeTarget, markdown: string, where: "here" | "below" = "here", purposes: PurposeLine[] = []): void {
   const content = withPurposes(renderer.parse(markdown), purposes).content ?? [];
   const range = target.mode === "replace" && where === "below" ? { from: target.to, to: target.to } : { from: target.from, to: target.to };
-  editor.chain().focus().insertContentAt(range, content).run();
+  runAction("editor.putIn", { ...range, content });
 }

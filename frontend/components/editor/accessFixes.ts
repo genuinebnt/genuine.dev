@@ -1,3 +1,4 @@
+import { runAction } from "../../lib/actions/registry";
 import { extractSvg, withCleanedSvg } from "../../lib/editor/svgClean";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { blockBody, captionedOpening, figureWords, withReducedMotion } from "../../lib/editor/figureText";
@@ -14,9 +15,7 @@ function blockAt(session: EditorSession, line: number): { range: { from: number;
   return range ? { range, markdown: serialize(editor.state.doc.slice(range.from, range.to).content) } : null;
 }
 
-function replaceBlock(session: EditorSession, range: { from: number; to: number }, markdown: string) {
-  session.editor?.chain().focus().insertContentAt(range, session.renderer.parse(markdown).content ?? []).run();
-}
+const replaceBlock = (range: { from: number; to: number }, markdown: string): boolean => runAction("editor.putIn", { ...range, markdown }).ok;
 
 /**
  * "It uses a colour literal": the drawing goes through the cleaner, which puts colours close to a theme token on that token and
@@ -29,7 +28,7 @@ export function putColoursOnTokens(session: EditorSession, line: number): boolea
   try {
     const cleaned = session.renderer.cleanSvg(found.svg);
     const mapped = cleaned.colours.reduce((total, change) => total + change.count, 0);
-    replaceBlock(session, block.range, withCleanedSvg(block.markdown, found, cleaned.svg));
+    replaceBlock(block.range, withCleanedSvg(block.markdown, found, cleaned.svg));
     session.notify({
       icon: "✓",
       tone: mapped > 0 ? "var(--grn)" : "var(--dim)",
@@ -54,7 +53,7 @@ export function addReducedMotion(session: EditorSession, line: number): boolean 
     session.notify({ icon: "?", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "only CSS animation can be held still by a rule" });
     return false;
   }
-  replaceBlock(session, block.range, next);
+  replaceBlock(block.range, next);
   session.notify({ icon: "✓", tone: "var(--grn)", text: "Added a still version", detail: "for readers who ask for less motion · ⌘Z undoes it" });
   return true;
 }
@@ -70,7 +69,7 @@ export function calmMotion(session: EditorSession, line: number): boolean {
     session.notify({ icon: "?", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "its parts run at speeds that cannot all be calmed at once" });
     return false;
   }
-  replaceBlock(session, block.range, next);
+  replaceBlock(block.range, next);
   session.notify({ icon: "✓", tone: "var(--grn)", text: "Calmed the motion", detail: "no fast flashes, and it rests within 5 seconds · ⌘Z undoes it" });
   return true;
 }
@@ -94,7 +93,7 @@ export async function captionFigure(session: EditorSession, line: number): Promi
     session.notify({ icon: "?", tone: "var(--warn)", text: "The AI did not write a caption", detail: "nothing was changed" });
     return true;
   }
-  replaceBlock(session, block.range, next);
+  replaceBlock(block.range, next);
   session.notify({ icon: "✓", tone: "var(--grn)", text: "Added a caption", detail: "⌘Z undoes it" });
   return true;
 }

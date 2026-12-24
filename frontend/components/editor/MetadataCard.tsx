@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNote, uniqueSlug } from "../../lib/editor/metadata";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { plural } from "../../lib/plural";
@@ -109,10 +110,10 @@ export function MetadataCard({ session }: { session: EditorSession }) {
         mark(row.id, "failed");
         return;
       }
-      session.takeFields({ slug: row.proposed }, { text: "Address set" });
-    } else if (row.kind === "share") session.takeFields({ ogTitle: row.proposed }, { text: "Share title set" });
-    else if (row.kind === "description") session.takeFields({ summary: row.proposed }, { text: "Summary set" });
-    else if (row.kind === "tags") session.takeFields({ tags: mergeTags(fields.tags, row.proposed) }, { text: "Tags added" });
+      runAction("editor.setFields", { fields: { slug: row.proposed }, notice: { text: "Address set" } });
+    } else if (row.kind === "share") runAction("editor.setFields", { fields: { ogTitle: row.proposed }, notice: { text: "Share title set" } });
+    else if (row.kind === "description") runAction("editor.setFields", { fields: { summary: row.proposed }, notice: { text: "Summary set" } });
+    else if (row.kind === "tags") runAction("editor.setFields", { fields: { tags: mergeTags(fields.tags, row.proposed) }, notice: { text: "Tags added" } });
     else {
       // The image must still be where it was and still without alt text; an edit since leaves it alone.
       const node = editor?.state.doc.nodeAt(row.pos);

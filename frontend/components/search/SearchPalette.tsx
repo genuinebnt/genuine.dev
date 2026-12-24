@@ -554,7 +554,7 @@ export default function SearchPalette({
     rememberSearch(state.query);
     if (item.type === "tool") {
       close();
-      if (newTab && insertable) runAction("editor.insertMarkdown", { source: item.tool.copy });
+      if (newTab && insertable) runAction("editor.putIn", { markdown: item.tool.copy });
       else copy(item.tool.copy);
       return;
     }
@@ -592,7 +592,7 @@ export default function SearchPalette({
         return copy(content);
       case "insert":
         close();
-        return void runAction("editor.insertMarkdown", { source: content });
+        return void runAction("editor.putIn", { markdown: content });
       case "draft":
         return newDraftFrom(content);
       case "again":

@@ -10,6 +10,7 @@ import { topicColor } from "../../lib/topic";
 import { Select } from "../ui/Select";
 import { Typeahead } from "../ui/Typeahead";
 import type { EditorSession } from "../editor/useEditorSession";
+import { useSetField } from "../editor/useSetField";
 import { useDraftCover } from "./useDraftCover";
 import { CoverArt } from "./CoverArt";
 
@@ -64,7 +65,8 @@ function Tile({ spec, label, note, on, onPick }: { spec: CoverSpec; label: strin
  * rule-based suggestions or the full catalogue. Nothing chosen means the automatic pick.
  */
 export function CoverSelector({ session }: { session: EditorSession }) {
-  const { fields, setField, topics, aiModel, ask, aiFailed, markdown, rendered } = session;
+  const setField = useSetField();
+  const { fields, topics, aiModel, ask, aiFailed, markdown, rendered } = session;
   const [round, setRound] = useState(0);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(ALL);

@@ -100,7 +100,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       ...(changes.cover_alt !== undefined && { coverAlt: changes.cover_alt }),
     };
     const count = Object.keys(taken).length;
-    if (count > 0) session.takeFields(taken, { text: `${plural(count, "field")} updated` });
+    if (count > 0) runAction("editor.setFields", { fields: taken, notice: { text: `${plural(count, "field")} updated` } });
   };
 
   return (
@@ -155,7 +155,7 @@ function Essentials({ session, missing }: { session: EditorSession; missing: Set
   const writeSummary = () => {
     setWriting(true);
     draftSummary(session)
-      .then((summary) => summary && session.takeFields({ summary }, { text: "Summary written" }))
+      .then((summary) => summary && runAction("editor.setFields", { fields: { summary }, notice: { text: "Summary written" } }))
       .catch(session.aiFailed)
       .finally(() => setWriting(false));
   };

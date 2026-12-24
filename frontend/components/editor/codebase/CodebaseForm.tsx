@@ -1,5 +1,6 @@
 "use client";
 
+import { runAction } from "../../../lib/actions/registry";
 import { copyText } from "../../../lib/copyCheck";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { languageFor } from "../../../lib/codeProject/highlight";
@@ -139,8 +140,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
     setProblem(result.ok ? null : result.error.message);
     return result.ok;
   };
-  const undo = () => void editor.commands.undo();
-  const redo = () => void editor.commands.redo();
+  const undo = () => void runAction("editor.undo", { stay: true });
+  const redo = () => void runAction("editor.redo", { stay: true });
 
   /** Opens the folders a path sits in, so the file being worked on is never hidden in the explorer. */
   const reveal = (path: string) => {

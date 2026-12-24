@@ -11,6 +11,7 @@ import { composeActionEffect, composeActionsFor } from "../../lib/editor/compose
 import { blockRangeAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
 import type { Tool } from "../../lib/editor/tools";
 import { dismissTrigger, type TriggerStorage } from "./extensions/suggestions";
+import { linkedWords } from "./linkedWords";
 import { giveLinkForm } from "./linkForms";
 import { Popover } from "./Popover";
 import { runTool } from "./runTool";
@@ -170,7 +171,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
   const clearTrigger = () => {
     if (!editor || !slash) return null;
     const range = triggerRange(session, slash.range);
-    editor.chain().focus().deleteRange(range).run();
+    runAction("editor.putIn", { ...range, content: [] });
     // The paragraph held only the trigger, so it is gone and the answer takes its place.
     return range.from !== slash.range.from ? range.from : null;
   };
@@ -184,7 +185,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
   /** A registry tool decides for itself where its answer goes, so only the typed text is taken away: an emptied line stays. */
   const runAssistantTool = (tool: Tool) => {
     if (!editor || !slash) return;
-    editor.chain().focus().deleteRange(slash.range).run();
+    runAction("editor.putIn", { ...slash.range, content: [] });
     runTool(session, tool);
   };
 
@@ -410,14 +411,7 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
     const option = options[index];
     if (!editor || !wikilink || !option) return;
     const { target, label } = linkTo(session, option);
-    editor
-      .chain()
-      .focus()
-      .insertContentAt(wikilink.range, [
-        { type: "text", text: label, marks: [{ type: "wikilink", attrs: { target } }] },
-        { type: "text", text: " " },
-      ])
-      .run();
+    runAction("editor.putIn", { ...wikilink.range, content: linkedWords(label, target) });
   };
   const [active, setActive] = useMenuKeys(editor?.storage.wikilinkTrigger, options.length, choose, wikilink === null ? "" : `[[${query}`);
   const listId = useId();
@@ -454,23 +448,6 @@ function linkAround(editor: Editor): { from: number; to: number; url: string } |
   return range ? { from: range.from, to: range.to, url: String(editor.getAttributes("link").href ?? "") } : null;
 }
 
-/** Takes away whichever link the cursor is in, the whole of it and not only the selected part. */
-function unlink(editor: Editor) {
-  for (const mark of ["link", "wikilink"]) {
-    if (editor.isActive(mark)) editor.chain().extendMarkRange(mark).unsetMark(mark).run();
-  }
-}
-
-/** Puts `mark` on the selection in place of any link there; with nothing selected or linked, `text` goes in as the link. */
-function setLinkMark(editor: Editor, mark: { type: "link" | "wikilink"; attrs: Record<string, string> }, text: string) {
-  unlink(editor);
-  if (editor.state.selection.empty) {
-    editor.chain().focus().insertContent({ type: "text", text, marks: [mark] }).run();
-    return;
-  }
-  editor.chain().focus().unsetMark("link").unsetMark("wikilink").setMark(mark.type, mark.attrs).run();
-}
-
 /**
  * ⌘K over a selection: a URL makes a link, anything else searches pages and makes a
  * wikilink (EditorParts, "Link · and [[wikilink]]").
@@ -500,12 +477,12 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
   };
   const linkPage = (option: LinkOption) => {
     const { target, label } = linkTo(session, option);
-    setLinkMark(editor, { type: "wikilink", attrs: { target } }, label);
+    runAction("editor.setLink", { page: target, words: label });
     close();
   };
   const apply = () => {
     if (url) {
-      setLinkMark(editor, { type: "link", attrs: { href: url } }, value.trim());
+      runAction("editor.setLink", { url, words: value.trim() });
       close();
     } else if (options[active]) linkPage(options[active]);
   };
@@ -571,7 +548,7 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
           <button
             type="button"
             onClick={() => {
-              unlink(editor);
+              runAction("editor.unlink");
               close();
             }}
           >

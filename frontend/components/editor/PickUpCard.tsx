@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { adminRevision, adminRevisions } from "../../lib/admin/client";
 import { listInbox } from "../../lib/agent/inbox";
 import { daysAway, lastEdited, pickUp, placeWords, waitingFor, type PickUp, type Place } from "../../lib/editor/pickUp";
@@ -75,7 +76,7 @@ export function PickUpCard({ session }: { session: EditorSession }) {
       }
       return at === null;
     });
-    if (at !== null) editor.chain().focus().setTextSelection(at + 1).scrollIntoView().run();
+    if (at !== null) runAction("editor.goTo", { pos: at });
     dismiss();
   };
   const where = brief.where;

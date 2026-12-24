@@ -1,4 +1,5 @@
-import type { Node as ProseNode } from "@tiptap/pm/model";
+import { Fragment, type Node as ProseNode } from "@tiptap/pm/model";
+import { runAction } from "../../lib/actions/registry";
 import { CAPTION_INSTRUCTION, isIdentity, sortOrder, type SortDirection } from "../../lib/editor/blockActions";
 import { blockRangeAt, insertTargetAt } from "../../lib/editor/composeTargets";
 import { runnableIndex } from "../../lib/editor/selectionActions";
@@ -39,21 +40,12 @@ export function sortTable(session: EditorSession, pos: number, column: number, d
   const order = sortOrder(body.map((row) => Array.from({ length: row.childCount }, (_, cell) => row.child(cell).textContent)), column, direction);
   if (isIdentity(order)) return false;
   const rows = [...(hasHeader && table.firstChild ? [table.firstChild] : []), ...order.map((index) => body[index])];
-  editor.view.dispatch(editor.state.tr.replaceWith(pos + 1, pos + table.nodeSize - 1, rows));
-  return true;
+  return runAction("editor.putIn", { from: pos, to: pos + table.nodeSize, content: [table.copy(Fragment.from(rows)).toJSON()], stay: true }).ok;
 }
 
 /** Switches a callout's tone. A menu pick by the author, not a model's answer, so it is applied straight away (⌘Z undoes it). */
 export function setVariant(session: EditorSession, pos: number, variant: string): void {
-  session.editor
-    ?.chain()
-    .command(({ tr }) => {
-      const node = tr.doc.nodeAt(pos);
-      if (!node) return false;
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, variant });
-      return true;
-    })
-    .run();
+  runAction("editor.setBlock", { pos, attributes: { variant } });
 }
 
 /**
@@ -71,7 +63,7 @@ export function fixDirectiveArguments(session: EditorSession, pos: number): void
     return;
   }
   if (plan.mended > 0) {
-    editor.chain().focus().insertContentAt(range, renderer.parse(plan.markdown).content ?? []).run();
+    runAction("editor.putIn", { ...range, markdown: plan.markdown });
     notify({ icon: "✓", tone: "var(--grn)", text: `Fixed ${plural(plan.mended, "problem")} by rule`, detail: plan.kind === "assist" ? "the rest is with the assistant" : "⌘Z undoes it" });
   }
   if (plan.kind === "assist") {

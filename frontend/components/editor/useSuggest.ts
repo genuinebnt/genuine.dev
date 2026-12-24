@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
+import { runAction } from "../../lib/actions/registry";
 import { mixText, parseVersions, SUGGEST_INSTRUCTION, togglePick, type Pick } from "../../lib/editor/suggest";
 import { codeFromAnswer } from "../../lib/editor/codeActions";
 import { recordOutcome } from "../../lib/admin/outcomes";
@@ -127,7 +128,7 @@ export function useSuggest(deps: {
     else {
       const content = form === "code" ? [{ type: "text", text }] : inlineAnswer({ renderer }, text);
       if (typeof content === "string") return;
-      editor.chain().focus().insertContentAt({ from, to }, content).run();
+      runAction("editor.putIn", { from, to, content });
     }
     recordOutcome(SUGGESTED, "accepted");
     setState({ phase: "idle" });
