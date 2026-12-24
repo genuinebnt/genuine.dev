@@ -1,5 +1,7 @@
 //! Exported runs (docs/AGENT-PLAN.md §63 H7): the owner exports a finished run, and anyone may read the copy by its hash.
 
+use std::sync::Arc;
+
 use agent_core::RunId;
 use agent_ports::RunStore;
 use agent_runtime::hooks::Scrubber;
@@ -15,6 +17,7 @@ use uuid::Uuid;
 
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
+use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::run_snapshots;
 
 pub fn routes() -> Router<AppState> {
@@ -42,6 +45,7 @@ async fn recent(
 async fn export(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(domains): State<Arc<AgentDomains>>,
     Path(run): Path<Uuid>,
 ) -> Result<Json<Exported>, ApiError> {
     let records = crate::infra::agent::run_store(pool.clone())
@@ -60,7 +64,8 @@ async fn export(
                 extras
                     .iter()
                     .filter_map(crate::infra::ai::resolve_extra_key),
-            ),
+            )
+            .chain(domains.held_credentials()),
     );
     let snapshot = run_snapshots::snapshot_of(&records, &|text| scrubber.mask(text))
         .map_err(|_| ApiError::Internal)?;

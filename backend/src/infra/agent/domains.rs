@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 
-use agent_connect::{Connectors, Options, Secrets};
+use agent_connect::{Condition, Connectors, Credential, Offer, Options, Secrets};
 use agent_core::{EffectClass, Limits, RolePolicy, ToolDescriptor, ToolName};
 use agent_domain::{
     AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool,
@@ -49,14 +49,15 @@ use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::passages_pack;
 use super::research_pack;
 use super::router_port::{LateRouter, RouterPort};
+use super::servers::{self, Grant, Held, HeldCredentials, Server};
 use super::skill_log::PgSkillLog;
 use super::spec_agents::SpecAgents;
 use super::{
     blocks_pack, calendar_pack, cover_pack, docs_pack, drafts_pack, editor_pack, glossary_pack,
     grammar_pack, ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack,
     notes_pack, notifications_pack, operations_pack, redirects_pack, removals_pack, replace_pack,
-    reply_pack, resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack,
-    tags_pack, views_pack, web_pack,
+    reply_pack, resolve_pack, reviews_pack, sample_pack, series_pack, servers_pack, settings_pack,
+    social_pack, tags_pack, views_pack, web_pack,
 };
 use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
 use crate::domain::is_public_address;
@@ -112,7 +113,7 @@ fn built_in_files() -> InMemoryFiles {
 }
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 36] = [
+const BUILT_IN: [&str; 37] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
@@ -124,6 +125,7 @@ const BUILT_IN: [&str; 36] = [
     include_str!("domains/tags/domain.json"),
     include_str!("domains/series/domain.json"),
     include_str!("domains/reviews/domain.json"),
+    include_str!("domains/servers/domain.json"),
     include_str!("domains/settings/domain.json"),
     include_str!("domains/grammar/domain.json"),
     include_str!("domains/guestbook/domain.json"),
@@ -192,6 +194,8 @@ pub struct DomainSettings {
 #[derive(Clone)]
 struct Shared {
     outside: Arc<Connectors>,
+    /// The credentials `outside` signs in with, handed out one call at a time.
+    credentials: Held,
     origins: Vec<String>,
     secret_names: BTreeSet<String>,
     /// Starts the helper runs of `research.ask` and `web.research`; attached once their rosters exist.
@@ -225,9 +229,65 @@ impl Dispatch for HostDispatch {
     }
 }
 
+/// A server the owner connected, as the contract it is mounted as and what that contract may reach.
+#[derive(Clone)]
+struct Mounted {
+    loaded: Loaded,
+    grant: Grant,
+}
+
+/// The contracts a roster is built from, in order: the ones that ship, the ones from the owner's folder, and one for each
+/// server the owner connected.
+#[derive(Clone, Default)]
+struct Contracts {
+    /// Without the servers', and with no agent changed for them.
+    own: Vec<Loaded>,
+    servers: Vec<Mounted>,
+    all: Vec<Loaded>,
+}
+
+impl Contracts {
+    fn new(own: Vec<Loaded>, servers: Vec<Mounted>) -> Self {
+        let mut all = own.clone();
+        // A pack is an agent's only when the agent names it, and no contract that ships can name a server of the owner's.
+        if let Some(assistant) = all
+            .iter_mut()
+            .flat_map(|loaded| &mut loaded.contract.agents)
+            .find(|agent| agent.spec.name == Audience::Admin.agent_name())
+        {
+            let names = servers
+                .iter()
+                .map(|server| server.loaded.contract.domain.clone());
+            assistant.spec.packs.extend(names);
+        }
+        all.extend(servers.iter().map(|server| server.loaded.clone()));
+        Self { own, servers, all }
+    }
+
+    /// Those that ship and those from the owner's folder, which is all that visitors' runs are built from.
+    fn own(contracts: Vec<Loaded>) -> Self {
+        Self::new(contracts, Vec::new())
+    }
+
+    fn grant(&self, domain: &str) -> Option<&Grant> {
+        self.servers
+            .iter()
+            .find(|server| server.loaded.contract.domain == domain)
+            .map(|server| &server.grant)
+    }
+}
+
+impl std::ops::Deref for Contracts {
+    type Target = [Loaded];
+
+    fn deref(&self) -> &[Loaded] {
+        &self.all
+    }
+}
+
 /// What the contracts came to: replaced as one piece by a reload, so a reader never sees half of a reload.
 struct Live {
-    contracts: Vec<Loaded>,
+    contracts: Contracts,
     /// Built once per load, so its tool caches (the site's reads) are shared by every visitor's run. The owner's roster is
     /// built per run because its admin tools hold that request's port, so its caches last one run.
     guest: Roster,
@@ -248,6 +308,8 @@ pub struct AgentDomains {
     guest_port: Arc<RouterPort>,
     /// Held for the whole of a reload, so two reloads never read the folder at once.
     reloading: std::sync::Mutex<()>,
+    /// Held while the owner's servers are read and mounted, so the last to finish is also the last to have read them.
+    mounting: tokio::sync::Mutex<()>,
     /// How many of the contracts ship with the app; the rest came from the owner's folder.
     built_in: usize,
     /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
@@ -264,7 +326,7 @@ pub struct AgentDomains {
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
-const SWITCHES_KEY: &str = "agent_packs_off";
+pub(super) const SWITCHES_KEY: &str = "agent_packs_off";
 /// The `site_settings` key the owner's choices to switch on an `OFF_BY_DEFAULT` pack are kept under.
 const ENABLED_KEY: &str = "agent_packs_on";
 /// Packs that send what they are given to someone else, so they stay off until the owner switches them on.
@@ -307,6 +369,8 @@ pub struct Roster {
     pub drafts: Arc<dyn super::admin_pack::AdminDispatch>,
     /// Set for one run when the owner asked for one model route in place of the agent's own, such as the small model.
     pub only_route: Option<&'static str>,
+    /// The credentials the run's connectors sign in with, so its scrubber knows what to mask.
+    pub credentials: Held,
 }
 
 impl Roster {
@@ -329,13 +393,15 @@ impl AgentDomains {
             .map_err(|error| config_error("contracts", error))?;
         let router = LateRouter::default();
         let secrets = Secrets::new(settings.secrets.clone());
+        let secret_names = secrets.names().map(str::to_owned).collect();
+        let credentials: Held = Arc::new(HeldCredentials::new(secrets));
         let helpers = Arc::new(LateHelpers::default());
         let web = LiveWeb::new(pool.clone(), &crate::config::site_url())
             .map_err(|error| config_error("web research", error))?;
         let shared = Shared {
             outside: Arc::new(
                 Connectors::new(
-                    secrets.clone(),
+                    credentials.clone(),
                     Options {
                         allow_plain_http: settings.allow_plain_http,
                         // Plain http is only ever on to try a server on this machine.
@@ -348,8 +414,9 @@ impl AgentDomains {
                 )
                 .map_err(|error| config_error("connectors", error))?,
             ),
+            credentials,
             origins: settings.allowed_origins.clone(),
-            secret_names: secrets.names().map(str::to_owned).collect(),
+            secret_names,
             web: Arc::new(web_pack::Research::new(helpers.clone(), Arc::new(web))),
             helpers,
             lookups: Arc::new(Lookups::new(
@@ -366,7 +433,7 @@ impl AgentDomains {
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
-            &contracts,
+            &Contracts::own(contracts.clone()),
             pool,
             guest_port.clone(),
             &shared,
@@ -384,6 +451,7 @@ impl AgentDomains {
                 let mut with = contracts.clone();
                 let domain = loaded.contract.domain.clone();
                 with.push(loaded);
+                let with = Contracts::own(with);
                 // Every audience is tried: a contract that only fails for one would otherwise break that audience's runs.
                 let tried = Audience::ALL.into_iter().try_for_each(|audience| {
                     build(
@@ -398,7 +466,7 @@ impl AgentDomains {
                 match tried {
                     Ok(()) => {
                         folders.insert(domain, name);
-                        contracts = with;
+                        contracts = with.own;
                     }
                     Err(why) => refused.push((name, why)),
                 }
@@ -407,6 +475,7 @@ impl AgentDomains {
         for (name, why) in &refused {
             tracing::error!(domain = %name, %why, "an agent contract was not accepted and is left out");
         }
+        let contracts = Contracts::own(contracts);
         let guest = build(
             &contracts,
             pool,
@@ -435,15 +504,11 @@ impl AgentDomains {
                 governor.clone(),
             ))
             .map_err(|why| AppError::Config(why.to_owned()))?;
-        shared
-            .outside
-            .register(contracts.iter().map(|loaded| {
-                (
-                    loaded.contract.domain.as_str(),
-                    loaded.contract.connectors.as_slice(),
-                )
-            }))
-            .map_err(|why| AppError::Config(why.to_owned()))?;
+        for loaded in contracts.iter() {
+            shared
+                .outside
+                .mount(&loaded.contract.domain, &loaded.contract.connectors);
+        }
         Ok(Self {
             live: RwLock::new(Arc::new(Live {
                 contracts,
@@ -456,6 +521,7 @@ impl AgentDomains {
             extra_dir: settings.extra_dir.clone(),
             guest_port,
             reloading: std::sync::Mutex::new(()),
+            mounting: tokio::sync::Mutex::new(()),
             built_in: BUILT_IN.len(),
             off: RwLock::new(BTreeSet::new()),
             switched_on: RwLock::new(BTreeSet::new()),
@@ -541,8 +607,11 @@ impl AgentDomains {
     pub fn catalogue(&self) -> super::catalogue::Catalogue {
         let live = self.live();
         super::catalogue::build(
-            &live.contracts,
-            self.built_in,
+            &super::catalogue::Accepted {
+                contracts: &live.contracts,
+                built_in: self.built_in,
+                own: live.contracts.own.len(),
+            },
             &live.refused,
             &self.shared.outside.conditions(),
             &self.shared.outside.changes(),
@@ -618,6 +687,120 @@ impl AgentDomains {
         .execute(pool)
         .await
         .map_err(|error| format!("the approval could not be saved: {error}"))?;
+        Ok(())
+    }
+
+    /// Every credential the app holds for a connector, for what masks them on the way to a model or a log.
+    pub fn held_credentials(&self) -> Vec<String> {
+        self.shared.credentials.values()
+    }
+
+    /// Connects to a server that is not mounted and lists what it offers.
+    pub async fn look_at_server(
+        &self,
+        url: &str,
+        credential: Option<Credential>,
+    ) -> Result<Offer, String> {
+        self.shared.outside.look(url, credential).await
+    }
+
+    /// The names a new server may not take: those of every pack there is.
+    pub fn pack_names(&self) -> BTreeSet<String> {
+        self.live()
+            .contracts
+            .iter()
+            .map(|loaded| loaded.contract.domain.clone())
+            .collect()
+    }
+
+    /// How each connected server stands, by its pack name.
+    pub fn server_conditions(&self) -> BTreeMap<String, Condition> {
+        self.shared
+            .outside
+            .conditions()
+            .into_iter()
+            .filter(|(_, connector, _)| connector == servers::CONNECTOR)
+            .map(|(domain, _, condition)| (domain, condition))
+            .collect()
+    }
+
+    /// Whether `server` could be mounted beside the others, or why not. Nothing is changed.
+    pub fn accepts_server(&self, pool: &PgPool, server: &Server) -> Result<(), String> {
+        let live = self.live();
+        let mut beside = live.contracts.servers.clone();
+        beside.retain(|other| other.loaded.contract.domain != server.name);
+        self.with_server(pool, &live.contracts.own, &beside, server)
+            .map(|_| ())
+    }
+
+    /// `beside` and `server`, when the owner's assistant can be built with them.
+    fn with_server(
+        &self,
+        pool: &PgPool,
+        own: &[Loaded],
+        beside: &[Mounted],
+        server: &Server,
+    ) -> Result<Contracts, String> {
+        let loaded = server.contract()?;
+        if let Some(clash) = clash(own, &loaded) {
+            return Err(clash);
+        }
+        let mut servers = beside.to_vec();
+        servers.push(Mounted {
+            loaded,
+            grant: server.grant(),
+        });
+        let with = Contracts::new(own.to_vec(), servers);
+        build(
+            &with,
+            pool,
+            self.guest_port.clone(),
+            &self.shared,
+            Whose::new(Audience::Admin),
+        )?;
+        Ok(with)
+    }
+
+    /// Reads the servers the owner keeps and mounts the ones with chosen tools, in place of those mounted before. One that
+    /// cannot be mounted is logged and left out, and the others keep running. Runs already going keep what they began with.
+    pub async fn mount_servers(&self, pool: &PgPool) -> Result<(), AppError> {
+        let _one_at_a_time = self.mounting.lock().await;
+        let mut chosen = servers::all(pool).await?;
+        chosen.retain(|server| !server.is_suggestion());
+        self.shared.credentials.hold(&chosen);
+        let _no_reload = self
+            .reloading
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let before = self.live();
+        let own = &before.contracts.own;
+        let mut contracts = Contracts::own(own.clone());
+        for server in &chosen {
+            match self.with_server(pool, own, &contracts.servers, server) {
+                Ok(with) => contracts = with,
+                Err(why) => {
+                    tracing::error!(server = %server.name, %why, "a connected server could not be mounted");
+                }
+            }
+        }
+        for gone in &before.contracts.servers {
+            self.shared.outside.unmount(&gone.loaded.contract.domain);
+        }
+        for server in &contracts.servers {
+            let contract = &server.loaded.contract;
+            self.shared
+                .outside
+                .mount(&contract.domain, &contract.connectors);
+        }
+        *self
+            .live
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(Live {
+            contracts,
+            guest: before.guest.clone(),
+            refused: before.refused.clone(),
+            folders: before.folders.clone(),
+        });
         Ok(())
     }
 
@@ -946,7 +1129,7 @@ fn declared_tools(contracts: &[Loaded]) -> BTreeMap<String, BTreeSet<String>> {
 /// Checks the contracts against what this app allows and builds what `audience`'s assistant runs with. A problem comes back
 /// as the text of what is wrong.
 fn build(
-    contracts: &[Loaded],
+    contracts: &Contracts,
     pool: &PgPool,
     port: Arc<RouterPort>,
     shared: &Shared,
@@ -967,11 +1150,23 @@ fn build(
     let mut host = host_bindings(pool, port, shared, settings_without_card, &shelf, &index)
         .map_err(|error| error.to_string())?;
     host.other_tools = declared_tools(contracts);
-    let domains: Vec<Domain> = contracts
-        .iter()
-        .map(|loaded| loaded.assemble(&host))
-        .collect::<Result<_, _>>()
-        .map_err(|error| error.to_string())?;
+    let mut domains: Vec<Domain> = Vec::with_capacity(contracts.len());
+    let everywhere = (host.allowed_origins.clone(), host.secrets.clone());
+    for loaded in contracts.iter() {
+        // A server's contract reaches its own address with its own token; no other contract gains either.
+        (host.allowed_origins, host.secrets) = match contracts.grant(&loaded.contract.domain) {
+            Some(grant) => (
+                vec![grant.origin.clone()],
+                grant
+                    .secret
+                    .map(|name| (name.to_owned(), audiences(&["admin"])))
+                    .into_iter()
+                    .collect(),
+            ),
+            None => everywhere.clone(),
+        };
+        domains.push(loaded.assemble(&host).map_err(|error| error.to_string())?);
+    }
     let name = audience.name();
     let live = |index: usize| !off.contains(&contracts[index].contract.domain);
     shelf.stock(
@@ -1086,6 +1281,7 @@ fn build(
         switches: shared.switches.clone(),
         drafts,
         only_route: None,
+        credentials: shared.credentials.clone(),
         critic_route: domains
             .iter()
             .flat_map(|domain| &domain.agents)
@@ -1228,6 +1424,8 @@ fn host_bindings(
         glossary_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let redirects =
         redirects_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let servers =
+        servers_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let tags = tags_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let series = series_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let settings = settings_pack::tools(port.clone(), pool.clone(), settings_without_card)
@@ -1326,6 +1524,7 @@ fn host_bindings(
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
         coded(redirects, Tier::T1, &["admin"]),
+        coded(servers, Tier::T1, &["admin"]),
         coded(tags, Tier::T1, &["admin"]),
         coded(series, Tier::T1, &["admin"]),
         coded(reviews, Tier::T1, &["admin"]),
@@ -2093,10 +2292,11 @@ stop = ["budget", "owner_cancel"]
     /// What the app allows, with no outside servers and no secrets.
     fn test_host() -> HostBindings {
         let helpers = Arc::new(LateHelpers::default());
+        let credentials = Arc::new(HeldCredentials::new(Secrets::default()));
         let shared = Shared {
             outside: Arc::new(
                 Connectors::new(
-                    Secrets::default(),
+                    credentials.clone(),
                     Options {
                         allow_plain_http: false,
                         may_reach: is_public_address,
@@ -2104,6 +2304,7 @@ stop = ["budget", "owner_cancel"]
                 )
                 .expect("clients"),
             ),
+            credentials,
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
             helpers: helpers.clone(),

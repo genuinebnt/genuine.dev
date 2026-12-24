@@ -20,6 +20,7 @@ mod agent_files;
 mod agent_fork;
 mod agent_guest;
 mod agent_line;
+mod agent_servers;
 mod agent_specs;
 mod ai;
 mod analytics;
@@ -729,6 +730,7 @@ fn api_routes() -> Router<AppState> {
         .merge(drafting::routes())
         .merge(agent_briefs::routes())
         .merge(agent_connectors::routes())
+        .merge(agent_servers::routes())
         .merge(agent_specs::routes())
         .merge(screens::routes())
         .merge(agent_capacity::routes())

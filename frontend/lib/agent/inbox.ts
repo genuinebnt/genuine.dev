@@ -70,6 +70,7 @@ export function kindOf(tool: string): string {
   if (pack === "settings" || pack === "grammar") return "setting";
   if (pack === "ideas" || pack === "series" || pack === "tags" || pack === "glossary" || pack === "redirects") return pack;
   if (pack === "reviews") return "review";
+  if (pack === "servers") return "server";
   return pack;
 }
 

@@ -104,6 +104,8 @@ pub mod run_stats;
 pub mod run_tests;
 pub mod sample_pack;
 pub mod series_pack;
+pub mod servers;
+pub mod servers_pack;
 pub mod settings_pack;
 pub mod site_pack;
 pub mod skill_archive;

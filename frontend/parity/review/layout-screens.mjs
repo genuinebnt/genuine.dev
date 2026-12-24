@@ -12,6 +12,7 @@ import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
 import { api } from "./site.mjs";
 import { SPEED_USE } from "./speedUse.mjs";
+import { TOOL_SERVERS } from "./toolServers.mjs";
 
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
@@ -622,6 +623,14 @@ export const SCREENS = [
     admin(`extend-${festival}`, `/admin/extend?festival=${festival}`),
   ]),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
+  admin("settings-packs-servers", "/admin/settings/packs", {
+    widths: [DESKTOP, PHONE],
+    mock: TOOL_SERVERS,
+    open: async (p) => {
+      await p.getByRole("button", { name: "Change" }).first().click();
+      await p.locator(".sv-tools").waitFor();
+    },
+  }),
   // The save bar shows once a field has changed; the change is not saved.
   admin("settings-save-bar", "/admin/settings/site", {
     widths: [DESKTOP, PHONE],

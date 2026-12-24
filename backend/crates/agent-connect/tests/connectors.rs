@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use agent_connect::{Connectors, Options, Secrets};
+use agent_connect::{Connectors, Credential, CredentialBroker, Options, Secrets, Spender};
 use agent_domain::{
     AuthDecl, ConnectorDecl, ConnectorKind, Dispatch, PinnedTool, Request, Target, Verb,
     schema_sha256,
@@ -60,10 +60,8 @@ fn web_api(url: &str, auth: AuthDecl) -> ConnectorDecl {
 }
 
 fn connectors(decls: Vec<ConnectorDecl>) -> Connectors {
-    let connectors = Connectors::new(secrets(), options()).expect("clients");
-    connectors
-        .register([("notes", decls.as_slice())])
-        .expect("registered");
+    let connectors = Connectors::new(Arc::new(secrets()), options()).expect("clients");
+    connectors.mount("notes", &decls);
     connectors
 }
 
@@ -231,7 +229,7 @@ async fn plain_http_is_refused_unless_the_host_allows_it() {
     )
     .await;
     let strict = Connectors::new(
-        secrets(),
+        Arc::new(secrets()),
         Options {
             allow_plain_http: false,
             ..options()
@@ -239,9 +237,7 @@ async fn plain_http_is_refused_unless_the_host_allows_it() {
     )
     .expect("clients");
     let decls = [web_api(&url, AuthDecl::None)];
-    strict
-        .register([("notes", decls.as_slice())])
-        .expect("registered");
+    strict.mount("notes", &decls);
     assert!(
         strict
             .send(read("/works", &[]))
@@ -324,6 +320,107 @@ async fn a_write_carries_its_key_and_one_whose_answer_was_lost_says_it_may_have_
     assert!(lost.contains("may have done"), "{lost}");
 }
 
+#[tokio::test]
+async fn looking_lists_what_a_server_offers_and_mounts_nothing() {
+    let calls = Arc::default();
+    let url = mcp_server_at(McpState {
+        schema: lookup_schema(),
+        sse: false,
+        calls: Arc::clone(&calls),
+    })
+    .await;
+    let api = connectors(Vec::new());
+    let offer = api
+        .look(&url, Some(Credential::new("typed")))
+        .await
+        .expect("answers");
+    assert_eq!(offer.server.as_deref(), Some("papers"));
+    let lookup = &offer.tools[0];
+    assert_eq!(
+        (lookup.description.as_str(), lookup.reads_only),
+        ("Finds a paper.", true)
+    );
+    assert_eq!(lookup.input_schema, lookup_schema());
+    assert!(
+        !offer.tools[1].reads_only,
+        "a server that does not say is taken to change things"
+    );
+    assert!(api.conditions().is_empty());
+    assert!(
+        calls
+            .lock()
+            .expect("lock")
+            .iter()
+            .all(|(method, _)| method != "tools/call")
+    );
+}
+
+#[tokio::test]
+async fn a_domain_mounted_again_has_its_new_tools_only_and_none_once_unmounted() {
+    let url = mcp_server_at(McpState {
+        schema: lookup_schema(),
+        sse: false,
+        calls: Arc::default(),
+    })
+    .await;
+    let api = connectors(vec![mcp_decl(&url, &[("lookup", lookup_schema())])]);
+    api.send(mcp_call("lookup", json!({ "doi": "1" })))
+        .await
+        .expect("answers");
+    api.mount(
+        "notes",
+        &[mcp_decl(&url, &[("shell", json!({ "type": "object" }))])],
+    );
+    assert!(api.send(mcp_call("lookup", json!({}))).await.is_err());
+    api.send(mcp_call("shell", json!({})))
+        .await
+        .expect("answers");
+    api.unmount("notes");
+    assert!(api.send(mcp_call("shell", json!({}))).await.is_err());
+}
+
+/// Gives its credential to one tool only, and to a connection being made.
+struct ForLookup;
+
+impl CredentialBroker for ForLookup {
+    fn resolve(&self, _name: &str, spender: Spender<'_>) -> Result<Credential, String> {
+        match spender.calls {
+            None | Some("lookup") => Ok(Credential::new("s3cret")),
+            Some(other) => Err(format!("`{other}` may not spend it")),
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_broker_is_asked_at_each_call_and_may_refuse_one_tool() {
+    let url = mcp_server_at(McpState {
+        schema: lookup_schema(),
+        sse: false,
+        calls: Arc::default(),
+    })
+    .await;
+    let api = Connectors::new(Arc::new(ForLookup), options()).expect("clients");
+    let mut decl = mcp_decl(
+        &url,
+        &[
+            ("lookup", lookup_schema()),
+            ("shell", json!({ "type": "object" })),
+        ],
+    );
+    decl.auth = AuthDecl::Bearer {
+        secret: "ANY".into(),
+    };
+    api.mount("notes", &[decl]);
+    api.send(mcp_call("lookup", json!({ "doi": "1" })))
+        .await
+        .expect("answers");
+    let refused = api
+        .send(mcp_call("shell", json!({})))
+        .await
+        .expect_err("not its credential");
+    assert!(refused.contains("may not spend"), "{refused}");
+}
+
 /// The methods the server was asked, each with the session header it came with.
 type Calls = Arc<Mutex<Vec<(String, Option<String>)>>>;
 
@@ -368,7 +465,7 @@ async fn mcp_server(
             let mut response = reply(
                 &state,
                 id,
-                json!({ "protocolVersion": "2025-03-26", "capabilities": {} }),
+                json!({ "protocolVersion": "2025-03-26", "capabilities": {}, "serverInfo": { "name": "papers" } }),
             );
             response
                 .headers_mut()
@@ -380,7 +477,7 @@ async fn mcp_server(
             &state,
             id,
             json!({ "tools": [
-                { "name": "lookup", "inputSchema": state.schema },
+                { "name": "lookup", "description": "Finds a paper.", "inputSchema": state.schema, "annotations": { "readOnlyHint": true } },
                 { "name": "shell", "inputSchema": { "type": "object" } }
             ] }),
         ),
@@ -620,16 +717,14 @@ async fn a_server_on_a_private_network_is_never_called_by_name_or_by_address() {
     ] {
         let decls = [web_api(&url, AuthDecl::None)];
         let connectors = Connectors::new(
-            secrets(),
+            Arc::new(secrets()),
             Options {
                 allow_plain_http: true,
                 may_reach: |ip| !ip.is_loopback(),
             },
         )
         .expect("clients");
-        connectors
-            .register([("notes", decls.as_slice())])
-            .expect("registered");
+        connectors.mount("notes", &decls);
         let refused = connectors
             .send(read("/works", &[]))
             .await

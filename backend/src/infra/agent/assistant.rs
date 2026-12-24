@@ -411,17 +411,21 @@ pub async fn assemble(
         .map_err(|error| config_error("tools", error))?
         .with_at_hand(roster.at_hand)
         .with_ledger(Arc::new(super::ledger(pool.clone())))
-        // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
+        // The provider keys and the connectors' credentials are the secrets this host holds; no tool result may carry one to
+        // the model or the log (plan §24).
         .with_hooks(
             Hooks::new()
                 // First, so a secret cut up with characters no one can see is whole again when it is looked for.
                 .with(Arc::new(HiddenText))
                 .with(Arc::new(Scrubber::new(
-                    resolve_api_key(settings).into_iter().chain(
-                        extras
-                            .iter()
-                            .filter_map(crate::infra::ai::resolve_extra_key),
-                    ),
+                    resolve_api_key(settings)
+                        .into_iter()
+                        .chain(
+                            extras
+                                .iter()
+                                .filter_map(crate::infra::ai::resolve_extra_key),
+                        )
+                        .chain(roster.credentials.values()),
                 )))
                 // A key this host does not know, in an attached file or a page.
                 .with(Arc::new(KeyShapes))

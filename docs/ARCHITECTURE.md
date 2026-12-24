@@ -225,6 +225,7 @@ erDiagram
     documents ||--o{ agent_proposals : "a change a routine, an outside client or publishing (link suggestions) left for the owner to answer; looked up by slug, no foreign key (migration 20261221172403)"
     agent_runs ||--o{ agent_proposals : "the run that proposed it, when a run did; nullable, no foreign key"
     documents ||--o| glossary_scans : "which running text of a published page was read for glossary terms (migration 20261222110526)"
+    agent_servers }o--|| users : "tool servers (MCP) the owner connected, with the tools chosen and as read (jsonb) and a sealed token (migration 20261224143002); one with no tools is a suggestion; no foreign key, the server acts as the one owner"
     mcp_tokens }o--|| users : "owner-made access tokens of the MCP server; only a hash is kept (migration 20261221223438); no foreign key, the server acts as the one owner"
     agent_runs ||--o{ agent_run_snapshots : "a scrubbed copy of a finished run, named by the hash of its content; no foreign key, the copy outlives the log (ADR run-export, migration 20261221232151)"
     agent_runs ||--o{ agent_eval_cases : "a test case drafted from the owner's newest question in a run that ended with a cause that three or more runs share; one case per cause, proposed until the owner keeps or dismisses it (ADR failure-clusters, migration 20261222022827); `agent_runs.cause` is written when a run ends badly"

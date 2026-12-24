@@ -10,6 +10,7 @@ export type JournalSide = {
   idea?: IdeaFields | null;
   term?: { term: string; definition: string } | null;
   redirect?: { from: string; to: string } | null;
+  server?: { title: string; url: string } | null;
   series?: SeriesFields | null;
   /** Drafts a tool made: what each held when made, and what redo needs to make them again. */
   drafts?: { made: { slug: string; title: string }[]; again: Record<string, unknown> };
@@ -290,6 +291,7 @@ function labelFor(root: JournalEntry): string {
   if (root.tool.startsWith("ideas.")) return ideaLabel(root);
   if (root.tool.startsWith("glossary.")) return termLabel(root);
   if (root.tool.startsWith("redirects.")) return redirectLabel(root);
+  if (root.tool === "servers.suggest") return `Suggested the tool server ${shorten(root.after.server?.title ?? "")}`.trimEnd();
   const was = root.before.text ?? "";
   const now = root.after.text ?? "";
   if (root.tool === "docs.append_text") return `Wrote “${shorten(now.trim())}” in “${root.target_id}”`;

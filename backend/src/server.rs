@@ -85,6 +85,9 @@ pub async fn run() -> Result<(), BoxError> {
         .agent_domains
         .restore_connector_approvals(&state.pool)
         .await;
+    if let Err(error) = state.agent_domains.mount_servers(&state.pool).await {
+        tracing::error!(%error, "the connected tool servers could not be read; the assistant starts without them");
+    }
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
     crate::api::start_jobs(&state).await;

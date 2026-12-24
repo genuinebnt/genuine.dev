@@ -13,7 +13,7 @@ use super::{
     calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
     media_pack, memory_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
     operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack,
-    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    sample_pack, series_pack, servers_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 
 /// How taking a change back ended.
@@ -134,6 +134,7 @@ pub async fn undo(
             glossary_pack::reverse(dispatch, entry, key).await?
         }
         redirects_pack::SET => redirects_pack::reverse(dispatch, entry, key).await?,
+        servers_pack::SUGGEST => servers_pack::reverse(dispatch, entry, key).await?,
         series_pack::CREATE | series_pack::UPDATE | series_pack::SET_PARTS => {
             series_pack::reverse(dispatch, entry, key).await?
         }

@@ -11,8 +11,8 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use super::{
-    AgentDomains, Audience, Live, Shared, Whose, build, clash, declared_tools, host_bindings,
-    read_folder,
+    AgentDomains, Audience, Contracts, Live, Shared, Whose, build, clash, declared_tools,
+    host_bindings, read_folder,
 };
 use crate::infra::agent::helpers::Rosters;
 use agent_runtime::open_tools::ToolIndex;
@@ -75,7 +75,7 @@ impl AgentDomains {
         let before = self.live();
         let mut unreadable = Vec::new();
         let found = read_folder(dir, &mut unreadable);
-        let mut contracts: Vec<Loaded> = before.contracts[..self.built_in].to_vec();
+        let mut contracts: Vec<Loaded> = before.contracts.own[..self.built_in].to_vec();
         let mut folders = BTreeMap::new();
         let mut refused = Vec::new();
         let mut packs = Vec::new();
@@ -138,7 +138,7 @@ impl AgentDomains {
             packs.push(outcome);
         }
         packs.extend(
-            before.contracts[self.built_in..]
+            before.contracts.own[self.built_in..]
                 .iter()
                 .filter(|running| !decided.contains(&running.contract.domain))
                 .map(|gone| PackOutcome {
@@ -151,9 +151,11 @@ impl AgentDomains {
                 }),
         );
 
-        let built = |audience| {
+        let own = Contracts::own(contracts);
+        let contracts = Contracts::new(own.own.clone(), before.contracts.servers.clone());
+        let built = |audience, contracts: &Contracts| {
             build(
-                &contracts,
+                contracts,
                 pool,
                 self.guest_port.clone(),
                 &self.shared,
@@ -162,9 +164,9 @@ impl AgentDomains {
             .map_err(|why| format!("nothing was changed: {why}"))
         };
         // The owner's roster is built per run; this only tries that it can be.
-        built(Audience::Admin)?;
-        let guest = built(Audience::Guest)?;
-        let web = built(Audience::Researcher)?;
+        built(Audience::Admin, &contracts)?;
+        let guest = built(Audience::Guest, &own)?;
+        let web = built(Audience::Researcher, &own)?;
         for (name, why) in &refused {
             tracing::error!(domain = %name, %why, "an agent contract was not accepted and is left out");
         }
@@ -204,6 +206,7 @@ impl AgentDomains {
         }
         let mut with = contracts.to_vec();
         with.push(loaded.clone());
+        let with = Contracts::own(with);
         // Every audience is tried: a contract that only fails for one would otherwise break that audience's runs.
         for audience in Audience::ALL {
             build(
@@ -241,7 +244,7 @@ const RESTART_FOR_CONNECTORS: &str =
 
 /// The extra contract running under `domain`, if any.
 fn running_extra<'a>(live: &'a Live, built_in: usize, domain: &str) -> Option<&'a Loaded> {
-    live.contracts[built_in..]
+    live.contracts.own[built_in..]
         .iter()
         .find(|loaded| loaded.contract.domain == domain)
 }

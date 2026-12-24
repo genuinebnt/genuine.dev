@@ -10,7 +10,7 @@ export type KeptKind = "conversations" | "runs" | "memories" | "files" | "propos
 export type Kept = { kind: KeptKind; rows: number; bytes: number; oldest: string | null };
 
 /** What someone outside this server is sent. */
-export type Gets = "questions" | "speech" | "passages" | "searches" | "pictures" | "reads";
+export type Gets = "questions" | "speech" | "passages" | "searches" | "pictures" | "reads" | "tool_calls";
 export type Receiver = { name: string; gets: Gets };
 
 export type AssistantData = { keeping: Keeping; kept: Kept[]; conversations_to_delete: number; runs_with_details: number; receivers: Receiver[] };
@@ -63,6 +63,7 @@ export const GETS_WORDS: Record<Gets, { what: string; when: string }> = {
   passages: { what: "Your posts and notes, to find them by meaning", when: "search" },
   searches: { what: "The words it searches for", when: "web" },
   pictures: { what: "What a picture should show", when: "pictures" },
+  tool_calls: { what: "What your assistant asks its tools", when: "connected server" },
   reads: { what: "What this program asks to read, with the token you gave it", when: "your program" },
 };
 

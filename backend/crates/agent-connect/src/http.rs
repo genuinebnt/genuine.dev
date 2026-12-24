@@ -63,8 +63,8 @@ impl Http {
             .request(method, url)
             .timeout(self.common.timeout)
             .header(reqwest::header::ACCEPT, "application/json");
-        if let Some((header, value)) = &self.common.auth {
-            call = call.header(header.clone(), value.clone());
+        if let Some((header, value)) = self.common.credential(Some(&request.path))? {
+            call = call.header(header, value);
         }
         if let Some(once) = &request.once {
             call = call.header("idempotency-key", once);

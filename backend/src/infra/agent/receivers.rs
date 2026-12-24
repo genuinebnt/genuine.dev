@@ -5,6 +5,8 @@ use serde::Serialize;
 use sqlx::PgPool;
 use url::Url;
 
+use super::domains::SWITCHES_KEY as SWITCHED_OFF_KEY;
+use super::servers;
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::image_generation::{self, ImageSettings};
 use crate::domain::{AiProviderKind, AiSettings, ReferenceSearchSettings, SearchProviderKind};
@@ -28,6 +30,8 @@ pub enum Gets {
     Pictures,
     /// Whatever a program with a token asks to read.
     Reads,
+    /// What the assistant asks a connected tool server.
+    ToolCalls,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -109,6 +113,21 @@ pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
         name,
         gets: Gets::Reads,
     }));
+    let off: Vec<String> = stored
+        .get(SWITCHED_OFF_KEY)
+        .await?
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default();
+    receivers.extend(
+        servers::all(pool)
+            .await?
+            .into_iter()
+            .filter(|server| !server.is_suggestion() && !off.contains(&server.name))
+            .map(|server| Receiver {
+                name: server.title,
+                gets: Gets::ToolCalls,
+            }),
+    );
     Ok(receivers)
 }
 
