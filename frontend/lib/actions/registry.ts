@@ -1,5 +1,5 @@
 import { pageActions } from "./app";
-import { EDITOR_ACTIONS } from "./editor";
+import type { EditorInputs } from "./editor";
 import { invalidInput } from "./schema";
 import { currentSurface, type Surfaces } from "./surfaces";
 import { AGENT_TIERS, refused, type Action, type ActionResult, type Origin } from "./types";
@@ -9,22 +9,44 @@ export type Entry = { surface: keyof Surfaces; action: Action<never, never> };
 
 const entries = (surface: keyof Surfaces, actions: object): Entry[] => Object.values(actions as Record<string, Action<never, never>>).map((action) => ({ surface, action }));
 
-/** Every action there is. */
-export const ACTIONS: readonly Entry[] = [...entries("page", pageActions(availableTools)), ...entries("editor", EDITOR_ACTIONS)];
+/** What a surface of its own brings: its actions, and what the assistant is told of it when it looks at the page. */
+type Brought<Key extends keyof Surfaces> = { actions: object; describe: (surface: Surfaces[Key]) => object };
+const brought: { editor: Brought<"editor"> | null } = { editor: null };
+
+/**
+ * Adds the editor's actions. `lib/actions/editor.ts` calls it when it is loaded, which only the editor does: they work on the open
+ * document with the editor's own library, and a page that imports the registry (every page, for the assistant) must not carry it.
+ */
+export function bringEditor(editor: Brought<"editor">) {
+  brought.editor = editor;
+}
+
+const PAGE_ACTIONS = entries("page", pageActions({ tools: availableTools, editor: describeEditor }));
+
+/** Every action that can be run now: those of any page, and the editor's once it is loaded. */
+export const allActions = (): readonly Entry[] => [...PAGE_ACTIONS, ...(brought.editor ? entries("editor", brought.editor.actions) : [])];
 
 /** What goes back to the run: a tool result always has content or says why there is none. */
 export type AgentResult = { ok: true; content: unknown; /** The content may hold words the owner did not write. */ outside: boolean } | { ok: false; message: string };
 
-type InputOf<A> = A extends { run: (surface: never, input: infer Input, origin: never) => unknown } ? Input : never;
-type EditorInputs = { [Key in keyof typeof EDITOR_ACTIONS as `editor.${Key}`]: InputOf<(typeof EDITOR_ACTIONS)[Key]> };
 export type EditorActionId = keyof EditorInputs;
 type Arguments<Input> = Record<string, never> extends Input ? [input?: Input, origin?: Origin] : [input: Input, origin?: Origin];
 
-const find = (id: string) => ACTIONS.find((entry) => entry.action.id === id);
+const find = (id: string) => allActions().find((entry) => entry.action.id === id);
+
+const NO_EDITOR = "Open a document in the editor first.";
+/** Why an action cannot be found: the editor that brings it is not open, or there is none by that name. */
+const missing = (id: string, none: string) => (id.startsWith("editor.") && !brought.editor ? NO_EDITOR : none);
+
+/** What the assistant is told of the open editor, null when none is open. */
+function describeEditor(): object | null {
+  const surface = currentSurface("editor");
+  return surface && brought.editor ? brought.editor.describe(surface) : null;
+}
 
 /** The assistant's tools whose action can run on what is on screen. */
 function availableTools(): string[] {
-  return ACTIONS.flatMap(({ surface: key, action }) => {
+  return allActions().flatMap(({ surface: key, action }) => {
     const surface = currentSurface(key);
     const { agent, enabled } = action as unknown as Action<unknown, unknown>;
     return agent && surface && enabled(surface, {}) === true ? [agent.tool] : [];
@@ -33,7 +55,7 @@ function availableTools(): string[] {
 
 function perform({ surface: key, action }: Entry, input: unknown, origin: Origin): ActionResult {
   const surface = currentSurface(key);
-  if (!surface) return refused(key === "editor" ? "Open a document in the editor first." : "This page cannot do that.");
+  if (!surface) return refused(key === "editor" ? NO_EDITOR : "This page cannot do that.");
   const problem = invalidInput(action.input, input);
   if (problem) return refused(problem);
   // The one place a surface and an input meet the action they were written for.
@@ -46,7 +68,7 @@ function perform({ surface: key, action }: Entry, input: unknown, origin: Origin
 /** A person's press: a button, a shortcut or ⌘K. */
 export function runAction<Id extends EditorActionId>(id: Id, ...[input, origin]: Arguments<EditorInputs[Id]>): ActionResult {
   const found = find(id);
-  return found ? perform(found, input ?? {}, origin ?? {}) : refused(`There is no action called ${id}.`);
+  return found ? perform(found, input ?? {}, origin ?? {}) : refused(missing(id, `There is no action called ${id}.`));
 }
 
 /**
@@ -56,7 +78,7 @@ export function runAction<Id extends EditorActionId>(id: Id, ...[input, origin]:
 export function runAgentAction(id: string, args: unknown): AgentResult {
   const no = (message: string): AgentResult => ({ ok: false, message });
   const found = find(id);
-  if (!found) return no(`This browser has no action called ${id}.`);
+  if (!found) return no(missing(id, `This browser has no action called ${id}.`));
   const { agent, tier } = found.action;
   if (!agent || !AGENT_TIERS.includes(tier)) return no("That action is not one the assistant may run.");
   const input = args ?? {};

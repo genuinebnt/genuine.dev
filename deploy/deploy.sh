@@ -190,13 +190,15 @@ smoke_test() {
     log "SITE_URL is not set in .env; skipping the smoke test"
     return 0
   fi
-  local fetch=(curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors)
+  # The header lets it through while the site is closed for maintenance (gateway/Caddyfile).
+  local ask=(curl -fsS -H "X-Deploy-Check: 1" --retry 5 --retry-delay 3 --retry-all-errors)
+  local fetch=("${ask[@]}" -o /dev/null)
   local path
   for path in /healthz /; do
     "${fetch[@]}" "$site$path" || { log "smoke test failed on $path"; return 1; }
   done
   local post
-  post=$(curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$site/writing" |
+  post=$("${ask[@]}" "$site/writing" |
     { grep -oE 'href="/writing/[a-z0-9-]+"' || true; } | head -1 | sed -E 's/href="(.*)"/\1/')
   if [ -n "$post" ] && ! "${fetch[@]}" "$site$post"; then
     log "smoke test failed on $post"

@@ -1,5 +1,6 @@
 import { ADMIN_PAGES } from "../adminPages";
-import { ACTIONS } from "./registry";
+import "./editor";
+import { allActions } from "./registry";
 
 /**
  * The `ui` domain contract the backend registers, made from the actions that have an assistant tool and the list of admin pages
@@ -21,7 +22,7 @@ export function uiContract() {
         audiences: ["admin"],
       },
     ],
-    tools: ACTIONS.flatMap(({ action }) => {
+    tools: allActions().flatMap(({ action }) => {
       if (!action.agent) return [];
       const { tool, title, description, input } = action.agent;
       return [

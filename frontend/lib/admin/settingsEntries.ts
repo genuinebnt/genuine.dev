@@ -63,7 +63,7 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
   search: { "synonym-term": "Words that mean the same", "pin-query": "Pinned search results" },
   media: { "media-width": "Widest image kept", "media-quality": "Image quality", "media-strip": "Remove location data from photos", "media-alt": "Alt text is required" },
   device: { "admin-density": "List density in admin", "reader-density": "List density on reading pages", "home-device": "Cards on the admin home" },
-  notice: { "notice-enabled": "Show a site notice", "notice-ends": "Hide the notice after", "notice-read-only": "Read-only while a deploy runs" },
+  notice: { "notice-enabled": "Show a site notice", "notice-ends": "Hide the notice after", "notice-read-only": "Read-only while a deploy runs", "maintenance-closed": "Close the site for maintenance", "maintenance-opens": "Open the site again at" },
   time: { "time-zone": "Time zone", "time-style": "How a day is written", "time-clock": "12 or 24 hour clock", "time-week": "First day of the week" },
   "sample-content": { "show-sample": "Show the sample posts" },
   backup: {

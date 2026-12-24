@@ -49,3 +49,12 @@ it("replaces a copy that was cut short", async () => {
   await keepBuildFiles(built, kept);
   expect(await readFile(join(kept, "chunks/a.js"), "utf8")).toBe("whole");
 });
+
+it("replaces what keeps its name from version to version, even by something as long", async () => {
+  await mkdir(join(built, "backup"));
+  for (const version of ["one", "two"]) {
+    await writeFile(join(built, "backup/scene.js"), version);
+    await keepBuildFiles(built, kept);
+  }
+  expect(await readFile(join(kept, "backup/scene.js"), "utf8")).toBe("two");
+});

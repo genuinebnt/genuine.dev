@@ -100,6 +100,14 @@ pub fn upload_dir() -> String {
     std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "./uploads".to_owned())
 }
 
+/// The folder where the gateway looks for notes from this server (`infra::gateway_notes`). None without a gateway, as in development.
+pub fn gateway_notes_dir() -> Option<std::path::PathBuf> {
+    std::env::var("GATEWAY_NOTES_DIR")
+        .ok()
+        .filter(|path| !path.trim().is_empty())
+        .map(std::path::PathBuf::from)
+}
+
 /// What the owner set for the assistants' contracts (docs/AGENT-PLAN.md §66): `AGENT_DOMAINS_DIR`, a folder of extra
 /// contracts (one subfolder each, read at startup); `AGENT_ALLOWED_ORIGINS`, the comma-separated origins a connector may
 /// point at (none by default, so no connector loads); and one secret per `AGENT_SECRET_<NAME>` variable, which a contract

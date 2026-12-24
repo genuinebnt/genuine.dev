@@ -43,6 +43,7 @@ pub mod image_use;
 mod import;
 pub mod link_suggestion;
 mod login_policy;
+pub mod maintenance;
 pub mod media_settings;
 pub mod metadata_registry;
 mod navigation;

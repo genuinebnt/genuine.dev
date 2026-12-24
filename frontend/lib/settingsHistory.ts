@@ -32,6 +32,7 @@ export const SETTING_LABEL: Record<string, string> = {
   site_features: "Features and words",
   site_words: "Features and words",
   site_notice: "Site notice",
+  maintenance: "Maintenance",
   time_settings: "Time and dates",
 };
 
@@ -56,6 +57,7 @@ export const SETTING_PAGE: Record<string, string> = {
   site_features: "features",
   site_words: "features",
   site_notice: "notice",
+  maintenance: "notice",
   time_settings: "time",
 };
 
