@@ -1,10 +1,10 @@
 "use client";
 
+import { runAction } from "../../lib/actions/registry";
 import type { Repeat } from "../../lib/editor/seriesContinuity";
 import { rewordPart } from "./otherParts";
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { moveDefinition } from "../../lib/editor/assumedTerms";
 import type { CheckAction, EditableField } from "../../lib/editor/checks";
 import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggestions";
 import { slugFrom } from "../../lib/editor/metadata";
@@ -53,27 +53,17 @@ export async function draftSlug(session: EditorSession): Promise<string> {
 
 /** Links `text` at `from`..`to` to the page `slug`, unless the text has moved since it was found. Returns whether it linked. */
 export function linkRange(session: EditorSession, range: { from: number; to: number; text: string; slug: string }): boolean {
-  const { editor } = session;
-  const wikilink = editor?.schema.marks.wikilink;
-  if (!editor || !wikilink || range.to > editor.state.doc.content.size || editor.state.doc.textBetween(range.from, range.to) !== range.text) return false;
-  editor.view.dispatch(editor.state.tr.addMark(range.from, range.to, wikilink.create({ target: range.slug })));
-  return true;
+  return runAction("editor.linkWords", { from: range.from, to: range.to, slug: range.slug, was: range.text }).ok;
 }
 
 /** Swaps the words of a check for the ones it proposes, as one edit, only while the document still says what the check saw. */
 export function replaceRange(session: EditorSession, range: { from: number; to: number; text: string; with: string }): boolean {
-  const { editor } = session;
-  if (!editor || range.to > editor.state.doc.content.size || editor.state.doc.textBetween(range.from, range.to) !== range.text) return false;
-  editor.view.dispatch(editor.state.tr.insertText(range.with, range.from, range.to));
-  return true;
+  return runAction("editor.replaceWords", { changes: [{ from: range.from, to: range.to, with: range.with, was: range.text }] }).ok;
 }
 
 /** Puts parsed Markdown between two top-level blocks. */
 export function insertBlocks(session: EditorSession, at: number, markdown: string): boolean {
-  const { editor, renderer } = session;
-  if (!editor || at > editor.state.doc.content.size) return false;
-  editor.chain().focus().insertContentAt(at, renderer.parse(markdown).content ?? []).run();
-  return true;
+  return runAction("editor.putIn", { from: at, markdown }).ok;
 }
 
 /**
@@ -141,15 +131,7 @@ export async function draftTags(session: EditorSession, known: string[]): Promis
 
 /** Sets the words that go with the image at `pos`: its alt text, or its caption (`title`). */
 export function setImageWords(session: EditorSession, pos: number, words: { alt: string } | { title: string | null }) {
-  session.editor
-    ?.chain()
-    .command(({ tr }) => {
-      const node = tr.doc.nodeAt(pos);
-      if (!node || node.type.name !== "image") return false;
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...words });
-      return true;
-    })
-    .run();
+  if (session.editor?.state.doc.nodeAt(pos)?.type.name === "image") runAction("editor.setBlock", { pos, attributes: words });
 }
 
 /**
@@ -193,26 +175,18 @@ export function runCheckAction(
       insertBlocks(session, action.at, action.markdown);
       return;
     case "moveDefinition":
-      if (session.editor?.chain().focus().command(({ tr }) => moveDefinition(tr, action)).scrollIntoView().run()) session.notify({ icon: "↑", tone: "var(--grn)", text: `“${action.term}” is now explained before it is used` });
+      if (runAction("editor.moveDefinition", { term: action.term, pos: action.pos, to: action.to }).ok) session.notify({ icon: "↑", tone: "var(--grn)", text: `“${action.term}” is now explained before it is used` });
       return;
     case "goToBlock":
-      session.editor?.chain().focus().setTextSelection(Math.min(action.pos + 1, session.editor.state.doc.content.size)).scrollIntoView().run();
+      runAction("editor.goTo", { pos: action.pos });
       return;
     case "fixHeading":
-      session.editor
-        ?.chain()
-        .command(({ tr }) => {
-          const node = tr.doc.nodeAt(action.pos);
-          if (!node || node.type.name !== "heading") return false;
-          tr.setNodeMarkup(action.pos, undefined, { ...node.attrs, level: action.level });
-          return true;
-        })
-        .run();
+      if (session.editor?.state.doc.nodeAt(action.pos)?.type.name === "heading") runAction("editor.setBlock", { pos: action.pos, attributes: { level: action.level } });
       return;
     case "editField":
       if (action.field === "summary" && ai) {
         draftSummary(session)
-          .then((summary) => summary && session.takeFields({ summary }, { text: "Summary written" }))
+          .then((summary) => summary && runAction("editor.setFields", { fields: { summary }, notice: { text: "Summary written" } }))
           .catch(session.aiFailed);
       }
       ui.focusField(action.field);
@@ -238,7 +212,7 @@ export function runCheckAction(
       mendDirectives(session, action.line);
       return;
     case "reviewStyle":
-      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      runAction("editor.openPanel", { panel: "checks" });
       showSetting({ id: sectionHeadingId("style"), section: "style" });
       return;
     case "rewriteToVoice":
@@ -258,7 +232,7 @@ export function runCheckAction(
  * replaced as one edit, so ⌘Z undoes the whole pass; what the linter cannot settle is reported, not touched.
  */
 export function mendDirectives(session: EditorSession, line?: number) {
-  const { renderer, editor, layout } = session;
+  const { renderer, layout } = session;
   const before = session.markdown();
   const mended = renderer.mendDirectives(before, line);
   if (mended.mended === 0 || mended.markdown === before) {
@@ -266,7 +240,7 @@ export function mendDirectives(session: EditorSession, line?: number) {
     return;
   }
   if (layout.view === "markdown") session.editMarkdown(mended.markdown);
-  else editor?.commands.setContent(session.readBody(mended.markdown));
+  else runAction("editor.setBody", { body: session.readBody(mended.markdown) });
   session.dispatchSave({ type: "edited" });
   const left = mended.left.length;
   session.notify({
@@ -548,7 +522,7 @@ export async function continueWriting(session: EditorSession): Promise<void> {
   if (!editor) return;
   // An empty draft has no sentence to carry on from, so the assistant writes its opening; the AI tab is where its Allow card shows.
   if (!session.markdown().trim()) {
-    session.dispatchLayout({ type: "openRight", tab: "ai" });
+    runAction("editor.openPanel", { panel: "ai" });
     await session.sendChat(EMPTY_DRAFT_PROMPT, "Write the opening");
     return;
   }

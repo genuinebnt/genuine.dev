@@ -188,7 +188,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
     if (!inPlace) return toggle("ask");
     setMenu(null);
     if (asking) editor.chain().closeDrawingAsk().focus().run();
-    else editor.commands.askDrawing(pos);
+    else runAction("editor.askDrawing", { pos });
   };
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (event.key !== "Escape") return;
@@ -226,7 +226,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
           </button>
         )}
         {hasSource && (
-          <button type="button" className={`k-btn xs ghost${sourceOpen ? " on" : ""}`} onClick={() => (sourceOpen ? editor.chain().closeSource().focus().run() : phone ? editor.commands.openCodeWindow(pos) : editor.commands.openSource(pos))}>
+          <button type="button" className={`k-btn xs ghost${sourceOpen ? " on" : ""}`} onClick={() => void (sourceOpen ? editor.chain().closeSource().focus().run() : runAction("editor.openCode", { pos, window: phone }))}>
             {sourceOpen ? "✕ Close" : "Edit source"}
           </button>
         )}

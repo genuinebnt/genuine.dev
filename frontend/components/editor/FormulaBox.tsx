@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
+import { runAction } from "../../lib/actions/registry";
 import { onItsOwnLine, writtenFormula } from "../../lib/editor/formulas";
 import { fieldProps } from "../../lib/fieldKinds";
 import { drawFormula, formulaProblem } from "../../lib/katex";
@@ -45,13 +46,7 @@ function OpenBox({ editor, formula }: { editor: Editor; formula: OpenFormula }) 
   /** Writes what the field holds, unless no formula can hold it; an emptied field takes the formula out. */
   const save = () => {
     if (written === null || tex === formula.tex) return;
-    editor
-      .chain()
-      .command(({ tr }) => {
-        tr.insertText(written, formula.from, formula.to);
-        return true;
-      })
-      .run();
+    runAction("editor.replaceWords", { changes: [{ from: formula.from, to: formula.to, with: written }] });
   };
   /** Back to the text, right after the formula. */
   const leave = () => {
@@ -68,7 +63,7 @@ function OpenBox({ editor, formula }: { editor: Editor; formula: OpenFormula }) 
   };
 
   const canStandAlone = tex.trim() !== "" && onItsOwnLine(editor.state.tr, formula) !== null;
-  const standAlone = () => editor.chain().focus().command(({ tr }) => onItsOwnLine(tr, { ...formula, tex }) !== null).run();
+  const standAlone = () => void runAction("editor.formulaAlone", { from: formula.from, to: formula.to, tex });
 
   return (
     <Popover anchor={anchor} onClose={save} className="ed-texbox">

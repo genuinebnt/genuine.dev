@@ -1,3 +1,4 @@
+import { runAction } from "../../lib/actions/registry";
 import { PROSE_ABOUT_CODE, unquotedClaims } from "../../lib/editor/codeActions";
 import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
 import { adminCaseRequests } from "../../lib/admin/client";
@@ -207,7 +208,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.visual.open({ whole: tool.places === "document" });
       return true;
     case "visual-pass":
-      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      runAction("editor.openPanel", { panel: "checks" });
       void session.visualPass.run();
       return true;
     case "run-block": {
@@ -225,7 +226,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
     }
     case "test-blocks": {
       const { status, targets } = session.codeBlocks;
-      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      runAction("editor.openPanel", { panel: "checks" });
       if (status && !status.available) {
         notifyNoSandbox(session, status.reason);
       } else if (targets.length === 0) {
@@ -236,7 +237,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       return true;
     }
     case "split":
-      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      runAction("editor.openPanel", { panel: "checks" });
       void session.split.run();
       return true;
     case "transition": {

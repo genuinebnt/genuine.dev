@@ -130,7 +130,7 @@ pub enum Event {
         /// were counted.
         #[serde(default, skip_serializing_if = "is_zero")]
         attempts: u32,
-        /// The answer says a change was made, and no tool was called to make one.
+        /// The answer says a change was made that no tool made, or says nothing at all: the model is asked once more.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         unmade_change: bool,
     },

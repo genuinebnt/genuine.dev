@@ -18,7 +18,7 @@ export function TraceDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   const insert = (run: ExportedRun) => {
-    runAction("editor.insertMarkdown", { source: traceDirective(run.hash, run.asked ?? "") });
+    runAction("editor.putIn", { markdown: traceDirective(run.hash, run.asked ?? "") });
     onClose();
   };
 

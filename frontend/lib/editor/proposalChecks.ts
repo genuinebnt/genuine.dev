@@ -15,13 +15,15 @@ export type ProposalChecks = {
   run: (proposed: string, replaced: string) => Promise<ProposalReport>;
   /** Uses a toy the way a reader would. */
   tryToy: (source: string) => Promise<Tried>;
+  /** What the answer did that the ask does not allow, in words for the model; `null` when it kept to it. */
+  keptTo?: (proposed: string) => string | null;
 };
 
 export type Checking = "diagram" | "demo" | "toy";
 
 export type CheckResult =
   /** `passed` says what was checked, in words for the card; empty when there was nothing to check. */
-  { ok: true; passed: string[] } | { ok: false; what: Checking; why: string; retryable: boolean };
+  { ok: true; passed: string[] } | { ok: false; what: Checking | "block"; why: string; retryable: boolean };
 
 const unescapeHtml = (text: string) => text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 
@@ -49,6 +51,8 @@ export async function diagramProblem(proposed: string, replaced: string, { rende
 }
 
 export async function checkProposed(proposed: string, replaced: string, checks: ProposalChecks, onStep?: (what: Checking) => void): Promise<CheckResult> {
+  const strayed = checks.keptTo?.(proposed);
+  if (strayed) return { ok: false, what: "block", why: strayed, retryable: true };
   const html = checks.render(proposed);
   const passed: string[] = [];
   const diagrams = await diagramProblem(proposed, replaced, checks, () => onStep?.("diagram"));

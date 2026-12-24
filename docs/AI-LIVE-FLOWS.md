@@ -179,6 +179,37 @@ editor itself.
 What the small model still gets wrong: a drawing of what lives where can come out as two boxes with nothing in them, and it opens a tool
 it already has now and then, which costs a request.
 
+## A long plain post made rich, and every block's own AI menu, run live 2026-12-24
+
+The owner asked for it: one post of 1,500 words with nothing but text ("The queue that never left the database"), and one request beside it:
+"Make this post rich. It is only text now. Add diagrams, animations, charts or code where they really help the reader, and leave my own
+words alone." The same post and the same request on a light model and on a stronger one, the stronger one at its own thinking and at High.
+
+| | Light, before the fixes | Light, after | Stronger | Stronger, High thinking |
+|---|---|---|---|---|
+| Additions | 2 | 3 to 4 | 6 | 7 |
+| Kinds | two drawings; it also said it had added SQL, and had not | drawings, SQL, a chart | two drawings played by steps, one drawing, table and index, query, chart | a demo to press (plain, locked, skip locked), two drawings by steps, three pieces of SQL, chart |
+| Figures | one chart had a figure the post does not give | right on the last run | the post's four | the post's four |
+| The owner's words | untouched | untouched | untouched | untouched |
+| A declined drawing | proposed again at once | not proposed again | not proposed again | none declined |
+| Tokens written | 3k to 5k | 3k to 5k | 11k to 12k | 32k |
+| Start to finish | 1 to 2 min | 2 min | 1.5 to 3 min | 4 min |
+
+The stronger model also said which sections it left as text and why, that the SQL had not been run, and where the post disagrees with itself. Undo run
+took seven changes back and the post was the same to the letter; seven Redos brought it to the same rich text.
+
+What it led to (all in the same change as this section): an answer that says something was added when nothing was is sent back; an empty answer is
+asked for again; a declined change comes with a note not to propose it again; every added block answers with which sections are still only text; a
+chart with figures the post does not give is a finding; `code` can be put in like any other block; the output cap leaves room for thinking on every
+provider that counts it; labels on arrows are moved apart in every drawing, and an arrow is drawn under the words it crosses.
+
+**The AI menu on each block (N14).** "Improve what is inside", "Add a part", "Reorder or remove" and "Explain" were each pressed in the editor on every
+kind of block that offers them (29 kinds for Explain), on the light model. Improve at first padded a block with made-up facts or turned it into another
+kind: the instruction now allows only cutting and rewording, and the answer is checked against the block it came from. Quotes, drawings with source of
+their own and numbers no longer offer it. The answers were accepted, saved and undone.
+
+What the light model still gets wrong: Explain now and then names one of its own tools, and it picks two drawings that say nearly the same thing.
+
 ## Mocked runs and live runs
 
 A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,

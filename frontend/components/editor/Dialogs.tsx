@@ -1,5 +1,6 @@
 "use client";
 
+import { runAction } from "../../lib/actions/registry";
 import { handDraft, HANDED_DRAFT_HREF } from "../../lib/editor/draftHandoff";
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -77,10 +78,10 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
   const lines = (text: string) => text.replace(/\n$/, "").split("\n");
 
   const restore = () => {
-    const { editor, readBody, setFields, layout, editMarkdown, dispatchSave, noteRestore } = session;
-    setFields((fields) => ({ ...fields, title: revision.title, summary: revision.summary ?? "", coverImage: revision.cover_image }));
+    const { readBody, layout, editMarkdown, dispatchSave, noteRestore } = session;
+    runAction("editor.setFields", { fields: { title: revision.title, summary: revision.summary ?? "", coverImage: revision.cover_image } });
     if (layout.view === "markdown") editMarkdown(revision.body_markdown);
-    else editor?.commands.setContent(readBody(revision.body_markdown));
+    else runAction("editor.setBody", { body: readBody(revision.body_markdown) });
     dispatchSave({ type: "edited" });
     noteRestore();
     session.notify({ icon: "↺", tone: "var(--warn)", text: `Restored ${label}`, detail: "save to keep it" });
@@ -211,7 +212,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
 
   const insert = (src: string) => {
     if (!editor) return;
-    editor.chain().focus().insertContent({ type: "paragraph", content: [{ type: "image", attrs: { src, alt } }] }).run();
+    runAction("editor.putIn", { content: [{ type: "paragraph", content: [{ type: "image", attrs: { src, alt } }] }] });
     onClose();
   };
 

@@ -147,6 +147,10 @@ function describeAddition(call: ToolCall): CallDescription {
       const allow = "Add to the post";
       return { title: name, detail: [about, after].filter(Boolean).join("\n"), allow, accept: allow, change: `Change the toy “${name}”: `, refuse };
     }
+    if (args.directive === "code") {
+      const lines = [after, text((args.args as Record<string, unknown> | undefined)?.language), text(args.body).replace(/^```[^\n]*\n([\s\S]*?)\n?```$/, "$1")];
+      return { title: `Add code to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the code", refuse };
+    }
     const given = Object.entries((args.args ?? {}) as Record<string, unknown>).map(([name, value]) => `${name}: ${String(value)}`);
     const lines = [after, `:::${text(args.directive)}${given.length ? ` (${given.join(", ")})` : ""}`, text(args.body)];
     return { title: `Add a block to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the block", refuse };

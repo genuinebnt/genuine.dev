@@ -172,7 +172,7 @@ function GhostActions({ session }: { session: EditorSession }) {
   if (!editor || !ghost || !slot) return null;
   return createPortal(
     <div className="k-ai-acts">
-      <button type="button" className="go" onClick={() => editor.chain().focus().acceptGhost().run()}>
+      <button type="button" className="go" onClick={() => void runAction("editor.acceptGhost")}>
         Accept <KeyHint as="span">· Tab</KeyHint>
       </button>
       <button type="button" onClick={() => void continueWriting(session).catch(session.aiFailed)}>

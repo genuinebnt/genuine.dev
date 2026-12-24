@@ -52,14 +52,14 @@ const REWORD: Button = { label: "Edit the question", step: "reword" };
 const AI_SETTINGS: Button = { label: "Open AI settings", step: "ai_settings" };
 const AI_KEY: Button = { label: "Open AI settings", step: "ai_key" };
 const SMALL: Button = { label: "Use small model", step: "retry_small" };
-const KEPT = "Your message is kept. Nothing in your drafts changed.";
 const LISTED = "Anything it already changed is listed under the answer.";
+const KEPT = `Your message is kept. ${LISTED}`;
 
 export const CATALOGUE = {
   // The model.
   model_unreachable: { place: "inline", tone: "error", cause: "model.transient", what: "The model could not be reached", means: KEPT, next: RETRY, also: SMALL },
   rate_limited: { place: "inline", tone: "error", cause: "model.rate_limited", what: "The model’s service reached its limit", means: `${KEPT} If it fails again in a minute, today’s allowance for this model may be used up.`, next: RETRY, also: SMALL },
-  model_stalled: { place: "inline", tone: "error", cause: "model.timeout", what: "The model stopped answering partway", means: "Anything it wrote is above. Your drafts are unchanged.", next: RETRY, also: SMALL },
+  model_stalled: { place: "inline", tone: "error", cause: "model.timeout", what: "The model stopped answering partway", means: `Anything it wrote is above. ${LISTED}`, next: RETRY, also: SMALL },
   model_key_refused: { place: "inline", tone: "error", cause: "model.auth", what: "The model’s key was refused", means: KEPT, next: AI_KEY },
   key_missing: { place: "inline", tone: "error", cause: "model.no_key", what: "No key is saved for the model", means: "Your message was not sent. The assistant cannot answer until a key is saved.", next: AI_KEY },
   context_too_long: { place: "inline", tone: "error", cause: "model.context_too_long", what: "This conversation grew too long for the model", means: "Nothing was lost. The conversation stays in History.", next: { label: "Start a new chat", step: "new_chat" } },

@@ -4,7 +4,8 @@ import { Fragment, useEffect, useLayoutEffect, useState, type CSSProperties } fr
 import { useEditorState } from "@tiptap/react";
 import { MenuDivider, MenuGroup, MenuRow } from "../ui/MenuRow";
 import type { MenuIconName } from "../ui/menuIcons";
-import { alignColumn, canStep, cellAt, columnsOf, selectLine, sideOf, stepTable, type Axis, type CellAt, type Side, type TableStep } from "../../lib/editor/tableShape";
+import { runAction } from "../../lib/actions/registry";
+import { canStep, cellAt, columnsOf, selectLine, sideOf, type Axis, type CellAt, type Side, type TableStep } from "../../lib/editor/tableShape";
 import Sheet from "../ui/Sheet";
 import { Popover } from "./Popover";
 import { usePhoneEditor } from "./usePhoneEditor";
@@ -134,9 +135,7 @@ export function TableHandles({ session, column }: { session: EditorSession; colu
   };
   const run = (axis: Axis, line: CellAt, step: TableStep) => {
     setOpen(null);
-    const tr = stepTable(editor.state, line, axis, step);
-    if (tr) editor.view.dispatch(tr);
-    editor.view.focus();
+    runAction("editor.changeTable", { at: line, axis, step });
   };
   const addAtEnd = (axis: Axis) => run(axis, axis === "row" ? { ...at, row: node.childCount - 1 } : { ...at, column: columnsOf(node) - 1 }, "after");
   // The press must not take the focus from the text, or a phone's keyboard would close and open again.
@@ -151,10 +150,8 @@ export function TableHandles({ session, column }: { session: EditorSession; colu
       steps={STEPS[open.axis].filter(({ step }) => canStep(node, open.axis, open.at[open.axis], step))}
       onStep={(step) => run(open.axis, open.at, step)}
       onSide={(side) => {
-        const tr = alignColumn(editor.state, open.at, side);
         setOpen(null);
-        if (tr) editor.view.dispatch(tr);
-        editor.view.focus();
+        runAction("editor.changeTable", { at: open.at, side });
       }}
     />
   );

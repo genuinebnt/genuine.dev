@@ -1,5 +1,6 @@
 "use client";
 
+import { runAction } from "../../lib/actions/registry";
 import { copyText } from "../../lib/copyCheck";
 import { useEffect, useRef, useState } from "react";
 import { cssTranslation, writeChoreography, type Choreographed } from "../../lib/editor/choreography";
@@ -113,9 +114,7 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
       onClose();
       return;
     }
-    const content = renderer.parse(compiled.block).content ?? [];
-    const at = where === "replace" ? { from, to } : to;
-    editor.chain().focus().insertContentAt(at, content).run();
+    runAction("editor.putIn", { from: where === "replace" ? from : to, to, markdown: compiled.block });
     onClose();
   };
 

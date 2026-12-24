@@ -1,10 +1,10 @@
 "use client";
 
 import { createDocument } from "@tiptap/core";
-import { closeHistory } from "@tiptap/pm/history";
 import { Fragment, Slice, type Node } from "@tiptap/pm/model";
-import { TextSelection, type Transaction } from "@tiptap/pm/state";
+import type { Transaction } from "@tiptap/pm/state";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { adminCuttings } from "../../lib/admin/client";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { placeFor } from "../../lib/editor/cuttings";
@@ -146,10 +146,7 @@ export function useCuttings(session: EditorSession): CuttingsState {
         keeper.settle(next);
         return;
       }
-      const tr = closeHistory(editor.state.tr).replaceWith(target.from, target.to, cutting.blocks);
-      const end = target.from + cutting.blocks.reduce((size, block) => size + block.nodeSize, 0);
-      editor.view.dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(end), -1)).scrollIntoView());
-      editor.view.focus();
+      runAction("editor.putIn", { from: target.from, to: target.to, content: cutting.blocks.map((block) => block.toJSON()) });
       settle();
     },
     [settle, page, editor, editMarkdown, renderer, keeper],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { blockOfClaim, CLAIM_LABEL, citesPage, isPageAddress } from "../../lib/editor/claims";
 import { hostOf, NO_SOURCE_CHIP, VERDICT_CHIP, VERDICT_RANK, verdictLine, type ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { ExtractedClaim } from "../../lib/editor/renderWasm";
@@ -43,16 +44,14 @@ export function ClaimsCard({ session }: { session: EditorSession }) {
     if (!verdict.source || !/^https?:\/\//.test(verdict.source) || added.has(claim.id)) return;
     const rows = session.fields.references;
     if (rows.length >= REFERENCE_LIMITS.count) return;
-    session.setField("references", [
-      ...rows,
-      { ...blankReference(), title: hostOf(verdict.source), url: verdict.source, cite: { quote: claim.text.slice(0, QUOTE_LIMITS.quote) } },
-    ]);
+    const source = { ...blankReference(), title: hostOf(verdict.source), url: verdict.source, cite: { quote: claim.text.slice(0, QUOTE_LIMITS.quote) } };
+    runAction("editor.setFields", { fields: { references: [...rows, source] } });
     setAdded((current) => new Set(current).add(claim.id));
   }
 
   const goTo = (claim: ExtractedClaim) => {
     const at = editor ? blockOfClaim(editor.state.doc, claim) : null;
-    if (editor && at) editor.chain().focus().setTextSelection(Math.min(at.pos + 1, editor.state.doc.content.size)).scrollIntoView().run();
+    if (at) runAction("editor.goTo", { pos: at.pos });
   };
 
   const ordered = [...claims].sort((a, b) => rank(claimVerdicts[a.id]) - rank(claimVerdicts[b.id]) || a.paragraph - b.paragraph);

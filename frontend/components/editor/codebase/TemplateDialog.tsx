@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
+import { runAction } from "../../../lib/actions/registry";
 import { toWire } from "../../../lib/codeProject/codec";
 import { startProject, TEMPLATES } from "../../../lib/codeProject/templates";
 import { Dialog } from "../Dialogs";
@@ -29,7 +30,7 @@ export function CodebaseTemplateDialog({ session, onClose }: { session: EditorSe
     }
     try {
       const markdown = renderer.writeCodebase(toWire(made.project));
-      editor.chain().focus().insertContent(renderer.parse(markdown).content ?? []).run();
+      runAction("editor.putIn", { markdown });
       onClose();
     } catch {
       setError("The project could not be written. Try another template.");

@@ -14,7 +14,7 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-mod generated;
+pub(super) mod generated;
 
 use super::admin_pack::AdminDispatch;
 use super::docs_pack::{self, Plan, failed, invalid, read_body};
@@ -149,6 +149,16 @@ async fn propose(
         .map_err(|error| failed(error.to_string()))?
 }
 
+impl Operation {
+    /// Whether it adds a block the post did not have.
+    fn puts_in_a_block(self) -> bool {
+        matches!(
+            self,
+            Self::InsertBlock | Self::InsertDemo | Self::InsertDiagram
+        )
+    }
+}
+
 fn operation_of(tool: &str) -> Option<Operation> {
     Some(match tool {
         WRAP => Operation::Wrap,
@@ -179,6 +189,29 @@ fn slug_of(args: &Value) -> Result<String, ToolError> {
     Target::deserialize(args)
         .map(|target| target.slug)
         .map_err(|error| invalid(error.to_string()))
+}
+
+/// A section shorter than this seldom has room for a figure of its own.
+const WORDS_WORTH_A_FIGURE: usize = 80;
+
+/// What each section of `body` shows and which are still running text only. A model asked to work through a whole post forgets
+/// the places it has not reached, and counts blocks it only meant to add; both are read off the document here.
+fn rest_of_the_post(body: &str) -> Value {
+    let (_, sections) = block_ops::outline(body);
+    let (showing, plain): (Vec<_>, Vec<_>) = sections
+        .into_iter()
+        .filter(|section| !section.shows.is_empty() || section.words >= WORDS_WORTH_A_FIGURE)
+        .partition(|section| !section.shows.is_empty());
+    let shows: Vec<Value> = showing
+        .iter()
+        .map(|section| json!({ "section": section.title, "blocks": section.shows }))
+        .collect();
+    let only_text: Vec<&str> = plain.iter().map(|section| section.title.as_str()).collect();
+    json!({
+        "shows": shows,
+        "only_text": only_text,
+        "next": "If the owner asked for one block, you are done. If they asked for the whole post, go through `only_text` in order and pass over a section whose words say it as well. Otherwise propose its block now, with the next call: something that happens in three or more stages on the same parts (workers taking turns, a failure and what follows it) is docs.insert_diagram with `steps`, which plays; a query, a table or a command the text tells in words is docs.insert_block with the directive `code`; measured numbers are a `chart`. When no section is left, answer, and name only blocks listed in `shows`.",
+    })
 }
 
 struct BlockTool {
@@ -255,8 +288,14 @@ impl Tool for BlockTool {
             )
             .await?;
             let mut answer = applied.told(&slug);
-            if let (false, Some(fields)) = (warnings.is_empty(), answer.as_object_mut()) {
-                fields.insert("warnings".to_owned(), json!(warnings));
+            if let Some(fields) = answer.as_object_mut() {
+                if !warnings.is_empty() {
+                    fields.insert("warnings".to_owned(), json!(warnings));
+                }
+                if self.operation.puts_in_a_block() {
+                    let after = body.replacen(&edit.quote, &edit.replacement, 1);
+                    fields.insert("rest_of_the_post".to_owned(), rest_of_the_post(&after));
+                }
             }
             Ok(ToolOutput::content(answer))
         })
@@ -391,7 +430,7 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         )?,
         operation(
             INSERT_BLOCK,
-            "Adds a `:::` directive block, such as a callout, a table of tabs or a timeline, after the block that holds `after`. Give its arguments as data; the opening line is written for you. Ask editor.describe_directive what it takes first.",
+            "Adds a `:::` directive block, such as a callout, a table of tabs or a timeline, or a `code` block, after the block that holds `after`. Give its arguments as data; the opening line is written for you. Ask editor.describe_directive what it takes first.",
             generated::block_properties(&slug, &after),
             &["slug", "after", "directive", "body"],
             Operation::InsertBlock,
@@ -473,6 +512,38 @@ mod tests {
             "an unknown directive name would render as a problem"
         );
         assert!(allowed.is_ok());
+    }
+
+    #[test]
+    fn a_new_block_is_answered_with_the_sections_that_are_still_only_text() {
+        let long = "word ".repeat(WORDS_WORTH_A_FIGURE);
+        let body = format!(
+            "## Drawn\n\n{long}\n\n:::flow \"Parts\"\na -> b\n:::\n\n## Coded\n\n```sql\nselect 1;\n```\n\n## Plain\n\n{long}\n\n## Short\n\nA line.\n"
+        );
+
+        let rest = rest_of_the_post(&body);
+
+        assert_eq!(
+            rest["shows"],
+            json!([
+                { "section": "Drawn", "blocks": ["flow"] },
+                { "section": "Coded", "blocks": ["code"] },
+            ])
+        );
+        assert_eq!(rest["only_text"], json!(["Plain"]));
+    }
+
+    #[test]
+    fn code_to_read_is_put_in_as_a_fence_that_names_its_language() {
+        let call = |body: &str, language: &str| json!({ "after": "Intro", "directive": "code", "args": { "language": language }, "body": body });
+
+        for body in ["select 1;", "```sql\nselect 1;\n```"] {
+            let (edit, _) =
+                proposed(Operation::InsertBlock, DRAFT, &call(body, "sql")).expect("edit");
+            assert!(applied(DRAFT, &edit).contains("\n\n```sql\nselect 1;\n```\n\nLast"));
+        }
+        assert!(proposed(Operation::InsertBlock, DRAFT, &call("select 1;", "")).is_err());
+        assert!(proposed(Operation::InsertBlock, DRAFT, &call("  ", "sql")).is_err());
     }
 
     #[test]

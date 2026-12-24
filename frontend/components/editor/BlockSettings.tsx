@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { useEditorState } from "@tiptap/react";
 import { useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { soleImage } from "../../lib/editor/blocks";
 import { cleanSetting, readSettings, settingsOf, TWO_WAYS, writeSetting, type Setting } from "../../lib/editor/blockSettings";
 import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
@@ -45,20 +46,13 @@ export const hasBlockSettings = (node: Node): boolean =>
 
 /** What the block at `pos` can be set to: the same fields in the panel's Block tab and in a phone's sheet. */
 export function BlockSettings({ session, pos, node }: { session: EditorSession; pos: number; node: Node }) {
-  const { editor } = session;
   const [altBusy, setAltBusy] = useState(false);
   const attrs = node.attrs as Record<string, unknown>;
   const image = node.type.name === "image" ? node : soleImage(node);
   const imagePos = node.type.name === "image" ? pos : pos + 1;
   const source = String(attrs.source ?? "");
 
-  const setAttrs = (next: Record<string, unknown>) =>
-    editor?.commands.command(({ tr }) => {
-      const target = tr.doc.nodeAt(pos);
-      if (!target) return false;
-      tr.setNodeMarkup(pos, undefined, { ...target.attrs, ...next });
-      return true;
-    });
+  const setAttrs = (attributes: Record<string, unknown>) => void runAction("editor.setBlock", { pos, attributes });
 
   return (
     <>

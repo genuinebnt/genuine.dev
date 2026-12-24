@@ -10,7 +10,7 @@ function fits(value: unknown, property: Property): boolean {
     case "integer":
       return Number.isInteger(value);
     case "array":
-      return Array.isArray(value) && value.length <= (property.maxItems ?? Infinity) && value.every((item) => typeof item === "string");
+      return Array.isArray(value) && value.length <= (property.maxItems ?? Infinity) && (!property.items || value.every((item) => typeof item === "string"));
     case "object":
       return typeof value === "object" && value !== null && !Array.isArray(value);
     default:
@@ -18,7 +18,10 @@ function fits(value: unknown, property: Property): boolean {
   }
 }
 
-const words = ({ type, maxItems }: Property) => (type === "array" ? `a list of ${maxItems ? `at most ${maxItems} ` : ""}texts` : `a ${type}`);
+const words = ({ type, items, maxItems }: Property) => {
+  if (type === "array") return `a list of ${maxItems ? `at most ${maxItems} ` : ""}${items ? "texts" : "items"}`;
+  return type === "integer" || type === "object" ? `an ${type}` : `a ${type}`;
+};
 
 /** Why `input` is not what `schema` asks for, or null when it is. */
 export function invalidInput(schema: Schema, input: unknown): string | null {

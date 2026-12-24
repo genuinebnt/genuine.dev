@@ -538,9 +538,9 @@ fn layout_with(
         })
         .collect();
 
-    if !placed_groups.is_empty() {
-        let sizes: Vec<(f64, f64)> = labels.iter().map(|label| label_size(label)).collect();
-        let mut at: Vec<(f64, f64)> = routes.iter().map(|route| route.label_at).collect();
+    let sizes: Vec<(f64, f64)> = labels.iter().map(|label| label_size(label)).collect();
+    let mut at: Vec<(f64, f64)> = routes.iter().map(|route| route.label_at).collect();
+    if !placed_groups.is_empty() || groups::labels_collide(&at, &sizes, &nodes) {
         groups::settle_labels(&mut at, &sizes, &lines, &nodes, &placed_groups);
         for (route, at) in routes.iter_mut().zip(at) {
             route.label_at = at;

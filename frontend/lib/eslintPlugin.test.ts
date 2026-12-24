@@ -33,3 +33,38 @@ describe("genuine/use-plural", () => {
     expect(findings(code)).toBe(0);
   });
 });
+
+describe("genuine/edits-run-actions", () => {
+  const findings = (code: string) =>
+    new Linter().verify(code, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { genuine: genuine as never }, rules: { "genuine/edits-run-actions": "error" } }).map(({ message }) => message);
+
+  it.each([
+    "editor.chain().focus().insertContentAt(0, blocks).run()",
+    "session.editor?.chain().focus().undo().run()",
+    "editor?.commands.setContent(body)",
+    "editor.commands.command(({ tr }) => { tr.setNodeMarkup(pos, undefined, {}); return true; })",
+    "editor.commands.command(({ tr }) => writeCode(tr, pos, node, code))",
+    "editor.view.dispatch(tr)",
+    "view.dispatch(view.state.tr.insertText('x', 1, 2))",
+    "view.dispatch(view.state.tr.insertText('x', 1, 2).scrollIntoView())",
+    "session.setField('title', words)",
+    "session.dispatchLayout({ type: 'toggleLeft' })",
+    "const { fields, setField } = session",
+    "function Block({ node, updateAttributes }) {}",
+  ])("catches %s", (code) => {
+    expect(findings(code)).toHaveLength(1);
+  });
+
+  it.each([
+    "editor.chain().focus().setTextSelection(4).scrollIntoView().run()",
+    "editor.commands.command(({ tr }) => (tr.setSelection(Selection.near(tr.doc.resolve(4))), true))",
+    "editor.view.dispatch(editor.state.tr.setSelection(selection))",
+    "editor.view.dispatch(selectLine(editor.state.tr, at, axis))",
+    "editor.chain().focus().rejectRewrite(id).run()",
+    "runAction('editor.putIn', { markdown })",
+    "const setField = useSetField(); setField('title', words)",
+    "dispatch({ type: 'next' })",
+  ])("leaves %s alone", (code) => {
+    expect(findings(code)).toEqual([]);
+  });
+});

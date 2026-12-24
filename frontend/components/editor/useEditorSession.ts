@@ -953,6 +953,8 @@ export function useEditorSession(initial: EditDoc) {
   const visualPass = useVisualPass({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const split = useSplit({ editor, renderer, fields: () => fieldsRef.current, holdsForeignWords, notify, aiFailed });
   const [startOpen, setStartOpen] = useState(false);
+  /** Set by "Read the page" until Checks, which may have had to open first, has taken it up. */
+  const [pageAsked, setPageAsked] = useState(false);
   // Beginning the flow opens its tab; ending it closes the tab, and the panel falls back to the document's.
   const wasStarted = useRef(false);
   useEffect(() => {
@@ -961,7 +963,7 @@ export function useEditorSession(initial: EditDoc) {
     wasStarted.current = startOpen;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startOpen]);
-  const startPost = useStartPost({ tab, editor, renderer, fields: () => fieldsRef.current, setField, markdown, aiReady: aiModel !== null, notify, onActiveChange: setStartOpen });
+  const startPost = useStartPost({ tab, editor, renderer, fields: () => fieldsRef.current, markdown, aiReady: aiModel !== null, notify, onActiveChange: setStartOpen });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const imageAssist = useImageAssist({ editor, ask, aiFailed });
   const cardWorking = [composer, visual, suggest, imageAssist].some(({ state }) => state.phase === "working");
@@ -1187,6 +1189,8 @@ export function useEditorSession(initial: EditDoc) {
     split,
     startPost,
     startOpen,
+    pageAsked,
+    setPageAsked,
     suggest,
     imageAssist,
     aiFailed,

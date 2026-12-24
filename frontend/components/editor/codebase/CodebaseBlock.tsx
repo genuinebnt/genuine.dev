@@ -3,6 +3,7 @@
 import { useCallback, type ReactNode } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Rendered } from "../Rendered";
+import { useSetAttributes } from "../useSetAttributes";
 import { CodebaseForm } from "./CodebaseForm";
 import { useCodebase } from "./useCodebase";
 
@@ -13,9 +14,10 @@ import { useCodebase } from "./useCodebase";
  * the source editor, with the reasons, so opening it can never change it.
  */
 export function CodebaseBlock(props: NodeViewProps & { fallback: (notice: ReactNode) => ReactNode }) {
-  const { node, selected, updateAttributes, fallback } = props;
+  const { node, selected, getPos, fallback } = props;
+  const setAttributes = useSetAttributes(getPos);
   const source = String(node.attrs.source ?? "");
-  const commit = useCallback((next: string) => updateAttributes({ source: next }), [updateAttributes]);
+  const commit = useCallback((next: string) => setAttributes({ source: next }), [setAttributes]);
   const codebase = useCodebase(source, commit);
 
   if (!codebase.loaded || codebase.loaded.problems.length > 0) {

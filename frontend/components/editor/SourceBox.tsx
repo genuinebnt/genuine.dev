@@ -1,5 +1,6 @@
 "use client";
 
+import { runAction } from "../../lib/actions/registry";
 import { areaProps } from "@/lib/fieldKinds";
 import type { NodeViewProps } from "@tiptap/react";
 import { ExpandButton } from "./ExpandIcon";
@@ -20,7 +21,7 @@ export function SourceBox({ source, label, onChange, onDone, editor, getPos }: P
           const pos = getPos();
           if (event.key.toLowerCase() === "e" && event.shiftKey && (event.metaKey || event.ctrlKey) && typeof pos === "number") {
             event.preventDefault();
-            editor.commands.openCodeWindow(pos);
+            runAction("editor.openCode", { pos, window: true });
           }
         }}
       />

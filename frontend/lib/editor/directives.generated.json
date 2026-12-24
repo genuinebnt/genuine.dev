@@ -98,7 +98,6 @@
     {
       "a11y": "",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"
@@ -256,7 +255,6 @@
     {
       "a11y": "A figure needs a quoted caption or an SVG <title> that says what it shows; a <desc> carries the longer text.",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"
@@ -296,7 +294,6 @@
     {
       "a11y": "The SVG needs a <title> that says what it shows and a <desc> for the longer text.",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"
@@ -334,7 +331,6 @@
     {
       "a11y": "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",
       "aiActions": [
-        "improve_inside",
         "add_part:step",
         "reorder_parts",
         "turn_into",
@@ -411,7 +407,6 @@
     {
       "a11y": "Every bar says its series and value in text, and the numbers are also a table under the chart.",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"
@@ -464,7 +459,6 @@
     {
       "a11y": "Every field says its offset and size in text, and the offsets are also a table under the drawing.",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"

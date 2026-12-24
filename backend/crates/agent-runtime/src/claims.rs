@@ -1,8 +1,8 @@
 //! An answer that says a change was made when no tool was called to make one. A small model does this now and then after it
 //! has read up on a block: it writes "I have turned the section into steps" and stops, and the owner looks for a change that
-//! is not there. The words are read here; the run then asks the model once more (`agent_core::Pattern::UnmadeChange`).
+//! is not there. It also ends a longer piece of work with a list of what it did that holds more than it did. The words are read here; the run then asks the model once more (`agent_core::Pattern::UnmadeChange`).
 
-use agent_core::{EffectClass, Message, Part, Registry, Role, ToolName};
+use agent_core::{CallId, EffectClass, Message, Part, Registry, Role, ToolName};
 
 /// What only a tool can have done. Words such as "drafted" and "created" are left out: a list of titles in the answer itself
 /// is drafted too.
@@ -60,8 +60,38 @@ fn says_it_changed_something(text: &str) -> bool {
     })
 }
 
-/// Whether `text`, about to end the run, says a change was made that no tool of this turn was asked for. `messages` are the
-/// run's so far.
+/// How many lines of a list in `text` each say that something was put in: "2. **Query**: Added the exact query".
+fn listed_as_put_in(text: &str) -> usize {
+    text.lines().filter(|line| line_says_put_in(line)).count()
+}
+
+/// What adds one thing with one call. A list of what was changed or moved may well tell of one call in several lines.
+const PUT_IN: &[&str] = &["added", "inserted", "placed"];
+
+fn line_says_put_in(line: &str) -> bool {
+    let line = line.trim_start();
+    let unnumbered = line.trim_start_matches(|c: char| c.is_ascii_digit());
+    let item = if unnumbered.len() < line.len() {
+        unnumbered.strip_prefix(['.', ')'])
+    } else {
+        line.strip_prefix(['-', '*', '+', '•'])
+    };
+    let Some(item) = item.and_then(|item| item.strip_prefix(' ')) else {
+        return false;
+    };
+    // The deed may come after the thing's name: "**Query**: Added …".
+    let named = item.split_once(':').map(|(_, said)| said);
+    [Some(item), named].into_iter().flatten().any(|said| {
+        said.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .find(|word| !matches!(*word, "i" | "have" | "ve") && !BETWEEN.contains(word))
+            .is_some_and(|word| PUT_IN.contains(&word))
+    })
+}
+
+/// Whether `text`, about to end the run, says a change was made that no tool of this turn made. `messages` are the run's so
+/// far. A list of things put in may not be longer than the changes that went through: one the owner refused was not made.
 pub(crate) fn unmade_change(text: &str, messages: &[Message], registry: &Registry) -> bool {
     let changes_things = |tool: &ToolName| {
         registry
@@ -72,16 +102,27 @@ pub(crate) fn unmade_change(text: &str, messages: &[Message], registry: &Registr
         .iter()
         .rposition(|message| message.role == Role::User)
         .map_or(messages, |asked| &messages[asked..]);
-    let was_asked_for = this_turn
-        .iter()
-        .flat_map(|message| &message.parts)
-        .any(|part| matches!(part, Part::ToolCall { call } if changes_things(&call.tool)));
-    !was_asked_for && says_it_changed_something(text)
+    let parts = || this_turn.iter().flat_map(|message| &message.parts);
+    let asked_for: Vec<&CallId> = parts()
+        .filter_map(|part| match part {
+            Part::ToolCall { call } if changes_things(&call.tool) => Some(&call.id),
+            _ => None,
+        })
+        .collect();
+    if asked_for.is_empty() {
+        return says_it_changed_something(text);
+    }
+    let made = parts()
+        .filter(|part| {
+            matches!(part, Part::ToolResult { call, is_error: false, .. } if asked_for.contains(&call))
+        })
+        .count();
+    listed_as_put_in(text) > made
 }
 
 #[cfg(test)]
 mod tests {
-    use super::says_it_changed_something;
+    use super::{listed_as_put_in, says_it_changed_something};
 
     #[test]
     fn a_change_said_to_be_made_is_told_from_an_answer_that_makes_none() {
@@ -101,5 +142,14 @@ mod tests {
         ] {
             assert!(!says_it_changed_something(answer), "{answer}");
         }
+    }
+
+    #[test]
+    fn a_list_counts_the_lines_that_each_say_something_was_put_in() {
+        let answer = "I have enriched the draft:\n\n1. **Architecture**: Added a `:::flow` after the opening.\n\
+            2. **SQL Query Code Block**: Added the exact query.\n- I've inserted a chart.\n\
+            - The chart shows what was added in May.\n- Not added: the timeline.\nAdded nothing else.";
+
+        assert_eq!(listed_as_put_in(answer), 3);
     }
 }

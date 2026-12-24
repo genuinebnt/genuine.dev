@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { runAction } from "../../lib/actions/registry";
 import type { Repeat } from "../../lib/editor/seriesContinuity";
 import { diffWords } from "../../lib/editor/wordDiff";
 import { Dialog } from "./Dialogs";
@@ -12,14 +13,14 @@ export function RepeatDialog({ session, repeat, onClose }: { session: EditorSess
   const ops = useMemo(() => diffWords(repeat.there, repeat.here), [repeat]);
 
   const pointThere = () => {
-    const { editor, renderer } = session;
+    const { editor } = session;
     const block = editor?.state.doc.nodeAt(repeat.blockPos);
     if (!editor || block?.textContent !== repeat.here) {
       session.notify({ icon: "!", tone: "var(--warn)", text: "The draft changed since", detail: "nothing was replaced" });
       return onClose();
     }
     const line = `[[${repeat.otherSlug}|Part ${repeat.otherPart}]] explains this.`;
-    editor.chain().focus().insertContentAt({ from: repeat.blockPos, to: repeat.blockPos + block.nodeSize }, renderer.parse(line).content ?? []).run();
+    runAction("editor.putIn", { from: repeat.blockPos, to: repeat.blockPos + block.nodeSize, markdown: line });
     session.notify({ icon: "✓", tone: "var(--grn)", text: `The paragraph points to part ${repeat.otherPart} now`, detail: "⌘Z takes it back" });
     onClose();
   };

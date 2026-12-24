@@ -62,9 +62,39 @@ struct BlockArgs {
     body: String,
 }
 
-/// A directive block after the block that holds `after`.
+/// Named beside the directives, so that code to read is put in the same way as any other block.
+pub(in crate::infra::agent) const CODE: &str = "code";
+/// What a caller is told about it, as the registry tells about a directive.
+pub(in crate::infra::agent) const CODE_ENTRY: &str = "A code block to read: a query, a table definition, a command, a function. `args` is {\"language\": \"sql\"}, `body` is the code alone, without a fence. For code readers can press Run on use docs.insert_demo; for a walk through several parts, the `codebase` directive.";
+
+/// A code fence from its language and lines, whether or not `body` came with a fence of its own.
+fn code(args: &Map<String, Value>, body: &str) -> Result<String, ToolError> {
+    let language = args.get("language").and_then(Value::as_str).unwrap_or("");
+    let is_a_name = |c: char| c.is_ascii_alphanumeric() || "+#-_".contains(c);
+    if language.is_empty() || !language.chars().all(is_a_name) {
+        return Err(invalid(
+            "`args` for code is {\"language\": \"sql\"}: one word, the language it is written in",
+        ));
+    }
+    let body = body.trim_matches('\n');
+    let bare = body
+        .strip_prefix("```")
+        .and_then(|rest| rest.split_once('\n'))
+        .and_then(|(_, rest)| rest.trim_end().strip_suffix("```"))
+        .unwrap_or(body);
+    if bare.trim().is_empty() {
+        return Err(invalid("`body` is empty: give the code"));
+    }
+    Ok(fenced(language, bare))
+}
+
+/// A directive block, or code, after the block that holds `after`.
 pub(super) fn block(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let args: BlockArgs = parse(args)?;
+    if args.directive == CODE {
+        let block = code(&args.args, &args.body)?;
+        return Ok((args.place.put(body, &block)?, Vec::new()));
+    }
     let block = render::catalogue::block_markdown(&args.directive, &args.args, &args.body)
         .map_err(invalid)?;
     Ok((args.place.put(body, &block)?, Vec::new()))
@@ -386,11 +416,13 @@ fn in_place_property() -> Value {
 
 pub(super) fn block_properties(slug: &Value, after: &Value) -> Value {
     let block = render::catalogue::block_schema();
+    let code = json!(CODE);
     let names: Vec<&Value> = block["oneOf"]
         .as_array()
         .into_iter()
         .flatten()
         .map(|case| &case["properties"]["directive"]["const"])
+        .chain([&code])
         .collect();
     json!({
         "slug": slug, "after": after, "in_place": in_place_property(),

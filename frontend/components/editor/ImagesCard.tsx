@@ -110,12 +110,11 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
       const url = await acceptImage(picture, made.prompt);
       const alt = altFromPrompt(made.prompt);
       if (kind === "header") {
-        session.setField("coverImage", url);
-        session.setField("coverAlt", alt);
+        runAction("editor.setFields", { fields: { coverImage: url, coverAlt: alt } });
         session.notify({ icon: "✓", tone: "var(--grn)", text: "Cover set", detail: "the picture is in the media library, labelled generated" });
       } else if (editor) {
         const block = blockRangeAt(editor.state.doc, editor.state.selection.to);
-        editor.chain().focus().insertContentAt(block ? block.to : editor.state.selection.to, { type: "paragraph", content: [{ type: "image", attrs: { src: url, alt } }] }).run();
+        runAction("editor.putIn", { from: block ? block.to : editor.state.selection.to, content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: url, alt } }] }] });
       }
       onClose();
     } catch {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { measure } from "../../lib/editor/metadata";
 import { parseTldr, TLDR_INSTRUCTION, tldrCallout, type Tldr } from "../../lib/editor/titleLab";
 import { tldrPromiseNote } from "../../lib/editor/startPost/promise";
@@ -19,7 +20,7 @@ const TLDR_SOURCE_CHARS = 6000;
  * post. The line becomes the summary; the three lines become a callout at the top, as one undoable edit.
  */
 export function TldrCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
-  const { editor, renderer, fields } = session;
+  const { editor, fields } = session;
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [round, setRound] = useState(0);
   const reported = useRef(false);
@@ -51,11 +52,11 @@ export function TldrCard({ session, onClose }: { session: EditorSession; onClose
 
   const insertCallout = (tldr: Tldr) => {
     if (!editor) return;
-    editor.chain().focus().insertContentAt(0, renderer.parse(tldrCallout(tldr)).content ?? []).run();
+    runAction("editor.putIn", { from: 0, markdown: tldrCallout(tldr) });
     onClose();
   };
   const setSummary = (tldr: Tldr) => {
-    session.takeFields({ summary: tldr.oneLine }, { text: "Summary written", detail: measure(tldr.oneLine).label });
+    runAction("editor.setFields", { fields: { summary: tldr.oneLine }, notice: { text: "Summary written", detail: measure(tldr.oneLine).label } });
   };
 
   return (

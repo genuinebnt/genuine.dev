@@ -340,6 +340,8 @@ pub struct Section {
     pub line: usize,
     /// Words in the blocks under it, before the next heading of any level.
     pub words: usize,
+    /// What it holds that is not running text, in order: a directive's name, `code`, `table` or `picture`.
+    pub shows: Vec<String>,
 }
 
 /// The document's headings in order, with the words before the first heading as `None` level-0 text counted separately.
@@ -356,17 +358,40 @@ pub fn outline(body: &str) -> (usize, Vec<Section>) {
                 title,
                 line,
                 words: 0,
+                shows: Vec::new(),
             }),
             None => {
                 let words = text.split_whitespace().count();
                 match sections.last_mut() {
-                    Some(section) => section.words += words,
+                    Some(section) => {
+                        section.words += words;
+                        section.shows.extend(shown_by(text));
+                    }
                     None => intro_words += words,
                 }
             }
         }
     }
     (intro_words, sections)
+}
+
+/// The name of what a block shows besides running text.
+fn shown_by(block: &str) -> Option<String> {
+    let first = block.trim_start();
+    if let Some(directive) = first.strip_prefix(":::") {
+        let name = directive
+            .trim_start_matches(':')
+            .split_whitespace()
+            .next()?;
+        return Some(name.to_owned());
+    }
+    let kind = match first {
+        _ if first.starts_with("```") || first.starts_with("~~~") => "code",
+        _ if first.starts_with('|') => "table",
+        _ if first.starts_with("![") => "picture",
+        _ => return None,
+    };
+    Some(kind.to_owned())
 }
 
 /// `## Title` on a block of its own.

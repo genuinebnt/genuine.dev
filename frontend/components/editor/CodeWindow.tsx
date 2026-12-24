@@ -3,17 +3,17 @@
 import type { Editor } from "@tiptap/core";
 import { redoDepth, undoDepth } from "@tiptap/pm/history";
 import type { Node } from "@tiptap/pm/model";
-import type { Transaction } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useLayer } from "../../hooks/useLayer";
+import { runAction } from "../../lib/actions/registry";
 import type { Cursor } from "../../lib/codeProject/cursor";
 import { DIAGRAM_LANGUAGE, languageFor } from "../../lib/codeProject/highlight";
 import { moveFrom } from "../../lib/codeProject/popup";
 import { parseRanges, toggleLines } from "../../lib/codeProject/ranges";
 import { barTarget } from "../../lib/editor/blockBar";
-import { codeOf, writeCode } from "../../lib/editor/blockCode";
+import { codeOf } from "../../lib/editor/blockCode";
 import { describeBlock } from "../../lib/editor/blocks";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { fencedBody, partAt, partName, placeOfPart } from "../../lib/editor/drawnParts";
@@ -88,8 +88,8 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
   const openAsk = useCallback(() => {
     if (!drawing) return setAsking(true);
     close();
-    editor.commands.askDrawing(pos);
-  }, [drawing, close, editor, pos]);
+    runAction("editor.askDrawing", { pos });
+  }, [drawing, close, pos]);
   useLayer(true, close);
   useFocusTrap(frame);
 
@@ -135,20 +135,16 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
   const canUndo = undoDepth(editor.state) > undoFloor;
   const takeInput = useCallback((panel: HTMLDivElement | null) => panel?.querySelector("input")?.focus(), []);
   const undo = () => {
-    if (undoDepth(editor.state) > undoFloor) editor.commands.undo();
+    if (undoDepth(editor.state) > undoFloor) runAction("editor.undo", { stay: true });
   };
   const redo = () => {
-    if (redoDepth(editor.state) > redoFloor.current) editor.commands.redo();
+    if (redoDepth(editor.state) > redoFloor.current) runAction("editor.redo", { stay: true });
   };
-  const change = (write: (tr: Transaction, block: Node) => void) => {
+  const change = (to: { attributes?: Record<string, unknown>; code?: string }) => {
     redoFloor.current = 0;
-    return editor.commands.command(({ tr }) => {
-      const block = tr.doc.nodeAt(pos);
-      if (block) write(tr, block);
-      return block !== null;
-    });
+    return runAction("editor.setBlock", { pos, ...to }).ok;
   };
-  const setAttrs = (attrs: Record<string, unknown>) => change((tr, block) => tr.setNodeMarkup(pos, undefined, { ...block.attrs, ...attrs }));
+  const setAttrs = (attributes: Record<string, unknown>) => change({ attributes });
 
   const target = barTarget(editor.state);
   const ask: AskTarget | null = target?.pos === pos ? { from: target.from, to: target.to, what: target.what, inCode: isCode, kind: caretKind(editor.state.doc, target.from), block: { pos } } : null;
@@ -212,7 +208,7 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
             marks={{ highlight: highlighted, ins: [], del: [], lit: [[cursor.line, cursor.line]] }}
             focusLine={jump?.line}
             focusColumn={jump?.column}
-            onChange={(text) => change((tr, block) => writeCode(tr, pos, block, text))}
+            onChange={(text) => change({ code: text })}
             onCursor={(at) => {
               setCursor(at);
               setJump(undefined);

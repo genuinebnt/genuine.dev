@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { fencedCode, linePart, lineOf, withAdded } from "../../../lib/editor/askCode";
 import { askNoun, askPrompt, lineSuggestions } from "../../../lib/editor/askKinds";
 import { blockBody } from "../../../lib/editor/askLines";
-import { writeCode } from "../../../lib/editor/blockCode";
+import { runAction } from "../../../lib/actions/registry";
 import { drawingAskAt } from "../extensions/drawingAsk";
 import { DrawingAskBox } from "./DrawingAskBox";
 import { ProposedCode } from "./ProposedCode";
@@ -28,14 +28,10 @@ export function useCodeAsk({ node, editor, getPos }: Pick<NodeViewProps, "node" 
       return { open, part: open ? asking.part : null };
     },
   });
-  const write = ({ source }: DrawingSource) =>
-    editor.commands.command(({ tr }) => {
-      const pos = getPos();
-      const now = pos === undefined ? null : tr.doc.nodeAt(pos);
-      if (pos === undefined || !now) return false;
-      writeCode(tr, pos, now, blockBody(source));
-      return true;
-    });
+  const write = ({ source }: DrawingSource) => {
+    const pos = getPos();
+    if (pos !== undefined) runAction("editor.setBlock", { pos, code: blockBody(source) });
+  };
   const ask = useDrawingAsk({ editor, getPos, drawing, write });
   const { phase, preview } = ask;
   const { pick, tap, close, settled } = useAskPlace(editor, getPos, { ask, ...state });

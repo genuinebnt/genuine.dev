@@ -1,3 +1,4 @@
+import { runAction } from "../../lib/actions/registry";
 import { isDrawing } from "./extensions/drawingAsk";
 import { useHeldRange } from "./useHeldRange";
 import type { EditorSession } from "./useEditorSession";
@@ -8,7 +9,7 @@ import type { EditorSession } from "./useEditorSession";
  * With `to` it takes the place of what is there: an empty line it was asked for on.
  */
 export function useInsertAt(session: EditorSession, position: number, to: number = position): (markdown: string) => { at: number } | null {
-  const { editor, renderer } = session;
+  const { editor } = session;
   const place = useHeldRange(editor, position, to);
   return (markdown) => {
     if (!editor) return null;
@@ -19,7 +20,7 @@ export function useInsertAt(session: EditorSession, position: number, to: number
     }
     const size = editor.state.doc.content.size;
     const range = { from: Math.min(from, size), to: Math.min(end, size) };
-    return editor.chain().focus().insertContentAt(range, renderer.parse(markdown).content ?? []).run() ? { at: range.from } : null;
+    return runAction("editor.putIn", { ...range, markdown }).ok ? { at: range.from } : null;
   };
 }
 
@@ -32,7 +33,7 @@ export function useInsertDrawing(session: EditorSession, position: number, to?: 
     if (!placed || !editor) return false;
     editor.storage.bridge.uncoverPage();
     const node = editor.state.doc.nodeAt(placed.at);
-    if (node && isDrawing(node)) editor.commands.askDrawing(placed.at);
+    if (node && isDrawing(node)) runAction("editor.askDrawing", { pos: placed.at });
     return true;
   };
 }

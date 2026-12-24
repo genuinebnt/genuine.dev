@@ -12,6 +12,7 @@ use agent_ports::{BoxFuture, ModelPort, ModelRequest, NullSink, Proposed, Verifi
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::charted;
 use super::figure_look::{self, Figures};
 use crate::cpu;
 
@@ -174,7 +175,13 @@ pub(super) fn document_findings(before: &str, after: &str) -> Vec<Finding> {
                 format!("line {}: {}", issue.line, issue.detail),
             )
         });
-    blocks.chain(reading).take(MAX_FINDINGS).collect()
+    let charted = charted::figures_nobody_gave(before, after);
+    charted
+        .into_iter()
+        .chain(blocks)
+        .chain(reading)
+        .take(MAX_FINDINGS)
+        .collect()
 }
 
 /// [`document_findings`] off the async workers, for a whole document. Nothing found when it could not be done: a check that

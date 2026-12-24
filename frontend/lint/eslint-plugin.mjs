@@ -49,6 +49,71 @@ const usePlural = {
   },
 };
 
-const plugin = { rules: { "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
+/** What a chain or a command may do outside an action: move the cursor, and open, close or colour something. None of it changes the text. */
+const KEEPS_TEXT = new Set(
+  `focus blur run setMeta setTextSelection setNodeSelection scrollIntoView closeSource closeDrawingAsk askDrawing openCodeWindow closeCases tryCases dropPastedLink askPastedLink askLink
+  showFound showSpoken setDiffLayout stopAsking putRewrites removeRewrites rejectRewrite restoreRewrite dismissSuggestion showGhost dismissGhost`.split(/\s+/),
+);
+const MOVES_ONLY = new Set(["setSelection", "setMeta", "scrollIntoView", "doc", "selection"]);
+
+const calledName = ({ callee }) => (callee.type === "MemberExpression" && !callee.computed ? callee.property.name : callee.name);
+
+/** Whether a call stands on `editor.chain()` or `editor.commands`. */
+function isCommand({ callee }) {
+  for (let at = callee.object; at; at = at.type === "CallExpression" ? at.callee : at.object) {
+    if (at.type === "MemberExpression" && at.property.name === "commands" && at.object.type !== "ThisExpression") return true;
+    if (at.type === "CallExpression" && calledName(at) === "chain") return true;
+    if (at.type === "ChainExpression") at = at.expression;
+  }
+  return false;
+}
+
+/** Whether what is dispatched is the state's own transaction with nothing but the cursor moved on it. */
+function movesOnly(node) {
+  for (let at = node; at; at = at.callee.object) {
+    if (at.type === "MemberExpression") return at.property.name === "tr";
+    if (at.type !== "CallExpression") return false;
+    if (at.callee.type === "Identifier") return /^select[A-Z]/.test(at.callee.name);
+    if (!MOVES_ONLY.has(calledName(at))) return false;
+  }
+  return false;
+}
+
+/**
+ * The document, its fields and the editor's layout change through an action of lib/actions (docs/AGENT-PLAN.md §31), so that ⌘K and the
+ * assistant can do what a button does, and one place says when it may be done.
+ */
+const editsRunActions = {
+  meta: { type: "problem", schema: [], messages: { edit: "{{what}} changes the {{of}}: run an action from lib/actions, and add one there if none does this." } },
+  create(context) {
+    const report = (node, what, of) => context.report({ node, messageId: "edit", data: { what, of } });
+    const inSession = (node) => node?.type === "Identifier" && node.name === "session";
+    const OF_SESSION = { setField: "fields", setFields: "fields", takeFields: "fields", dispatchLayout: "layout" };
+    /** A `.command(({ tr }) => …)` that only moves the cursor. */
+    const commandMovesOnly = (write) => {
+      const tr = write && context.sourceCode.getDeclaredVariables(write).find(({ name }) => name === "tr");
+      return Boolean(tr) && tr.references.every(({ identifier: { parent }, identifier }) => parent.type === "MemberExpression" && parent.object === identifier && MOVES_ONLY.has(parent.property.name));
+    };
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (callee.type !== "MemberExpression" || callee.computed) return;
+        const name = callee.property.name;
+        if (inSession(callee.object) && OF_SESSION[name]) report(callee.property, name, OF_SESSION[name]);
+        else if (name === "dispatch" && (callee.object.property?.name ?? callee.object.name) === "view") {
+          if (!movesOnly(node.arguments[0])) report(callee.property, "This transaction", "document");
+        } else if (!KEEPS_TEXT.has(name) && name !== "chain" && isCommand(node) && !(name === "command" && commandMovesOnly(node.arguments[0]))) report(callee.property, name, "document");
+      },
+      Property(node) {
+        if (node.parent.type !== "ObjectPattern") return;
+        const name = node.key.name;
+        if (name === "updateAttributes") report(node, name, "document");
+        else if (name !== "dispatchLayout" && OF_SESSION[name] && inSession(node.parent.parent.init)) report(node, name, OF_SESSION[name]);
+      },
+    };
+  },
+};
+
+const plugin = { rules: { "edits-run-actions": editsRunActions, "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
 
 export default plugin;

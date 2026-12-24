@@ -39,9 +39,9 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, ErrorClass, Event, Finding, Idempotency, Message, Part, Provenance, Role, Run,
-    RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict,
-    WaitReason, step,
+    CallId, Config, DenyReason, ErrorClass, Event, Finding, Idempotency, Message, Part, Provenance,
+    Role, Run, RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome,
+    Verdict, WaitReason, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
@@ -383,7 +383,7 @@ where
             if let Effect::ReportDenied { call, reason } = effect {
                 messages.push(tool_message(
                     &call.id,
-                    json!({ "denied": reason }),
+                    denied(*reason),
                     true,
                     Provenance::System,
                 ));
@@ -869,11 +869,17 @@ where
                 }
                 give_each_call_its_own_id(&mut response.calls, &state.messages);
                 correct_the_spelling(&mut response.calls, &config.registry);
+                let said_nothing = response.text.trim().is_empty();
                 let unmade_change = response.calls.is_empty()
-                    && offer.can_change_things()
-                    && claims::unmade_change(&response.text, &state.messages, &config.registry);
+                    && (said_nothing
+                        || offer.can_change_things()
+                            && claims::unmade_change(
+                                &response.text,
+                                &state.messages,
+                                &config.registry,
+                            ));
                 let mut parts = Vec::new();
-                if !response.text.is_empty() {
+                if !said_nothing {
                     parts.push(Part::Text {
                         text: response.text,
                         provenance: None,
@@ -892,11 +898,13 @@ where
                     attempts: calls,
                     unmade_change,
                 };
-                let message = Message {
+                // A provider may refuse a conversation that holds an empty message.
+                let said = (!parts.is_empty()).then_some(Message {
                     role: Role::Assistant,
                     parts,
-                };
-                self.apply_own(config, state, event, vec![message]).await
+                });
+                self.apply_own(config, state, event, said.into_iter().collect())
+                    .await
             }
         }
     }
@@ -1388,10 +1396,24 @@ fn tool_message(
     }
 }
 
+/// What the model is told of a call that was not made. `denied` is also what a replay reads the reason from.
+fn denied(reason: DenyReason) -> serde_json::Value {
+    let mut told = json!({ "denied": reason });
+    if reason == DenyReason::OwnerDenied {
+        // Told only that it was denied, a small model sends the same proposal again.
+        told["note"] = json!(
+            "The owner looked at this and said no. Do not propose it again, in the same or other words. Go on with the rest of \
+             what was asked, and say in your answer that it was left out."
+        );
+    }
+    told
+}
+
 fn nudge_text(nudge: &Nudge) -> String {
     if nudge.pattern == agent_core::Pattern::UnmadeChange {
-        return "Your answer says something was changed, but no tool was called for it, so nothing was. Call the tool that makes \
-                the change now. If you meant a change of an earlier turn, or there is nothing to change, say so plainly."
+        return "Your answer was empty, or it says more was changed than your tools changed: only a call that came back with its result made a change. \
+                Call the tool that makes the missing change now, or write the answer again and name only what was changed. If you \
+                meant a change of an earlier turn, or there is nothing to change, say so plainly."
             .to_owned();
     }
     format!(

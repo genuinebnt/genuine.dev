@@ -17,29 +17,22 @@ export function turnBlock(editor: Editor, renderer: EditorSession["renderer"], p
   if (CONTAINERS.has(node.type.name)) {
     const title = String(node.attrs.title ?? "");
     if (target === "paragraph") {
-      editor.chain().focus().insertContentAt(range, node.content.toJSON() ?? []).run();
+      runAction("editor.putIn", { ...range, content: node.content.toJSON() ?? [] });
     } else if (target === "details") {
       // A toggle is a `:::details` directive, edited as source: write the content out once.
       const inner = renderer.serialize(editor.schema.topNodeType.create(null, node.content));
       const source = `:::details "${title.replace(/"/g, "'") || "Details"}"\n${inner.trim()}\n:::`;
-      editor.chain().focus().insertContentAt(range, renderer.parse(source).content ?? []).run();
+      runAction("editor.putIn", { ...range, markdown: source });
     } else if (target === "aside" || target === "quote") {
-      const type = editor.schema.nodes[target === "quote" ? "blockquote" : "aside"];
-      editor
-        .chain()
-        .focus()
-        .command(({ tr }) => {
-          tr.setNodeMarkup(pos, type, target === "aside" ? { avatar: "", title } : null);
-          return true;
-        })
-        .run();
+      runAction("editor.setBlock", { pos, type: target === "quote" ? "blockquote" : "aside", attributes: target === "aside" ? { avatar: "", title } : undefined });
+      editor.view.focus();
     }
     return;
   }
 
   const formula = target === "paragraph" ? formulaInWords(node) : null;
   if (formula) {
-    editor.chain().focus().insertContentAt(range, { type: "paragraph", content: [{ type: "text", text: formula }] }).run();
+    runAction("editor.putIn", { ...range, content: [{ type: "paragraph", content: [{ type: "text", text: formula }] }] });
     return;
   }
 
@@ -62,10 +55,5 @@ export function putSideBySide(editor: Editor, renderer: EditorSession["renderer"
   const versions = blocks.every((block) => block.type.name === "codeBlock" && block.attrs.language === blocks[0].attrs.language);
   const labels = versions ? ["Before", "After"] : ["First", "Second"];
   const tabs = blocks.map((block, index) => `:::tab "${labels[index]}"\n${renderer.serialize(doc.type.create(null, block)).trim()}\n:::`);
-  editor
-    .chain()
-    .focus()
-    .insertContentAt({ from: run.from, to: run.to }, renderer.parse([":::tabs side-by-side", ...tabs, ":::"].join("\n")).content ?? [])
-    .setNodeSelection(run.from)
-    .run();
+  if (runAction("editor.putIn", { from: run.from, to: run.to, markdown: [":::tabs side-by-side", ...tabs, ":::"].join("\n") }).ok) editor.commands.setNodeSelection(run.from);
 }

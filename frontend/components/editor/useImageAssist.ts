@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
+import { runAction } from "../../lib/actions/registry";
 import { ALT_INSTRUCTION, DESCRIBE_INSTRUCTION } from "../../lib/editor/blockActions";
 import { imageContext, unquote } from "./aiTasks";
 import { failureWords } from "../../lib/failureWords";
@@ -71,7 +72,7 @@ export function useImageAssist(deps: {
       setState({ phase: "failed", pos: state.pos, kind: state.kind, message: "The image moved or changed, so nothing was applied. Select it and ask again." });
       return false;
     }
-    editor.chain().command(({ tr }) => (tr.setNodeMarkup(state.pos, undefined, { ...node.attrs, alt: state.proposed }), true)).run();
+    runAction("editor.setBlock", { pos: state.pos, attributes: { alt: state.proposed } });
     setState({ phase: "idle" });
     return true;
   }, [editor, state]);

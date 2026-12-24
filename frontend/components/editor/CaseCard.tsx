@@ -3,7 +3,7 @@
 import { useEditorState, type Editor } from "@tiptap/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { writeCode } from "../../lib/editor/blockCode";
+import { runAction } from "../../lib/actions/registry";
 import { brokenRows, fixLabel, tableRows, trialWords, type Row } from "../../lib/editor/caseTrial";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { caseTrials, type OpenTrial } from "./extensions/caseTrials";
@@ -67,10 +67,7 @@ function CaseCard({ editor, open: { pos, trial } }: { editor: Editor; open: Open
   const takeFix = () => {
     if (fix?.step !== "ready") return;
     const { code } = fix;
-    editor.commands.command(({ tr }) => {
-      writeCode(tr, pos, node, code);
-      return true;
-    });
+    runAction("editor.setBlock", { pos, code });
     void trial.again(code, true);
   };
   const putTable = () => {
@@ -78,7 +75,7 @@ function CaseCard({ editor, open: { pos, trial } }: { editor: Editor; open: Open
     const at = old && !old.changed ? { from: old.from, to: old.to } : pos + node.nodeSize;
     const from = typeof at === "number" ? at : at.from;
     // The caret stays where it was: moved into the table, that block's own bar would open over the card's Undo.
-    if (!editor.commands.insertContentAt(at, table(happened), { updateSelection: false })) return;
+    if (!runAction("editor.putIn", { from, to: typeof at === "number" ? at : at.to, content: [table(happened)], stay: true }).ok) return;
     const size = editor.state.doc.nodeAt(from)?.nodeSize ?? 0;
     setAdded({ range: trackRange(editor, { from, to: from + size }), rows: said, note: null });
   };
@@ -86,7 +83,7 @@ function CaseCard({ editor, open: { pos, trial } }: { editor: Editor; open: Open
     if (!added) return;
     const { from, to, changed } = added.range.now();
     if (changed) return setAdded({ ...added, note: "It was edited since, so it stays." });
-    editor.commands.deleteRange({ from, to });
+    runAction("editor.putIn", { from, to, content: [], stay: true });
     setAdded(null);
   };
 

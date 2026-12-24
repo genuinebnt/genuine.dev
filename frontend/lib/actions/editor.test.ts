@@ -47,6 +47,10 @@ function open(status: EditorSurface["status"] = "draft") {
     status,
     fields,
     setField: vi.fn(),
+    takeFields: vi.fn(),
+    doCheck: vi.fn(),
+    readPage: vi.fn(),
+    rewordPart: vi.fn(async () => true),
     // The codec's part, for the few templates these tests insert.
     parse: (source) =>
       source === "" ? []
@@ -208,6 +212,78 @@ describe("editing through the actions", () => {
     runAction("editor.setView", { view: "markdown" });
     expect(runAction("editor.toggleMark", { mark: "bold" })).toEqual({ ok: false, message: "Switch to the visual view first." });
     expect(editor.state.storedMarks).toBeNull();
+  });
+
+  it("puts blocks in the place of others as one undo step, and takes a stretch away when given nothing", () => {
+    const { editor } = open();
+    const first = editor.state.doc.child(0).nodeSize;
+    const before = editor.state.doc;
+    expect(runAction("editor.putIn", { from: 0, to: first, markdown: "## Start" }).ok).toBe(true);
+    expect(headings(editor)).toEqual(["Start", "Results"]);
+    runAction("editor.undo");
+    expect(editor.state.doc.eq(before)).toBe(true);
+    runAction("editor.putIn", { from: 0, to: first, content: [] });
+    expect(headings(editor)).toEqual(["Results"]);
+    expect(runAction("editor.putIn", { from: 0, to: 9999, markdown: "x" }).ok).toBe(false);
+    expect(runAction("editor.putIn", { from: 0, markdown: "" }).ok).toBe(false);
+  });
+
+  it("leaves the cursor where it was when asked to stay", () => {
+    const { editor } = open();
+    editor.commands.setTextSelection(2);
+    runAction("editor.putIn", { from: editor.state.doc.content.size, markdown: "three", stay: true });
+    expect(editor.state.doc.lastChild?.textContent).toBe("three");
+    expect(editor.state.selection.from).toBe(2);
+  });
+
+  it("changes several words in one undo step, and none of them once one has changed", () => {
+    const { editor } = open();
+    const places = [{ from: 1, to: 6, with: "Install", was: "Setup" }, { from: 8, to: 11, with: "1", was: "one" }];
+    expect(editor.state.doc.textBetween(8, 11)).toBe("one");
+    expect(runAction("editor.replaceWords", { changes: places }).ok).toBe(true);
+    expect([editor.state.doc.child(0).textContent, editor.state.doc.child(1).textContent]).toEqual(["Install", "1"]);
+    const changed = editor.state.doc;
+    expect(runAction("editor.replaceWords", { changes: places }).ok).toBe(false);
+    expect(editor.state.doc.eq(changed)).toBe(true);
+    runAction("editor.undo");
+    expect(headings(editor)).toEqual(["Setup", "Results"]);
+  });
+
+  it("changes a block's settings where it stands, from a panel over the Markdown view too", () => {
+    const { editor } = open();
+    runAction("editor.setView", { view: "markdown" });
+    expect(runAction("editor.setBlock", { pos: 0, attributes: { level: 3 } }).ok).toBe(true);
+    expect(editor.state.doc.child(0).attrs.level).toBe(3);
+    expect(editor.state.doc.child(0).textContent).toBe("Setup");
+    expect(runAction("editor.setBlock", { pos: 9999, attributes: { level: 3 } }).ok).toBe(false);
+  });
+
+  it("links the selected words, moves the link to a page and takes it away", () => {
+    const { editor } = open();
+    const marks = () => editor.state.doc.child(1).firstChild?.marks.map((mark) => [mark.type.name, mark.attrs.href ?? mark.attrs.target]);
+    editor.commands.setTextSelection({ from: 8, to: 11 });
+    runAction("editor.setLink", { url: "https://example.com", words: "example.com" });
+    expect(marks()).toEqual([["link", "https://example.com"]]);
+    runAction("editor.setLink", { page: "queues", words: "Queues" });
+    expect(marks()).toEqual([["wikilink", "queues"]]);
+    runAction("editor.unlink");
+    expect(marks()).toEqual([]);
+  });
+
+  it("takes a suggested field as one step that can be undone, and says when a wording in another part was changed", async () => {
+    const { surface } = open();
+    runAction("editor.setFields", { fields: { summary: "Short." }, notice: { text: "Summary set" } });
+    expect(surface.takeFields).toHaveBeenCalledWith({ summary: "Short." }, { text: "Summary set" });
+    expect(surface.setField).not.toHaveBeenCalled();
+    const asked = runAction("editor.rewordPart", { slug: "part-2", part: 2, find: "queue", with: "ring" });
+    expect(asked.ok && (await asked.settled)).toBe(true);
+  });
+
+  it("reads the finished page in Checks", () => {
+    const { surface } = open();
+    runAction("editor.readPage");
+    expect(surface.showPanel).toHaveBeenCalledWith("checks");
+    expect(surface.readPage).toHaveBeenCalled();
   });
 
   it("refuses a field the document does not have", () => {

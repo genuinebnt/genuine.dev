@@ -7,7 +7,7 @@ import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction 
 import { linePart } from "../../lib/editor/askCode";
 import { asksQuestion } from "../../lib/editor/asksQuestion";
 import { addColumnInstruction, BLOCK_ACTION_LABELS } from "../../lib/editor/blockActions";
-import { blockAiActions, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
+import { blockAiActions, blockAnswerProblem, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { describeBlock } from "../../lib/editor/blocks";
 import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { toolById, toolsFor, type CaretKind } from "../../lib/editor/tools";
@@ -103,9 +103,9 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
     void requestEdit(session, spec, from, to).catch(session.aiFailed);
   };
   /** A table or a directive is rewritten whole, and comes back as a diff against the block. */
-  const rewriteBlock = (instruction: string) => {
+  const rewriteBlock = (instruction: string, action?: BlockAiAction) => {
     close();
-    void composer.run(instruction, target, { keepsWords: true });
+    void composer.run(instruction, target, { keepsWords: true, keptTo: action && ((original, answer) => blockAnswerProblem(action, original, answer)) });
   };
   const ask = () => {
     const asked = question.trim();
@@ -125,7 +125,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
     run();
   };
   const submitInput = () => {
-    if (view === "part" && asking) return rewriteBlock(blockInstruction(directive, asking, question));
+    if (view === "part" && asking) return rewriteBlock(blockInstruction(directive, asking, question), asking);
     if (!question.trim()) return;
     if (view === "error") edit({ kind: "Fix this error", instruction: fixErrorInstruction(question) });
     else {
@@ -233,7 +233,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
   );
 
   const chooseAction = (action: BlockAiAction) => {
-    if (action.id === "improve_inside") return rewriteBlock(blockInstruction(directive, action, ""));
+    if (action.id === "improve_inside") return rewriteBlock(blockInstruction(directive, action, ""), action);
     if (action.id === "explain") {
       close();
       return askAboutSelection(session, what, range, explainQuestion(directive));

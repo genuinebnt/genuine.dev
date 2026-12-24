@@ -65,6 +65,8 @@ export function stepLabel(call: ToolCall): string {
       return `Listed the code in${quoted(argument(call, "slug")) || " a draft"}`;
     case "code.run_block":
       return `Ran ${argument(call, "code") || Array.isArray((call.args as { files?: unknown } | null)?.files) ? "a new version of the code" : "the code"} in${quoted(argument(call, "slug")) || " a draft"}`;
+    case "editor.describe_directive":
+      return `Read how ${argument(call, "name") ? `a ${argument(call, "name").replace(/^:+/, "")} block` : "a block"} is written`;
     case "docs.search":
       return `Searched your documents for${quoted(argument(call, "query", "q"))}`;
     case "docs.append_text":

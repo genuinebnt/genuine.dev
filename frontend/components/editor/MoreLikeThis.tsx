@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { authed } from "../../lib/admin/client";
 import { NEW_DOCUMENT_TAB } from "../../lib/editor/openTabs";
 import { Fold } from "./Fold";
+import { linkedWords } from "./linkedWords";
 import type { EditorSession } from "./useEditorSession";
 
 type Neighbour = { slug: string; title: string; reason: string };
 
 /** Posts close to this document as last saved, each with a button that links it at the cursor. */
 export function MoreLikeThis({ session }: { session: EditorSession }) {
-  const { tab, editor } = session;
+  const { tab } = session;
   const [neighbours, setNeighbours] = useState<Neighbour[] | null>(null);
 
   useEffect(() => {
@@ -25,15 +27,7 @@ export function MoreLikeThis({ session }: { session: EditorSession }) {
     };
   }, [tab]);
 
-  const link = ({ slug, title }: Neighbour) =>
-    editor
-      ?.chain()
-      .focus()
-      .insertContent([
-        { type: "text", text: title, marks: [{ type: "wikilink", attrs: { target: slug } }] },
-        { type: "text", text: " " },
-      ])
-      .run();
+  const link = ({ slug, title }: Neighbour) => void runAction("editor.putIn", { content: linkedWords(title, slug) });
 
   const shown = tab === NEW_DOCUMENT_TAB ? [] : (neighbours ?? []);
   return (

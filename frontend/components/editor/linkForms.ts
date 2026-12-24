@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { Selection } from "@tiptap/pm/state";
+import { runAction } from "../../lib/actions/registry";
 import { adminLookupReferences } from "../../lib/admin/client";
 import { lineOf, linkCard, type LinkForm } from "../../lib/editor/pastedLink";
 import type { LookupAnswer } from "../../lib/referenceLookup";
@@ -30,27 +30,15 @@ function replaceLink(session: EditorSession, editor: Editor, form: LinkForm, pag
   if (form === "card" && line) {
     const [block] = session.renderer.parse(linkCard(link.url, page)).content ?? [];
     if (!block) return;
-    editor
-      .chain()
-      .dropPastedLink()
-      .command(({ tr }) => {
-        const inLine = tr.selection.from >= line.from && tr.selection.to <= line.to;
-        const node = tr.doc.type.schema.nodeFromJSON(block);
-        tr.replaceWith(line.from, line.to, node);
-        const after = line.from + node.nodeSize;
-        if (!tr.doc.resolve(after).nodeAfter) tr.insert(after, tr.doc.type.schema.nodes.paragraph.create());
-        if (inLine) tr.setSelection(Selection.near(tr.doc.resolve(after)));
-        return true;
-      })
-      .run();
+    const { doc, selection } = editor.state;
+    const inLine = selection.from >= line.from && selection.to <= line.to;
+    const isLast = doc.resolve(line.to).nodeAfter === null;
+    editor.commands.dropPastedLink();
+    const placed = runAction("editor.putIn", { ...line, content: isLast ? [block, { type: "paragraph" }] : [block], stay: true });
+    if (placed.ok && inLine) runAction("editor.goTo", { pos: line.from + (editor.state.doc.nodeAt(line.from)?.nodeSize ?? 0) });
     return;
   }
-  editor
-    .chain()
-    .dropPastedLink()
-    .command(({ tr, state }) => {
-      if (page) tr.replaceWith(link.from, link.to, state.schema.text(page.title, tr.doc.nodeAt(link.from)?.marks));
-      return true;
-    })
-    .run();
+  const marks = editor.state.doc.nodeAt(link.from)?.marks.map((mark) => mark.toJSON());
+  editor.commands.dropPastedLink();
+  if (page) runAction("editor.putIn", { from: link.from, to: link.to, content: [{ type: "text", text: page.title, marks }], stay: true });
 }

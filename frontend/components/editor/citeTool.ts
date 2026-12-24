@@ -1,3 +1,4 @@
+import { runAction } from "../../lib/actions/registry";
 import { adminLookupReferences, failureReason } from "../../lib/admin/client";
 import { citationTie, linkedAddressIn, planCite } from "../../lib/editor/cite";
 import { draftFromFound, lookupItemFor } from "../../lib/referenceLookup";
@@ -10,7 +11,7 @@ import type { EditorSession } from "./useEditorSession";
  * in, which is what makes the reader show its citation mark. One Undo takes the row back out.
  */
 export async function runCite(session: EditorSession, { from, to }: { from: number; to: number }): Promise<void> {
-  const { editor, fields, setField, notify } = session;
+  const { editor, fields, notify } = session;
   if (!editor) return;
   const rows = fields.references;
   const selected = editor.state.doc.textBetween(from, to, " ");
@@ -41,12 +42,12 @@ export async function runCite(session: EditorSession, { from, to }: { from: numb
   const found = answer?.status === "found";
   const tie = citationTie(editor.state.doc, from, to, selected);
   const draft = { ...draftFromFound(reference, answer), cite: tie?.cite ?? null };
-  setField("references", [...rows, draft]);
+  runAction("editor.setFields", { fields: { references: [...rows, draft] } });
   notify({
     icon: "“",
     tone: found ? "var(--fnc)" : "var(--warn)",
     text: found ? `Added “${draft.title}”` : "Added, but its title could not be read",
     detail: [tie ? `tied to ¶ ${tie.paragraph}` : "not tied to a passage", found ? null : "check the title in References"].filter(Boolean).join(" · "),
-    action: { label: "Undo", run: () => setField("references", rows) },
+    action: { label: "Undo", run: () => void runAction("editor.setFields", { fields: { references: rows } }) },
   });
 }

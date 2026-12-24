@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Node } from "@tiptap/pm/model";
+import { runAction } from "../../lib/actions/registry";
 import { soleImage } from "../../lib/editor/blocks";
 import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
 import { Rendered } from "./Rendered";
@@ -34,7 +35,7 @@ export function convertibleFrom(session: EditorSession, node: Node): Shape | nul
  * that must choose wording go to the composer, whose card checks the answer.
  */
 export function ConvertField({ session, pos, node, label = "Turn into" }: { session: EditorSession; pos: number; node: Node; label?: string }) {
-  const { editor, renderer, composer, aiModel } = session;
+  const { editor, composer, aiModel } = session;
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [unfitShown, setUnfitShown] = useState(false);
   const source = blockSource(session, node);
@@ -52,7 +53,7 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
     if (markdown) setProposal({ to: conversion.to, markdown, note: conversion.note, delta: meaningDelta(source, markdown) });
   };
   const apply = (markdown: string) => {
-    editor.chain().focus().insertContentAt({ from: pos, to: pos + node.nodeSize }, renderer.parse(markdown).content ?? []).run();
+    runAction("editor.putIn", { from: pos, to: pos + node.nodeSize, markdown });
     setProposal(null);
   };
   const ask = (conversion: Conversion) => void composer.run(conversionInstruction(from, conversion.to), { mode: "replace", from: pos, to: pos + node.nodeSize }, { keepsWords: true, block: conversion.to });

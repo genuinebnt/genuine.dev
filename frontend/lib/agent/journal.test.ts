@@ -24,6 +24,20 @@ describe("changesOf", () => {
     expect(change.label).toBe("Changed “protects commits” to “keeps commits safe”");
   });
 
+  it("names what was put in or taken out, not the paragraph it stands beside", () => {
+    const labelOf = (was: string, now: string) => changesOf([row("a", null, was, now)])[0].label;
+    const paragraph = "The first version had a web server, a broker and a worker.";
+    expect(labelOf(paragraph, `${paragraph}\n\n:::flow "The old queue"\na -> b\n:::`)).toBe("Added a flow block “The old queue”");
+    expect(labelOf(paragraph, `${paragraph}\n\n\`\`\`sql\nselect id from jobs\n\`\`\``)).toBe("Added the code “select id from jobs”");
+    expect(labelOf(`${paragraph}\n\nA second one.`, paragraph)).toBe("Removed “A second one.”");
+    expect(labelOf(paragraph, "")).toBe(`Removed “${paragraph.slice(0, 47)}…”`);
+  });
+
+  it("starts at the words that differ when the passage opens the same", () => {
+    const [change] = changesOf([row("a", null, "The first version had a web server and a worker.", "The first version had a web server and a queue.")]);
+    expect(change.label).toBe("Changed “…worker.” to “…queue.”");
+  });
+
   it("names a change whose before and after were cleared, without an Undo that could only fail", () => {
     const [change] = changesOf([{ ...row("a", null, "", ""), before: {}, after: {} }]);
     expect(change).toMatchObject({ label: "Changed wal", canUndo: false });

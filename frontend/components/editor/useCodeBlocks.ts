@@ -2,6 +2,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { adminCodeStatus, adminFixBlock, adminTestBlock } from "../../lib/admin/client";
 import { codeTargets, type CodeTarget } from "../../lib/editor/codeBlocks";
 import { MAX_FIX_ROUNDS, TEST_PARALLELISM, describeOutcome, runPool, type CodeOutcome, type FixAttempt, type FixRound } from "../../lib/editor/codeResults";
@@ -181,7 +182,7 @@ export function useCodeBlocks({ editor, rendered, markdown, aiReady }: { editor:
     const node = target && editor.state.doc.nodeAt(target.pos);
     if (!target || !node) return;
     // One undo step puts the original back.
-    editor.view.dispatch(editor.state.tr.replaceWith(target.pos + 1, target.pos + node.nodeSize - 1, editor.state.schema.text(candidate.code)).scrollIntoView());
+    runAction("editor.setBlock", { pos: target.pos, code: candidate.code });
     setFix(null);
     // The fix ran clean on the server; run it once more as the draft's own block so the result is on the page.
     const changed: CodeTarget = { ...target, code: candidate.code };

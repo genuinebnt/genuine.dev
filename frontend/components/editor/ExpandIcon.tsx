@@ -1,3 +1,4 @@
+import { runAction } from "../../lib/actions/registry";
 import type { NodeViewProps } from "@tiptap/react";
 
 /** The reader header's expand glyph (board CodebaseExpand): opens a block in a window of its own. */
@@ -22,7 +23,7 @@ export function ExpandButton({ editor, getPos }: Pick<NodeViewProps, "editor" | 
       data-tip={`Expand (${typeof navigator === "undefined" ? "" : EXPAND_KEYS()})`}
       onClick={() => {
         const pos = getPos();
-        if (typeof pos === "number") editor.commands.openCodeWindow(pos);
+        if (typeof pos === "number") runAction("editor.openCode", { pos, window: true });
       }}
     >
       <ExpandIcon />

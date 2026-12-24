@@ -44,7 +44,8 @@ before merging. A new page or panel gets a row in `frontend/parity/review/layout
 ## Controls and errors: one way each
 A new button, menu entry or shortcut in the editor or the assistant registers its action in `frontend/lib/actions/`
 (docs/AGENT-PLAN.md §31) and runs it from there, so ⌘K and the assistant can do what the control does. A caught error is shown
-with `failureWords(error, …)` (`frontend/lib/failureWords.ts`), never with `error.message`. ESLint fails the common misses of both.
+with `failureWords(error, …)` (`frontend/lib/failureWords.ts`), never with `error.message`. ESLint fails a component that changes
+the draft, its fields or the layout by itself (`genuine/edits-run-actions`), and the common misses of the second.
 
 ## Assistant tools: words the owner did not write
 A new tool, admin read, outside server or way to send text to the assistant answers the checklist in

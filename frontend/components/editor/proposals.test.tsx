@@ -5,6 +5,8 @@ import StarterKit from "@tiptap/starter-kit";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EditorSurface } from "../../lib/actions/editor";
+import { registerSurface } from "../../lib/actions/surfaces";
 import { adminAiCompose, adminCheckProposal } from "../../lib/admin/client";
 import { continueWriting, requestEdit } from "./aiTasks";
 import { CutCard } from "./CutCard";
@@ -14,6 +16,7 @@ import { useSuggest, type Suggest } from "./useSuggest";
 import { useComposer, type Composer, type ComposeTarget } from "./useComposer";
 import type { EditorSession } from "./useEditorSession";
 import { useKeptRewrites } from "./useKeptRewrites";
+import "../../lib/actions/editor";
 
 vi.mock("../../lib/admin/client", async (original) => ({ ...(await original<object>()), adminAiCompose: vi.fn(), adminCheckProposal: vi.fn() }));
 
@@ -34,14 +37,20 @@ const SECOND = "The second paragraph stays.";
 
 let editor: Editor;
 let root: Root | null = null;
+let release: () => void;
+/** Where a panel is asked for. */
+const showPanel = vi.fn();
 
 beforeEach(() => {
   editor = new Editor({ element: document.createElement("div"), extensions: [StarterKit, AiSuggestion], content: renderer.parse(`${FIRST}\n\n${SECOND}`) });
+  const parse = (markdown: string) => renderer.parse(markdown).content;
+  release = registerSurface("editor", () => ({ editor, parse, showPanel, layout: { view: "visual" }, preview: false }) as unknown as EditorSurface);
 });
 
 afterEach(async () => {
   await act(async () => root?.unmount());
   root = null;
+  release();
   editor.destroy();
 });
 
@@ -235,11 +244,10 @@ describe("continuing at the cursor", () => {
   it("has the assistant write the opening of an empty draft, in the AI tab where its Allow card shows", async () => {
     editor.commands.setContent(renderer.parse(""));
     const sendChat = vi.fn(async () => undefined);
-    const dispatchLayout = vi.fn();
     const { session: open, ask } = slow();
-    await continueWriting({ ...open, sendChat, dispatchLayout } as unknown as EditorSession);
+    await continueWriting({ ...open, sendChat } as unknown as EditorSession);
     expect(sendChat).toHaveBeenCalledWith(expect.stringContaining("This draft is empty"), "Write the opening");
-    expect(dispatchLayout).toHaveBeenCalledWith({ type: "openRight", tab: "ai" });
+    expect(showPanel).toHaveBeenCalledWith("ai");
     expect(ask).not.toHaveBeenCalled();
   });
 });

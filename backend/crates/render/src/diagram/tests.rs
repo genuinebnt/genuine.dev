@@ -765,3 +765,32 @@ fn a_box_round_boxes_is_added_moved_and_taken_away_by_name() {
     );
     assert_eq!(without.groups.len(), 2, "a box with nothing in it goes too");
 }
+
+#[test]
+fn an_arrow_that_runs_through_the_words_of_another_is_drawn_under_them() {
+    let workers = "w1: Worker 1\nw2: Worker 2\nw3: Worker 3\nr1: Row 1\nr2: Row 2\nr3: Row 3\n@box Jobs table: r1, r2, r3\n\
+        w1 -> r1: locks\nw2 --> r1: skips\nw2 -> r2: locks\nw3 --> r1: skips\nw3 --> r2: skips\nw3 -> r3: locks";
+    let spec = recipe::parse("Who locks what", workers).expect("a recipe");
+    let drawn = compile(&spec).expect("compiled").svg;
+    let drawn_at = |id: &str| drawn.find(&format!("<g id=\"{id}\">")).expect(id);
+
+    assert!(drawn_at("edge-w3-r1") < drawn_at("edge-w2-r2"), "{drawn}");
+}
+
+#[test]
+fn words_on_arrows_that_would_touch_are_moved_apart() {
+    let mail = "web: Web server\ndb: Postgres\nbroker: Broker\nworker: Worker\nmail: Email\ndead: Dead letter queue\n\
+        web -> db: save booking\nweb -> broker: reminder due\nbroker -> worker: pick up\nworker -> mail: send\n\
+        worker --> broker: retry later\nbroker --> dead: fifth failure";
+    let drawn =
+        draw(&recipe::parse("How a reminder goes out", mail).expect("a recipe")).expect("draws");
+
+    for one in std::iter::once(&drawn.wide).chain(&drawn.narrow) {
+        let touching: Vec<_> = one
+            .problems
+            .iter()
+            .filter(|problem| problem.message.contains("overlap"))
+            .collect();
+        assert!(touching.is_empty(), "{touching:?}\n{}", one.svg);
+    }
+}

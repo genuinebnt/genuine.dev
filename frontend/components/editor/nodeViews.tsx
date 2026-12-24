@@ -3,6 +3,7 @@
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { NodeViewContent, NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
+import { runAction } from "../../lib/actions/registry";
 import { type CalloutVariant } from "../../lib/editor/schema";
 import { captionOf, describeBlock, parseLineRanges, soleImage } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
@@ -15,6 +16,7 @@ import { DrawingView } from "./drawing/DrawingView";
 import { useCodeAsk } from "./drawing/useCodeAsk";
 import { useCaseFix } from "./useCaseFix";
 import { SourceBox } from "./SourceBox";
+import { useSetAttributes } from "./useSetAttributes";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
 
@@ -60,7 +62,8 @@ function CalloutIcon({ variant }: { variant: CalloutVariant }) {
 
 /** `:::callout`: the title is edited in place and the body is prose; the tone is chosen on the block's bar. */
 export function CalloutView(props: NodeViewProps) {
-  const { node, updateAttributes } = props;
+  const { node, getPos } = props;
+  const setAttributes = useSetAttributes(getPos);
   const variant = (node.attrs.variant as CalloutVariant | null) ?? "warn";
   return (
     <NodeViewWrapper className={`nv-callout callout callout-${variant}`}>
@@ -70,7 +73,7 @@ export function CalloutView(props: NodeViewProps) {
           value={String(node.attrs.title ?? "")}
           placeholder="Title"
           aria-label="Callout title"
-          onChange={(event) => updateAttributes({ title: event.target.value })}
+          onChange={(event) => setAttributes({ title: event.target.value })}
         />
       </div>
       <NodeViewContent className="nv-body" />
@@ -79,7 +82,8 @@ export function CalloutView(props: NodeViewProps) {
 }
 
 /** `:::aside`: a line in a character's voice. */
-export function AsideView({ node, updateAttributes }: NodeViewProps) {
+export function AsideView({ node, getPos }: NodeViewProps) {
+  const setAttributes = useSetAttributes(getPos);
   return (
     <NodeViewWrapper className="nv-aside aside">
       <div className="avatar" contentEditable={false}>
@@ -87,7 +91,7 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
           value={String(node.attrs.avatar ?? "")}
           placeholder="🙂"
           aria-label="Avatar"
-          onChange={(event) => updateAttributes({ avatar: event.target.value })}
+          onChange={(event) => setAttributes({ avatar: event.target.value })}
         />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -96,7 +100,7 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
             value={String(node.attrs.title ?? "")}
             placeholder="Who"
             aria-label="Who says it"
-            onChange={(event) => updateAttributes({ title: event.target.value })}
+            onChange={(event) => setAttributes({ title: event.target.value })}
           />
         </div>
         <NodeViewContent className="say" />
@@ -109,7 +113,8 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
  * An image, with its caption typed under it as the reader will see it. Only an image on a line of its own has one: inside a
  * sentence the same words are a tooltip. An image without a caption offers one while it is selected.
  */
-export function ImageView({ node, updateAttributes, editor, getPos, selected }: NodeViewProps) {
+export function ImageView({ node, editor, getPos, selected }: NodeViewProps) {
+  const setAttributes = useSetAttributes(getPos);
   const caption = String(node.attrs.title ?? "");
   const pos = getPos();
   const alone = pos !== undefined && soleImage(editor.state.doc.resolve(pos).parent) !== null;
@@ -125,7 +130,7 @@ export function ImageView({ node, updateAttributes, editor, getPos, selected }: 
     } else if (event.key === "Enter") {
       event.preventDefault();
       const after = editor.state.doc.resolve(at).after();
-      editor.chain().insertContentAt(after, { type: "paragraph" }).focus(after + 1).run();
+      runAction("editor.putIn", { from: after, content: [{ type: "paragraph" }] });
     }
   };
 
@@ -146,7 +151,7 @@ export function ImageView({ node, updateAttributes, editor, getPos, selected }: 
           onFocus={() => setWriting(true)}
           onBlur={() => setWriting(false)}
           onKeyDown={onKeyDown}
-          onChange={(event) => updateAttributes({ title: captionOf(event.target.value) })}
+          onChange={(event) => setAttributes({ title: captionOf(event.target.value) })}
         />
       )}
     </NodeViewWrapper>
@@ -154,7 +159,8 @@ export function ImageView({ node, updateAttributes, editor, getPos, selected }: 
 }
 
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
-export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
+export function CodeBlockView({ node, editor, getPos }: NodeViewProps) {
+  const setAttributes = useSetAttributes(getPos);
   const { line: asked, tapLine, proposal: asWritten, box } = useCodeAsk({ node, editor, getPos });
   const fixed = useCaseFix({ node, editor, getPos });
   const proposal = asWritten ?? fixed;
@@ -172,14 +178,14 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
           value={String(node.attrs.filename ?? "")}
           placeholder="file name"
           aria-label="File name"
-          onChange={(event) => updateAttributes({ filename: event.target.value || null })}
+          onChange={(event) => setAttributes({ filename: event.target.value || null })}
         />
         <Select
           className="cb-lang"
           mono
           ariaLabel="Language"
           value={language}
-          onChange={(option) => updateAttributes({ language: option === "plaintext" ? null : option })}
+          onChange={(option) => setAttributes({ language: option === "plaintext" ? null : option })}
           options={(CODE_LANGUAGES.includes(language) ? CODE_LANGUAGES : [language, ...CODE_LANGUAGES]).map((option) => ({ value: option, label: option }))}
         />
         <span className="sp" />
@@ -188,9 +194,9 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
           value={highlight}
           placeholder="3-6"
           aria-label="Highlighted lines"
-          onChange={(event) => updateAttributes({ highlight: event.target.value || null })}
+          onChange={(event) => setAttributes({ highlight: event.target.value || null })}
         />
-        <button type="button" role="switch" aria-checked={lineNumbers} className="k-switch" onClick={() => updateAttributes({ lineNumbers: !lineNumbers })}>
+        <button type="button" role="switch" aria-checked={lineNumbers} className="k-switch" onClick={() => setAttributes({ lineNumbers: !lineNumbers })}>
           <span className="k-track" />
           <span className="cap">lines</span>
         </button>
@@ -200,7 +206,7 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
             role="switch"
             aria-checked={node.attrs.runnable === true}
             className="k-switch"
-            onClick={() => updateAttributes({ runnable: node.attrs.runnable !== true })}
+            onClick={() => setAttributes({ runnable: node.attrs.runnable !== true })}
           >
             <span className="k-track" />
             <span className="cap">run</span>
@@ -249,12 +255,13 @@ export function DirectiveView(props: NodeViewProps) {
 }
 
 /** A directive edited as its source; `notice` says why, when the block has a form that cannot open it. */
-function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos, notice }: NodeViewProps & { notice?: ReactNode }) {
+function SourceDirectiveView({ node, selected, editor, getPos, notice }: NodeViewProps & { notice?: ReactNode }) {
+  const setAttributes = useSetAttributes(getPos);
   const source = String(node.attrs.source ?? "");
   const { name } = describeBlock(node);
   const directive = String(node.attrs.name ?? "");
   const cards = useMemo(() => cardsOf(directive, source), [directive, source]);
-  const change = (next: string) => updateAttributes({ source: next });
+  const change = (next: string) => setAttributes({ source: next });
   const open = useEditorState({ editor, selector: ({ editor: e }) => openSourceAt(e.state) !== null && openSourceAt(e.state) === getPos() });
   // Closing the source removes what had the focus, so the text takes it back.
   const done = () => {
@@ -274,7 +281,7 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
               onClick={() => {
                 const pos = getPos();
                 if (open) done();
-                else if (typeof pos === "number") editor.commands.openSource(pos);
+                else if (typeof pos === "number") runAction("editor.openCode", { pos });
               }}
             >
               {open ? "✕ Close" : "Edit source"}
@@ -289,7 +296,8 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
 }
 
 /** Markdown the codec keeps verbatim (raw HTML, footnote definitions): its source, editable. */
-export function RawBlockView({ node, selected, updateAttributes }: NodeViewProps) {
+export function RawBlockView({ node, selected, getPos }: NodeViewProps) {
+  const setAttributes = useSetAttributes(getPos);
   const source = String(node.attrs.source ?? "");
   return (
     <NodeViewWrapper className="nv-raw nv-dir">
@@ -298,7 +306,7 @@ export function RawBlockView({ node, selected, updateAttributes }: NodeViewProps
           <textarea {...areaProps("code")}
             value={source}
             aria-label="Raw Markdown"
-            onChange={(event) => updateAttributes({ source: event.target.value })}
+            onChange={(event) => setAttributes({ source: event.target.value })}
             onKeyDown={(event) => event.stopPropagation()}
           />
         ) : (

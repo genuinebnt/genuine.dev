@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { slugMayChange } from "../../lib/editor/metadata";
 import { toList } from "../../lib/editor/formState";
 import { LAB_INSTRUCTION, labHasMaterial, labMaterial, measureOpening, measureTitle, parseLab, rankTitles, slugFollowing, type LabIdeas, type Measured } from "../../lib/editor/titleLab";
@@ -82,15 +83,12 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
   const applyTitle = (title: string) => {
     const taken = new Set(docs.filter((doc) => doc.slug !== session.initial.slug).map((doc) => doc.slug));
     const slug = slugFollowing({ previousTitle: fields.title, newTitle: title, slug: fields.slug, mayChange: slugMayChange(session.initial.status, fields.status), taken });
-    session.takeFields(
-      { title, ...(alsoShare && { ogTitle: title.slice(0, CARD_TITLE_MAX) }), ...(slug && { slug }) },
-      { text: "Title set", detail: slug ? `the address now reads ${slug}` : alsoShare ? "and the share title" : undefined },
-    );
+    runAction("editor.setFields", { fields: { title, ...(alsoShare && { ogTitle: title.slice(0, CARD_TITLE_MAX) }), ...(slug && { slug }) }, notice: { text: "Title set", detail: slug ? `the address now reads ${slug}` : alsoShare ? "and the share title" : undefined } });
   };
 
   const addOpening = (text: string) => {
     if (!editor) return;
-    editor.chain().focus().insertContentAt(0, { type: "paragraph", content: [{ type: "text", text }] }).run();
+    runAction("editor.putIn", { from: 0, content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
     setDismissed((all) => new Set(all).add(text));
   };
 

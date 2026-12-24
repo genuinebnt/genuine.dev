@@ -10,7 +10,7 @@ import type { Tier } from "../admin/packs";
  */
 export type Property = {
   type?: "string" | "boolean" | "integer" | "object" | "array";
-  /** What an array holds. */
+  /** What an array holds; left out, it may hold anything. */
   items?: { type: "string" };
   maxItems?: number;
   enum?: readonly string[];
@@ -25,7 +25,7 @@ export type Schema = {
   additionalProperties: false;
 };
 
-export type ActionResult = { ok: true; content?: unknown; /** The content may hold words the owner did not write. */ outside?: boolean; /** Puts back what a preference change altered. */ undo?: () => void } | { ok: false; message: string };
+export type ActionResult = { ok: true; content?: unknown; /** The content may hold words the owner did not write. */ outside?: boolean; /** Puts back what a preference change altered. */ undo?: () => void; /** For work that goes on after the press: whether it was done in the end. */ settled?: Promise<boolean> } | { ok: false; message: string };
 
 /** Where a person's press came from, for the menus and popovers that open beside it. The assistant has none. */
 export type Origin = { anchor?: HTMLElement };
