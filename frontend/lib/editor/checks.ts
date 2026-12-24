@@ -57,6 +57,8 @@ export type CheckAction =
   | { kind: "repairDirective"; line: number; problem: string }
   /** An audit finding about motion with no reduced-motion path: a CSS rule stops it, when the motion is CSS. */
   | { kind: "reduceMotion"; line: number }
+  /** An audit finding about a drawing that can flash or plays on with no way to stop it: its times and repeats are settled by rule. */
+  | { kind: "calmMotion"; line: number }
   /** An audit finding about colour literals in a drawing: the cleaner puts them on theme tokens. */
   | { kind: "themeColours"; line: number }
   /** An audit finding about a figure with no text alternative: the assistant writes a caption from the figure's own words. */
@@ -485,6 +487,8 @@ function accessAction(issue: AccessIssue): Check["action"] {
   if (issue.rule === "colour") return { label: "use tokens", ai: false, run: { kind: "themeColours", line: issue.line } };
   if (issue.rule === "figure-text") return { label: "✦ caption", ai: true, run: { kind: "captionFigure", line: issue.line } };
   if (issue.rule === "motion") return { label: "add still version", ai: false, run: { kind: "reduceMotion", line: issue.line } };
+  if (issue.rule === "flashing") return { label: "slow it down", ai: false, run: { kind: "calmMotion", line: issue.line } };
+  if (issue.rule === "autoplay") return { label: "end after 5 s", ai: false, run: { kind: "calmMotion", line: issue.line } };
   return { label: "go to", ai: false, run: { kind: "showLine", line: issue.line } };
 }
 

@@ -142,6 +142,7 @@ function activateOne(figure: HTMLElement): () => void {
   const project = readProject(figure);
   const byPath = new Map(project.files.map((f) => [f.path, f]));
   const tabs = figure.querySelector<HTMLElement>(".cp-tabs");
+  const tabList = figure.querySelector<HTMLElement>(".cp-tl");
   const tabByPath = new Map(
     Array.from(figure.querySelectorAll<HTMLElement>(".cp-tab")).map((tab) => [tab.dataset.path ?? "", tab]),
   );
@@ -685,10 +686,10 @@ function activateOne(figure: HTMLElement): () => void {
   function apply(next: ReaderState) {
     // Tabs: open ones in the order they were opened, the active one marked. A tab is only moved when its
     // place changed, because moving the focused one in the DOM would drop the keyboard's place.
-    if (tabs) {
+    if (tabs && tabList) {
       const visible = next.open.flatMap((path) => tabByPath.get(path) ?? []);
-      const placed = Array.from(tabs.querySelectorAll<HTMLElement>(".cp-tab:not([hidden])"));
-      if (visible.some((tab, i) => tab !== placed[i])) visible.forEach((tab) => tabs.appendChild(tab));
+      const placed = Array.from(tabList.querySelectorAll<HTMLElement>(".cp-tab:not([hidden])"));
+      if (visible.some((tab, i) => tab !== placed[i])) visible.forEach((tab) => tabList.appendChild(tab));
       tabByPath.forEach((tab, path) => {
         tab.hidden = !next.open.includes(path);
         tab.classList.toggle("on", path === next.active);

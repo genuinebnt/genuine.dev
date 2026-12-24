@@ -14,7 +14,7 @@ export function hiddenEdges(offset: number, visible: number, content: number): {
   return { start: scrolled > SLACK_PX, end: content - visible - scrolled > SLACK_PX };
 }
 
-type Strip = { element: HTMLElement; axis: FadeAxis };
+type Strip = { element: HTMLElement; axis: FadeAxis; focusable: boolean };
 
 const edgesOf = ({ element, axis }: Strip) =>
   axis === "x"
@@ -23,10 +23,13 @@ const edgesOf = ({ element, axis }: Strip) =>
 
 /** Reads every strip before it marks one: marking first makes the browser lay the page out again for the next one it reads. */
 function sync(strips: Iterable<Strip>) {
-  const read = [...strips].map((strip) => ({ element: strip.element, edges: edgesOf(strip) }));
-  for (const { element, edges } of read) {
+  const read = [...strips].map((strip) => ({ ...strip, edges: edgesOf(strip) }));
+  for (const { element, focusable, edges } of read) {
     element.toggleAttribute("data-fade-start", edges.start);
     element.toggleAttribute("data-fade-end", edges.end);
+    if (!focusable) continue;
+    if (edges.start || edges.end) element.tabIndex = 0;
+    else element.removeAttribute("tabindex");
   }
 }
 
@@ -48,9 +51,12 @@ function unwatchSize(box: Element, strip: Strip) {
   if (strips?.size === 0) sizes?.unobserve(box);
 }
 
-/** Keeps `element`'s fades in step with its scroll position and size until the returned function is called. */
-export function fadeEdges(element: HTMLElement, axis: FadeAxis): () => void {
-  const strip: Strip = { element, axis };
+/**
+ * Keeps `element`'s fades in step with its scroll position and size until the returned function is called. With `focusable` the
+ * keyboard reaches it while there is more to scroll to, for a strip that holds nothing to tab to itself.
+ */
+export function fadeEdges(element: HTMLElement, axis: FadeAxis, focusable = false): () => void {
+  const strip: Strip = { element, axis, focusable };
   const syncThis = () => sync([strip]);
   element.dataset.fade = axis;
   // The element's own box and its children's: either one growing changes what is hidden. Children that arrive later (a panel

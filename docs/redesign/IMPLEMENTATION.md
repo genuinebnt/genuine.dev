@@ -421,7 +421,8 @@ Decisions:
   topic line shows the topic's key, as the topic chips do until the topic record lands.
 - **Themes, Appearance popover:** the board's nine-card grid shows the families the owner lets readers pick
   (Settings → Appearance), so Default and Ayu appear beside the board's seven and any the owner turned off
-  don't. The board's "Paper" is the `marginal` family. Mode is System, Dark or Light: System follows the OS
+  don't. The board's "Paper" is the `marginal` family. Light, dark and
+  system are the header's button, not a row here (ADR 2026-12-24-one-mode-button): System follows the OS
   live, and picking a family keeps the mode. The board has no time-of-day mode, so that code is gone.
 - **Themes, Motion:** both switches are the reader's own and are kept in this browser. "Animated accent
   words" starts at the owner's setting. "Reduce motion" does what the OS setting does, for readers whose OS

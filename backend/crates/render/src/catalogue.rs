@@ -144,8 +144,8 @@ pub struct DirectiveSpec {
     pub animates: bool,
     /// How the editor holds the block.
     pub editor: EditorForm,
-    /// The hand-written picture the block carries, which the audits check beyond its words.
-    pub drawing: Drawing,
+    /// What tells the block to a reader who cannot see it. The accessibility audit takes its rule for the block from here.
+    pub told_by: ToldBy,
     /// How the editor's menus offer the block and what they call it. `None` for a block built for one page.
     pub menu: Option<Menu>,
     /// Draws the block. The renderer has no other way to reach a directive.
@@ -208,14 +208,22 @@ pub enum EditorForm {
     Source,
 }
 
-/// The hand-written picture a block carries.
+/// What tells a block to a reader who cannot see it, as the rule `access::audit` holds it to. The entry's `a11y` sentence says the
+/// same thing to a writer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Drawing {
-    None,
-    /// One SVG figure.
-    Figure,
-    /// Figures the reader steps through, with their own Play and Pause.
-    Stepped,
+pub enum ToldBy {
+    /// Its own words.
+    Words,
+    /// A quoted title or caption that the renderer or the linter already asks for, so the audit does not ask twice.
+    Checked,
+    /// The quoted caption on its opening line.
+    Caption,
+    /// The quoted caption, or the `<title>` or `aria-label` of the SVG it holds.
+    Drawing,
+    /// A quoted caption on each `:::step`, or the title of that step's SVG. The reader plays the steps, so nothing in it runs unasked.
+    Steps,
+    /// A sentence in the text before it.
+    SentenceBefore,
 }
 
 /// How a directive reads once the visual is gone (docs/AGENT-PLAN.md §34 W19). `fallback::plain_markdown` does the work.
@@ -318,7 +326,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::callout warn \"Heads up\"\nSomething worth flagging.\n:::",
         editor: EditorForm::Callout,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Callout",
             code: "CO",
@@ -358,7 +366,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::aside 🦀 \"Ferris\"\nA personal note, in a character's voice.\n:::",
         editor: EditorForm::Aside,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Aside",
             code: "AS",
@@ -391,7 +399,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::quote \"Ada Lovelace — Notes, 1843\"\nThe Analytical Engine weaves algebraic patterns.\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Pull quote",
             code: "QT",
@@ -424,7 +432,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::details \"Show the solution\"\nThe hidden content goes here.\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Details",
             code: "TG",
@@ -457,7 +465,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::section system architecture\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Section label",
             code: "§",
@@ -497,7 +505,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::flow \"How a job is retried\"\n@about The API puts a job on the queue, and a worker that fails puts it back.\napi fnc: API\nqueue: Job queue\nworker vio: Worker\n@box One server: api, queue\napi -> queue: push\nqueue -> worker: take\nworker --> queue: retry\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Checked,
         menu: Some(Menu {
             title: "Boxes and arrows",
             code: "FL",
@@ -530,7 +538,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::diagram \"Source to output\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::Figure,
+        told_by: ToldBy::Drawing,
         menu: Some(Menu {
             title: "Diagram",
             code: "DG",
@@ -563,7 +571,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::safe-svg \"One queue\"\n<svg viewBox=\"0 0 320 80\" xmlns=\"http://www.w3.org/2000/svg\">\n  <title>One queue</title>\n  <desc>Producers write to a single queue.</desc>\n  <rect x=\"100\" y=\"20\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"160\" y=\"45\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">queue</text>\n</svg>\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::Figure,
+        told_by: ToldBy::Drawing,
         menu: Some(Menu {
             title: "Safe SVG",
             code: "SV",
@@ -596,7 +604,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: true,
         example: ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::Stepped,
+        told_by: ToldBy::Steps,
         menu: Some(Menu {
             title: "Diagram sequence",
             code: "SEQ",
@@ -625,7 +633,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::mermaid\ngraph TD\n  A[Client] --> B[Gateway]\n  B --> C[Service]\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::SentenceBefore,
         menu: Some(Menu {
             title: "Mermaid diagram",
             code: "MMD",
@@ -670,7 +678,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::chart \"p99 latency\" ms lower\nqueue | 8 threads | 32 threads\nMutex | 104 | 410\nLock-free | 38 | 71\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Checked,
         menu: Some(Menu {
             title: "Chart",
             code: "CH",
@@ -703,7 +711,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::memory\nstruct Node repr=C\n  flag: bool\n  count: u64\n  id: u16\ncompare repr=Rust\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Memory layout",
             code: "ML",
@@ -736,7 +744,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::explore \"Quorum overlap\"\nN = slider 1..7 start 5 \"replicas N\"\nW = slider 1..N start 3 \"write to W\"\nR = slider 1..N start 3 \"read from R\"\ndots N, filled W \"written\", ringed R \"read\"\nsay R + W > N ? \"Every read sees the latest write\" : \"A read can miss the latest write\"\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Caption,
         menu: Some(Menu {
             title: "Sliders",
             code: "SL",
@@ -769,7 +777,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::toy \"A cache with room for three\"\nRead pages and watch which one has to go.\n\n```html\n<style>\n  ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }\n  li { padding: 12px 4px; border: 1.5px solid var(--line); border-radius: 10px; text-align: center; font: 600 15px var(--mono); }\n  .new { border-color: var(--acc); background: var(--acc-bg); }\n</style>\n<p id=\"said\" aria-live=\"polite\">The cache is empty.</p>\n<ol id=\"cache\"></ol>\n<div class=\"seg\" id=\"pages\" role=\"group\" aria-label=\"Page to read\"></div>\n<script>\n  const cache = [];\n  const by = (id) => document.getElementById(id);\n  function read(page) {\n    const at = cache.indexOf(page);\n    const gone = at < 0 && cache.length === 3 ? cache.pop() : null;\n    if (at >= 0) cache.splice(at, 1);\n    cache.unshift(page);\n    by(\"said\").textContent = at >= 0 ? `Page ${page} was there.` : gone ? `Page ${page} came from disk and page ${gone} had to go.` : `Page ${page} came from disk.`;\n    draw();\n  }\n  function draw() {\n    by(\"cache\").innerHTML = [0, 1, 2].map((n) => `<li class=\"${n === 0 && cache[0] ? \"new\" : \"\"}\">${cache[n] ?? \"free\"}</li>`).join(\"\");\n  }\n  for (const page of \"ABCDE\") {\n    const button = document.createElement(\"button\");\n    button.textContent = page;\n    button.onclick = () => read(page);\n    by(\"pages\").append(button);\n  }\n  draw();\n</script>\n```\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Checked,
         menu: Some(Menu {
             title: "Small toy",
             code: "TY",
@@ -798,7 +806,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::math\ne^{i\\pi} + 1 = 0\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Equation",
             code: "∑",
@@ -838,7 +846,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::trace 0000000000000000000000000000000000000000000000000000000000000000 \"What the assistant did\"\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Caption,
         menu: Some(Menu {
             title: "Recorded run",
             code: "RUN",
@@ -871,7 +879,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::codebase \"A queue\"\n```rust filename=\"src/main.rs\" run=\"true\"\nmod queue;\nfn main() {}\n```\n```rust filename=\"src/queue.rs\"\npub struct Queue;\n```\n:::step src/main.rs 1\nThe queue lives in its own file.\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Code project",
             code: "CP",
@@ -900,7 +908,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::timeline\n2026 Milestone — what happened.\n2025 Earlier — the year before.\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Timeline",
             code: "TL",
@@ -929,7 +937,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::steps\n:::step \"Add an index for the free rows\"\nWithout it every worker reads the whole table to find one job.\n\n```sql\nCREATE INDEX jobs_free ON jobs (created_at) WHERE status = 'pending';\n```\n:::\n:::step \"Try it with two windows\"\nOpen `psql` twice and run the query in both. Each should get a different job.\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Steps",
             code: "ST",
@@ -962,7 +970,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::tab \"Another tab\"\n:::concept rust \"Its concept\"\nThe other side of it.\n:::\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Tabs",
             code: "TAB",
@@ -1002,7 +1010,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::link-card \"https://www.postgresql.org/docs/current/btree.html\" \"PostgreSQL: B-Tree Indexes\"\nHow Postgres lays out B-tree pages, splits them and removes duplicates.\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Link card",
             code: "LNK",
@@ -1057,7 +1065,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::accordion 1 \"Phase title\" \"subtitle\"\n:::decision Decision\nThe reasoning.\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Build accordion",
             code: "ACC",
@@ -1086,7 +1094,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::signals\n:::signal Decision\nWhy it was made.\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Design signals",
             code: "SIG",
@@ -1115,7 +1123,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::meta-pills\nLanguage | Rust\nStatus | shipping\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Meta pills",
             code: "MP",
@@ -1148,7 +1156,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::icon-cards\nshield | Safe by default | Nothing publishes without the owner.\nchip | Fast | Rendering is native.\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Icon cards",
             code: "ICO",
@@ -1177,7 +1185,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Communication matrix",
             code: "MX",
@@ -1206,7 +1214,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Coverage grid",
             code: "GR",
@@ -1235,7 +1243,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Tech stack",
             code: "STK",
@@ -1264,7 +1272,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: Some(Menu {
             title: "Service cards",
             code: "CRD",
@@ -1293,7 +1301,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::eyebrow currently\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: None,
         render: |_, block, _, _| html::render_eyebrow(&block.arg),
     },
@@ -1312,7 +1320,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::uses-section Languages\nRust | Systems and services | daily\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: None,
         render: |_, block, _, problems| html::render_uses_section(block, problems),
     },
@@ -1331,7 +1339,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::now-status\nBuilding | genuine.dev | the assistant | acc\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: None,
         render: |_, block, _, _| html::render_now_status(&block.body),
     },
@@ -1350,7 +1358,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::now-progress\nAssistant | 40 | acc\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: None,
         render: |_, block, _, _| html::render_now_progress(&block.body),
     },
@@ -1369,7 +1377,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::now-chips\n*Rust\nWASM\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: None,
         render: |_, block, _, _| html::render_now_chips(&block.body),
     },
@@ -1388,7 +1396,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         animates: false,
         example: ":::now-reading\nacc | Designing Data-Intensive Applications | Martin Kleppmann | 60\n:::",
         editor: EditorForm::Source,
-        drawing: Drawing::None,
+        told_by: ToldBy::Words,
         menu: None,
         render: |_, block, _, _| html::render_now_reading(&block.body),
     },

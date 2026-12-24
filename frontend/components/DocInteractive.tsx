@@ -178,8 +178,10 @@ export function highlightCodeLineFromHash() {
   line.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
-/** What scrolls sideways inside an article when it is wider than the column: drawings, code, tables, display maths, a row of tabs. */
-const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .fig-table, .comm-matrix-wrap, .math-block, .tabs-wrap > .tabs";
+/** What scrolls sideways inside an article when it is wider than the column: code, a row of tabs. */
+const SIDEWAYS = ".cb pre, .cp-code, .tabs-wrap > .tabs";
+/** The same for drawings, tables and display maths, which hold nothing to tab to and so are stops of their own while they scroll. */
+const SIDEWAYS_STILL = ".fig-strip, .tbl-x, .fig-table, .comm-matrix-wrap, .math-block";
 
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
@@ -199,7 +201,8 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   if (motionIsReduced()) {
     root.querySelectorAll("svg").forEach((drawing) => drawing.pauseAnimations?.());
   }
-  const stopFades = [...root.querySelectorAll<HTMLElement>(SIDEWAYS)].map((block) => fadeEdges(block, "x"));
+  const fading = (blocks: string, focusable: boolean) => [...root.querySelectorAll<HTMLElement>(blocks)].map((block) => fadeEdges(block, "x", focusable));
+  const stopFades = [...fading(SIDEWAYS, false), ...fading(SIDEWAYS_STILL, true)];
   const copyBtns = root.querySelectorAll<HTMLButtonElement>(".cb-cp[data-copy]");
   const handleCopy = async (e: Event) => {
     const btn = e.currentTarget as HTMLButtonElement;
