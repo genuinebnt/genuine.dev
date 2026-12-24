@@ -24,14 +24,22 @@ const LENT = {
   dusk: { day: { tint: [255, 176, 112], share: 0.16 }, night: { tint: [240, 136, 120], share: 0.14 } },
   dawn: { day: { tint: [255, 206, 190], share: 0.16 }, night: { tint: [160, 186, 222], share: 0.12 } },
 } satisfies Record<keyof Airs, Record<"day" | "night", { tint: Rgb; share: number }>>;
+/** Where on the sheet the low sun's light on the ground begins to go, and where it is gone. */
+const LIT_GROUND = { from: 176, to: 232 };
+/** How far below the land's edge the sky fades out, for a scene whose land is itself faded away there. */
+const BELOW = 34;
 const timeOf = ({ rising }: Look["hour"]) => (rising ? "dawn" : "dusk");
 /** Lends the air's colour to everything already on `g`. The engine does it to all that stands still in a Home scene. */
 export function lendLight(g: Pen, { light, hour }: Look) {
   if (!hour.warm) return;
   const { tint, share } = LENT[timeOf(hour)][light ? "day" : "night"];
+  // The ground of a scene runs out into the page's own colour, which takes no light: the light is gone before it.
+  const G = g.createLinearGradient(0, LIT_GROUND.from, 0, LIT_GROUND.to);
+  G.addColorStop(0, `rgba(${tint},${share * hour.warm})`);
+  G.addColorStop(1, `rgba(${tint},0)`);
   g.save();
   g.globalCompositeOperation = "source-atop";
-  g.fillStyle = `rgba(${tint},${share * hour.warm})`;
+  g.fillStyle = G;
   g.fillRect(SCENE.left, 0, SCENE.width, SCENE.height);
   g.restore();
 }
@@ -62,7 +70,14 @@ export function twilight(look: Look, land: number, airs: Partial<Airs> = {}) {
         G.addColorStop(0.85, tone(strength, low));
         G.addColorStop(1, tone(strength * 0.8, low));
         sheet.fillStyle = G;
-        sheet.fillRect(SCENE.left, 0, SCENE.width, land + 12);
+        sheet.fillRect(SCENE.left, 0, SCENE.width, land + BELOW);
+        const out = sheet.createLinearGradient(0, land, 0, land + BELOW);
+        out.addColorStop(0, "transparent");
+        out.addColorStop(1, "#000");
+        sheet.globalCompositeOperation = "destination-out";
+        sheet.fillStyle = out;
+        sheet.fillRect(SCENE.left, land, SCENE.width, BELOW);
+        sheet.globalCompositeOperation = "source-over";
         fadeLeft(sheet, ...fade);
       }),
     );
