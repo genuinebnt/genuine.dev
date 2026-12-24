@@ -1,6 +1,6 @@
 import { extractSvg, withCleanedSvg } from "../../lib/editor/svgClean";
 import { blockAtLine } from "../../lib/editor/blockLines";
-import { captionedOpening, figureWords, withReducedMotion } from "../../lib/editor/figureText";
+import { blockBody, captionedOpening, figureWords, withReducedMotion } from "../../lib/editor/figureText";
 import type { EditorSession } from "./useEditorSession";
 import { failureWords } from "../../lib/failureWords";
 import { plural } from "../../lib/plural";
@@ -60,14 +60,31 @@ export function addReducedMotion(session: EditorSession, line: number): boolean 
 }
 
 /**
- * "A figure has no text alternative": the assistant writes one short caption from the words in the drawing and the paragraph above it,
+ * "It can flash" and "It plays on its own": the drawing's times are slowed or its repeats counted, so it stays under three flashes a
+ * second and rests within five seconds. One edit, so ⌘Z undoes it. False when that does not settle it, so the caller shows the line.
+ */
+export function calmMotion(session: EditorSession, line: number): boolean {
+  const block = blockAt(session, line);
+  const next = block && session.renderer.calmMotion(block.markdown);
+  if (!block || !next) {
+    session.notify({ icon: "?", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "its parts run at speeds that cannot all be calmed at once" });
+    return false;
+  }
+  replaceBlock(session, block.range, next);
+  session.notify({ icon: "✓", tone: "var(--grn)", text: "Calmed the motion", detail: "no fast flashes, and it rests within 5 seconds · ⌘Z undoes it" });
+  return true;
+}
+
+/**
+ * "A figure has no text alternative": the assistant writes one short caption from the words in the drawing, or from the lines the block is written in,
  * and it goes on the block's opening line as the quoted caption the renderer numbers as a figure. False when the block is not found.
  */
 export async function captionFigure(session: EditorSession, line: number): Promise<boolean> {
   const block = blockAt(session, line);
-  const found = block && extractSvg(block.markdown);
-  if (!block || !found) return false;
-  const material = figureWords(found.svg);
+  if (!block) return false;
+  const found = extractSvg(block.markdown);
+  const material = found ? figureWords(found.svg) : blockBody(block.markdown);
+  if (!found && !material) return false;
   const answer = await session.ask(
     "Write a caption of at most 14 words saying what this figure shows, for a reader who cannot see it. Use only the words in the figure. Answer with the caption only.",
     material || "a diagram",

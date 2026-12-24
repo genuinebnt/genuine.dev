@@ -22,7 +22,7 @@ it, or go on from an earlier answer, without losing what came after, and to see 
 - Words from outside mark the whole conversation (ADR 2026-12-22-outside-text-marks-the-run), the ways it left included. A draft
   started from an answer of a marked turn is kept as an imported one until it is published, and an idea from it holds only the
   owner's question; when it cannot be told, the answer counts as marked.
-- Queued messages are kept in the browser tab (`sessionStorage`), each with its conversation and place, so a reload does not
+- (Replaced by 2026-12-24-the-server-keeps-the-messages-that-wait.) Queued messages are kept in the browser tab (`sessionStorage`), each with its conversation and place, so a reload does not
   lose them.
 
 ## Why

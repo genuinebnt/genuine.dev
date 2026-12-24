@@ -29,8 +29,9 @@ import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { holdsImportedWords } from "../../../lib/imported";
+import { failureWords } from "../../../lib/failureWords";
 import { KeyHint } from "../../KeyHint";
-import type { Outgoing, Place } from "../../../lib/agent/queued";
+import type { Outgoing, Place } from "../../../lib/agent/waiting";
 import { useAssistantThread } from "./AssistantProvider";
 import Closable from "./Closable";
 import { FileCard, KeptFile } from "./FileCard";
@@ -85,7 +86,7 @@ type Props = {
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, open, onSent, commands, globalKeys = true, disabled = false }, handle) {
-  const { turns, busy, restoring, send, queued, queue, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
+  const { turns, busy, restoring, send, queued, queue, unqueue: takeQueued, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -174,6 +175,17 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     [onSent, send],
   );
 
+  /** Brings messages that did not go back to the box, with what goes with them, before what was typed since. */
+  const putMessagesBack = useCallback(
+    (messages: Outgoing[]) => {
+      if (messages.length === 0) return;
+      setDraft((typed) => [...messages.map((message) => message.text), typed].filter((text) => text.trim()).join("\n\n"));
+      setAttachedPosts(messages.flatMap((message) => message.posts ?? []));
+      putBack(messages.flatMap((message) => message.files ?? []));
+    },
+    [putBack],
+  );
+
   const submit = useCallback(
     async (typed: string, how: "steer" | "queue" = "steer", place = aim?.place) => {
       const text = typed.trim() || (files.length > 0 ? WORDLESS : "");
@@ -199,9 +211,12 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       }
       // Words go into the run that is going; files cannot, so a message that carries some waits for the run to end instead.
       if (!restoring && how === "steer" && carried.length === 0 && !message.files?.length && (await steer(message.text))) return;
-      queue(message);
+      await queue(message).catch((error: unknown) => {
+        setNotice(failureWords(error, "Your message could not be queued. Send it again."));
+        putMessagesBack([message]);
+      });
     },
-    [aim, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, posts, steer, queue, setNotice],
+    [aim, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, posts, putMessagesBack, steer, queue, setNotice],
   );
 
   useImperativeHandle(handle, () => ({
@@ -219,18 +234,15 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     focus: () => box.current?.focus(),
   }));
 
-  /** Brings the message waiting behind a run back to the box, with what goes with it. */
-  const unqueue = useCallback(() => {
-    if (!queued) return;
-    setDraft(queued.text);
-    setAttachedPosts(queued.posts ?? []);
-    putBack(queued.files ?? []);
-    queue(null);
-  }, [putBack, queued, queue]);
+  /** Brings the messages waiting behind a run back to the box. */
+  const unqueue = useCallback(
+    () => takeQueued().then(putMessagesBack, (error: unknown) => setNotice(failureWords(error, "The queued message could not be taken back. Try again."))),
+    [putMessagesBack, setNotice, takeQueued],
+  );
 
   // Stopping is a decision about the run, not about the message waiting behind it: that comes back to the box.
   const halt = useCallback(() => {
-    unqueue();
+    void unqueue();
     stop();
   }, [stop, unqueue]);
 
@@ -423,15 +435,17 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         </div>
       )}
       {menu && menuSize === 0 && menu.kind === "mention" && posts && <div className="cz-menu none">No post matches “{trigger?.query}”.</div>}
-      {queued && (
-        <div className="att" role="status">
+      {queued.map((message, at) => (
+        <div className="att" role="status" key={message.key}>
           <span className="tp" style={{ ["--c" as string]: "var(--warn)" }}>queued</span>
-          <span className="q">“{queued.text}”</span>
-          <button className="k-btn xs ghost" type="button" onClick={unqueue}>
-            Cancel
-          </button>
+          <span className="q">“{message.text}”</span>
+          {at === queued.length - 1 && (
+            <button className="k-btn xs ghost" type="button" onClick={() => void unqueue()}>
+              Cancel{queued.length > 1 && " all"}
+            </button>
+          )}
         </div>
-      )}
+      ))}
       {aim && (
         <div className="att" role="status">
           <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>{aim.kind}</span>

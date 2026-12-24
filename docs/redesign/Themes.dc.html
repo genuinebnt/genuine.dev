@@ -19,15 +19,18 @@ body{margin:0;background:#0d1015}
 </helmet>
 <div class="fx t-dark">
 <div class="tw2">
+  <div style="display: grid; gap: 12px">
+  <!-- light, dark and system are the header's own button and nowhere else on a wide screen; a press goes to the next -->
+  <div style="display: flex; align-items: center; gap: 12px"><button class="hd-ib" type="button" onClick="{{nextMode}}" title="{{modeTitle}} · T" aria-label="{{modeTitle}}"><sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></sc-if><sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z"></path></svg></sc-if><sc-if value="{{isSystem}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="8.5" rx="1.5"></rect><path d="M8 11.25v2.5M5.25 13.75h5.5"></path></svg></sc-if></button><span class="cap">{{modeTitle}}</span></div>
   <!-- the switcher, as it opens from the header's theme button -->
   <div class="ed-pop thp" style="position: relative">
     <div style="display: flex; align-items: center; justify-content: space-between"><b style="font-size: 15px">Appearance</b><kbd>⌘⇧L</kbd></div>
-    <div class="fld"><span class="lb">Mode</span><div class="seg" style="width: 100%"><sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button type="button" class="{{m.cls}}" onClick="{{m.go}}">{{m.l}}</button></sc-for></div></div>
     <div class="fld"><span class="lb">Theme</span>
       <div class="thp-g"><sc-for list="{{themes}}" as="t" hint-placeholder-count="9"><button type="button" class="{{t.cls}}" onClick="{{t.go}}"><span class="sw2" style="{{t.sw}}"><i></i></span><b>{{t.l}}<small>{{t.k}}</small></b></button></sc-for></div>
     </div>
     <div class="fld"><span class="lb">Accent</span><div class="acs"><sc-for list="{{accents}}" as="a" hint-placeholder-count="7"><button type="button" class="{{a.cls}}" style="{{a.sw}}" onClick="{{a.go}}" aria-label="{{a.l}}"></button></sc-for></div></div>
     <div class="fld"><span class="lb">Motion</span><span class="sw on"><span class="tr0"></span>Animated accent words</span><span class="sw"><span class="tr0"></span>Reduce motion</span></div>
+  </div>
   </div>
 
   <!-- live preview -->
@@ -73,7 +76,10 @@ class Component extends DCLogic {
       ['one', 'One Dark', 'classic', 'th-one', 'th-one', '#21252b', '#e6e9ef', '#e5c07b', '#21252b', '#e6e9ef', '#e5c07b'],
       ['paper', 'Paper', 'print', 'th-paper', 'th-paper', '#f6f1e7', '#2a251d', '#a8521c', '#f6f1e7', '#2a251d', '#a8521c']
     ];
-    const light = s.mode === 'light';
+    // system -> the look the device is not in -> the one it is in -> system
+    const device = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', other = device === 'light' ? 'dark' : 'light';
+    const next = s.mode === 'system' ? other : s.mode === other ? device : 'system';
+    const light = (s.mode === 'system' ? device : s.mode) === 'light';
     const themes = T.map(([id, l, k, dk, lt, b, f, a, lb, lf, la]) => ({
       l, k, cls: 'thc' + (id === s.theme ? ' on' : ''),
       sw: light ? '--tb:' + lb + ';--tf:' + lf + ';--ta:' + la : '--tb:' + b + ';--tf:' + f + ';--ta:' + a,
@@ -85,10 +91,11 @@ class Component extends DCLogic {
     const fam = light ? cur[4] : cur[3];
     const A = [['theme', 'Theme default', 'conic-gradient(var(--acc),var(--vio),var(--grn),var(--acc))'], ['copper', 'Copper', 'oklch(0.76 0.11 55)'], ['teal', 'Teal', 'oklch(0.76 0.12 165)'], ['violet', 'Violet', 'oklch(0.72 0.14 290)'], ['blue', 'Blue', 'oklch(0.74 0.12 240)'], ['rose', 'Rose', 'oklch(0.74 0.14 10)'], ['gold', 'Gold', 'oklch(0.82 0.13 85)']];
     const accents = A.map(([id, l, c]) => ({ l, cls: id === s.accent ? 'on' : '', sw: '--sw:' + c, go: () => this.setState({ accent: id }) }));
-    const M = [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']];
     return {
       themes, accents, base, yes: true,
-      modes: M.map(([id, l]) => ({ l, cls: id === s.mode || (id === 'dark' && s.mode === 'system') ? (id === s.mode ? 'on' : '') : '', go: () => this.setState({ mode: id === 'system' ? 'dark' : id }) })),
+      isLight: s.mode === 'light', isDark: s.mode === 'dark', isSystem: s.mode === 'system',
+      modeTitle: { light: 'Light mode', dark: 'Dark mode', system: 'System, ' + device + ' now' }[s.mode] + ': switch to ' + next,
+      nextMode: () => this.setState({ mode: next }),
       pvCls: 'fx t-' + base + (fam ? ' ' + fam : '') + (s.accent !== 'theme' ? ' ac-' + s.accent : '')
     };
   }

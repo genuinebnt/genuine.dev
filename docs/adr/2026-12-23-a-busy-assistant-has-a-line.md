@@ -1,7 +1,7 @@
 # A busy assistant has a line, and the words wait in the tab
 
 - Date: 2026-12-23
-- Status: ✅ accepted
+- Status: ⛔ superseded by 2026-12-24-the-server-keeps-the-messages-that-wait
 
 ## Context
 The owner's hub works on four runs at once and refuses the next (ADR-207b). The refusal lost nothing, but the owner had to watch for

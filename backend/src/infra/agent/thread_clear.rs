@@ -7,6 +7,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use super::threads::DELETED_KEEP_DAYS;
+use super::waiting;
 use crate::error::AppError;
 
 /// What a conversation holds, for the words beside each tick.
@@ -114,6 +115,9 @@ pub async fn clear(pool: &PgPool, thread: Uuid, parts: Parts) -> Result<bool, Ap
     .bind(parts.messages)
     .execute(&mut *tx)
     .await?;
+    if parts.messages {
+        waiting::hold_for_deleted(&mut tx, thread).await?;
+    }
     tx.commit().await?;
     Ok(true)
 }

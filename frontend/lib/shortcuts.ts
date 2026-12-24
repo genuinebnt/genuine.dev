@@ -104,7 +104,7 @@ const ANYWHERE: ShortcutGroup = {
   rows: [
     { label: "Search", keys: ["⌘", "K", "or", "/"] },
     { label: "This sheet", keys: ["?"] },
-    { label: "Light / dark", keys: ["T"] },
+    { label: "Light / dark / system", keys: ["T"] },
     { label: "Focus reading (zen)", keys: ["F", "or", "Z"] },
     { label: "Close", keys: ["esc"] },
   ],

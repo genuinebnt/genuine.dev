@@ -10,7 +10,7 @@ vi.mock("../../../lib/editor/renderWasm", () => ({
   rendererIfLoaded: () => ({ render: (text: string) => ({ html: `<p>${text}</p>` }) }),
 }));
 
-const handlers = { onStop: vi.fn(), onRetry: vi.fn(), onDecide: vi.fn(), onTryAgain: vi.fn() };
+const handlers = { onStop: vi.fn(), onResume: vi.fn(), onRetry: vi.fn(), onDecide: vi.fn(), onTryAgain: vi.fn() };
 
 describe("Transcript", () => {
   it("shows what the owner asked, the answer, and an Allow card for a change the run proposes", () => {

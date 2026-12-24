@@ -117,12 +117,13 @@ async fn insert(
     mode: Option<ChatMode>,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
-    // The run log may have written the row first; either way the row ends up with the run's audience, owner and agent.
+    // The run log may have written the row first; either way the row ends up with the run's audience, owner and agent. A
+    // message refused for want of a place is started again under the same id, so the row begins anew.
     sqlx::query(
         "insert into agent_runs (id, audience, owner_id, agent, parent_run_id, mode) values ($1, $2, $3, $4, $5, $6)
          on conflict (id) do update set audience = excluded.audience, owner_id = excluded.owner_id,
                                         agent = excluded.agent, parent_run_id = excluded.parent_run_id,
-                                        mode = excluded.mode",
+                                        mode = excluded.mode, state = 'running', ended_at = null, cause = null",
     )
     .bind(run)
     .bind(audience.as_str())

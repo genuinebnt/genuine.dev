@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { buildDocMetadata } from "../../lib/editor/formState";
-import { PREVIEW_READY, previewMessage, type PreviewTheme } from "../../lib/editor/draftPreview";
+import { useEffect, useRef, useState } from "react";
+import { PREVIEW_READY, type PreviewTheme } from "../../lib/editor/draftPreview";
 import { PHONE_QUERY } from "../../lib/phone";
 import { isLightTheme } from "../../lib/theme";
+import { useDraftMessage } from "./useDraftMessage";
 import type { EditorSession } from "./useEditorSession";
 
 const DEVICES = {
@@ -37,7 +37,6 @@ const remember = (key: string, value: string) => {
 
 /** The draft in the site's own post page, at the width and in the theme a reader would have. */
 export function PreviewPane({ session, onClose }: { session: EditorSession; onClose: () => void }) {
-  const { fields, rendered, stats, initial } = session;
   const [device, setDevice] = useState<Device>("desktop");
   const [theme, setTheme] = useState<PreviewTheme>("dark");
   const [frameReady, setFrameReady] = useState(false);
@@ -66,25 +65,7 @@ export function PreviewPane({ session, onClose }: { session: EditorSession; onCl
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const message = useMemo(() => {
-    if (!rendered) return null;
-    return previewMessage(
-      {
-        slug: fields.slug,
-        title: fields.title,
-        summary: fields.summary,
-        html: rendered.html,
-        readingMinutes: rendered.reading_min,
-        words: stats.words,
-        kind: fields.kind,
-        coverImage: fields.coverImage,
-        metadata: buildDocMetadata(initial.metadata ?? {}, fields),
-        series: fields.seriesName.trim() ? { name: fields.seriesName.trim(), part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1), label: fields.seriesLabel.trim() || null } : null,
-      },
-      theme,
-      new Date().toISOString().slice(0, 10),
-    );
-  }, [rendered, fields, stats.words, initial.metadata, theme]);
+  const message = useDraftMessage(session, theme);
 
   useEffect(() => {
     if (frameReady && message) frame.current?.contentWindow?.postMessage(message, window.location.origin);

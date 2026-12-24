@@ -135,6 +135,10 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 }
 
 .hd-site span { display: none; }
+// The mode button's icon, right from the first paint: the script in <head> sets data-theme-mode.
+@each $mode in light, dark, system {
+  html:not([data-theme-mode="#{$mode}"]) .hd-mode .in-#{$mode} { display: none; }
+}
 .hd-bell .hd-n-badge {
   position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
   background: var(--acc); color: var(--on-acc); font: 700 10px/16px var(--mono); text-align: center;
