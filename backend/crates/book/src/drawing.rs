@@ -209,7 +209,7 @@ fn write_svg_element(
             || attribute.starts_with("data-")
             || attribute.starts_with("aria-")
             || attribute.starts_with("xmlns")
-            || ["class", "role", "tabindex", "color"].contains(attribute)
+            || ["role", "tabindex", "color"].contains(attribute)
             || finished.iter().any(|(name, _)| name == attribute))
     });
     for (attribute, value) in written {

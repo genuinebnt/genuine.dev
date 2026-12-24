@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { loadMermaid } from "./loadMermaid";
-import { chartsDrawn, drawMermaid } from "./mermaidBlocks";
+import { drawMermaid } from "./mermaidBlocks";
 
 vi.mock("./loadMermaid", () => ({ loadMermaid: vi.fn() }));
 
@@ -15,10 +15,7 @@ function pageWithChart(): HTMLElement {
   return page;
 }
 
-async function finished() {
-  await vi.runAllTimersAsync();
-  await chartsDrawn();
-}
+const finished = () => vi.runAllTimersAsync();
 
 beforeEach(() => {
   vi.useFakeTimers();

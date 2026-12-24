@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { chartsDrawn, drawMermaid } from "../../lib/mermaidBlocks";
 import { plural } from "../../lib/plural";
 import { renderMath } from "../DocInteractive";
 
@@ -13,7 +12,7 @@ const DRAWING_MS = 20_000;
 /**
  * A series as one book page (the Extras board's PDF and Print buttons): a title page, then every
  * part in reading order. The browser's print dialog is the PDF maker, so it opens by itself once the
- * charts and formulas are drawn. What the reading blocks become on paper is `_print.scss`.
+ * formulas are drawn. What the reading blocks become on paper is `_print.scss`.
  */
 export function SeriesPrint({
   name,
@@ -31,14 +30,12 @@ export function SeriesPrint({
     const root = book.current;
     if (!root) return;
     let left = false;
-    const stopCharts = drawMermaid(root);
     const late = new Promise((resolve) => window.setTimeout(resolve, DRAWING_MS));
-    void Promise.race([Promise.allSettled([chartsDrawn(), renderMath(root), document.fonts.ready]), late]).then(() => {
+    void Promise.race([Promise.allSettled([renderMath(root), document.fonts.ready]), late]).then(() => {
       if (!left) window.print();
     });
     return () => {
       left = true;
-      stopCharts();
     };
   }, []);
 

@@ -637,7 +637,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             group: MenuGroup::Diagrams,
             picker: None,
         }),
-        render: |_, block, _, _| html::render_mermaid(&block.body),
+        render: |_, block, _, problems| html::render_mermaid(block, problems),
     },
     DirectiveSpec {
         name: "chart",

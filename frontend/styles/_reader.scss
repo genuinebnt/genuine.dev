@@ -115,7 +115,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .mermaid-wrap, .diagram-wrap { margin: 26px 0; text-align: center; }
 // A block, not shrink-to-fit: Mermaid asks for 100% of its parent up to its own width, which a shrinking parent reads as 300px.
 .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: block; }
-// A chart is written as code and drawn in the browser. Until then its place is kept by what was written, unseen: code that turns into a
+// In the editor a chart is drawn by the browser (`lib/mermaidBlocks.ts`). Until then its place is kept by what was written, unseen: code that turns into a
 // drawing under the reader's eyes looks like a fault. `data-as-written` is a chart that cannot be drawn. Without script, and on paper, it
 // stays readable.
 @media screen and (scripting: enabled) {
@@ -124,7 +124,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
     @include waiting(var(--inset), color-mix(in oklab, var(--acc) 10%, var(--inset)));
     &:has(+ .fig-missed) { display: none; }
   }
-  .mermaid-wrap:not(:has(pre.mermaid[data-processed])) > .fig-open { visibility: hidden; }
+  .mermaid-wrap:has(pre.mermaid:not([data-processed])) > .fig-open { visibility: hidden; }
 }
 .fig-missed {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 28px 16px; border: 1px dashed var(--line); border-radius: 10px;
@@ -176,18 +176,18 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   .fig-strip > svg, .fig-strip .pl-step > svg { max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); }
 }
 
-// A `:::flow` has a layout for a wide column and one, running down, for a narrow one; which shows follows the column, not the
-// window. The narrow one is drawn for a phone, so there it only has to be close to its own size.
-.diagram-wrap.flow {
+// A `:::flow` or a Mermaid chart has a layout for a wide column and one for a narrow one; which shows follows the column, not the
+// window.
+.flow:is(.diagram-wrap, .mermaid-wrap) {
   container: flow / inline-size;
+  .flow-tall { display: none; }
+  @container flow (max-width: 559px) { .flow-wide { display: none; } .flow-tall { display: grid; } }
+}
+// The narrow one is drawn for a phone, so there it only has to be close to its own size.
+.diagram-wrap.flow {
   // Laid out for the column already, so it is hardly enlarged: a short drawing would otherwise fill the page.
   > .fig-strip { --fig-most: calc(var(--fig-w) * 1.15); }
-  .flow-tall { display: none; --fig-floor: 9.5; }
-  @container flow (max-width: 559px) {
-    .flow-wide { display: none; }
-    .flow-tall { display: grid; }
-    .flow-only { --fig-floor: 9.5; }
-  }
+  @container flow (max-width: 559px) { :is(.flow-tall, .flow-only) { --fig-floor: 9.5; } }
   // What a step or a tapped word is about stands out; the rest is still there, faintly.
   [data-part] { transition: opacity var(--dur-slow) var(--ease); > :is(rect[stroke], path[marker-end]) { transition: stroke-width var(--dur); } }
   [data-named] { cursor: pointer; @include lit { > rect { stroke-width: 2.4; } } }
@@ -236,6 +236,15 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .mermaid-wrap .edgePath .path, .mermaid-wrap .flowchart-link, .mermaid-wrap line.edge, .mermaid-wrap .edge-thickness-normal { stroke: var(--mut) !important; stroke-width: 1px !important; fill: none !important; }
 .mermaid-wrap .marker, .mermaid-wrap marker path, .mermaid-wrap .arrowMarkerPath, .mermaid-wrap defs marker path { fill: var(--mut) !important; stroke: var(--mut) !important; }
 .mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel rect, .mermaid-wrap .edgeLabel foreignObject > div, .mermaid-wrap .labelBkg { background: var(--bg) !important; fill: var(--bg) !important; color: var(--mut) !important; }
+// The same for what the server draws (`crates/render/src/mermaid.rs`), whose colours are the page's already. A few of its charts, as
+// one with a loop, come with Mermaid's own names.
+.mermaid-wrap.flow > .fig-strip { --fig-most: var(--fig-w); }
+.mermaid-wrap [data-scene-role="node"] > rect { rx: 6px; ry: 6px; }
+.mermaid-wrap.flow :is(.node, [data-scene-role="node"]) :is(text, tspan) { font-weight: 500; }
+// Their arrow labels stand a little off the ground drawn for them, so the letters bring their own.
+.mermaid-wrap.flow .edgeLabel { rect { display: none; } text { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; } }
+.mermaid-wrap [data-scene-role="edge-label"] text { fill: var(--mut); }
+.mermaid-wrap [data-scene-role="cluster"] rect { rx: 8px; ry: 8px; stroke-dasharray: 4 3; }
 // Sequence diagrams: crisp actor boxes + thin lifelines.
 .mermaid-wrap .actor { fill: var(--panel) !important; stroke: var(--line) !important; stroke-width: 1px; rx: 6px; ry: 6px; }
 .mermaid-wrap text.actor, .mermaid-wrap .actor tspan { fill: var(--fg) !important; }

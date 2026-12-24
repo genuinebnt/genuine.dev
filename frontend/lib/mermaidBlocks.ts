@@ -1,11 +1,10 @@
 import type { default as Mermaid } from "mermaid";
 import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
-import { chartStage } from "./chartWatch";
 import { reportBrowserError } from "./errorBeacon";
-import { followTo } from "./figureFollow";
+import { startAtFirstBox } from "./figureStart";
 import { loadMermaid } from "./loadMermaid";
 import { isMissingPart, patientLoad } from "./patientLoad";
-import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
+import { directionOf, fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { revealSettled } from "./motion";
 import { PHONE_QUERY } from "./phone";
 import { whenIdle } from "./whenIdle";
@@ -150,7 +149,6 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
   const source = sources.get(block) ?? block.textContent ?? "";
   sources.set(block, source);
   const column = columnOf(block);
-  chartStage.now = "drawing";
   let chart = await drawChart(mermaid, source, column);
   // The code window shows a phone's page on a wide screen.
   const onPhone = window.matchMedia(PHONE_QUERY).matches || block.closest('.ed-cw-page[data-width="phone"]') !== null;
@@ -161,7 +159,6 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
     if (fitsColumn(turned, column)) chart = turned;
   }
   const first = block.dataset.processed !== "true";
-  chartStage.now = "page at rest";
   await pageAtRest(() => hasBeenRead(block));
   const before = block.getBoundingClientRect();
   const read = hasBeenRead(block);
@@ -173,7 +170,7 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
   if (chart.text !== null) strip?.style.setProperty("--fig-text", `${chart.text}`);
   // It takes another height than its source did: the words the reader has gone on to stay where they are.
   if (read) window.scrollBy({ top: block.getBoundingClientRect().height - before.height, behavior: "instant" });
-  if (strip && first) startAtFirstBox(strip, source);
+  if (strip && first) startAtFirstBox(strip, directionOf(source));
 }
 
 /** Whether the reader is past the start of `block`: what they read now is under it. */
@@ -187,26 +184,6 @@ function hasBeenRead(block: HTMLElement): boolean {
 function columnOf(block: HTMLElement): number {
   for (let at: HTMLElement | null = block.closest<HTMLElement>(".fig-strip") ?? block; at; at = at.parentElement) if (at.clientWidth > 0) return at.clientWidth;
   return window.innerWidth;
-}
-
-/** A chart wider than its column scrolls, and its first box may stand anywhere across it: the strip opens there, once it is on the page. */
-function startAtFirstBox(strip: HTMLElement, source: string) {
-  const shown = new ResizeObserver(() => {
-    if (strip.clientWidth === 0) return;
-    shown.disconnect();
-    if (strip.scrollWidth <= strip.clientWidth) return;
-    const boxes = [...strip.querySelectorAll(".node")].map((node) => {
-      const { left, right, top, bottom } = node.getBoundingClientRect();
-      // `mermaid-3-flowchart-name-0`
-      return { name: node.id.replace(/^.*?-flowchart-(.*)-\d+$/, "$1"), left, right, top, bottom };
-    });
-    const links = [...strip.querySelectorAll<SVGElement>("[data-edge]")].map((link) => link.dataset.id ?? "");
-    const box = firstRead(boxes, source, links);
-    if (!box) return;
-    const origin = strip.getBoundingClientRect().left - strip.scrollLeft;
-    strip.scrollLeft = followTo([{ look: "", left: box.left - origin, right: box.right - origin, weight: 1, strength: 1 }], { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth }, 0);
-  });
-  shown.observe(strip);
 }
 
 // Two drawings at once share Mermaid's configuration and can leave one undrawn, and the editor's preview starts a new one on every
@@ -292,14 +269,12 @@ function clearMissed(block: HTMLElement) {
   if (block.nextElementSibling?.matches(".fig-missed")) block.nextElementSibling.remove();
 }
 
-/** Resolves once every chart asked for so far is drawn or has failed. */
-export function chartsDrawn(): Promise<void> {
-  return queue;
-}
-
-/** Draws the `pre.mermaid` blocks under `root`, and again when the page's colours change. Returns the cleanup. */
+/**
+ * Draws the `pre.mermaid` blocks under `root`, and again when the page's colours change. Returns the cleanup. Only the editor has them:
+ * the server puts finished drawings in what readers get (`backend/crates/render/src/mermaid.rs`).
+ */
 export function drawMermaid(root: ParentNode): () => void {
-  const blocks = [...root.querySelectorAll<HTMLElement>("pre.mermaid")];
+  const blocks = [...root.querySelectorAll<HTMLElement>("pre.mermaid:not([data-as-written])")];
   if (blocks.length === 0) return () => {};
   let stopped = false;
   window.addEventListener("scroll", noteScroll, { passive: true });
@@ -307,8 +282,7 @@ export function drawMermaid(root: ParentNode): () => void {
     if (stopped) return;
     these.forEach(clearMissed);
     const missed = (block: HTMLElement) => showMissed(block, drawMissed);
-    chartStage.now = "library";
-    const loaded = await Promise.all([patientLoad(loadMermaid).finally(() => (chartStage.now = "font")), labelFontReady()]).catch((error: unknown) => {
+    const loaded = await Promise.all([patientLoad(loadMermaid), labelFontReady()]).catch((error: unknown) => {
       reportFailure("Mermaid did not load", error);
     });
     if (stopped) return;
@@ -317,9 +291,7 @@ export function drawMermaid(root: ParentNode): () => void {
     configureMermaid(mermaid);
     const waiting = new Set(these);
     while (waiting.size > 0) {
-      chartStage.now = "pause";
       await pause(nextToDraw(waiting).near);
-      chartStage.now = "reveal";
       await revealSettled();
       if (stopped) return;
       // Asked again: the reader may have scrolled in the meantime.
@@ -339,7 +311,6 @@ export function drawMermaid(root: ParentNode): () => void {
     // The next page's charts wait for this promise too: one that failed would leave them all undrawn.
     queue = queue.then(() => drawThese(these)).catch((error: unknown) => console.error("Mermaid stopped", error));
   };
-  chartStage.now = "queue";
   const drawAll = () => ask(blocks);
   const drawMissed = () => {
     const missed = blocks.filter((block) => block.nextElementSibling?.matches(".fig-missed"));
