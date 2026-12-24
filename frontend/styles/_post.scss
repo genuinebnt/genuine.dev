@@ -611,17 +611,6 @@ html[data-motion="reduce"] {
 }
 // Cite this post (board 33, M347): one button, a small menu of copy actions with the last choice marked.
 .cite-btn { svg { width: 12px; height: 12px; margin-inline-start: 2px; } &.open { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 18%, transparent); } }
-.cite-menu {
-  display: grid; gap: 1px; align-content: start; background: var(--raise);
-  button {
-    display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: none; text-align: start; cursor: pointer;
-    font: 500 11.5px var(--sans); color: var(--fg); white-space: nowrap;
-    span { margin-inline-start: auto; font: 500 10px var(--mono); color: var(--dim); }
-    &:hover, &:focus-visible { background: var(--panel); }
-    &.on { background: color-mix(in oklab, var(--acc) 16%, transparent); }
-    @media (pointer: coarse) { height: 44px; }
-  }
-}
 .keep-reading {
   margin-block-start: 30px; // With the grid's gap, a section's distance.
   h5 { margin: 0 0 12px; font: 500 var(--fs-lab)/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
@@ -794,9 +783,9 @@ html.ambient:not([data-contrast="high"]) {
 
 // ── the reading pill ─────────────────────────────────────────────────────────
 // By default it sits under the left rail (the contents column), clear of the article. The reader can drag it anywhere
-// (`usePlacement`), which then sets left and top inline. The wrapper is only the round button's box: the bar and the
-// panel are positioned against it, at offsets `usePlacement` writes as `--bar-*` and `--pnl-*` so they open on the
-// side that fits the viewport. The fallbacks are the default corner's: the bar to the right, the panel above.
+// (`usePlacement`), which then sets left and top inline. The wrapper is only the round button's box: the panel is positioned
+// against it, at offsets `usePlacement` writes as `--pnl-*` so it opens on the side that fits the viewport. The fallbacks
+// are the default corner's: above.
 .rdl {
   position: fixed; left: max(24px, calc((100vw - 1360px) / 2 + 24px)); bottom: 16px; z-index: 20; width: 54px; height: 54px;
 }
@@ -808,30 +797,17 @@ html.ambient:not([data-contrast="high"]) {
   box-shadow: 0 14px 30px -14px var(--shadow); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, color 0.2s;
   &:hover { transform: scale(1.06); }
   &.open { background: var(--acc); color: var(--on-acc); }
-  svg { width: 22px; height: 22px; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-  &.open svg { transform: rotate(90deg); }
-}
-.rdl-bar {
-  position: absolute; left: var(--bar-l, calc(100% + 8px)); top: var(--bar-t, 4px); width: max-content; max-width: calc(100vw - 16px);
-  display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
-  background: color-mix(in oklab, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border: 1px solid var(--line); box-shadow: 0 14px 36px -16px var(--shadow); transform-origin: var(--bar-o, left center);
-  animation: rdl-in 0.26s cubic-bezier(0.34, 1.4, 0.64, 1) both;
-}
-.rdl-b {
-  position: relative; width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--line2);
-  background: var(--raise); color: var(--mut); font: 600 12px var(--mono); cursor: pointer; text-decoration: none;
-  transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.15s var(--ease);
-  &:hover { color: var(--fg); border-color: var(--line); transform: scale(1.09); }
-  &.on { background: var(--acc-bg); border-color: color-mix(in oklab, var(--acc) 45%, transparent); color: var(--acc); }
-  svg { width: 18px; height: 18px; }
-  .tl {
-    position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; padding: 4px 8px; border-radius: 6px; background: var(--fg);
-    color: var(--bg); font: 600 10.5px var(--mono); white-space: nowrap; opacity: 0; transition: opacity 0.15s; pointer-events: none;
+  // The three lines fold into a cross while something is open: each turns about its own middle.
+  svg { width: 22px; height: 22px; }
+  path { transform-box: view-box; transform-origin: 8px 8px; transition: transform var(--dur-slow) var(--ease), opacity var(--dur-fast); }
+  path:first-child { transform-origin: 8px 5px; }
+  path:last-child { transform-origin: 8px 11px; transform: translateX(-2px) scaleX(0.6); }
+  &.open {
+    path { transform: scaleX(0); opacity: 0; }
+    path:first-child { transform: translateY(3px) rotate(45deg); opacity: 1; }
+    path:last-child { transform: translateY(-3px) rotate(-45deg); opacity: 1; }
   }
-  &:hover .tl, &:focus-visible .tl { opacity: 1; }
 }
-.rdl-sep { width: 1px; height: 18px; background: var(--line); }
 .rdl-panel {
   position: absolute; left: var(--pnl-l, 0px); top: var(--pnl-t, auto); bottom: var(--pnl-b, calc(100% + 12px));
   width: 296px; max-width: calc(100vw - 16px); max-height: min(var(--pnl-max, 72dvh), 600px); overflow-y: auto; overscroll-behavior: contain;
@@ -841,6 +817,8 @@ html.ambient:not([data-contrast="high"]) {
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 24px 60px -22px var(--shadow); animation: k-pop-in var(--dur) var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
 }
+// The list the button opens: any small menu's rows, standing over the button.
+.rdl-panel.rdl-menu { width: 264px; max-height: var(--pnl-max, 72dvh); gap: 0; padding: 6px; @include menu-shell; }
 .rdl-row, .ls-row {
   display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center;
   .k-seg { width: 100%; }
@@ -1181,12 +1159,11 @@ mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(-
       border: 1px solid var(--line); border-radius: 7px; background: var(--raise); font: 500 11px/1.4 var(--sans); color: var(--mut); white-space: normal; pointer-events: none;
     }
   }
-  .dot { width: 10px; height: 10px; border-radius: 50%; margin-inline: 2px; flex: none; }
   .sel-more-wrap { position: relative; }
   .sel-more {
-    position: absolute; inset-inline-end: 0; z-index: 1; display: grid; gap: 1px; min-width: 180px; padding: 3px; overflow-y: auto; overscroll-behavior: contain;
-    max-height: min(320px, 50dvh); border: 1px solid var(--line); border-radius: 10px; background: var(--raise); box-shadow: 0 14px 28px -14px var(--shadow);
-    button { justify-content: flex-start; width: 100%; }
+    position: absolute; inset-inline-end: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 200px; padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+    max-height: min(320px, 50dvh);
+    @include menu-shell;
   }
   &[data-side="above"] .sel-more { inset-block-end: calc(100% + 6px); }
   &[data-side="below"] .sel-more { inset-block-start: calc(100% + 6px); }
@@ -1340,6 +1317,6 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]), .rdr-opts [data-page
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .hc, .ed-pop, .hdr, .ft2 { transition: none; animation: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-panel, .hc, .ed-pop, .hdr, .ft2 { transition: none; animation: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }

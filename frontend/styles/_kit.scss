@@ -65,10 +65,9 @@
   &[aria-expanded="true"] svg { transform: rotate(180deg); }
 }
 .k-menu {
-  position: fixed; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; padding: 4px;
-  border: 1px solid var(--line); border-radius: 10px; background: color-mix(in oklab, var(--panel) 96%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
-  box-shadow: 0 24px 60px -20px var(--shadow); transform-origin: top center;
+  position: fixed; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+  @include menu-shell;
+  transform-origin: top center;
   animation: k-menu-in 0.16s var(--ease) both;
   &.up { transform-origin: bottom center; }
   .k-menu-q {
@@ -78,7 +77,7 @@
     &::placeholder { color: var(--dim); }
   }
   .k-opt {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 7px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px;
     font: 400 13.5px var(--sans); color: var(--mut); cursor: pointer;
     &.mono { font-family: var(--mono); font-size: 12.5px; }
     small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
@@ -596,14 +595,6 @@ $small-targets: ".k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is
 @media (pointer: coarse) {
   .ins-ib::before { content: ""; position: absolute; inset: -5px; }
   .ins-acts .ins-go { min-height: 44px; }
-}
-.ins-menu { display: grid; gap: 1px; align-content: start; background: var(--raise);
-  button {
-    display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 7px; background: none; cursor: pointer;
-    font: 500 13px var(--sans); color: var(--fg); text-align: start; white-space: nowrap;
-    span { font: 500 11px var(--mono); color: var(--dim); }
-    &:hover, &:focus-visible { background: var(--panel); outline: none; }
-  }
 }
 .ins-done {
   display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; font: 500 12.5px/18px var(--mono); color: var(--mut);

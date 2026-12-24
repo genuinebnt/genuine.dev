@@ -1,5 +1,5 @@
 // Geometry for anything that floats and can be dragged: where it sits, how a position is remembered as a share of the free range so a
-// different window size never loses it, and where attached bars and panels open. The reading Companion uses it; its storage is the Companion's.
+// different window size never loses it, and where an attached panel opens. The reading Companion uses it; its storage is the Companion's.
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
@@ -12,7 +12,6 @@ const STORAGE_KEY = "genuine:companion.place";
 
 /** The space kept clear between the pill (or what it opens) and the viewport's edge. */
 export const EDGE_PX = 8;
-const BAR_GAP_PX = 8;
 const PANEL_GAP_PX = 12;
 /** A drag only starts after the pointer travels this far, so a click is still a click. */
 export const DRAG_THRESHOLD_PX = 6;
@@ -96,53 +95,22 @@ export function writePlace(place: Place | null) {
   }
 }
 
-export type Arrangement = {
-  /** The bar's top left corner relative to the pill's, in pixels. */
-  bar: Point;
-  /** The panel opens above or below the pill (and the bar, when the bar is stacked with it). */
-  panel: { left: number; vertical: "above" | "below"; offset: number; maxHeight: number } | null;
-  barOrigin: "left" | "right" | "top" | "bottom";
-};
+/** Where the open panel goes, relative to the pill: its left edge, the side it opens on, and how tall it may be. */
+export type Arrangement = { left: number; vertical: "above" | "below"; offset: number; maxHeight: number };
 
 /**
- * Decides where the bar and the panel open so that neither leaves the viewport. The bar sits beside the pill, on
- * the side with room; where neither side has room (a phone, the pill mid-screen) it stacks above or below instead.
- * The panel goes above or below, whichever has the room, and slides sideways as far as it must to stay in view;
- * when neither side has room for all of it, it takes the larger side and scrolls.
+ * Decides where the panel opens so that it never leaves the viewport: above or below the pill, whichever has the room, and slid sideways
+ * as far as it must to stay in view. When neither side has room for all of it, it takes the larger side and scrolls.
  */
-export function arrange(fab: Point & Size, bar: Size, panel: Size | null, vp: Viewport): Arrangement {
+export function arrange(fab: Point & Size, panel: Size, vp: Viewport): Arrangement {
   const spaceAbove = fab.y - vp.top - EDGE_PX;
   const spaceBelow = vp.height - (fab.y + fab.height) - EDGE_PX;
-  const roomEnd = vp.width - EDGE_PX - (fab.x + fab.width + BAR_GAP_PX);
-  const roomStart = fab.x - BAR_GAP_PX - EDGE_PX;
-  const besideEnd = roomEnd >= bar.width;
-  const besideStart = !besideEnd && roomStart >= bar.width;
-  const stacked = !besideEnd && !besideStart;
-
-  const wanted = (stacked ? bar.height + BAR_GAP_PX : 0) + PANEL_GAP_PX + Math.min(panel?.height ?? 0, 420);
+  const wanted = PANEL_GAP_PX + Math.min(panel.height, 420);
   const above = spaceAbove >= wanted || (spaceBelow < wanted && spaceAbove >= spaceBelow);
-  const vertical = above ? "above" : "below";
-
-  let barPoint: Point;
-  let barOrigin: Arrangement["barOrigin"];
-  if (besideEnd) {
-    barPoint = { x: fab.width + BAR_GAP_PX, y: (fab.height - bar.height) / 2 };
-    barOrigin = "left";
-  } else if (besideStart) {
-    barPoint = { x: -(BAR_GAP_PX + bar.width), y: (fab.height - bar.height) / 2 };
-    barOrigin = "right";
-  } else {
-    const absoluteLeft = Math.min(Math.max(EDGE_PX, fab.x + fab.width / 2 - bar.width / 2), Math.max(EDGE_PX, vp.width - EDGE_PX - bar.width));
-    barPoint = { x: absoluteLeft - fab.x, y: above ? -(BAR_GAP_PX + bar.height) : fab.height + BAR_GAP_PX };
-    barOrigin = above ? "bottom" : "top";
-  }
-  if (!panel) return { bar: barPoint, panel: null, barOrigin };
-
-  const stack = stacked ? bar.height + BAR_GAP_PX : 0;
-  const space = (above ? spaceAbove : spaceBelow) - stack - PANEL_GAP_PX;
+  const space = (above ? spaceAbove : spaceBelow) - PANEL_GAP_PX;
   // Line the panel's edge up with the pill's nearer-to-centre edge, then pull it back inside the viewport.
   const alignRight = fab.x + fab.width / 2 > vp.width / 2;
   const preferred = alignRight ? fab.x + fab.width - panel.width : fab.x;
   const left = Math.min(Math.max(EDGE_PX, preferred), Math.max(EDGE_PX, vp.width - EDGE_PX - panel.width));
-  return { bar: barPoint, panel: { left: left - fab.x, vertical, offset: stack + PANEL_GAP_PX, maxHeight: Math.max(120, space) }, barOrigin };
+  return { left: left - fab.x, vertical: above ? "above" : "below", offset: PANEL_GAP_PX, maxHeight: Math.max(120, space) };
 }

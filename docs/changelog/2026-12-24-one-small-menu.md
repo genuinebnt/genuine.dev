@@ -1,0 +1,7 @@
+## Every small menu has one look, and the article's three lines open a named list
+
+- `components/ui/MenuRow.tsx` and `styles/_menu.scss`: a row is an icon, a name and one note or key at the end; groups part by a thin line; what deletes stands alone at the end. The row in use is shaded instead of ringed (a ring stays in forced colours). Dropdowns, right-click menus and phone sheets draw the same row, so nine separate row styles are gone.
+- The article's round button opened ten icons without names. It now opens a list: contents with the time left, listen, highlights, the companion, text and page, focus, copy link, copy as Markdown, save as a book, print. The three lines fold into a cross while something is open, a choice opens in the list's place, and the arrow keys, Escape and a press outside work as in every other menu.
+- Moved to it: Library rows (also the arrow keys, which they lacked), Cite (opens on the last choice), Library "More", snooze, an answer's "More", the block, table, topic, series, style, paste, new-document and document menus, the selection's "⋯" and its submenus, and the code project's right-click menu.
+- The block menu says what to type for a shape (`##`, `-`, `>`), and is tall enough to show Delete without scrolling. The topic menu's dots have the topics' colours again; topics without a stored colour were all grey.
+- The parity spec M347 (the Cite menu on board 33) is removed: the owner approved this look in its place on 2026-12-24.

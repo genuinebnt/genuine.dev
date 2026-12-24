@@ -725,11 +725,7 @@
     &:last-child { inset-block: 0; inset-inline-start: calc(100% + 4px); inline-size: 18px; block-size: auto; }
   }
 }
-// A menu's rows in a phone's sheet.
-.ed-sheet-rows { display: grid; gap: 1px;
-  .k-seg { margin-block-end: 6px; button { block-size: 44px; font-size: 13px; } }
-  > button { min-block-size: 48px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: 500 15.5px var(--sans); color: var(--fg); text-align: start; &:active { background: var(--raise); } &.bad { color: var(--bad); } }
-}
+.ed-sheet-rows .k-seg { margin-block-end: 6px; button { block-size: 44px; font-size: 13px; } }
 // No room beside the table for a finger: both buttons stand under it, and the table with the cursor in it makes room for them.
 @media (pointer: coarse) {
   .ed-ws .ProseMirror .tableWrapper.ed-tbl-on { margin-block-end: 64px; }
@@ -773,25 +769,12 @@
   .ed-pop .ed-foot button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; color: var(--fg); }
   .ed-slash .ed-foot button.all::before { content: "Show "; }
 }
-.ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; grid-auto-rows: max-content; gap: 1px;
-  > [role="listbox"] { display: grid; gap: 1px; }
-  > button, > [role="listbox"] > button { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: start; color: var(--mut);
-    @media (pointer: coarse) { min-height: 44px; }
-    &:hover, &.on, &:focus-visible { background: var(--raise); color: var(--fg); }
-    kbd { margin-inline-start: auto; }
-  }
-}
-// The block menu: its groups, and a height that fits a short window (the list scrolls).
-.ed-pop.ed-blockmenu { min-width: 232px;
-  .mg { padding: 6px 10px 2px; font: 600 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
-  hr { inline-size: 100%; border: 0; border-block-start: 1px solid var(--line2); margin: 3px 0; }
-  > button { min-height: 30px; }
-  > button:disabled { opacity: 0.45; cursor: default; background: none; }
-  > button.bad { color: var(--bad); }
+.ed-pop.ed-list { padding: 6px; min-width: 200px; max-width: calc(100vw - 24px); display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; > [role="listbox"] { display: grid; }
   > .k-seg { inline-size: auto; margin: 2px 4px 4px; button { height: 26px; font-size: 11px; } }
-  @media (pointer: coarse) { > button { min-height: 44px; } }
 }
-.ed-pop.ed-list .dot, .ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+// The block menu holds the names of what a block can become beside the marks that type them.
+.ed-pop.ed-blockmenu { min-width: 244px; max-height: min(620px, calc(100dvh - 24px)); }
+.ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 .ed-ws .k-selbtn .tp { display: inline-flex; align-items: center; gap: 8px; &::before { content: ""; } }
 .ed-pop.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); display: flex; flex-direction: column; overflow: hidden; }
 .ed-insert .q {
@@ -1391,7 +1374,6 @@
   .dir.drop, .cpe-row.drop .dirit { background: color-mix(in oklab, var(--acc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--acc) 60%, transparent); border-radius: 6px; }
   .cpe-row.drop .it:not(.dirit) { background: color-mix(in oklab, var(--acc) 7%, transparent); box-shadow: inset 2px 0 0 var(--acc); border-radius: 0 6px 6px 0; }
 }
-.cpe-ctx { padding: 4px; .k-opt { inline-size: 100%; border: 0; background: none; text-align: start; &:hover, &:focus-visible { background: var(--raise); color: var(--fg); outline: 0; } &.danger { color: var(--bad); } } }
 
 // Import a project (board "Authoring · bring a VS Code project in").
 .ed-dialog {

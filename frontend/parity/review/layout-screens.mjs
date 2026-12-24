@@ -694,12 +694,19 @@ export const SCREENS = [
   page("reader-look", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Theme and accent", "Theme and accent") }),
   page("reader-highlights", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "My highlights", "My highlights") }),
   page("reader-companion", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Reading companion", "Reading companion") }),
+  page("article-menu", MVCC, {
+    widths: WIDE,
+    open: async (p) => {
+      await p.locator(".rdl-fab").click();
+      await p.getByRole("menu", { name: "This article" }).waitFor();
+    },
+  }),
   page("reading-settings", MVCC, {
     widths: WIDE,
     open: async (p) => {
       await p.locator(".rdl-fab").click();
-      await p.locator(".rdl-bar [aria-label='Reading settings']").click();
-      await p.locator(".rdl-panel").waitFor();
+      await p.getByRole("menuitem", { name: "Text and page" }).click();
+      await p.locator(".rdl-panel:not(.rdl-menu)").waitFor();
     },
   }),
   page("appearance", "/", {
