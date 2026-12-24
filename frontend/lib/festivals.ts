@@ -1,20 +1,19 @@
-import type { MakeCostume } from "./festival/costume";
-import { DAY_MS } from "./dates";
-
 /**
  * Which festivals the site dresses up for, and when, and what it wears between them (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
-export const FESTIVALS = ["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"] as const;
-export type Festival = (typeof FESTIVALS)[number];
+import type { Along } from "./festival/alive";
+import type { MakeCostume } from "./festival/costume";
+import { DAY_MS } from "./dates";
+import { FESTIVALS, WORLDS, type Festival, type Outfit, type World } from "./outfits";
+
+export { FESTIVALS, WORLDS, type Festival, type Outfit, type World };
+
 /** The festivals that last for months. Scenery for the whole year takes their place; every other festival is a holiday and shows over it. */
 export type LongSeason = "winter" | "spring" | "autumn";
 export const isLongSeason = (festival: Festival): festival is LongSeason => festival === "winter" || festival === "spring" || festival === "autumn";
 
 const CALM = ["seasons", "plain"] as const;
-/** Scenery that lasts all year: the mood of a story or a place, with drawings of our own. */
-export const WORLDS = ["quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice", "tiny", "clockwork", "library", "overgrown"] as const;
-export type World = (typeof WORLDS)[number];
 /** What the site can wear while no holiday is on. With `turns` the worlds follow each other by themselves (`worldOnTurn`). */
 export const SCENERY = [...CALM, "turns", ...WORLDS] as const;
 export type Scenery = (typeof SCENERY)[number];
@@ -27,8 +26,6 @@ export const isWorld = (value: Festival | Scenery): value is World => (WORLDS as
 /** When the next world has its turn. */
 export const PACES = ["day", "visit", "hour"] as const;
 export type Pace = (typeof PACES)[number];
-/** Everything the site has drawings for. */
-export type Outfit = Festival | World;
 /**
  * What goes by the moon. Its day is written down for each year (`before` and `after` are the days that belong to it): the rule needs a new
  * moon to the minute in one place. The owner can correct any year. ADR 2026-12-23-festival-dates-written-down says where the days came
@@ -159,8 +156,7 @@ export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 export type Day = number;
 const dayOf = (year: number, month: number, day: number): Day => Date.UTC(year, month - 1, day) / DAY_MS;
 /** Today by the calendar of whoever is looking. */
-export const today = (): Day => {
-  const now = new Date();
+export const today = (now = new Date()): Day => {
   return dayOf(now.getFullYear(), now.getMonth() + 1, now.getDate());
 };
 export const partsOf = (day: Day) => {
@@ -265,6 +261,19 @@ export function outfitOn(settings: FestivalSettings, day: Day, pick = NO_PICK, c
   return outfit === "turns" ? worldOnTurn(paceOf(settings, pick), day, clock) : outfit;
 }
 
+/** A Monday, from which the weeks of the worlds are counted. */
+const FIRST_MONDAY: Day = 4;
+/**
+ * How far the story in Home's scene has come on a day. A festival's runs from its first day to its last. A world's goes on by a week at a
+ * time. A festival that is only being looked at, out of its season, is at its end, where most of the story is there to see.
+ */
+export function storyOn(settings: FestivalSettings, outfit: Outfit, day: Day): Along {
+  if (isWorld(outfit)) return { weeks: Math.floor((day - FIRST_MONDAY) / 7) };
+  const span = nextSpan(settings.seasons, outfit, day);
+  if (!span || !holds(span, day)) return { share: 1 };
+  return { share: (day - span.first) / Math.max(1, span.last - span.first) };
+}
+
 /** The first day from this one on that has no holiday, so that a reader's scenery shows again; `null` when every day of a year has one. */
 export function sceneryBack(settings: FestivalSettings, day: Day, pick: SceneryPick): Day | null {
   const isHoliday = (each: Day) => {
@@ -339,6 +348,8 @@ export const VISIT_ENDS_AFTER = 30 * 60_000;
 const PREVIEW_KEY = "festivalPreview";
 /** The address that shows a festival on the site in one tab, whatever the day. */
 export const previewAddress = (outfit: Outfit) => `/?festival=${outfit}`;
+/** Which moment a tab was opened to look at, as the reader's clock would say it: `&now=2026-12-20T17:40`. */
+const PREVIEW_NOW_KEY = "festivalPreviewNow";
 const PREVIEWS: readonly string[] = [...FESTIVALS, ...WORLDS, "none"];
 
 /** What this tab was opened to look at, or `none` for the plain site. It lasts until the tab is closed. */
@@ -354,15 +365,29 @@ export function previewedFestival(): Outfit | "none" | null {
   }
 }
 
+/** The reader's clock, or the moment this tab was opened to look at. */
+export function readerNow(): Date {
+  try {
+    const asked = new URLSearchParams(location.search).get("now");
+    if (asked) sessionStorage.setItem(PREVIEW_NOW_KEY, asked);
+    const kept = new Date(sessionStorage.getItem(PREVIEW_NOW_KEY) ?? NaN);
+    return Number.isNaN(kept.getTime()) ? new Date() : kept;
+  } catch {
+    return new Date();
+  }
+}
+
 /** A reader who picks scenery wants to see that, so a tab that was opened to look at something stops doing so. */
 export function endPreview() {
   try {
     sessionStorage.removeItem(PREVIEW_KEY);
+    sessionStorage.removeItem(PREVIEW_NOW_KEY);
   } catch {
     // Storage refused: then nothing was kept either.
   }
   const url = new URL(location.href);
   if (!url.searchParams.has("festival")) return;
   url.searchParams.delete("festival");
+  url.searchParams.delete("now");
   history.replaceState(history.state, "", url);
 }

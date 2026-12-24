@@ -1,4 +1,5 @@
 import { kit } from "../kit";
+import { EVENING_LAMP } from "../twilight";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
 
 function sliceInks({ light }: Look) {
@@ -27,7 +28,7 @@ function sliceInks({ light }: Look) {
 
 /** What the town is built from, and who spends the afternoon there. `on` from 0 to 1 is how awake one is, `since` the seconds it has been. */
 export function sliceThings(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const ink = sliceInks(look);
   const pens = kit(look, ink.line);
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
@@ -63,7 +64,7 @@ export function sliceThings(look: Look) {
     });
   const vending = (g: Pen, x: number, y: number, s: number, on = 0, since = 0) =>
     at(g, x, y, s, () => {
-      if (!light) glow(g, 0, -20, 32, ink.lamp, 0.5);
+      if (isLit(1)) glow(g, 0, -20, 32, light ? EVENING_LAMP : ink.lamp, 0.5);
       plate(g, -10, -34, 20, 34, 1.4, wash(ink.red, 0.8), 0.7);
       plate(g, -8, -31.6, 12.6, 17.6, 0.6, light ? "#f4fbff" : "#fff3d4", 0.5);
       for (let r = 0; r < 3; r++) {
@@ -167,7 +168,13 @@ export function sliceThings(look: Look) {
     plate(c, x, y - h, w, h + 6, 0, own, 0.45);
     form(c, `M${x - 2.4} ${y - h + 0.6}L${x + w * 0.24} ${y - h - w * 0.3}L${x + w * 0.8} ${y - h - w * 0.3}L${x + w + 2.4} ${y - h + 0.6}Z`, tone((light ? 0.6 : 0.5) * k, roof), 0.45);
     for (let u = x + 1; u < x + w; u += 3) draw(c, `M${u.toFixed(1)} ${y - h}l${((x + w / 2 - u) * 0.36).toFixed(1)} ${(-w * 0.29).toFixed(1)}`, 0.22);
-    for (let i = 0; i < Math.floor(w / 7); i++) for (let v = 0; v < Math.floor(h / 8); v++) if (q() < 0.8) plate(c, x + 2.6 + i * 7, y - h + 3 + v * 8, 3.8, 3.6, 0.2, light || q() < 0.7 ? pane : tone(0.3, ink.roof), 0.35);
+    for (let i = 0; i < Math.floor(w / 7); i++) for (let v = 0; v < Math.floor(h / 8); v++) if (q() < 0.8) {
+      const [left, top] = [x + 2.6 + i * 7, y - h + 3 + v * 8];
+      // Somebody is always out, or asleep already.
+      const isHome = q() < 0.7 && isLit(left + v * 3);
+      if (isHome && light) glow(c, left + 1.9, top + 1.8, 7, EVENING_LAMP, 0.5);
+      plate(c, left, top, 3.8, 3.6, 0.2, isHome ? (light ? "#ffcf66" : pane) : light ? pane : tone(0.3, ink.roof), 0.35);
+    }
   };
   /** An old house of one floor: doors that slide, a porch, and a roof of tiles. Its feet at x, 0; 92 wide and 49 high. */
   const oldHouse = (g: Pen, x: number) => {

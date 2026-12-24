@@ -1,5 +1,6 @@
 import { SCENE } from "../backdrop";
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
@@ -7,6 +8,7 @@ import { rimLight } from "../rim";
 import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { newYearAlive } from "./alive";
 import { fireworks } from "./fireworks";
 import { harbour } from "./harbour";
 import { houses } from "./houses";
@@ -27,6 +29,7 @@ const isCurl = (i: number) => i % 6 === 5;
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
 export const newYear: MakeCostume = (look, moving) => {
+  const alive = newYearAlive(look);
   const strip = onStrip(newYearStrip(look));
   const { light, tone, ground } = look;
   const { gold, rose, blue, cream, paper, lamp } = partyInks(look);
@@ -217,78 +220,57 @@ export const newYear: MakeCostume = (look, moving) => {
     },
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return withStanding(part, () => card(part), onCards);
-      case "tile":
-        // By night the fireworks and the clock's lit face catch the edge of the count tiles under them.
-        return {
-          area: { x: 0, y: -14, w: box.w, h: box.h + 14 },
-          still: (g) => {
-            if (!light) {
-              rimLight(g, box, 1262 - part.sheetX, 110, 0.5, gold);
-              rimLight(g, box, 1146 - part.sheetX, 60, 0.4, lamp);
-            }
-            scatter(g, box, 8, index + 3, lying);
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "button":
-        return { area: edge(box, 7, 4), still: (g) => scatter(g, box, 3, index + 50, lying) };
-      case "bar":
-        return {
-          area: edge(box, 12, 4),
-          still: (g) => {
-            scatter(g, box, box.w > 200 ? 6 : 3, index + 61, onlyBits);
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return partyHat(part);
-      case "rule":
-        return minutes(part);
-      case "ring":
-        return clock(part);
-      case "tools":
-        return pocketWatch(part);
-      case "strip":
-        return strip(part);
-      case "shelf":
-        return withFallingBeside(part, besideTitle(part), moving, smaller(confetti, 9, 0.7));
-      case "lost":
-      case "empty":
-        return morningAfter(part);
-      case "search":
-        return partySearch(part);
-      case "lead":
-        return harbourLead(part);
-      case "key":
-        return { area: edge(box, 5, 3), still: (g) => scatter(g, box, 2, index + 71, onlyBits) };
-      case "panel":
-        return paperPanel(part);
-      case "welcome":
-        return welcome(part);
-      case "thinking":
-        return thinking(part);
-      case "timer":
-        return timerFuse(part);
-      case "date":
-        return newYearDate(part);
-      case "parts":
-        return partsRibbon(part);
-      case "medal":
-        return medalRosette(part);
-      case "heading":
-        return besideLibrary(part);
-      case "calendar":
-        return besideCalendar(part);
-      case "day":
-        return newYearsDay(part);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: (part) => withStanding(part, () => card(part), onCards),
+    // By night the fireworks and the clock's lit face catch the edge of the count tiles under them.
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: { x: 0, y: -14, w: box.w, h: box.h + 14 },
+        still: (g) => {
+          if (!light) {
+            rimLight(g, box, 1262 - part.sheetX, 110, 0.5, gold);
+            rimLight(g, box, 1146 - part.sheetX, 60, 0.4, lamp);
+          }
+          scatter(g, box, 8, index + 3, lying);
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    button: ({ box, index }) => ({ area: edge(box, 7, 4), still: (g) => scatter(g, box, 3, index + 50, lying) }),
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: edge(box, 12, 4),
+        still: (g) => {
+          scatter(g, box, box.w > 200 ? 6 : 3, index + 61, onlyBits);
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: partyHat,
+    rule: minutes,
+    ring: clock,
+    tools: pocketWatch,
+    strip,
+    shelf: (part) => withFallingBeside(part, besideTitle(part), moving, smaller(confetti, 9, 0.7)),
+    lost: morningAfter,
+    empty: morningAfter,
+    search: partySearch,
+    lead: harbourLead,
+    key: ({ box, index }) => ({ area: edge(box, 5, 3), still: (g) => scatter(g, box, 2, index + 71, onlyBits) }),
+    panel: paperPanel,
+    welcome,
+    thinking,
+    timer: timerFuse,
+    date: newYearDate,
+    parts: partsRibbon,
+    medal: medalRosette,
+    heading: besideLibrary,
+    calendar: besideCalendar,
+    day: newYearsDay,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
   };
 
   // ── The footer ──
@@ -299,7 +281,7 @@ export const newYear: MakeCostume = (look, moving) => {
         area: { x: 0, y: -110, w, h: 110 + Math.max(8, base) },
         still: (g) => {
           const shade = light ? 0.18 : 0.17;
-          const lit = light ? 0.12 : 0.34;
+          const lit = [0.12, 0.34] as const;
           town(g, 77, Math.max(130, fromRight(1030)), fromRight(1446), 1, 14, isLow ? 34 : 46, shade, lit, (x) => 0.45 + 0.55 * smooth((x - fromRight(1010)) / 260));
           town(g, 78, -6, 112, 1, 10, 34, shade, lit);
           g.fillStyle = tone(0.3);
@@ -347,5 +329,5 @@ export const newYear: MakeCostume = (look, moving) => {
   const confetti: Falling = { count: 12, seconds: PERIOD, place: (g, x, y, q, i, p) => bit(g, x, y, q, p * 9 + i, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, confetti);
 
-  return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, dress, footer, air };
+  return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

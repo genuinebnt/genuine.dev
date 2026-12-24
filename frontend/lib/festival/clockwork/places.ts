@@ -197,7 +197,7 @@ export function clockPlaces({ things, people, buildings, trams, trifles, moving 
         k.disc(g, 0, cy, 2, metal.blued, 0.3);
         k.plate(g, -26, -8, 52, 4, 0.5, timber, 0.45);
         k.plate(g, -27, -7, 54, 11, 1, pick("rgb(66,76,98)", "rgb(24,28,40)"), 0.5);
-        k.label(g, "02:30 not found", 0, -1.4, 5.4, pick("#fffbea", "rgb(255,224,160)"), MONO);
+        k.label(g, "02:30 missing", 0, -1.4, 5.4, pick("#fffbea", "rgb(255,224,160)"), MONO);
         k.at(g, 38, 0, 1.12, () => wondering(g));
       });
       if (phone) return;

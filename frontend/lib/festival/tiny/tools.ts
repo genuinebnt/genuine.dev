@@ -144,7 +144,7 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
   const lost: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
     headroom: { phone: 52, empty: 88, lost: 118 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const from = phone ? 0 : w * 0.1;
       const y = (top + h) / 2 - (phone ? 4 : 8);
       const comes = (colour: Rgb, alpha: number) => {
@@ -175,7 +175,7 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
       // The outline of what should be here is printed on the board, with its name.
       const print = silk(0.95);
       draw(g, `M${mid - wide + 2 * s} ${back + 4.4 * s}L${mid + wide - 3 * s} ${back + 4.4 * s}L${mid + wide} ${near - 4.4 * s}L${mid - wide} ${near - 4.4 * s}Z`, 1.2 * s, print);
-      at(g, mid, (back + near) / 2, s, () => label(g, "U404", 0, 0, 7.4, print, "700 {} ui-sans-serif, sans-serif"));
+      at(g, mid, (back + near) / 2, s, () => label(g, `U${number}`, 0, 0, 7.4, print, "700 {} ui-sans-serif, sans-serif"));
       at(g, mid + 30 * s, back - 1 * s, s, () => {
         draw(g, "M0 0L0-20", 1.5, wash(ink.tin, 1));
         if (!light && phone) haze(g, 0, -26, 44, 24, 0, tone(1, ink.lamp), 0.24);

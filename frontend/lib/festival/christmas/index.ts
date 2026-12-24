@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { firs, pineInk } from "../firs";
 import { TAU, seeded, smooth, type Box, type Pen, type Rand } from "../look";
 import { onFacts } from "../onTools";
@@ -9,6 +9,7 @@ import { withFallingBeside } from "../scatter";
 import { lightSnow, snowInks, snowfall } from "../snow";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { christmasAlive } from "./alive";
 import { baubles } from "./baubles";
 import { bookshopBeside } from "./bookshop";
 import { logCabin } from "./cabin";
@@ -32,6 +33,7 @@ const HALF = PERIOD / 2;
 
 /** A snowed-in valley at the top of Home, and snow on everything that has an edge. */
 export const christmas: MakeCostume = (look, moving) => {
+  const alive = christmasAlive(look);
   const { light, tone } = look;
   const { snow, snowEdge } = snowInks(look);
   const pine = pineInk(look);
@@ -305,84 +307,65 @@ export const christmas: MakeCostume = (look, moving) => {
     cap(g);
   };
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return snowyCard(part);
-      case "tile":
-        // By night the big tree and the cabin's window warm the edge of the count tiles under them.
-        return {
-          area: { x: 0, y: -10, w: box.w, h: box.h + 10 },
-          still: (g) => {
-            if (!light) for (const [x, R, strength] of [[1068, 70, 0.5], [1190, 60, 0.55]]) rimLight(g, box, x - part.sheetX, R, strength, warm);
-            snowOn(g, box, 4.8, index + 2, { ice: 1 });
-            // Every other one: the same on all of them reads as a pattern.
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "numeral":
-        return light ? null : { area: around(box, 5), still: (g) => snowOnText(g, part.element, box.w, box.h) };
-      case "button":
-        return {
-          area: edge(box, 10, 12),
-          still: (g) => {
-            snowOn(g, box, 2.6, index + 40);
-            trifleOn.button(g, box, index, trifle);
-          },
-        };
-      case "bar":
-        // The reading bar is only a line: what is read has to show under the snow.
-        return {
-          area: edge(box, 10, 12),
-          still: (g) => {
-            snowOn(g, box, box.h < 10 ? 1.8 : box.w > 200 ? 3 : 2.6, index + 60);
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return { area: around(box, 16), still: (g) => wearCap(g, box, box.w / 34) };
-      case "mark":
-        return { area: around(box, 14), still: (g) => wearCap(g, box, 0.46, 3) };
-      case "rule":
-        return railway(part);
-      case "ring":
-      case "medal":
-        return wreath(part);
-      case "parts":
-        return ribbonDown(part);
-      case "heading":
-        return besideLibrary(part);
-      case "calendar":
-        return besideCalendar(part);
-      case "day":
-        return christmasDay(part);
-      case "tools":
-        return glassBall(part);
-      case "lost":
-      case "empty":
-        return lostInTheSnow(part);
-      case "shelf":
-        return withFallingBeside(part, bookshop(part), moving, lightSnow(look, 26));
-      case "search":
-        return snowySearch(part);
-      case "lead":
-        return snowyLead(part);
-      case "key":
-        return snowyKey(part);
-      case "panel":
-        return snowyPanel(part);
-      case "welcome":
-        return welcome(part);
-      case "thinking":
-        return thinking(part);
-      case "timer":
-        return timerWreath(part);
-      case "date":
-        return christmasDate(part);
-      case "strip":
-        return strip(part);
-    }
+  const parts: Parts = {
+    card: snowyCard,
+    // By night the big tree and the cabin's window warm the edge of the count tiles under them.
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: { x: 0, y: -10, w: box.w, h: box.h + 10 },
+        still: (g) => {
+          if (!light) for (const [x, R, strength] of [[1068, 70, 0.5], [1190, 60, 0.55]]) rimLight(g, box, x - part.sheetX, R, strength, warm);
+          snowOn(g, box, 4.8, index + 2, { ice: 1 });
+          // Every other one: the same on all of them reads as a pattern.
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    numeral: (part) => {
+      const { box } = part;
+      return light ? null : { area: around(box, 5), still: (g) => snowOnText(g, part.element, box.w, box.h) };
+    },
+    button: ({ box, index }) => ({
+      area: edge(box, 10, 12),
+      still: (g) => {
+        snowOn(g, box, 2.6, index + 40);
+        trifleOn.button(g, box, index, trifle);
+      },
+    }),
+    // The reading bar is only a line: what is read has to show under the snow.
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: edge(box, 10, 12),
+        still: (g) => {
+          snowOn(g, box, box.h < 10 ? 1.8 : box.w > 200 ? 3 : 2.6, index + 60);
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: ({ box }) => ({ area: around(box, 16), still: (g) => wearCap(g, box, box.w / 34) }),
+    mark: ({ box }) => ({ area: around(box, 14), still: (g) => wearCap(g, box, 0.46, box.h / 2 - 6) }),
+    rule: railway,
+    ring: wreath,
+    medal: wreath,
+    parts: ribbonDown,
+    heading: besideLibrary,
+    calendar: besideCalendar,
+    day: christmasDay,
+    tools: glassBall,
+    lost: lostInTheSnow,
+    empty: lostInTheSnow,
+    shelf: (part) => withFallingBeside(part, bookshop(part), moving, lightSnow(look, 26)),
+    search: snowySearch,
+    lead: snowyLead,
+    key: snowyKey,
+    panel: snowyPanel,
+    welcome,
+    thinking,
+    timer: timerWreath,
+    date: christmasDate,
+    strip,
   };
 
   // ── The footer ──
@@ -472,5 +455,5 @@ export const christmas: MakeCostume = (look, moving) => {
 
   const air = snowInTheAir(flakeInk, look.dpr);
 
-  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, dress, footer, air };
+  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, parts, footer, air, ...alive };
 };

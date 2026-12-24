@@ -90,7 +90,7 @@ export function Outline({ session, check }: { session: EditorSession; check: Pur
     return (
       <div className="ed-ol">
         {promise}
-        <EmptyState title="No headings yet" text="Type ## to add one." />
+        <EmptyState title="No headings yet" query="headings" text="Type ## to add one." />
       </div>
     );
   const minLevel = Math.min(...outline.entries.filter((entry) => entry.heading).map((entry) => entry.level), 6);

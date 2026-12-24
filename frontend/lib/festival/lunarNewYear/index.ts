@@ -1,8 +1,10 @@
-import type { Costume, Drawing, Footer, MakeCostume } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU } from "../look";
 import { at } from "../pen";
 import { driftDown, scatter, smaller, withFallingBeside, type Falling } from "../scatter";
+import { lunarNewYearAlive } from "./alive";
 import { court } from "./court";
 import { courtyard } from "./courtyard";
 import { lanterns } from "./lantern";
@@ -16,6 +18,7 @@ const HALF = 12;
 
 /** Chinese New Year: a dragon over a palace with gold roofs, lanterns, plum blossom, red cord, a little gilt, and the year's animal cut from paper. */
 export const lunarNewYear: MakeCostume = (look, moving) => {
+  const alive = lunarNewYearAlive(look);
   const { far, flight, front, tree, near } = court(look);
   const { petal, twig, flower } = plum(look);
   const { hang } = lanterns(look);
@@ -35,60 +38,35 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     { move: (g, t) => near(g, t, moving) },
   ];
 
-  const dress: Costume["dress"] = (each) => {
-    switch (each.kind) {
-      case "card":
-        return part.card(each);
-      case "tile":
-        return part.tile(each);
-      case "button":
-        return part.button(each);
-      case "bar":
-        return part.bar(each);
-      case "avatar":
-        return part.mandarin(each);
-      case "rule":
-        return part.cordLine(each);
-      case "ring":
-      case "medal":
-        return part.windowRing(each);
-      case "tools":
-        return part.lanternButton(each);
-      case "parts":
-        return part.lanternCord(each);
-      case "lost":
-      case "empty":
-        return place.lost(each);
-      case "shelf":
-        // No petal starts over the dragon: up there it would hang alone in an empty sky.
-        return withFallingBeside({ ...each, room: each.room && { ...each.room, tall: Math.min(each.room.tall, 62) } }, place.besideArticles(each), moving, smaller(petals, 7, 0.75));
-      case "heading":
-        return place.besideLibrary(each);
-      case "calendar":
-        return place.besideCalendar(each);
-      case "day":
-        return place.theDay(each);
-      case "timer":
-        return tool.timerCord(each);
-      case "welcome":
-        return tool.welcome(each);
-      case "thinking":
-        return tool.thinking(each);
-      case "date":
-        return tool.theDate(each);
-      case "panel":
-        return tool.panel(each);
-      case "search":
-        return tool.search(each);
-      case "lead":
-        return tool.lead(each);
-      case "key":
-        return tool.key(each);
-      case "strip":
-        return tool.strip(each);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: part.card,
+    tile: part.tile,
+    button: part.button,
+    bar: part.bar,
+    avatar: part.mandarin,
+    rule: part.cordLine,
+    ring: part.windowRing,
+    medal: part.windowRing,
+    tools: part.lanternButton,
+    parts: part.lanternCord,
+    lost: place.lost,
+    empty: place.lost,
+    // No petal starts over the dragon: up there it would hang alone in an empty sky.
+    shelf: (each) => withFallingBeside({ ...each, room: each.room && { ...each.room, tall: Math.min(each.room.tall, 62) } }, place.besideArticles(each), moving, smaller(petals, 7, 0.75)),
+    heading: place.besideLibrary,
+    calendar: place.besideCalendar,
+    day: place.theDay,
+    timer: tool.timerCord,
+    welcome: tool.welcome,
+    thinking: tool.thinking,
+    date: tool.theDate,
+    panel: tool.panel,
+    search: tool.search,
+    lead: tool.lead,
+    key: tool.key,
+    strip: tool.strip,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
   };
 
   // ── The footer: a plum bough from the right with two lanterns in it, tea laid out under a lantern, and petals along the edge ──
@@ -130,7 +108,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
           const q = (t / 6) * TAU;
           // Each hangs from the bough over it: how far from the right, how high the bough is there, the cord, the size.
           const hung = isLow ? [[58, -27, 3, 0.52], [96, -25, 3, 0.38]] : [[150, -62, 8, 0.9], [214, -59, 7, 0.66]];
-          hung.forEach(([x, y, cord, size], i) => hang(g, w - x, y, cord, size, Math.sin(q + i * 1.6) * 0.05, 1));
+          hung.forEach(([x, y, cord, size], i) => hang(g, w - x, y, cord, size, Math.sin(q + i * 1.6) * 0.05));
         },
       },
     ];
@@ -138,5 +116,5 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
 
   const petals: Falling = { count: 7, seconds: HALF, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
-  return { period: PERIOD, avatarMargin: "0 4px 0 12px", scene, dress, footer, air };
+  return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

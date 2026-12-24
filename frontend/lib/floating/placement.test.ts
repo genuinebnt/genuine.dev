@@ -42,38 +42,27 @@ describe("placement", () => {
 });
 
 describe("arrange", () => {
-  const bar = { width: 330, height: 46 };
   const panel = { width: 286, height: 380 };
 
-  it("opens the bar to the right and the panel above for a pill at the bottom left", () => {
-    const a = arrange({ x: 24, y: 730, ...pill }, bar, panel, vp);
-    expect(a.bar.x).toBe(62);
-    expect(a.panel).toMatchObject({ vertical: "above", left: 0 });
+  it("opens the panel above a pill at the bottom left, lined up with its left edge", () => {
+    expect(arrange({ x: 24, y: 730, ...pill }, panel, vp)).toMatchObject({ vertical: "above", left: 0 });
   });
 
-  it("opens the bar to the left and lines the panel up with the pill's right edge near the right side", () => {
-    const a = arrange({ x: 930, y: 730, ...pill }, bar, panel, vp);
-    expect(a.bar.x).toBe(-(8 + 330));
-    expect(a.panel).toMatchObject({ vertical: "above", left: 54 - 286 });
+  it("lines the panel up with the pill's right edge near the right side", () => {
+    expect(arrange({ x: 930, y: 730, ...pill }, panel, vp)).toMatchObject({ vertical: "above", left: 54 - 286 });
   });
 
   it("opens the panel below when there is no room above", () => {
-    const a = arrange({ x: 24, y: 110, ...pill }, bar, panel, vp);
-    expect(a.panel?.vertical).toBe("below");
+    expect(arrange({ x: 24, y: 110, ...pill }, panel, vp).vertical).toBe("below");
   });
 
-  it("stacks the bar above or below the pill when neither side has room, and the panel never leaves the viewport", () => {
-    const phone = { width: 390, height: 800, top: 53 };
-    const a = arrange({ x: 168, y: 700, ...pill }, bar, { width: 296, height: 380 }, phone);
-    expect(a.barOrigin).toBe("bottom");
-    expect(a.bar.y).toBeLessThan(0);
-    const panelLeft = 168 + a.panel!.left;
-    expect(panelLeft).toBeGreaterThanOrEqual(8);
-    expect(panelLeft + 296).toBeLessThanOrEqual(390 - 8);
+  it("never lets the panel leave a narrow window", () => {
+    const left = 168 + arrange({ x: 168, y: 700, ...pill }, { width: 296, height: 380 }, { width: 390, height: 800, top: 53 }).left;
+    expect(left).toBeGreaterThanOrEqual(8);
+    expect(left + 296).toBeLessThanOrEqual(390 - 8);
   });
 
   it("caps the panel at the room that is left and lets it scroll", () => {
-    const a = arrange({ x: 24, y: 300, ...pill }, bar, { width: 286, height: 900 }, { width: 1000, height: 420, top: 100 });
-    expect(a.panel!.maxHeight).toBeLessThan(900);
+    expect(arrange({ x: 24, y: 300, ...pill }, { width: 286, height: 900 }, { width: 1000, height: 420, top: 100 }).maxHeight).toBeLessThan(900);
   });
 });

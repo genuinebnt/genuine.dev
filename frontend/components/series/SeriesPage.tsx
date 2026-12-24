@@ -44,7 +44,7 @@ export function SeriesPage({
                 <AskSeriesCard series={current.slug} />
               </>
             ) : (
-              <EmptyState title="No series yet" text="Multi-part deep dives show up here once their first part is out." />
+              <EmptyState title="No series yet" query="series" text="Multi-part deep dives show up here once their first part is out." />
             )}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import type { TimeOfDay } from "./timeOfDay";
+import { lampIsOn, type Hour } from "./hour";
 
 /**
  * What every festival drawing starts from: the page's own ground colour, moved a little towards an ink, so a drawing
@@ -16,8 +16,10 @@ export type Look = {
   /** Sharpness of the canvases, so a shadow's blur (which ignores the pen's scale) can be sized. */
   dpr: number;
   ground: string;
-  /** The part of the reader's day, for a scene whose sky follows it. */
-  time: TimeOfDay;
+  /** The reader's hour, for a scene whose sky and lamps follow it. Everywhere else it is plain day or night. */
+  hour: Hour;
+  /** Whether the lamp or window at `place` is on: any number of its own, such as its x. They come on one by one. */
+  isLit: (place: number) => boolean;
   /** How many posts and wiki pages this reader has finished, for a scene that grows with them. */
   finished: number;
   /** The series among them that are finished whole, and how many posts those have together. Only fetched for a scene that asks. */
@@ -27,17 +29,18 @@ export type Look = {
 };
 
 /** What a drawing is told about the reader and their page. */
-export type ReaderLook = Pick<Look, "light" | "time" | "finished" | "series">;
+export type ReaderLook = Pick<Look, "light" | "hour" | "finished" | "series">;
 
 export const TAU = Math.PI * 2;
 
-export function lookOf(ground: Rgb, dpr: number, { light, time, finished, series }: ReaderLook): Look {
+export function lookOf(ground: Rgb, dpr: number, { light, hour, finished, series }: ReaderLook): Look {
   const ownInk = light ? [38, 48, 72] : [196, 208, 232];
   return {
     light,
     dpr,
     ground: `rgb(${ground.join()})`,
-    time,
+    hour,
+    isLit: (place) => lampIsOn(hour, place),
     finished,
     series,
     tone: (amount, ink = ownInk) => `rgb(${ground.map((v, i) => Math.round(v + (ink[i] - v) * amount)).join()})`,

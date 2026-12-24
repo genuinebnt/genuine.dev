@@ -69,7 +69,7 @@ export default function MonthList({ weeks, onPick }: { weeks: CalendarWeek[]; on
         </div>
       </div>
       {everything.length === 0 ? (
-        <EmptyState title="Nothing this month" text="Drag a draft onto a day in the month view to schedule it." />
+        <EmptyState title="Nothing this month" query="plan WHERE month = :shown" text="Drag a draft onto a day in the month view to schedule it." />
       ) : shown.length === 0 ? (
         <EmptyState title="Nothing matches" text="Clear the search or pick All to see everything planned this month." />
       ) : (

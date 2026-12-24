@@ -2,6 +2,7 @@ import type { MakeCostume } from "../costume";
 import { strongEnds } from "../kit";
 import { TAU, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
+import { clockworkAlive } from "./alive";
 import { clockBuildings } from "./buildings";
 import { clockCity } from "./city";
 import { clockPeople } from "./people";
@@ -14,6 +15,7 @@ const PERIOD = 60;
 
 /** A town that is one exact clock: its dial shows the reader's own time. Each finished post is one more clock in the workshop's window. */
 export const clockwork: MakeCostume = (look, moving) => {
+  const alive = clockworkAlive(look);
   const { finished } = look;
   const things = clockThings(look);
   const people = clockPeople(things);
@@ -28,6 +30,7 @@ export const clockwork: MakeCostume = (look, moving) => {
   const upright = (g: Pen, x: number, s: number, draw: () => void) => k.at(g, x, 0.4, s, draw);
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: clockTools({ look, things, people, buildings, trams, trifles, moving }),
     avatarMargin: "10px 2px 0",

@@ -25,7 +25,7 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
   const lost: WorldTools["lost"] = {
     deep: { phone: 34, wide: 70 },
     headroom: { phone: 52, empty: 88, lost: 118 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const y = (top + h) / 2 - (phone ? 6 : 10);
       const from = phone ? 0 : w * 0.16;
       faded(g, { x: from, w: w - from, top: y - 58 * s, h: h - y + 58 * s }, [w * 0.26, 0, 30 * s], (c) => {
@@ -50,7 +50,7 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
         // Books left and right of it have not even closed up.
         const { x1, x2, y: board, h: room } = gap;
         for (const [x, bindings] of [[x1, [0, 0, 0]], [x2 - 6 * s, [2, 2, 5]]] as const) row(g, x, board, bindings.map((binding): Volume => [2 * s, room * 0.8, binding]));
-        enamel(g, "404", (x1 + x2) / 2, board - 2.9 * s, 13 * s, 5.6 * s, 4.8 * s);
+        enamel(g, number, (x1 + x2) / 2, board - 2.9 * s, 13 * s, 5.6 * s, 4.8 * s);
       }
       at(g, middle - 13 * s, y + 5 * s, s, () => stander(g, ink.mustard, ink.hair, "M.4-18.6L4.4-17.4L9.4-20.6", [10, -21], true));
       at(g, middle - 32 * s, y + 6 * s, -s, () => trolley(g));

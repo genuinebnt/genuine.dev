@@ -128,7 +128,7 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
   const lost: WorldTools["lost"] = {
     deep: { phone: 38, wide: 74 },
     headroom: { phone: 50, empty: 84, lost: 118 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const from = phone ? 0 : w * 0.12;
       const wide = w * 1.2 - from;
       const y = (top + h) / 2 + (phone ? 0 : 2);
@@ -173,7 +173,7 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
         for (const x of [-10, 0, 10]) disc(g, x, -8.4, 0.7, wash(ink.brass, 1), 0.3);
         label(g, "[ ]", 0, -3.4, 4.6, light ? tone(0.96, ink.line) : `rgb(${ink.line})`);
       });
-      stand(40, 1, () => board(g, "404 fathoms", 0, 15, 4.6, 0.05));
+      stand(40, 1, () => board(g, `${number} fathoms`, 0, 15, 4.6, 0.05));
       if (phone) return;
       stand(-38, 1, () => reef(g, 1));
       stand(-128, 1, () => (kelp(g, -10, 0, 54, 8, 0.5), kelp(g, 2, 0, 38, 6, 0.44), kelp(g, 12, 0, 60, 9, 0.5)));

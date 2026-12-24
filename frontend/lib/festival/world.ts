@@ -1,11 +1,12 @@
 import { SCENE } from "./backdrop";
-import { around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part } from "./costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
+import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
 import { isTooClose, type OnCards } from "./standing";
 import { worldTools, type WorldTools } from "./worldTools";
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */
-export type WorldParts = {
+export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
   period: number;
   avatarMargin?: string;
   scene: Costume["scene"][number];
@@ -40,7 +41,6 @@ const BAR = { half: 12, tall: 16 };
 
 /** The costume of a world that lasts all year. It keeps to the rules every world has in common: nothing over words, and nothing else on the admin than what the festivals have there. */
 export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
-  const beyond = worldTools(parts.beyond);
   const fromMiddle = ({ box }: Part, by: number, draw: (g: Pen, box: Box) => void): Drawing => ({
     area: around(box, by),
     still: (g) => {
@@ -67,43 +67,38 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     return { area, still: (g) => draw(g, 0, 0), touched: { area, lasts: 0, draw } };
   };
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return card(part);
-      case "tile":
-        // Every other one: the same thing on all four reads as a pattern.
-        return index % 2 ? null : { area: around(box, 18), still: (g) => parts.tile(g, box, index) };
-      case "button":
-        return index % 2 ? null : { area: edge(box, 14, 5), still: (g) => parts.button(g, box.r + 6) };
-      case "bar": {
-        const big = box.w > 200;
-        const x = standingRoom(part, index % 2 ? box.r + 12 : box.w - box.r - 16, BAR.half, BAR.tall);
-        return x === null ? null : { area: edge(box, 17, 7), still: (g) => parts.bar(g, x, big, index) };
-      }
-      case "avatar":
-        return fromMiddle(part, 16, (g) => {
-          g.scale(box.w / 34, box.w / 34);
-          parts.avatar(g);
-        });
-      case "rule":
-        return {
-          area: around(box, 13),
-          still: (g) => {
-            g.translate(0, box.h / 2);
-            g.fillStyle = ground;
-            g.fillRect(0, -2, box.w, 4);
-            parts.rule(g, box.w, seeded(index * 29 + 6), index);
-          },
-        };
-      case "ring":
-        return fromMiddle(part, 10, (g) => parts.ring(g, box.w / 2, part.share));
-      case "tools":
-        return fromMiddle(part, 13, (g) => parts.tools(g, box.w / 2));
-      default:
-        return beyond(part);
-    }
+  const dressed: Parts = {
+    ...worldTools(parts.beyond),
+    card,
+    // Every other one: the same thing on all four reads as a pattern.
+    tile: ({ box, index }) => (index % 2 ? null : { area: around(box, 18), still: (g) => parts.tile(g, box, index) }),
+    button: ({ box, index }) => (index % 2 ? null : { area: edge(box, 14, 5), still: (g) => parts.button(g, box.r + 6) }),
+    bar: (part) => {
+      const { box, index } = part;
+      const big = box.w > 200;
+      const x = standingRoom(part, index % 2 ? box.r + 12 : box.w - box.r - 16, BAR.half, BAR.tall);
+      return x === null ? null : { area: edge(box, 17, 7), still: (g) => parts.bar(g, x, big, index) };
+    },
+    avatar: (part) =>
+      fromMiddle(part, 16, (g, { w }) => {
+        g.scale(w / 34, w / 34);
+        parts.avatar(g);
+      }),
+    mark: iconOnMark(parts.icon),
+    rule: ({ box, index }) => ({
+      area: around(box, 13),
+      still: (g) => {
+        g.translate(0, box.h / 2);
+        g.fillStyle = ground;
+        g.fillRect(0, -2, box.w, 4);
+        parts.rule(g, box.w, seeded(index * 29 + 6), index);
+      },
+    }),
+    ring: (part) => fromMiddle(part, 10, (g, { w }) => parts.ring(g, w / 2, part.share)),
+    tools: (part) => fromMiddle(part, 13, (g, { w }) => parts.tools(g, w / 2)),
+    numeral: PLAIN_NUMBERS,
+    day: NO_DAY.world,
+    date: NO_DAY.world,
   };
 
   const footer: Costume["footer"] = (foot) => {
@@ -133,7 +128,8 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     }
   };
 
-  return { period: parts.period, avatarMargin: parts.avatarMargin, scene: [parts.scene], dress, footer, air };
+  const { period, avatarMargin, icon, sign, tale, secret } = parts;
+  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret };
 }
 
 /** A scene fades out under the tiles and towards the headline. */

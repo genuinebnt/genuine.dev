@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { FESTIVALS, FESTIVAL_NAME, nextSpan, type Day, type Festival, type FestivalSettings, type Outfit } from "../../../../lib/festivals";
 import { Switch } from "../controls";
-import { FestivalPicture } from "./FestivalPicture";
+import { OutfitPicture } from "./OutfitPicture";
 import { OUTFIT_COLOR, spanWords, statusWords } from "./words";
 
 /** Every festival with its dates, whether it is on now and its own switch. Picking one opens it beside the list. */
@@ -30,7 +30,7 @@ export function FestivalList({
           <div key={festival} className={`fst-item${isPicked ? " on" : ""}${on ? "" : " off"}`} style={{ "--c": OUTFIT_COLOR[festival] } as CSSProperties}>
             <button type="button" className="fst-pick" aria-pressed={isPicked} onClick={() => onPick(festival)}>
               <span className="fst-pic">
-                <FestivalPicture festival={festival} />
+                <OutfitPicture outfit={festival} />
               </span>
               <span className="fst-nm">
                 <b>{FESTIVAL_NAME[festival]}</b>

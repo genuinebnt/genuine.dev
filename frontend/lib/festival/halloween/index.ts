@@ -1,4 +1,5 @@
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { branches } from "../branches";
 import { TAU, glow, seeded, type Pen } from "../look";
@@ -8,6 +9,7 @@ import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { halloweenAlive } from "./alive";
 import { bats } from "./bats";
 import { halloweenInks } from "./inks";
 import { keepsakes } from "./keepsakes";
@@ -22,6 +24,7 @@ const PERIOD = 6;
 
 /** Fallen leaves on the edges, webs in the corners, and bats. Point at a card and the wind takes its leaves. */
 export const halloween: MakeCostume = (look, moving) => {
+  const alive = halloweenAlive(look);
   const strip = onStrip(halloweenStrip(look));
   const { light, tone } = look;
   const { fallen, moonlight, vine } = halloweenInks(look);
@@ -239,80 +242,61 @@ export const halloween: MakeCostume = (look, moving) => {
     },
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return withStanding(part, () => card(part), onCards);
-      case "tile":
-        return {
-          area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
-          still: (g) => {
-            if (!light) rimLight(g, box, 1296 - part.sheetX, 95, 0.75, [244, 156, 82]);
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "button":
-        if (index % 2) return null;
-        return {
-          area: edge(box, 12, 4),
-          still: (g) => {
-            scatter(g, box, 2, index + 50, onControl);
-            trifleOn.button(g, box, index, trifle);
-          },
-        };
-      case "bar":
-        return {
-          area: edge(box, 12, 4),
-          still: (g) => {
-            scatter(g, box, box.w > 200 ? 3 : 2, index + 60, onControl);
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return wings(part);
-      case "rule":
-        return ironLine(part);
-      case "ring":
-        return readingMoon(part);
-      case "tools":
-        return pumpkinButton(part);
-      case "strip":
-        return strip(part);
-      case "shelf":
-        return withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 5, 0.7));
-      case "lost":
-      case "empty":
-        return site.nobodyHome(part);
-      case "search":
-        return onTools.fenceSearch(part);
-      case "lead":
-        return onTools.patchFacts(part);
-      case "key":
-        return onTools.leafKey(part);
-      case "panel":
-        return onTools.leafPanel(part);
-      case "welcome":
-        return onTools.welcome(part);
-      case "thinking":
-        return onTools.thinking(part);
-      case "timer":
-        return onTools.timerWeb(part);
-      case "parts":
-        return onTools.partsCandles(part);
-      case "medal":
-        return onTools.medalMoon(part);
-      case "heading":
-        return onTools.besideLibrary(part);
-      case "calendar":
-        return onTools.besideCalendar(part);
-      case "day":
-        return onTools.lastOfOctober(part);
-      case "date":
-        return onTools.pumpkinDate(part);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: (part) => withStanding(part, () => card(part), onCards),
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
+        still: (g) => {
+          if (!light) rimLight(g, box, 1296 - part.sheetX, 95, 0.75, [244, 156, 82]);
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    button: ({ box, index }) => {
+      if (index % 2) return null;
+      return {
+        area: edge(box, 12, 4),
+        still: (g) => {
+          scatter(g, box, 2, index + 50, onControl);
+          trifleOn.button(g, box, index, trifle);
+        },
+      };
+    },
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: edge(box, 12, 4),
+        still: (g) => {
+          scatter(g, box, box.w > 200 ? 3 : 2, index + 60, onControl);
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: wings,
+    rule: ironLine,
+    ring: readingMoon,
+    tools: pumpkinButton,
+    strip,
+    shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 5, 0.7)),
+    lost: site.nobodyHome,
+    empty: site.nobodyHome,
+    search: onTools.fenceSearch,
+    lead: onTools.patchFacts,
+    key: onTools.leafKey,
+    panel: onTools.leafPanel,
+    welcome: onTools.welcome,
+    thinking: onTools.thinking,
+    timer: onTools.timerWeb,
+    parts: onTools.partsCandles,
+    medal: onTools.medalMoon,
+    heading: onTools.besideLibrary,
+    calendar: onTools.besideCalendar,
+    day: onTools.lastOfOctober,
+    date: onTools.pumpkinDate,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
   };
 
   // ── The footer: pumpkins at both ends of the line, leaves along it, a spider let down from its middle ──
@@ -379,5 +363,5 @@ export const halloween: MakeCostume = (look, moving) => {
   const falling: Falling = { count: 7, seconds: PERIOD, place: (g, x, y, _, i, p) => leaf(g, x, y, p * 9 + i, 6, tone(0.8, fallen[i % 4])) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
-  return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, dress, footer, air };
+  return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, parts, footer, air, ...alive };
 };

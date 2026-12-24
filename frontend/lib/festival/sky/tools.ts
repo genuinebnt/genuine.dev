@@ -182,7 +182,7 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
   const lost: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
     headroom: { phone: 50, empty: 90, lost: 124 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const y = (top + h) / 2 - (phone ? 2 : 6);
       const from = phone ? 0 : w * 0.12;
       far(g, from, w * 1.2 - from, y, 40 * s, 9);
@@ -223,9 +223,9 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
       if (!phone) at(g, edgeAt + 118 * s, y - 6 * s, s, () => {
         draw(g, "M0 9L0-6", 0.6);
         balloon(g, 0, -4, 1, 0, 0);
-        sign(g, "404-west-1", 0, 13, 4.4);
+        sign(g, `${number}-west-1`, 0, 13, 4.4);
       });
-      else at(g, edgeAt + 47 * s, y + 11 * s, s, () => sign(g, "404-west-1", 0, 0, 4.4));
+      else at(g, edgeAt + 47 * s, y + 11 * s, s, () => sign(g, `${number}-west-1`, 0, 0, 4.4));
       bank(g, from + w * 0.1, w * 1.1 - from, h + 2, 26 * s, 33, light ? 0.24 : 0.4);
     },
   };

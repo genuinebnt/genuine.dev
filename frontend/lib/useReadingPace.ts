@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { observe, PACE_CHANGED_EVENT, personalMinutes, readPaceSamples, recordPaceSample, sampleOf, startTracker, type PaceTracker } from "./readingPace";
 import { useScrollProgress } from "./useReadingPosition";
+
+/** The read going on now, for whoever says how long it took before the reader has left. */
+let reading: { slug: string; tracker: PaceTracker } | null = null;
+
+/** The minutes this reader took for `slug`, now or the last time they read it whole; `null` when that is not known. */
+export function minutesTaken(slug: string, readingMin: number): number | null {
+  const now = reading?.slug === slug ? sampleOf(reading.tracker, slug, readingMin, Date.now()) : null;
+  return now?.took ?? readPaceSamples().find((sample) => sample.slug === slug)?.took ?? null;
+}
 
 /**
  * Times the reader's own pass through `slug` and, when they leave, records it as one pace sample.
@@ -10,29 +19,29 @@ import { useScrollProgress } from "./useReadingPosition";
  */
 export function useReadingPace(slug: string, readingMin: number | undefined) {
   const percent = useScrollProgress(slug);
-  const tracker = useRef<PaceTracker | null>(null);
 
   useEffect(() => {
-    tracker.current = tracker.current ? observe(tracker.current, percent, Date.now()) : startTracker(percent, Date.now());
-  }, [percent]);
+    const now = Date.now();
+    reading = { slug, tracker: reading?.slug === slug ? observe(reading.tracker, percent, now) : startTracker(percent, now) };
+  }, [slug, percent]);
 
   useEffect(() => {
-    const finish = () => {
-      const read = tracker.current;
-      tracker.current = null;
-      const sample = read && readingMin ? sampleOf(read, slug, readingMin, Date.now()) : null;
+    const record = () => {
+      const sample = reading?.slug === slug && readingMin ? sampleOf(reading.tracker, slug, readingMin, Date.now()) : null;
       if (sample) recordPaceSample(sample);
     };
-    // A page left open in the background is not being read; its time is closed out when the tab is hidden.
+    // A page left open in the background is not being read: what was read is kept, and the clock starts again when the reader is back.
     const onVisibility = () => {
-      if (document.hidden) finish();
+      if (document.hidden) record();
+      else if (reading?.slug === slug) reading = { slug, tracker: { ...reading.tracker, lastAt: Date.now() } };
     };
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", finish);
+    window.addEventListener("pagehide", record);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", finish);
-      finish();
+      window.removeEventListener("pagehide", record);
+      record();
+      reading = null;
     };
   }, [slug, readingMin]);
 }

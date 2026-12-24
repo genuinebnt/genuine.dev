@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { claimMoment, releaseMoment } from "../../lib/oneMoment";
 import { finishSeen, markFinishSeen, nextFinishPhase, type FinishPhase } from "../../lib/finishMoment";
-import { plural } from "../../lib/plural";
+import { readSentence } from "../../lib/readingPace";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
+import { minutesTaken } from "../../lib/useReadingPace";
 import { endsFinishedSeries } from "../../lib/seriesView";
 import { SeriesDone } from "../series/SeriesDone";
 import { FinishedCard } from "../ui/FinishedCard";
@@ -38,6 +39,7 @@ export function FinishMoment({
   const finished = (history[slug]?.percent ?? 0) >= READ_PERCENT;
   const [phase, setPhase] = useState<FinishPhase>("hidden");
   const [inView, setInView] = useState(false);
+  const [took, setTook] = useState<number | null>(null);
   const anchor = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,8 +55,10 @@ export function FinishMoment({
     const next = nextFinishPhase(phase, { finished, inView, seen: finishSeen(slug), mayPlay: claimMoment(MOMENT) });
     if (next === "playing") markFinishSeen(slug);
     else releaseMoment(MOMENT);
-    if (next !== "hidden") setPhase(next);
-  }, [phase, finished, inView, slug]);
+    if (next === "hidden") return;
+    setTook(minutesTaken(slug, minutes));
+    setPhase(next);
+  }, [phase, finished, inView, slug, minutes]);
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -77,7 +81,7 @@ export function FinishMoment({
       {endsSeries ? (
         <SeriesDone series={series} list={seriesList} />
       ) : (
-        <FinishedCard count={1} name={title} line={`${plural(minutes, "minute")}.`} />
+        <FinishedCard count={1} name={title} line={readSentence(minutes, took)} />
       )}
     </div>
   );

@@ -21,6 +21,7 @@ export default function OfflinePage() {
 
   return (
     <StatusFrame
+      fault="offline"
       tone="var(--fnc)"
       eyebrow="No network"
       title="You're offline."

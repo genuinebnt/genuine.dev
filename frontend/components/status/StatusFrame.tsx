@@ -1,7 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { Fault } from "../../lib/festival/sign";
 import { HeaderPlace } from "../header/HeaderPlace";
 
 type Props = {
+  /** What a theme shows in its scene along the foot of the card. */
+  fault: Fault;
   /** CSS colour naming the kind of state: the glow, the dot and the code's caption. */
   tone: string;
   /** What the page is, in the eyebrow and as the last step of the header's crumb. */
@@ -20,11 +23,11 @@ type Props = {
 };
 
 /** The error pages' frame (docs/redesign Errors board): words on the left, the code on the right. */
-export function StatusFrame({ tone, eyebrow, live, title, lede, code, codeCaption, children, actions, reference }: Props) {
+export function StatusFrame({ fault, tone, eyebrow, live, title, lede, code, codeCaption, children, actions, reference }: Props) {
   return (
     <div className="st-page">
       <HeaderPlace here={eyebrow} />
-      <section className="st-frame" style={{ "--c": tone } as CSSProperties}>
+      <section className="st-frame" data-lost={fault} style={{ "--c": tone } as CSSProperties}>
         <div>
           <div className="k-eyebrow">
             <span className={live ? "dot ping" : "dot"} />

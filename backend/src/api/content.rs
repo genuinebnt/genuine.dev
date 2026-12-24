@@ -76,6 +76,9 @@ pub struct PostItem {
     summary: Option<String>,
     reading_min: i32,
     date: Option<String>,
+    /// The moment it went out: `date` is only the day.
+    #[serde(with = "time::serde::rfc3339::option")]
+    published: Option<time::OffsetDateTime>,
     series: Option<SeriesPlacementOut>,
     /// The day it was last saved, for "updated" labels and recency sorting.
     updated: String,
@@ -175,6 +178,7 @@ fn item(d: &Document) -> PostItem {
         summary: d.summary.clone().map(plain_summary),
         reading_min: d.reading_min,
         date: d.lifecycle.published_at().map(|t| t.date().to_string()),
+        published: d.lifecycle.published_at(),
         series: d.series.clone().map(SeriesPlacementOut::from),
         updated: d.updated_at.date().to_string(),
         changed: None,

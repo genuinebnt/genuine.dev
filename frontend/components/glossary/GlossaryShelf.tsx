@@ -127,7 +127,7 @@ export function GlossaryShelf({ terms, appearances, topicInks }: { terms: Glossa
         <PageSearch label="Search terms" value={query} onChange={setQuery} items={suggestions} recentScope="glossary" />
       </div>
       {terms.length === 0 ? (
-        <EmptyState title="No terms yet" text="Words a post leans on get one definition here, shown on hover wherever they appear." />
+        <EmptyState title="No terms yet" query="glossary" text="Words a post leans on get one definition here, shown on hover wherever they appear." />
       ) : groups.length === 0 ? (
         <EmptyState title="No terms match" text="Try fewer words." />
       ) : (

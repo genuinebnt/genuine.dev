@@ -9,7 +9,7 @@ const MONO = "700 {} ui-monospace, monospace";
 
 /** The trams run on a spring. Ten pixels to a metre, the rail at y 0, and they go to the left. */
 export function clockTrams(things: ClockThings) {
-  const { light, pick, hue, lit, metal, shine, wheel, jewel, windingKey } = things;
+  const { light, pick, hue, lit, glass, metal, shine, wheel, jewel, windingKey } = things;
   /** Coach paint is kept clean, so it takes more of the lamplight. */
   const coach = (paint: Rgb, away: number) => hue(light ? paint : paint.map((v) => Math.min(255, v * 1.3)), away, 0.06);
 
@@ -46,7 +46,7 @@ export function clockTrams(things: ClockThings) {
     }, -rolled / 60);
     jewel(g, k, -8, -20.6, 1.5, away ? hue(RUBY, away) : metal.ruby);
     // The cab, open at the side.
-    k.plate(g, 7, -31, 14.4, 12, 0.4, pick(hue(SLATE, away, 0.2), lit(0.6)), 0.45);
+    k.plate(g, 7, -31, 14.4, 12, 0.4, glass(0, hue(SLATE, away, 0.2), lit(0.6), away), 0.45);
     if (away < 0.2) {
       k.form(g, "M11-19.6C11-24.6 12.4-25.6 14.4-25.6C16.4-25.6 17.6-24.6 17.6-19.6Z", hue(SLATE, away, 0.4), 0.35);
       k.disc(g, 14, -27.6, 1.9, pick("rgb(226,186,162)", "rgb(170,128,100)"), 0.35);
@@ -56,8 +56,8 @@ export function clockTrams(things: ClockThings) {
     k.plate(g, 8, -18.2, 12, 7.6, 0.5, "rgba(0,0,0,0)", 0.35);
     for (const x of [6, 20.4]) k.plate(g, x, -32, 1.6, 13, 0.2, colour, 0.35);
     k.form(g, "M3.6-31.6C6-34 22-34 24.6-31.6Z", hue(SLATE, away), 0.5);
-    k.disc(g, -23.6, -15, 1.6, pick(hue(ENAMEL, away), lit(1)), 0.35);
-    shine(g, -26, -15, 20, 0.4 * (1 - away));
+    k.disc(g, -23.6, -15, 1.6, glass(0, hue(ENAMEL, away), lit(1)), 0.35);
+    shine(g, -26, -15, 20, 0.4 * (1 - away), 0);
   };
   /** The carriage behind it, 86 long and 37 high. */
   const carriage = (g: Pen, tram: Tram) => {
@@ -76,7 +76,7 @@ export function clockTrams(things: ClockThings) {
     k.draw(g, "M-32-16.6L32-16.6M-32-9.8L32-9.8", 0.4, light ? "rgba(255,240,206,.75)" : brass);
     for (let i = 0; i < 6; i++) {
       const x = -31.4 + i * 10.6;
-      k.plate(g, x, -28.2, 9.4, 8.8, 1, pick(hue(SLATE, away, 0.02), lit(0.92 - away * 0.3)), 0.45);
+      k.plate(g, x, -28.2, 9.4, 8.8, 1, glass(i * 34, hue(SLATE, away, 0.02), lit(0.92 - away * 0.3), away), 0.45);
       if (away < 0.2 && (i === 1 || i > 3)) {
         // Three who have a seat.
         const who = pick(hue(IRON, 0.1, 0.1), "rgb(98,70,52)");

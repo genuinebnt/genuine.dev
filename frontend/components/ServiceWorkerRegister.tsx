@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { keepBackupPage } from "../lib/backup/keep";
+import { keepPages } from "../lib/backup/keep";
 
 /**
  * Registers the service worker so the site is installable and readable offline.
@@ -13,7 +13,7 @@ export default function ServiceWorkerRegister() {
     if (!("serviceWorker" in navigator)) return;
     const register = () => {
       navigator.serviceWorker.register("/sw.js").then(
-        () => void keepBackupPage(),
+        () => void keepPages(),
         (err) => console.error("Service worker registration failed", err),
       );
     };

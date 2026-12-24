@@ -29,6 +29,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   if (unreachable) {
     return (
       <StatusFrame
+        fault="unavailable"
         tone="var(--grn)"
         live
         eyebrow="Maintenance"
@@ -48,6 +49,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 
   return (
     <StatusFrame
+      fault="broken"
       tone="var(--bad)"
       eyebrow="Server error"
       title="Something broke on our side."

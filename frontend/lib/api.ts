@@ -17,6 +17,8 @@ export type PostItem = {
   summary: string | null;
   reading_min: number;
   date: string | null;
+  /** The moment it went out (RFC 3339): `date` is only the day. */
+  published?: string | null;
   /** Posts only; other kinds never belong to a series. */
   series?: SeriesPlacement | null;
   /** The day it was last saved (`YYYY-MM-DD`). */

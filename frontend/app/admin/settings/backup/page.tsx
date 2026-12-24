@@ -194,7 +194,7 @@ export default function BackupSettingsPage() {
             <h5 className="ly-pnh">
               <span>Last runs</span>
             </h5>
-            {settings?.runs.length === 0 && <EmptyState title="No backup has run yet" text="Each run, scheduled or manual, is listed here." />}
+            {settings?.runs.length === 0 && <EmptyState title="No backup has run yet" query="backups" text="Each run, scheduled or manual, is listed here." />}
             {settings?.runs.map((run) => (
               <RunRow key={run.id} run={run} />
             ))}

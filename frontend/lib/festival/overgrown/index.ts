@@ -2,6 +2,7 @@ import type { MakeCostume } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
+import { overgrownAlive } from "./alive";
 import { overgrownCity } from "./city";
 import { POUR, overgrownGarden } from "./garden";
 import { overgrownPlants } from "./plants";
@@ -12,6 +13,7 @@ const PERIOD = 60;
 
 /** A city many years after its people: plants have taken it back, and one small robot keeps a garden in the street. Each finished post is something more that grows there. */
 export const overgrown: MakeCostume = (look) => {
+  const alive = overgrownAlive(look);
   const { light, tone } = look;
   const plants = overgrownPlants(look);
   const garden = overgrownGarden(plants);
@@ -30,6 +32,7 @@ export const overgrown: MakeCostume = (look) => {
   };
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: overgrownTools(plants, garden, city),
     avatarMargin: "0 7px",

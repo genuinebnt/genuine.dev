@@ -179,9 +179,9 @@ export function MarkdownAssist({ session, text, area, selection, onEdit }: Props
   const extras: SelectionMenuExtra[] = [
     ...AI_ACTIONS.flatMap((action) => {
       const spec = editSpecFor(action);
-      return spec ? [{ id: action, label: action, onSelect: () => start(spec.kind, spec.instruction) }] : [];
+      return spec ? [{ id: action, label: action, glyph: "✦", onSelect: () => start(spec.kind, spec.instruction) }] : [];
     }),
-    { id: "suggest", label: "Suggest", onSelect: () => start("Suggest", SUGGEST_INSTRUCTION, true) },
+    { id: "suggest", label: "Suggest", glyph: "✦", onSelect: () => start("Suggest", SUGGEST_INSTRUCTION, true) },
   ];
 
   return (

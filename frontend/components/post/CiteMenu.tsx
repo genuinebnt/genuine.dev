@@ -8,9 +8,16 @@ import { copyText } from "../../lib/copyCheck";
 import { copyPostMarkdown } from "../../lib/postMarkdown";
 import CheckMark from "../ui/CheckMark";
 import { dropdownKey } from "../ui/menuKeyboard";
+import { MenuRow } from "../ui/MenuRow";
+import type { MenuIconName } from "../ui/menuIcons";
 import { useCopied } from "../ui/useCopied";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 
+/** Holds the longest action beside its note. */
+const WIDTH = 292;
+const CITE_ICONS: Record<CiteAction, MenuIconName> = { bibtex: "quote", apa: "quote", markdownLink: "link", postMarkdown: "markdown" };
+/** The kind of file the text belongs in, where there is one. */
+const CITE_NOTES: Partial<Record<CiteAction, string>> = { bibtex: ".bib", postMarkdown: ".md" };
 
 function rememberedChoice(): CiteAction | null {
   try {
@@ -38,11 +45,12 @@ export function CiteMenu({ source, slug }: { source: CitationSource; slug: strin
     setOpen(false);
     if (returnFocus) triggerRef.current?.focus();
   }, []);
-  const { placement } = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 200 });
+  const { placement } = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: WIDTH });
 
+  // Opens on the last choice, so the same one again is Enter alone.
   useEffect(() => {
-    if (open) menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-  }, [open]);
+    if (open) menuRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]")[Math.max(0, CITE_ACTIONS.indexOf(last ?? CITE_ACTIONS[0]))]?.focus();
+  }, [open, last]);
 
   async function run(action: CiteAction) {
     close();
@@ -92,18 +100,16 @@ export function CiteMenu({ source, slug }: { source: CitationSource; slug: strin
         createPortal(
           <div
             ref={menuLeave}
-            className={`k-menu cite-menu${placement?.flipped ? " up" : ""}`}
+            className={`k-menu${placement?.flipped ? " up" : ""}`}
             role="menu"
             aria-label="Cite this post"
-            style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, minWidth: placement?.width, width: "max-content", visibility: placement ? "visible" : "hidden" }}
+            style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, visibility: placement ? "visible" : "hidden" }}
             onKeyDown={onMenuKey}
           >
             {CITE_ACTIONS.map((action) => (
-              <button key={action} type="button" role="menuitem" className={action === last ? "on" : undefined} onClick={() => run(action)}>
+              <MenuRow key={action} icon={CITE_ICONS[action]} note={action === last ? "last used" : CITE_NOTES[action]} onClick={() => run(action)}>
                 {CITE_LABELS[action]}
-                {action === last && <span>last used</span>}
-                {action === "postMarkdown" && action !== last && <span>.md</span>}
-              </button>
+              </MenuRow>
             ))}
           </div>,
           document.body,

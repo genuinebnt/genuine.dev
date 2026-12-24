@@ -18,6 +18,8 @@ import {
   topicCards,
   topicFacts,
 } from "../../../lib/topicPage";
+import { worldForAll } from "../../../lib/shareTheme";
+import { fetchFestivals } from "../../../lib/siteTheme";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
 import { seriesCovers } from "../../../components/series/seriesCovers";
 import { TopicPhone } from "../../../components/topic/TopicPhone";
@@ -72,12 +74,12 @@ function forPhone({ rail, topic, posts: own, tags, path, series: ownSeries, corp
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { topic } = await params;
-  const loaded = await loadTopic(topic);
+  const [loaded, festivals] = await Promise.all([loadTopic(topic), fetchFestivals()]);
   if (!loaded) return {};
   const { key, label, description } = loaded.topic;
   const summary = description || `Articles on ${label}.`;
   const image = {
-    url: sectionImagePath(`topic/${encodeURIComponent(key)}`, [label, loaded.topic.color]),
+    url: sectionImagePath(`topic/${encodeURIComponent(key)}`, [label, loaded.topic.color], worldForAll(festivals)),
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
   };

@@ -162,6 +162,7 @@ export default function SiteHealthBoard() {
       {board && shown.length === 0 && !shownBackups && (
         <EmptyState
           title="Nothing needs care"
+          query="problems"
           text={
             board.links_checked_at
               ? `Every check came back clear. Links were last checked ${timeAgo(board.links_checked_at, new Date())}.`

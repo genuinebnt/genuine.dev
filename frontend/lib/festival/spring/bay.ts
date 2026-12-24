@@ -1,7 +1,8 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches, type Tip } from "../branches";
 import { cherry } from "../cherry";
-import { TAU, seeded, type Look, type Pen, type Rand } from "../look";
+import { TAU, glow, seeded, type Look, type Pen, type Rand } from "../look";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { springInks } from "./inks";
 import { passing } from "./passing";
 
@@ -18,8 +19,9 @@ function openingOrder(clusters: number): number[] {
 
 /** A snowy mountain over a still bay, a gate standing in the water, and a cherry bough in flower with paper lanterns. */
 export function bay(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening, gleam } = twilight(look, 150);
   const { vermilion: VER, bark: BARK } = springInks(look);
   const { blossom, bud, petal, pinks } = cherry(look);
   const { limb, twigs } = branches(look);
@@ -92,9 +94,11 @@ export function bay(look: Look) {
     const r = seeded(52);
     if (light) {
       stamp(g, sky([182, 206, 236], 0.6));
+      evening(g);
       cloud(g, 1010, 24, 46);
       cloud(g, 1180, 60, 38, 0.7);
     } else {
+      evening(g);
       stars(g, 40);
       const sx = 880,
         sy = 44,
@@ -225,8 +229,10 @@ export function bay(look: Look) {
         ]) {
           const G = g.createLinearGradient(0, y - 9, 0, y + 9);
           const k = light ? "246,247,249" : "8,10,16";
+          // The mist of the night would lie across the evening's sky as a dark band.
+          const thick = light ? a : a * (1 - look.hour.warm);
           G.addColorStop(0, `rgba(${k},0)`);
-          G.addColorStop(0.5, `rgba(${k},${a})`);
+          G.addColorStop(0.5, `rgba(${k},${thick})`);
           G.addColorStop(1, `rgba(${k},0)`);
           g.fillStyle = G;
           g.fillRect(820, y - 9, 640, 18);
@@ -269,7 +275,7 @@ export function bay(look: Look) {
       const wall = light ? tone(0.3, [214, 170, 140]) : tone(0.34, [206, 150, 120]),
         roof = light ? tone(0.72, [74, 82, 104]) : tone(0.42, [132, 146, 180]),
         red = light ? tone(0.72, VER) : tone(0.5, VER),
-        lamp = light ? tone(0.42, [120, 110, 120]) : "rgb(255,212,140)";
+        dark = tone(light ? 0.42 : 0.2, [120, 110, 120]);
       let y = 0;
       for (let i = 0; i < 5; i++) {
         const w = 17 - i * 2,
@@ -277,7 +283,10 @@ export function bay(look: Look) {
           ew = w * 0.5 + 8.4 - i * 0.5;
         g.fillStyle = wall;
         g.fillRect(-w / 2, y - h, w, h);
-        g.fillStyle = lamp;
+        // It lights up floor by floor.
+        const on = isLit(i * 2);
+        if (on && light) glow(g, 0, y - h / 2, 14, EVENING_LAMP, 0.55);
+        g.fillStyle = on ? (light ? "#ffd670" : "rgb(255,212,140)") : dark;
         for (const k of [-1, 0, 1]) g.fillRect(k * w * 0.29 - 1.2, y - h + 3, 2.4, h - 5);
         g.fillStyle = red;
         g.fillRect(-w / 2 - 1, y - 1.6, w + 2, 1.2);
@@ -348,6 +357,7 @@ export function bay(look: Look) {
         G.addColorStop(1, ground);
         g.fillStyle = G;
         g.fillRect(760, hz, W, 110);
+        gleam(g, SCENE.left, hz, SCENE.width, 62);
         const q = seeded(44);
         g.fillStyle = tone(light ? 0.24 : 0.2, light ? [92, 120, 168] : [150, 170, 210]);
         g.globalAlpha = 0.5;
@@ -391,19 +401,24 @@ export function bay(look: Look) {
     g.globalAlpha = light ? 0.24 : 0.3;
     gate(g);
     g.restore();
-    g.save();
-    g.beginPath();
-    g.rect(gx - 40, gy, 80, 70);
-    g.clip();
-    g.strokeStyle = light ? tone(0.16, [124, 162, 206]) : tone(0.13, [116, 146, 196]);
-    for (let i = 0; i < 22; i++) {
-      g.lineWidth = 0.7 + i * 0.05;
-      g.beginPath();
-      g.moveTo(gx - 40, gy + 1.5 + i * 2.7);
-      g.quadraticCurveTo(gx, gy + 1.5 + i * 2.7 + Math.sin(i) * 1.4, gx + 40, gy + 1.5 + i * 2.7);
-      g.stroke();
-    }
-    g.restore();
+    // The ripples that cut the gate's reflection are water, so they take the same evening light as the bay around them.
+    stamp(
+      g,
+      aside((g) => {
+        g.beginPath();
+        g.rect(gx - 40, gy, 80, 70);
+        g.clip();
+        g.strokeStyle = light ? tone(0.16, [124, 162, 206]) : tone(0.13, [116, 146, 196]);
+        for (let i = 0; i < 22; i++) {
+          g.lineWidth = 0.7 + i * 0.05;
+          g.beginPath();
+          g.moveTo(gx - 40, gy + 1.5 + i * 2.7);
+          g.quadraticCurveTo(gx, gy + 1.5 + i * 2.7 + Math.sin(i) * 1.4, gx + 40, gy + 1.5 + i * 2.7);
+          g.stroke();
+        }
+        gleam(g, SCENE.left, hz, SCENE.width, 62);
+      }),
+    );
     g.save();
     g.translate(gx, gy);
     g.scale(1.12, 1.12);
@@ -517,7 +532,7 @@ export function bay(look: Look) {
         y = hz + 4 + e() * 32,
         a = 0.5 + 0.5 * Math.sin(q * 2 + i * 2.1);
       g.globalAlpha = a * (light ? 0.9 : 0.5);
-      g.strokeStyle = light ? "#fff" : i % 3 ? tone(0.6, [180, 200, 236]) : "rgb(255,190,120)";
+      g.strokeStyle = i % 3 === 0 && isLit(i) ? "rgb(255,190,120)" : light ? "#fff" : tone(0.6, [180, 200, 236]);
       g.lineWidth = 0.6;
       g.beginPath();
       g.moveTo(x - 3 - a * 4, y);
@@ -526,7 +541,7 @@ export function bay(look: Look) {
     }
     g.globalAlpha = 1;
     hooks.forEach(([x, y], i) =>
-      lantern(g, x, y, [9, 13, 7][i], [0.86, 1.12, 1][i], Math.sin(q + i * 1.7) * 0.05, i === 1, 1 - 0.05 * (1 + Math.sin(q * 7 + i))),
+      lantern(g, x, y, [9, 13, 7][i], [0.86, 1.12, 1][i], Math.sin(q + i * 1.7) * 0.05, i === 1, isLit(i) ? 1 - 0.05 * (1 + Math.sin(q * 7 + i)) : 0),
     );
 
     // petals on the wind, a few at a time
