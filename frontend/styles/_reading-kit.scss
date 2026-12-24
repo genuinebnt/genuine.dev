@@ -1154,7 +1154,7 @@ a.cp-x { text-decoration: none; }
     .cp-x { inline-size: 44px; block-size: 44px; }
     .cp-run { block-size: 44px; padding-inline: 14px; margin-inline-end: 4px; font-size: 14px; }
   }
-  .cp-code .ln .g { width: max(34px, 2.6em); padding-right: 10px; }
+  .cp-code .ln .g { width: max(34px, 2.6em); padding-inline-end: 10px; }
   // A file with changed lines keeps room for their sign beside the number.
   .cp-code.signs .ln .g { width: max(44px, 3.4em); }
   .cp .cp-menu .cp-errands { display: grid; gap: 2px; }

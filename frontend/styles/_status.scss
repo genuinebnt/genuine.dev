@@ -72,7 +72,7 @@ html[data-festival] .st-frame:has(.st-code) { padding-block-end: 158px; }
   // The card ends with its words and stands in the middle of the window; stretched to it, half the card was empty.
   .st-page { align-content: center; }
   // Over the words, the mark needs no caption: the line under it says the same.
-  .st-code { order: -1; text-align: left; font-size: 84px; small { display: none; } }
+  .st-code { order: -1; text-align: start; font-size: 84px; small { display: none; } }
   .st-centre h1 { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
