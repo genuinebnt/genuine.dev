@@ -6,8 +6,8 @@ import { shelfBeside } from "../shelf";
 import { snowInks } from "../snow";
 import { farVillage } from "./farVillage";
 import { DAY_LAMP, warmInk } from "./inks";
+import { RED, trims } from "./trims";
 
-const RED: Rgb = [198, 58, 62];
 /** Firs on the snow beside a title: how far along each stands, its height, and how near it is, from 0 to 1. The far ones come first. */
 const LIBRARY_FIRS = [[0.215, 42, 0.5], [0.305, 32, 0.45], [0.775, 62, 0.6], [0.155, 56, 0.9], [0.255, 72, 1], [0.83, 46, 1], [0.735, 34, 0.8]];
 const CALENDAR_FIRS = [[0.225, 58, 0.5], [0.335, 44, 0.5], [0.8, 48, 0.5], [0.28, 72, 1], [0.18, 36, 0.9], [0.85, 62, 0.9]];
@@ -22,6 +22,7 @@ export function yard(look: Look) {
   const { light, tone } = look;
   const { snow, snowEdge } = snowInks(look);
   const { fir } = firs(look);
+  const { ball, starOn, parcel } = trims(look);
   const beyond = farVillage(look, { fir });
   const warm = warmInk(look);
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
@@ -64,23 +65,6 @@ export function yard(look: Look) {
     snowLies(g, 0.2, -38, 22, 4.4);
   }, 1.2);
 
-  const parcel = (g: Pen, x: number, y: number, w: number, h: number, paper: Rgb, ribbon: Rgb) => {
-    g.fillStyle = tone(light ? 0.72 : 0.62, paper);
-    g.strokeStyle = tone(light ? 0.95 : 0.36, paper);
-    g.lineWidth = 0.5;
-    g.beginPath();
-    g.roundRect(x, y - h, w, h, 0.8);
-    g.fill();
-    g.stroke();
-    g.fillStyle = tone(light ? 0.9 : 0.84, ribbon);
-    g.fillRect(x + w * 0.44, y - h, w * 0.14, h);
-    g.fillRect(x, y - h * 0.58, w, h * 0.13);
-    const knot = x + w * 0.51;
-    g.beginPath();
-    g.ellipse(knot - 1.9, y - h - 1, 2, 1.1, 0.5, 0, TAU);
-    g.ellipse(knot + 1.9, y - h - 1, 2, 1.1, -0.5, 0, TAU);
-    g.fill();
-  };
   const sledge = standing((g) => {
     const dark = tone(light ? 0.86 : 0.42, wood);
     parcel(g, -13, -7.4, 12, 9, [92, 142, 112], RED);
@@ -125,27 +109,6 @@ export function yard(look: Look) {
   /** Where the sledge's rope ends, on it and on the dog. */
   const ROPE = { from: [22, -9], to: [-2.4, -16.6] };
 
-  const starOn = (g: Pen, x: number, y: number, R: number) => {
-    g.fillStyle = light ? "#d99a26" : `rgb(${warm})`;
-    g.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5;
-      const r = i % 2 ? R * 0.45 : R;
-      g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    }
-    g.fill();
-  };
-  const BALL_INKS: Rgb[] = [RED, [214, 160, 60], [92, 128, 178]];
-  const ball = (g: Pen, x: number, y: number, r: number, i: number) => {
-    g.fillStyle = tone(light ? 0.94 : 0.86, BALL_INKS[i % 3]);
-    g.beginPath();
-    g.arc(x, y, r, 0, TAU);
-    g.fill();
-    g.fillStyle = "rgba(255,255,255,.7)";
-    g.beginPath();
-    g.arc(x - r * 0.3, y - r * 0.35, r * 0.3, 0, TAU);
-    g.fill();
-  };
   /** Another ball every day of December until the tree is full, on Christmas Eve. */
   const hung = () => {
     const now = new Date();
