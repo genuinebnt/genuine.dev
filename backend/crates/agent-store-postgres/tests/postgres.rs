@@ -13,7 +13,8 @@ use agent_core::{
 use agent_ports::{ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolOutput};
 use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::{
-    LEDGER_MIGRATION_SQL, MIGRATION_SQL, PROPOSALS_MIGRATION_SQL, PgLedger, PgProposals, PgRunStore,
+    GroupedRunStore, LEDGER_MIGRATION_SQL, MIGRATION_SQL, PROPOSALS_MIGRATION_SQL, PgLedger,
+    PgProposals, PgRunStore,
 };
 use agent_testkit::{
     FakeClock, FnTool, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel, conformance,
@@ -269,4 +270,99 @@ async fn a_run_driven_through_postgres_can_be_resumed_by_a_new_process() {
         .expect("resumes");
     assert_eq!(resumed.run, finished.run);
     assert_eq!(resumed.messages, finished.messages);
+}
+
+fn step_of(seq: u64) -> StepRecord {
+    StepRecord {
+        seq,
+        at_ms: seq,
+        kind: "start".into(),
+        payload: serde_json::json!({ "seq": seq }),
+    }
+}
+
+async fn seqs(store: &impl RunStore, run: RunId) -> Vec<u64> {
+    let kept = store.load(run).await.expect("loads");
+    kept.into_iter().map(|record| record.seq).collect()
+}
+
+#[tokio::test]
+async fn the_grouped_store_passes_the_run_store_conformance_suite() {
+    let store = GroupedRunStore::start(fresh_pool().await);
+    conformance::run_store_conformance(&store).await;
+}
+
+#[tokio::test]
+async fn runs_that_write_together_each_keep_their_own_order_in_a_few_transactions() {
+    let pool = fresh_pool().await;
+    let store = GroupedRunStore::start(pool.clone());
+    let runs: Vec<RunId> = (0..8).map(|_| RunId(Uuid::now_v7())).collect();
+    let mut receipts = Vec::new();
+    for seq in 0..20 {
+        for run in &runs {
+            receipts.push(store.submit(*run, step_of(seq)).await);
+        }
+    }
+    for receipt in receipts {
+        assert_eq!(receipt.kept().await, Ok(()));
+    }
+    for run in runs {
+        assert_eq!(seqs(&store, run).await, (0..20).collect::<Vec<_>>());
+    }
+    let transactions: i64 =
+        sqlx::query_scalar("select count(distinct xmin::text) from agent_run_steps")
+            .fetch_one(&pool)
+            .await
+            .expect("counts");
+    assert!(
+        transactions < 40,
+        "160 records took {transactions} transactions"
+    );
+}
+
+#[tokio::test]
+async fn a_record_that_is_refused_does_not_take_the_other_runs_records_with_it() {
+    let store = GroupedRunStore::start(fresh_pool().await);
+    let (good, bad) = (RunId(Uuid::now_v7()), RunId(Uuid::now_v7()));
+    let mut receipts = Vec::new();
+    // The first keeps the writer busy, so the rest are one group.
+    for (run, seq) in [(good, 0), (bad, 0), (good, 1), (bad, 2), (good, 2)] {
+        receipts.push(store.submit(run, step_of(seq)).await);
+    }
+    let mut answers = Vec::new();
+    for receipt in receipts {
+        answers.push(receipt.kept().await);
+    }
+    assert_eq!(
+        answers,
+        [
+            Ok(()),
+            Ok(()),
+            Ok(()),
+            Err(StoreError::Gap {
+                run: bad,
+                expected: 1,
+                got: 2
+            }),
+            Ok(()),
+        ]
+    );
+    assert_eq!(seqs(&store, good).await, [0, 1, 2]);
+    assert_eq!(seqs(&store, bad).await, [0]);
+}
+
+#[tokio::test]
+async fn what_was_handed_over_is_kept_when_the_last_clone_is_dropped() {
+    let pool = fresh_pool().await;
+    let store = GroupedRunStore::start(pool.clone());
+    let run = RunId(Uuid::now_v7());
+    let mut receipts = Vec::new();
+    for seq in 0..5 {
+        receipts.push(store.submit(run, step_of(seq)).await);
+    }
+    drop(store);
+    for receipt in receipts {
+        assert_eq!(receipt.kept().await, Ok(()));
+    }
+    assert_eq!(seqs(&PgRunStore::new(pool), run).await, [0, 1, 2, 3, 4]);
 }

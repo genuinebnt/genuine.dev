@@ -185,7 +185,7 @@ export function groupThreads(threads: ThreadSummary[], now: Date): Group[] {
   return buckets.filter((group) => group.threads.length > 0);
 }
 
-/** What the screen shows for a turn that was stored: its answer as it ended, with no steps (those live in the run log). */
+/** What the screen shows for a turn that was stored: its answer as it ended. Its steps are in the run's log, read when the owner asks for them. */
 export function viewFromStored(turn: StoredTurn): RunView {
   const status: RunView["status"] = turn.status === "finished" ? "done" : turn.status === "running" ? "stopped" : turn.status === "failed" ? "failed" : "stopped";
   return {
@@ -193,6 +193,7 @@ export function viewFromStored(turn: StoredTurn): RunView {
     runId: turn.run_id,
     text: turn.answer ?? "",
     steps: [],
+    stepsUnread: turn.status !== "running",
     pending: [],
     denied: [],
     changedNothing: turn.changed === false,

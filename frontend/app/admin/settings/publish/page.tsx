@@ -6,7 +6,8 @@ import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
-import { SecretField, Segmented, Switch } from "../../../../components/admin/settings/controls";
+import { SecretField, Switch } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import EmptyState from "../../../../components/ui/EmptyState";
 import {
   adminGetPublishSettings,

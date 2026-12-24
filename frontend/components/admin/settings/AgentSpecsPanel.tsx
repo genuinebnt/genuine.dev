@@ -27,7 +27,7 @@ import {
 } from "../../../lib/admin/agentSpecs";
 import { adminPacks } from "../../../lib/admin/packs";
 import { showToast } from "../../../lib/toast";
-import { Segmented } from "./controls";
+import Segmented from "../../ui/Segmented";
 
 const MARK: Record<string, string> = { pass: "y", fail: "n", note: "p" };
 const GLYPH: Record<string, string> = { pass: "✓", fail: "×", note: "!" };

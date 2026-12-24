@@ -51,6 +51,8 @@ export interface Pack {
   version: number;
   description: string;
   built_in: boolean;
+  /** A tool server connected in Settings. */
+  server: boolean;
   needs: string[];
   tools: PackTool[];
   memory_scopes: string[];

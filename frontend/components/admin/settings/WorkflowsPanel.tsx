@@ -38,7 +38,8 @@ import {
   type WorkflowList,
   type WorkflowSlot,
 } from "../../../lib/admin/workflows";
-import { Segmented, Switch } from "./controls";
+import { Switch } from "./controls";
+import Segmented from "../../ui/Segmented";
 import SettingField from "./SettingField";
 import WorkflowSwitchesPanel from "./WorkflowSwitches";
 import WorkflowTrigger from "./WorkflowTrigger";

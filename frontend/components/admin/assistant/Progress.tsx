@@ -26,6 +26,8 @@ export default function Progress({
   onPause,
   onResume,
   actions,
+  openAtFirst = false,
+  stepAction,
   children,
 }: {
   status: ProgressStatus;
@@ -39,9 +41,13 @@ export default function Progress({
   onResume?: () => void;
   /** What only this kind of work can be told to do, in the same row as Pause and Stop. */
   actions?: ReactNode;
+  /** The owner asked for the steps already, so work that is over begins with its list open. */
+  openAtFirst?: boolean;
+  /** What can be done from a step, by its id. */
+  stepAction?: (step: string) => ReactNode;
   children?: ReactNode;
 }) {
-  const [toggled, setToggled] = useState<boolean | null>(null);
+  const [toggled, setToggled] = useState<boolean | null>(openAtFirst || null);
   const live = status.state === "working" || status.state === "paused";
   // Never earlier than what the status already knows: the shared clock is 0 on the server and stale before its first tick.
   const now = Math.max(useNow(live), status.heardAt ?? status.startedAt);
@@ -99,7 +105,7 @@ export default function Progress({
         </div>
       )}
       {children}
-      {open && <Steps steps={status.steps} />}
+      {open && <Steps steps={status.steps} action={stepAction} />}
     </div>
   );
 }
@@ -113,7 +119,7 @@ const MARKS: Record<ProgressStep["state"], { mark: string; class: string; said: 
 };
 
 /** The steps of a run, or the parts of a job with their sections beneath. A part with every section done shows only its count. */
-function Steps({ steps }: { steps: ProgressStep[] }) {
+function Steps({ steps, action }: { steps: ProgressStep[]; action?: (step: string) => ReactNode }) {
   const finished = steps.filter((step) => step.state === "done");
   const folded = finished.length > SHOWN_DONE + 1 ? finished.slice(0, -SHOWN_DONE) : [];
   const [all, setAll] = useState(false);
@@ -132,7 +138,7 @@ function Steps({ steps }: { steps: ProgressStep[] }) {
         const complete = sections.length > 0 && sectionsDone === sections.length;
         return (
           <div className="part" key={step.id}>
-            <Row step={step} measure={sections.length > 0 ? `${sectionsDone} of ${sections.length}` : undefined} />
+            <Row step={step} measure={sections.length > 0 ? `${sectionsDone} of ${sections.length}` : undefined} action={action?.(step.id)} />
             {!complete && !step.folded && sections.map((section) => <Row key={section.id} step={section} section />)}
           </div>
         );
@@ -141,11 +147,11 @@ function Steps({ steps }: { steps: ProgressStep[] }) {
   );
 }
 
-function Row({ step, measure, section }: { step: ProgressStep; measure?: string; section?: boolean }) {
+function Row({ step, measure, section, action }: { step: ProgressStep; measure?: string; section?: boolean; action?: ReactNode }) {
   const { mark, class: tone, said } = MARKS[step.state];
   const counted = measure ?? (step.state === "running" && step.total ? `${step.done ?? 0} of ${step.total}` : step.ms !== undefined ? took(step.ms) : "");
   const row = (
-    <div className={`st${section ? " sub" : ""}${step.state === "queued" ? " queued" : ""}`}>
+    <div className={`st${section ? " sub" : ""}${step.state === "queued" ? " queued" : ""}${action ? " at-step" : ""}`}>
       <i className={tone} aria-hidden="true">{mark}</i>
       <span>
         <span className="k-spoken">{said}: </span>
@@ -153,6 +159,7 @@ function Row({ step, measure, section }: { step: ProgressStep; measure?: string;
         {step.note && <em className="note"> · {step.note}</em>}
       </span>
       <small>{counted}</small>
+      {action}
     </div>
   );
   if (!step.live) return row;

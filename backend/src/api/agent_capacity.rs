@@ -1,4 +1,5 @@
-//! The Capacity page's read route and the editor's "I am typing" report (docs/redesign board 23, docs/AGENT-PLAN.md §37).
+//! The Capacity page's read route and what the browser reports about the keyboard: that the owner types in a draft, and that
+//! a question is on its way (docs/redesign board 23, docs/AGENT-PLAN.md §8 and §37).
 
 use agent_runtime::stall::StallMonitor;
 use axum::Json;
@@ -6,20 +7,26 @@ use axum::Router;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{get, post};
+use sqlx::PgPool;
 
 use super::auth::AuthUser;
 use super::state::GuestHub;
 use super::{ApiError, AppState};
+use crate::domain::AiFeature;
 use crate::infra::agent::capacity::{self, Capacity, SHOWN_DECISIONS};
+use crate::infra::ai::resolve_api_key;
+use crate::infra::ai_usage;
 
 pub(super) const CAPACITY: &str = "/admin/agent/capacity";
 pub(super) const TYPING: &str = "/admin/agent/typing";
+const ASKING: &str = "/admin/agent/asking";
 
 /// The capacity routes.
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route(CAPACITY, get(show))
         .route(TYPING, post(typing))
+        .route(ASKING, post(asking))
 }
 
 /// What the assistant is doing to the server right now. Read from memory, so it is cheap to ask every few seconds.
@@ -48,6 +55,25 @@ async fn show(
 /// The owner is typing: background runs hold still until they stop. Sent every couple of seconds while keys are pressed.
 async fn typing(_owner: AuthUser, State(state): State<AppState>) -> Result<StatusCode, ApiError> {
     state.agent_domains.governor().activity().typed();
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The owner began to write a question: the connection to the provider is opened now, so the answer starts sooner. Says
+/// yes before it is open, and does nothing while the assistant is off, over its cap or without a key.
+async fn asking(
+    _owner: AuthUser,
+    State(state): State<AppState>,
+    State(pool): State<PgPool>,
+) -> Result<StatusCode, ApiError> {
+    if ai_usage::admit(&pool, AiFeature::Agent).await.is_ok() {
+        let settings = super::ai::load(&pool).await?;
+        if resolve_api_key(&settings).is_some() {
+            let domains = state.agent_domains.clone();
+            tokio::spawn(async move {
+                domains.governor().early_connection().open(&settings).await;
+            });
+        }
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

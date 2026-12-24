@@ -342,13 +342,15 @@ export interface ReferenceSearchView {
   api_key_masked: string | null;
   /** Sites neither search nor research may open, as bare names ("example.com" covers its subdomains). */
   skipped_sites: string[];
+  /** When there are any, the only sites research may open. */
+  allowed_sites: string[];
 }
 
 export const adminGetReferenceSearch = async (): Promise<ReferenceSearchView> =>
   (await authed("/api/admin/references/search-provider")).json();
 
 /** What is left out keeps its stored value; an empty `api_key` clears the key. */
-export const adminPutReferenceSearch = (update: { provider?: ReferenceSearchProvider; api_key?: string; skipped_sites?: string[] }) =>
+export const adminPutReferenceSearch = (update: { provider?: ReferenceSearchProvider; api_key?: string; skipped_sites?: string[]; allowed_sites?: string[] }) =>
   authed("/api/admin/references/search-provider", { method: "PUT", body: JSON.stringify(update) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */

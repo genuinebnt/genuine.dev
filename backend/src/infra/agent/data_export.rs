@@ -3,9 +3,13 @@
 //! run. Offered before anything is deleted in bulk.
 
 use std::collections::BTreeMap;
+use std::io;
 
+use axum::body::Bytes;
+use futures_util::{Stream, StreamExt};
 use sqlx::PgPool;
 use time::OffsetDateTime;
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::error::AppError;
@@ -29,6 +33,29 @@ pub async fn files(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppError>
     );
     files.insert("runs.jsonl".to_owned(), run_lines(pool).await?.into_bytes());
     Ok(files)
+}
+
+/// Every step of every run as one JSON object a line: what was read, tried and answered. The rest of the export leaves the
+/// steps out because they can be hundreds of megabytes, so they are sent as they are read and never held at once.
+pub fn steps(pool: PgPool) -> impl Stream<Item = io::Result<Bytes>> {
+    let (sender, receiver) = mpsc::channel(16);
+    tokio::spawn(async move {
+        let mut rows = sqlx::query_scalar::<_, String>(
+            "select to_jsonb(steps)::text from agent_run_steps steps order by run_id, seq",
+        )
+        .fetch(&pool);
+        while let Some(row) = rows.next().await {
+            let line = row
+                .map(|line| Bytes::from(line + "\n"))
+                .map_err(io::Error::other);
+            if sender.send(line).await.is_err() {
+                return;
+            }
+        }
+    });
+    futures_util::stream::unfold(receiver, |mut receiver| async move {
+        receiver.recv().await.map(|line| (line, receiver))
+    })
 }
 
 /// Every conversation that is not deleted, the archived ones too.

@@ -1,4 +1,4 @@
-//! The adaptive limit: it halves on a slow-down, grows on good calls, and never lets background work go ahead of the owner.
+//! The adaptive limit: it halves on a slow-down, grows on good calls, and shares its slots by weight, the owner first.
 
 use super::*;
 
@@ -126,4 +126,82 @@ async fn a_background_call_does_not_go_ahead_of_an_owner_call_that_is_waiting_fo
         background.await.expect("joined").is_ok(),
         "background goes next"
     );
+}
+
+/// Has `calls` of each class wait for the one slot, frees it again and again, and says in which order they were served.
+async fn order_served(calls: [usize; 4]) -> Vec<Class> {
+    let (limit, _) = limit(1, 1);
+    let held = limit.acquire(Class::Interactive).await.expect("slot");
+    let (served, mut order) = tokio::sync::mpsc::unbounded_channel();
+    for class in Class::ALL {
+        for _ in 0..calls[class.index()] {
+            let (limit, served) = (limit.clone(), served.clone());
+            tokio::spawn(async move {
+                let _permit = limit.acquire(class).await.expect("a slot in time");
+                served.send(class).expect("the test listens");
+            });
+        }
+    }
+    drop(served);
+    tokio::time::advance(Duration::from_millis(1)).await;
+    drop(held);
+    let mut all = Vec::new();
+    while let Some(class) = order.recv().await {
+        all.push(class);
+    }
+    all
+}
+
+#[tokio::test(start_paused = true)]
+async fn full_lines_share_the_slots_by_weight_and_none_is_left_standing() {
+    let order = order_served([20, 20, 20, 20]).await;
+    let share = |class| {
+        order[..15]
+            .iter()
+            .filter(|served| **served == class)
+            .count()
+    };
+    assert_eq!(order[0], Class::Interactive);
+    assert!(!order[..8].contains(&Class::Background), "{order:?}");
+    assert!((7..=9).contains(&share(Class::Interactive)), "{order:?}");
+    assert!((3..=5).contains(&share(Class::Edit)), "{order:?}");
+    assert!((1..=3).contains(&share(Class::Check)), "{order:?}");
+    assert!((1..=2).contains(&share(Class::Background)), "{order:?}");
+    assert_eq!(order.len(), 80);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_class_that_was_quiet_is_not_owed_the_slots_it_did_not_ask_for() {
+    let (limit, _) = limit(1, 1);
+    for _ in 0..100 {
+        drop(limit.acquire(Class::Interactive).await.expect("slot"));
+    }
+    let held = limit.acquire(Class::Interactive).await.expect("slot");
+    let (served, mut order) = tokio::sync::mpsc::unbounded_channel();
+    for class in [Class::Background, Class::Background, Class::Interactive] {
+        let (limit, served) = (limit.clone(), served.clone());
+        tokio::spawn(async move {
+            let _permit = limit.acquire(class).await.expect("slot");
+            served.send(class).expect("the test listens");
+        });
+    }
+    tokio::time::advance(Duration::from_millis(1)).await;
+    drop(held);
+    assert_eq!(order.recv().await, Some(Class::Interactive));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_call_that_is_cancelled_while_it_waits_leaves_no_slot_behind() {
+    let (limit, _) = limit(1, 1);
+    let held = limit.acquire(Class::Interactive).await.expect("slot");
+    let waiting = {
+        let limit = limit.clone();
+        tokio::spawn(async move { limit.acquire(Class::Check).await.map(|_| ()) })
+    };
+    tokio::time::advance(Duration::from_millis(1)).await;
+    waiting.abort();
+    let _ = waiting.await;
+    drop(held);
+    assert_eq!(limit.level().in_flight, 0);
+    limit.acquire(Class::Check).await.expect("the slot is free");
 }

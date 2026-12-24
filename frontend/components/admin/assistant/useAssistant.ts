@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, flagAnswer, followRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered } from "../../../lib/agent/client";
+import { AgentRefused, cancelRun, flagAnswer, followRun, forkRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered, type GoOnFrom } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { registerSurface } from "../../../lib/actions/surfaces";
 import { hasSession } from "../../../lib/auth/session";
@@ -476,7 +476,8 @@ export function useAssistant() {
     setOutdated(false);
   }, [setRestoring]);
 
-  const load = useCallback(async (id: string, watching: boolean) => {
+  /** `goingOn` right after one of its answers was taken up from a step. */
+  const load = useCallback(async (id: string, watching: boolean, goingOn = false) => {
     // Showing another conversation over one that is still answering would cut the answer off the screen.
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     const mine = (asked.current += 1);
@@ -505,7 +506,8 @@ export function useAssistant() {
     // Its last question may still be being answered, or its card be waiting: the run lives on the server, so join it.
     const [stored, shown] = [detail.turns_list.at(-1), loaded.at(-1)];
     if (stored?.status !== "running" || shown?.role !== "bot") return;
-    setView(shown.id, { ...emptyView, status: "streaming", runId: stored.run_id });
+    // One that goes on from a step of another began with steps that were never on screen.
+    setView(shown.id, { ...emptyView, status: "streaming", runId: stored.run_id, stepsUnread: goingOn });
     void join(shown.id, stored.run_id, stored, watching);
   }, [join, setView]);
 
@@ -582,6 +584,17 @@ export function useAssistant() {
     [openThread],
   );
 
+  /** Goes on from a step of an earlier answer, as another version of it, and follows the new one. */
+  const goOnFrom = useCallback(
+    async (run: string, from: GoOnFrom) => {
+      const id = threadId.current;
+      if (!id || active.current) return;
+      await forkRun(id, run, from);
+      await load(id, false, true);
+    },
+    [load],
+  );
+
   /** Takes `kinds` out of what the model is given in this conversation, from the next message on. Shown at once, put back if refused. */
   const leaveOut = useCallback(
     (kinds: string[]) => {
@@ -656,5 +669,5 @@ export function useAssistant() {
     smallNext.current = true;
   }, []);
 
-  return { turns, busy, restoring, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

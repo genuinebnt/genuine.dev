@@ -9,9 +9,10 @@ import { adminGetAiSettings, adminOfferedModels, adminPutAiSettings, adminTestAi
 import { countChanges, isChanged } from "@/lib/admin/settingsDraft";
 import { refreshAiGate } from "@/lib/ai/useAiGate";
 import { failureWords } from "@/lib/failureWords";
+import Segmented from "../../ui/Segmented";
 import SettingField from "./SettingField";
 import TestAction, { useTestAction } from "./TestAction";
-import { Segmented, SecretField } from "./controls";
+import { SecretField } from "./controls";
 import { useSettingsDraft } from "./draft";
 
 const USUAL_SHARING: ModelSharing = { readers_may_use_main: false, small_jobs: "readers" };

@@ -36,15 +36,19 @@ pub async fn trim_step_logs(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
-/// Deletes what tools said during runs once it is older than `keep_days`, with the step logs it belongs to.
+/// Deletes what tools said during runs once it is older than `keep_days`, with the step logs it belongs to. A run still going
+/// keeps its own.
 pub async fn trim_frames(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
-    Ok(
-        sqlx::query("delete from agent_run_frames where at < now() - make_interval(days => $1)")
-            .bind(keep_days)
-            .execute(pool)
-            .await?
-            .rows_affected(),
+    Ok(sqlx::query(
+        "delete from agent_run_frames frames
+         where frames.at < now() - make_interval(days => $1)
+           and not exists (select 1 from agent_runs runs where runs.id = frames.run_id and runs.state = 'running'
+                                                           and runs.audience is not null)",
     )
+    .bind(keep_days)
+    .execute(pool)
+    .await?
+    .rows_affected())
 }
 
 /// Deletes the artifacts (results too long to show the model) made more than `keep_days` ago by runs that are over. A run

@@ -12,8 +12,9 @@ use time::{Date, OffsetDateTime};
 use super::load;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::domain::KeyLimits;
+use crate::domain::{AiProviderKind, KeyLimits};
 use crate::infra::ai::embeddings;
+use crate::infra::ai::prices::{self, Price, Priced};
 use crate::infra::ai_usage::log::{self, Filter, Log, Went};
 use crate::infra::ai_usage::report::{self, Asked, Range, Report};
 use crate::infra::ai_usage::{StartedBy, background, limits, month_spend};
@@ -188,6 +189,31 @@ pub async fn put_limits(
     Json(request): Json<LimitsReq>,
 ) -> Result<StatusCode, ApiError> {
     limits::save(&pool, request.chat, request.embeddings).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `GET /admin/ai/prices`: what each model in use costs.
+pub async fn get_prices(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<Priced>>, ApiError> {
+    Ok(Json(prices::table(&pool).await?))
+}
+
+#[derive(Deserialize)]
+pub struct PriceReq {
+    provider: AiProviderKind,
+    model: String,
+    price: Price,
+}
+
+/// `PUT /admin/ai/prices`: the owner's price for one model; an empty one goes back to the list price.
+pub async fn put_price(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(request): Json<PriceReq>,
+) -> Result<StatusCode, ApiError> {
+    prices::save(&pool, request.provider, &request.model, request.price).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

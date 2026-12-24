@@ -123,6 +123,8 @@ pub struct Cell {
     pub failed: i64,
     pub sent: i64,
     pub back: i64,
+    /// Millionths of a dollar at the list price.
+    pub cost_micros: i64,
 }
 
 /// One row of the table under the chart.
@@ -133,6 +135,8 @@ pub struct Row {
     pub requests: i64,
     pub failed: i64,
     pub tokens: i64,
+    /// Millionths of a dollar at the list price.
+    pub cost_micros: i64,
     pub wait_ms: Option<i64>,
 }
 
@@ -472,6 +476,7 @@ fn rows_by(
         row.requests += cell.requests;
         row.failed += cell.failed;
         row.tokens += cell.sent + cell.back;
+        row.cost_micros += cell.cost_micros;
     }
     let mut rows: Vec<Row> = rows.into_values().collect();
     rows.sort_by_key(|row| std::cmp::Reverse((row.tokens, row.requests)));
@@ -537,6 +542,7 @@ pub async fn report(pool: &PgPool, asked: &Asked) -> Result<Report, AppError> {
             failed: row.failed,
             sent: row.sent,
             back: row.back,
+            cost_micros: (row.cost_usd * 1e6).round() as i64,
         });
     }
     let sum = |of: fn(&Cell) -> i64| cells.iter().map(of).sum::<i64>();

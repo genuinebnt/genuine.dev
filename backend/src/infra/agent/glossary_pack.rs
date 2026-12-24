@@ -141,7 +141,7 @@ pub async fn reverse(
     entry: &journal::Entry,
     key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
-    records::reverse_noted(dispatch, &Terms, entry, key).await
+    records::reverse(dispatch, &Terms, entry, key).await
 }
 
 /// A term already defined is changed with `glossary.update`, not added twice.

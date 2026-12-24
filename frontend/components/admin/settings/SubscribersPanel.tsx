@@ -18,7 +18,7 @@ import { useConfirm } from "../../ui/ConfirmDialog";
 import EmptyState from "../../ui/EmptyState";
 import { Typeahead } from "../../ui/Typeahead";
 import LoadError from "../LoadError";
-import { Segmented } from "./controls";
+import Segmented from "../../ui/Segmented";
 
 const COLUMNS = { "--cols": "minmax(0,1.4fr) minmax(0,1.2fr) 70px 110px 80px" } as CSSProperties;
 /** Long enough that a typed address is one question to the server, not one per letter. */

@@ -178,7 +178,7 @@ impl Web for LiveWeb {
             hits.pages.retain(|page| {
                 Url::parse(&page.url)
                     .ok()
-                    .and_then(|url| url.host_str().map(|host| !settings.skips(host)))
+                    .and_then(|url| url.host_str().map(|host| settings.may_open(host)))
                     .unwrap_or(false)
             });
             hits.pages.truncate(MAX_HITS);
@@ -189,10 +189,10 @@ impl Web for LiveWeb {
     fn open<'a>(&'a self, url: &'a Url) -> BoxFuture<'a, Result<WebPage, String>> {
         Box::pin(async move {
             let settings = self.settings().await?;
-            let skipped = |url: &Url| url.host_str().is_none_or(|host| settings.skips(host));
-            const SKIPPED: &str = "the owner asked for this site to be left alone";
-            if skipped(url) {
-                return Err(SKIPPED.to_owned());
+            let closed = |url: &Url| !url.host_str().is_some_and(|host| settings.may_open(host));
+            const CLOSED: &str = "the owner's settings keep research away from this site";
+            if closed(url) {
+                return Err(CLOSED.to_owned());
             }
             if let Some(page) = self.pages.get(url.as_str()) {
                 return Ok(page);
@@ -203,8 +203,8 @@ impl Web for LiveWeb {
                 .fetch_readable(address.as_str())
                 .await
                 .map_err(|outcome| describe_outcome(&outcome))?;
-            if skipped(&fetched.final_url) {
-                return Err(SKIPPED.to_owned());
+            if closed(&fetched.final_url) {
+                return Err(CLOSED.to_owned());
             }
             if !(200..300).contains(&fetched.status) {
                 return Err(describe_status(fetched.status));

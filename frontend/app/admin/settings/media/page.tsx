@@ -4,7 +4,8 @@ import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
-import { Segmented, Switch } from "../../../../components/admin/settings/controls";
+import { Switch } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import { DEFAULT_MEDIA_SETTINGS, fetchMediaSettings, saveMediaSettings, type MaxWidth, type Quality } from "../../../../lib/mediaSettings";
 
 const QUALITY: { value: Quality; label: string }[] = [

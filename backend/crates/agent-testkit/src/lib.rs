@@ -15,9 +15,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use agent_core::{Effect, RunId, ToolDescriptor};
 use agent_ports::{
     Admission, Admit, ArtifactStore, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger,
-    LedgerError, ModelError, ModelPort, ModelRequest, ModelResponse, PromptSource, Recorded,
-    RunStore, SkillSource, SourceError, SourceItem, StepRecord, StoreError, Tool, ToolContext,
-    ToolError, ToolOutput,
+    LedgerError, ModelError, ModelPort, ModelRequest, ModelResponse, PromptSource, Receipt,
+    Recorded, RunStore, SkillSource, SourceError, SourceItem, StepRecord, StoreError, Tool,
+    ToolContext, ToolError, ToolOutput,
 };
 use serde_json::Value;
 
@@ -256,6 +256,47 @@ impl RunStore for InMemoryRunStore {
             .lock()
             .map_err(|_| StoreError::Backend("lock poisoned".into()))?;
         Ok(logs.get(&run).cloned().unwrap_or_default())
+    }
+}
+
+/// A run log whose process dies between two writes: the first `keeps` records are kept, and every later one is taken over
+/// and never written, as when the writer still held it at the crash. A run on it stands still where it waits for one of
+/// those; the test cuts it off there and resumes from [`CrashingRunStore::kept`].
+#[derive(Debug)]
+pub struct CrashingRunStore {
+    kept: std::sync::Arc<InMemoryRunStore>,
+    keeps: u64,
+}
+
+impl CrashingRunStore {
+    /// A log that keeps the first `keeps` records of each run.
+    pub fn after(keeps: u64) -> Self {
+        Self {
+            kept: std::sync::Arc::default(),
+            keeps,
+        }
+    }
+
+    /// What is left after the crash.
+    pub fn kept(&self) -> std::sync::Arc<InMemoryRunStore> {
+        self.kept.clone()
+    }
+}
+
+impl RunStore for CrashingRunStore {
+    async fn append(&self, run: RunId, record: StepRecord) -> Result<(), StoreError> {
+        self.submit(run, record).await.kept().await
+    }
+
+    async fn submit(&self, run: RunId, record: StepRecord) -> Receipt {
+        if record.seq >= self.keeps {
+            return Receipt::pending(std::future::pending());
+        }
+        Receipt::settled(self.kept.append(run, record).await)
+    }
+
+    async fn load(&self, run: RunId) -> Result<Vec<StepRecord>, StoreError> {
+        self.kept.load(run).await
     }
 }
 

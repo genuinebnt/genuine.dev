@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { type ListSort } from "../../../../components/admin/settings/SettingsList";
 import Disclosure from "../../../../components/ui/Disclosure";
-import { Segmented } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import {
   AUDIT_PAGE,
   cspByDirective,

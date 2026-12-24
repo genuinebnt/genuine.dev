@@ -174,7 +174,7 @@ pub async fn reverse(
     key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     if entry.tool != SET_PARTS {
-        return records::reverse_noted(dispatch, &SeriesRecord, entry, key).await;
+        return records::reverse(dispatch, &SeriesRecord, entry, key).await;
     }
     let state = |side: &Value| -> Option<Vec<Placement>> {
         serde_json::from_value(side.get(SIDE)?.clone()).ok()

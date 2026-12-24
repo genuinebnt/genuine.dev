@@ -2215,6 +2215,100 @@ async fn with_a_ledger_a_call_that_finished_before_the_crash_is_not_repeated_whe
     assert_eq!(tool_result_parts(&finished.messages)[0].1["proposal"], 1);
 }
 
+/// Reads the post, proposes an edit and then says it is done, going by the conversation alone, so it answers a resumed run
+/// as it would have answered the first.
+struct ReadsThenProposes;
+
+impl ModelPort for ReadsThenProposes {
+    fn complete<'a>(
+        &'a self,
+        request: ModelRequest,
+        _sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        let next = match tool_result_parts(&request.messages).len() {
+            0 => answer("", vec![call("c1", "read_post", json!({}))]),
+            1 => answer("", vec![call("c2", "propose_edit", json!({}))]),
+            _ => answer("done", vec![]),
+        };
+        Box::pin(async move { next })
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_crash_between_two_log_writes_loses_no_result_and_repeats_no_effect_wherever_it_comes() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let ledger = Arc::new(InMemoryLedger::new());
+    let all_tools = |ledger: &Arc<InMemoryLedger>| {
+        tools(vec![
+            read_tool("read_post", json!({ "title": "Intro" })),
+            counting_effect(&runs),
+        ])
+        .with_ledger(ledger.clone())
+    };
+    let config = config(&all_tools(&ledger), Limits::default());
+    let whole = Runtime {
+        model: ReadsThenProposes,
+        store: Arc::new(InMemoryRunStore::new()),
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools: all_tools(&ledger),
+    }
+    .start(
+        run_id(),
+        opening(),
+        &config,
+        &mut ScriptedInbox::then_silent([]),
+        &mut RecordingSink::default(),
+    )
+    .await
+    .expect("drives");
+    // The opening, three answers and two results.
+    for kept in 1..6 {
+        runs.store(0, Ordering::SeqCst);
+        let ledger = Arc::new(InMemoryLedger::new());
+        let store = Arc::new(agent_testkit::CrashingRunStore::after(kept));
+        let first = Runtime {
+            model: ReadsThenProposes,
+            store: store.clone(),
+            admission: ScriptedAdmission::default(),
+            clock: FakeClock::new(0),
+            tools: all_tools(&ledger),
+        };
+        let cut_off = tokio::time::timeout(
+            Duration::from_secs(5),
+            first.start(
+                run_id(),
+                opening(),
+                &config,
+                &mut ScriptedInbox::then_silent([]),
+                &mut RecordingSink::default(),
+            ),
+        )
+        .await;
+        assert!(cut_off.is_err(), "record {kept} was never written");
+
+        let second = Runtime {
+            model: ReadsThenProposes,
+            store: store.kept(),
+            admission: ScriptedAdmission::default(),
+            clock: FakeClock::new(0),
+            tools: all_tools(&ledger),
+        };
+        let finished = second
+            .resume(
+                run_id(),
+                &config,
+                &mut ScriptedInbox::then_silent([]),
+                &mut RecordingSink::default(),
+            )
+            .await
+            .expect("resumes");
+        assert_eq!(finished.run.state, RunState::Done);
+        assert_eq!(finished.messages, whole.messages, "crash after {kept}");
+        assert_eq!(runs.load(Ordering::SeqCst), 1, "crash after {kept}");
+    }
+}
+
 #[tokio::test]
 async fn a_hook_that_blocks_stops_the_tool_from_running_and_the_model_hears_why() {
     struct NoSearching;

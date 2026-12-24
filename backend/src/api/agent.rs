@@ -32,6 +32,7 @@ use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::based_on;
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
+use crate::infra::agent::dials::{self, Standing};
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::files;
 use crate::infra::agent::findings::{self, TookIn};
@@ -51,7 +52,8 @@ use crate::infra::agent::turn_search;
 use crate::infra::agent::undo::{self, Undo};
 use crate::infra::agent::waiting;
 use crate::infra::agent::{
-    memory, memory_cleanup, memory_export, memory_judge, memory_scope, reworded, style_sheet, voice,
+    memory, memory_cleanup, memory_export, memory_judge, memory_merge, memory_scope, reworded,
+    style_sheet, voice,
 };
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai::model_list;
@@ -96,6 +98,7 @@ const MEMORY_RECALLS: &str = "/admin/agent/memories/{id}/recalls";
 const MEMORY_EXPORT: &str = "/admin/agent/memories/export";
 const MEMORY_SEED: &str = "/admin/agent/memories/seed";
 const MEMORY_CONFLICTS: &str = "/admin/agent/memories/conflicts";
+const MEMORY_WORDING: &str = "/admin/agent/memories/wording";
 const JOURNAL: &str = "/admin/agent/journal";
 const PREFERENCE_CHANGES: &str = "/admin/agent/journal/preferences";
 /// The runs that changed something, newest first.
@@ -157,6 +160,7 @@ pub fn routes() -> Router<AppState> {
         .route(STYLE_SHEET, get(show_style_sheet).put(save_style_sheet))
         .route(VOICE_READ, post(read_voice))
         .route(MEMORY_CONFLICTS, post(memory_conflicts))
+        .route(MEMORY_WORDING, post(memory_wording))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(PREFERENCE_CHANGES, get(preference_changes))
@@ -483,6 +487,7 @@ pub(super) async fn begin(
         req.agent.as_deref(),
         cardless,
     )?;
+    let standing = dials::standing(&pool, owner, &roster.descriptors()).await?;
     roster.only_route = req.small_model.then_some(assistant::SMALL_ROUTE);
     quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
     let mut assistant = assistant::assemble(
@@ -496,6 +501,7 @@ pub(super) async fn begin(
     )
     .await?;
     req.mode.shape(&mut assistant.config, &domains.auto_tools());
+    standing.shape(&mut assistant.config);
     let attached = files::chosen(&pool, &req.files).await?;
 
     let mut scopes = memory_scope::scopes_of(&pool, &req.open).await?;
@@ -560,10 +566,15 @@ pub(super) async fn begin(
         ChatMode::Interview => Some(interview_note(&pool, domains, before, prompt).await?),
         mode => mode.note().map(str::to_owned),
     };
-    let notes = match (notes, mode_note) {
-        (Some(notes), Some(mode)) => Some(format!("{notes}\n\n{mode}")),
-        (notes, mode) => notes.or(mode),
+    // Ask mode and an interview say already that no change can be made.
+    let standing_note = match req.mode {
+        ChatMode::Edit | ChatMode::Auto => standing.note(),
+        ChatMode::Ask | ChatMode::Interview => None,
     };
+    let notes = [notes, mode_note, standing_note]
+        .into_iter()
+        .flatten()
+        .reduce(|before, more| format!("{before}\n\n{more}"));
     // Without it a model takes the day its training ended for today, and "next Friday" lands years back.
     let today = owner_clock::load(&pool)
         .await?
@@ -582,7 +593,15 @@ pub(super) async fn begin(
     };
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
-    run_index::register_chat(&pool, run.0, owner, req.agent.as_deref(), req.mode).await?;
+    run_index::register_chat(
+        &pool,
+        run.0,
+        owner,
+        req.agent.as_deref(),
+        req.mode,
+        &standing,
+    )
+    .await?;
     threads::begin_turn_after(&pool, thread, run.0, before, prompt, &given).await?;
     files::keep_with_turn(&pool, run.0, &attached).await?;
     let opening = assistant.opening(Opening {
@@ -610,20 +629,7 @@ pub(super) async fn begin(
         Err(refused) => {
             run_index::finish(&pool, run.0, "interrupted", None).await?;
             threads::withdraw_turn(&pool, run.0, opened, ended_at).await?;
-            return Err(match refused {
-                LaunchError::Refused { reason, .. } => assistant_busy(
-                    reason,
-                    format!(
-                        "The assistant is already working on {} requests. Try again when one finishes.",
-                        hub.working_runs()
-                    ),
-                ),
-                LaunchError::Draining => {
-                    ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
-                }
-                // A fresh time-ordered id cannot already be known.
-                LaunchError::Duplicate => ApiError::Internal,
-            });
+            return Err(not_launched(&hub, refused));
         }
     };
     follow_run(&hub, &pool, run);
@@ -633,6 +639,24 @@ pub(super) async fn begin(
         response.headers_mut().insert(THREAD_HEADER, value);
     }
     Ok(response)
+}
+
+/// Why a run of the owner's that the hub did not start was not started.
+pub(super) fn not_launched(hub: &Hub, refused: LaunchError) -> ApiError {
+    match refused {
+        LaunchError::Refused { reason, .. } => assistant_busy(
+            reason,
+            format!(
+                "The assistant is already working on {} requests. Try again when one finishes.",
+                hub.working_runs()
+            ),
+        ),
+        LaunchError::Draining => {
+            ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
+        }
+        // A fresh time-ordered id cannot already be known.
+        LaunchError::Duplicate => ApiError::Internal,
+    }
 }
 
 /// The refusal of a run the hub would not take: what to tell the person and when to try again.
@@ -733,6 +757,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             .await?;
             // The log is replayed under these rules, so they have to be the ones it was written under.
             ChatMode::kept(run.mode.as_deref()).shape(&mut assistant.config, &domains.auto_tools());
+            Standing::kept(run.standing.clone()).shape(&mut assistant.config);
             state
                 .agent_hub
                 .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {
@@ -1149,6 +1174,8 @@ pub async fn review_memories(
 
 /// A model check costs a call per pair, so a runaway tab is stopped.
 const MEMORY_JUDGEMENTS_PER_MINUTE: usize = 4;
+/// One call for a group of notes the owner is looking at.
+const MEMORY_WORDINGS_PER_MINUTE: usize = 20;
 
 /// What a model-backed memory route answers when no model can be asked (no key, assistant switched off, or over its cap).
 fn model_unavailable() -> Json<Value> {
@@ -1238,6 +1265,51 @@ pub async fn memory_conflicts(
     let found = memory_judge::conflicts(&pool, &model).await?;
     Ok(Json(
         serde_json::json!({ "available": true, "found": found }),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct WordingReq {
+    /// The notes that say the same thing.
+    notes: Vec<Uuid>,
+}
+
+/// One wording for several notes that say the same thing, for the owner to keep or not; nothing is changed.
+pub async fn memory_wording(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<WordingReq>,
+) -> Result<Json<Value>, ApiError> {
+    if req.notes.len() > memory_merge::MOST_NOTES {
+        return Err(ApiError::BadRequest(format!(
+            "at most {} notes at once",
+            memory_merge::MOST_NOTES
+        )));
+    }
+    let notes = memory_merge::notes(&pool, &req.notes).await?;
+    if notes.len() < 2 {
+        return Err(ApiError::Conflict(
+            "Those notes have changed. Look at the list again.".to_owned(),
+        ));
+    }
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "memory-wording",
+        MEMORY_WORDINGS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    let settings = Arc::new(load(&pool).await?);
+    let Some(model) =
+        MeteredModel::admitted(&pool, settings, AiFeature::Agent, "memory wording").await
+    else {
+        return Ok(model_unavailable());
+    };
+    let wording = memory_merge::wording(&model, &notes).await?;
+    Ok(Json(
+        serde_json::json!({ "available": true, "wording": wording }),
     ))
 }
 
@@ -2235,6 +2307,10 @@ pub async fn reload_packs(
         .await
         .map_err(|_| ApiError::Internal)?
         .map_err(ApiError::BadRequest)?;
+    state
+        .agent_domains
+        .restore_connector_approvals(&state.pool)
+        .await;
     Ok(Json(report))
 }
 
@@ -2709,6 +2785,7 @@ mod tests {
             (Method::PUT, STYLE_SHEET),
             (Method::POST, VOICE_READ),
             (Method::POST, MEMORY_CONFLICTS),
+            (Method::POST, MEMORY_WORDING),
         ];
         posts
             .into_iter()

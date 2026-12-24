@@ -4,6 +4,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import ReachPanel from "./ReachPanel";
+import ServersPanel from "./ServersPanel";
 import { SkillsPanel } from "./SkillsPanel";
 import { ShareSelect, Switch } from "./controls";
 import Disclosure from "../../ui/Disclosure";
@@ -200,50 +201,50 @@ export default function PacksPanel() {
 
       {catalogue && <ReachPanel />}
 
-      {catalogue && catalogue.connectors.length > 0 && (
-        <section className="ly-pn set-pn">
-          <h5 className="ly-pnh">
-            <span>Outside servers</span>
-            <span className="pk-count">{catalogue.connectors.length}</span>
-          </h5>
-          <p className="pk-why">
-            A pack reaches an outside server only through a connector it names, for the audiences it lists. A tool whose schema no longer matches the one in
-            the pack stays off until the pack is updated.
-          </p>
-          <ul className="pk-list">
-            {catalogue.connectors.map((connector) => (
-              <li key={`${connector.domain}/${connector.name}`} className="pk-row">
-                <span className="pk-name">
-                  {connector.domain} · {connector.name}
-                </span>
-                <span className="pk-meta">
-                  {connector.kind === "mcp" ? `MCP, ${connector.pinned} pinned` : "web API"} · {connector.origin} · for {connector.audiences.join(", ")}
-                </span>
-                <span className="k-tp" style={{ "--c": STATE_COLOUR[connector.state] } as React.CSSProperties}>
-                  {connectorWords(connector)}
-                </span>
-                {connector.state === "changed" && connector.changes.length === 0 && connector.detail.length > 0 && <span className="pk-detail">{connector.detail.join(", ")}</span>}
-                {connector.changes.length > 0 && (
-                  <div className="ab-card w" aria-label={`Changed tools of ${connector.name}`} style={{ flexBasis: "100%" }}>
-                    <span className="ab-k w">The server changed {connector.changes.length === 1 ? "a tool" : "these tools"}</span>
-                    {connector.changes.map((change) => (
-                      <div key={change.tool} className="ab-row">
-                        <span className="ab-m">{change.tool}</span>
-                        <span className="ab-m">{change.offered_sha256 ? `now ${shortHash(change.offered_sha256)}` : "no longer offered"}</span>
-                        {change.offered_sha256 && (
-                          <button type="button" className="ab-btn sm r" disabled={busy === `${connector.name}/${change.tool}`} onClick={() => void approveTool(connector, change.tool, change.offered_sha256!)}>
-                            Approve this schema
-                          </button>
-                        )}
+      {catalogue && (
+        <ServersPanel fromPacks={catalogue.connectors.length} onChange={() => void load()}>
+          {catalogue.connectors.length > 0 && (
+            <>
+              <p className="pk-why">
+                From your folder of packs. A pack reaches a server only through a connector it names, for the audiences it lists. A tool whose schema no longer matches the one in the pack stays off until the
+                pack is updated.
+              </p>
+              <ul className="pk-list">
+                {catalogue.connectors.map((connector) => (
+                  <li key={`${connector.domain}/${connector.name}`} className="pk-row">
+                    <span className="pk-name">
+                      {connector.domain} · {connector.name}
+                    </span>
+                    <span className="pk-meta">
+                      {connector.kind === "mcp" ? `MCP, ${connector.pinned} pinned` : "web API"} · {connector.origin} · for {connector.audiences.join(", ")}
+                    </span>
+                    <span className="k-tp" style={{ "--c": STATE_COLOUR[connector.state] } as React.CSSProperties}>
+                      {connectorWords(connector)}
+                    </span>
+                    {connector.state === "changed" && connector.changes.length === 0 && connector.detail.length > 0 && <span className="pk-detail">{connector.detail.join(", ")}</span>}
+                    {connector.changes.length > 0 && (
+                      <div className="ab-card w" aria-label={`Changed tools of ${connector.name}`} style={{ flexBasis: "100%" }}>
+                        <span className="ab-k w">The server changed {connector.changes.length === 1 ? "a tool" : "these tools"}</span>
+                        {connector.changes.map((change) => (
+                          <div key={change.tool} className="ab-row">
+                            <span className="ab-m">{change.tool}</span>
+                            <span className="ab-m">{change.offered_sha256 ? `now ${shortHash(change.offered_sha256)}` : "no longer offered"}</span>
+                            {change.offered_sha256 && (
+                              <button type="button" className="ab-btn sm r" disabled={busy === `${connector.name}/${change.tool}`} onClick={() => void approveTool(connector, change.tool, change.offered_sha256!)}>
+                                Approve this schema
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        <p className="ab-m">Until you approve, the tool stays off. An approval covers exactly this schema: if the server changes it again the tool stops again. The pack&rsquo;s own pin is not edited.</p>
                       </div>
-                    ))}
-                    <p className="ab-m">Until you approve, the tool stays off. An approval covers exactly this schema: if the server changes it again the tool stops again. The pack&rsquo;s own pin is not edited.</p>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </ServersPanel>
       )}
 
       {catalogue && (
@@ -341,7 +342,7 @@ function PackCard({
         {!pack.built_in && (
           <div>
             <dt>From</dt>
-            <dd>your folder of packs</dd>
+            <dd>{pack.server ? "a server you connected" : "your folder of packs"}</dd>
           </div>
         )}
       </dl>

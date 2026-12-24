@@ -230,8 +230,14 @@ pub async fn reopen_link(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(token): Path<String>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if PgReviewLinks::new(pool).reopen(&token).await? {
+    let (journal, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if PgReviewLinks::new(pool)
+        .reopen(&token, journal.as_ref())
+        .await?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)

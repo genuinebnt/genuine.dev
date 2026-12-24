@@ -16,7 +16,7 @@ use agent_runtime::key_shapes::KeyShapes;
 use agent_runtime::limit::Limited;
 use agent_runtime::router::Escalating;
 use agent_runtime::{Runtime, Tools};
-use agent_store_postgres::PgRunStore;
+use agent_store_postgres::GroupedRunStore;
 use sqlx::PgPool;
 
 use super::context::Carried;
@@ -132,7 +132,7 @@ impl Admission for HostAdmission {
 
 /// The runtime type the app drives.
 pub type AssistantRuntime =
-    Runtime<Limited<Escalating>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
+    Runtime<Limited<Escalating>, Arc<GroupedRunStore>, HostAdmission, MonotonicClock>;
 
 /// Everything one run needs.
 pub struct Assistant {
@@ -411,12 +411,15 @@ pub async fn assemble(
         .map_err(|error| config_error("tools", error))?
         .with_at_hand(roster.at_hand)
         .with_ledger(Arc::new(super::ledger(pool.clone())))
-        // The provider keys are the secrets this host holds; no tool result may carry it to the model or the log (plan §24).
+        // The provider keys and the connectors' credentials are the secrets this host holds; no tool result may carry one to
+        // the model or the log (plan §24).
         .with_hooks(
             Hooks::new()
                 // First, so a secret cut up with characters no one can see is whole again when it is looked for.
                 .with(Arc::new(HiddenText))
-                .with(Arc::new(Scrubber::new(every_key(settings, &extras))))
+                .with(Arc::new(Scrubber::new(
+                    every_key(settings, &extras).chain(roster.credentials.values()),
+                )))
                 // A key this host does not know, in an attached file or a page.
                 .with(Arc::new(KeyShapes))
                 // A card number in a note, a comment or the owner's own message has no business reaching a provider.
@@ -449,7 +452,7 @@ pub async fn assemble(
     };
     let runtime = Runtime {
         model: Limited::new(model, governor.model_limit().clone(), class),
-        store: Arc::new(super::run_store(pool.clone())),
+        store: governor.run_log().clone(),
         admission: HostAdmission {
             pool: pool.clone(),
             feature: audience.feature(),

@@ -25,7 +25,7 @@ import {
   type StepKind,
   type WorkflowStep,
 } from "../../../lib/admin/workflows";
-import { Segmented } from "./controls";
+import Segmented from "../../ui/Segmented";
 
 /** What an editor of steps needs to know about the site and the workflow around it. */
 export interface StepsContext {

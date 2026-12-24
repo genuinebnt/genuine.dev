@@ -4,6 +4,7 @@
 
 use std::time::{Duration, Instant};
 
+use agent_model_rig::Pricing;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
@@ -11,8 +12,9 @@ use uuid::Uuid;
 
 use super::{CallKind, limits, truncate_label};
 use crate::app::ports::AiUsage;
-use crate::domain::AiFeature;
+use crate::domain::{AiFeature, AiSettings};
 use crate::error::AppError;
+use crate::infra::ai::prices;
 
 /// Who set a request going.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,6 +143,11 @@ impl Call {
             post: None,
             waited_for_until: None,
         }
+    }
+
+    /// What the model of `settings` is charged at when its list price does not stand.
+    pub async fn charged(&self, settings: &AiSettings) -> Option<Pricing> {
+        prices::charged(&self.pool, settings).await
     }
 
     /// Something the owner asked for just now.

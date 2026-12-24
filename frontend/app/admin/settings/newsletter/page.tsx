@@ -9,7 +9,8 @@ import DigestNotePanel from "../../../../components/admin/settings/DigestNotePan
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { SettingsPicker } from "../../../../components/admin/settings/SettingsIndex";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
-import { Segmented, Switch } from "../../../../components/admin/settings/controls";
+import { Switch } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import {
   adminDigestSettings,
   adminEmailPreview,

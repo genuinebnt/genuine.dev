@@ -138,8 +138,10 @@ pub async fn restore(
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(req): Json<ChangeRestoreIn>,
+    headers: HeaderMap,
+    Json(Noted { body: req, journal }): Json<Noted<ChangeRestoreIn>>,
 ) -> Result<StatusCode, ApiError> {
+    let (journal, _) = JournalNote::resolve(journal, &headers)?;
     let doc = document(&content, &slug).await?;
     let noted_on = time::Date::parse(
         &req.date,
@@ -155,7 +157,7 @@ pub async fn restore(
         has_diff: false,
     };
     if PgDocumentChanges::new(pool)
-        .restore(doc.id, &change)
+        .restore(doc.id, &change, journal.as_ref())
         .await?
     {
         Ok(StatusCode::NO_CONTENT)

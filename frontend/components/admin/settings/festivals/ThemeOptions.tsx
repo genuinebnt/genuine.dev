@@ -2,7 +2,8 @@ import type { Outfit } from "../../../../lib/festivals";
 import { choicesOf, isOn, type Place, type Themes } from "../../../../lib/themeChoices";
 import { THEME_OPTIONS, setOption, type ThemeOption } from "../../../../lib/themeOptions";
 import SettingField from "../SettingField";
-import { Segmented, Switch } from "../controls";
+import { Switch } from "../controls";
+import Segmented from "../../../ui/Segmented";
 
 /** What only this theme can do. */
 export function ThemeOptions({ outfit, name, themes, saved, onChange }: { outfit: Outfit; name: string; themes: Themes; saved: Themes; onChange: (themes: Themes, about?: Place) => void }) {

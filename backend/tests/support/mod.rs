@@ -1,6 +1,6 @@
 //! Shared by the integration tests that need a migrated Postgres of their own.
 //!
-//! One server serves a whole test binary: migrations run once into a template database, and every test
+//! Migrations run once per server into a template database, whichever test process gets there first, and every test
 //! gets its own database cloned from it (`create database … template`, near-instant). Tests stay fully
 //! isolated without paying a container start and the full migration run each.
 
@@ -65,8 +65,7 @@ fn shared_server() -> &'static SharedServer {
         std::thread::spawn(|| {
             let runtime = tokio::runtime::Runtime::new().expect("test setup runtime");
             let (container, url) = runtime.block_on(start_server());
-            let template = format!("template_{}", Uuid::now_v7().simple());
-            runtime.block_on(migrate_template(&url, &template));
+            let template = runtime.block_on(shared_template(&url));
             SharedServer {
                 url,
                 template,
@@ -110,23 +109,73 @@ async fn start_server() -> (Option<ContainerAsync<GenericImage>>, String) {
     )
 }
 
-async fn migrate_template(server_url: &str, template: &str) {
+static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
+
+/// Names the lock a template is made under, so two test processes never make the same one.
+const TEMPLATE_LOCK: i64 = 0x7465_6d70;
+
+/// The migrated database tests are cloned from. It is named after the migrations it holds, so every test process on one
+/// server shares it and a changed migration makes another.
+async fn shared_template(server_url: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut digest = Sha256::new();
+    for migration in MIGRATIONS.iter() {
+        digest.update(&migration.checksum);
+    }
+    let template = digest.finalize()[..12]
+        .iter()
+        .fold("template_".to_owned(), |name, byte| {
+            format!("{name}{byte:02x}")
+        });
     let mut admin = PgConnection::connect(&format!("{server_url}/postgres"))
         .await
         .expect("connect to the test server");
-    sqlx::query(sqlx::AssertSqlSafe(format!("create database {template}")))
+    sqlx::query("select pg_advisory_lock($1)")
+        .bind(TEMPLATE_LOCK)
         .execute(&mut admin)
         .await
-        .expect("create the template database");
-    let pool = PgPool::connect(&format!("{server_url}/{template}"))
+        .expect("wait for a process that makes the template");
+    let made: bool =
+        sqlx::query_scalar("select exists (select 1 from pg_database where datname = $1)")
+            .bind(&template)
+            .fetch_one(&mut admin)
+            .await
+            .expect("look for the template database");
+    if !made {
+        make_template(server_url, &mut admin, &template).await;
+    }
+    // Closing the connection lets the lock go.
+    admin.close().await.expect("leave the test server");
+    template
+}
+
+/// Migrates under another name first: a process stopped halfway leaves nothing that looks finished.
+async fn make_template(server_url: &str, admin: &mut PgConnection, template: &str) {
+    let unfinished = format!("{template}_unfinished");
+    for statement in [
+        format!("drop database if exists {unfinished} with (force)"),
+        format!("create database {unfinished}"),
+    ] {
+        sqlx::query(sqlx::AssertSqlSafe(statement))
+            .execute(&mut *admin)
+            .await
+            .expect("create the template database");
+    }
+    let pool = PgPool::connect(&format!("{server_url}/{unfinished}"))
         .await
         .expect("connect to the template database");
-    sqlx::migrate!("./migrations")
+    MIGRATIONS
         .run(&pool)
         .await
         .expect("run migrations into the template database");
-    // A template can't be cloned while anything is connected to it.
+    // A database can't be renamed or cloned while anything is connected to it.
     pool.close().await;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "alter database {unfinished} rename to {template}"
+    )))
+    .execute(admin)
+    .await
+    .expect("name the finished template");
 }
 
 /// The journal note a request body carries, as the routes read it (`api::journal_note`): the change to write in the same

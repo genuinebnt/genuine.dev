@@ -16,9 +16,12 @@ mod agent_briefs;
 mod agent_capacity;
 mod agent_connectors;
 mod agent_data;
+mod agent_dials;
 mod agent_files;
+mod agent_fork;
 mod agent_guest;
 mod agent_pinned;
+mod agent_servers;
 mod agent_specs;
 mod agent_waiting;
 mod ai;
@@ -324,6 +327,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/report", get(ai::usage_report))
         .route("/admin/ai/log", get(ai::usage_log))
         .route("/admin/ai/limits", get(ai::get_limits).put(ai::put_limits))
+        .route("/admin/ai/prices", get(ai::get_prices).put(ai::put_price))
         .route("/admin/ai/background", put(ai::put_background))
         .route(
             "/admin/ai/images/settings",
@@ -725,11 +729,14 @@ fn api_routes() -> Router<AppState> {
         .merge(drafting::routes())
         .merge(agent_briefs::routes())
         .merge(agent_connectors::routes())
+        .merge(agent_servers::routes())
         .merge(agent_specs::routes())
         .merge(screens::routes())
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
         .merge(agent_data::routes())
+        .merge(agent_dials::routes())
+        .merge(agent_fork::routes())
         .merge(agent_pinned::routes())
         .merge(agent_waiting::routes())
 }

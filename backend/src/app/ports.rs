@@ -588,7 +588,8 @@ pub trait MediaRepository {
         byte_size: i64,
     ) -> Result<(), AppError>;
     async fn list(&self) -> Result<Vec<MediaAsset>, AppError>;
-    /// Puts a removed row back with its original upload time. `false` when something already holds that url.
+    /// Puts a removed row back with its original upload time, and `note` (the assistant's journal row) in the same
+    /// transaction. `false` when something already holds that url.
     async fn restore(
         &self,
         url: &str,
@@ -596,6 +597,7 @@ pub trait MediaRepository {
         mime: &str,
         byte_size: i64,
         created_at: OffsetDateTime,
+        note: Option<&ChangeNote>,
     ) -> Result<bool, AppError>;
 }
 

@@ -19,6 +19,7 @@ const SESSION: &str = "mcp-session-id";
 /// Where the key of a call travels: the protocol has no field for it, and lets a client add its own under `_meta`.
 const ONCE: &str = "idempotency-key";
 const LIST_PAGES: usize = 10;
+const CALL: &str = "tools/call";
 
 pub(crate) struct Mcp {
     common: Common,
@@ -37,6 +38,28 @@ pub struct ToolChange {
     pub tool: String,
     /// The hash of the schema the server offers now; `None` when it no longer offers the tool.
     pub offered_sha256: Option<String>,
+}
+
+/// A tool an MCP server offers, as it describes itself. The words are the server's own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Offered {
+    /// Its name on the server.
+    pub name: String,
+    /// What the server says it does.
+    pub description: String,
+    /// The JSON Schema of its arguments.
+    pub input_schema: Value,
+    /// The server says it changes nothing. A hint, not a promise.
+    pub reads_only: bool,
+}
+
+/// What a server answered when it was looked at.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Offer {
+    /// The name it gives itself.
+    pub server: Option<String>,
+    /// Its tools, in its own order.
+    pub tools: Vec<Offered>,
 }
 
 #[derive(Clone)]
@@ -142,15 +165,12 @@ impl Mcp {
         if let Some(once) = &request.once {
             params["_meta"] = json!({ ONCE: once });
         }
-        let answer = match self
-            .rpc(client, &connection, "tools/call", params.clone())
-            .await
-        {
+        let answer = match self.rpc(client, &connection, CALL, params.clone()).await {
             // The server forgot the session (it restarted): connect again once.
             Err(Failure::SessionGone) => {
                 *self.connection.lock().await = None;
                 connection = self.connected(client).await?;
-                self.rpc(client, &connection, "tools/call", params).await
+                self.rpc(client, &connection, CALL, params).await
             }
             other => other,
         }
@@ -173,64 +193,18 @@ impl Mcp {
         if let Some(connection) = guard.as_ref() {
             return Ok(connection.clone());
         }
-        let mut connection = Connection {
-            session: None,
-            approved: BTreeSet::new(),
-            refused: BTreeMap::new(),
-        };
-        let init = json!({
-            "protocolVersion": PROTOCOL,
-            "capabilities": {},
-            "clientInfo": { "name": "agent-connect", "version": "0.1" }
-        });
-        let (_, session) = self
-            .send(client, &connection, Some(self.id()), "initialize", init)
-            .await
-            .map_err(Failure::text)?;
-        connection.session = session;
-        self.send(
-            client,
-            &connection,
-            None,
-            "notifications/initialized",
-            json!({}),
-        )
-        .await
-        .map_err(Failure::text)?;
-        let mut offered: Vec<(String, Value)> = Vec::new();
-        let mut cursor: Option<String> = None;
-        for _ in 0..LIST_PAGES {
-            let params = cursor
-                .as_ref()
-                .map_or_else(|| json!({}), |c| json!({ "cursor": c }));
-            let page = self
-                .rpc(client, &connection, "tools/list", params)
-                .await
-                .map_err(Failure::text)?;
-            for tool in page["tools"]
-                .as_array()
-                .map(Vec::as_slice)
-                .unwrap_or_default()
-            {
-                if let Some(name) = tool["name"].as_str() {
-                    offered.push((name.to_owned(), tool["inputSchema"].clone()));
-                }
-            }
-            cursor = page["nextCursor"].as_str().map(str::to_owned);
-            if cursor.is_none() {
-                break;
-            }
-        }
+        let (mut connection, offer) = self.open(client).await?;
         let owner_approved = self
             .approved_changes
             .lock()
             .map(|held| held.clone())
             .unwrap_or_default();
         for pinned in &self.pinned {
-            let schema = offered
+            let schema = offer
+                .tools
                 .iter()
-                .find(|(name, _)| *name == pinned.name)
-                .map(|(_, schema)| schema);
+                .find(|tool| tool.name == pinned.name)
+                .map(|tool| &tool.input_schema);
             let hash = schema.map(schema_sha256);
             let approved = schema.is_some_and(|schema| pinned.approves(schema))
                 || hash
@@ -244,6 +218,68 @@ impl Mcp {
         }
         *guard = Some(connection.clone());
         Ok(connection)
+    }
+
+    /// Everything the server offers, pinned or not.
+    pub(crate) async fn look(&self, client: &reqwest::Client) -> Result<Offer, String> {
+        self.open(client).await.map(|(_, offer)| offer)
+    }
+
+    /// A new session, and what the server says it offers in it.
+    async fn open(&self, client: &reqwest::Client) -> Result<(Connection, Offer), String> {
+        let mut connection = Connection {
+            session: None,
+            approved: BTreeSet::new(),
+            refused: BTreeMap::new(),
+        };
+        let init = json!({
+            "protocolVersion": PROTOCOL,
+            "capabilities": {},
+            "clientInfo": { "name": "agent-connect", "version": "0.1" }
+        });
+        let (hello, session) = self
+            .send(client, &connection, Some(self.id()), "initialize", init)
+            .await
+            .map_err(Failure::text)?;
+        connection.session = session;
+        self.send(
+            client,
+            &connection,
+            None,
+            "notifications/initialized",
+            json!({}),
+        )
+        .await
+        .map_err(Failure::text)?;
+        let mut tools = Vec::new();
+        let mut cursor: Option<String> = None;
+        for _ in 0..LIST_PAGES {
+            let params = cursor
+                .as_ref()
+                .map_or_else(|| json!({}), |c| json!({ "cursor": c }));
+            let page = self
+                .rpc(client, &connection, "tools/list", params)
+                .await
+                .map_err(Failure::text)?;
+            tools.extend(
+                page["tools"]
+                    .as_array()
+                    .map(Vec::as_slice)
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(offered),
+            );
+            cursor = page["nextCursor"].as_str().map(str::to_owned);
+            if cursor.is_none() {
+                break;
+            }
+        }
+        let info = &hello["serverInfo"];
+        let server = info["title"]
+            .as_str()
+            .or_else(|| info["name"].as_str())
+            .map(str::to_owned);
+        Ok((connection, Offer { server, tools }))
     }
 
     fn id(&self) -> u64 {
@@ -289,8 +325,9 @@ impl Mcp {
                 HeaderValue::from_static(PROTOCOL),
             );
         }
-        if let Some((name, value)) = &self.common.auth {
-            headers.insert(name.clone(), value.clone());
+        let calls = (method == CALL).then(|| params["name"].as_str()).flatten();
+        if let Some((name, value)) = self.common.credential(calls).map_err(Failure::Other)? {
+            headers.insert(name, value);
         }
         let response = client
             .request(reqwest::Method::POST, &self.common.base)
@@ -341,6 +378,17 @@ impl Failure {
             Self::Other(text) => text,
         }
     }
+}
+
+fn offered(tool: &Value) -> Option<Offered> {
+    Some(Offered {
+        name: tool["name"].as_str()?.to_owned(),
+        description: tool["description"].as_str().unwrap_or_default().to_owned(),
+        input_schema: tool["inputSchema"].clone(),
+        reads_only: tool["annotations"]["readOnlyHint"]
+            .as_bool()
+            .unwrap_or(false),
+    })
 }
 
 /// The JSON-RPC message answering `id`, from a plain JSON body or from an event stream's `data:` lines.

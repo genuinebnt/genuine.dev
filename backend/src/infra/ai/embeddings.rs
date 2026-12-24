@@ -177,7 +177,7 @@ async fn embed_texts(
             return Err(error);
         }
     };
-    let usage = super::usage_of(&response.usage);
+    let usage = super::usage_of(&response.usage, None);
     sent.ended(Outcome::Ok, &usage, &[]).await;
     // pgvector stores f32; the providers return f64 for precision they don't actually carry.
     Ok(Embedded {

@@ -136,19 +136,30 @@ pub(super) async fn take_back(
     request: Request,
     failure: &str,
 ) -> Result<Reversal, ToolError> {
+    let (status, _) = send_back(dispatch, entry, key, target, request).await?;
+    Ok(if (200..300).contains(&status) {
+        Reversal::Noted
+    } else {
+        Reversal::Refused(format!("{failure} ({status}). Nothing was changed"))
+    })
+}
+
+/// The route's own answer to what [`take_back`] sends, for a caller that tells its refusals apart.
+pub(super) async fn send_back(
+    dispatch: &dyn AdminDispatch,
+    entry: &super::journal::Entry,
+    key: Option<&str>,
+    target: Option<&str>,
+    request: Request,
+) -> Result<(u16, Value), ToolError> {
     let request = with_note(
         request,
         serde_json::json!({ "undo": { "entry": entry.id, "key": key, "target": target } }),
     );
     // The audit actor column is short: the run id alone fits, and the journal route's own audit row says it was an undo.
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, _) = dispatch
+    dispatch
         .write(request.verb, request.uri, request.body, run)
         .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Noted
-    } else {
-        Reversal::Refused(format!("{failure} ({status}). Nothing was changed"))
-    })
+        .map_err(failed)
 }

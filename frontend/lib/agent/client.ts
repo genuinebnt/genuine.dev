@@ -2,6 +2,7 @@ import type { AgentResult } from "../actions/registry";
 import { ownerFetch } from "../auth/session";
 import type { ChatMode } from "./composer";
 import type { Background, OpenPage } from "./context";
+import type { Step } from "./reducer";
 import type { Place } from "./waiting";
 import { takeFrames } from "./stream";
 import type { Finding, Frame } from "./wire";
@@ -174,6 +175,22 @@ async function answer(run: string, action: string, body: unknown): Promise<void>
     await new Promise((resolve) => setTimeout(resolve, RECONNECT_DELAYS_MS[0]));
     await post(run, action, body);
   }
+}
+
+/**
+ * Where a new version of an answer takes over from the old one: once a step was answered, at a step that is taken again, or where
+ * the answer ended badly.
+ */
+export type GoOnFrom = { from: "after"; call: string } | { from: "again"; call: string } | { from: "stop" };
+
+/** Starts a new version of the answer `run` in `thread` that keeps everything up to `from`. The old one stays, as its other version. */
+export const forkRun = (thread: string, run: string, from: GoOnFrom): Promise<void> => post(run, "fork", { thread, ...from });
+
+/** What an answer that is over did, step by step, as long as its log is kept. */
+export async function keptSteps(run: string): Promise<Step[]> {
+  const res = await ownerFetch(`/api/admin/agent/runs/${run}/steps`, { cache: "no-store" });
+  if (!res.ok) throw await refusal(res);
+  return res.json();
 }
 
 /** The owner pressed Stop. */

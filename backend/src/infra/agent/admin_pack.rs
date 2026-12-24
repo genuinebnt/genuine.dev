@@ -1,6 +1,6 @@
 //! The `admin` pack (docs/AGENT-PLAN.md §60, batch 1): the assistant reads anything the admin pages read, through the same
-//! endpoints. Two tools keep the prompt small whatever the number of operations: `admin.find` lists the reads that match a
-//! few words, and `admin.read` runs one by name. Both only read.
+//! endpoints. Two tools keep the prompt small whatever the number of operations: `admin.find` lists the reads and the places
+//! on screen that match a few words, and `admin.read` runs one read by name. Both only read.
 
 use std::sync::Arc;
 
@@ -12,6 +12,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use super::admin_ops::{self, READS};
+use super::places;
 
 /// How a tool reaches an endpoint: the host runs the request as the owner, through its own router, so a tool can never do
 /// more than the page could. Returns the status and the JSON body (a non-JSON body as a string).
@@ -138,9 +139,11 @@ impl Tool for Find {
                 .into_iter()
                 .map(admin_ops::describe)
                 .collect();
-            Ok(ToolOutput::content(
-                json!({ "operations": found, "total_operations": READS.len() }),
-            ))
+            Ok(ToolOutput::content(json!({
+                "operations": found,
+                "total_operations": READS.len(),
+                "places": places::find(&args.query, FIND_LIMIT),
+            })))
         })
     }
 }
@@ -230,7 +233,9 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
             descriptor: descriptor(
                 "admin.find",
                 "Lists the admin reads that match a few words (drafts, analytics, series, ideas, comments, newsletter, health, \
-                 deploys, settings and more), each with its name and parameters. Call it first, then admin.read.",
+                 deploys, settings and more), each with its name and parameters. Call it first, then admin.read. Also lists \
+                 the places with that name: pages, single settings and editor blocks, each with the address to open. Use it \
+                 when the owner asks where something is or how to change it.",
                 json!({
                     "type": "object",
                     "properties": { "query": { "type": "string", "description": "A few words for what you need, e.g. 'post analytics' or 'drafts'" } }

@@ -15,7 +15,7 @@ import {
   type WorkflowList,
   type WorkflowTrigger,
 } from "../../../lib/admin/workflows";
-import { Segmented } from "./controls";
+import Segmented from "../../ui/Segmented";
 import SettingField from "./SettingField";
 import { PredicateEditor } from "./WorkflowSteps";
 

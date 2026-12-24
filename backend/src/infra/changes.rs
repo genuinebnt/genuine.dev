@@ -142,7 +142,9 @@ impl PgDocumentChanges {
         &self,
         document_id: Uuid,
         change: &StoredChange,
+        journal: Option<&crate::app::ports::ChangeNote>,
     ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let done = sqlx::query(
             "insert into document_changes (id, document_id, noted_on, note, created_at) \
              values ($1, $2, $3, $4, $5) on conflict (id) do nothing",
@@ -152,9 +154,13 @@ impl PgDocumentChanges {
         .bind(change.noted_on)
         .bind(&change.note)
         .bind(change.created_at)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(done.rows_affected() > 0)
+        if done.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 
     /// Removes one of a document's notes; false when it has no note with that id. `journal` is the assistant's journal row

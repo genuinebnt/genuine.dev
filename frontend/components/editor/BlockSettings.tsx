@@ -10,7 +10,7 @@ import { soleImage } from "../../lib/editor/blocks";
 import { cleanSetting, readSettings, settingsOf, TWO_WAYS, writeSetting, type Setting } from "../../lib/editor/blockSettings";
 import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
 import { isRunnableLanguage } from "../../lib/runCode";
-import { Segmented } from "../admin/settings/controls";
+import Segmented from "../ui/Segmented";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
 import { draftAlt, setImageWords } from "./aiTasks";

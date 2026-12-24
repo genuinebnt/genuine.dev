@@ -124,6 +124,8 @@ chacha20poly1305 = "0.11"
 sha2 = "0.11"
 sha1 = "0.11"
 rig-core = { version = "0.47", features = ["reqwest"] }
+# The client rig sends with, to open the provider's connection ahead of a question.
+rig-reqwest = { version = "0.47", default-features = false }
 rig-agent = "0.47"
 futures-util = "0.3"
 sysinfo = "0.40.1"

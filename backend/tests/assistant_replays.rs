@@ -13,6 +13,7 @@ use agent_core::{
 use agent_ports::{RunStore, StepRecord};
 use genuine_dev::infra::agent::assistant::Opening;
 use genuine_dev::infra::agent::chat_mode::ChatMode;
+use genuine_dev::infra::agent::dials::Standing;
 use genuine_dev::infra::agent::domains::{AgentDomains, DomainSettings};
 use genuine_dev::infra::agent::eval_cases::{self, Decision};
 use genuine_dev::infra::agent::replay::{Course, Fate, Recording};
@@ -380,7 +381,7 @@ async fn stored(pool: &PgPool, mode: ChatMode, calls: Vec<Call>, cause: Option<&
         .execute(pool)
         .await
         .expect("thread");
-    run_index::register_chat(pool, run, Uuid::now_v7(), None, mode)
+    run_index::register_chat(pool, run, Uuid::now_v7(), None, mode, &Standing::default())
         .await
         .expect("run");
     sqlx::query("insert into agent_thread_turns (run_id, thread_id, prompt) values ($1, $2, 'Look after it')")

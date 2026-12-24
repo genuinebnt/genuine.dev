@@ -56,7 +56,7 @@ impl RigModel {
         self
     }
 
-    /// Prices steps for providers that report tokens but no cost.
+    /// Prices steps at `pricing`, whatever the provider's client works out for them.
     pub fn with_pricing(mut self, pricing: Pricing) -> Self {
         self.pricing = Some(pricing);
         self

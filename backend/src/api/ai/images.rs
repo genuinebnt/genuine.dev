@@ -254,7 +254,7 @@ pub async fn accept(
         .decode(request.base64.trim())
         .map_err(|_| ApiError::BadRequest("the picture could not be read".to_owned()))?;
     let prompt = outgoing_prompt(&request.prompt, PROMPT_LIMIT);
-    let url = save_image(&pool, &site_settings, &bytes, "generated image").await?;
+    let url = save_image(&pool, &site_settings, &bytes, "generated image", None).await?;
     PgMediaRepository::new(pool)
         .mark_generated(&url, &prompt)
         .await?;

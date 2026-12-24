@@ -662,6 +662,17 @@ fn a_denied_admission_suspends_and_raising_the_cap_resumes_the_same_step() {
 }
 
 #[test]
+fn a_run_held_by_the_budget_is_not_ended_by_the_wall_clock() {
+    let cfg = config();
+    let held = apply(started(&cfg), Event::AdmitDenied { now_ms: 10 }, &cfg);
+    let week = 7 * 24 * 3_600_000;
+
+    let ticked = apply(held.run, Event::Tick { now_ms: week }, &cfg);
+
+    assert_eq!(ticked.run.state, RunState::BudgetStopped);
+}
+
+#[test]
 fn a_model_failure_ends_the_run_with_its_class() {
     let cfg = config();
     let stepped = apply(

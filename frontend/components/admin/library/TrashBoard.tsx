@@ -30,7 +30,7 @@ import { showToast } from "../../../lib/toast";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import EmptyState from "../../ui/EmptyState";
 import LoadError from "../LoadError";
-import { Segmented } from "../settings/controls";
+import Segmented from "../../ui/Segmented";
 import FillBar from "../../ui/FillBar";
 import LibraryRail from "./LibraryRail";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";

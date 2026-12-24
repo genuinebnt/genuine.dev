@@ -4,6 +4,7 @@
 
 mod support;
 
+use futures_util::StreamExt;
 use genuine_dev::app::ports::SiteSettingsRepository;
 use genuine_dev::domain::ReferenceSearchSettings;
 use genuine_dev::domain::attached_file::AttachedFile;
@@ -106,6 +107,66 @@ async fn old_conversations_go_only_once_the_owner_chose_a_time_and_then_only_to_
     retention::clear_old(&pool).await.expect("the job");
     assert_eq!(listed(&pool, Listing::Chats).await, ["New", "Pinned"]);
     assert_eq!(listed(&pool, Listing::Deleted).await, ["Old"]);
+}
+
+/// A run of the owner's with one step, one tool note and one long result.
+async fn run_with_details(pool: &PgPool, state: &str) -> Uuid {
+    let run = Uuid::now_v7();
+    for statement in [
+        "insert into agent_runs (id, audience, state) values ($1, 'admin', 'running')",
+        "insert into agent_run_steps (run_id, seq, at_ms, kind, payload) values ($1, 0, 0, 'started', '{}')",
+        "insert into agent_run_frames (run_id, kind, frame) values ($1, 'progress', '{}')",
+    ] {
+        sqlx::query(statement)
+            .bind(run)
+            .execute(pool)
+            .await
+            .expect("a run");
+    }
+    sqlx::query("update agent_runs set state = $2 where id = $1")
+        .bind(run)
+        .bind(state)
+        .execute(pool)
+        .await
+        .expect("its state");
+    run
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deleting_the_steps_leaves_the_answers_and_whatever_is_still_going() {
+    let pool = fresh_database().await;
+    conversation(&pool, "Rings").await;
+    let over = run_with_details(&pool, "finished").await;
+    let going = run_with_details(&pool, "running").await;
+    assert_eq!(keeping::runs_with_details(&pool).await.expect("a count"), 1);
+
+    let copy: Vec<_> = data_export::steps(pool.clone()).collect().await;
+    assert_eq!(copy.len(), 2, "a copy can be taken first");
+
+    let deleted = keeping::delete_run_details(&pool).await.expect("deleted");
+
+    assert_eq!(deleted, 1);
+    assert_eq!(keeping::runs_with_details(&pool).await.expect("a count"), 0);
+    for table in ["agent_run_steps", "agent_run_frames"] {
+        let left: Vec<Uuid> =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("select run_id from {table}")))
+                .fetch_all(&pool)
+                .await
+                .expect("what is left");
+        assert_eq!(left, [going], "{table}");
+    }
+    let summary: bool =
+        sqlx::query_scalar("select exists (select 1 from agent_runs where id = $1)")
+            .bind(over)
+            .fetch_one(&pool)
+            .await
+            .expect("the summary");
+    assert!(summary, "how it ended is still known");
+    let answer: Option<String> = sqlx::query_scalar("select answer from agent_thread_turns")
+        .fetch_one(&pool)
+        .await
+        .expect("the conversation");
+    assert_eq!(answer.as_deref(), Some("It never grows."));
 }
 
 #[tokio::test(flavor = "multi_thread")]

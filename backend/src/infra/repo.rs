@@ -12,6 +12,8 @@ use crate::domain::{
     Status, merge_related,
 };
 use crate::error::AppError;
+use crate::infra::agent::journal::commit_noted;
+use crate::infra::agent::{lifecycle_pack, media_pack};
 use crate::infra::search_text::reader_text;
 use crate::infra::settings_history;
 
@@ -347,10 +349,10 @@ impl ContentRepository for PgContentRepository {
     ) -> Result<Option<Uuid>, AppError> {
         let mut tx = self.pool.begin().await?;
         let entry = crate::infra::trash::discard_document(&mut tx, slug.as_str()).await?;
-        if let Some(note) = note {
-            crate::infra::agent::journal::note_in(&mut tx, note).await?;
-        }
-        tx.commit().await?;
+        let trashed = note
+            .zip(entry)
+            .map(|(note, entry)| lifecycle_pack::noting_trashed(note, entry));
+        commit_noted(tx, trashed.as_ref().or(note)).await?;
         Ok(entry)
     }
 
@@ -1248,6 +1250,34 @@ impl PgMediaRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// Records a new upload. With the assistant's journal row for it, the row is written in the same transaction and says
+    /// what the library holds now, which only this insert knows.
+    pub async fn add(
+        &self,
+        url: &str,
+        original_name: &str,
+        mime: &str,
+        byte_size: i64,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        let created_at: OffsetDateTime = sqlx::query_scalar(
+            "insert into media (id, url, original_name, mime, byte_size) \
+             values ($1, $2, $3, $4, $5) returning created_at",
+        )
+        .bind(Uuid::now_v7())
+        .bind(url)
+        .bind(original_name)
+        .bind(mime)
+        .bind(byte_size)
+        .fetch_one(&mut *tx)
+        .await?;
+        let note = note.map(|note| {
+            media_pack::noting_added(note, url, original_name, mime, byte_size, created_at)
+        });
+        commit_noted(tx, note.as_ref()).await
+    }
 }
 
 impl MediaRepository for PgMediaRepository {
@@ -1267,18 +1297,7 @@ impl MediaRepository for PgMediaRepository {
         mime: &str,
         byte_size: i64,
     ) -> Result<(), AppError> {
-        sqlx::query(
-            "insert into media (id, url, original_name, mime, byte_size) \
-             values ($1, $2, $3, $4, $5)",
-        )
-        .bind(Uuid::now_v7())
-        .bind(url)
-        .bind(original_name)
-        .bind(mime)
-        .bind(byte_size)
-        .execute(&self.pool)
-        .await?;
-        Ok(())
+        self.add(url, original_name, mime, byte_size, None).await
     }
 
     async fn list(&self) -> Result<Vec<MediaAsset>, AppError> {
@@ -1316,7 +1335,9 @@ impl MediaRepository for PgMediaRepository {
         mime: &str,
         byte_size: i64,
         created_at: OffsetDateTime,
+        note: Option<&ChangeNote>,
     ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let result = sqlx::query(
             "insert into media (id, url, original_name, mime, byte_size, created_at) \
              values ($1, $2, $3, $4, $5, $6) on conflict (url) do nothing",
@@ -1327,9 +1348,13 @@ impl MediaRepository for PgMediaRepository {
         .bind(mime)
         .bind(byte_size)
         .bind(created_at)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(result.rows_affected() > 0)
+        if result.rows_affected() == 0 {
+            return Ok(false);
+        }
+        commit_noted(tx, note).await?;
+        Ok(true)
     }
 }
 

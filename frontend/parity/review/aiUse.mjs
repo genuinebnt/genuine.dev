@@ -24,7 +24,7 @@ function report() {
   const cells = Array.from({ length: DAYS }, (_, step) =>
     FEATURES.map(({ group, who, model, requests, each }) => {
       const count = Math.round(requests * busy(step));
-      return { step, group, model, who, requests: count, failed: Math.round(count / 30), sent: count * each, back: count * 40 };
+      return { step, group, model, who, requests: count, failed: Math.round(count / 30), sent: count * each, back: count * 40, cost_micros: Math.round(count * each * 0.1 + count * 16) };
     }),
   ).flat();
   const sum = (rows, key) => rows.reduce((all, row) => all + row[key], 0);
@@ -32,7 +32,7 @@ function report() {
   const rowsBy = (side, nameOf) =>
     [...new Set(cells.map((cell) => cell[side]))].map((key) => {
       const own = cells.filter((cell) => cell[side] === key);
-      return { key, name: nameOf(key), requests: sum(own, "requests"), failed: sum(own, "failed"), tokens: sum(own, "sent") + sum(own, "back"), wait_ms: FEATURES.find((feature) => Object.values(feature).includes(key)).wait_ms };
+      return { key, name: nameOf(key), requests: sum(own, "requests"), failed: sum(own, "failed"), tokens: sum(own, "sent") + sum(own, "back"), cost_micros: sum(own, "cost_micros"), wait_ms: FEATURES.find((feature) => Object.values(feature).includes(key)).wait_ms };
     });
   const job = (key, group, times) => {
     const own = cells.filter((cell) => cell.group === group);
