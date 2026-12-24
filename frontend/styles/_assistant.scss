@@ -305,6 +305,14 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   .ag-hs .k-btn.xs { min-height: 44px; }
 }
 
+// In ⌘K, in its type (`_search.scss`).
+.sp-ans {
+  .ag-pd { gap: 12px; padding: 14px; font-size: inherit; color: var(--fg); .h { padding-inline-end: 28px; font: 600 13px/1.45 var(--sans); overflow-wrap: anywhere; } }
+  .ag-pd .k-ai-acts { gap: 8px; button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; font-size: 13px; } .k-hint { border-color: transparent; background: color-mix(in oklab, currentColor 18%, transparent); color: inherit; } .go { background: var(--grn); border-color: var(--grn); } }
+  .ag-hs .e { min-block-size: 46px; padding: 10px 14px; border-block-start: 0; font-size: 13.5px; + .e { border-block-start: 1px solid var(--line2); } }
+}
+.sp-sheet .sp-ans .ag-pd .k-ai-acts button { height: 44px; padding-inline: 16px; font-size: 15px; }
+
 // Phone: the shared sheet (`_sheet.scss`), up to the header, where the conversation scrolls above its message box.
 .ag-sheet {
   .k-sheet { block-size: calc(var(--sheet-h) - var(--nav-h)); max-block-size: none; }
@@ -525,7 +533,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hs .e{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-block-size:38px;padding:4px 12px;border-block-start:1px solid var(--line2);font-size:13px;color:var(--mut)}
 .ag-hs .e b{color:var(--fg);font-weight:600;overflow-wrap:anywhere}
 .ag-hs .e small{display:block;font:500 11px var(--mono);color:var(--dim);overflow-wrap:anywhere}
-.ag-hs .e .ag-sv{margin-block-start:0}
+.ag-hs .e .ag-sv{justify-self:center;width:9px;height:9px;border-radius:50%;background:var(--grn);&.w{background:var(--warn)}&.i{background:var(--dim)}}
 .ag-hs .e.undone{opacity:.7}
 .ag-hs .e.undone b{text-decoration:line-through}
 .ag-hs .e.cf{background:color-mix(in oklab,var(--warn) 7%,transparent)}

@@ -58,7 +58,10 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
 - **The gateway** fronts every site on the box, so `deploy.sh` validates a changed `gateway/Caddyfile` before anything is
   replaced, and the running Caddy then reads it (`caddy reload`) without closing a connection. Its container is replaced only
   when its own settings in the compose file change, which cuts every site off for about a second.
-- **Disk hygiene:** `deploy.sh` removes dangling layers and every genuine.dev image except the deployed one.
+- **Disk hygiene:** before it pulls, `deploy.sh` trims Docker's build cache (every site's) to the newest 4 GB (`BUILD_CACHE_KEEP`)
+  and removes dangling layers and every genuine.dev image except the running release and the one `rollback` starts. At the end it
+  logs how full the disk is and what uses it (lines with `deploy: disk:`; sizes only, the log is public). It never touches a volume,
+  a backup or an upload.
   Container logs use Docker's `local` driver (5 × 10 MB, compressed). `ops/` has the weekly prune timer.
 
 ## What a reader notices
@@ -242,9 +245,9 @@ It builds the backend and frontend images (and the runner when `COMPOSE_PROFILES
 Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL=1`, so the registry is not involved.
 That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
 the backend never becomes healthy. The smoke test then fetches `/healthz`, `/` and the first post from `SITE_URL`.
-Nothing from `.env` is printed. The first build takes long (see below); later ones reuse Docker's layer cache. After a successful deploy the script trims
+Nothing from `.env` is printed. The first build takes long (see below); later ones reuse Docker's layer cache. `deploy.sh` trims
 that cache to the newest 4 GB (`BUILD_CACHE_KEEP=6GB deploy/deploy-manual.sh` changes it), because each build adds about
-10 GB and two deploys filled the 38 GB disk; images are not touched, so `rollback` still works. The
+10 GB and two deploys filled the 38 GB disk. The
 release a deploy replaces is kept, which is what `rollback` starts. As with CI, a rollback across a release that
 added a migration needs the backup instead (see "Keeping data safe").
 

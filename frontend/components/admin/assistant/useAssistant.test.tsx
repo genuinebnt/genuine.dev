@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentRefused } from "../../../lib/agent/client";
 import type { Frame } from "../../../lib/agent/wire";
+import { tellNewTurn } from "../../../lib/agent/newTurns";
 import { useAssistant } from "./useAssistant";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -319,5 +320,49 @@ describe("a message sent while every place is taken", () => {
     expect(takeBack).not.toHaveBeenCalled();
     await act(async () => void chat.send("draw it"));
     expect(takeBack).toHaveBeenCalledWith("r1");
+  });
+});
+
+describe("a question asked in the open conversation from elsewhere", () => {
+  const asked = [...answered("t1").turns_list, { run_id: "r2", prompt: "asked in ⌘K", answer: null, status: "running", created_at: "2026-12-22T10:01:00Z" }];
+  const questions = () => chat.turns.flatMap((turn) => (turn.role === "me" ? [turn.text] : []));
+
+  it("appears in the chat with its answer as it is written", async () => {
+    getThread.mockResolvedValueOnce(answered("t1"));
+    await act(() => chat.openThread("t1"));
+    getThread.mockResolvedValue({ ...stored("t1"), turns_list: asked });
+    followRun.mockImplementation(async (_run: string, onFrame: (frame: unknown) => void) => {
+      onFrame({ t: "started", run: "r2", contract: "0.13.0" });
+      onFrame({ t: "text", text: "Half an ans" });
+      await new Promise(() => undefined);
+    });
+    await act(async () => tellNewTurn({ thread: "t1", run: "r2" }));
+    expect(questions()).toEqual(["a question", "asked in ⌘K"]);
+    expect(chat.turns.at(-1)).toMatchObject({ view: { text: "Half an ans" } });
+  });
+
+  it("waits for the answer being written here", async () => {
+    let end: () => void = () => undefined;
+    startRun.mockImplementation(async (request: { onThread: (id: string) => void }, onFrame: (frame: unknown) => void) => {
+      request.onThread("t1");
+      onFrame({ t: "started", run: "r1", contract: "0.13.0" });
+      await new Promise<void>((resolve) => (end = resolve));
+      onFrame({ t: "finished", run: { id: "r1", state: { state: "done" }, steps: 1, usage: {} } });
+    });
+    getThread.mockResolvedValue({ ...stored("t1"), turns_list: asked.map((turn) => ({ ...turn, answer: "done", status: "finished" })) });
+    await act(async () => void chat.send("a question"));
+    await act(async () => tellNewTurn({ thread: "t1", run: "r2" }));
+    expect(questions()).toEqual(["a question"]);
+    await act(async () => end());
+    expect(questions()).toEqual(["a question", "asked in ⌘K"]);
+  });
+
+  it("leaves a chat on another conversation alone", async () => {
+    getThread.mockResolvedValue(answered("t1"));
+    await act(() => chat.openThread("t1"));
+    const before = chat.listVersion;
+    await act(async () => tellNewTurn({ thread: "t2", run: "r9" }));
+    expect(getThread).toHaveBeenCalledTimes(1);
+    expect(chat.listVersion).toBe(before + 1);
   });
 });

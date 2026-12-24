@@ -39,13 +39,13 @@ import {
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
 import { readPins, withPinToggled, writePins } from "../../lib/search/pins";
-import { answerActions, mainAction, matchingActions, pinIdOf, pressed, rowActions, type RowAction, type RowActionId } from "../../lib/search/rowActions";
+import { mainAction, matchingActions, pinIdOf, pressed, rowActions, talkActions, type RowAction, type RowActionId } from "../../lib/search/rowActions";
 import { CARD_NAMES, type PaletteCard } from "../../lib/search/cards";
 import { usePaletteCards } from "../../lib/search/usePaletteCards";
 import { useAskConversation, type AskAbout } from "../../lib/search/useAskConversation";
 import { useEarlierChats } from "../../lib/search/useEarlierChats";
+import { useKeptRow } from "../../lib/search/useKeptRow";
 import { lookingAt, openOn, pageKind } from "../../lib/agent/looking";
-import { waitingForOwner } from "../../lib/agent/reducer";
 import { titleOf } from "../../lib/agent/fromAnswer";
 import { adminList, adminSave } from "../../lib/admin/client";
 import { useSiteShape } from "../../lib/search/useSiteShape";
@@ -73,7 +73,8 @@ import { Preview } from "./Preview";
 import ScheduleForm from "./ScheduleForm";
 import { actionsFor, type AgentAction } from "../../lib/agent/actions";
 import { useAssistantOn } from "../../lib/agent/available";
-import { dockAvailable, openAssistant } from "../../lib/agent/dock";
+import { useReading } from "../../lib/agent/finished/open";
+import { handToAssistant, openAssistant } from "../../lib/agent/dock";
 import { resumeReading } from "../../lib/resumeReading";
 import { KeyHint } from "../KeyHint";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
@@ -190,18 +191,25 @@ export default function SearchPalette({
     };
   }, [onListening, typedEarly]);
 
-  const { reset: endTalk, send: sendQuestion, sending } = talk;
-  // Each opening of the palette starts a new conversation; the last one is under Earlier.
+  const { reset: endTalk, putAway, send: sendQuestion, sending, active: talking } = talk;
+  // The assistant's words half typed when the palette closed, and whether they were for the conversation or for a new one.
+  const halfTyped = useRef({ words: "", inTalk: false });
+  useEffect(() => {
+    // Words that wait for the conversation are not lost while only the list is on screen.
+    if (state.open && asking && (state.query || halfTyped.current.inTalk === talking)) halfTyped.current = { words: state.query, inTalk: talking };
+  }, [state.open, asking, state.query, talking]);
+
+  // Closing puts the conversation away as it is. The next question starts another, unless the owner goes on with this one.
   useEffect(() => {
     if (state.open) return;
-    endTalk();
+    putAway();
     setWaiting(null);
     setTopicChoice(null);
     setBack(null);
     setCardAt(null);
     setAskedRow(null);
     setPageLeftOut(false);
-  }, [state.open, endTalk]);
+  }, [state.open, putAway]);
 
   // What a question is about besides its words, shown as a chip in the bar that can be taken off.
   const here = index?.documents.find(({ slug }) => slug === readableSlug(pathname))?.title;
@@ -243,10 +251,18 @@ export default function SearchPalette({
     if (state.open) inputRef.current?.focus();
   }, [state.open, phone]);
 
-  // "Try again" takes the focus with it when it goes. A phone is left alone: focus there raises the keyboard.
+  // "Try again" and an answered change take the focus with them when they go. A phone is left alone: focus there raises the keyboard.
+  const asked = talk.turns.length;
+  const changesWaiting = talk.waiting.length;
   useEffect(() => {
     if (state.open && !phone) inputRef.current?.focus();
-  }, [talk.messages, state.open, phone]);
+  }, [asked, changesWaiting, state.open, phone]);
+
+  // A post read with its changes in it lies over the page, so the palette makes way.
+  const readingPost = useReading() !== null;
+  useEffect(() => {
+    if (readingPost) dispatch({ type: "close" });
+  }, [readingPost]);
 
   const { palette: paletteRef, chip: sizeChipRef, style: paletteStyle, startDrag, reset: resetSize, onKey: onResizeKey } = usePaletteResize();
 
@@ -352,6 +368,9 @@ export default function SearchPalette({
   // "publish …", "unpublish …", "schedule … friday 9am": the documents the verb applies to, above the search results.
   const lifecycleItems = useLifecycleItems(state.open && (!!intent.lifecycle || state.scheduling));
   const { chats, archive } = useEarlierChats(state.open && asking, talk.thread);
+  const kept = useKeptRow(talk.kept, chats, state.open && asking && !talking);
+  const keptId = talk.kept?.id;
+  const earlier = useMemo(() => chats.filter(({ id }) => id !== keptId), [chats, keptId]);
   const askPublish = useAskPublish();
   const workflowItems = useWorkflowItems(state.open && !!intent.run);
   const workflowRows = useMemo(() => (intent.run ? workflowCommands(intent.run.text, workflowItems, (name) => void startWorkflow(name)) : []), [intent.run, workflowItems]);
@@ -381,17 +400,18 @@ export default function SearchPalette({
       tags: query && !early ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
       commands: [...nextRows, ...lifecycleRows, ...workflowRows, ...found.commands],
-      chats,
+      chats: earlier,
+      kept,
       tools: scope === "all" ? toolAnswer : null,
     };
-  }, [chats, query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, nextRows, lifecycleRows, workflowRows, toolAnswer]);
+  }, [earlier, kept, query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, nextRows, lifecycleRows, workflowRows, toolAnswer]);
   // Words typed in the assistant are the question, so what it offers to do is listed only before anything is typed or asked.
   // Its findings need no model, so they stay while it can't answer; its actions do not.
   const allGroups = useMemo(() => {
-    if (asking && (query || talk.active)) return [];
+    if (asking && (query || talking)) return [];
     // What it offers is about the page behind the palette, so not where the question is about a row.
     return buildGroups(groupInput).filter(({ key }) => (key !== "cmd-agent" || askGate.ready) && (!askedRow || key === "earlier"));
-  }, [asking, query, talk.active, askGate.ready, groupInput, askedRow]);
+  }, [asking, query, talking, askGate.ready, groupInput, askedRow]);
   // What each tab would list for the words typed; with nothing typed there is nothing to count.
   const typed = state.query.trim() !== "";
   const counts = useMemo(() => (typed && !asking ? scopeCounts({ ...groupInput, tools: toolAnswer }) : null), [typed, asking, groupInput, toolAnswer]);
@@ -406,15 +426,17 @@ export default function SearchPalette({
   const card = bare && cardAt !== null ? cards.at(cardAt) : undefined;
   const selected = useMemo<PaletteItem | undefined>(() => (card ? { type: "card", card } : items.at(selectedIndex)), [card, items, selectedIndex]);
 
-  // What can be done with the last answer, or with the selected row. The keys of each work with the list closed too.
-  const answer = asking && !sending ? talk.messages.at(-1) : undefined;
-  const panelThread = talk.thread && dockAvailable(pathname) && (!talk.view || waitingForOwner(talk.view).length > 0) ? talk.thread : null;
+  // What can be done in the conversation, or with the selected row. The keys of each work with the list closed too.
+  const inTalk = asking && talking;
+  const lastTurn = talk.turns.at(-1);
+  const answer = inTalk && !sending && changesWaiting === 0 ? lastTurn?.view.text || null : null;
+  const started = talk.thread !== null;
   const selectedPin = selected ? pinIdOf(selected) : null;
   const pinned = selectedPin !== null && pins.includes(selectedPin);
   const actions = useMemo<RowAction[]>(() => {
-    if (answer?.role === "assistant") return answerActions({ insertable, panel: panelThread !== null });
+    if (inTalk) return talkActions({ answered: answer !== null, answering: sending, started, insertable });
     return selected ? rowActions(selected, { signedIn, canAsk: askGate.ready, insertable, pinned }) : [];
-  }, [answer, insertable, panelThread, selected, signedIn, askGate.ready, pinned]);
+  }, [inTalk, answer, sending, started, insertable, selected, signedIn, askGate.ready, pinned]);
   // ⌘K with nothing to act on opens nothing: the keyboard stays with the results.
   const nothingToDo = state.actions !== null && actions.length === 0;
   useEffect(() => {
@@ -451,11 +473,24 @@ export default function SearchPalette({
     dispatch({ type: "close" });
   }
 
- /** ⇥ and Ask AI: words already typed are asked straight away, and going back brings the search back. */
+  /** ⇥ and Ask AI: words already typed are asked straight away, and going back brings the search back. */
   function toggleAssistant() {
-    if (!asking) setWaiting(state.query.trim() || null);
+    const words = state.query.trim();
+    if (!asking) setWaiting(words || null);
     setAskedRow(null);
     dispatch({ type: "toggleAssistant" });
+    if (!asking && !words) bringBack(talking);
+  }
+
+  /** Puts words left half typed back in the box: the conversation's in the conversation, a new question's outside it. */
+  function bringBack(inTalk: boolean) {
+    const { words, inTalk: theirs } = halfTyped.current;
+    if (words && theirs === inTalk) dispatch({ type: "type", query: words });
+  }
+
+  function goOn() {
+    talk.goOn();
+    bringBack(true);
   }
 
   /** One step back: from the actions, the assistant or the words, and out of the palette once there is nothing left to go back from. */
@@ -473,10 +508,13 @@ export default function SearchPalette({
 
   const openPage = (href: string) => void closeTopLayer().then(() => router.push(href));
 
-  function openInPanel() {
-    if (!panelThread) return;
+  /** Hands the conversation to the assistant's own window, where it goes on from here. */
+  function openInChat() {
+    const thread = talk.thread ?? talk.kept?.id;
+    if (!thread) return;
+    endTalk();
     close();
-    openAssistant({ thread: panelThread });
+    handToAssistant({ thread }, pathname, openPage);
   }
 
   const copy = (text: string) => void copyWithToast(text, "Copied", text.length > 60 ? `${text.slice(0, 60)}…` : text);
@@ -498,9 +536,10 @@ export default function SearchPalette({
   /** What ↵ or a press does with a row; with ⌘ it opens beside this page, or writes a result into the post being edited. */
   function activate(item: PaletteItem, newTab = false) {
     if (item.type === "chat") {
-      talk.open(item.chat.id);
+      void talk.open(item.chat.id, item.chat.title);
       return;
     }
+    if (item.type === "kept") return goOn();
     if (item.type === "card") {
       openCard(item.card);
       return;
@@ -536,15 +575,19 @@ export default function SearchPalette({
   }
 
   function newDraftFrom(content: string) {
-    const question = talk.messages.findLast((message) => message.role === "user")?.content ?? "";
+    const question = lastTurn?.question ?? "";
     adminSave({ slug: "", kind: "post", title: titleOf(question, content), summary: "", status: "draft", scheduled_at: null, body: content, cover_image: null, series: null, metadata: {} }).then(
       ({ slug }) => openPage(`/admin/edit/${slug}`),
       () => talk.fail("Couldn't create a draft from that answer. Try again."),
     );
   }
 
-  function onAnswer(id: RowActionId, content: string) {
+  function onTalk(id: RowActionId, content: string) {
     switch (id) {
+      case "chat":
+        return openInChat();
+      case "stop":
+        return talk.stop();
       case "copy":
         return copy(content);
       case "insert":
@@ -556,8 +599,6 @@ export default function SearchPalette({
         return talk.again();
       case "again-small":
         return talk.again({ smallModel: true });
-      case "panel":
-        return openInPanel();
       case "new-chat":
         return endTalk();
     }
@@ -579,6 +620,8 @@ export default function SearchPalette({
       case "hide":
         setCardAt(null);
         return item.type === "card" ? toggleCard(item.card.id) : undefined;
+      case "chat":
+        return openInChat();
       case "archive":
         return item.type === "chat" ? archive(item.chat.id) : undefined;
     }
@@ -588,7 +631,7 @@ export default function SearchPalette({
     else if (id === "unpublish") void unpublish(slug, title);
     else if (id === "ask") {
       // Another subject, so another chat.
-      endTalk();
+      putAway();
       setAskedRow({ label: title, sentence: `The owner asks about the ${kind} “${title}” (slug: ${slug}). Answer about that ${kind}; read it first if you need to.`, open: { document: slug }, page: false });
       dispatch({ type: "toggleAssistant" });
     }
@@ -596,7 +639,7 @@ export default function SearchPalette({
 
   function perform({ id }: RowAction) {
     if (state.actions) dispatch({ type: "back" });
-    if (answer?.role === "assistant") onAnswer(id, answer.content);
+    if (inTalk) onTalk(id, answer ?? "");
     else if (selected) onRow(id, selected);
   }
 
@@ -628,7 +671,7 @@ export default function SearchPalette({
     e.stopPropagation();
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+  function onKeyDown(e: React.KeyboardEvent<HTMLElement>) {
     if (onResizeKey(e)) {
       e.preventDefault();
       return;
@@ -664,8 +707,7 @@ export default function SearchPalette({
           break;
         }
         const by = e.key === "ArrowDown" ? 1 : -1;
-        const asked = talk.messages.findLast((message) => message.role === "user");
-        if (by === -1 && asking && !state.query && asked) dispatch({ type: "type", query: asked.content });
+        if (by === -1 && inTalk && !state.query && lastTurn) dispatch({ type: "type", query: lastTurn.question });
         else if (!asking && selectedIndex <= 0 && (by === -1 ? !state.query || back !== null : back !== null)) recall(by === -1 ? 1 : -1);
         else dispatch({ type: "move", by, count: items.length });
         break;
@@ -703,23 +745,37 @@ export default function SearchPalette({
     }
   }
 
+  /** Keys pressed after a click beside the box still reach it; those with ⌘, ⌃ or ⌥ are left to the text selected in an answer. */
+  function onPaletteKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.defaultPrevented || state.scheduling || e.target instanceof HTMLInputElement) return;
+    if (e.key !== "Escape" && (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift")) return;
+    // The page's own one-letter keys are not meant while the window is over it.
+    e.stopPropagation();
+    inputRef.current?.focus();
+    if (e.key !== "Escape") return onKeyDown(e);
+    e.preventDefault();
+    // From the field a change is reworded in, back to the box and no further.
+    if (!(e.target instanceof HTMLTextAreaElement)) stepBack();
+  }
+
   if (!state.open && !phone) return null;
 
-  const hasAnswer = answer?.role === "assistant";
   const searching = typed && !asking;
   // The pane says what a row has no room for; before anything is typed the rows are places the reader knows.
   const beside = searching && !phone && selected !== undefined;
   const nothing = !asking && query !== "" && items.length === 0;
   const main: { label: string; keys: string; run: () => void } | null =
     asking && query
-      ? { label: "Ask", keys: "↵", run: askTyped }
-      : sending
-        ? { label: "Stop", keys: "", run: talk.stop }
-        : hasAnswer
-          ? { label: "Copy answer", keys: "⌘↵", run: () => copy(answer.content) }
-          : selected
-            ? { label: mainAction(selected).label, keys: "↵", run: () => activate(selected) }
-            : null;
+      ? sending
+        ? null
+        : { label: "Ask", keys: "↵", run: askTyped }
+      : inTalk
+        ? sending && changesWaiting === 0
+          ? { label: "Stop", keys: "", run: talk.stop }
+          : null
+        : selected
+          ? { label: mainAction(selected).label, keys: "↵", run: () => activate(selected) }
+          : null;
 
   const field = (
     <div className="sp-in">
@@ -739,12 +795,12 @@ export default function SearchPalette({
           typeQuery(e.target.value);
         }}
         onKeyDown={onKeyDown}
-        placeholder={asking ? (talk.active ? "Ask a follow-up…" : phone ? "Ask anything…" : "Ask anything about the site…") : phone ? "Search…" : "Search posts, pages and commands…"}
+        placeholder={asking ? (talking ? "Ask a follow-up…" : phone ? "Ask anything…" : "Ask anything about the site…") : phone ? "Search…" : "Search posts, pages and commands…"}
         aria-label={asking ? "Ask a question" : "Search"}
         role="combobox"
         aria-expanded="true"
         aria-controls="sp-results"
-        aria-activedescendant={card ? `sp-fact-${cardAt}` : selected && !hasAnswer ? `sp-opt-${selectedIndex}` : undefined}
+        aria-activedescendant={card ? `sp-fact-${cardAt}` : selected ? `sp-opt-${selectedIndex}` : undefined}
       />
       {asking
         ? about && (
@@ -858,8 +914,8 @@ export default function SearchPalette({
           {rows}
         </ul>
       </div>
-    ) : asking && (talk.active || talk.error) ? (
-      <AskPanel talk={talk} pages={documents} onOpenPage={openPage} onOpenPanel={panelThread ? openInPanel : null} />
+    ) : asking && (talking || talk.error) ? (
+      <AskPanel talk={talk} pages={documents} onOpenPage={openPage} />
     ) : (
       <div data-own-motion="" className={`sp-main${beside ? " pv" : ""}${bare && cards.length > 0 ? " has-cards" : ""}`}>
         {bare && cards.length > 0 && (
@@ -914,13 +970,15 @@ export default function SearchPalette({
     );
 
   const total = activeTopic || !counts ? { count: items.length, more: false } : counts[state.scope === "ask" ? "all" : state.scope];
-  const foot = (!phone || (asking && (sending || hasAnswer))) && (
+  const foot = (!phone || inTalk) && (
     <div className="sp-foot">
       <span className="sp-foot-l">
-        {asking ? (
+        {inTalk && changesWaiting > 0 ? (
+          "Waits for your yes"
+        ) : asking ? (
           <>
             <Icon name="chat" />
-            {talk.active ? "Saved to Earlier" : `Answers from ${documents.length} pages`}
+            {talking ? "Saved in History" : `Answers from ${documents.length} pages`}
           </>
         ) : searching ? (
           `${tallyText(total)} ${total.count === 1 ? "result" : "results"} in ${ahead.ms < 1 ? "under 1" : Math.round(ahead.ms)} ms`
@@ -930,12 +988,17 @@ export default function SearchPalette({
           </>
         )}
       </span>
-      {main && !(phone && hasAnswer) && (
+      {main && (
         <button type="button" onClick={main.run}>
           {main.label} {!phone && main.keys && <Keys of={main.keys} />}
         </button>
       )}
-      {actions.length > 0 && !sending && (
+      {inTalk && started && (
+        <button type="button" onClick={openInChat}>
+          Open in the chat {!phone && <Keys of="⌥J" />}
+        </button>
+      )}
+      {actions.length > 0 && (
         <button type="button" className={`m${state.actions ? " on" : ""}`} aria-haspopup="dialog" aria-expanded={state.actions !== null} onClick={() => dispatch({ type: "toggle" })}>
           Actions {!phone && <Keys of="⌘K" />}
         </button>
@@ -943,7 +1006,7 @@ export default function SearchPalette({
     </div>
   );
 
-  const actionsTitle = hasAnswer ? "This answer" : selected ? rowText(selected).title : "";
+  const actionsTitle = inTalk ? "This conversation" : selected ? rowText(selected).title : "";
   const form = state.scheduling && (
     <ScheduleForm
       items={lifecycleItems}
@@ -983,7 +1046,7 @@ export default function SearchPalette({
   }
   return (
     <Scrim ref={leaveMotion} className="sp-veil" onClose={close}>
-      <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search">
+      <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search" tabIndex={-1} onKeyDown={onPaletteKeyDown}>
         {form || (
           <>
             {field}

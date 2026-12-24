@@ -10,7 +10,7 @@
 import { FESTIVALS, WORLDS } from "../../lib/outfits.ts";
 import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
-import { api } from "./site.mjs";
+import { api, settle } from "./site.mjs";
 import { SPEED_USE } from "./speedUse.mjs";
 import { TOOL_SERVERS } from "./toolServers.mjs";
 
@@ -357,6 +357,35 @@ const CUT_OFF = {
   "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
   "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
   "/api/admin/agent/threads/cut-off": CUT_OFF_THREAD,
+};
+
+/** ⌘K's own conversation, kept from before the page was loaded: its last answer asks to change a post, which a seeded site has no model for. */
+const KEPT_IN_K = { id: "kept-in-k", title: "Tighten the opening", at: "2026-12-24T10:00:00Z" };
+const KEPT_CHANGE = { id: "c1", tool: "docs.replace_text", args: { slug: EDITS[0][0], quote: EDITS[0][1], replacement: EDITS[0][2] } };
+const KEPT_ANSWER = [
+  { t: "started", run: "kept-0", contract: "0.3.0" },
+  { t: "effect", effect: { effect: "request_owner", call: KEPT_CHANGE } },
+];
+const KEPT_THREAD = {
+  "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/kept-in-k": {
+    ...CUT_OFF_THREAD, id: KEPT_IN_K.id, title: KEPT_IN_K.title, turns: 1,
+    turns_list: [{ run_id: "kept-0", prompt: KEPT_IN_K.title, answer: null, status: "running", created_at: KEPT_IN_K.at }],
+  },
+};
+const openKept = async (p) => {
+  await p.route("**/api/admin/agent/runs/kept-0/events?*", (route) => {
+    // After the change nothing more comes until it is answered, so a later look at the stream is left open.
+    if (route.request().url().endsWith("after=0")) void route.fulfill({ contentType: "application/x-ndjson", body: KEPT_ANSWER.map((frame) => `${JSON.stringify(frame)}\n`).join("") });
+  });
+  await p.evaluate((place) => sessionStorage.setItem("genuine:palette.thread", JSON.stringify(place)), KEPT_IN_K);
+  await p.reload();
+  await settle(p);
+  await p.keyboard.press("Control+k");
+  await p.getByRole("dialog", { name: "Search" }).locator(".sp-ask").first().waitFor();
+  await p.keyboard.press("Tab");
+  await p.getByRole("option", { name: /Tighten the opening/ }).waitFor();
 };
 
 /** An answer that offers three covers for a post, picked by the post's own words. */
@@ -919,6 +948,15 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: "Search" }).locator(".sp-ask").first().waitFor();
       await p.keyboard.press("Tab");
       await p.getByRole("listbox", { name: "What the assistant can do" }).waitFor();
+    },
+  }),
+  admin("search-go-on", "/", { mock: KEPT_THREAD, open: openKept }),
+  admin("search-change", "/", {
+    mock: KEPT_THREAD,
+    open: async (p) => {
+      await openKept(p);
+      await p.getByRole("option", { name: /Tighten the opening/ }).click();
+      await p.getByRole("button", { name: "Accept" }).waitFor();
     },
   }),
   admin("search-actions", "/", {
