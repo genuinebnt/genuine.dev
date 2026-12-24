@@ -9,7 +9,7 @@ use genuine_dev::app::ports::ContentRepository;
 use genuine_dev::domain::DocumentVersion;
 use genuine_dev::infra::repo::PgContentRepository;
 use genuine_dev::infra::working_copies::{
-    self, Closed, CopyFields, SavedCopy, WorkingCopy, WrittenOn,
+    self, Along, Closed, CopyFields, SavedCopy, WorkingCopy, WrittenOn,
 };
 use serde_json::json;
 use sqlx::PgPool;
@@ -58,8 +58,9 @@ impl Editor {
             base: DocumentVersion::parse(self.base).expect("a version"),
             copy: self.copy,
             writer: self.writer,
+            run: None,
         };
-        working_copies::save_copy(pool, slug, &fields(body), &on)
+        working_copies::save_copy(pool, slug, &fields(body), &on, Along::default())
             .await
             .expect("no error")
     }

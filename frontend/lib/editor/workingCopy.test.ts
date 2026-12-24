@@ -4,7 +4,8 @@ import { describeChange, describePending, savingPublishes } from "./workingCopy"
 describe("describePending", () => {
   it("says when the pending text was last kept", () => {
     const at = Date.parse("2026-12-22T12:04:00Z");
-    expect(describePending({ at }, at + 12_000)).toBe("Pending changes · autosaved 12 s ago");
+    expect(describePending({ at, byAssistant: false }, at + 12_000)).toBe("Pending changes · autosaved 12 s ago");
+    expect(describePending({ at, byAssistant: true }, at + 12_000)).toBe("Pending changes · by the assistant 12 s ago");
   });
 });
 
@@ -22,7 +23,7 @@ describe("describeChange", () => {
 });
 
 describe("savingPublishes", () => {
-  const pending = { at: 0 };
+  const pending = { at: 0, byAssistant: false };
   const saved = { kind: "saved", at: null } as const;
 
   it("asks on a live post with pending changes", () => {

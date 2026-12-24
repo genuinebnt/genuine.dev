@@ -5,6 +5,7 @@
 //   NODE_PATH=$(npm root -g) CHROMIUM_PATH=/opt/pw-browsers/chromium node frontend/parity/live/ai-flows.mjs
 // ONLY="<words in a step name>" runs just those steps.
 // Use `localhost`, not 127.0.0.1: `next dev` blocks its client scripts for another origin and the page never hydrates.
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { signIn } from "../owner.mjs";
 
@@ -210,6 +211,25 @@ await step("assistant page: short question", async () => {
   await owner.keyboard.press("Control+Enter");
   await owner.waitForTimeout(10_000);
 });
+// The questions tests/assistant_packages.rs plays with a scripted model and stand-in registries, asked for real.
+const packages = JSON.parse(readFileSync(new URL("../../../backend/tests/data/package_cases.json", import.meta.url), "utf8")).cases;
+for (const { name, question, says, never_says } of packages.filter(({ registry }) => registry !== "down")) {
+  await step(`packages: ${name}`, async () => {
+    await owner.goto(`${BASE}/admin/assistant`);
+    // The page opens the last conversation, whose answers are not this one's.
+    await owner.waitForTimeout(2_000);
+    const fresh = owner.getByRole("button", { name: "New chat" }).first();
+    if (await fresh.isEnabled()) await fresh.click();
+    await owner.locator("textarea").first().fill(question);
+    await owner.keyboard.press("Control+Enter");
+    // Its steps fold into a card once the answer is complete.
+    await owner.locator(".ag-ans:not(.streaming)").waitFor({ timeout: 120_000 });
+    const said = await owner.locator(".ag-ans").innerText();
+    if (!says.some((words) => new RegExp(words, "im").test(said))) throw new Error(`the reply says none of what it should: ${said}`);
+    const wrong = never_says.find((words) => new RegExp(words, "im").test(said));
+    if (wrong) throw new Error(`the reply says "${wrong}": ${said}`);
+  });
+}
 await step("assistant page: change a draft passage, Allow card is the press", async () => {
   const quote = process.env.EDIT_QUOTE ?? "Instead of flushing every modified page to disk";
   const replacement = process.env.EDIT_REPLACEMENT ?? "Rather than flushing each changed page to disk";

@@ -1,0 +1,5 @@
+## The parts of a series can be made to agree, and unexplained short forms are found
+- A paragraph that repeats another part has "Compare" in Checks: the two side by side with the words only one of them has marked, then keep both, open the other part, or put a line here that points to it.
+- A name spelled two ways can be changed in the other part from here (`POST /admin/agent/wording`): every mention, plurals and capitals included, code left alone, as one change with one Undo. A live part gets it in its pending changes, so readers have it when those are published. The "another name for the same thing" card does the same.
+- Assumed knowledge also reads the draft itself: a short form that is never spelled out (`LRU`, `WAL`) is noted though neither the glossary nor a post title has it. Everyday ones (URL, CPU) are left alone.
+- One save may now swap a whole long post (`MAX_EDIT_CHARS`): a name changed from its first place to its last is one passage, and a real post is longer than the old limit. What the model may type in one call is unchanged.
