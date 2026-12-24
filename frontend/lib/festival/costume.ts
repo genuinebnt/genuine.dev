@@ -49,9 +49,9 @@ export type Part = {
   index: number;
   /** Where its left edge falls on the scene's sheet (see `SCENE`), for light that comes from the scene. */
   sheetX: number;
-  /** For a card: whether it is a block of an article. All of those wear something, or a reader sees some dressed and some not. */
+  /** For a card: whether it is a block of what is read from top to bottom, an article or a series. All of those wear something, or a reader sees some dressed and some not. */
   isBlock: boolean;
-  /** For a block: whether another close over it has something standing on it, so this one wears only what lies along its edge or the small thing of a bar. */
+  /** For a block: whether another close over it has something standing on it, or it is not the first of a stack, so this one wears only what lies along its edge or the small thing of a bar. */
   isQuiet: boolean;
   /** 0 to 1, for a progress ring. */
   share: number;
@@ -207,11 +207,19 @@ export type MakeCostume = (look: Look, moving: boolean) => Costume;
 
 /** What is kept free round something that stands on a card. */
 const AIR = 3;
-/** Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. A block of an article keeps off the one above it too. */
+/**
+ * Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. A block keeps off the one above it
+ * too; with words over both of its ends, as a list has its name and its count, it is tried between them.
+ */
 export function standingRoom({ box, isBlock, isQuiet, roomOver, isClearOver }: Part, x: number, half: number, tall: number): number | null {
   if (isQuiet || (isBlock && roomOver() < tall)) return null;
-  return [x, box.w - x].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
+  return [x, box.w - x, ...(isBlock ? [box.w * 0.64, box.w * 0.36] : [])].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
 }
+
+/** What lies along an edge without standing up: so low that it fits between two cards of a list. */
+export const LOW = { half: 30, tall: 6 };
+/** The middle of that stretch on a block too close under another for anything taller, or `null` where words come down to its edge. */
+export const lowRoom = (part: Part): number | null => (part.isBlock ? standingRoom({ ...part, isQuiet: false }, cardEnd(part.box, part.index + 3, 28), LOW.half, LOW.tall) : null);
 
 /** Where something stands on a card's top edge: near one end, more often the right one, and at least `from` past the corner. */
 export function cardEnd(box: Box, seed: number, from = 26): number {
