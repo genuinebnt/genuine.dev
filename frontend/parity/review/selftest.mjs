@@ -137,9 +137,9 @@ check("a malformed finding is refused", (() => { try { makeFinding({ detector: "
 const drawn = async ({ arrow = true, moved = 0 }) => {
   const page = await artist.newPage({ viewport: { width: 390, height: 400 }, deviceScaleFactor: 2 });
   await page.setContent(`<main><svg width="300" height="80" style="transform: translate(${moved}px, ${moved}px)"><rect x="8" y="24" width="60" height="32" rx="6" fill="#d8e6f0" stroke="#065da0"/><path d="M68 40H200" stroke="#065da0" stroke-width="1.6"/>${arrow ? '<path d="M200 34L212 40L200 46Z" fill="#065da0"/>' : ""}</svg></main>`);
-  const [{ picture }] = await drawingsOf(page);
+  const [{ parts }] = await drawingsOf(page);
   await page.close();
-  return picture;
+  return parts[0].picture;
 };
 const artist = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const whole = await drawn({});

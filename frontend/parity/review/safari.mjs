@@ -63,13 +63,17 @@ await inParallel(pages, Number(option("jobs", "4")), async ({ name, route }) => 
     if (there.length !== here.length) problems.push(`${route}: ${there.length} drawings in Chromium, ${here.length} in WebKit`);
     for (const [at, drawing] of there.entries()) {
       const twin = here[at];
-      if (!drawing.picture || !twin) continue;
+      if (!twin) continue;
       compared += 1;
-      const missing = twin.picture ? missingPart(drawing.picture, twin.picture) : { why: "it cannot be seen" };
-      if (!missing) continue;
-      problems.push(`${route}: ${drawing.name}: ${missing.why}`);
-      writeFileSync(join(outDir, `${name}-${at + 1}-chromium.png`), drawing.picture);
-      if (twin.picture) writeFileSync(join(outDir, `${name}-${at + 1}-webkit.png`), twin.picture);
+      if (drawing.parts.length !== twin.parts.length) problems.push(`${route}: ${drawing.name}: ${drawing.parts.length} screens of it in Chromium, ${twin.parts.length} in WebKit`);
+      for (const [part, { picture, left, top }] of drawing.parts.entries()) {
+        const other = twin.parts[part];
+        const missing = other && missingPart(picture, other.picture);
+        if (!missing) continue;
+        problems.push(`${route}: ${drawing.name}, seen from ${left}, ${top}: ${missing.why}`);
+        writeFileSync(join(outDir, `${name}-${at + 1}-${part + 1}-chromium.png`), picture);
+        writeFileSync(join(outDir, `${name}-${at + 1}-${part + 1}-webkit.png`), other.picture);
+      }
     }
   } catch (error) {
     problems.push(`${route}: ${error.message}`);
