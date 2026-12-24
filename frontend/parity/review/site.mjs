@@ -47,8 +47,7 @@ export async function openPage(browser, screen, width, owner, reducedMotion = "r
   const wrongMode = new Set();
   context.on("request", (request) => /-dark\.\w+$/.test(new URL(request.url()).pathname) && wrongMode.add(new URL(request.url()).pathname));
   const page = await context.newPage();
-  // Layout is judged here, not speed: four pages at once on a CI machine without a graphics card can take over 15 s to open one.
-  page.setDefaultTimeout(40_000);
+  page.setDefaultTimeout(15_000);
   return { context, page, blocked, wrongMode };
 }
 
