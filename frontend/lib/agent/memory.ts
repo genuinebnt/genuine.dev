@@ -313,6 +313,12 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "servers.suggest") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const parts = [text("title") && `Name: ${text("title")}`, text("url") && `Address: ${text("url")}`, text("note") && `For: ${text("note")}`, "Nothing is connected yet. You choose its tools in Settings, Packs and agents."];
+    return { title: "Suggest a tool server", detail: parts.filter(Boolean).join("\n"), allow: "Put it on the list", refuse: "Leave it" };
+  }
   if (call.tool === "docs.start_draft") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");

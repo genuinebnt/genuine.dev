@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
-import { Segmented, Switch } from "../../../../components/admin/settings/controls";
+import { Switch } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import { DEFAULT_COMFORT, readComfortPrefs, writeComfortPrefs, type ComfortPrefs, type Density } from "../../../../lib/comfort";
 import { HOME_DEVICES, cardsFor, showsCard, useAdminHome, writeAdminHome, type HomeDevice } from "../../../../lib/adminHome";
 

@@ -8,6 +8,7 @@ import { pressed } from "../../../lib/search/rowActions";
 import { KeyHint } from "../../KeyHint";
 import RefusedNote from "../../ui/RefusedNote";
 import BasedOn from "./BasedOn";
+import { useDialOnCard } from "./DialOnCard";
 import OpenFindings from "./OpenFindings";
 import { useBrowserChecks } from "./useBrowserChecks";
 import { useReword } from "./useReword";
@@ -31,6 +32,7 @@ export default function ProposalCard({
   unsent,
   live = false,
   editable = true,
+  inChat = true,
   title,
   byKey = false,
   onAllow,
@@ -49,6 +51,8 @@ export default function ProposalCard({
   live?: boolean;
   /** False where the change is kept in a place that takes no other words. */
   editable?: boolean;
+  /** False for a routine's change and one left in the inbox, which wait for a yes whatever the dial says. */
+  inChat?: boolean;
   /** What it is, where the place can say it better than the call does. */
   title?: string;
   /** ⌘↵ accepts it, in a place where no other card waits and the keys mean nothing else. */
@@ -63,6 +67,7 @@ export default function ProposalCard({
 }) {
   const said = describeCall(call);
   const reword = useReword(call, editable);
+  const dial = useDialOnCard(call.tool);
   const checks = useBrowserChecks([reword.call])(reword.call);
   const blocked = checks.blocked || reword.empty;
   const accept = useRef(() => undefined as void);
@@ -81,7 +86,11 @@ export default function ProposalCard({
   }, [byKey]);
   return (
     <div className="ag-pd" role="group" aria-label={title ?? said.title}>
-      <div className="h">{title ?? said.title}</div>
+      <div className="h">
+        <span>{title ?? said.title}</span>
+        {inChat && dial.label}
+      </div>
+      {inChat && dial.opened}
       {reword.field}
       {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
       {live && <p className="note">{LIVE_POST}</p>}

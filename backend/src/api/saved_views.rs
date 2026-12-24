@@ -2,12 +2,13 @@
 
 use axum::Json;
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::infra::saved_views::{PgSavedViewRepository, StoredSavedView};
 
 const NAME_MAX_CHARS: usize = 24;
@@ -82,11 +83,13 @@ pub async fn list(
 pub async fn save(
     user: AuthUser,
     State(pool): State<PgPool>,
-    Json(body): Json<SavedViewBody>,
+    headers: HeaderMap,
+    Json(Noted { body, journal }): Json<Noted<SavedViewBody>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let view = StoredSavedView::try_from(body)?;
     PgSavedViewRepository::new(pool)
-        .save(user.user_id, &view)
+        .save(user.user_id, &view, note.as_ref())
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -101,10 +104,12 @@ pub struct RemoveBody {
 pub async fn remove(
     user: AuthUser,
     State(pool): State<PgPool>,
-    Json(body): Json<RemoveBody>,
+    headers: HeaderMap,
+    Json(Noted { body, journal }): Json<Noted<RemoveBody>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     if PgSavedViewRepository::new(pool)
-        .remove(user.user_id, body.name.trim())
+        .remove(user.user_id, body.name.trim(), note.as_ref())
         .await?
     {
         Ok(StatusCode::NO_CONTENT)

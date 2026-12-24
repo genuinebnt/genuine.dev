@@ -637,6 +637,9 @@ pub struct HostBindings {
     pub other_tools: BTreeMap<String, BTreeSet<String>>,
     /// The origins a connector may point at, such as `https://api.crossref.org`. Nothing else is reachable.
     pub allowed_origins: Vec<String>,
+    /// Lets a connector point at an allowed origin that is plain `http` or on this machine, to try one against a server a
+    /// test runs. Off in a host that serves anyone.
+    pub allow_plain_http: bool,
     /// The secrets the host holds, each with the audiences whose connectors may spend it. A connector serving an audience
     /// not listed for its secret stops the load.
     pub secrets: BTreeMap<String, BTreeSet<String>>,
@@ -668,6 +671,7 @@ impl HostBindings {
             host_tools: Vec::new(),
             other_tools: BTreeMap::new(),
             allowed_origins: Vec::new(),
+            allow_plain_http: false,
             secrets: BTreeMap::new(),
             memory_scopes: BTreeMap::new(),
             routes: BTreeMap::new(),

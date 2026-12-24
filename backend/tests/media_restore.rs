@@ -21,7 +21,8 @@ async fn a_removed_upload_comes_back_with_its_old_time_and_only_once() {
                 "diagram.png",
                 "image/png",
                 4096,
-                uploaded
+                uploaded,
+                None,
             )
             .await
             .expect("restored")
@@ -45,7 +46,8 @@ async fn a_removed_upload_comes_back_with_its_old_time_and_only_once() {
                 "other.png",
                 "image/png",
                 1,
-                uploaded
+                uploaded,
+                None,
             )
             .await
             .expect("twice"),

@@ -402,7 +402,7 @@ pub async fn ask(
     )
     .await?;
 
-    run_index::register(&pool, run.0, run_index::Audience::Guest, None, None).await?;
+    let in_line = run_index::InLine::join(&pool, run.0).await?;
     // A burst of visitors waits a few seconds in line for a slot instead of being turned away at once.
     let watch = hub
         .when_room(|| {
@@ -432,6 +432,7 @@ pub async fn ask(
             }
             LaunchError::Duplicate => ApiError::Internal,
         })?;
+    in_line.started();
 
     if let Some(tap) = hub.watch(run, 0) {
         tokio::spawn(run_index::follow(

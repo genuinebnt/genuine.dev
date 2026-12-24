@@ -9,27 +9,29 @@
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used, clippy::panic))]
 
 mod address;
+mod broker;
 mod gate;
 mod http;
 mod mcp;
-mod secrets;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use agent_domain::{AuthDecl, ConnectorDecl, ConnectorKind, Dispatch, Request, Response, Target};
 use agent_ports::BoxFuture;
 use reqwest::header::{HeaderName, HeaderValue};
 
-pub use mcp::ToolChange;
-pub use secrets::Secrets;
+pub use broker::{Credential, CredentialBroker, Secrets, Spender};
+pub use mcp::{Offer, Offered, ToolChange};
 
 const DEFAULT_TIMEOUT_MS: u32 = 10_000;
 const DEFAULT_MAX_RESPONSE_BYTES: u32 = 256 * 1024;
 const DEFAULT_MAX_CONCURRENT: u32 = 4;
 const DEFAULT_PER_MINUTE: u32 = 30;
+/// A server that lists many tools describes each of them; the list is read once and never given to a model whole.
+const LOOK_MAX_RESPONSE_BYTES: u32 = 2 * 1024 * 1024;
 
 /// How the clients behave beyond what a contract says.
 #[derive(Debug, Clone, Copy)]
@@ -43,17 +45,31 @@ pub struct Options {
 
 /// What every kind of connector has: where it is, who may use it, what it is allowed to spend and how it signs in.
 pub(crate) struct Common {
+    pub(crate) domain: String,
     pub(crate) name: String,
     pub(crate) base: String,
     pub(crate) audiences: BTreeSet<String>,
     pub(crate) timeout: Duration,
     pub(crate) max_bytes: usize,
-    pub(crate) auth: Option<(HeaderName, HeaderValue)>,
+    auth: Option<Auth>,
+    broker: Arc<dyn CredentialBroker>,
     pub(crate) gate: gate::Gate,
 }
 
+/// Which credential goes in which header.
+struct Auth {
+    header: HeaderName,
+    prefix: &'static str,
+    secret: String,
+}
+
 impl Common {
-    fn new(decl: &ConnectorDecl, secrets: &Secrets, options: Options) -> Result<Self, String> {
+    fn new(
+        domain: &str,
+        decl: &ConnectorDecl,
+        broker: Arc<dyn CredentialBroker>,
+        options: Options,
+    ) -> Result<Self, String> {
         let base = decl.url.trim_end_matches('/').to_owned();
         if !base.starts_with("https://")
             && !(options.allow_plain_http && base.starts_with("http://"))
@@ -69,19 +85,22 @@ impl Common {
         }
         let auth = match &decl.auth {
             AuthDecl::None => None,
-            AuthDecl::Bearer { secret } => Some((
-                reqwest::header::AUTHORIZATION,
-                secret_value(secrets, secret, "Bearer ")?,
-            )),
-            AuthDecl::Header { name, secret } => Some((
-                HeaderName::from_bytes(name.as_bytes())
+            AuthDecl::Bearer { secret } => Some(Auth {
+                header: reqwest::header::AUTHORIZATION,
+                prefix: "Bearer ",
+                secret: secret.clone(),
+            }),
+            AuthDecl::Header { name, secret } => Some(Auth {
+                header: HeaderName::from_bytes(name.as_bytes())
                     .map_err(|_| format!("`{name}` is not a header name"))?,
-                secret_value(secrets, secret, "")?,
-            )),
+                prefix: "",
+                secret: secret.clone(),
+            }),
         };
         let timeout =
             Duration::from_millis(u64::from(decl.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS)));
-        Ok(Self {
+        let common = Self {
+            domain: domain.to_owned(),
             name: decl.name.clone(),
             base,
             audiences: decl.audiences.iter().cloned().collect(),
@@ -90,11 +109,39 @@ impl Common {
                 .max_response_bytes
                 .unwrap_or(DEFAULT_MAX_RESPONSE_BYTES) as usize,
             auth,
+            broker,
             gate: gate::Gate::new(
                 decl.max_concurrent.unwrap_or(DEFAULT_MAX_CONCURRENT),
                 decl.per_minute.unwrap_or(DEFAULT_PER_MINUTE),
             ),
-        })
+        };
+        // A credential that is missing or cannot be sent is said on the owner's screen now, not at the first call.
+        common.credential(None)?;
+        Ok(common)
+    }
+
+    /// The header that signs a request in, asked of the broker for this one request.
+    pub(crate) fn credential(
+        &self,
+        calls: Option<&str>,
+    ) -> Result<Option<(HeaderName, HeaderValue)>, String> {
+        let Some(auth) = &self.auth else {
+            return Ok(None);
+        };
+        let credential = self.broker.resolve(
+            &auth.secret,
+            Spender {
+                domain: &self.domain,
+                connector: &self.name,
+                calls,
+            },
+        )?;
+        let mut value =
+            HeaderValue::from_str(&format!("{}{}", auth.prefix, credential.expose()))
+                .map_err(|_| format!("secret `{}` cannot be sent as a header", auth.secret))?;
+        // Keeps the value out of debug output and out of an HTTP/2 header table that logs.
+        value.set_sensitive(true);
+        Ok(Some((auth.header.clone(), value)))
     }
 
     /// Refuses a request made for an audience the connector was not declared for.
@@ -108,17 +155,6 @@ impl Common {
             ))
         }
     }
-}
-
-fn secret_value(secrets: &Secrets, name: &str, prefix: &str) -> Result<HeaderValue, String> {
-    let value = secrets
-        .get(name)
-        .ok_or_else(|| format!("the host holds no secret `{name}`"))?;
-    let mut header = HeaderValue::from_str(&format!("{prefix}{value}"))
-        .map_err(|_| format!("secret `{name}` cannot be sent as a header"))?;
-    // Keeps the value out of debug output and out of an HTTP/2 header table that logs.
-    header.set_sensitive(true);
-    Ok(header)
 }
 
 /// What the connector table holds for one declared connector.
@@ -142,17 +178,20 @@ pub enum Condition {
     Changed(Vec<String>),
 }
 
+/// The connectors by `(domain, connector)`.
+type Table = BTreeMap<(String, String), Arc<Entry>>;
+
 /// Every connector the loaded contracts declare, and the clients that reach them.
 pub struct Connectors {
-    table: OnceLock<BTreeMap<(String, String), Entry>>,
-    secrets: Secrets,
+    table: RwLock<Table>,
+    broker: Arc<dyn CredentialBroker>,
     options: Options,
     client: reqwest::Client,
 }
 
 impl Connectors {
-    /// Clients that sign in with `secrets`. Nothing is reachable until [`Connectors::register`].
-    pub fn new(secrets: Secrets, options: Options) -> Result<Self, String> {
+    /// Clients that sign in with what `broker` gives them. Nothing is reachable until [`Connectors::mount`].
+    pub fn new(broker: Arc<dyn CredentialBroker>, options: Options) -> Result<Self, String> {
         let client = reqwest::Client::builder()
             // A redirect would carry the call (and its secret) to an origin nobody allowed.
             .redirect(reqwest::redirect::Policy::none())
@@ -161,46 +200,79 @@ impl Connectors {
             .build()
             .map_err(|error| error.to_string())?;
         Ok(Self {
-            table: OnceLock::new(),
-            secrets,
+            table: RwLock::default(),
+            broker,
             options,
             client,
         })
     }
 
-    /// Takes the connectors of every loaded domain, as `(domain name, connectors)`. A connector that cannot be set up (a secret
-    /// the host does not hold) stays in the table and refuses its calls with the reason. Only the first call counts.
-    pub fn register<'a>(
-        &self,
-        domains: impl IntoIterator<Item = (&'a str, &'a [ConnectorDecl])>,
-    ) -> Result<(), &'static str> {
-        let mut table = BTreeMap::new();
-        for (domain, connectors) in domains {
-            for decl in connectors {
-                let entry = match Common::new(decl, &self.secrets, self.options) {
+    /// Takes the connectors of one domain, in place of any it had. A connector that cannot be set up (a secret the host does
+    /// not hold) stays in the table and refuses its calls with the reason.
+    pub fn mount(&self, domain: &str, connectors: &[ConnectorDecl]) {
+        let entries: Vec<_> = connectors
+            .iter()
+            .map(|decl| {
+                let entry = match Common::new(domain, decl, self.broker.clone(), self.options) {
                     Err(why) => Entry::Unavailable(why),
                     Ok(common) => match decl.kind {
                         ConnectorKind::Http => Entry::Http(http::Http::new(common, decl)),
                         ConnectorKind::Mcp => Entry::Mcp(mcp::Mcp::new(common, decl)),
                     },
                 };
-                table.insert((domain.to_owned(), decl.name.clone()), entry);
-            }
-        }
+                ((domain.to_owned(), decl.name.clone()), Arc::new(entry))
+            })
+            .collect();
+        let mut table = self.table.write().unwrap_or_else(PoisonError::into_inner);
+        table.retain(|(owner, _), _| owner != domain);
+        table.extend(entries);
+    }
+
+    /// Forgets the connectors of one domain. A run that still holds one of its tools is told the connector is gone.
+    pub fn unmount(&self, domain: &str) {
         self.table
-            .set(table)
-            .map_err(|_| "the connectors were registered twice")
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|(owner, _), _| owner != domain);
+    }
+
+    /// Connects to an MCP server that is not mounted and lists what it offers, for the owner to choose from.
+    pub async fn look(&self, url: &str, credential: Option<Credential>) -> Result<Offer, String> {
+        let decl = ConnectorDecl {
+            name: "server".to_owned(),
+            kind: ConnectorKind::Mcp,
+            url: url.to_owned(),
+            auth: match credential {
+                Some(_) => AuthDecl::Bearer {
+                    secret: "TYPED".to_owned(),
+                },
+                None => AuthDecl::None,
+            },
+            audiences: Vec::new(),
+            allow_paths: Vec::new(),
+            pinned_tools: Vec::new(),
+            timeout_ms: None,
+            max_response_bytes: Some(LOOK_MAX_RESPONSE_BYTES),
+            max_concurrent: None,
+            per_minute: None,
+        };
+        let common = Common::new("", &decl, Arc::new(Typed(credential)), self.options)?;
+        mcp::Mcp::new(common, &decl).look(&self.client).await
+    }
+
+    fn entries(&self) -> Table {
+        self.table
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// How every registered connector stands, as `(domain, connector, condition)` in name order.
     pub fn conditions(&self) -> Vec<(String, String, Condition)> {
-        let Some(table) = self.table.get() else {
-            return Vec::new();
-        };
-        table
+        self.entries()
             .iter()
             .map(|((domain, connector), entry)| {
-                let condition = match entry {
+                let condition = match &**entry {
                     Entry::Http(_) => Condition::Ready,
                     Entry::Mcp(mcp) => mcp.condition(),
                     Entry::Unavailable(why) => Condition::Unavailable(why.clone()),
@@ -212,12 +284,9 @@ impl Connectors {
 
     /// The pinned tools each MCP server offers differently from their pin, as `(domain, connector, changes)`.
     pub fn changes(&self) -> Vec<(String, String, Vec<ToolChange>)> {
-        let Some(table) = self.table.get() else {
-            return Vec::new();
-        };
-        table
+        self.entries()
             .iter()
-            .filter_map(|((domain, connector), entry)| match entry {
+            .filter_map(|((domain, connector), entry)| match &**entry {
                 Entry::Mcp(mcp) => Some((domain.clone(), connector.clone(), mcp.changes())),
                 _ => None,
             })
@@ -226,16 +295,15 @@ impl Connectors {
     }
 
     /// Gives back the approvals the owner made before a restart, as `(domain, connector, tool, schema hash)`. Call after
-    /// [`Connectors::register`]; an approval for a connector that is no longer declared is ignored.
+    /// [`Connectors::mount`]; an approval for a connector that is no longer declared is ignored.
     pub fn restore_approvals(
         &self,
         approvals: impl IntoIterator<Item = (String, String, String, String)>,
     ) {
-        let Some(table) = self.table.get() else {
-            return;
-        };
         for (domain, connector, tool, hash) in approvals {
-            if let Some(Entry::Mcp(mcp)) = table.get(&(domain, connector)) {
+            if let Ok(entry) = self.entry(&domain, &connector)
+                && let Entry::Mcp(mcp) = &*entry
+            {
                 mcp.restore([(tool, hash)]);
             }
         }
@@ -249,18 +317,30 @@ impl Connectors {
         tool: &str,
         schema_sha256: &str,
     ) -> Result<(), String> {
-        match self.entry(domain, connector)? {
+        match &*self.entry(domain, connector)? {
             Entry::Mcp(mcp) => mcp.approve(tool, schema_sha256).await,
             _ => Err(format!("connector `{connector}` is not an MCP server")),
         }
     }
 
-    fn entry(&self, domain: &str, connector: &str) -> Result<&Entry, String> {
+    fn entry(&self, domain: &str, connector: &str) -> Result<Arc<Entry>, String> {
         self.table
-            .get()
-            .ok_or_else(|| "the connectors are not ready yet".to_owned())?
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
             .get(&(domain.to_owned(), connector.to_owned()))
+            .cloned()
             .ok_or_else(|| format!("no connector `{connector}` in domain `{domain}`"))
+    }
+}
+
+/// The credential the owner has typed for a server that is not kept yet.
+struct Typed(Option<Credential>);
+
+impl CredentialBroker for Typed {
+    fn resolve(&self, _name: &str, _spender: Spender<'_>) -> Result<Credential, String> {
+        self.0
+            .clone()
+            .ok_or_else(|| "no credential was given".to_owned())
     }
 }
 
@@ -272,7 +352,7 @@ impl Dispatch for Connectors {
                     Err("the app's own routes are not reached through a connector".to_owned())
                 }
                 Target::Connector { domain, connector } => {
-                    match self.entry(&domain, &connector)? {
+                    match &*self.entry(&domain, &connector)? {
                         Entry::Http(http) => http.send(&self.client, request).await,
                         Entry::Mcp(_) => Err(format!("connector `{connector}` is an MCP server")),
                         Entry::Unavailable(why) => Err(why.clone()),
@@ -282,7 +362,7 @@ impl Dispatch for Connectors {
                     domain,
                     connector,
                     tool,
-                } => match self.entry(&domain, &connector)? {
+                } => match &*self.entry(&domain, &connector)? {
                     Entry::Mcp(mcp) => mcp.call(&self.client, &tool, request).await,
                     Entry::Http(_) => Err(format!("connector `{connector}` is a web API")),
                     Entry::Unavailable(why) => Err(why.clone()),

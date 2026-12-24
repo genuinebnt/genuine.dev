@@ -123,7 +123,7 @@ async fn with_speech_model(
         .await;
     match heard {
         Ok(heard) => {
-            let usage = usage_of(&heard.usage);
+            let usage = usage_of(&heard.usage, None);
             sent.ended(Outcome::Ok, &usage, &[]).await;
             Ok(Completed {
                 usage,

@@ -7,9 +7,11 @@ use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::app::ports::ChangeNote;
 use crate::domain::trash::{KEEP_DAYS, in_words};
 use crate::domain::{Kind, public_path};
 use crate::error::AppError;
+use crate::infra::agent::journal::commit_noted;
 use crate::infra::jobs::JobOutcome;
 use crate::infra::storage::LocalDiskStorage;
 
@@ -164,6 +166,7 @@ pub async fn discard_image(
     pool: &PgPool,
     storage: &LocalDiskStorage,
     url: &str,
+    note: Option<&ChangeNote>,
 ) -> Result<Option<Uuid>, AppError> {
     let mut tx = pool.begin().await?;
     let row: Option<(Uuid, String, Value)> = sqlx::query_as(
@@ -184,10 +187,10 @@ pub async fn discard_image(
     )
     .await?;
     storage.shelve(url).await?;
-    if let Err(error) = tx.commit().await {
+    if let Err(error) = commit_noted(tx, note).await {
         // The library still lists it, so its file must be there.
         storage.unshelve(url).await?;
-        return Err(error.into());
+        return Err(error);
     }
     Ok(Some(image))
 }
@@ -246,6 +249,7 @@ pub async fn restore(
     storage: &LocalDiskStorage,
     entry: Uuid,
     how: PutBack,
+    note: Option<&ChangeNote>,
 ) -> Result<Restored, AppError> {
     let mut tx = pool.begin().await?;
     let found: Option<(String, String, Value)> =
@@ -262,7 +266,7 @@ pub async fn restore(
             for (table, _) in WITH_A_DOCUMENT {
                 insert_rows(&mut tx, table, &snapshot[table]).await?;
             }
-            tx.commit().await?;
+            commit_noted(tx, note).await?;
             Ok(Restored::Done(outcome))
         }
         Some(TrashKind::Comment) => {
@@ -272,7 +276,7 @@ pub async fn restore(
                 ));
             }
             insert_rows(&mut tx, "comments", &snapshot["comments"]).await?;
-            tx.commit().await?;
+            commit_noted(tx, note).await?;
             Ok(Restored::Done(Outcome::default()))
         }
         Some(TrashKind::Image) => {
@@ -280,9 +284,9 @@ pub async fn restore(
             if !storage.unshelve(&place).await? {
                 return Ok(Restored::Refused("its file is no longer on the server"));
             }
-            if let Err(error) = tx.commit().await {
+            if let Err(error) = commit_noted(tx, note).await {
                 storage.shelve(&place).await?;
-                return Err(error.into());
+                return Err(error);
             }
             Ok(Restored::Done(Outcome::default()))
         }

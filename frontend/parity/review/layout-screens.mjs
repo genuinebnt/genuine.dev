@@ -12,6 +12,7 @@ import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
 import { api, settle } from "./site.mjs";
 import { SPEED_USE } from "./speedUse.mjs";
+import { TOOL_SERVERS } from "./toolServers.mjs";
 
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
@@ -250,6 +251,7 @@ const waitingFor = (changes) => ({
     ]),
   ),
 });
+const NO_PRICE = { input: null, output: null };
 const named = (...names) => names.map((name) => ({ name, can: null }));
 /** The AI settings with keys of two providers, whose lists have come. `gone` says the readers' model was retired. */
 const MODELS_OF_TWO = (gone) => ({
@@ -266,6 +268,11 @@ const MODELS_OF_TWO = (gone) => ({
     main_gone: false,
     readers_gone: gone,
   },
+  "/api/admin/ai/prices": [
+    { provider: "anthropic", model: "strong-5", listed: { input: 3, output: 15 }, assumed: NO_PRICE, own: { input: null, output: 12.5 } },
+    { provider: "gemini", model: "light-2.5-flash-preview", listed: NO_PRICE, assumed: { input: 1.5, output: 9 }, own: NO_PRICE },
+    { provider: "openai-compatible", model: "house-model", listed: NO_PRICE, assumed: NO_PRICE, own: NO_PRICE },
+  ],
 });
 /** Three answers that changed one post: a long question, one that changed the same words later, and one on its own. */
 const CHANGED = [
@@ -731,6 +738,14 @@ export const SCREENS = [
     admin(`extend-${festival}`, `/admin/extend?festival=${festival}`),
   ]),
   admin("editor-christmas", "/admin/edit/lru-cache-arena-not-rc-refcell?festival=christmas"),
+  admin("settings-packs-servers", "/admin/settings/packs", {
+    widths: [DESKTOP, PHONE],
+    mock: TOOL_SERVERS,
+    open: async (p) => {
+      await p.getByRole("button", { name: "Change" }).first().click();
+      await p.locator(".sv-tools").waitFor();
+    },
+  }),
   // The save bar shows once a field has changed; the change is not saved.
   admin("settings-save-bar", "/admin/settings/site", {
     widths: [DESKTOP, PHONE],
@@ -772,6 +787,14 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator("#ai-model-input").click();
       await p.locator(".k-menu .k-opt", { hasText: "light-3.1-flash" }).waitFor();
+    },
+  }),
+  admin("settings-ai-prices", "/admin/settings/ai?tab=models#set-ai-prices", {
+    widths: [DESKTOP, PHONE],
+    mock: MODELS_OF_TWO(false),
+    open: async (p) => {
+      await p.locator("#set-ai-prices .k-help.err").waitFor();
+      await p.locator("#set-ai-prices").scrollIntoViewIfNeeded();
     },
   }),
   admin("settings-ai-model-of-many", "/admin/settings/ai?tab=models", {

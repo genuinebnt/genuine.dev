@@ -87,6 +87,12 @@ mod tests {
     }
 
     #[test]
+    fn the_canonical_text_separates_every_item_and_field_once() {
+        let value = json!({ "b": [1, 2, 3], "a": "x" });
+        assert_eq!(canonical_json(&value), r#"{"a":"x","b":[1,2,3]}"#);
+    }
+
+    #[test]
     fn hash_is_pinned_so_replays_stay_valid() {
         // If this changes, every stored run log's repeated-call detection changes with it.
         assert_eq!(hash_value(&json!({"q": "x"})), 0xabce_d0b2_c17f_db8c);

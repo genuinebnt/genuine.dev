@@ -22,8 +22,10 @@ pub struct Pack {
     pub name: String,
     pub version: u32,
     pub description: String,
-    /// Shipped with the app, as against read from the owner's folder of extra contracts.
+    /// Shipped with the app, as against read from the owner's folder of extra contracts or connected by them.
     pub built_in: bool,
+    /// A tool server the owner connected in Settings.
+    pub server: bool,
     /// What the host must provide for it.
     pub needs: Vec<String>,
     pub tools: Vec<ToolRow>,
@@ -146,16 +148,28 @@ pub struct ToolStates<'a> {
     pub shares: &'a BTreeMap<String, u8>,
 }
 
-/// The first `built_in` contracts are the ones that ship; any after them came from the owner's folder.
+/// The accepted contracts, by where they came from.
+pub struct Accepted<'a> {
+    pub contracts: &'a [Loaded],
+    /// The first this many ship with the app.
+    pub built_in: usize,
+    /// Those after them, up to here, came from the owner's folder, and the rest are the servers they connected.
+    pub own: usize,
+}
+
 pub fn build(
-    contracts: &[Loaded],
-    built_in: usize,
+    accepted: &Accepted<'_>,
     refused: &[(String, String)],
     conditions: &[(String, String, Condition)],
     changes: &[(String, String, Vec<ToolChange>)],
     off: &BTreeSet<String>,
     tools: &ToolStates<'_>,
 ) -> Catalogue {
+    let Accepted {
+        contracts,
+        built_in,
+        own,
+    } = *accepted;
     let mut packs = Vec::new();
     let mut agents = Vec::new();
     let mut connectors = Vec::new();
@@ -166,6 +180,7 @@ pub fn build(
             version: contract.version,
             description: contract.description.clone(),
             built_in: index < built_in,
+            server: index >= own,
             needs: contract.needs.clone(),
             tools: contract
                 .tools
@@ -206,6 +221,10 @@ pub fn build(
                 tier_ceiling: decl.spec.tier_ceiling,
                 steps: decl.spec.limits.steps,
             });
+        }
+        // A connected server has its own list, with what the owner can do about it.
+        if index >= own {
+            continue;
         }
         for decl in &contract.connectors {
             let condition = conditions

@@ -4,6 +4,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::app::ports::ChangeNote;
 use crate::domain::GuestbookNote;
 use crate::error::AppError;
 
@@ -25,6 +26,7 @@ pub struct StoredNote {
     pub replied_at: Option<OffsetDateTime>,
 }
 
+/// `journal`, where a change takes one, is the assistant's journal row, written in the same transaction.
 impl PgGuestbook {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
@@ -64,43 +66,66 @@ impl PgGuestbook {
     }
 
     /// `false` when there is no such note. Approving twice keeps the first time.
-    pub async fn approve(&self, id: Uuid) -> Result<bool, AppError> {
+    pub async fn approve(&self, id: Uuid, journal: Option<&ChangeNote>) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let done = sqlx::query(
             "update guestbook_notes set approved_at = coalesce(approved_at, now()) where id = $1",
         )
         .bind(id)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(done.rows_affected() > 0)
+        if done.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 
     /// Hides an approved note again; `false` when there is no such note.
-    pub async fn unapprove(&self, id: Uuid) -> Result<bool, AppError> {
+    pub async fn unapprove(
+        &self,
+        id: Uuid,
+        journal: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let done = sqlx::query("update guestbook_notes set approved_at = null where id = $1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(done.rows_affected() > 0)
+        if done.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 
     /// Puts a removed note back exactly as it was (same id, same time, same approval). `false` when a note with that id
     /// is there already.
-    pub async fn restore(&self, note: &StoredNote) -> Result<bool, AppError> {
+    pub async fn restore(
+        &self,
+        removed: &StoredNote,
+        journal: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let done = sqlx::query(
             "insert into guestbook_notes (id, name, email, body, approved_at, created_at, reply, replied_at) \
              values ($1, $2, $3, $4, case when $5 then now() end, $6, $7, $8) on conflict (id) do nothing",
         )
-        .bind(note.id)
-        .bind(&note.name)
-        .bind(&note.email)
-        .bind(&note.body)
-        .bind(note.approved)
-        .bind(note.created_at)
-        .bind(&note.reply)
-        .bind(note.replied_at)
-        .execute(&self.pool)
+        .bind(removed.id)
+        .bind(&removed.name)
+        .bind(&removed.email)
+        .bind(&removed.body)
+        .bind(removed.approved)
+        .bind(removed.created_at)
+        .bind(&removed.reply)
+        .bind(removed.replied_at)
+        .execute(&mut *tx)
         .await?;
-        Ok(done.rows_affected() > 0)
+        if done.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 
     /// Sets the owner's reply, or clears it with `None`; `false` when there is no such note.
@@ -116,11 +141,16 @@ impl PgGuestbook {
         Ok(done.rows_affected() > 0)
     }
 
-    pub async fn remove(&self, id: Uuid) -> Result<bool, AppError> {
+    pub async fn remove(&self, id: Uuid, journal: Option<&ChangeNote>) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let done = sqlx::query("delete from guestbook_notes where id = $1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(done.rows_affected() > 0)
+        if done.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 }

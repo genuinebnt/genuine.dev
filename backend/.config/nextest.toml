@@ -1,0 +1,9 @@
+# nextest runs every test in a process of its own, so a lock inside the test binary does not hold here.
+
+# Drills count the scratch databases of the whole server, so two at once would see each other's.
+[test-groups]
+one-drill-at-a-time = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = "binary(restore_drill)"
+test-group = "one-drill-at-a-time"

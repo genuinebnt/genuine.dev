@@ -35,18 +35,18 @@ async fn a_guestbook_note_is_hidden_again_and_a_removed_one_comes_back_exactly()
         .add(&GuestbookNote::parse("Ada", "ada@example.org", "Lovely posts").expect("note"))
         .await
         .expect("added");
-    assert!(book.approve(id).await.expect("approved"));
+    assert!(book.approve(id, None).await.expect("approved"));
     assert_eq!(book.list_approved().await.expect("list").len(), 1);
 
-    assert!(book.unapprove(id).await.expect("unapproved"));
+    assert!(book.unapprove(id, None).await.expect("unapproved"));
     assert!(book.list_approved().await.expect("list").is_empty());
-    assert!(!book.unapprove(Uuid::now_v7()).await.expect("unknown"));
+    assert!(!book.unapprove(Uuid::now_v7(), None).await.expect("unknown"));
 
-    assert!(book.approve(id).await.expect("approved again"));
+    assert!(book.approve(id, None).await.expect("approved again"));
     let before = book.list_all().await.expect("all").remove(0);
-    assert!(book.remove(id).await.expect("removed"));
+    assert!(book.remove(id, None).await.expect("removed"));
     assert!(book.list_all().await.expect("all").is_empty());
-    assert!(book.restore(&before).await.expect("restored"));
+    assert!(book.restore(&before, None).await.expect("restored"));
     let after = book.list_all().await.expect("all").remove(0);
     assert_eq!(
         (
@@ -68,7 +68,7 @@ async fn a_guestbook_note_is_hidden_again_and_a_removed_one_comes_back_exactly()
         "the same note, at the same place, still approved"
     );
     assert!(
-        !book.restore(&before).await.expect("twice"),
+        !book.restore(&before, None).await.expect("twice"),
         "putting it back twice does nothing the second time"
     );
 }
@@ -85,15 +85,15 @@ async fn a_removed_change_note_comes_back_on_its_day_and_a_revoked_link_opens_ag
         created_at: OffsetDateTime::now_utc() - time::Duration::days(2),
         has_diff: false,
     };
-    assert!(changes.restore(doc, &note).await.expect("restored"));
-    assert!(!changes.restore(doc, &note).await.expect("twice"));
+    assert!(changes.restore(doc, &note, None).await.expect("restored"));
+    assert!(!changes.restore(doc, &note, None).await.expect("twice"));
     let listed = changes.list(doc).await.expect("list");
     assert_eq!(
         (listed[0].id, listed[0].noted_on, &listed[0].note),
         (note.id, note.noted_on, &note.note)
     );
     assert!(changes.remove(doc, note.id, None).await.expect("removed"));
-    assert!(changes.restore(doc, &note).await.expect("back"));
+    assert!(changes.restore(doc, &note, None).await.expect("back"));
 
     let token = "tok-moderation-test";
     sqlx::query(
@@ -114,7 +114,7 @@ async fn a_removed_change_note_comes_back_on_its_day_and_a_revoked_link_opens_ag
             .await
             .expect("row");
     assert!(revoked.is_some());
-    assert!(links.reopen(token).await.expect("reopened"));
+    assert!(links.reopen(token, None).await.expect("reopened"));
     let revoked: Option<OffsetDateTime> =
         sqlx::query_scalar("select revoked_at from review_links where token = $1")
             .bind(token)
@@ -122,5 +122,5 @@ async fn a_removed_change_note_comes_back_on_its_day_and_a_revoked_link_opens_ag
             .await
             .expect("row");
     assert!(revoked.is_none());
-    assert!(!links.reopen("nope").await.expect("unknown"));
+    assert!(!links.reopen("nope", None).await.expect("unknown"));
 }

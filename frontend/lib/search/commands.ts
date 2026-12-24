@@ -46,7 +46,7 @@ export type CommandContext = {
 };
 
 /** Words a settings section is also called, beyond its title and description. */
-const SETTINGS_ALIASES: Partial<Record<SettingsSection, string[]>> = {
+export const SETTINGS_ALIASES: Partial<Record<SettingsSection, string[]>> = {
   site: ["title", "domain", "about", "profile", "seo"],
   appearance: ["theme", "colour", "color", "dark", "layout"],
   navigation: ["menu", "tabs", "widgets"],
@@ -66,7 +66,7 @@ const SETTINGS_ALIASES: Partial<Record<SettingsSection, string[]>> = {
 /** Shown before anything is typed: the six tabs the header's Settings area has. The rest appear once searched for. */
 const SETTINGS_IN_OPENING_LIST = new Set<SettingsSection>(["site", "appearance", "navigation", "topics", "ai", "newsletter"]);
 
-const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: string][] = [
+export const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: string][] = [
   ["Library", "/admin", ["posts", "drafts", "all documents"], "G L"],
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
   ["Server analytics", "/admin/analytics/server", ["errors", "uptime", "load", "cpu", "memory", "disk", "vps", "requests", "database backups", "jobs"]],

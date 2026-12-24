@@ -170,6 +170,12 @@ mod tests {
     }
 
     #[test]
+    fn a_role_name_has_room_for_64_characters_and_no_more() {
+        assert!(RoleId::new("a".repeat(64)).is_ok());
+        assert_eq!(RoleId::new("a".repeat(65)), Err(IdError::TooLong(64)));
+    }
+
+    #[test]
     fn rejects_tool_name_starting_with_a_digit() {
         assert!(ToolName::new("1tool").is_err());
     }

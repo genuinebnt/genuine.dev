@@ -1840,6 +1840,7 @@ mod tests {
             _mime: &str,
             _byte_size: i64,
             _created_at: time::OffsetDateTime,
+            _note: Option<&ChangeNote>,
         ) -> Result<bool, AppError> {
             Ok(false)
         }

@@ -20,6 +20,7 @@ pub mod code_secrets;
 pub mod context;
 pub mod cover_pack;
 pub mod data_export;
+pub mod dials;
 pub mod dir_files;
 pub mod docs_lookup;
 pub mod docs_pack;
@@ -35,6 +36,7 @@ pub mod files;
 pub mod findings;
 pub mod finished;
 pub mod first_run;
+pub mod fork;
 pub mod frame_log;
 pub mod given;
 pub mod glossary_harvest;
@@ -64,6 +66,7 @@ pub mod memory;
 pub mod memory_cleanup;
 pub mod memory_export;
 pub mod memory_judge;
+pub mod memory_merge;
 pub mod memory_pack;
 pub mod memory_scope;
 pub mod memory_verdicts;
@@ -77,6 +80,7 @@ pub mod operations_pack;
 pub mod panel_pack;
 pub mod passages_pack;
 pub mod pinned_answers;
+pub mod places;
 pub mod proposals;
 pub mod publish_links;
 pub mod quota;
@@ -105,6 +109,8 @@ pub mod run_stats;
 pub mod run_tests;
 pub mod sample_pack;
 pub mod series_pack;
+pub mod servers;
+pub mod servers_pack;
 pub mod settings_pack;
 pub mod site_pack;
 pub mod skill_archive;
@@ -288,10 +294,14 @@ async fn rig_model(
 ) -> Result<Metered<RigModel>, AppError> {
     let model = completion_model(settings, api_key).await?;
     let longest_answer = output_cap(settings, MAX_STEP_TOKENS).await;
+    let mut inner = RigModel::new(model)
+        .with_max_tokens(longest_answer)
+        .with_files(files.clone(), senses::of(settings).await.reads);
+    if let Some(pricing) = call.charged(settings).await {
+        inner = inner.with_pricing(pricing);
+    }
     Ok(Metered {
-        inner: RigModel::new(model)
-            .with_max_tokens(longest_answer)
-            .with_files(files.clone(), senses::of(settings).await.reads),
+        inner,
         call: call.clone(),
         provider: settings.provider.key(),
         model: settings.model.clone(),
@@ -299,7 +309,8 @@ async fn rig_model(
     })
 }
 
-/// Where runs are recorded: the app's own database, in the tables migration 0080 created.
+/// Reads runs back from the app's own database, in the tables migration 0080 created. A live run records itself through
+/// [`governor::Governor::run_log`].
 pub fn run_store(pool: PgPool) -> PgRunStore {
     PgRunStore::new(pool)
 }

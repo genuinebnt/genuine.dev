@@ -2548,8 +2548,21 @@ impl AdminDispatch for Shelf {
         Box::pin(async move {
             // A journal note is written with the change, as the route's transaction does; one that cannot be written
             // means the change is not made.
+            let deleted = Uuid::now_v7();
+            if uri.ends_with("/restore") {
+                let id = uri.rsplit('/').nth(1).unwrap_or("");
+                let trash = self.trash.lock().expect("lock");
+                if !trash.iter().any(|(entry, _)| entry == id) {
+                    return Ok((404, Value::Null));
+                }
+            }
             if let Some(body) = &body {
-                let (status, answer) = support::save_note(&self.pool, &run, body).await;
+                let mut body = body.clone();
+                // The Trash entry is only known to the route, which adds it to the row.
+                if verb == WriteVerb::Delete && !body["journal"]["made"].is_null() {
+                    body["journal"]["made"]["before"]["document"]["trash_id"] = json!(deleted);
+                }
+                let (status, answer) = support::save_note(&self.pool, &run, &body).await;
                 if status != 200 {
                     return Ok((status, answer));
                 }
@@ -2601,7 +2614,7 @@ impl AdminDispatch for Shelf {
                     let slug = uri.rsplit('/').next().unwrap_or("").to_owned();
                     let at = docs.iter().position(|doc| doc["slug"] == slug.as_str());
                     let trash_id = at.map(|at| {
-                        let id = Uuid::now_v7().to_string();
+                        let id = deleted.to_string();
                         let mut trash = self.trash.lock().expect("lock");
                         trash.push((id.clone(), docs.remove(at)));
                         id
@@ -2624,7 +2637,7 @@ async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second
     );
     let run = Uuid::now_v7();
     let set = hard_tool(
-        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::tools(shelf.clone()).expect("tools"),
         lifecycle_pack::SET_STATUS,
     );
     assert!(set.descriptor().requires_owner && !set.descriptor().owner_when_tainted);
@@ -2678,7 +2691,7 @@ async fn scheduling_a_draft_is_taken_back_to_a_draft_and_scheduled_again_by_redo
     let shelf = Shelf::with(&pool, vec![post("wal", "draft", "x")]);
     let run = Uuid::now_v7();
     let set = hard_tool(
-        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::tools(shelf.clone()).expect("tools"),
         lifecycle_pack::SET_STATUS,
     );
     set.call(
@@ -2707,7 +2720,7 @@ async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_i
     );
     let run = Uuid::now_v7();
     let delete = hard_tool(
-        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::tools(shelf.clone()).expect("tools"),
         lifecycle_pack::DELETE,
     );
     assert!(delete.preflight(&json!({ "slug": "nope" })).await.is_err());
@@ -2754,7 +2767,7 @@ async fn a_deleted_document_comes_back_from_the_journal_once_the_trash_was_empti
     );
     let run = Uuid::now_v7();
     let delete = hard_tool(
-        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::tools(shelf.clone()).expect("tools"),
         lifecycle_pack::DELETE,
     );
     delete
@@ -2772,14 +2785,16 @@ async fn a_deleted_document_comes_back_from_the_journal_once_the_trash_was_empti
 
 /// What other people left and what the owner shared, held in memory and answering the routes the moderation tools use.
 struct Wall {
+    pool: PgPool,
     notes: Mutex<Vec<Value>>,
     changes: Mutex<Vec<Value>>,
     links: Mutex<Vec<Value>>,
 }
 
 impl Wall {
-    fn new() -> Arc<Self> {
+    fn new(pool: &PgPool) -> Arc<Self> {
         Arc::new(Self {
+            pool: pool.clone(),
             notes: Mutex::new(vec![
                 json!({ "id": "n1", "name": "Ada", "email": "ada@example.org", "body": "Lovely posts", "approved": false, "created_at": "2026-12-01T10:00:00Z", "date": "2026-12-01" }),
             ]),
@@ -2815,59 +2830,66 @@ impl AdminDispatch for Wall {
         verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let id = uri.rsplit('/').next().unwrap_or("").to_owned();
-        let parent = uri.rsplit('/').nth(1).unwrap_or("").to_owned();
-        let mut notes = self.notes.lock().expect("lock");
-        let mut changes = self.changes.lock().expect("lock");
-        let mut links = self.links.lock().expect("lock");
-        let ok = match (verb, uri.as_str()) {
-            (WriteVerb::Post, "/api/admin/guestbook/restore") => {
-                notes.push(body.unwrap_or_default());
-                true
+        Box::pin(async move {
+            let (status, answer) =
+                support::save_note(&self.pool, &run, &body.clone().unwrap_or_default()).await;
+            if status != 200 {
+                return Ok((status, answer));
             }
-            (WriteVerb::Post, "/api/admin/docs/wal/changes/restore") => {
-                let mut change = body.unwrap_or_default();
-                change["has_diff"] = json!(false);
-                changes.push(change);
-                true
-            }
-            (WriteVerb::Post, _) if id == "approve" || id == "unapprove" => {
-                pick(&mut notes, "id", &parent)
-                    .map(|note| note["approved"] = json!(id == "approve"))
-                    .is_some()
-            }
-            (WriteVerb::Post, _) if id == "reopen" => pick(&mut links, "token", &parent)
-                .map(|link| link["state"] = json!("open"))
-                .is_some(),
-            (WriteVerb::Delete, _) if uri.starts_with("/api/admin/guestbook/") => {
-                let before = notes.len();
-                notes.retain(|note| note["id"] != id.as_str());
-                notes.len() < before
-            }
-            (WriteVerb::Delete, _) if uri.contains("/changes/") => {
-                let before = changes.len();
-                changes.retain(|change| change["id"] != id.as_str());
-                changes.len() < before
-            }
-            (WriteVerb::Delete, _) if uri.starts_with("/api/admin/review-links/") => {
-                pick(&mut links, "token", &id)
-                    .map(|link| link["state"] = json!("revoked"))
-                    .is_some()
-            }
-            _ => false,
-        };
-        Box::pin(async move { Ok((if ok { 204 } else { 404 }, Value::Null)) })
+            let id = uri.rsplit('/').next().unwrap_or("").to_owned();
+            let parent = uri.rsplit('/').nth(1).unwrap_or("").to_owned();
+            let mut notes = self.notes.lock().expect("lock");
+            let mut changes = self.changes.lock().expect("lock");
+            let mut links = self.links.lock().expect("lock");
+            let ok = match (verb, uri.as_str()) {
+                (WriteVerb::Post, "/api/admin/guestbook/restore") => {
+                    notes.push(body.unwrap_or_default());
+                    true
+                }
+                (WriteVerb::Post, "/api/admin/docs/wal/changes/restore") => {
+                    let mut change = body.unwrap_or_default();
+                    change["has_diff"] = json!(false);
+                    changes.push(change);
+                    true
+                }
+                (WriteVerb::Post, _) if id == "approve" || id == "unapprove" => {
+                    pick(&mut notes, "id", &parent)
+                        .map(|note| note["approved"] = json!(id == "approve"))
+                        .is_some()
+                }
+                (WriteVerb::Post, _) if id == "reopen" => pick(&mut links, "token", &parent)
+                    .map(|link| link["state"] = json!("open"))
+                    .is_some(),
+                (WriteVerb::Delete, _) if uri.starts_with("/api/admin/guestbook/") => {
+                    let before = notes.len();
+                    notes.retain(|note| note["id"] != id.as_str());
+                    notes.len() < before
+                }
+                (WriteVerb::Delete, _) if uri.contains("/changes/") => {
+                    let before = changes.len();
+                    changes.retain(|change| change["id"] != id.as_str());
+                    changes.len() < before
+                }
+                (WriteVerb::Delete, _) if uri.starts_with("/api/admin/review-links/") => {
+                    pick(&mut links, "token", &id)
+                        .map(|link| link["state"] = json!("revoked"))
+                        .is_some()
+                }
+                _ => false,
+            };
+            Ok((if ok { 204 } else { 404 }, Value::Null))
+        })
     }
 }
 
 #[tokio::test]
 async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_exactly() {
     let pool = fresh_database().await;
-    let wall = Wall::new();
+    let wall = Wall::new(&pool);
     let run = Uuid::now_v7();
-    let tools = moderation_pack::tools(wall.clone(), pool.clone()).expect("tools");
+    let tools = moderation_pack::tools(wall.clone()).expect("tools");
     let approve = hard_tool(tools.clone(), moderation_pack::APPROVE_NOTE);
     let delete = hard_tool(tools, moderation_pack::DELETE_NOTE);
     assert!(approve.descriptor().requires_owner && delete.descriptor().requires_owner);
@@ -2916,9 +2938,9 @@ async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_
 #[tokio::test]
 async fn a_change_note_is_removed_and_comes_back_as_it_was() {
     let pool = fresh_database().await;
-    let wall = Wall::new();
+    let wall = Wall::new(&pool);
     let run = Uuid::now_v7();
-    let tools = moderation_pack::tools(wall.clone(), pool.clone()).expect("tools");
+    let tools = moderation_pack::tools(wall.clone()).expect("tools");
     let note = hard_tool(tools, moderation_pack::REMOVE_CHANGE_NOTE);
     assert!(
         note.preflight(&json!({ "slug": "wal", "id": "nope" }))
@@ -2953,10 +2975,10 @@ async fn a_change_note_is_removed_and_comes_back_as_it_was() {
 #[tokio::test]
 async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_to_the_model() {
     let pool = fresh_database().await;
-    let wall = Wall::new();
+    let wall = Wall::new(&pool);
     let run = Uuid::now_v7();
     let revoke = hard_tool(
-        moderation_pack::tools(wall.clone(), pool.clone()).expect("tools"),
+        moderation_pack::tools(wall.clone()).expect("tools"),
         moderation_pack::REVOKE_LINK,
     );
     wall.links.lock().expect("lock").push(json!({ "token": "secret-token-2", "access": "read", "state": "open", "expires_at": "2099-01-01T00:00:00Z", "created_at": "2026-12-05T10:00:00Z" }));
@@ -3002,6 +3024,7 @@ async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_t
 
 /// The media library: one file a post shows and one nothing uses. A delete takes a row out, an unshelve puts it back.
 struct Files {
+    pool: PgPool,
     items: Mutex<Vec<Value>>,
 }
 
@@ -3018,26 +3041,33 @@ impl AdminDispatch for Files {
         verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let mut items = self.items.lock().expect("lock");
-        let body = body.unwrap_or_default();
-        let ok = match (verb, uri.as_str()) {
-            (WriteVerb::Delete, _) => {
-                let url = uri.trim_start_matches("/api/admin/media?url=");
-                let before = items.len();
-                items.retain(|item| item["url"] != url);
-                items.len() < before
+        Box::pin(async move {
+            let (status, answer) =
+                support::save_note(&self.pool, &run, &body.clone().unwrap_or_default()).await;
+            if status != 200 {
+                return Ok((status, answer));
             }
-            (WriteVerb::Post, "/api/admin/media/unshelve") => {
-                let mut item = body;
-                item["unused"] = json!(true);
-                items.push(item);
-                true
-            }
-            _ => false,
-        };
-        Box::pin(async move { Ok((if ok { 204 } else { 404 }, Value::Null)) })
+            let mut items = self.items.lock().expect("lock");
+            let body = body.unwrap_or_default();
+            let ok = match (verb, uri.as_str()) {
+                (WriteVerb::Delete, _) => {
+                    let url = uri.trim_start_matches("/api/admin/media?url=");
+                    let before = items.len();
+                    items.retain(|item| item["url"] != url);
+                    items.len() < before
+                }
+                (WriteVerb::Post, "/api/admin/media/unshelve") => {
+                    let mut item = body;
+                    item["unused"] = json!(true);
+                    items.push(item);
+                    true
+                }
+                _ => false,
+            };
+            Ok((if ok { 204 } else { 404 }, Value::Null))
+        })
     }
 }
 
@@ -3049,6 +3079,7 @@ async fn a_file_nothing_uses_is_shelved_and_comes_back_on_undo_but_a_used_one_is
             "created_at": "2026-12-01T10:00:00Z", "unused": unused })
     };
     let files = Arc::new(Files {
+        pool: pool.clone(),
         items: Mutex::new(vec![
             file("/uploads/used-100x50.png", false),
             file("/uploads/spare-100x50.png", true),
@@ -3097,6 +3128,7 @@ async fn a_file_nothing_uses_is_shelved_and_comes_back_on_undo_but_a_used_one_is
 
 /// The Library's saved views as the route keeps them.
 struct Views {
+    pool: PgPool,
     saved: Mutex<Vec<Value>>,
 }
 
@@ -3115,16 +3147,26 @@ impl AdminDispatch for Views {
         _verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let body = body.unwrap_or_default();
-        let name = body["name"].as_str().unwrap_or("").to_lowercase();
-        let mut saved = self.saved.lock().expect("lock");
-        saved.retain(|view| view["name"].as_str().unwrap_or("").to_lowercase() != name);
-        if !uri.ends_with("/remove") {
-            saved.push(body);
-        }
-        Box::pin(async { Ok((204, Value::Null)) })
+        Box::pin(async move {
+            let (status, answer) =
+                support::save_note(&self.pool, &run, &body.clone().unwrap_or_default()).await;
+            if status != 200 {
+                return Ok((status, answer));
+            }
+            let mut body = body.unwrap_or_default();
+            if let Some(fields) = body.as_object_mut() {
+                fields.remove("journal");
+            }
+            let name = body["name"].as_str().unwrap_or("").to_lowercase();
+            let mut saved = self.saved.lock().expect("lock");
+            saved.retain(|view| view["name"].as_str().unwrap_or("").to_lowercase() != name);
+            if !uri.ends_with("/remove") {
+                saved.push(body);
+            }
+            Ok((204, Value::Null))
+        })
     }
 }
 
@@ -3132,6 +3174,7 @@ impl AdminDispatch for Views {
 async fn a_saved_view_is_made_changed_and_taken_back_by_name_in_any_case() {
     let pool = fresh_database().await;
     let views = Arc::new(Views {
+        pool: pool.clone(),
         saved: Mutex::new(Vec::new()),
     });
     let run = Uuid::now_v7();
@@ -3223,11 +3266,11 @@ impl AdminDispatch for Review {
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         let body = body.unwrap_or_default();
         Box::pin(async move {
+            let (status, answer) = support::save_note(&self.pool, &run, &body).await;
+            if status != 200 {
+                return Ok((status, answer));
+            }
             if uri.ends_with("/resolved") {
-                let (status, answer) = support::save_note(&self.pool, &run, &body).await;
-                if status != 200 {
-                    return Ok((status, answer));
-                }
                 *self.resolved.lock().expect("lock") = body["resolved"] == true;
             } else if uri == "/api/admin/sample-content" {
                 *self.samples_shown.lock().expect("lock") = body["enabled"] == true;
@@ -3295,7 +3338,7 @@ async fn the_sample_content_is_hidden_and_shown_again_by_undo() {
     });
     let run = Uuid::now_v7();
     let tool = hard_tool(
-        sample_pack::tools(review.clone(), pool.clone()).expect("tools"),
+        sample_pack::tools(review.clone()).expect("tools"),
         sample_pack::SET_SHOWN,
     );
     assert!(tool.descriptor().requires_owner);

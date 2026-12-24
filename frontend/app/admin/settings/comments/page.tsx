@@ -3,7 +3,8 @@
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
-import { Segmented, Switch } from "../../../../components/admin/settings/controls";
+import { Switch } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import { countPartChanges, isChanged, rebaseParts } from "../../../../lib/admin/settingsDraft";
 import { DEFAULT_ANALYTICS_RULES, readRuleSentence, type AnalyticsRules } from "../../../../lib/analyticsRules";
 import { fetchAnalyticsRules, saveAnalyticsRules } from "../../../../lib/siteTheme";

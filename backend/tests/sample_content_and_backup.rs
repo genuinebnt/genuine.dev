@@ -98,7 +98,7 @@ async fn hiding_sample_content_keeps_the_owners_writing_and_showing_it_again_nev
             .contains(&"ssrf-to-internal-dashboards".to_owned())
     );
 
-    seed_control::hide(&pool).await.unwrap();
+    seed_control::hide(&pool, None).await.unwrap();
     assert_eq!(
         count(
             &pool,
@@ -145,6 +145,7 @@ async fn hiding_sample_content_keeps_the_owners_writing_and_showing_it_again_nev
             decided: true,
             featured_removed: vec![],
         },
+        None,
     )
     .await
     .unwrap();

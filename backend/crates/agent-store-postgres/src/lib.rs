@@ -7,7 +7,10 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod grouped;
 mod proposals;
+
+pub use grouped::GroupedRunStore;
 
 use agent_core::RunId;
 use agent_ports::{

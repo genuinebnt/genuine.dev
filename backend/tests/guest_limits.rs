@@ -267,3 +267,30 @@ async fn one_sitting_runs_out_of_questions_before_its_address_does() {
     let (status, _) = ask(&state, json!({ "question": "Again?", "session": "tab-2" })).await;
     assert_ne!(status, StatusCode::TOO_MANY_REQUESTS);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_question_nobody_could_answer_is_not_counted_against_the_readers_day() {
+    let (pool, state) = site().await;
+    sqlx::query("insert into site_settings (key, value) values ('ai_settings', $1)")
+        .bind(json!({ "provider": "anthropic", "model": "strong", "api_keys": { "anthropic": "not-a-key" } }))
+        .execute(&pool)
+        .await
+        .expect("a model");
+    // A server that is going down takes no run, as a full one does not.
+    state.guest_hub.0.drain(std::time::Duration::ZERO).await;
+
+    let (status, said) = ask(&state, json!({ "question": "What is a queue?" })).await;
+
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{said}");
+    for _ in 0..50 {
+        let kept: i64 = sqlx::query_scalar("select count(*) from agent_runs")
+            .fetch_one(&pool)
+            .await
+            .expect("a count");
+        if kept == 0 {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    panic!("the refused question still counts");
+}

@@ -2,7 +2,7 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::JournalNote;
 use crate::domain::trash::{KEEP_DAYS, days_left};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::storage::LocalDiskStorage;
@@ -71,6 +72,8 @@ pub struct RestoreIn {
     /// An Undo: a document goes back exactly as it was, live if it was live, instead of as a draft.
     #[serde(default)]
     as_it_was: bool,
+    #[serde(default)]
+    journal: Option<JournalNote>,
 }
 
 #[derive(Serialize)]
@@ -85,13 +88,16 @@ pub async fn restore(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
     body: Option<Json<RestoreIn>>,
 ) -> Result<Json<RestoredOut>, ApiError> {
-    let how = match body.map(|Json(body)| body).unwrap_or_default().as_it_was {
+    let RestoreIn { as_it_was, journal } = body.map(|Json(body)| body).unwrap_or_default();
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
+    let how = match as_it_was {
         true => PutBack::AsItWas,
         false => PutBack::AsDraft,
     };
-    let outcome = match trash::restore(&pool, &uploads(), id, how).await? {
+    let outcome = match trash::restore(&pool, &uploads(), id, how, note.as_ref()).await? {
         Restored::Done(outcome) => outcome,
         Restored::NotThere => return Err(ApiError::NotFound),
         Restored::Refused(reason) => return Err(ApiError::Conflict(reason.to_owned())),

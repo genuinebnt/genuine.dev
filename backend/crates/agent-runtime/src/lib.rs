@@ -45,7 +45,7 @@ use agent_core::{
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
-    Inbox, Ledger, ModelError, ModelPort, ModelRequest, ModelResponse, Progress, Proposed,
+    Inbox, Ledger, ModelError, ModelPort, ModelRequest, ModelResponse, Progress, Proposed, Receipt,
     Recorded, Reported, RunStore, Signal, StepRecord, StoreError, Tool, ToolContext, ToolError,
     ToolOutput, Verifier,
 };
@@ -225,6 +225,19 @@ struct State {
     /// How many times the check turned a proposal back, per tool. Counted from zero again after a resume: a run may then get
     /// one more round, never fewer.
     turned_back: BTreeMap<ToolName, u32>,
+    /// The last record, while it is still being kept. Only a model call starts before its record is: whatever it answers is
+    /// acted on after, so a crash in between is a crash before the call.
+    unsaved: Option<Receipt>,
+}
+
+impl State {
+    /// Waits until everything handed to the store is kept.
+    async fn settle(&mut self) -> Result<(), StoreError> {
+        match self.unsaved.take() {
+            Some(receipt) => receipt.kept().await,
+            None => Ok(()),
+        }
+    }
 }
 
 /// How many times a proposal from one tool may be sent back to the model to fix before the owner is shown it anyway, with
@@ -272,6 +285,7 @@ where
             said: Vec::new(),
             spent_tools: BTreeSet::new(),
             turned_back: BTreeMap::new(),
+            unsaved: None,
         };
         let start = Event::Start {
             now_ms: self.clock.now_ms(),
@@ -333,6 +347,7 @@ where
             said: Vec::new(),
             spent_tools: BTreeSet::new(),
             turned_back: BTreeMap::new(),
+            unsaved: None,
         };
         // A tool with an effect may already have run before the crash, and nothing records whether it did, so it is
         // reported to the model as interrupted instead of being run a second time.
@@ -351,7 +366,8 @@ where
     }
 
     /// Feeds one event through the state machine and records it with its messages in one log row. A refusal comes back
-    /// as the inner error so the caller can tell a client's mistake from the driver's own.
+    /// as the inner error so the caller can tell a client's mistake from the driver's own. The row is kept before this
+    /// returns, unless a model call is all that follows from it: that starts while the row is written.
     async fn apply(
         &self,
         config: &Config,
@@ -374,7 +390,16 @@ where
             }
         }
         let record = StepRecord::with_messages(state.seq, &event, &messages)?;
-        self.store.append(state.run.id, record).await?;
+        state.settle().await?;
+        state.unsaved = Some(self.store.submit(state.run.id, record).await);
+        let only_a_model_call = !stepped.effects.is_empty()
+            && stepped
+                .effects
+                .iter()
+                .all(|effect| matches!(effect, Effect::CallModel { .. }));
+        if !only_a_model_call {
+            state.settle().await?;
+        }
         state.seq += 1;
         state.messages.extend(messages);
         state.run = stepped.run;
@@ -668,7 +693,33 @@ where
             };
             self.apply_own(config, state, event, said).await?;
         }
-        if self.admission.admit(state.run.id, step_number).await == Admit::Denied {
+        let turn = inbox.turn();
+        let admitted = {
+            let admitted = async {
+                turn.await;
+                self.admission.admit(state.run.id, step_number).await
+            };
+            tokio::pin!(admitted);
+            // Work nobody waits for may be held here for minutes, and Stop has to reach it meanwhile.
+            loop {
+                tokio::select! {
+                    biased;
+                    admitted = &mut admitted => break Some(admitted),
+                    inbound = inbox.next() => match inbound {
+                        None | Some(Inbound::Cancel) => break None,
+                        Some(Inbound::Say(text)) => state.said.push(text),
+                        Some(other) => state.backlog.push_back(other),
+                    }
+                }
+            }
+        };
+        let Some(admitted) = admitted else {
+            let event = Event::Cancel {
+                now_ms: self.clock.now_ms(),
+            };
+            return self.apply_own(config, state, event, Vec::new()).await;
+        };
+        if admitted == Admit::Denied {
             let event = Event::AdmitDenied {
                 now_ms: self.clock.now_ms(),
             };

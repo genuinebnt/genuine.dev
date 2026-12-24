@@ -115,6 +115,7 @@ export const DETECTOR_LABELS: Record<string, string> = {
   failed_deploy: "Failed deploy",
   error_spike: "Error spike",
   pending_migration: "Pending migration",
+  assistant_data: "Assistant data",
   reader_questions: "Reader questions",
   subscriber_growth: "Subscribers",
   ai_cost_focus: "AI cost",
@@ -159,6 +160,7 @@ const HEALTH_AREAS: Record<string, HealthArea> = {
   memories_waiting: "Assistant",
   run_failures: "Assistant",
   failure_clusters: "Assistant",
+  assistant_data: "Assistant",
 };
 
 export function healthArea(detector: string): HealthArea {
@@ -191,7 +193,7 @@ const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
   },
   { title: "Links between pages", ids: ["orphan_post", "isolated_pages", "dead_end_hub", "unbridged_clusters", "missing_pages"] },
   { title: "Site and server", ids: ["backup_age", "restore_drill", "disk_space", "failed_deploy", "error_spike", "pending_migration"] },
-  { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "ai_model_gone", "ai_day_runs_out", "ai_same_text", "ai_idle_job", "memories_waiting", "run_failures", "failure_clusters"] },
+  { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "ai_model_gone", "ai_day_runs_out", "ai_same_text", "ai_idle_job", "memories_waiting", "run_failures", "failure_clusters", "assistant_data"] },
   {
     title: GOOD_TO_KNOW,
     ids: ["draft_in_hand", "next_out", "still_read", "read_to_end", "views_rising", "newest_post", "reading_in_all", "longest_post", "first_post", "next_post"],

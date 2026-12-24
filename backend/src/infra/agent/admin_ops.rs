@@ -1127,6 +1127,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "the fields of the key's limits in Settings; ai.usage says how close each is",
     ),
     (
+        "GET",
+        "/admin/ai/prices",
+        "the price fields in Settings; ai.usage says what the models have cost",
+    ),
+    (
+        "PUT",
+        "/admin/ai/prices",
+        "a wrong price would let the assistant past the monthly cap",
+    ),
+    (
         "PUT",
         "/admin/ai/limits",
         "the assistant may not change its own switches or caps",
@@ -1246,7 +1256,7 @@ pub fn read_op(name: &str) -> Option<&'static ReadOp> {
     READS.iter().find(|op| op.name == name)
 }
 
-fn words(text: &str) -> Vec<String> {
+pub(super) fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|w| w.chars().count() >= 3)
         .map(str::to_lowercase)

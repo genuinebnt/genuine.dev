@@ -13,7 +13,7 @@ use super::{
     calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
     media_pack, memory_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
     operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack,
-    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    sample_pack, series_pack, servers_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 
 /// How taking a change back ended.
@@ -134,6 +134,7 @@ pub async fn undo(
             glossary_pack::reverse(dispatch, entry, key).await?
         }
         redirects_pack::SET => redirects_pack::reverse(dispatch, entry, key).await?,
+        servers_pack::SUGGEST => servers_pack::reverse(dispatch, entry, key).await?,
         series_pack::CREATE | series_pack::UPDATE | series_pack::SET_PARTS => {
             series_pack::reverse(dispatch, entry, key).await?
         }
@@ -151,22 +152,24 @@ pub async fn undo(
         lifecycle_pack::SET_STATUS | calendar_pack::MOVE => {
             lifecycle_pack::reverse_status(dispatch, entry, key).await?
         }
-        memory_pack::REMEMBER => memory_pack::reverse(pool, entry).await?,
+        memory_pack::REMEMBER => memory_pack::reverse(pool, entry, key).await?,
         calendar_pack::SET_DUE => calendar_pack::reverse_due(dispatch, entry, key).await?,
         reply_pack::REPLY => reply_pack::reverse(dispatch, entry, key).await?,
         notifications_pack::MARK_READ => notifications_pack::reverse(dispatch, entry, key).await?,
-        lifecycle_pack::DELETE => lifecycle_pack::reverse_delete(dispatch, entry).await?,
+        lifecycle_pack::DELETE => lifecycle_pack::reverse_delete(dispatch, entry, key).await?,
         removals_pack::IDEAS => ideas_pack::reverse(dispatch, entry, key).await?,
         removals_pack::GLOSSARY => glossary_pack::reverse(dispatch, entry, key).await?,
         removals_pack::REDIRECTS => redirects_pack::reverse(dispatch, entry, key).await?,
         removals_pack::SERIES => series_pack::reverse(dispatch, entry, key).await?,
         resolve_pack::RESOLVE => resolve_pack::reverse(dispatch, entry, key).await?,
-        sample_pack::SET_SHOWN => sample_pack::reverse(dispatch, entry).await?,
-        views_pack::SAVE => views_pack::reverse(dispatch, entry).await?,
+        sample_pack::SET_SHOWN => sample_pack::reverse(dispatch, entry, key).await?,
+        views_pack::SAVE => views_pack::reverse(dispatch, entry, key).await?,
         media_pack::DELETE | media_pack::ADD_ATTACHED => {
-            media_pack::reverse(dispatch, entry).await?
+            media_pack::reverse(dispatch, entry, key).await?
         }
-        tool if moderation_pack::owns(tool) => moderation_pack::reverse(dispatch, entry).await?,
+        tool if moderation_pack::owns(tool) => {
+            moderation_pack::reverse(dispatch, entry, key).await?
+        }
         tool if operations_pack::owns(tool) => operations_pack::reverse(tool),
         tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry, key).await?,
         tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry, key).await?,

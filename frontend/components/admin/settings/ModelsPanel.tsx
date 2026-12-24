@@ -5,7 +5,8 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
 import TestAction, { useTestAction } from "./TestAction";
-import { Segmented, ShareSelect, Switch } from "./controls";
+import { ShareSelect, Switch } from "./controls";
+import Segmented from "../../ui/Segmented";
 import {
   adminAgentRoutes,
   adminAvailableModels,
@@ -45,7 +46,7 @@ const SIZES = [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n
  * is added or removed with one press, and the swarm size applies from the next run. At 1 the assistant works with the one main
  * model exactly as before.
  */
-export function ModelsPanel() {
+export function ModelsPanel({ onChange }: { onChange: () => void }) {
   const [models, setModels] = useState<ExtraModelView[] | null>(null);
   const [swarm, setSwarm] = useState<Swarm | null>(null);
   const [agentRoutes, setAgentRoutes] = useState<AgentRoutes | null>(null);
@@ -72,6 +73,7 @@ export function ModelsPanel() {
     setError(null);
     try {
       await work();
+      onChange();
       await load();
     } catch {
       setError(failure);

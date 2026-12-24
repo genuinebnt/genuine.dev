@@ -3,15 +3,20 @@
 //! A fixed number is a guess: too high and the provider answers 429 to every run at once, too low and a quiet provider is
 //! left idle. [`ModelLimit`] starts modestly and grows by one after as many good calls as the limit is, and halves when the
 //! provider says to slow down (additive increase, multiplicative decrease). Calls of the classes the owner waits on may use
-//! every slot; the rest leave some free, and never go ahead of a waiting owner call. A call that cannot get a slot in time is
-//! refused as rate limited, which the run already knows how to wait out.
+//! every slot; the rest leave some free. A call that cannot get a slot in time is refused as rate limited, which the run
+//! already knows how to wait out.
+//!
+//! Calls that wait stand in one line per class, and freed slots go round the lines by weight (start-time fair queueing): of
+//! fifteen slots in a row with every line full, eight go to the chat, four to edits, two to checks and one to background
+//! work. So the owner's call goes first, and a line nobody watches still moves.
 
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use agent_core::ErrorClass;
 use agent_ports::{BoxFuture, ChunkSink, ModelError, ModelPort, ModelRequest, ModelResponse};
-use tokio::sync::Notify;
+use tokio::sync::oneshot;
 use tokio::time::Instant;
 
 use crate::capacity::{Class, DecisionKind, DecisionLog};
@@ -58,19 +63,36 @@ pub struct Level {
     pub max: usize,
 }
 
+/// What one slot costs a class, in [`Class::ALL`] order: an eighth of the slots' worth for the chat, and twice as much for
+/// each class after it. The class whose charge would be the lowest after its next slot goes next.
+const COST: [u64; 4] = [1, 2, 4, 8];
+
 struct State {
     limit: usize,
     in_flight: usize,
-    /// Calls of the classes the owner waits on that are waiting for a slot.
-    owner_waiting: usize,
+    lines: [Line; 4],
+    /// The charge of the class served last. A class that joins again starts from here, so a quiet hour earns it no burst.
+    charged_to: u64,
+    next_ticket: u64,
     good_calls: usize,
     last_decrease: Option<Instant>,
+}
+
+/// The calls of one class that wait, in the order they came.
+#[derive(Default)]
+struct Line {
+    waiting: VecDeque<Waiting>,
+    charged: u64,
+}
+
+struct Waiting {
+    ticket: u64,
+    turn: oneshot::Sender<()>,
 }
 
 /// The adaptive limit on model calls in flight, shared by every run of one provider.
 pub struct ModelLimit {
     state: Mutex<State>,
-    freed: Notify,
     config: LimitConfig,
     decisions: DecisionLog,
 }
@@ -102,11 +124,12 @@ impl ModelLimit {
             state: Mutex::new(State {
                 limit: config.initial.clamp(config.min.max(1), config.max.max(1)),
                 in_flight: 0,
-                owner_waiting: 0,
+                lines: Default::default(),
+                charged_to: 0,
+                next_ticket: 0,
                 good_calls: 0,
                 last_decrease: None,
             }),
-            freed: Notify::new(),
             config,
             decisions,
         }
@@ -125,53 +148,76 @@ impl ModelLimit {
     /// Waits for a slot for a call of `class`. The slot is given back when the permit is dropped; say how the call went
     /// with [`Permit::finish`] first, or the limit learns nothing from it.
     pub async fn acquire(&self, class: Class) -> Result<Permit<'_>, Saturated> {
-        let deadline = Instant::now() + self.config.patience;
-        let mut waiting = Waiting {
+        let mut place = self.join(class);
+        let in_time = tokio::time::timeout(self.config.patience, &mut place.turn)
+            .await
+            .is_ok();
+        // The slot may have come at the very moment the patience ran out.
+        if in_time || place.turn.try_recv().is_ok() {
+            place.served = true;
+            return Ok(Permit {
+                limit: self,
+                outcome: Outcome::Other,
+            });
+        }
+        Err(Saturated)
+    }
+
+    fn join(&self, class: Class) -> Place<'_> {
+        let (turn, served) = oneshot::channel();
+        let mut state = lock(&self.state);
+        let ticket = state.next_ticket;
+        state.next_ticket += 1;
+        let from = state.charged_to;
+        let line = &mut state.lines[class.index()];
+        if line.waiting.is_empty() {
+            line.charged = line.charged.max(from);
+        }
+        line.waiting.push_back(Waiting { ticket, turn });
+        self.serve(&mut state);
+        Place {
             limit: self,
-            counted: false,
-        };
-        loop {
-            // Registered before looking, so a slot freed between the look and the wait still wakes this call.
-            let freed = self.freed.notified();
-            tokio::pin!(freed);
-            freed.as_mut().enable();
-            if self.try_take(class, &mut waiting) {
-                return Ok(Permit {
-                    limit: self,
-                    outcome: Outcome::Other,
-                });
-            }
-            if tokio::time::timeout_at(deadline, freed).await.is_err() {
-                return Err(Saturated);
-            }
+            class,
+            ticket,
+            turn: served,
+            served: false,
         }
     }
 
-    fn try_take(&self, class: Class, waiting: &mut Waiting<'_>) -> bool {
-        let mut state = lock(&self.state);
-        let owner = class.is_waited_on();
-        let usable = if owner {
-            state.limit
+    /// The slots `class` may use together with the others: the classes the owner does not wait on leave some free.
+    fn usable_by(&self, limit: usize, class: Class) -> usize {
+        if class.is_waited_on() {
+            limit
         } else {
-            state
-                .limit
-                .saturating_sub(self.config.kept_for_owner)
-                .max(1)
-        };
-        let behind_owner = !owner && state.owner_waiting > 0;
-        if state.in_flight < usable && !behind_owner {
-            state.in_flight += 1;
-            if waiting.counted {
-                state.owner_waiting -= 1;
-                waiting.counted = false;
+            limit.saturating_sub(self.config.kept_for_owner).max(1)
+        }
+    }
+
+    /// Hands out every free slot, each to the class it leaves with the lowest charge; the more urgent one when two are equal.
+    fn serve(&self, state: &mut State) {
+        loop {
+            let next = Class::ALL
+                .into_iter()
+                .filter(|class| {
+                    !state.lines[class.index()].waiting.is_empty()
+                        && state.in_flight < self.usable_by(state.limit, *class)
+                })
+                .min_by_key(|class| {
+                    let after = state.lines[class.index()].charged + COST[class.index()];
+                    (after, *class)
+                });
+            let Some(class) = next else { return };
+            let line = &mut state.lines[class.index()];
+            let Some(first) = line.waiting.pop_front() else {
+                return;
+            };
+            // A call that stopped waiting takes no slot and is charged nothing.
+            if first.turn.send(()).is_ok() {
+                state.charged_to = line.charged;
+                line.charged += COST[class.index()];
+                state.in_flight += 1;
             }
-            return true;
         }
-        if owner && !waiting.counted {
-            state.owner_waiting += 1;
-            waiting.counted = true;
-        }
-        false
     }
 
     fn release(&self, outcome: Outcome) {
@@ -201,6 +247,7 @@ impl ModelLimit {
             Outcome::Other => {}
         }
         let after = state.limit;
+        self.serve(&mut state);
         drop(state);
         if before != after {
             self.decisions.note(DecisionKind::ModelLimitChanged {
@@ -209,22 +256,33 @@ impl ModelLimit {
                 why,
             });
         }
-        self.freed.notify_waiters();
     }
 }
 
-/// An owner call counts as waiting only while it waits, even if the wait is cut short.
-struct Waiting<'a> {
+/// A call's place in its line. Leaving, however the wait ended, frees the place, and a slot that was handed over but never
+/// used goes to the next.
+struct Place<'a> {
     limit: &'a ModelLimit,
-    counted: bool,
+    class: Class,
+    ticket: u64,
+    turn: oneshot::Receiver<()>,
+    served: bool,
 }
 
-impl Drop for Waiting<'_> {
+impl Drop for Place<'_> {
     fn drop(&mut self) {
-        if self.counted {
-            let mut state = lock(&self.limit.state);
-            state.owner_waiting = state.owner_waiting.saturating_sub(1);
+        if self.served {
+            return;
         }
+        // Closed first, so a slot cannot be handed over between the look and the leaving.
+        self.turn.close();
+        if self.turn.try_recv().is_ok() {
+            self.limit.release(Outcome::Other);
+            return;
+        }
+        lock(&self.limit.state).lines[self.class.index()]
+            .waiting
+            .retain(|waiting| waiting.ticket != self.ticket);
     }
 }
 

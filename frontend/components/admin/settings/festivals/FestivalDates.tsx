@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { MOVING, SHOWERS, dayIn, easterSunday, isMoving, nextSpan, partsOf, yearsAhead, type Day, type EasterSeason, type Festival, type MovingFestival, type Season, type Seasons, type Shower } from "../../../../lib/festivals";
 import { Select } from "../../../ui/Select";
 import SettingField from "../SettingField";
-import { Segmented } from "../controls";
+import Segmented from "../../../ui/Segmented";
 import { dayWords, monthName, spanWords, writtenDay, writtenDayWords } from "./words";
 import { twoDigits } from "../../../../lib/dates";
 

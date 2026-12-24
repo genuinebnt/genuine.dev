@@ -397,6 +397,47 @@ mod tests {
     }
 
     #[test]
+    fn every_type_takes_its_own_values_and_refuses_the_others() {
+        let values = [
+            ("object", json!({})),
+            ("array", json!([])),
+            ("string", json!("x")),
+            ("boolean", json!(true)),
+            ("null", json!(null)),
+            ("number", json!(2.5)),
+        ];
+        for (name, _) in &values {
+            let schema = json!({ "properties": { "field": { "type": name } } });
+            for (other, value) in &values {
+                let fits = check(&schema, &json!({ "field": value })).is_ok();
+                assert_eq!(fits, name == other, "a {other} where a {name} belongs");
+            }
+        }
+        assert!(
+            check(
+                &json!({ "properties": { "field": { "type": "integer" } } }),
+                &json!({ "field": u64::MAX })
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn a_field_that_may_be_one_of_two_types_takes_both_and_no_third() {
+        let schema = json!({ "properties": { "until": { "type": ["string", "null"] } } });
+        assert!(check(&schema, &json!({ "until": null })).is_ok());
+        assert!(check(&schema, &json!({ "until": "friday" })).is_ok());
+        assert!(check(&schema, &json!({ "until": 5 })).is_err());
+    }
+
+    #[test]
+    fn a_number_at_either_end_of_its_range_is_in_it() {
+        assert!(check(&schema(), &json!({ "query": "x", "limit": 1 })).is_ok());
+        assert!(check(&schema(), &json!({ "query": "x", "limit": 20 })).is_ok());
+        assert!(check(&schema(), &json!({ "query": "x", "limit": 0 })).is_err());
+    }
+
+    #[test]
     fn arguments_that_are_not_an_object_are_refused() {
         let error = check(&schema(), &json!([])).expect_err("refused");
         assert_eq!(error.to_string(), "args: expected object, got a list");

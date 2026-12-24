@@ -41,6 +41,8 @@ pub struct OperationsFacts {
     pub errors_before: Vec<i64>,
     /// Versions of embedded migrations the database has not applied.
     pub pending_migrations: Vec<i64>,
+    /// What the assistant keeps, the kind that takes the most room first.
+    pub assistant_kept: Vec<(String, i64)>,
 }
 
 /// Operations findings show on the home strip, in Articles and as the banner on Settings.
@@ -352,6 +354,49 @@ impl Detector<InsightInput> for PendingMigration {
     }
 }
 
+/// What the assistant keeps has grown large.
+pub struct AssistantData;
+
+/// Megabytes of the assistant's tables, of a disk of about 40 GB that posts, images and backups share.
+const ASSISTANT_DATA_MB: i64 = 500;
+
+impl Detector<InsightInput> for AssistantData {
+    fn id(&self) -> &'static str {
+        "assistant_data"
+    }
+
+    fn describes(&self) -> &'static str {
+        "What the assistant keeps takes more than 500 MB."
+    }
+
+    fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
+        let kept = &input.operations.assistant_kept;
+        let total = kept.iter().map(|(_, bytes)| bytes).sum::<i64>() / 1_000_000;
+        let Some((largest, bytes)) = kept.first().filter(|_| total >= ASSISTANT_DATA_MB) else {
+            return Vec::new();
+        };
+        vec![Finding {
+            detector: self.id().to_owned(),
+            subject: Subject::new("site", "assistant-data"),
+            severity: Severity::Note,
+            facts: vec![
+                Fact::new("size, MB", total, "pg_total_relation_size"),
+                Fact::new("the largest part", largest.clone(), "pg_total_relation_size"),
+                Fact::new("its size, MB", bytes / 1_000_000, "pg_total_relation_size"),
+            ],
+            headline: format!("The assistant keeps {total} MB"),
+            body: "Keep the steps of its answers for fewer days, or delete them now. The answers stay."
+                .to_owned(),
+            action: to("See what it keeps", "/admin/settings/ai?tab=data"),
+            ask: None,
+            surfaces: screens(),
+            value: 0.4,
+            confidence: 1.0,
+            valid_until: None,
+        }]
+    }
+}
+
 /// The operations detectors, in the order the settings screen lists them.
 pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     vec![
@@ -360,6 +405,7 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
         Box::new(FailedDeploy),
         Box::new(ErrorSpike),
         Box::new(PendingMigration),
+        Box::new(AssistantData),
     ]
 }
 
@@ -425,6 +471,11 @@ pub async fn gather(
         errors_last_hour: by_hour[0],
         errors_before: by_hour[1..].to_vec(),
         pending_migrations,
+        assistant_kept: crate::infra::agent::keeping::kept(pool)
+            .await?
+            .into_iter()
+            .map(|kept| (kept.kind, kept.bytes))
+            .collect(),
     })
 }
 
@@ -452,6 +503,20 @@ mod tests {
             }),
             ..OperationsFacts::default()
         }
+    }
+
+    #[test]
+    fn the_assistants_data_is_named_once_it_is_large_with_the_part_that_takes_the_most() {
+        let keeps = |megabytes: i64| OperationsFacts {
+            assistant_kept: vec![
+                ("runs".to_owned(), megabytes * 1_000_000),
+                ("conversations".to_owned(), 100_000_000),
+            ],
+            ..OperationsFacts::default()
+        };
+        assert!(AssistantData.detect(&with(keeps(399)), NOW).is_empty());
+        let found = AssistantData.detect(&with(keeps(700)), NOW);
+        assert_eq!(found[0].headline, "The assistant keeps 800 MB");
     }
 
     #[test]

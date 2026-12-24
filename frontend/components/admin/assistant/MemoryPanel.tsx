@@ -19,13 +19,14 @@ import {
   type MemoryItem,
   type ScopeFilter,
 } from "../../../lib/agent/memory";
-import { checkConflicts, downloadMemories, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, seedMemories, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
+import { checkConflicts, downloadMemories, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, keepOneWording, memoryScopes, redundantNotes, reviewMemories, suggestionCount, seedMemories, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
 import { adminGet } from "../../../lib/admin/client";
 import { parseSlugList, RECENT_STORAGE_KEY } from "../../../lib/editor/recents";
 import { Checkbox } from "../../ui/Checkbox";
 import { Select } from "../../ui/Select";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
+import OneWording from "./OneWording";
 import StyleSheetPanel from "./StyleSheetPanel";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { failureWords } from "../../../lib/failureWords";
@@ -315,13 +316,14 @@ export default function MemoryPanel() {
                 <ul className="rv">
                   {review.duplicates.map((group) => (
                     <li key={group.keep.id}>
-                      <p><b>Keep:</b> {group.keep.body}</p>
+                      <p><span><b>Keep:</b> {group.keep.body}</span></p>
                       {group.redundant.map((note) => (
                         <p key={note.id}>
                           <span>{note.body}</span>
                           <button type="button" onClick={() => void trashAll([note])}>Move to trash</button>
                         </p>
                       ))}
+                      <OneWording group={group} onKeep={(body) => void run(() => keepOneWording(group, body))} />
                     </li>
                   ))}
                 </ul>

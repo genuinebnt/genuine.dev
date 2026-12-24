@@ -1,7 +1,7 @@
 import { ownerFetch } from "../auth/session";
 import { plural } from "../plural";
 import { AgentRefused } from "./client";
-import type { MemoryItem } from "./memory";
+import { addMemory, patchMemory, type MemoryItem } from "./memory";
 
 /** Memories that say the same thing: `keep` is the one to keep (the pinned one, else the newest). */
 export type DuplicateGroup = { keep: MemoryItem; redundant: MemoryItem[] };
@@ -24,6 +24,26 @@ export async function reviewMemories(signal?: AbortSignal): Promise<MemoryReview
 /** The notes a "Merge" would move to the Trash: every duplicate except the one kept. */
 export function redundantNotes(review: MemoryReview): MemoryItem[] {
   return review.duplicates.flatMap((group) => group.redundant);
+}
+
+export type WordingAnswer = { available: false } | { available: true; wording: string | null };
+
+/** Asks the assistant for one note that says what all of a group's notes say. It changes nothing. */
+export async function wordAsOne(group: DuplicateGroup): Promise<WordingAnswer> {
+  const res = await ownerFetch("/api/admin/agent/memories/wording", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ notes: [group.keep, ...group.redundant].map((note) => note.id) }),
+  });
+  if (!res.ok) throw new AgentRefused(res.status, res.status === 409 ? "Those notes have changed. Look at the list again." : "The assistant couldn’t word them. Try again in a moment.");
+  return (await res.json()) as WordingAnswer;
+}
+
+/** Keeps `body` in place of a group's notes, which go to the Trash as they were. */
+export async function keepOneWording(group: DuplicateGroup, body: string): Promise<void> {
+  const { scope, scope_ref, always } = group.keep;
+  const kept = await addMemory(body, always, { scope, reference: scope_ref ?? undefined });
+  for (const note of [group.keep, ...group.redundant]) if (note.id !== kept.id) await patchMemory(note.id, { trashed: true });
 }
 
 /** How many notes the clean-up points at, each counted once. */

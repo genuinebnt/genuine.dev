@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 use super::ai::{REQUEST_BUDGET, check_ai_rate_limit, load, within_budget};
 use super::auth::AuthUser;
+use super::journal_note::{JournalNote, NoteOnly};
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::domain::attached_file::{AttachedFile, FileKind, MAX_FILE_BYTES};
@@ -107,12 +108,16 @@ async fn to_library(
     State(pool): State<PgPool>,
     State(site_settings): State<SharedSiteSettingsRepo>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<Json<InLibrary>, ApiError> {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     let (name, _, content) = files::read(&pool, id).await?.ok_or(ApiError::NotFound)?;
     if !FileKind::sniff(&content).is_some_and(FileKind::is_picture) {
         return Err(ApiError::BadRequest(format!("{name} is not a picture")));
     }
-    let url = super::admin::save_image(&pool, &site_settings, &content, &name).await?;
+    let url =
+        super::admin::save_image(&pool, &site_settings, &content, &name, note.as_ref()).await?;
     Ok(Json(InLibrary { url }))
 }
 

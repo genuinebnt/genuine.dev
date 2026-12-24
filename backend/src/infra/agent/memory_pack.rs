@@ -12,14 +12,16 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::journal;
-use super::memory::{self, Kept, Patch};
+use super::memory::{self, Kept, Patch, Refused};
 use super::memory_cleanup;
 use super::memory_scope::Scope;
 use super::turn_search;
 use super::undo::Reversal;
-use super::writes::journal_change;
+use crate::app::ports::{ChangeNote, MadeChange};
+use crate::error::AppError;
 use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::retrieval::{self, Meaning};
 
@@ -202,24 +204,31 @@ impl Tool for Remember {
                 )));
             }
             let run = Some(context.run.0);
-            let kept = memory::keep_for(&self.pool, &scope, &args.text, args.always, run)
-                .await
-                .map_err(failed)?
-                .map_err(|refusal| invalid(refusal.to_string()))?;
+            let entry = Uuid::now_v7();
+            let kept = memory::keep_noted(
+                &self.pool,
+                &scope,
+                &args.text,
+                args.always,
+                run,
+                |id, text| {
+                    Some(ChangeNote::Made(MadeChange {
+                        id: entry,
+                        run: context.run.0,
+                        call: None,
+                        tool: REMEMBER.to_owned(),
+                        target_kind: SIDE.to_owned(),
+                        target_id: id.to_string(),
+                        before: json!({ SIDE: null }),
+                        after: json!({ SIDE: as_journalled(text, args.always, &scope) }),
+                    }))
+                },
+            )
+            .await
+            .map_err(failed)?
+            .map_err(|refusal| invalid(refusal.to_string()))?;
             Ok(ToolOutput::content(match kept {
-                Kept::New(id) => {
-                    let text = memory::clean(&args.text).unwrap_or_default();
-                    let entry = journal_change(
-                        &self.pool,
-                        &context,
-                        REMEMBER,
-                        (SIDE, &id.to_string()),
-                        &json!({ SIDE: null }),
-                        &json!({ SIDE: as_journalled(&text, args.always, &scope) }),
-                    )
-                    .await;
-                    json!({ "remembered": true, "journal": entry })
-                }
+                Kept::New(_) => json!({ "remembered": true, "journal": entry }),
                 Kept::Already(_) => {
                     json!({ "remembered": true, "note": "this was already remembered" })
                 }
@@ -228,9 +237,37 @@ impl Tool for Remember {
     }
 }
 
+fn taken_back(entry: &journal::Entry, key: Option<&str>, target: Option<Uuid>) -> ChangeNote {
+    ChangeNote::TakenBack {
+        entry: entry.id,
+        key: key.map(str::to_owned),
+        target: target.map(|id| id.to_string()),
+    }
+}
+
+/// What a write that carried its own journal row came to.
+fn noted<T>(written: Result<Result<T, Refused>, AppError>) -> Result<Reversal, ToolError> {
+    match written {
+        Ok(Ok(_)) => Ok(Reversal::Noted),
+        Ok(Err(refusal)) => Ok(Reversal::Refused(format!("{refusal}. Nothing was changed"))),
+        // Another press took it back first; the caller answers with that one.
+        Err(AppError::Validation(reason)) => {
+            Ok(Reversal::Refused(format!("{reason}. Nothing was changed")))
+        }
+        Err(error) => Err(ToolError {
+            class: ToolErrorClass::Failed,
+            message: error.to_string(),
+        }),
+    }
+}
+
 /// Forgets the note (Undo: it goes to the Memory page's Trash, so it can still be brought back there) or remembers it again
 /// (Redo), unless the owner has edited or pinned it since.
-pub async fn reverse(pool: &PgPool, entry: &journal::Entry) -> Result<Reversal, ToolError> {
+pub async fn reverse(
+    pool: &PgPool,
+    entry: &journal::Entry,
+    key: Option<&str>,
+) -> Result<Reversal, ToolError> {
     let (Some(now), Some(then)) = (entry.after.get(SIDE), entry.before.get(SIDE)) else {
         return Ok(Reversal::Refused(
             "this change was not written down in a way that can be taken back".to_owned(),
@@ -250,59 +287,39 @@ pub async fn reverse(pool: &PgPool, entry: &journal::Entry) -> Result<Reversal, 
     let untouched = |kept: &memory::Memory| {
         wording["body"] == kept.body.as_str() && wording["always"] == json!(kept.always)
     };
+    let trash = async |trashed: bool| {
+        let patch = Patch {
+            trashed: Some(trashed),
+            ..Patch::default()
+        };
+        noted(memory::update_noted(pool, id, patch, Some(&taken_back(entry, key, None))).await)
+    };
     match (now.is_null(), kept) {
         // Undo: the note is still there as it was written.
         (false, Some(kept)) if kept.trashed_at.is_some() => Ok(Reversal::Reversed { target: None }),
-        (false, Some(kept)) if untouched(&kept) => {
-            memory::update(
-                pool,
-                id,
-                Patch {
-                    trashed: Some(true),
-                    ..Patch::default()
-                },
-            )
-            .await
-            .map_err(failed)?
-            .ok();
-            Ok(Reversal::Reversed { target: None })
-        }
+        (false, Some(kept)) if untouched(&kept) => trash(true).await,
         (false, Some(_)) => Ok(Reversal::Refused(
             "the note was edited or pinned since, so it was left as it is. Nothing was changed"
                 .to_owned(),
         )),
         (false, None) => Ok(Reversal::Reversed { target: None }),
         // Redo: the note comes back out of the Trash, or is written again.
-        (true, Some(kept)) if kept.trashed_at.is_some() && untouched(&kept) => {
-            memory::update(
-                pool,
-                id,
-                Patch {
-                    trashed: Some(false),
-                    ..Patch::default()
-                },
-            )
-            .await
-            .map_err(failed)?
-            .ok();
-            Ok(Reversal::Reversed { target: None })
-        }
+        (true, Some(kept)) if kept.trashed_at.is_some() && untouched(&kept) => trash(false).await,
         (true, Some(_)) => Ok(Reversal::Reversed { target: None }),
         (true, None) => {
             let text = then["body"].as_str().unwrap_or_default();
             let scope = journalled_scope(then);
             let always = then["always"] == json!(true);
-            let again = memory::keep_for(pool, &scope, text, always, entry.run_id)
-                .await
-                .map_err(failed)?
-                .map_err(|refusal| ToolError {
-                    class: ToolErrorClass::InvalidInput,
-                    message: refusal.to_string(),
-                })?;
-            let (Kept::New(new) | Kept::Already(new)) = again;
-            Ok(Reversal::Reversed {
-                target: Some(new.to_string()),
+            let again = memory::keep_noted(pool, &scope, text, always, entry.run_id, |new, _| {
+                Some(taken_back(entry, key, Some(new)))
             })
+            .await;
+            match again {
+                Ok(Ok(Kept::Already(same))) => Ok(Reversal::Reversed {
+                    target: Some(same.to_string()),
+                }),
+                again => noted(again),
+            }
         }
     }
 }

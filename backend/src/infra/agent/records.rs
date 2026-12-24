@@ -3,13 +3,11 @@
 //! is taken back. A tool only says how its own record is addressed; the safety rule is here once: a record that is no longer
 //! exactly as the change left it is left alone.
 
-use agent_ports::{BoxFuture, ToolContext, ToolError};
+use agent_ports::{BoxFuture, ToolError};
 use serde_json::{Value, json};
-use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
-use super::docs_pack::failed;
 use super::journal;
 use super::undo::Reversal;
 
@@ -43,12 +41,6 @@ pub trait Record: Send + Sync {
     fn update(&self, key: &str, fields: &Value) -> Request;
     fn delete(&self, key: &str) -> Request;
 
-    /// The key a record has after `answer` created it. `None` when a record keeps its key (a redirect's is its path, and a
-    /// record whose routes take a journal note is created under a key the caller chose).
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
-    }
-
     /// The key a record has once it holds `fields`, for a record whose key follows one of them (a series' address follows its
     /// name). `None` when the key never moves.
     fn key_for(&self, _fields: &Value) -> Option<String> {
@@ -62,36 +54,6 @@ pub trait Record: Send + Sync {
         _key: &'a str,
     ) -> BoxFuture<'a, Result<Option<String>, ToolError>> {
         Box::pin(async { Ok(None) })
-    }
-}
-
-/// Writes a change to the journal. A journal that cannot be written is logged, never turned into a failure the model
-/// would retry: the change is already made.
-pub async fn journaled(
-    pool: &PgPool,
-    context: &ToolContext,
-    tool: &str,
-    record: &dyn Record,
-    key: &str,
-    before: Value,
-    after: Value,
-) -> Option<Uuid> {
-    let side = record.kind();
-    match journal::record(
-        pool,
-        context.run.0,
-        tool,
-        (side, key),
-        &json!({ side: before }),
-        &json!({ side: after }),
-    )
-    .await
-    {
-        Ok(entry) => Some(entry),
-        Err(error) => {
-            tracing::error!(%error, kind = side, key, "an assistant change could not be journaled");
-            None
-        }
     }
 }
 
@@ -180,47 +142,9 @@ async fn plan_reversal(
     })
 }
 
-/// Puts a record back the way a journal row says it was before the change, for a record whose routes do not take a journal
-/// note: the caller writes the inverse row afterwards.
-pub async fn reverse(
-    dispatch: &dyn AdminDispatch,
-    record: &dyn Record,
-    entry: &journal::Entry,
-) -> Result<Reversal, ToolError> {
-    let (request, side) = match plan_reversal(dispatch, record, entry, |record, _, then| {
-        record.create(then)
-    })
-    .await?
-    {
-        Plan::Done(reversal) => return Ok(reversal),
-        Plan::Send { request, side, .. } => (request, side),
-    };
-    let was_removed = entry.after.get(side).is_some_and(Value::is_null);
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, answer) = dispatch
-        .write(request.verb, request.uri, request.body, run)
-        .await
-        .map_err(failed)?;
-    if !(200..300).contains(&status) {
-        return Ok(Reversal::Refused(format!(
-            "the {side} could not be put back ({status}). Nothing was changed"
-        )));
-    }
-    // Putting a removed record back can give it a new key, and so can a change to a field the key follows; the chain
-    // continues on that one.
-    let target = if was_removed {
-        record.key_in(&answer)
-    } else {
-        let then = entry.before.get(side).filter(|then| !then.is_null());
-        then.and_then(|then| record.key_for(then))
-            .filter(|moved| *moved != entry.target_id)
-    };
-    Ok(Reversal::Reversed { target })
-}
-
-/// `reverse` for a record whose routes take a journal note: the route puts the record back and writes the inverse row in the
+/// Puts a record back the way a journal row says it was before the change: the route does it and writes the inverse row in the
 /// same transaction, so the two cannot disagree. A record put back keeps its key (a removed one is restored under it).
-pub async fn reverse_noted(
+pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     record: &dyn Record,
     entry: &journal::Entry,

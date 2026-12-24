@@ -5,7 +5,7 @@ import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsForm } from "../../../../components/admin/settings/useSettingsForm";
-import { Segmented } from "../../../../components/admin/settings/controls";
+import Segmented from "../../../../components/ui/Segmented";
 import { Select } from "../../../../components/ui/Select";
 import { fetchTimeSettings } from "../../../../lib/siteTheme";
 import { DEFAULT_TIME_SETTINGS, knownTimeZones, saveTimeSettings, type Clock, type DateStyle, type TimeSettings, type WeekStart } from "../../../../lib/timeSettings";

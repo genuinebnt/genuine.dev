@@ -27,9 +27,12 @@ pub struct ReferenceSearchSettings {
     /// Sites the assistant's research never opens, by host; a site covers its subdomains.
     #[serde(default)]
     pub skipped_sites: Vec<String>,
+    /// When there are any, the only sites the assistant's research opens. A site in both lists is left alone.
+    #[serde(default)]
+    pub allowed_sites: Vec<String>,
 }
 
-const MAX_SKIPPED_SITES: usize = 100;
+const MAX_SITES: usize = 100;
 
 /// `https://www.Example.com/page` and `example.com` both name the site `example.com`; `None` when it names none.
 fn site_name(entry: &str) -> Option<String> {
@@ -42,6 +45,36 @@ fn site_name(entry: &str) -> Option<String> {
     (host.contains('.') && !host.contains(char::is_whitespace)).then(|| host.to_owned())
 }
 
+/// The owner's list of sites as it is kept: one name each, no repeats. An entry that names no site is refused by name.
+fn site_names(entries: &[String]) -> Result<Vec<String>, DomainError> {
+    let mut sites: Vec<String> = Vec::new();
+    for entry in entries.iter().filter(|entry| !entry.trim().is_empty()) {
+        let site = site_name(entry).ok_or_else(|| {
+            DomainError::Validation(format!(
+                "“{}” is not a site such as example.com",
+                entry.trim()
+            ))
+        })?;
+        if !sites.contains(&site) {
+            sites.push(site);
+        }
+    }
+    if sites.len() > MAX_SITES {
+        return Err(DomainError::Validation(format!(
+            "a list holds at most {MAX_SITES} sites"
+        )));
+    }
+    Ok(sites)
+}
+
+/// Whether `host` is one of `sites` or a subdomain of one.
+fn names(sites: &[String], host: &str) -> bool {
+    sites.iter().any(|site| {
+        host.strip_suffix(site.as_str())
+            .is_some_and(|before| before.is_empty() || before.ends_with('.'))
+    })
+}
+
 impl ReferenceSearchSettings {
     pub const SETTINGS_KEY: &'static str = "reference_search";
 
@@ -52,36 +85,27 @@ impl ReferenceSearchSettings {
             .then_some((self.provider, key))
     }
 
-    /// The owner's list of sites as it is kept: one name each, no repeats. An entry that names no site is refused by name.
-    pub fn with_skipped_sites(mut self, entries: &[String]) -> Result<Self, DomainError> {
-        let mut sites: Vec<String> = Vec::new();
-        for entry in entries.iter().filter(|entry| !entry.trim().is_empty()) {
-            let site = site_name(entry).ok_or_else(|| {
-                DomainError::Validation(format!(
-                    "“{}” is not a site such as example.com",
-                    entry.trim()
-                ))
-            })?;
-            if !sites.contains(&site) {
-                sites.push(site);
-            }
-        }
-        if sites.len() > MAX_SKIPPED_SITES {
-            return Err(DomainError::Validation(format!(
-                "at most {MAX_SKIPPED_SITES} sites can be skipped"
-            )));
-        }
-        self.skipped_sites = sites;
-        Ok(self)
+    /// These settings with `entries` as the sites research never opens.
+    pub fn with_skipped_sites(self, entries: &[String]) -> Result<Self, DomainError> {
+        Ok(Self {
+            skipped_sites: site_names(entries)?,
+            ..self
+        })
     }
 
-    /// Whether the owner asked for `host` to be left alone.
-    pub fn skips(&self, host: &str) -> bool {
-        let host = host.trim_end_matches('.').to_lowercase();
-        self.skipped_sites.iter().any(|site| {
-            host.strip_suffix(site.as_str())
-                .is_some_and(|before| before.is_empty() || before.ends_with('.'))
+    /// These settings with `entries` as the only sites research opens; none lifts the limit.
+    pub fn with_allowed_sites(self, entries: &[String]) -> Result<Self, DomainError> {
+        Ok(Self {
+            allowed_sites: site_names(entries)?,
+            ..self
         })
+    }
+
+    /// Whether the owner's lists let research open `host`.
+    pub fn may_open(&self, host: &str) -> bool {
+        let host = host.trim_end_matches('.').to_lowercase();
+        (self.allowed_sites.is_empty() || names(&self.allowed_sites, &host))
+            && !names(&self.skipped_sites, &host)
     }
 
     pub fn validate(&self) -> Result<(), DomainError> {
@@ -101,6 +125,7 @@ pub struct ReferenceSearchView {
     pub provider: SearchProviderKind,
     pub api_key_masked: Option<String>,
     pub skipped_sites: Vec<String>,
+    pub allowed_sites: Vec<String>,
 }
 
 impl From<&ReferenceSearchSettings> for ReferenceSearchView {
@@ -109,6 +134,7 @@ impl From<&ReferenceSearchSettings> for ReferenceSearchView {
             provider: settings.provider,
             api_key_masked: settings.api_key.as_deref().map(mask_key),
             skipped_sites: settings.skipped_sites.clone(),
+            allowed_sites: settings.allowed_sites.clone(),
         }
     }
 }
@@ -122,6 +148,7 @@ mod tests {
             provider,
             api_key: key.map(str::to_owned),
             skipped_sites: Vec::new(),
+            allowed_sites: Vec::new(),
         }
     }
 
@@ -174,8 +201,19 @@ mod tests {
             ])
             .expect("sites");
         assert_eq!(kept.skipped_sites, ["example.com"]);
-        assert!(kept.skips("example.com") && kept.skips("Docs.example.com"));
-        assert!(!kept.skips("notexample.com"));
+        assert!(!kept.may_open("example.com") && !kept.may_open("Docs.example.com"));
+        assert!(kept.may_open("notexample.com"));
         assert!(kept.with_skipped_sites(&["not a site".into()]).is_err());
+    }
+
+    #[test]
+    fn a_list_of_allowed_sites_closes_every_other_and_a_skipped_one_stays_closed() {
+        let kept = settings(SearchProviderKind::Off, None)
+            .with_allowed_sites(&["docs.rs".into(), "example.com".into()])
+            .and_then(|kept| kept.with_skipped_sites(&["old.example.com".into()]))
+            .expect("sites");
+        assert!(kept.may_open("docs.rs") && kept.may_open("blog.example.com"));
+        assert!(!kept.may_open("wikipedia.org"));
+        assert!(!kept.may_open("old.example.com"));
     }
 }

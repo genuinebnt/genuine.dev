@@ -11,11 +11,14 @@ pub mod model_check;
 pub mod model_list;
 pub mod openrouter;
 pub mod pipeline;
+pub mod prices;
 pub mod reindex;
 pub mod saved_pages;
 pub mod senses;
 pub mod tools;
+pub mod warm;
 
+use agent_model_rig::Pricing;
 use futures_util::stream::{BoxStream, StreamExt};
 use rig_agent::agent::MultiTurnStreamItem;
 use rig_agent::run::response::PromptError;
@@ -374,12 +377,23 @@ pub struct Completed {
     pub usage: AiUsage,
 }
 
-/// The provider's counters as the usage log stores them; an unreported counter is 0.
-pub(crate) fn usage_of(usage: &rig_core::completion::Usage) -> AiUsage {
+/// The provider's counters as the usage log stores them; an unreported counter is 0. `charged` is what the model costs when
+/// its list price does not stand ([`prices::charged`]).
+pub(crate) fn usage_of(usage: &rig_core::completion::Usage, charged: Option<Pricing>) -> AiUsage {
+    let (input_tokens, output_tokens) = (
+        usage.input_tokens.unwrap_or(0),
+        usage.output_tokens.unwrap_or(0),
+    );
     AiUsage {
-        input_tokens: usage.input_tokens.unwrap_or(0),
-        output_tokens: usage.output_tokens.unwrap_or(0),
-        cost_usd: usage.cost.as_ref().map(|cost| cost.total),
+        input_tokens,
+        output_tokens,
+        cost_usd: match charged {
+            // Millionths of a dollar fit a float exactly far beyond any real cost.
+            Some(pricing) => {
+                Some(pricing.cost_micros(input_tokens, output_tokens) as f64 / 1_000_000.0)
+            }
+            None => usage.cost.as_ref().map(|cost| cost.total),
+        },
         cache_read_tokens: usage.cached_input_tokens.unwrap_or(0),
         cache_write_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
     }
@@ -444,6 +458,7 @@ pub async fn complete_with(
     let (preamble, history, prompt) = split_request(req.clone());
     let prompt = with_files(prompt, files)?;
     let model = completion_model(settings, api_key).await?;
+    let charged = call.charged(settings).await;
     let agent = build_agent(model, &preamble, max_tokens);
     let mut tried = 0;
     let mut waited = std::time::Duration::ZERO;
@@ -452,7 +467,7 @@ pub async fn complete_with(
         let result = agent.prompt(prompt.clone()).history(history.clone()).await;
         match result {
             Ok(response) => {
-                let usage = usage_of(&response.usage);
+                let usage = usage_of(&response.usage, charged);
                 let last = response.completion_calls().last();
                 let outcome = ending(last.and_then(|step| step.finish_reason.as_ref()));
                 sent.ended(outcome, &usage, &[]).await;
@@ -508,6 +523,7 @@ pub async fn stream(
     let mut sent = Some(sent(settings, &req, call));
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
+    let charged = call.charged(settings).await;
     let agent = build_agent(model, &preamble, max_tokens);
     let model_name = settings.model.clone();
     let steps = agent.prompt(prompt).history(history).max_turns(1).stream();
@@ -530,7 +546,7 @@ pub async fn stream(
                         StreamEvent::Text { text, .. },
                     ))) => Some(Ok(Streamed::Text(text))),
                     Ok(MultiTurnStreamItem::FinalResponse(response)) => {
-                        let usage = usage_of(&response.usage);
+                        let usage = usage_of(&response.usage, charged);
                         let last = response.completion_calls().last();
                         let outcome = ending(last.and_then(|step| step.finish_reason.as_ref()));
                         if let Some(sent) = sent {

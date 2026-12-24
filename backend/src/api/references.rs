@@ -110,10 +110,13 @@ pub struct SearchProviderUpdate {
     /// Omitted keeps the sites the assistant's research leaves alone.
     #[serde(default)]
     skipped_sites: Option<Vec<String>>,
+    /// Omitted keeps the only sites it may open; an empty list lifts that limit.
+    #[serde(default)]
+    allowed_sites: Option<Vec<String>>,
 }
 
 /// `PUT /api/admin/references/search-provider`: switches the web-search provider on or off, and sets the sites the
-/// assistant's research never opens.
+/// assistant's research may and may not open.
 pub async fn put_search_provider(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
@@ -128,6 +131,9 @@ pub async fn put_search_provider(
     }
     if let Some(sites) = update.skipped_sites {
         next = next.with_skipped_sites(&sites)?;
+    }
+    if let Some(sites) = update.allowed_sites {
+        next = next.with_allowed_sites(&sites)?;
     }
     next.validate()?;
     let value = serde_json::to_value(&next).map_err(|_| ApiError::Internal)?;

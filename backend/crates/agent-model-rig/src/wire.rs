@@ -22,7 +22,7 @@ use rig_core::message::{
 };
 use serde_json::{Value, json};
 
-/// How the host prices a model, used only when the provider reports no cost of its own.
+/// How the host prices a model, when the cost its client works out is not to be used or there is none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Pricing {
     /// Millionths of a dollar per million input tokens.
@@ -32,7 +32,8 @@ pub struct Pricing {
 }
 
 impl Pricing {
-    fn cost_micros(self, input_tokens: u64, output_tokens: u64) -> u64 {
+    /// What a request costs, in millionths of a dollar. Input read back from a cache counts in full.
+    pub fn cost_micros(self, input_tokens: u64, output_tokens: u64) -> u64 {
         let input = u128::from(input_tokens) * u128::from(self.input_micros_per_million);
         let output = u128::from(output_tokens) * u128::from(self.output_micros_per_million);
         u64::try_from((input + output) / 1_000_000).unwrap_or(u64::MAX)
@@ -343,9 +344,9 @@ pub fn from_rig_response(
     let usage = &response.usage;
     let input_tokens = usage.input_tokens.unwrap_or(0);
     let output_tokens = usage.output_tokens.unwrap_or(0);
-    let cost_micros = match (&usage.cost, pricing) {
-        (Some(cost), _) => dollars_to_micros(cost.total),
-        (None, Some(pricing)) => pricing.cost_micros(input_tokens, output_tokens),
+    let cost_micros = match (pricing, &usage.cost) {
+        (Some(pricing), _) => pricing.cost_micros(input_tokens, output_tokens),
+        (None, Some(cost)) => dollars_to_micros(cost.total),
         (None, None) => 0,
     };
     Ok(ModelResponse {
