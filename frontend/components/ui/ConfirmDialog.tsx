@@ -53,7 +53,17 @@ export function useConfirm(): Ask {
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<{ request: ConfirmRequest; settle: (answer: boolean) => void } | null>(null);
 
-  const ask = useCallback<Ask>((request) => new Promise((settle) => setPending({ request, settle })), []);
+  const ask = useCallback<Ask>(
+    (request) =>
+      new Promise((settle) =>
+        setPending((current) => {
+          // The question this one takes the place of was never answered: whoever asked it must not wait for ever.
+          current?.settle(false);
+          return { request, settle };
+        }),
+      ),
+    [],
+  );
 
   const answer = useCallback((value: boolean) => {
     setPending((current) => {

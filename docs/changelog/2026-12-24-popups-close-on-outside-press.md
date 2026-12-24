@@ -6,3 +6,5 @@
 - A date or list opened inside a popup closes together with it on one press outside, not on two.
 - One hook, `hooks/useDismiss.ts`, replaces the listeners that eight popups each wrote themselves.
 - `npm run layout:hidden` now presses beside everything a press opens, then Escape, on desktop and phone, and fails on what stays. ESLint refuses a new `mousedown` closer.
+- An open menu on the editor's block bar ("Turn into", the tones) takes Escape before the text does. Escape used to select or leave the block and the menu stayed.
+- Pressing Update or Retry twice while the live text loads asks to publish once. The second question used to come back after the first was closed.

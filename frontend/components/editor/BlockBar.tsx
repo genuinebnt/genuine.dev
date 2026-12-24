@@ -137,8 +137,21 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
     return () => watch.disconnect();
   }, [editor, column, pos, node]);
 
-  // An open menu shuts on a press anywhere else, and on Escape while the cursor is still in the text.
+  // An open menu shuts on a press anywhere else.
   useDismiss(menu !== null, (target) => Boolean(barRef.current?.contains(target) || target.closest(".ed-ssh, .ed-ssc, .ed-pop")), () => setMenu(null));
+
+  // Opening a menu leaves the cursor in the text, where Escape selects or leaves the block: the open menu goes first.
+  useEffect(() => {
+    if (!editor || menu === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !(event.target instanceof Node) || !editor.view.dom.contains(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMenu(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [editor, menu]);
 
   const asks = what === "image" || (editor !== null && quoteOf(editor.state.doc, from, to).trim() !== "");
   const canAsk = Boolean(aiModel);
