@@ -19,7 +19,8 @@ export type RowActionId =
   | "draft"
   | "again"
   | "again-small"
-  | "panel"
+  | "chat"
+  | "stop"
   | "new-chat"
   | "archive"
   | "hide";
@@ -62,6 +63,8 @@ export function mainAction(item: PaletteItem): RowAction {
       return { id: "copy", label: "Copy", keys: "↵", group: 0 };
     case "chat":
       return { id: "open", label: "Open chat", keys: "↵", group: 0 };
+    case "kept":
+      return { id: "open", label: "Go on", keys: "↵", group: 0 };
     case "card":
       return { id: "open", label: "Open", keys: "↵", group: 0 };
     case "command":
@@ -69,12 +72,16 @@ export function mainAction(item: PaletteItem): RowAction {
   }
 }
 
+/** The conversation leaves ⌘K for the assistant's own window. */
+const IN_THE_CHAT: RowAction = { id: "chat", label: "Open in the chat", keys: "⌥J", group: 0 };
+
 export function rowActions(item: PaletteItem, { signedIn, canAsk, insertable, pinned }: RowContext): RowAction[] {
   const actions = [mainAction(item)];
   if (item.type === "tool") {
     if (insertable) actions.push({ id: "insert", label: "Insert into the open post", keys: "⌘↵", group: 0 });
     return actions;
   }
+  if (item.type === "kept") return [...actions, IN_THE_CHAT];
   if (item.type === "chat") return [...actions, { id: "archive", label: "Archive chat", group: 1 }];
   if (item.type === "card") return [...actions, { id: "hide", label: "Hide this card", group: 1 }];
   if (item.type !== "command") actions.push({ id: "new-tab", label: "Open in a new tab", keys: "⌘↵", group: 0 });
@@ -86,16 +93,21 @@ export function rowActions(item: PaletteItem, { signedIn, canAsk, insertable, pi
   return actions;
 }
 
-/** What can be done with the last answer. `goOnIn` is where its conversation can go on: the panel beside the page, or the chat the page is. */
-export function answerActions({ insertable, goOnIn }: { insertable: boolean; goOnIn: "panel" | "chat" | null }): RowAction[] {
+/** What can be done in a conversation: with its last answer once that is written, and at any time with the conversation itself. */
+export function talkActions({ answered, answering, started, insertable }: { answered: boolean; answering: boolean; /** The server knows the conversation, so another window can open it. */ started: boolean; insertable: boolean }): RowAction[] {
   return [
-    { id: "copy", label: "Copy answer", keys: "⌘↵", group: 0 },
-    ...(insertable ? [{ id: "insert", label: "Insert into the open post", group: 0 } as const] : []),
-    { id: "draft", label: "New draft from this", group: 0 },
-    { id: "again", label: "Ask again", keys: "⌥R", group: 1 },
-    { id: "again-small", label: "Ask again with the small model", group: 1 },
-    ...(goOnIn ? [{ id: "panel", label: `Carry on in the ${goOnIn}`, keys: "⌥J", group: 1 } as const] : []),
-    { id: "new-chat", label: "New chat", group: 1 },
+    ...(started ? [IN_THE_CHAT] : []),
+    ...(answered
+      ? ([
+          { id: "copy", label: "Copy answer", keys: "⌘↵", group: 1 },
+          ...(insertable ? [{ id: "insert", label: "Insert into the open post", group: 1 } as const] : []),
+          { id: "draft", label: "New draft from this", group: 1 },
+          { id: "again", label: "Ask again", keys: "⌥R", group: 2 },
+          { id: "again-small", label: "Ask again with the small model", group: 2 },
+        ] satisfies RowAction[])
+      : []),
+    ...(answering ? [{ id: "stop", label: "Stop", group: 2 } as const] : []),
+    { id: "new-chat", label: "New chat", group: 2 },
   ];
 }
 

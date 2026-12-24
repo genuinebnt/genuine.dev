@@ -11,7 +11,11 @@ vi.mock("./jobsStore", () => ({ refreshJobs: () => refreshJobs() }));
 vi.mock("./newTurns", () => ({ tellNewTurn: (turn: unknown) => tellNewTurn(turn) }));
 vi.mock("./threads", async (original) => ({ ...(await original<object>()), getThread: (id: string) => getThread(id) }));
 vi.mock("./clientActions", () => ({ answerCall: async () => ({ ok: true, content: "seen", outside: false }) }));
+const turnBack = vi.fn(async () => undefined);
+const neverAcceptable = vi.fn();
+vi.mock("./browserChecks", () => ({ neverAcceptable: (call: unknown) => neverAcceptable(call) }));
 vi.mock("./client", () => ({
+  turnBack: (...args: unknown[]) => turnBack(...(args as [])),
   AgentRefused: class extends Error {},
   sendToolResult: (...args: unknown[]) => sendToolResult(...(args as [])),
   startRun: async (request: { onThread: (id: string) => void }, onFrame: (frame: unknown) => void) => {
@@ -25,7 +29,7 @@ vi.mock("./client", () => ({
   },
 }));
 
-import { answerOf, askAssistant, followQuestion, rejoinAnswer } from "./ask";
+import { answerOf, askAssistant, followAnswer, followQuestion, noAnswer } from "./ask";
 import { emptyView, type RunView } from "./reducer";
 
 const started = { t: "started", run: "r1", contract: "0.3.0" };
@@ -64,8 +68,8 @@ describe("askAssistant", () => {
   });
 });
 
-describe("rejoinAnswer", () => {
-  const rejoin = (watching = false) => rejoinAnswer("r1", "thread-1", { signal: new AbortController().signal, watching }, () => undefined);
+describe("followAnswer", () => {
+  const rejoin = async (watching = false) => (await followAnswer("r1", "thread-1", { signal: new AbortController().signal, watching }, () => undefined)).text;
   const call = { id: "c1", tool: "ui.open_page", args: {} };
   const asksBrowser = { t: "effect", effect: { effect: "run_tool", site: "client", call } };
 
@@ -117,6 +121,25 @@ describe("followQuestion", () => {
     frames.splice(0, frames.length, started, { t: "effect", effect: { effect: "run_tool", site: "client", call } }, finished);
     await followQuestion("what is on this page?", { thread: null });
     await vi.waitFor(() => expect(sendToolResult).toHaveBeenCalledWith("r1", "c1", { ok: true, content: "seen", outside: false }));
+  });
+});
+
+describe("a change that waits for the owner", () => {
+  const call = { id: "c2", tool: "docs.insert_block", args: {} };
+  const asks = { t: "effect", effect: { effect: "request_owner", call } };
+
+  it("goes back with the reason when this browser finds it broken, instead of staying as a card nobody can accept", async () => {
+    const finding = { rule: "mermaid", detail: "cannot be read" };
+    neverAcceptable.mockResolvedValue(finding);
+    frames.splice(0, frames.length, started, asks);
+    const views: RunView[] = [];
+    await followQuestion("draw it", { thread: null }, (view) => views.push(view));
+    await vi.waitFor(() => expect(turnBack).toHaveBeenCalledWith("r1", "c2", [finding]));
+    await vi.waitFor(() => expect(views.at(-1)?.pending).toEqual([]));
+  });
+
+  it("is not a failed answer", () => {
+    expect(noAnswer({ ...emptyView, status: "streaming", pending: [{ kind: "owner", call }] })).toBeNull();
   });
 });
 

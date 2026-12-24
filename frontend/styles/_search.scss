@@ -169,6 +169,15 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
   svg { width: 14px; height: 14px; flex: none; color: var(--vio); }
   &.busy svg { animation: sp-think var(--dur-pulse) var(--ease) infinite alternate; }
 }
+// What it did, one line until it is pressed.
+.sp-work { display: grid; gap: 8px; justify-items: start; }
+button.sp-status { padding: 0; border: 0; background: none; font: 400 13px/1.65 var(--sans); cursor: pointer; > svg:last-child { width: 12px; height: 12px; color: inherit; transition: rotate var(--dur) var(--ease); } &[aria-expanded="true"] > svg:last-child { rotate: 180deg; } &:hover { color: var(--fg); } }
+.sp-steps {
+  list-style: none; display: grid; gap: 6px; inline-size: 100%; margin: 0; padding: 0; padding-inline-start: 22px; font-size: 13px; line-height: 1.5; color: var(--mut);
+  li { position: relative; display: flex; align-items: baseline; gap: 10px; &::before { content: "✓"; color: var(--grn); } &.running::before { content: "…"; color: var(--vio); } &.failed::before { content: "✕"; color: var(--bad); } }
+  span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  small { flex: none; font-size: 12.5px; color: var(--dim); }
+}
 .sp-src { list-style: none; margin: 0 -10px; padding: 0; inline-size: calc(100% + 20px) !important; max-inline-size: none !important; .sp-opt:hover { background: color-mix(in oklab, var(--fg) 6%, transparent); } }
 .sp-ans-err { margin: 0; font-size: 13.5px; color: var(--bad); }
 
@@ -216,7 +225,8 @@ button.sp-grp { inline-size: 100%; border: 0; background: none; text-align: star
   .sp-scope button { height: 44px; padding-inline: 13px; border-radius: 11px; font-size: 15px; em { font-size: 13px; } }
   .sp-grp { padding: 14px 10px 6px; font-size: 13px; }
   .sp-fact { padding: 14px; border-radius: 14px; small { font-size: 13px; } b { font-size: 16px; } span { font-size: 14px; } }
-  .sp-reading, .sp-status, .sp-ans-err { font-size: 14px; }
+  .sp-reading, .sp-status, .sp-steps, .sp-ans-err { font-size: 14px; }
+  button.sp-status { min-height: 44px; font-size: 14px; }
   .sp-ans { font-size: 16px; }
   .sp-asked { font-size: 20px; }
   .sp-main { flex: 1; height: auto; }

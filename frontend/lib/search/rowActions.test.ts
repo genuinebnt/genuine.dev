@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PaletteItem } from "./palette";
-import { answerActions, matchingActions, pressed, rowActions, type RowContext } from "./rowActions";
+import { matchingActions, pressed, rowActions, talkActions, type RowContext } from "./rowActions";
 
 const post: PaletteItem = {
   type: "doc",
@@ -30,10 +30,22 @@ describe("rowActions", () => {
   });
 
   it("gives every action of a list its own keys", () => {
-    for (const list of [rowActions(post, owner), answerActions({ insertable: true, goOnIn: "panel" })]) {
+    for (const list of [rowActions(post, owner), talkActions({ answered: true, answering: false, started: true, insertable: true })]) {
       const keys = list.flatMap((action) => action.keys ?? []);
       expect(new Set(keys).size).toBe(keys.length);
     }
+  });
+});
+
+describe("talkActions", () => {
+  const talk = (over: Partial<Parameters<typeof talkActions>[0]>) => talkActions({ answered: false, answering: false, started: true, insertable: false, ...over }).map(({ id }) => id);
+
+  it("opens the conversation in the chat also while it is being answered", () => {
+    expect(talk({ answering: true })).toEqual(["chat", "stop", "new-chat"]);
+  });
+
+  it("does not offer the chat a conversation the server has not named yet", () => {
+    expect(talk({ answering: true, started: false })).not.toContain("chat");
   });
 });
 

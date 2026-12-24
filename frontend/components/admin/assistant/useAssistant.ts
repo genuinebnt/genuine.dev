@@ -18,7 +18,7 @@ import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import type { Given } from "../../../lib/agent/given";
 import { answeredHere, answerWaiting, onAnswered } from "../../../lib/agent/jobsStore";
-import { neverAcceptable } from "./useBrowserChecks";
+import { neverAcceptable } from "../../../lib/agent/browserChecks";
 import { leaveWaiting, outgoingOf, takeBack, untilStarted, type Outgoing, type Place } from "../../../lib/agent/waiting";
 import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
@@ -32,7 +32,7 @@ export type OpenThread = { id: string; title: string; pinned: boolean; /** What 
 type Queued = { key: number; message: Outgoing; planned?: boolean; saved: Promise<string | null> };
 
 /** The turn being answered: its run, or the run its message starts when its turn comes. `stopping` once the owner pressed Stop. */
-type Active = { turn: number; run?: string; waiting?: string; stopping?: boolean };
+type Active = { turn: number; run?: string; waiting?: string; stopping?: boolean; /** Another window asked, and does what the run asks of a browser. */ watching?: boolean };
 
 /** Where the answer of `run` stands; its question is right before it. */
 const answerAt = (turns: Turn[], run: string) => turns.findIndex((turn) => turn.role === "bot" && turn.view.runId === run);
@@ -136,10 +136,10 @@ export function useAssistant() {
     setTurns((all) => all.map((item) => (item.id === turn && item.role === "bot" ? { ...item, view } : item)));
   }, []);
 
-  /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. `watching`: another window asked, and does what the run asks of a browser. */
+  /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. */
   const follow = useCallback(
     async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal, onQuiet: () => void) => Promise<unknown>, watching = false) => {
-      const mine: Active = { turn };
+      const mine: Active = { turn, watching };
       active.current = mine;
       const controller = new AbortController();
       abort.current = controller;
@@ -172,7 +172,7 @@ export function useAssistant() {
             });
         }
         // A tool this browser runs: answer from the registry, so the run never waits on a tool that cannot be done here.
-        if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && mine.run && !watching) {
+        if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && mine.run && !mine.watching) {
           const run = mine.run;
           const call = frame.effect.call;
           // Asked before this page was listening: most likely done then, and doing it now could move the owner to another page.
@@ -510,7 +510,14 @@ export function useAssistant() {
   }, [join, setView]);
 
   /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
-  const openThread = useCallback((id: string) => load(id, false), [load]);
+  const openThread = useCallback(
+    async (id: string) => {
+      // The one on screen, handed over by the window that asked: its answer goes on here, and what it asks of a browser is done here.
+      if (active.current && threadId.current === id) active.current.watching = false;
+      else await load(id, false);
+    },
+    [load],
+  );
 
   // A reload comes back to the conversation that was open, and joins its answer if it is still being written.
   useEffect(() => {
