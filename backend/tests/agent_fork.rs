@@ -11,11 +11,11 @@ use genuine_dev::infra::agent::{fork, run_index, threads};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 /// A finished turn whose one step points at a long result that was kept aside.
 async fn a_finished_turn(pool: &PgPool) -> (Uuid, Uuid, Uuid) {
-    let thread = threads::create(pool, "Notes on io_uring")
+    let thread = threads::create(&stores(pool), "Notes on io_uring")
         .await
         .expect("thread");
     let run = Uuid::now_v7();
@@ -29,7 +29,7 @@ async fn a_finished_turn(pool: &PgPool) -> (Uuid, Uuid, Uuid) {
     )
     .await
     .expect("register");
-    threads::begin_turn(pool, thread, run, "What is still missing?")
+    threads::begin_turn(&stores(pool), thread, run, "What is still missing?")
         .await
         .expect("turn");
     let long = Uuid::now_v7();
@@ -118,10 +118,10 @@ async fn a_new_run_stands_beside_the_old_one_with_its_own_copy_of_the_steps_and_
 async fn going_on_in_a_copied_conversation_leaves_the_one_it_was_copied_from_as_it_was() {
     let pool = fresh_database().await;
     let (original, old, _) = a_finished_turn(&pool).await;
-    threads::end_turn(&pool, old, "", Ending::Failed, &TookIn::default())
+    threads::end_turn(&stores(&pool), old, "", Ending::Failed, &TookIn::default())
         .await
         .expect("the turn is over");
-    let copy = threads::copy(&pool, original)
+    let copy = threads::copy(&stores(&pool), original)
         .await
         .expect("copied")
         .expect("something to copy");

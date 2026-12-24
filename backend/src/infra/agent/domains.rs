@@ -1408,14 +1408,16 @@ fn host_bindings(
             .collect()
     };
     let mut site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    let pages = Stores::postgres(pool).pages;
+    let stores = Stores::postgres(pool);
     site.extend(
-        passages_pack::public_tools(pool, &pages).map_err(|error| config_error("tools", error))?,
+        passages_pack::public_tools(pool, &stores.pages)
+            .map_err(|error| config_error("tools", error))?,
     );
-    let own_passages =
-        passages_pack::owner_tools(pool, &pages).map_err(|error| config_error("tools", error))?;
+    let own_passages = passages_pack::owner_tools(pool, &stores.pages)
+        .map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
+    let recall = memory_pack::read_tools(pool, stores.turns.clone())
+        .map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     docs.extend(blocks_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(notes_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
@@ -1491,7 +1493,7 @@ fn host_bindings(
     run.push(Arc::new(
         OpenTools::new(index.clone()).map_err(|error| config_error("tools", error))?,
     ));
-    let interview = interview_pack::tools(pool).map_err(|error| config_error("tools", error))?;
+    let interview = interview_pack::tools(&stores).map_err(|error| config_error("tools", error))?;
     let drafting =
         drafting_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;

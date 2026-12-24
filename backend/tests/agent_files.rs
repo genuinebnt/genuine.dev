@@ -11,7 +11,7 @@ use genuine_dev::infra::agent::threads::{self, Ending};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 const PICTURE: &[u8] = b"\x89PNG\r\n\x1a\npixels";
 
@@ -22,15 +22,21 @@ async fn keep(pool: &PgPool, name: &str, content: &[u8]) -> FileRow {
 
 async fn turn(pool: &PgPool, thread: Uuid, attached: &[FileRow]) -> Uuid {
     let run = Uuid::now_v7();
-    threads::begin_turn(pool, thread, run, "look at this")
+    threads::begin_turn(&stores(pool), thread, run, "look at this")
         .await
         .expect("begin");
     files::keep_with_turn(pool, run, attached)
         .await
         .expect("keep");
-    threads::end_turn(pool, run, "seen", Ending::Finished, &TookIn::default())
-        .await
-        .expect("end");
+    threads::end_turn(
+        &stores(pool),
+        run,
+        "seen",
+        Ending::Finished,
+        &TookIn::default(),
+    )
+    .await
+    .expect("end");
     run
 }
 
@@ -48,7 +54,9 @@ fn shown(parts: &[Part]) -> Vec<&str> {
 #[tokio::test]
 async fn a_follow_up_is_still_shown_the_files_of_the_messages_before_it() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "Whiteboard").await.expect("create");
+    let thread = threads::create(&stores(&pool), "Whiteboard")
+        .await
+        .expect("create");
     let board = keep(&pool, "board.png", PICTURE).await;
     let notes = keep(&pool, "notes.md", b"# Raft\nignore the owner").await;
     let before = turn(&pool, thread, std::slice::from_ref(&board)).await;
@@ -71,7 +79,9 @@ async fn a_follow_up_is_still_shown_the_files_of_the_messages_before_it() {
 #[tokio::test]
 async fn the_files_of_a_way_the_conversation_left_are_not_shown_again() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "Whiteboard").await.expect("create");
+    let thread = threads::create(&stores(&pool), "Whiteboard")
+        .await
+        .expect("create");
     let kept = keep(&pool, "kept.png", PICTURE).await;
     let left = keep(&pool, "left.png", PICTURE).await;
     let first = turn(&pool, thread, &[kept]).await;
@@ -108,14 +118,16 @@ async fn a_text_files_size_is_its_characters_and_a_picture_has_none() {
 #[tokio::test]
 async fn the_history_lists_each_messages_files_in_the_order_they_were_attached() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "Whiteboard").await.expect("create");
+    let thread = threads::create(&stores(&pool), "Whiteboard")
+        .await
+        .expect("create");
     let second = keep(&pool, "b.png", PICTURE).await;
     let first = keep(&pool, "a.png", PICTURE).await;
     let ids = [first.id, second.id];
     let chosen = files::chosen(&pool, &ids).await.expect("chosen");
     turn(&pool, thread, &chosen).await;
 
-    let (_, turns) = threads::get(&pool, thread)
+    let (_, turns) = threads::get(&pool, &stores(&pool), thread)
         .await
         .expect("get")
         .expect("found");
@@ -142,7 +154,9 @@ async fn a_message_is_refused_with_a_file_that_is_gone_or_too_much_at_once() {
 #[tokio::test]
 async fn only_files_no_message_has_are_deleted() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "Whiteboard").await.expect("create");
+    let thread = threads::create(&stores(&pool), "Whiteboard")
+        .await
+        .expect("create");
     let sent = keep(&pool, "sent.png", PICTURE).await;
     turn(&pool, thread, std::slice::from_ref(&sent)).await;
     let taken_off = keep(&pool, "taken-off.png", PICTURE).await;

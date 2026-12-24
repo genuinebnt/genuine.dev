@@ -46,6 +46,7 @@ use crate::infra::agent::kill_switches::Kind;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
+use crate::infra::agent::stores::Stores;
 use crate::infra::agent::thread_clear;
 use crate::infra::agent::threads::{self, Ending, Patch, Place};
 use crate::infra::agent::turn_search;
@@ -264,6 +265,7 @@ const BEHIND_HEADER: &str = "x-frames-behind";
 /// (the server is stopping) it records nothing: the turn stays running and the next start carries the run on (§62 B3).
 struct TurnRecorder {
     pool: PgPool,
+    stores: Stores,
     run: Uuid,
     said: String,
     ended: bool,
@@ -283,15 +285,16 @@ impl TurnRecorder {
         if std::mem::replace(&mut self.ended, true) {
             return;
         }
-        let (pool, run, said) = (self.pool.clone(), self.run, std::mem::take(&mut self.said));
+        let (pool, stores) = (self.pool.clone(), self.stores.clone());
+        let (run, said) = (self.run, std::mem::take(&mut self.said));
         tokio::spawn(async move {
             let took_in = took_in(&pool, run).await;
-            if let Err(error) = threads::end_turn(&pool, run, &said, ending, &took_in).await {
+            if let Err(error) = threads::end_turn(&stores, run, &said, ending, &took_in).await {
                 tracing::error!(%error, "a conversation turn could not be closed");
-            } else if let Err(error) = summarise_older_turns(&pool, run).await {
+            } else if let Err(error) = summarise_older_turns(&pool, &stores, run).await {
                 tracing::warn!(?error, "a conversation's summary could not be written");
             }
-            turn_search::embed_in_background(pool);
+            turn_search::embed_in_background(pool, stores.turns);
         });
     }
 }
@@ -308,8 +311,8 @@ fn turn_ending(state: &RunState) -> Ending {
 
 /// Folds what the next question will no longer be shown whole into the conversation's summary, one of the small jobs. Does
 /// nothing when the assistant cannot be asked (no key, switched off, over its cap).
-async fn summarise_older_turns(pool: &PgPool, run: Uuid) -> Result<(), ApiError> {
-    let Some(thread) = threads::thread_of(pool, run).await? else {
+async fn summarise_older_turns(pool: &PgPool, stores: &Stores, run: Uuid) -> Result<(), ApiError> {
+    let Some(thread) = threads::thread_of(stores, run).await? else {
         return Ok(());
     };
     let settings = load(pool).await?.for_small_jobs();
@@ -317,7 +320,7 @@ async fn summarise_older_turns(pool: &PgPool, run: Uuid) -> Result<(), ApiError>
     if let Some(model) =
         MeteredModel::admitted(pool, Arc::new(settings), AiFeature::Agent, label).await
     {
-        context::compact(pool, &model, thread, run).await?;
+        context::compact(stores, &model, thread, run).await?;
     }
     Ok(())
 }
@@ -369,11 +372,11 @@ pub async fn start(
     if let Some(key) = &key
         && let Claim::Repeat(earlier) = run_requests::claim(&pool, user.user_id, key, run.0).await?
     {
-        return reattach(&hub, &pool, RunId(earlier)).await;
+        return reattach(&hub, &state.run_stores, RunId(earlier)).await;
     }
     // Asking here again is going on with it.
     if let Some(thread) = req.thread {
-        threads::set_paused(&pool, thread, false).await?;
+        threads::set_paused(&state.run_stores, thread, false).await?;
     }
     let started = begin(user.user_id, pool.clone(), hub, state, req, run).await;
     if started.is_err()
@@ -387,14 +390,14 @@ pub async fn start(
 
 /// The stream of the run an earlier request with the same key started, from its first frame. A run that ended a while ago
 /// is gone from here; its answer is in the conversation.
-async fn reattach(hub: &Hub, pool: &PgPool, run: RunId) -> Result<Response, ApiError> {
+async fn reattach(hub: &Hub, stores: &Stores, run: RunId) -> Result<Response, ApiError> {
     let watch = hub.watch(run, 0).ok_or_else(|| {
         ApiError::Conflict(
             "that message was already sent; the answer is in the conversation".to_owned(),
         )
     })?;
     let mut response = frame_stream(watch);
-    if let Some(thread) = threads::thread_of(pool, run.0).await?
+    if let Some(thread) = threads::thread_of(stores, run.0).await?
         && let Ok(value) = HeaderValue::from_str(&thread.to_string())
     {
         response.headers_mut().insert(THREAD_HEADER, value);
@@ -404,7 +407,7 @@ async fn reattach(hub: &Hub, pool: &PgPool, run: RunId) -> Result<Response, ApiE
 
 /// What an interview turn is told: the skill, and everything the owner has said in the conversation, this message last.
 async fn interview_note(
-    pool: &PgPool,
+    stores: &Stores,
     domains: &AgentDomains,
     before: Option<Uuid>,
     prompt: &str,
@@ -414,7 +417,7 @@ async fn interview_note(
         .into_iter()
         .find(|skill| skill.name == interview_pack::SKILL)
         .ok_or(ApiError::Internal)?;
-    let mut said = threads::said(pool, before).await?;
+    let mut said = threads::said(stores, before).await?;
     said.push(prompt.to_owned());
     Ok(interview_pack::mode_note(&skill.body, &said))
 }
@@ -508,35 +511,34 @@ pub(super) async fn begin(
     let place = req.place()?;
     let (thread, opened, before, ended_at) = match req.thread {
         Some(thread) => {
-            if !threads::exists(&pool, thread).await? {
+            if !threads::exists(&state.run_stores, thread).await? {
                 return Err(ApiError::NotFound);
             }
-            let ended_at = threads::turn_before(&pool, thread, Place::End)
+            let ended_at = threads::turn_before(&state.run_stores, thread, Place::End)
                 .await?
                 .flatten();
-            let before = threads::turn_before(&pool, thread, place)
+            let before = threads::turn_before(&state.run_stores, thread, place)
                 .await?
                 .ok_or(ApiError::NotFound)?;
             (thread, None, before, ended_at)
         }
         None if place != Place::End => return Err(ApiError::NotFound),
         None => {
-            let thread = threads::create(&pool, &threads::title_from(prompt)).await?;
+            let thread = threads::create(&state.run_stores, &threads::title_from(prompt)).await?;
             (thread, Some(thread), None, None)
         }
     };
     match scopes.first() {
-        Some(open) => threads::set_about(&pool, thread, open).await?,
+        Some(open) => threads::set_about(&state.run_stores, thread, open).await?,
         // Asked from the Assistant page: it goes on being about what it was started over.
         None => {
-            if let Some(about) = threads::about(&pool, thread).await? {
+            if let Some(about) = threads::about(&state.run_stores, thread).await? {
                 scopes = memory_scope::scopes_of(&pool, &about.into()).await?;
             }
         }
     }
-    let left_out = LeftOut::from_names(&threads::left_out(&pool, thread).await?);
-    let mut earlier =
-        context::assemble(&pool, &state.run_stores, thread, before, &left_out).await?;
+    let left_out = LeftOut::from_names(&threads::left_out(&state.run_stores, thread).await?);
+    let mut earlier = context::assemble(&state.run_stores, thread, before, &left_out).await?;
     let background = req.context.as_deref().map(super::ai::fit_context);
     let recalled = if left_out.has(GivenKind::Memories) {
         Vec::new()
@@ -563,7 +565,9 @@ pub(super) async fn begin(
     given.extend(files::as_given(&pool, &shown).await?);
     let notes = style_sheet::with_notes(&sheet, memory::as_notes(&recalled));
     let mode_note = match req.mode {
-        ChatMode::Interview => Some(interview_note(&pool, domains, before, prompt).await?),
+        ChatMode::Interview => {
+            Some(interview_note(&state.run_stores, domains, before, prompt).await?)
+        }
         mode => mode.note().map(str::to_owned),
     };
     // Ask mode and an interview say already that no change can be made.
@@ -602,7 +606,7 @@ pub(super) async fn begin(
         &standing,
     )
     .await?;
-    threads::begin_turn_after(&pool, thread, run.0, before, prompt, &given).await?;
+    threads::begin_turn_after(&state.run_stores, thread, run.0, before, prompt, &given).await?;
     files::keep_with_turn(&pool, run.0, &attached).await?;
     let opening = assistant.opening(Opening {
         asker: Some(Provenance::Owner),
@@ -628,11 +632,11 @@ pub(super) async fn begin(
         Ok(watch) => watch,
         Err(refused) => {
             run_index::finish(&pool, run.0, "interrupted", None).await?;
-            threads::withdraw_turn(&pool, run.0, opened, ended_at).await?;
+            threads::withdraw_turn(&state.run_stores, run.0, opened, ended_at).await?;
             return Err(not_launched(&hub, refused));
         }
     };
-    follow_run(&hub, &pool, run);
+    follow_run(&hub, &pool, &state.run_stores, run);
 
     let mut response = frame_stream(watch);
     if let Ok(value) = HeaderValue::from_str(&thread.to_string()) {
@@ -675,9 +679,9 @@ pub(super) fn assistant_busy(reason: Refusal, when_full: String) -> ApiError {
 }
 
 /// Keeps the turn's answer and the run index's ending, each from its own watch so neither depends on a browser.
-pub(super) fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
+pub(super) fn follow_run(hub: &Hub, pool: &PgPool, stores: &Stores, run: RunId) {
     if let Some(tap) = hub.watch(run, 0) {
-        tokio::spawn(record_turn(tap, pool.clone(), run.0));
+        tokio::spawn(record_turn(tap, pool.clone(), stores.clone(), run.0));
     }
     if let Some(tap) = hub.watch(run, 0) {
         tokio::spawn(run_index::follow(
@@ -702,10 +706,10 @@ pub async fn resume_unfinished(state: AppState) {
 }
 
 async fn resume_all(state: &AppState) -> Result<(), ApiError> {
-    let pool = &state.run_pool.0;
+    let (pool, stores) = (&state.run_pool.0, &state.run_stores);
     let runs = run_index::unfinished(pool).await?;
     let keep: Vec<Uuid> = runs.iter().map(|run| run.id).collect();
-    let closed = threads::stop_unfinished_except(pool, &keep).await?;
+    let closed = threads::stop_unfinished_except(stores, &keep).await?;
     if closed > 0 {
         tracing::info!(closed, "closed conversation turns a stop cut off");
     }
@@ -770,7 +774,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
         match resumed {
             Ok(()) => {
                 tracing::info!(run = %id, "carried on an assistant run after a restart");
-                follow_run(&state.agent_hub, pool, RunId(id));
+                follow_run(&state.agent_hub, pool, stores, RunId(id));
                 let pool = pool.clone();
                 tokio::spawn(async move {
                     tokio::time::sleep(CARRIED_ON_WELL_AFTER).await;
@@ -783,7 +787,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
                 tracing::warn!(run = %id, ?error, "an unfinished assistant run was closed instead of carried on");
                 run_index::finish(pool, id, "interrupted", None).await?;
                 let took_in = took_in(pool, id).await;
-                threads::end_turn(pool, id, "", Ending::Stopped, &took_in).await?;
+                threads::end_turn(stores, id, "", Ending::Stopped, &took_in).await?;
             }
         }
     }
@@ -791,9 +795,10 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
 }
 
 /// Follows a run to its end and keeps the answer in its conversation.
-async fn record_turn(mut watch: Watch, pool: PgPool, run: Uuid) {
+async fn record_turn(mut watch: Watch, pool: PgPool, stores: Stores, run: Uuid) {
     let mut recorder = TurnRecorder {
         pool,
+        stores,
         run,
         said: String::new(),
         ended: false,
@@ -914,6 +919,7 @@ const ALIKE_THREADS: usize = 8;
 /// One word is a lookup, not a question, so callers ask only about more.
 async fn alike_threads(
     pool: &PgPool,
+    stores: &Stores,
     question: &str,
     known: &[threads::ThreadRow],
 ) -> Result<Vec<threads::ThreadRow>, ApiError> {
@@ -922,14 +928,15 @@ async fn alike_threads(
         Call::by_owner(pool, CallKind::Embeddings, "Looked up past chats"),
     )
     .await;
-    let found = turn_search::search(pool, question, ALIKE_THREADS, embedder.as_ref()).await?;
+    let found =
+        turn_search::search(&*stores.turns, question, ALIKE_THREADS, embedder.as_ref()).await?;
     let ids: Vec<Uuid> = found
         .turns
         .iter()
         .map(|turn| turn.thread)
         .filter(|id| !known.iter().any(|row| row.id == *id))
         .collect();
-    let mut rows = threads::list_of(pool, &ids).await?;
+    let mut rows = threads::list_of(pool, stores, &ids).await?;
     for row in &mut rows {
         let turn = found.turns.iter().find(|turn| turn.thread == row.id);
         // The marks are for the model; the list marks the typed words itself.
@@ -943,16 +950,17 @@ async fn alike_threads(
 pub async fn list_threads(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(hub): State<Hub>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<ListedThread>>, ApiError> {
-    let mut rows = threads::list(&pool, query.q.as_deref(), query.listing()).await?;
+    let mut rows = threads::list(&pool, &stores, query.q.as_deref(), query.listing()).await?;
     if let Some(question) = query.q.as_deref()
         && query.listing() == threads::Listing::Chats
         && rows.len() < ENOUGH_MATCHES
         && question.split_whitespace().nth(1).is_some()
     {
-        rows.extend(alike_threads(&pool, question, &rows).await?);
+        rows.extend(alike_threads(&pool, &stores, question, &rows).await?);
     }
     let live = hub.live();
     let runs: Vec<Uuid> = live.iter().map(|run| run.run.0).collect();
@@ -983,9 +991,10 @@ pub async fn list_threads(
 pub async fn thread_holds(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<thread_clear::Holds>, ApiError> {
-    let holds = thread_clear::holds(&pool, id).await?;
+    let holds = thread_clear::holds(&pool, &stores, id).await?;
     holds.map(Json).ok_or(ApiError::NotFound)
 }
 
@@ -993,6 +1002,7 @@ pub async fn thread_holds(
 pub async fn clear_thread(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(hub): State<Hub>,
     Path(id): Path<Uuid>,
     Json(parts): Json<thread_clear::Parts>,
@@ -1003,14 +1013,14 @@ pub async fn clear_thread(
         ));
     }
     for run in hub.live() {
-        if threads::thread_of(&pool, run.run.0).await? == Some(id) {
+        if threads::thread_of(&stores, run.run.0).await? == Some(id) {
             return Err(ApiError::Conflict(
                 "The assistant is still answering in this conversation. Clear it when it finishes, or stop it first."
                     .to_owned(),
             ));
         }
     }
-    if thread_clear::clear(&pool, id, parts).await? {
+    if thread_clear::clear(&pool, &stores, id, parts).await? {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
@@ -1035,14 +1045,17 @@ pub struct ThreadView {
 pub async fn show_thread(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ThreadView>, ApiError> {
-    let (thread, turns_list) = threads::get(&pool, id).await?.ok_or(ApiError::NotFound)?;
+    let (thread, turns_list) = threads::get(&pool, &stores, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     Ok(Json(ThreadView {
         thread,
         turns_list,
         waiting_list: waiting::of_thread(&pool, id).await?,
-        left_out: threads::left_out(&pool, id).await?,
+        left_out: threads::left_out(&stores, id).await?,
         context_limit_chars: given::LIMIT_CHARS + super::ai::MAX_CONTEXT_LEN,
     }))
 }
@@ -1066,6 +1079,7 @@ pub struct PatchReq {
 pub async fn update_thread(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(hub): State<Hub>,
     State(bell): State<WaitingBell>,
     Path(id): Path<Uuid>,
@@ -1085,7 +1099,7 @@ pub async fn update_thread(
         )));
     }
     if let Some(run) = req.show
-        && !threads::show(&pool, id, run).await?
+        && !threads::show(&stores, id, run).await?
     {
         return Err(ApiError::NotFound);
     }
@@ -1097,12 +1111,12 @@ pub async fn update_thread(
         paused: req.paused,
         left_out: req.left_out,
     };
-    if !threads::update(&pool, id, patch).await? {
+    if !threads::update(&pool, &stores, id, patch).await? {
         return Err(ApiError::NotFound);
     }
     if let Some(paused) = req.paused {
         for run in hub.live() {
-            if threads::thread_of(&pool, run.run.0).await? == Some(id) {
+            if threads::thread_of(&stores, run.run.0).await? == Some(id) {
                 // One that ended meanwhile needs no telling.
                 let _ = hub.deliver(
                     run.run,
@@ -1123,9 +1137,10 @@ pub async fn update_thread(
 pub async fn thread_ways(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path((id, run)): Path<(Uuid, Uuid)>,
 ) -> Result<Json<Vec<threads::Way>>, ApiError> {
-    let ways = threads::ways(&pool, id, run).await?;
+    let ways = threads::ways(&pool, &stores, id, run).await?;
     if ways.is_empty() {
         return Err(ApiError::NotFound);
     }
@@ -1135,10 +1150,10 @@ pub async fn thread_ways(
 /// Starts a conversation that goes on from where this one stands; this one stays as it is.
 pub async fn copy_thread(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Value>, ApiError> {
-    match threads::copy(&pool, id).await? {
+    match threads::copy(&stores, id).await? {
         Some(copy) => Ok(Json(serde_json::json!({ "id": copy }))),
         None => Err(ApiError::Conflict(
             "There is no answer here to go on from yet.".to_owned(),
@@ -1820,20 +1835,20 @@ pub struct FlagReq {
 /// "This was wrong": keeps the mark and the owner's words on the turn, so the conversation shows it after a reload.
 pub async fn flag_answer(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(run): Path<Uuid>,
     Json(req): Json<FlagReq>,
 ) -> Result<StatusCode, ApiError> {
-    flagged(threads::flag_wrong(&pool, run, Some(&req.note)).await?)
+    flagged(threads::flag_wrong(&stores, run, Some(&req.note)).await?)
 }
 
 /// Takes the mark back.
 pub async fn unflag_answer(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    flagged(threads::flag_wrong(&pool, run, None).await?)
+    flagged(threads::flag_wrong(&stores, run, None).await?)
 }
 
 fn flagged(found: bool) -> Result<StatusCode, ApiError> {
@@ -1847,19 +1862,19 @@ fn flagged(found: bool) -> Result<StatusCode, ApiError> {
 /// The owner pressed Pause: what is running finishes, nothing new starts.
 pub async fn pause(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(hub): State<Hub>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let paused = delivered(hub.deliver(RunId(run), Inbound::Pause))?;
-    hold_conversation(&pool, run, true).await?;
+    hold_conversation(&stores, run, true).await?;
     Ok(paused)
 }
 
 /// What waits behind a run is held and let go with it: a conversation is paused or it is not.
-async fn hold_conversation(pool: &PgPool, run: Uuid, paused: bool) -> Result<(), ApiError> {
-    if let Some(thread) = threads::thread_of(pool, run).await? {
-        threads::set_paused(pool, thread, paused).await?;
+async fn hold_conversation(stores: &Stores, run: Uuid, paused: bool) -> Result<(), ApiError> {
+    if let Some(thread) = threads::thread_of(stores, run).await? {
+        threads::set_paused(stores, thread, paused).await?;
     }
     Ok(())
 }
@@ -1867,12 +1882,12 @@ async fn hold_conversation(pool: &PgPool, run: Uuid, paused: bool) -> Result<(),
 /// The owner pressed Resume on a paused run.
 pub async fn resume(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(hub): State<Hub>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let resumed = delivered(hub.deliver(RunId(run), Inbound::Resume))?;
-    hold_conversation(&pool, run, false).await?;
+    hold_conversation(&stores, run, false).await?;
     Ok(resumed)
 }
 

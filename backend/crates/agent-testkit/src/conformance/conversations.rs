@@ -85,7 +85,7 @@ async fn one(store: &dyn ConversationStore, id: ConversationId) -> Conversation 
 }
 
 async fn turn(store: &dyn ConversationStore, run: RunId) -> Turn {
-    match ok(store.turn(run).await) {
+    match ok(store.by_run(&[run]).await).pop() {
         Some(turn) => turn,
         None => unreachable!("the turn is there"),
     }
@@ -125,7 +125,7 @@ async fn a_turn_reads_back_and_ends(store: &dyn ConversationStore) {
     assert_eq!(ended.findings[0]["tool"], "find");
     assert!(ended.outside_text);
     assert_eq!(ended.offered, ["ring"]);
-    assert_eq!(ok(store.turn(self::run()).await), None);
+    assert!(ok(store.by_run(&[self::run()]).await).is_empty());
 }
 
 async fn going_another_way_keeps_the_way_it_leaves(store: &dyn ConversationStore) {
@@ -215,7 +215,7 @@ async fn a_copy_shares_the_turns_and_outlives_the_original(store: &dyn Conversat
     assert_eq!(ok(store.remove_deleted(0).await), 0, "not yet");
     assert_eq!(ok(store.remove_deleted(EVER).await), 1);
     assert_eq!(ok(store.get(id).await), None);
-    assert_eq!(ok(store.turn(second).await), None);
+    assert!(ok(store.by_run(&[second]).await).is_empty());
     assert_eq!(runs(&ok(store.turns(copy).await)), [first, own]);
 }
 
@@ -354,7 +354,9 @@ async fn a_clearing_can_be_taken_back_until_it_is_due(store: &dyn ConversationSt
     assert!(!ok(store.clear(id, everything.clone()).await), "it is gone");
 
     assert!(ok(store.change(id, deleted(false)).await));
-    assert_eq!(ok(store.undo_clearings(id).await), [note]);
+    assert_eq!(ok(store.set_aside_elsewhere(id).await), [note]);
+    ok(store.undo_clearings(id).await);
+    assert!(ok(store.set_aside_elsewhere(id).await).is_empty());
     assert_eq!(one(store, id).await.summary, Some(summary));
     assert!(ok(store.due_clearings(EVER).await).is_empty());
 

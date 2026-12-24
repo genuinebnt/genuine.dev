@@ -18,6 +18,7 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
 use crate::infra::agent::findings::TookIn;
+use crate::infra::agent::stores::Stores;
 use crate::infra::agent::threads::{self, Ending};
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, Call};
@@ -53,6 +54,7 @@ const SYSTEM_PROMPT: &str = "You answer the owner of genuine.dev, a technical bl
 pub async fn ask(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     State(content_repo): State<SharedContentRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
@@ -96,15 +98,15 @@ pub async fn ask(
         &Call::owners(&pool, AiFeature::Analytics, "Question about the numbers"),
     )
     .await?;
-    let thread = threads::create(&pool, &threads::title_from(question)).await?;
+    let thread = threads::create(&stores, &threads::title_from(question)).await?;
     let turn = Uuid::now_v7();
-    threads::begin_turn(&pool, thread, turn, question).await?;
+    threads::begin_turn(&stores, thread, turn, question).await?;
     // The figures name the sites readers came from and what they searched for: text strangers chose.
     let took_in = TookIn {
         outside_text: true,
         ..TookIn::default()
     };
-    threads::end_turn(&pool, turn, &completed.text, Ending::Finished, &took_in).await?;
+    threads::end_turn(&stores, turn, &completed.text, Ending::Finished, &took_in).await?;
     Ok(Json(AskOut {
         answer: completed.text,
         thread,

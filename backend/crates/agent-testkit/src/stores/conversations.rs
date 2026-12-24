@@ -533,8 +533,12 @@ impl ConversationStore for InMemoryConversations {
         })
     }
 
-    fn turn(&self, run: RunId) -> BoxFuture<'_, Result<Option<Turn>, StoreFailed>> {
-        Box::pin(async move { Ok(self.kept()?.turn(run).cloned()) })
+    fn by_run<'a>(&'a self, runs: &'a [RunId]) -> BoxFuture<'a, Result<Vec<Turn>, StoreFailed>> {
+        Box::pin(async move {
+            let kept = self.kept()?;
+            let named = |turn: &&Turn| runs.contains(&turn.asked.run);
+            Ok(kept.turns.iter().filter(named).cloned().collect())
+        })
     }
 
     fn turns(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>> {
@@ -618,7 +622,23 @@ impl ConversationStore for InMemoryConversations {
         })
     }
 
-    fn undo_clearings(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Uuid>, StoreFailed>> {
+    fn set_aside_elsewhere(
+        &self,
+        id: ConversationId,
+    ) -> BoxFuture<'_, Result<Vec<Uuid>, StoreFailed>> {
+        Box::pin(async move {
+            let kept = self.kept()?;
+            let its = kept
+                .clearings
+                .iter()
+                .filter(|clearing| clearing.conversation == id);
+            Ok(its
+                .flat_map(|clearing| clearing.elsewhere.clone())
+                .collect())
+        })
+    }
+
+    fn undo_clearings(&self, id: ConversationId) -> BoxFuture<'_, Result<(), StoreFailed>> {
         Box::pin(async move {
             let mut kept = self.kept()?;
             let (undone, others): (Vec<SetAside>, Vec<SetAside>) =
@@ -626,16 +646,14 @@ impl ConversationStore for InMemoryConversations {
                     .into_iter()
                     .partition(|clearing| clearing.conversation == id);
             kept.clearings = others;
-            let mut elsewhere = Vec::new();
             for clearing in undone {
-                elsewhere.extend(clearing.elsewhere);
                 if let Some(shelved) = kept.shelved(id)
                     && shelved.conversation.summary.is_none()
                 {
                     shelved.conversation.summary = clearing.summary;
                 }
             }
-            Ok(elsewhere)
+            Ok(())
         })
     }
 

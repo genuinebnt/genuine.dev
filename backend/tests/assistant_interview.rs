@@ -11,32 +11,46 @@ use genuine_dev::infra::agent::{interview_pack, threads};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 #[tokio::test]
 async fn a_section_is_written_from_what_the_owner_said_in_this_conversation_only() {
     let pool = fresh_database().await;
     let (thread, other) = (
-        threads::create(&pool, "the leak").await.expect("thread"),
-        threads::create(&pool, "another").await.expect("thread"),
+        threads::create(&stores(&pool), "the leak")
+            .await
+            .expect("thread"),
+        threads::create(&stores(&pool), "another")
+            .await
+            .expect("thread"),
     );
     let run = Uuid::now_v7();
-    threads::begin_turn(&pool, other, Uuid::now_v7(), "The database fell over.")
-        .await
-        .expect("turn");
     threads::begin_turn(
-        &pool,
+        &stores(&pool),
+        other,
+        Uuid::now_v7(),
+        "The database fell over.",
+    )
+    .await
+    .expect("turn");
+    threads::begin_turn(
+        &stores(&pool),
         thread,
         Uuid::now_v7(),
         "Interview me about the leak.",
     )
     .await
     .expect("turn");
-    threads::begin_turn(&pool, thread, run, "One thread never unpinned its epoch.")
-        .await
-        .expect("turn");
+    threads::begin_turn(
+        &stores(&pool),
+        thread,
+        run,
+        "One thread never unpinned its epoch.",
+    )
+    .await
+    .expect("turn");
 
-    let tools = interview_pack::tools(&pool).expect("tools");
+    let tools = interview_pack::tools(&stores(&pool)).expect("tools");
     let context = ToolContext::detached(
         RunId(run),
         CallId::new("now").expect("call id"),

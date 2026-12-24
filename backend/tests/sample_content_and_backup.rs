@@ -21,7 +21,7 @@ use uuid::Uuid;
 
 mod support;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 fn owner_post(
     slug: &str,
@@ -387,12 +387,15 @@ async fn an_import_neither_repeats_a_memory_nor_revives_a_trashed_one_and_restor
 #[tokio::test]
 async fn a_conversation_comes_back_as_it_was_shown_with_its_other_ways_and_its_copy() {
     let source = fresh_database().await;
-    let thread = threads::create(&source, "queues").await.unwrap();
+    let thread = threads::create(&stores(&source), "queues").await.unwrap();
     let one = answered(&source, thread, None, "one").await;
     let two = answered(&source, thread, Some(one), "two").await;
     answered(&source, thread, Some(one), "two, reworded").await;
-    assert!(threads::show(&source, thread, two).await.unwrap());
-    let copy = threads::copy(&source, thread).await.unwrap().unwrap();
+    assert!(threads::show(&stores(&source), thread, two).await.unwrap());
+    let copy = threads::copy(&stores(&source), thread)
+        .await
+        .unwrap()
+        .unwrap();
     answered(&source, copy, Some(two), "three").await;
     let backup = export::snapshot(&source).await.unwrap();
 
@@ -425,16 +428,25 @@ async fn a_conversation_comes_back_as_it_was_shown_with_its_other_ways_and_its_c
 
 async fn answered(pool: &PgPool, thread: Uuid, after: Option<Uuid>, prompt: &str) -> Uuid {
     let run = Uuid::now_v7();
-    threads::begin_turn_after(pool, thread, run, after, prompt, &[])
+    threads::begin_turn_after(&stores(pool), thread, run, after, prompt, &[])
         .await
         .unwrap();
-    threads::end_turn(pool, run, "an answer", Ending::Finished, &TookIn::default())
-        .await
-        .unwrap();
+    threads::end_turn(
+        &stores(pool),
+        run,
+        "an answer",
+        Ending::Finished,
+        &TookIn::default(),
+    )
+    .await
+    .unwrap();
     run
 }
 
 async fn shown(pool: &PgPool, thread: Uuid) -> Vec<String> {
-    let (_, turns) = threads::get(pool, thread).await.unwrap().unwrap();
+    let (_, turns) = threads::get(pool, &stores(pool), thread)
+        .await
+        .unwrap()
+        .unwrap();
     turns.into_iter().map(|turn| turn.prompt).collect()
 }

@@ -297,8 +297,8 @@ pub trait ConversationStore: Send + Sync {
     /// count as holding outside text.
     fn stop_running<'a>(&'a self, keep: &'a [RunId]) -> BoxFuture<'a, Result<u64, StoreFailed>>;
 
-    /// The turn a run answers.
-    fn turn(&self, run: RunId) -> BoxFuture<'_, Result<Option<Turn>, StoreFailed>>;
+    /// The turns these runs answer, in any order. A run that answers none is left out.
+    fn by_run<'a>(&'a self, runs: &'a [RunId]) -> BoxFuture<'a, Result<Vec<Turn>, StoreFailed>>;
 
     /// Every turn a conversation holds, whichever way it went, the oldest first: its own and those it was copied with.
     fn turns(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Turn>, StoreFailed>>;
@@ -326,9 +326,16 @@ pub trait ConversationStore: Send + Sync {
         clearing: Clearing,
     ) -> BoxFuture<'_, Result<bool, StoreFailed>>;
 
-    /// Takes back every clearing of a conversation: its summary returns unless a new one was written since. Answers with what
-    /// they set aside elsewhere, for the host to put back. Whether the conversation is deleted is not changed.
-    fn undo_clearings(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Uuid>, StoreFailed>>;
+    /// What the clearings of a conversation set aside elsewhere. A host that takes them back puts these back first: until
+    /// [`undo_clearings`](Self::undo_clearings) forgets them, it can always try again.
+    fn set_aside_elsewhere(
+        &self,
+        id: ConversationId,
+    ) -> BoxFuture<'_, Result<Vec<Uuid>, StoreFailed>>;
+
+    /// Takes back every clearing of a conversation: its summary returns unless a new one was written since. Whether the
+    /// conversation is deleted is not changed.
+    fn undo_clearings(&self, id: ConversationId) -> BoxFuture<'_, Result<(), StoreFailed>>;
 
     /// The clearings made before this time.
     fn due_clearings(&self, before_ms: u64)

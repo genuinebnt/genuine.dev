@@ -1,12 +1,15 @@
 //! Messages that wait to be started (docs/AGENT-PLAN.md §41, §54): sent while every place was taken, while the conversation was
 //! still being answered, or while it was paused. They are rows, so they start whether or not anyone is still looking.
 
+use std::collections::HashSet;
+
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use super::files::{self, FileRow};
+use super::stores::Stores;
 use super::threads;
 use crate::error::AppError;
 
@@ -200,8 +203,7 @@ pub async fn problem_of(pool: &PgPool, run: Uuid) -> Result<Option<Option<String
 }
 
 /// Takes a message back before it starts, and the conversation with it when it was opened only for this.
-pub async fn take_back(pool: &PgPool, run: Uuid) -> Result<TakenBack, AppError> {
-    let mut tx = pool.begin().await?;
+pub async fn take_back(pool: &PgPool, stores: &Stores, run: Uuid) -> Result<TakenBack, AppError> {
     let thread: Option<Uuid> = sqlx::query_scalar(
         "delete from agent_waiting_messages
          where run_id = $1 and (claimed_at is null or claimed_at < now() - make_interval(mins => $2))
@@ -210,27 +212,33 @@ pub async fn take_back(pool: &PgPool, run: Uuid) -> Result<TakenBack, AppError> 
     )
     .bind(run)
     .bind(CLAIM_MINUTES)
-    .fetch_optional(&mut *tx)
+    .fetch_optional(pool)
     .await?;
     let Some(thread) = thread else {
         return Ok(TakenBack::Started);
     };
-    threads::remove_empty(&mut *tx, thread).await?;
-    tx.commit().await?;
+    threads::remove_empty(stores, thread).await?;
     Ok(TakenBack::Yes)
 }
 
+/// The conversations with a message in line.
+pub async fn threads_in_line(pool: &PgPool) -> Result<HashSet<Uuid>, AppError> {
+    let threads: Vec<Uuid> = sqlx::query_scalar(
+        "select distinct thread_id from agent_waiting_messages where problem is null",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(threads.into_iter().collect())
+}
+
 /// What waits in a conversation the owner deletes is not sent when they bring it back later: it says why instead.
-pub async fn hold_for_deleted(
-    tx: &mut sqlx::PgConnection,
-    thread: Uuid,
-) -> Result<(), sqlx::Error> {
+pub async fn hold_for_deleted(pool: &PgPool, thread: Uuid) -> Result<(), AppError> {
     sqlx::query(
         "update agent_waiting_messages set problem = 'The conversation was deleted before this was sent.'
          where thread_id = $1 and problem is null and claimed_at is null",
     )
     .bind(thread)
-    .execute(tx)
+    .execute(pool)
     .await?;
     Ok(())
 }

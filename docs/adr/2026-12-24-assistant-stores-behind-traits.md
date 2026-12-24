@@ -12,6 +12,8 @@ Only the run log and the ledger had a port. Proposals, conversations, memory, se
 
 A Postgres version lives in `agent-store-postgres` when its table says nothing about posts, and in the app when it does. `agent_proposals` gained `target`, a copy of `slug` under a name any app can use; a trigger keeps the two the same, so the version of the app being replaced and one put back both still work. Pages are the app's own (`infra/page_index.rs`), and the trait only looks up: writing pages and their index stays with whoever owns them.
 
+Conversations are two traits. `ConversationStore` keeps them and `TurnSearch` finds past turns, because a store that keeps turns need not hold vectors. The rules that are the same everywhere (which turns are one way of a conversation, which are versions of each other) are plain functions beside the trait, so no store writes them again. A summary says up to which turn it reads, not until when. What a clearing set aside in other stores is a list of ids it hands back on Undo, since a memory may be kept elsewhere: the clearing is written first, so nothing is ever in the Trash that Undo does not know of.
+
 ## Why
 - One trait per store, not one large one: a product can keep conversations in its own database and leave the rest in memory.
 - Trait objects, because the choice is made when the app starts and a boxed future costs nothing beside a query.

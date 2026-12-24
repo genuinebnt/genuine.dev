@@ -26,6 +26,7 @@ use super::state::RunPool;
 use super::{ApiError, AppState};
 use crate::infra::agent::files;
 use crate::infra::agent::run_requests::{self, Claim};
+use crate::infra::agent::stores::Stores;
 use crate::infra::agent::threads;
 use crate::infra::agent::waiting::{self, InLine, MOST_WAITING, TakenBack};
 
@@ -72,6 +73,7 @@ struct Added {
 async fn add(
     user: AuthUser,
     State(RunPool(pool)): State<RunPool>,
+    State(stores): State<Stores>,
     State(bell): State<WaitingBell>,
     headers: HeaderMap,
     Json(request): Json<Value>,
@@ -84,7 +86,7 @@ async fn add(
         let thread = waiting::thread_of(&pool, earlier).await?;
         let thread = match thread {
             Some(thread) => thread,
-            None => threads::thread_of(&pool, earlier)
+            None => threads::thread_of(&stores, earlier)
                 .await?
                 .ok_or(ApiError::NotFound)?,
         };
@@ -93,7 +95,7 @@ async fn add(
             thread,
         }));
     }
-    let added = put_in_line(&pool, user.user_id, run, &request).await;
+    let added = put_in_line(&pool, &stores, user.user_id, run, &request).await;
     match (&added, &key) {
         (Ok(_), _) => bell.ring(),
         (Err(_), Some(key)) => run_requests::release(&pool, user.user_id, key, run).await?,
@@ -108,6 +110,7 @@ async fn add(
 /// Checks what can be checked now, so that the owner hears of it while they are here, and returns the message's conversation.
 pub(super) async fn put_in_line(
     pool: &PgPool,
+    stores: &Stores,
     owner: Uuid,
     run: Uuid,
     request: &Value,
@@ -119,15 +122,15 @@ pub(super) async fn put_in_line(
     let place = start.place()?;
     let (thread, opened) = match start.thread {
         Some(thread) => {
-            if !threads::exists(pool, thread).await?
-                || threads::turn_before(pool, thread, place).await?.is_none()
+            if !threads::exists(stores, thread).await?
+                || threads::turn_before(stores, thread, place).await?.is_none()
             {
                 return Err(ApiError::NotFound);
             }
             (thread, false)
         }
         None => (
-            threads::create(pool, &threads::title_from(prompt)).await?,
+            threads::create(stores, &threads::title_from(prompt)).await?,
             true,
         ),
     };
@@ -135,7 +138,7 @@ pub(super) async fn put_in_line(
         return Ok(thread);
     }
     if opened {
-        threads::remove_empty(pool, thread).await?;
+        threads::remove_empty(stores, thread).await?;
     }
     Err(ApiError::AssistantBusy {
         message: format!(
@@ -149,9 +152,10 @@ pub(super) async fn put_in_line(
 async fn take_back(
     _user: AuthUser,
     State(RunPool(pool)): State<RunPool>,
+    State(stores): State<Stores>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    match waiting::take_back(&pool, run).await? {
+    match waiting::take_back(&pool, &stores, run).await? {
         TakenBack::Yes => Ok(StatusCode::NO_CONTENT),
         TakenBack::Started => Err(ApiError::Conflict("It has started already.".to_owned())),
     }

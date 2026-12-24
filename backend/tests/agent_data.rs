@@ -22,16 +22,18 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 async fn conversation(pool: &PgPool, title: &str) -> Uuid {
-    let thread = threads::create(pool, title).await.expect("a conversation");
+    let thread = threads::create(&stores(pool), title)
+        .await
+        .expect("a conversation");
     let run = Uuid::now_v7();
-    threads::begin_turn(pool, thread, run, "Why a ring?")
+    threads::begin_turn(&stores(pool), thread, run, "Why a ring?")
         .await
         .expect("begin");
     threads::end_turn(
-        pool,
+        &stores(pool),
         run,
         "It never grows.",
         Ending::Finished,
@@ -69,7 +71,7 @@ async fn untouched_for(pool: &PgPool, thread: Uuid, months: i32) {
 }
 
 async fn listed(pool: &PgPool, listing: Listing) -> Vec<String> {
-    let mut titles: Vec<String> = threads::list(pool, None, listing)
+    let mut titles: Vec<String> = threads::list(pool, &stores(pool), None, listing)
         .await
         .expect("the list")
         .into_iter()
@@ -93,7 +95,9 @@ async fn old_conversations_go_only_once_the_owner_chose_a_time_and_then_only_to_
     untouched_for(&pool, old, 13).await;
     untouched_for(&pool, pinned, 13).await;
 
-    retention::clear_old(&pool).await.expect("the job");
+    retention::clear_old(&pool, &stores(&pool))
+        .await
+        .expect("the job");
     assert_eq!(
         listed(&pool, Listing::Chats).await,
         ["New", "Old", "Pinned"]
@@ -104,7 +108,9 @@ async fn old_conversations_go_only_once_the_owner_chose_a_time_and_then_only_to_
         ..Keeping::default()
     };
     keeping::save(&pool, keeping).await.expect("saved");
-    retention::clear_old(&pool).await.expect("the job");
+    retention::clear_old(&pool, &stores(&pool))
+        .await
+        .expect("the job");
     assert_eq!(listed(&pool, Listing::Chats).await, ["New", "Pinned"]);
     assert_eq!(listed(&pool, Listing::Deleted).await, ["Old"]);
 }
@@ -198,13 +204,17 @@ async fn a_runs_steps_are_kept_for_the_days_the_owner_chose() {
         ..Keeping::default()
     };
     keeping::save(&pool, longer).await.expect("saved");
-    retention::clear_old(&pool).await.expect("the job");
+    retention::clear_old(&pool, &stores(&pool))
+        .await
+        .expect("the job");
     assert_eq!(steps().await, 1);
 
     keeping::save(&pool, Keeping::default())
         .await
         .expect("saved");
-    retention::clear_old(&pool).await.expect("the job");
+    retention::clear_old(&pool, &stores(&pool))
+        .await
+        .expect("the job");
     assert_eq!(steps().await, 0);
 }
 
@@ -327,9 +337,13 @@ async fn a_backup_brings_conversations_back_once_and_leaves_a_deleted_one_delete
         ["Later deleted", "Ring buffers"]
     );
     assert!(
-        threads::holds_outside_text(&empty, later_deleted)
+        threads::get(&empty, &stores(&empty), later_deleted)
             .await
-            .expect("read"),
+            .expect("read")
+            .expect("the conversation")
+            .1
+            .iter()
+            .all(|turn| turn.outside_text),
         "a restored conversation still asks before it follows a stranger"
     );
     let (turns, answered): (i64, i64) = sqlx::query_as(

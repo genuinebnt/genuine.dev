@@ -496,18 +496,18 @@ impl ConversationStore for PgConversations {
         })
     }
 
-    fn turn(&self, run: RunId) -> BoxFuture<'_, Result<Option<Turn>, StoreFailed>> {
+    fn by_run<'a>(&'a self, runs: &'a [RunId]) -> BoxFuture<'a, Result<Vec<Turn>, StoreFailed>> {
         Box::pin(async move {
-            let row: Option<TurnRow> = sqlx::query_as(concat!(
+            let rows: Vec<TurnRow> = sqlx::query_as(concat!(
                 "select ",
                 turn_columns!(),
-                " from agent_thread_turns t where t.run_id = $1"
+                " from agent_thread_turns t where t.run_id = any($1)"
             ))
-            .bind(run.0)
-            .fetch_optional(&self.pool)
+            .bind(ids(runs))
+            .fetch_all(&self.pool)
             .await
             .map_err(failed)?;
-            row.map(Turn::try_from).transpose()
+            read(rows)
         })
     }
 
@@ -616,7 +616,22 @@ impl ConversationStore for PgConversations {
         })
     }
 
-    fn undo_clearings(&self, id: ConversationId) -> BoxFuture<'_, Result<Vec<Uuid>, StoreFailed>> {
+    fn set_aside_elsewhere(
+        &self,
+        id: ConversationId,
+    ) -> BoxFuture<'_, Result<Vec<Uuid>, StoreFailed>> {
+        Box::pin(async move {
+            sqlx::query_scalar(
+                "select unnest(memories) from agent_thread_clears where thread_id = $1",
+            )
+            .bind(id.0)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(failed)
+        })
+    }
+
+    fn undo_clearings(&self, id: ConversationId) -> BoxFuture<'_, Result<(), StoreFailed>> {
         Box::pin(async move {
             let mut tx = self.pool.begin().await.map_err(failed)?;
             sqlx::query(
@@ -628,15 +643,12 @@ impl ConversationStore for PgConversations {
             .execute(&mut *tx)
             .await
             .map_err(failed)?;
-            let elsewhere: Vec<Vec<Uuid>> = sqlx::query_scalar(
-                "delete from agent_thread_clears where thread_id = $1 returning memories",
-            )
-            .bind(id.0)
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(failed)?;
-            tx.commit().await.map_err(failed)?;
-            Ok(elsewhere.into_iter().flatten().collect())
+            sqlx::query("delete from agent_thread_clears where thread_id = $1")
+                .bind(id.0)
+                .execute(&mut *tx)
+                .await
+                .map_err(failed)?;
+            tx.commit().await.map_err(failed)
         })
     }
 
