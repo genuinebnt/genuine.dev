@@ -1,10 +1,20 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { Fault } from "../../lib/festival/sign";
+
+type Props = {
+  /** What went wrong, where the card is about that: then it has a theme's scene along its foot like the error pages. */
+  fault?: Fault;
+  tone: string;
+  icon?: ReactNode;
+  title: ReactNode;
+  children: ReactNode;
+};
 
 /** A centred state card (docs/redesign States board): an icon, a headline, a line, then actions. */
-export function StatusCentre({ tone, icon, title, children }: { tone: string; icon?: ReactNode; title: ReactNode; children: ReactNode }) {
+export function StatusCentre({ fault, tone, icon, title, children }: Props) {
   return (
     <div className="st-page">
-      <section className="st-frame st-centre" style={{ "--c": tone } as CSSProperties}>
+      <section className="st-frame st-centre" data-lost={fault} style={{ "--c": tone } as CSSProperties}>
         <div className="st-stack">
           {icon}
           <h1>{title}</h1>

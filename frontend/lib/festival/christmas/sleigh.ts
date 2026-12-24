@@ -308,7 +308,7 @@ export function sleighRide(look: Look) {
   };
 
   // Santa comes at night: from late afternoon until the sky turns blue before sunrise.
-  const flies = !["dawn", "morning", "day"].includes(look.time);
+  const flies = look.hour.isEvening;
   return (c: Pen, t: number, q: number, where: "near" | "beyond") => {
     const u = ((t / EVERY + 0.3) % 1) / RIDES;
     const s = alongAt(u);

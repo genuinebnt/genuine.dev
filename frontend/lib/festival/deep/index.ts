@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, type Pen, type Rgb } from "../look";
 import type { MakeCostume } from "../costume";
 import { banks, worldCostume } from "../world";
+import { deepAlive } from "./alive";
 import { city } from "./city";
 import { life } from "./life";
 import { deepTools } from "./tools";
@@ -9,6 +10,7 @@ const PERIOD = 60;
 
 /** A city on the sea bed. Each finished post grows one more coral on its reef. */
 export const deep: MakeCostume = (look, moving) => {
+  const alive = deepAlive(look);
   const { light, tone } = look;
   const sea = life(look);
   const { ink, pens, coral, kelp, starfish, bubble, pebbles } = sea;
@@ -18,6 +20,7 @@ export const deep: MakeCostume = (look, moving) => {
   const tuft = (g: Pen, x: number, i: number, h: number) => coral(g, x, 0.6, h, i, colours[i % 5]);
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: deepTools(look, sea, town),
     avatarMargin: "0 14px 0 12px",

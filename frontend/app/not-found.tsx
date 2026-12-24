@@ -17,6 +17,7 @@ export default function NotFound() {
 
   return (
     <StatusFrame
+      fault="missing"
       tone="var(--vio)"
       eyebrow="Page not found"
       title={`Nothing lives at ${path}`}

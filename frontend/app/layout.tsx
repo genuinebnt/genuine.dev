@@ -46,16 +46,17 @@ import TimeSettingsBoot from "../components/TimeSettingsBoot";
 import { setTimeSettings } from "../lib/dates";
 import { SITE_URL } from "../lib/site";
 import { titleTemplate } from "../lib/pageTitle";
+import { worldForAll } from "../lib/shareTheme";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../lib/socialCard";
 
 const siteUrl = SITE_URL;
 const description = "Articles on Rust, systems, and security.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const profile = await fetchSiteProfile();
+  const [profile, festivals] = await Promise.all([fetchSiteProfile(), fetchFestivals()]);
   const brand = profile.brand;
   // The default share image of every route that doesn't set its own: the site's card.
-  const image = { url: sectionImagePath("home", [brand, profile.tagline]), width: CARD_WIDTH, height: CARD_HEIGHT };
+  const image = { url: sectionImagePath("home", [brand, profile.tagline], worldForAll(festivals)), width: CARD_WIDTH, height: CARD_HEIGHT };
   return {
     metadataBase: new URL(siteUrl),
     title: titleTemplate(brand),

@@ -5,6 +5,7 @@ import { StatusFrame } from "../components/status/StatusFrame";
 export default function Forbidden() {
   return (
     <StatusFrame
+      fault="closed"
       tone="var(--bad)"
       eyebrow="Forbidden"
       title="You can't open this one."

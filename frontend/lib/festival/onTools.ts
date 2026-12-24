@@ -67,7 +67,7 @@ export const besideParts = ({ rows, box }: Part, draw: (g: Pen, x: number, foot:
 /** Under this width a card has a phone's shape. */
 const PHONE = 600;
 /** The foot of a card that says there is nothing here: a page that is not found, or a search. */
-export type Nowhere = { w: number; h: number; phone: boolean; headroom: number; ground: number; area: Area; sky: number; besideNumber: number; clip: (g: Pen) => void };
+export type Nowhere = { w: number; h: number; phone: boolean; headroom: number; ground: number; area: Area; sky: number; number: string; besideNumber: number; clip: (g: Pen) => void };
 /** `deep` is how much of the card the scene's ground takes, `headroom` how far above it the scene may reach, on each kind of card. */
 export const footOf = ({ kind, box, element }: Part, deep: { phone: number; wide: number }, headroom: { phone: number; empty: number; lost: number }): Nowhere => {
   const { w, h, r } = box;
@@ -84,6 +84,8 @@ export const footOf = ({ kind, box, element }: Part, deep: { phone: number; wide
     area: { x: 0, y: ground - above, w, h: h - ground + above },
     /** Where something may come down from: under the big 404 and its caption. A phone has them higher up. */
     sky: phone || !code ? ground - above : Math.max(ground - above, code.offsetTop + code.offsetHeight + 14),
+    /** What the card says in large type, for a scene that has it in the drawing too. An offline page says none. */
+    number: kind === "empty" ? "404" : (code?.textContent?.match(/\d+/)?.[0] ?? "0"),
     /** Where the big 404 begins, or the card's right side. */
     besideNumber: code?.offsetLeft ?? w,
     clip: (g) => {

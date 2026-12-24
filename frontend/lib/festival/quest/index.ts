@@ -1,8 +1,10 @@
 import { SCENE } from "../backdrop";
-import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
 import { driftDown, type Falling } from "../scatter";
 import { worldTools } from "../worldTools";
+import { questAlive } from "./alive";
 import { icons } from "./icons";
 import { questMap } from "./map";
 import { things } from "./things";
@@ -12,6 +14,7 @@ const PERIOD = 12;
 
 /** The site as a map that is being drawn. Point at a card and a trail runs along it to what stands there. */
 export const quest: MakeCostume = (look, moving) => {
+  const alive = questAlive(look);
   const { light, tone, ground } = look;
   const drawn = icons(look);
   const { ink, pencil, wash, stroke } = drawn;
@@ -206,35 +209,27 @@ export const quest: MakeCostume = (look, moving) => {
     },
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return card(part);
-      case "tile":
-        return {
-          area: { x: -2, y: -22, w: box.w + 4, h: 26 },
-          still: (g) => {
-            grass(g, 10 + ((index * 31) % 24), 0.6, 26, index + 40);
-            grass(g, box.w - 40, 0.6, 22, index + 44);
-            if (index === 1) signpost(g, box.w - 26, 0.4, 0.86);
-          },
-        };
-      case "button":
-        return { area: edge(box, 9, 2), still: (g) => grass(g, index % 2 ? box.w - box.r - 20 : box.r + 2, 0.6, 16, index + 60) };
-      case "bar":
-        return { area: edge(box, 14, 2), still: (g) => grass(g, index % 2 ? box.r + 6 : box.w - box.r - 34, 0.6, box.w > 200 ? 26 : 12, index + 71) };
-      case "avatar":
-        return hatOn(part);
-      case "rule":
-        return trailLine(part);
-      case "ring":
-        return compass(part);
-      case "tools":
-        return shield(part);
-      default:
-        return onTools(part);
-    }
+  const parts: Parts = {
+    ...onTools,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
+    day: NO_DAY.world,
+    date: NO_DAY.world,
+    card,
+    tile: ({ box, index }) => ({
+      area: { x: -2, y: -22, w: box.w + 4, h: 26 },
+      still: (g) => {
+        grass(g, 10 + ((index * 31) % 24), 0.6, 26, index + 40);
+        grass(g, box.w - 40, 0.6, 22, index + 44);
+        if (index === 1) signpost(g, box.w - 26, 0.4, 0.86);
+      },
+    }),
+    button: ({ box, index }) => ({ area: edge(box, 9, 2), still: (g) => grass(g, index % 2 ? box.w - box.r - 20 : box.r + 2, 0.6, 16, index + 60) }),
+    bar: ({ box, index }) => ({ area: edge(box, 14, 2), still: (g) => grass(g, index % 2 ? box.r + 6 : box.w - box.r - 34, 0.6, box.w > 200 ? 26 : 12, index + 71) }),
+    avatar: hatOn,
+    rule: trailLine,
+    ring: compass,
+    tools: shield,
   };
 
   // ── The footer: a camp for the night at the edge of the wood ──
@@ -361,5 +356,5 @@ export const quest: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "6px 12px 0 10px", scene, dress, footer, air };
+  return { period: PERIOD, day: NO_DAY.world, avatarMargin: "6px 12px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

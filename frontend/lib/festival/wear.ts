@@ -1,9 +1,12 @@
+import { ANSWERS, sceneOf, sparks, type Along } from "./alive";
 import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
-import { fadedBelow, scaled, shared, type Costume, type MakeCostume, type Part } from "./costume";
-import { lookOf, type Look, type ReaderLook } from "./look";
-import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, type Found, type PageAir } from "./page";
+import { PRESSABLE, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
+import type { Icon } from "./icon";
+import { lookOf, type ReaderLook } from "./look";
+import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, showsError, type Found, type PageAir } from "./page";
 import { placeOf, type PagePlace } from "./measure";
+import { withSign } from "./sign";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
 
 /** Under this width the headline takes the whole row and nothing can stand beside it: neither Home's scene nor its other corner. */
@@ -12,8 +15,6 @@ const SCENE_FITS = 900;
 const STRIP_SHOWS = 600;
 /** Where the ground in the strip begins to fade and where it is gone, on the sheet. A desktop has its tiles standing there. */
 const STRIP_ENDS = [172, 208] as const;
-/** Where the strip hangs what falls from the header, from its left edge. */
-const STRIP_HANGS_AT = 26;
 /** The scene fades in by itself over its first stretch, so the headline may reach this far into it. */
 const SCENE_FADE = 40;
 /** How far outside the window a drawing is made ready, in pixels. */
@@ -31,7 +32,16 @@ type Worn = { piece: Piece; part: Found; signature: string };
 export type Hosts = { back: HTMLElement; front: HTMLElement };
 /** Room a hat on the avatar takes from what stands beside it. */
 const AVATAR_MARGIN = "--fest-avatar";
-export type Dressing = { stop: () => void };
+export type Dressing = {
+  /** What the browser's tab wears. */
+  icon: Icon;
+  stop: () => void;
+  /** Draws Home's scene again for another hour of the reader's day. The rest of the page stays as it is. */
+  redrawScene: (reader: SceneReader) => void;
+};
+/** How far the story in Home's scene has come, and whether the reader found what is hidden in it. */
+export type SceneStory = { along: Along; found: HowFound };
+export type SceneReader = ReaderLook & SceneStory;
 
 /** The page's colour as numbers, whatever notation the theme wrote it in. */
 function groundColour(): number[] {
@@ -48,15 +58,36 @@ function groundColour(): number[] {
  * festival whose day moves. `atOnce` is for a page that was dressed already and only changes its colours: what is in sight is drawn before
  * the next frame, because the new look opens as a circle over the old one and would show the page bare.
  */
-type Options = ReaderLook & { days?: readonly string[]; home: boolean; admin: boolean; motion: boolean; slowdown: number; atOnce: boolean };
+type Options = ReaderLook & {
+  days?: readonly string[];
+  /** Home's scene, on Home. `onFound` is told when the reader presses what is hidden in it. */
+  home: (SceneStory & { onFound: () => void }) | null;
+  admin: boolean;
+  motion: boolean;
+  slowdown: number;
+  atOnce: boolean;
+};
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
 export function wear(make: MakeCostume, { back, front }: Hosts, options: Options): Dressing {
   const { home, admin, motion } = options;
   const moving = motion && !admin;
-  const look: Look = lookOf(groundColour(), sharpness(), options);
-  const costume: Costume = make(look, moving);
-  const days = options.days ?? (costume.day ? [costume.day] : []);
+  const ground = groundColour();
+  const lookFor = (reader: ReaderLook) => lookOf(ground, sharpness(), reader);
+  const costume = make(lookFor(options), moving);
+  const drawingOn = (part: Part) => {
+    const dress = costume.parts[part.kind];
+    const drawing = drawnFor(dress)?.(part) ?? null;
+    return part.kind === "lost" ? withSign(drawing, part, costume.sign) : drawing;
+  };
+  /** Home's scene for a reader. The hour may have changed since the rest of the page was dressed, so it is a costume of its own. */
+  const sceneFor = (reader: SceneReader) => {
+    const look = lookFor(reader);
+    const own = make(look, moving);
+    return { layers: sceneOf(own, look, reader), corner: drawnFor(own.corner), spot: own.secret.spot };
+  };
+  const ownDay = drawnFor(costume.day);
+  const days = options.days ?? (ownDay ? [ownDay] : []);
   const time = clock(costume.period, options.slowdown);
   const root = document.documentElement;
   const worn = new Map<Element, Worn>();
@@ -66,12 +97,16 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   let making = 0;
   const makeSome = () => {
     const until = performance.now() + MAKE_MS;
-    for (const piece of waiting) {
-      waiting.delete(piece);
-      piece.setNear(true);
-      if (performance.now() > until) break;
+    try {
+      for (const piece of waiting) {
+        waiting.delete(piece);
+        piece.setNear(true);
+        if (performance.now() > until) break;
+      }
+    } finally {
+      // A drawing that fails is reported like any error, and the others still come.
+      making = waiting.size ? requestAnimationFrame(makeSome) : 0;
     }
-    making = waiting.size ? requestAnimationFrame(makeSome) : 0;
   };
   const watcher = new IntersectionObserver(
     (entries) => {
@@ -126,7 +161,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${rows.map(({ y, read }) => `${y}${read ? "+" : ""}`)} ${room?.x} ${room?.w} ${room?.floor} ${row?.x} ${row?.w} ${row?.after} ${element.textContent && kind === "numeral" ? element.textContent : ""} ${over}`;
       const wear = worn.get(element);
       const kept = wear?.signature === signature ? wear : undefined;
-      return { ...at, signature, old: kept ? undefined : wear, kept, drawing: kept ? null : costume.dress({ ...at.part, sheetX: place.left - sheetLeft } as Part) };
+      return { ...at, signature, old: kept ? undefined : wear, kept, drawing: kept ? null : drawingOn({ ...at.part, sheetX: place.left - sheetLeft } as Part) };
     });
     for (const { part, layer, lift, signature, old, kept, drawing } of drawn) {
       if (old) undress(part.element, old);
@@ -140,22 +175,25 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
 
   // ── The places of their own: Home's scene, the footer, the air ──
-  let scene: { pieces: Piece[]; hung?: Piece; corner?: Piece; width: number } | null = null;
+  let scene: { pieces: Piece[]; corner: Piece | null; width: number } | null = null;
+  let ofScene = home && sceneFor({ ...options, ...home });
+  const piecesOfScene = () => (scene ? [...scene.pieces, scene.corner].filter((piece) => piece !== null) : []);
   const dressScene = (main: Element) => {
     const at = placeOf(main);
     const from = placeOf(back);
-    if (scene && scene.width !== at.width) {
-      [...scene.pieces, scene.hung, scene.corner].forEach((piece) => piece && drop(piece));
+    const isLost = showsError(main);
+    if (scene && (scene.width !== at.width || isLost)) {
+      piecesOfScene().forEach(drop);
       scene = null;
     }
-    if (!home) return;
+    if (!ofScene || isLost) return hideSpot();
     const strip = sceneStrip(main);
     if (strip) return dressStrip(strip, at.width, from);
-    if (at.width < SCENE_FITS) return;
+    if (at.width < SCENE_FITS) return hideSpot();
     if (!scene) {
       const area = { x: SCENE.left, y: 0, w: SCENE.width, h: SCENE.height };
-      const made = costume.scene.map((layer) => put(back, { area, ...layer }));
-      scene = { pieces: made, hung: costume.fromHeader && put(back, costume.fromHeader), corner: costume.corner && put(back, costume.corner), width: at.width };
+      const made = ofScene.layers.map((layer) => put(back, { area, ...layer }));
+      scene = { pieces: made, corner: ofScene.corner && put(back, ofScene.corner), width: at.width };
     }
     const top = at.top - from.top;
     const sheetLeft = at.left - from.left + at.width - SCENE.sheet;
@@ -166,27 +204,61 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       piece.moveTo(sheetLeft, top);
       piece.element.style.maskImage = mask;
     });
-    scene.hung?.moveTo(sheetLeft, top);
     scene.corner?.moveTo(at.left - from.left, top);
+    if (ofScene.spot.x - SCENE.left < covered) hideSpot();
+    else placeSpot(ofScene.spot, { left: sheetLeft + from.left, top: at.top, scale: 1 });
   };
   /** A phone's scene: the same drawing, smaller, in a strip of its own over the headline. */
   const dressStrip = (strip: PagePlace, width: number, from: PagePlace) => {
     const scale = strip.width / STRIP_SHOWS;
     const area = { x: SCENE.sheet - STRIP_SHOWS, y: 0, w: STRIP_SHOWS, h: SCENE.height };
-    // They hang in the same corner here, where only one of them has room, or neither.
-    const { corner } = costume;
-    const fromHeader = corner ? undefined : costume.fromHeader;
+    if (!ofScene) return;
+    const { corner, spot } = ofScene;
     scene ??= {
-      pieces: costume.scene.map((layer) => put(back, scaled(fadedBelow({ ...layer, area, movesIn: layer.movesIn && shared(layer.movesIn, area) }, ...STRIP_ENDS), scale))),
+      pieces: ofScene.layers.map((layer) => put(back, scaled(fadedBelow({ ...layer, area, movesIn: layer.movesIn && shared(layer.movesIn, area) }, ...STRIP_ENDS), scale))),
       corner: corner && put(back, scaled(corner, scale)),
-      hung: fromHeader && put(back, scaled(fromHeader, scale)),
       width,
     };
     const left = strip.left - from.left;
     const top = strip.top - from.top;
     scene.pieces.forEach((piece) => piece.moveTo(left - area.x * scale, top));
     scene.corner?.moveTo(left, top);
-    if (fromHeader) scene.hung?.moveTo(left + STRIP_HANGS_AT - fromHeader.area.x * scale, top);
+    placeSpot(spot, { left: strip.left - area.x * scale, top: strip.top, scale });
+  };
+  /**
+   * What is hidden in the scene is pressed here: the one thing of a festival that takes a press. The scene lies behind the page and gets
+   * none, so this lies over it, where the page has nothing.
+   */
+  let spot: HTMLElement | null = null;
+  const hideSpot = () => {
+    spot?.remove();
+    spot = null;
+  };
+  const placeSpot = (at: Area, { left, top, scale }: { left: number; top: number; scale: number }) => {
+    const from = placeOf(front);
+    const [w, h] = [Math.max(PRESSABLE, at.w * scale), Math.max(PRESSABLE, at.h * scale)];
+    if (!spot) {
+      spot = document.createElement("i");
+      spot.className = "fest-spot";
+      spot.addEventListener("click", onSpot);
+      front.append(spot);
+    }
+    const [x, y] = [left - from.left + (at.x + at.w / 2) * scale, top - from.top + (at.y + at.h / 2) * scale];
+    spot.style.cssText = `width:${w}px;height:${h}px;translate:${x - w / 2}px ${y - h / 2}px`;
+  };
+  let answer: Piece | null = null;
+  const onSpot = () => {
+    home?.onFound();
+    if (!moving || !spot) return;
+    if (answer) drop(answer);
+    const [w, h] = [spot.offsetWidth, spot.offsetHeight];
+    const reach = 40;
+    answer = put(spot, {
+      area: { x: w / 2 - reach, y: h / 2 - reach, w: reach * 2, h: reach * 2 },
+      arrives: { lasts: ANSWERS, plays: true, draw: (g, p) => sparks(g, w / 2, h / 2, p, options.light) },
+    });
+    answer.moveTo(0, 0);
+    answer.setNear(true);
   };
   let foot: { pieces: Piece[]; signature: string } | null = null;
   const dressFooter = () => {
@@ -244,7 +316,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const dressAir = (main: Element) => {
     // With the motion off nothing may hang in the air, so there is nothing to draw.
     if (!moving) return;
-    airPlace = measureAir(main, home);
+    airPlace = measureAir(main, home !== null && !showsError(main));
     drift();
   };
   const onScroll = () => {
@@ -340,16 +412,28 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     pointed = next;
   };
   document.addEventListener("pointerover", onPointer, { passive: true });
-  dress();
-  if (options.atOnce) {
-    const inSight = [...pieces.values()].filter(({ element }) => {
+  /** Draws what is in sight before the next frame. */
+  const drawAtOnce = (these: Iterable<Piece>) => {
+    const inSight = [...these].filter(({ element }) => {
       const { top, bottom, left, right } = element.getBoundingClientRect();
       return bottom > 0 && top < window.innerHeight && right > 0 && left < window.innerWidth;
     });
     inSight.forEach((piece) => piece.setNear(true));
-  }
+  };
+  dress();
+  if (options.atOnce) drawAtOnce(pieces.values());
 
   return {
+    icon: costume.icon,
+    redrawScene(reader) {
+      if (!main || !scene) return;
+      ofScene = sceneFor(reader);
+      const old = piecesOfScene();
+      scene = null;
+      dressScene(main);
+      drawAtOnce(piecesOfScene());
+      old.forEach(drop);
+    },
     stop() {
       document.removeEventListener("pointerover", onPointer);
       window.removeEventListener("scroll", onScroll);
@@ -363,6 +447,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       cancelAnimationFrame(queued);
       cancelAnimationFrame(making);
       time.stop();
+      hideSpot();
       air?.stop();
       for (const [element, wear] of worn) undress(element, wear);
       [...pieces.values()].forEach(drop);

@@ -223,7 +223,7 @@ export function overgrownPlaces(plants: OvergrownPlants, garden: OvergrownGarden
   const lost: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
     headroom: { phone: 52, empty: 88, lost: 118 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const from = phone ? 0 : w * 0.1;
       const y = (top + h) / 2 - (phone ? 6 : 10);
       const mid = phone ? w - 84 : Math.min(w - 260, besideNumber + 30);
@@ -253,7 +253,7 @@ export function overgrownPlaces(plants: OvergrownPlants, garden: OvergrownGarden
       }
       at(g, mid + 20 * s, y + 12 * s, s, () => {
         plate(g, -1.3, -46, 2.6, 46, 0.4, c(ink.steel, 0.76), 0.5);
-        at(g, 0, -50, 1.16, () => streetSign(g, -17.5, -5.3, "404 St"));
+        at(g, 0, -50, 1.16, () => streetSign(g, -17.5, -5.3, `${number} St`));
         ivy(g, -2.4, 0, 4.8, 34, 3, 3.2, 21, { edge: 0.22 });
       });
       at(g, mid - (phone ? 40 : 46) * s, y + 20 * s, s, () => {

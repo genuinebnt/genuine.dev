@@ -10,6 +10,10 @@ import { rightOfWords, roomIn } from "./room";
 const LINES = ".k-sech .rule, .pa-part > i, .post-rule";
 /** What the page draws without a word in it: the short notes' strip of weeks. */
 const CHARTS = ".sn-weeks";
+/** The card of an error page: what is wrong is written on it (`Fault`). */
+const LOST: [PartKind, string] = ["lost", "main .st-frame[data-lost]"];
+/** An error in place of a page keeps that page's address, Home's too. */
+export const showsError = (main: Element) => main.querySelector(".st-frame[data-lost]") !== null;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
@@ -25,8 +29,7 @@ const PARTS: [PartKind, string][] = [
   ["medal", "main .done .fmed"],
   ["parts", "main :is(.sr-parts, .sq-parts)"],
   ["tools", ".rdl-fab"],
-  // The card of a page that is not there.
-  ["lost", "main .st-frame:has(.st-code)"],
+  LOST,
   ["bar", ".dock, .rdr-bar"],
   // The Articles page: a computer's title row over the insights, a phone's filter row over the newest post.
   ["shelf", "main :is(.ly-head:has(+ .wri-ins), .pa-tools:has(+ .pa-list .pa-lead .pa-cv))"],
@@ -45,6 +48,8 @@ const ADMIN_PARTS: [PartKind, string][] = [
   ["calendar", "main :is(.c-title, .ly-page > .ly-head:has(> .set-pick))"],
   ["shelf", "main .ax-head"],
   ["bar", ".dock, .statusb"],
+  // Who is not signed in sees this and nothing else of the admin.
+  LOST,
 ];
 /** What a reader or the owner opens over any page, and the header's timer. */
 const TOOL_PARTS: [PartKind, string][] = [
@@ -63,7 +68,8 @@ const TOOL_PARTS: [PartKind, string][] = [
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hdr :is(.hd-ag, .hd-srch, .hd-cta, .hd-chip)"],
   ["avatar", ".hdr .k-av"],
-  ["mark", ".hdr .k-logo .k-mk"],
+  // Wherever it leads Home: the header, the phone's tabs, the footer and the sign-in page.
+  ["mark", ".k-mk"],
 ];
 
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace; over: string };
@@ -212,8 +218,10 @@ export function headlineEnd(main: Element): number {
 
 /** Under this width the page is a phone's. */
 const PHONE = 720;
-export function measureFooter(footer: Element): Footer {
+/** `null` where the footer is not shown, as on some of a phone's pages. */
+export function measureFooter(footer: Element): Footer | null {
   const from = placeOf(footer);
+  if (!from.width) return null;
   /** Several posts of one day stand on each other; the day is one bar. */
   const days = new Map<number, Box>();
   for (const bar of footer.querySelectorAll(".ft2-bar")) {

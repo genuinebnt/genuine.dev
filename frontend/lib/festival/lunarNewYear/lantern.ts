@@ -1,9 +1,10 @@
 import { TAU, glow, type Look, type Pen } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { lunarInks } from "./inks";
 
 /** A round silk lantern, 20 wide at size 1, hung from x, y by a cord. `lit` from 0 to 1 is how brightly it burns. */
 export function lanterns(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, hour, isLit } = look;
   const { red, deep, gold, lamp } = lunarInks(look);
 
   const body = (g: Pen) => {
@@ -20,7 +21,11 @@ export function lanterns(look: Look) {
   const shape = (g: Pen, lit: number, sway: number) => {
     body(g);
     const G = g.createRadialGradient(0, 1, 0.5, 0, 0, 11);
-    if (light) {
+    if (light && hour.lamps && lit) {
+      G.addColorStop(0, "#ffe0a0");
+      G.addColorStop(0.45, "#f47a4c");
+      G.addColorStop(1, "#c43a30");
+    } else if (light) {
       G.addColorStop(0, "#ee7a5e");
       G.addColorStop(0.55, "#d8493c");
       G.addColorStop(1, "#b8302c");
@@ -85,7 +90,9 @@ export function lanterns(look: Look) {
     g.stroke();
     g.restore();
   };
-  const hang = (g: Pen, x: number, y: number, cord: number, size: number, sway: number, lit: number) => {
+  /** One on a cord from x, y. In the evening they come on in their turn. */
+  const hang = (g: Pen, x: number, y: number, cord: number, size: number, sway: number) => {
+    const lit = isLit(x) ? 1 : 0;
     g.save();
     g.translate(x, y);
     g.rotate(sway);
@@ -97,7 +104,7 @@ export function lanterns(look: Look) {
     g.stroke();
     g.translate(0, cord + 9.6 * size);
     g.scale(size, size);
-    if (!light && lit) glow(g, 0, 0, 34, lamp, 0.34 * lit);
+    if (lit) glow(g, 0, 0, 34, light ? EVENING_LAMP : lamp, light ? 0.6 : 0.34);
     shape(g, lit, sway);
     g.restore();
   };

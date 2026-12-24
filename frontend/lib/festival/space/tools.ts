@@ -108,7 +108,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
   const adrift: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
     headroom: { phone: 40, empty: 84, lost: 96 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const middle = (top + h) / 2 - (phone ? 8 : 16);
       const from = phone ? 0 : w * 0.1;
       const homeAt = phone ? w - 28 : besideNumber > w - 60 ? w - 84 : besideNumber + (w - besideNumber) * 0.62;
@@ -150,7 +150,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
         g.fillStyle = light ? line : `rgb(${ink.lamp})`;
         g.font = "600 6.4px ui-monospace, monospace";
         g.textAlign = "center";
-        g.fillText("404 ly", 0, -26.8);
+        g.fillText(`${number} ly`, 0, -26.8);
         astronaut(g, 19, 2, 1.36, ink.coral, 0.3);
         dish(g, 42, -3, 1.5, 1.1);
       });

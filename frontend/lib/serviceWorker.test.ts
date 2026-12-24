@@ -102,15 +102,23 @@ it("keeps the page for a gone server with the drawing of the theme that is on, a
   const files = JSON.stringify({ christmas: ["scene.js", "christmas-1.js"] });
   const site = await worker(async (address) => new Response(address.endsWith("files.json") ? files : "x"), { "backup-v1": [`${SITE}/_next/static/backup/autumn-1.js`] });
 
-  await site.tell({ type: "keep-backup-page", theme: "christmas" });
+  await site.tell({ type: "keep-pages", files: [], theme: "christmas" });
 
   expect(site.files("backup-v1")).toEqual(["/unavailable", "/_next/static/backup/scene.js", "/_next/static/backup/christmas-1.js"]);
+});
+
+it("saves the offline page anew with the drawings a page says it needs", async () => {
+  const site = await worker(async () => new Response('<script src="/_next/static/page-2.js"></script>'), { "pages-v1": [`${SITE}/offline`] });
+
+  await site.tell({ type: "keep-pages", theme: null, files: [`${SITE}/_next/static/christmas-2.js`] });
+
+  expect(site.files("assets-v1")).toEqual(["/_next/static/page-2.js", "/_next/static/christmas-2.js"]);
 });
 
 it("keeps the copy it has when the new one cannot be fetched whole", async () => {
   const site = await worker(async (address) => new Response("[]", { status: address.endsWith("/unavailable") ? 503 : 200 }), { "backup-v1": [`${SITE}/unavailable`] });
 
-  await site.tell({ type: "keep-backup-page", theme: null });
+  await site.tell({ type: "keep-pages", files: [], theme: null });
 
   expect(site.files("backup-v1")).toEqual(["/unavailable"]);
 });

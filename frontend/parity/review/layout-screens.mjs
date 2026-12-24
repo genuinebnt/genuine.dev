@@ -7,6 +7,7 @@
  * `explore` is for a panel no press of a control opens (typing, selecting, a right-click): the click-through check
  * (explore.mjs) starts from it as well. `status` is what the server must answer when that is not 200.
  */
+import { FESTIVALS, WORLDS } from "../../lib/outfits.ts";
 import { AI_USE } from "./aiUse.mjs";
 import { namesOf } from "./answers.mjs";
 import { api } from "./site.mjs";
@@ -425,6 +426,7 @@ const dressed = (festival) => {
       },
     }),
     page(`not-found-${name}`, `/nothing-here?festival=${festival}`, { status: 404 }),
+    page(`offline-${name}`, `/offline?festival=${festival}`),
   ];
 };
 const dressedAdmin = (festival) => {
@@ -438,11 +440,11 @@ const dressedAdmin = (festival) => {
 export const SCREENS = [
   page("home", "/"),
   // Every other screen is the site on a plain day (parity/plainSite.mjs).
-  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice", "tiny", "clockwork", "library", "overgrown"].map((festival) =>
+  ...[...FESTIVALS, ...WORLDS].map((festival) =>
     page(`home-${festival.replaceAll("_", "-")}`, `/?festival=${festival}`),
   ),
   // The worlds share the code and the styles of these parts (`lib/festival/worldTools.ts`), so two stand for all.
-  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "slice"].flatMap(dressed),
+  ...[...FESTIVALS, "quest", "slice"].flatMap(dressed),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
@@ -621,7 +623,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: (p) => p.locator(".ag-wl > .fest-layer canvas").first().waitFor(),
   }),
-  ...["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween", "quest", "slice"].flatMap(dressedAdmin),
+  ...[...FESTIVALS, "quest", "slice"].flatMap(dressedAdmin),
   // Every festival draws the same parts there, so two stand for all: snow lies on an edge, and ice goes round a panel.
   ...["christmas", "winter"].flatMap((festival) => [
     admin(`settings-${festival}`, `/admin/settings/publish?festival=${festival}`),

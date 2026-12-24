@@ -12,6 +12,8 @@ import { NONCE_HEADER } from "../../../lib/contentPolicy";
 import { withoutBackticks } from "../../../lib/inlineCode";
 import { SITE_URL } from "../../../lib/site";
 import { postPath } from "../../../lib/cmsPages";
+import { worldForAll } from "../../../lib/shareTheme";
+import { fetchFestivals } from "../../../lib/siteTheme";
 import { CARD_HEIGHT, CARD_WIDTH, socialImagePath, socialSettings } from "../../../lib/socialCard";
 import { timed } from "../../../lib/speed/timed";
 
@@ -23,7 +25,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const doc = await getDoc("posts", slug);
+  const [doc, festivals] = await Promise.all([getDoc("posts", slug), fetchFestivals()]);
   if (!doc) return { title: "Not found" };
 
   const md = (doc.metadata ?? {}) as Record<string, unknown>;
@@ -35,7 +37,7 @@ export async function generateMetadata({
   };
   const description = seo.description || withoutBackticks(doc.summary ?? "") || `${doc.reading_min} min read on genuine.dev`;
   // The owner's own SEO image wins; otherwise the generated social card.
-  const image = seo.image || `${SITE_URL}${socialImagePath(slug, doc)}`;
+  const image = seo.image || `${SITE_URL}${socialImagePath(slug, doc, worldForAll(festivals))}`;
   const shareTitle = socialSettings(md).title ?? doc.title;
   const url = `${SITE_URL}${postPath(slug)}`;
 

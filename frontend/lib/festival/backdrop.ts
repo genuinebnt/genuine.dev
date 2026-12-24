@@ -8,7 +8,7 @@ export const SCENE = { sheet: 1440, left: 700, width: 740, height: 300 } as cons
 
 /** What the scenes share: a sheet of their own to draw on, and the sky. */
 export function backdrop(look: Look) {
-  const { light, tone, ground, dpr } = look;
+  const { light, tone, ground, dpr, hour } = look;
 
   /** Draws on a sheet of its own, for a part that is faded or cut before it goes into the scene. */
   const aside = (draw: (g: Pen) => void): HTMLCanvasElement => {
@@ -63,7 +63,9 @@ export function backdrop(look: Look) {
 
   const stars = (g: Pen, count: number) => {
     const rnd = seeded(71);
-    for (let i = 0; i < count; i++) {
+    // A coloured sky is too bright for most of them.
+    const out = Math.round(count * (1 - 0.7 * hour.warm));
+    for (let i = 0; i < out; i++) {
       const x = 790 + rnd() * 620;
       const y = 4 + rnd() * 96;
       g.fillStyle = tone(0.6);

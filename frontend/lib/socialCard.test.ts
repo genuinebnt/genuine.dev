@@ -72,12 +72,13 @@ describe("shareFits", () => {
 describe("socialImagePath", () => {
   it("changes when anything the card draws changes, and only then", () => {
     const doc = { title: "Raft", reading_min: 9, cover_image: null, metadata: { topic: "dist" } };
-    const same = socialImagePath("raft", { ...doc, metadata: { topic: "dist", unrelated: 1 } });
-    expect(socialImagePath("raft", doc)).toBe(same);
-    const relaid = socialImagePath("raft", { ...doc, metadata: { topic: "dist", social: { layout: "quote" } } });
+    const same = socialImagePath("raft", { ...doc, metadata: { topic: "dist", unrelated: 1 } }, null);
+    expect(socialImagePath("raft", doc, null)).toBe(same);
+    const relaid = socialImagePath("raft", { ...doc, metadata: { topic: "dist", social: { layout: "quote" } } }, null);
     expect(relaid).not.toBe(same);
-    const refocused = socialImagePath("raft", { ...doc, metadata: { topic: "dist", coverFocus: { x: 10, y: 80 } } });
+    const refocused = socialImagePath("raft", { ...doc, metadata: { topic: "dist", coverFocus: { x: 10, y: 80 } } }, null);
     expect(refocused).not.toBe(same);
+    expect(socialImagePath("raft", doc, "quest")).not.toBe(same);
   });
 });
 

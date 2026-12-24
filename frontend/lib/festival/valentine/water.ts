@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
-import { TAU, seeded, type Look, type Pen } from "../look";
+import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { lights } from "./lights";
@@ -8,8 +9,9 @@ import { roses } from "./roses";
 
 /** Two swans on still water with a small temple on the far shore, and roses overhead. */
 export function water(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening, gleam } = twilight(look, 132);
   const { lamp: LAMP } = valentineInks(look);
   const { petal, spray } = roses(look);
   const { swan } = birds(look);
@@ -20,7 +22,8 @@ export function water(look: Look) {
 
   const far = (g: Pen) => {
     if (light) stamp(g, sky([240, 196, 204], 0.6));
-    else stars(g, 50);
+    evening(g);
+    if (!light) stars(g, 50);
     if (light) {
       cloud(g, 960, 40, 54, 0.8);
       cloud(g, 1190, 30, 44, 0.7);
@@ -74,19 +77,15 @@ export function water(look: Look) {
         g.moveTo(X, hz - 27);
         g.lineTo(X, hz - 30);
         g.stroke();
-        if (!light) {
-          const G = g.createRadialGradient(X, hz - 8, 0, X, hz - 8, 22);
-          G.addColorStop(0, `rgba(${LAMP},.6)`);
-          G.addColorStop(1, `rgba(${LAMP},0)`);
-          g.fillStyle = G;
-          g.fillRect(X - 22, hz - 28, 44, 40);
-        }
+        // The temple is the first light on the lake.
+        if (isLit(0)) glow(g, X, hz - 8, light ? 20 : 22, light ? EVENING_LAMP : LAMP, light ? 0.55 : 0.6);
         const G = g.createLinearGradient(0, hz, 0, 262);
         G.addColorStop(0, light ? tone(0.3, [196, 150, 176]) : tone(0.17, [150, 120, 170]));
         G.addColorStop(0.55, light ? tone(0.13, [176, 150, 190]) : tone(0.08, [150, 120, 170]));
         G.addColorStop(1, ground);
         g.fillStyle = G;
         g.fillRect(760, hz, W, 130);
+        gleam(g, SCENE.left, hz, SCENE.width, 66);
         const p = seeded(5);
         for (let i = 0; i < 60; i++) {
           const x = 860 + p() * 580,
@@ -147,6 +146,7 @@ export function water(look: Look) {
             x = 930 + s() * 235 + Math.sin(p * 5 + i) * 9,
             y = hz - 16 - p * 112,
             k = 0.46 + s() * 0.44;
+          if (!isLit(i)) continue;
           g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 2.4);
           lantern(g, x, y, k);
         }

@@ -1,14 +1,16 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches } from "../branches";
-import { TAU, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { autumnInks } from "./inks";
 import { litter } from "./litter";
 import { wood } from "./wood";
 
 /** Maples in the mist round an old stone bridge, an oak bough overhead, and a hedgehog on the near bank. */
 export function valley(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening, gleam } = twilight(look, 150);
   const { leaves, bark, moss, lamp } = autumnInks(look);
   const { leafInk, maple, oak, acorn, mushroom } = litter(look);
   const { hedgehog, tree, blade, goose } = wood(look);
@@ -23,9 +25,13 @@ export function valley(look: Look) {
   const far = (g: Pen) => {
     if (light) {
       stamp(g, sky([188, 204, 214], 0.6));
+      evening(g);
       cloud(g, 960, 36, 54, 0.8);
       cloud(g, 1180, 54, 40, 0.65);
-    } else stars(g, 46);
+    } else {
+      evening(g);
+      stars(g, 46);
+    }
 
     // the harvest moon, low and wide
 
@@ -154,6 +160,10 @@ export function valley(look: Look) {
         g.lineTo(1190, hz + 70);
         g.bezierCurveTo(1186, hz + 34, 1178, hz + 18, 1174, hz + 3);
         g.fill();
+        g.save();
+        g.clip();
+        gleam(g, 1050, hz + 3, 140, 58);
+        g.restore();
         g.strokeStyle = light ? "#fff" : tone(0.5, [200, 210, 230]);
         g.lineWidth = 0.7;
         const q = seeded(12);
@@ -215,21 +225,19 @@ export function valley(look: Look) {
           g.fillRect(x - 2.6, deck(x) - 7, 5.2, 12);
           g.fillRect(x - 3.4, deck(x) - 8.4, 6.8, 2);
         }
-        if (!light)
-          for (const x of [1090, 1218]) {
-            const Y = deck(x) - 13,
-              G2 = g.createRadialGradient(x, Y, 0, x, Y, 15);
-            G2.addColorStop(0, `rgba(${lamp},.6)`);
-            G2.addColorStop(1, `rgba(${lamp},0)`);
-            g.fillStyle = G2;
-            g.fillRect(x - 15, Y - 15, 30, 30);
-            g.fillStyle = "#ffe3a6";
-            g.beginPath();
-            g.roundRect(x - 1.7, Y - 2.4, 3.4, 5, 1);
-            g.fill();
-            g.fillStyle = B;
-            g.fillRect(x - 2.4, Y - 3.6, 4.8, 1.4);
-          }
+        // By day there are no lanterns on the bridge: somebody sets them out in the evening.
+        for (const x of [1090, 1218]) {
+          const on = isLit(x);
+          if (light && !on) continue;
+          const y = deck(x) - 13;
+          if (on) glow(g, x, y, light ? 20 : 15, light ? EVENING_LAMP : lamp, light ? 0.75 : 0.6);
+          g.fillStyle = on ? "#ffe3a6" : tone(0.3, lamp);
+          g.beginPath();
+          g.roundRect(x - 1.7, y - 2.4, 3.4, 5, 1);
+          g.fill();
+          g.fillStyle = B;
+          g.fillRect(x - 2.4, y - 3.6, 4.8, 1.4);
+        }
         fadeLeft(g, 790, 985);
       }),
     );

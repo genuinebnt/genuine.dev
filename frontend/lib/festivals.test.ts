@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_FESTIVALS, FESTIVALS, NO_PICK, PACES, SCENERY, VISIT_KEY, WORLDS, daysOf, easterSunday, festivalBootScript, isWorld, outfitOn, sceneryBack, nextSpan, partsOf, spanLength, turnAt, yearAhead, withEveryFestival, type FestivalSettings, type Pace, type SceneryPick, type Seasons } from "./festivals";
+import { storyOn, type Outfit, DEFAULT_FESTIVALS, FESTIVALS, NO_PICK, PACES, SCENERY, VISIT_KEY, WORLDS, daysOf, easterSunday, festivalBootScript, isWorld, outfitOn, sceneryBack, nextSpan, partsOf, spanLength, turnAt, yearAhead, withEveryFestival, type FestivalSettings, type Pace, type SceneryPick, type Seasons } from "./festivals";
+import { chapterOf } from "./festival/alive";
 import { clockNow, countVisit, parseSceneryPick } from "./scenery";
 
 const having = (change: Partial<Seasons>): FestivalSettings => ({ ...DEFAULT_FESTIVALS, seasons: { ...DEFAULT_FESTIVALS.seasons, ...change } });
@@ -259,5 +260,26 @@ describe("the script that names the festival before the first paint", () => {
   it("hands the settings to the Appearance menu only where readers choose", () => {
     expect(named("2027-07-01", "2027-07-01T12:00:00").window.__siteFestivals).toBeUndefined();
     expect(named("2027-07-01", "2027-07-01T12:00:00", "/", {}, { readers_choose: true }).window.__siteFestivals?.between).toBe("seasons");
+  });
+});
+
+describe("the story over the days", () => {
+  const chapterOn = (outfit: Outfit, day: string, chapters: number) => chapterOf(storyOn(DEFAULT_FESTIVALS, outfit, on(day)), chapters);
+
+  it("begins on a festival's first day and ends on its last, over New Year too", () => {
+    expect(["2026-12-01", "2026-12-26"].map((day) => chapterOn("christmas", day, 26))).toEqual([0, 25]);
+    expect(["2026-12-27", "2026-12-31", "2027-01-03"].map((day) => chapterOn("new_year", day, 8))).toEqual([0, 4, 7]);
+  });
+
+  it("is told to its end when a festival is looked at out of its days", () => {
+    expect(chapterOn("halloween", "2027-07-01", 8)).toBe(7);
+  });
+
+  it("goes on by one chapter a week in a world, and begins again", () => {
+    const monday = on("2027-01-04");
+    const chapters = Array.from({ length: 13 }, (_, week) => chapterOf(storyOn(DEFAULT_FESTIVALS, "tiny", monday + week * 7), 12));
+    expect(new Set(chapters).size).toBe(12);
+    expect(chapters[12]).toBe(chapters[0]);
+    expect(chapterOf(storyOn(DEFAULT_FESTIVALS, "tiny", monday + 6), 12)).toBe(chapters[0]);
   });
 });
