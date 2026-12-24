@@ -37,11 +37,14 @@ const leavingByItself = new WeakSet<Node>();
 /** Whether this element's own ref already sees to its way out, so `pressMotion` leaves it alone. */
 export const leavesByItself = (node: Node) => leavingByItself.has(node);
 
-/** A copy to look at only: nothing in it can be focused, pressed, submitted or found by a script or a screen reader. */
+/**
+ * A copy to look at only: nothing in it can be focused, pressed, submitted or found by a screen reader. It keeps its roles, because the
+ * stylesheet goes by them (`.k-mi[role]`) and the copy must look like what it stands for. A script asks `isLayerOpen` what is open.
+ */
 export function stillCopy(node: HTMLElement): HTMLElement {
   const copy = node.cloneNode(true) as HTMLElement;
-  for (const element of [copy, ...copy.querySelectorAll<HTMLElement>("[id], [role], [name], [data-tile]")]) {
-    for (const name of ["id", "role", "name", "data-tile"]) element.removeAttribute(name);
+  for (const element of [copy, ...copy.querySelectorAll<HTMLElement>("[id], [name], [data-tile]")]) {
+    for (const name of ["id", "name", "data-tile"]) element.removeAttribute(name);
   }
   copy.hidden = false;
   copy.classList.add("k-leaving");
@@ -49,6 +52,9 @@ export function stillCopy(node: HTMLElement): HTMLElement {
   copy.setAttribute("aria-hidden", "true");
   return copy;
 }
+
+/** Whether something that matches `selector` (a menu, a dialog) is open on the page. One that is on its way out is not. */
+export const isLayerOpen = (selector: string) => [...document.querySelectorAll(selector)].some((layer) => !layer.closest(".k-leaving"));
 
 function leaveCopy(node: HTMLElement) {
   leavingByItself.add(node);
