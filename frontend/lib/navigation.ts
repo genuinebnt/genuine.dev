@@ -38,11 +38,12 @@ export type NavSummary = {
 
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
 
+/** An area's colour is its theme's, if one is worn (`Icon.colours`), and otherwise its own. */
 export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
-  writing: { label: "Articles", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
-  series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
-  wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
-  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover", "/glossary", "/guestbook", "/til", "/changelog"] },
+  writing: { label: "Articles", href: "/writing", color: "var(--area-writing, var(--acc))", routes: ["/writing", "/topics"] },
+  series: { label: "Series", href: "/series", color: "var(--area-series, var(--vio))", routes: ["/series"] },
+  wiki: { label: "Wiki", href: "/wiki", color: "var(--area-wiki, var(--grn))", routes: ["/wiki"] },
+  explore: { label: "Explore", href: "/graph", color: "var(--area-explore, var(--fnc))", routes: ["/graph", "/discover", "/glossary", "/guestbook", "/til", "/changelog"] },
 };
 
 export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
