@@ -3,7 +3,7 @@
  *
  * Strategy:
  *  - Navigations: network-first (a blog must never serve stale posts), falling back
- *    to the cached page, then to the /offline shell, which is saved whole on install.
+ *    to the cached page, then to the /offline shell, which is saved whole on install and again once a day.
  *  - Static build assets (/_next/static, icons): one that is kept here comes from here; the browser
  *    gets any other itself, and a copy is kept beside that. A page never waits for this worker to
  *    download something: on the iPhone such a file could stay on its way for good.
@@ -20,16 +20,17 @@ const BACKUP_URL = "/unavailable";
 const BACKUP_FILES = "/_next/static/backup/";
 
 /**
- * Saves the offline page with every build file its HTML names. A first visit loads its own files before this worker takes
- * over and never touches the offline page's, so without them the saved page would break as soon as it runs.
+ * Saves the offline page with every build file its HTML names, and with `files`: what a page has found out that it loads as it runs. A first
+ * visit loads its own files before this worker takes over and never touches the offline page's, so without them the saved page would break
+ * as soon as it runs.
  */
-async function saveOfflinePage() {
+async function saveOfflinePage(files = []) {
   const response = await fetch(OFFLINE_URL, { cache: "reload" });
   if (!response.ok) throw new Error(`${OFFLINE_URL} answered ${response.status}`);
   const html = await response.clone().text();
-  const files = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g))];
-  await (await caches.open(ASSET_CACHE)).addAll(files);
-  files.forEach((file) => keptAssets.add(new URL(file, self.location.origin).href));
+  const named = html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) ?? [];
+  const wanted = new Set([...named, ...files].map((file) => new URL(file, self.location.origin).href));
+  await Promise.all([...wanted].map(keepAsset));
   await (await caches.open(PAGE_CACHE)).put(OFFLINE_URL, response);
 }
 
@@ -49,8 +50,8 @@ self.addEventListener("activate", (event) => {
 });
 
 /**
- * Keeps the page the gateway gives while the site cannot answer, with what draws `theme` on it. Pages ask for this once a day
- * (`lib/backup/keep.ts`), so the copy has the theme that is on. What cannot be fetched now leaves the copy as it was.
+ * Keeps the page the gateway gives while the site cannot answer, with what draws `theme` on it. What cannot be fetched now leaves the
+ * copy as it was.
  */
 async function keepBackupPage(theme) {
   const files = theme ? (await (await fetch(`${BACKUP_FILES}files.json`)).json())[theme] ?? [] : [];
@@ -62,8 +63,11 @@ async function keepBackupPage(theme) {
   await Promise.all(wanted.map((address, index) => cache.put(address, answers[index])));
 }
 
+/** Pages ask for this once a day (`lib/backup/keep.ts`), so what is kept has the theme that is on. */
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "keep-backup-page") event.waitUntil(keepBackupPage(event.data.theme).catch(() => undefined));
+  if (event.data?.type !== "keep-pages") return;
+  const { theme, files } = event.data;
+  event.waitUntil(Promise.allSettled([keepBackupPage(theme), saveOfflinePage(files)]));
 });
 
 /** Whether the answer is from the gateway or from what stands in front of it, because nobody behind them gave one. */

@@ -71,10 +71,13 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     let gone = false;
     let isDressed = false;
     // Asked for before anything is drawn, so a slow line brings them while the page comes in.
-    const drawings = Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]);
+    const drawings = Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]).catch(() => null);
     const dress = async () => {
-      const [{ wear }, costume] = await drawings;
+      const loaded = await drawings;
       if (gone || !back.current || !front.current) return;
+      // Without a network a browser has only the themes it has seen, and a page that is laid out for one it cannot draw has gaps.
+      if (!loaded) return undressRoot();
+      const [{ wear }, costume] = loaded;
       dressing?.stop();
       const reader = readerAt();
       shown = reader;
