@@ -123,7 +123,7 @@ export default function AiUsage() {
                 </>
               )}
               <p className="aiu-note aiu-last">
-                Counts what this site sent.{data.key?.provider === "gemini" && " Google’s page also counts tests and other apps on the same Google project."}
+                Counts what this site sent. Your provider’s own page also counts tests and other apps on the same account.
               </p>
               <FestivalLayer />
             </aside>

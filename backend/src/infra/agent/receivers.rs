@@ -7,9 +7,7 @@ use url::Url;
 
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::image_generation::{self, ImageSettings};
-use crate::domain::{
-    AiProviderKind, AiSettings, EmbeddingProviderKind, ReferenceSearchSettings, SearchProviderKind,
-};
+use crate::domain::{AiProviderKind, AiSettings, ReferenceSearchSettings, SearchProviderKind};
 use crate::error::AppError;
 use crate::infra::ai::{self, embeddings, hearing};
 use crate::infra::repo::PgSiteSettingsRepository;
@@ -47,7 +45,7 @@ pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
         .chain(extras.iter().map(ai::extra_as_settings))
         .filter(|settings| ai::resolve_api_key(settings).is_some())
         .map(|settings| Receiver {
-            name: model_company(&settings),
+            name: model_or_host(&settings, &settings.model),
             gets: Gets::Questions,
         });
     let mut receivers: Vec<Receiver> = Vec::new();
@@ -57,19 +55,14 @@ pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
         }
     }
     receivers.extend(hearing::listener(&main, &extras).map(|settings| Receiver {
-        name: model_company(&settings),
+        name: model_or_host(&settings, hearing::model_name(&settings)),
         gets: Gets::Speech,
     }));
 
     let embedding = embeddings::load_settings(pool).await;
     if embeddings::resolve_api_key(&embedding).is_some() {
         receivers.push(Receiver {
-            name: match embedding.provider {
-                EmbeddingProviderKind::Voyage => "Voyage AI",
-                EmbeddingProviderKind::OpenAi => "OpenAI",
-                EmbeddingProviderKind::Gemini => "Gemini",
-            }
-            .to_owned(),
+            name: embedding.model,
             gets: Gets::Passages,
         });
     }
@@ -101,7 +94,7 @@ pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
         .unwrap_or_default();
     if images.on && images.sealed_key.is_some() {
         receivers.push(Receiver {
-            name: host_or(images.base_url.as_deref(), "OpenAI"),
+            name: host_or(images.base_url.as_deref(), &images.model),
             gets: Gets::Pictures,
         });
     }
@@ -119,14 +112,11 @@ pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
     Ok(receivers)
 }
 
-fn model_company(settings: &AiSettings) -> String {
+/// `model`, or the host it runs on when the owner gave its address.
+fn model_or_host(settings: &AiSettings, model: &str) -> String {
     match settings.provider {
-        AiProviderKind::Anthropic => "Anthropic".to_owned(),
-        AiProviderKind::OpenAi => "OpenAI".to_owned(),
-        AiProviderKind::Gemini => "Gemini".to_owned(),
-        AiProviderKind::OpenAiCompatible => {
-            host_or(settings.base_url.as_deref(), "Your own server")
-        }
+        AiProviderKind::OpenAiCompatible => host_or(settings.base_url.as_deref(), model),
+        _ => model.to_owned(),
     }
 }
 

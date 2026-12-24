@@ -98,7 +98,7 @@ export function ImagesPanel() {
       <SettingField id="images-model" label="Model">
         <input {...fieldProps("text")} id="images-model" className="k-inp mono" value={model} onChange={(event) => setModel(event.target.value)} />
       </SettingField>
-      <SettingField id="images-endpoint" label="Endpoint" help="Leave empty for OpenAI. Any provider that answers the same images API works; it must be https.">
+      <SettingField id="images-endpoint" label="Endpoint" help="Leave empty for the address shown. Any provider that answers the same images API works; it must be https.">
         <input {...fieldProps("url")} id="images-endpoint" className="k-inp mono" placeholder="https://api.openai.com" value={endpoint} onChange={(event) => setEndpoint(event.target.value)} />
       </SettingField>
       {changed && (

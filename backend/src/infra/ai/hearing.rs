@@ -27,12 +27,11 @@ pub fn listener(main: &AiSettings, extras: &[ExtraModel]) -> Option<AiSettings> 
         .find(|settings| senses::of(settings).hears && resolve_api_key(settings).is_some())
 }
 
-/// The name of who a recording is sent to, for the owner to read.
-pub fn provider_name(settings: &AiSettings) -> &'static str {
+/// The model a recording is sent to, for the owner to read.
+pub fn model_name(settings: &AiSettings) -> &str {
     match settings.provider {
-        AiProviderKind::Gemini => "Gemini",
-        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "OpenAI",
-        AiProviderKind::Anthropic => "Claude",
+        AiProviderKind::OpenAi => OPENAI_SPEECH_MODEL,
+        _ => &settings.model,
     }
 }
 
@@ -130,7 +129,7 @@ async fn with_speech_model(
             let error = super::PromptError::Provider(error);
             sent.refused(super::failure(&error), &error.to_string())
                 .await;
-            Err(super::map_prompt_error("OpenAI", error))
+            Err(super::map_prompt_error(OPENAI_SPEECH_MODEL, error))
         }
     }
 }
@@ -156,13 +155,13 @@ mod tests {
         let gemini = ExtraModel {
             route: "ears".to_owned(),
             provider: AiProviderKind::Gemini,
-            model: None,
+            model: Some("ears-1".to_owned()),
             tier: ModelTier::Fast,
             api_key: Some("g".to_owned()),
             base_url: None,
         };
-        let found = listener(&claude, &[gemini]).expect("Gemini hears");
-        assert_eq!(provider_name(&found), "Gemini");
+        let found = listener(&claude, &[gemini]).expect("the extra one hears");
+        assert_eq!(model_name(&found), "ears-1");
     }
 
     #[test]

@@ -177,14 +177,10 @@ fn report_of(err: &PromptError) -> Option<ErrorReport> {
 const PER_MINUTE_LIMIT: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// What the owner reads after a 429. A spent day's quota comes with a page of JSON; only when it resets matters.
-fn rate_limit_sentence(
-    provider: &str,
-    resets_in: Option<std::time::Duration>,
-    raw: &str,
-) -> String {
+fn rate_limit_sentence(model: &str, resets_in: Option<std::time::Duration>, raw: &str) -> String {
     match resets_in {
         Some(wait) if wait <= PER_MINUTE_LIMIT => format!(
-            "{provider} takes only so many requests a minute on this key, and they are used up. Try again in {} s.",
+            "{model} takes only so many requests a minute on this key, and they are used up. Try again in {} s.",
             wait.as_secs() + 1
         ),
         Some(wait) => {
@@ -195,11 +191,11 @@ fn rate_limit_sentence(
                 format!("{} hours", (minutes + 30) / 60)
             };
             format!(
-                "{provider}'s quota for this model is used up. It resets in about {resets}; choose another model in Settings → AI to go on now."
+                "The quota for {model} is used up. It resets in about {resets}; choose another model in Settings → AI to go on now."
             )
         }
         None => format!(
-            "{provider} rate-limited this request: {}",
+            "{model} rate-limited this request: {}",
             provider_sentence(raw)
         ),
     }
@@ -218,10 +214,10 @@ const OVERLOADED_WAITS: [std::time::Duration; 2] = [
     std::time::Duration::from_secs(4),
 ];
 
-/// Maps a failed prompt into the right `AppError` variant. A 429 is expected and passes, so it has its own variant
+/// Maps a failed prompt into the right `AppError` variant, told with the name of the `model` as the settings have it. A 429 is expected and passes, so it has its own variant
 /// (`AiRateLimited`), which the web edge maps to "wait and retry" (429) instead of the generic `Ai` error's "something is
 /// broken" (502).
-fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
+fn map_prompt_error(model: &str, err: PromptError) -> AppError {
     let status = match &err {
         PromptError::Provider(provider_error) => provider_error.provider_response_status(),
         PromptError::Report(report) => report.provider_response_status(),
@@ -229,15 +225,15 @@ fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
     };
     match status.map(|status| status.as_u16()) {
         Some(429) => AppError::AiRateLimited(rate_limit_sentence(
-            provider,
+            model,
             report_of(&err).and_then(|report| report.retry_after(std::time::SystemTime::now())),
             &err.to_string(),
         )),
         Some(status) if OVERLOADED.contains(&status) => AppError::Ai(format!(
-            "{provider} has more requests than it can serve right now. Try again in a minute, or choose another model in Settings → AI."
+            "{model} has more requests than it can serve right now. Try again in a minute, or choose another model in Settings → AI."
         )),
         _ => AppError::Ai(format!(
-            "{provider} returned an error: {}",
+            "{model} returned an error: {}",
             provider_sentence(&err.to_string())
         )),
     }
@@ -304,14 +300,6 @@ pub(crate) async fn completion_model(
             config.client().responses(settings.model.clone()).into()
         }
     })
-}
-
-fn provider_name(settings: &AiSettings) -> &'static str {
-    match settings.provider {
-        AiProviderKind::Anthropic => "Anthropic",
-        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "The OpenAI provider",
-        AiProviderKind::Gemini => "Gemini",
-    }
 }
 
 /// Room for a model's thinking on top of the answer a caller asked for. Gemini counts thought tokens against the output
@@ -441,7 +429,7 @@ pub async fn complete_with(
                         );
                         tokio::time::sleep(wait).await;
                     }
-                    None => return Err(map_prompt_error(provider_name(settings), err)),
+                    None => return Err(map_prompt_error(&settings.model, err)),
                 }
             }
         }
@@ -477,7 +465,7 @@ pub async fn stream(
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens);
-    let provider = provider_name(settings);
+    let model_name = settings.model.clone();
     let steps = agent.prompt(prompt).history(history).max_turns(1).stream();
     Ok(steps
         .filter_map(move |step| {
@@ -485,6 +473,13 @@ pub async fn stream(
                 Ok(MultiTurnStreamItem::FinalResponse(_)) | Err(_) => sent.take(),
                 Ok(_) => None,
             };
+            let step = step.map_err(|err| {
+                (
+                    failure(&err),
+                    err.to_string(),
+                    map_prompt_error(&model_name, err),
+                )
+            });
             async move {
                 match step {
                     Ok(MultiTurnStreamItem::StreamAssistantItem(Item::Event(
@@ -500,11 +495,11 @@ pub async fn stream(
                         Some(Ok(Streamed::Finished(usage)))
                     }
                     Ok(_) => None,
-                    Err(err) => {
+                    Err((outcome, words, told)) => {
                         if let Some(sent) = sent {
-                            sent.refused(failure(&err), &err.to_string()).await;
+                            sent.refused(outcome, &words).await;
                         }
-                        Some(Err(map_prompt_error(provider, err)))
+                        Some(Err(told))
                     }
                 }
             }
@@ -567,20 +562,20 @@ mod tests {
         // The shape a free Gemini key answered with: hours in `retryDelay`, a long body.
         let raw = r#"status 429: { "error": { "message": "You exceeded your current quota.", "details": [] } }"#;
         let hours = std::time::Duration::from_secs(10_629);
-        let told = rate_limit_sentence("Gemini", Some(hours), raw);
+        let told = rate_limit_sentence("a-model", Some(hours), raw);
         assert!(told.contains("about 3 hours"), "{told}");
         assert!(!told.contains('{'), "{told}");
-        let unknown = rate_limit_sentence("Gemini", None, raw);
+        let unknown = rate_limit_sentence("a-model", None, raw);
         assert_eq!(
             unknown,
-            "Gemini rate-limited this request: You exceeded your current quota."
+            "a-model rate-limited this request: You exceeded your current quota."
         );
     }
 
     #[test]
     fn a_limit_for_the_minute_is_told_with_the_seconds_left_and_no_address_to_read() {
         let raw = "You exceeded your current quota, please check your plan and billing details. https://example.com/limits";
-        let told = rate_limit_sentence("Gemini", Some(std::time::Duration::from_millis(848)), raw);
+        let told = rate_limit_sentence("a-model", Some(std::time::Duration::from_millis(848)), raw);
         assert!(told.ends_with("Try again in 1 s."), "{told}");
         assert!(!told.contains("billing"), "{told}");
     }

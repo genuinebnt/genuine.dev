@@ -123,7 +123,7 @@ describe("a line of the log", () => {
   it("explains only what did not simply work", () => {
     expect(whyText(line())).toBeNull();
     expect(whyText(line({ requests: 3, failed: 1 }))).toMatch(/^1 of its 3 requests did not work at first/);
-    expect(whyText(line({ outcome: "rate_limited" }))).toMatch(/^Google takes only so many requests a minute/);
+    expect(whyText(line({ outcome: "rate_limited" }))).toMatch(/^The model takes only so many requests a minute/);
     expect(resultOf(line({ slow: true })).word).toBe("Slow");
     expect(resultOf(line({ slow: true, outcome: "failed" })).word).toBe("Failed");
   });

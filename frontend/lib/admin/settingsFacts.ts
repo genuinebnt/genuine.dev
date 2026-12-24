@@ -3,7 +3,7 @@
  * to check. The rail shows them; the ⌘K palette lists them under the section and searches them ("comments off").
  */
 
-import { adminGetAiSettings, adminGetEmbeddingSettings, adminNewsletterStats, type AiProviderKind } from "./client";
+import { adminGetAiSettings, adminGetEmbeddingSettings, adminNewsletterStats } from "./client";
 import { getBackup, getSampleContent, type BackupSettings } from "./contentSafety";
 import { fetchFestivals, fetchSiteTheme } from "../siteTheme";
 import { FESTIVALS } from "../festivals";
@@ -12,13 +12,6 @@ import { plural } from "../plural";
 import { fetchSiteProfile } from "../siteProfile";
 import { fetchTopics } from "../topic";
 import type { SettingsSection } from "./settingsSections";
-
-const PROVIDER_LABEL: Record<AiProviderKind, string> = {
-  anthropic: "Anthropic",
-  openai: "OpenAI",
-  gemini: "Gemini",
-  "openai-compatible": "Compatible",
-};
 
 /** The short status each rail row carries on its right. */
 export type RailFacts = {
@@ -69,7 +62,7 @@ export async function loadRailFacts(): Promise<RailFacts> {
     },
     values: {
       site: [profile.brand, ...(socialLinks ? [plural(socialLinks, "link")] : [])],
-      ai: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : [],
+      ai: ai && embeddings ? [ai.model, embeddings.model] : [],
     },
     look: noBackup ? { backup: noBackup } : {},
   };

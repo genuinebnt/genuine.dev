@@ -15,7 +15,7 @@ export interface AiAvailability {
   reads?: Reads;
   /** What the model of the assistant's chat reads besides text. */
   assistant_reads: Reads;
-  /** Who writes down the owner's speech ("Gemini"); null when no model that is set up listens. */
+  /** The model that writes down the owner's speech; null when no model that is set up listens. */
   listener: string | null;
   features: { feature: AiFeature; state: Exclude<AiState, "checking" | "unreachable"> }[];
 }

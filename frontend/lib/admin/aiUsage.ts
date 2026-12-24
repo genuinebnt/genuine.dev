@@ -307,22 +307,7 @@ export function stacks(parts: UsagePart[], steps: number): { color: string; valu
 /** The part of the log a bar stands for. */
 export const stepFilter = (at: string, step: Step): Partial<LogFilter> => (step === "hour" ? { hour: at } : { day: dayKey(at, true) });
 
-const PROVIDER: Record<string, string> = { gemini: "Google", openai: "OpenAI", anthropic: "Anthropic" };
-export const providerName = (provider: string) => PROVIDER[provider] ?? "The model’s server";
-
-const KEY_NAME: Record<string, string> = { gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic" };
-export const keyTitle = (key: UsageKey) => {
-  const name = KEY_NAME[key.provider];
-  return `${key.free ? "Free " : ""}${name ? `${name} key` : key.free ? "key" : "Key"}`;
-};
-
-/** Who answered, by what the model is called. */
-function companyOf(models: string[]): string {
-  if (models.some((model) => /gemini|gemma/.test(model))) return "Google";
-  if (models.some((model) => /gpt|^o\d|text-embedding/.test(model))) return "OpenAI";
-  if (models.some((model) => /claude/.test(model))) return "Anthropic";
-  return "The model’s server";
-}
+export const keyTitle = (key: UsageKey) => (key.free ? "Free key" : "Your key");
 
 /** The reasons under "Didn’t work". */
 export const FAILURE_WORDS: Record<Outcome, string> = {
@@ -359,18 +344,17 @@ export function resultOf(line: Pick<LogLine, "outcome" | "slow">): { word: strin
 
 /** What a result that is not a good one means, and `null` for one that needs no explaining. */
 export function whyText(line: LogLine): string | null {
-  const company = companyOf(line.models);
   switch (line.outcome) {
     case "rate_limited":
-      return `${company} takes only so many requests a minute from this key and this was one too many. A minute later it works again.`;
+      return "The model takes only so many requests a minute from this key and this was one too many. A minute later it works again.";
     case "day_used_up":
       return "The key’s requests for the day were used up. They start again with the key’s next day.";
     case "no_answer":
-      return `${company} did not answer in time.`;
+      return "The model did not answer in time.";
     case "cut_off":
       return "The answer was longer than one request may be, so it ends early.";
     case "failed":
-      return `${company} answered with an error.`;
+      return "The model answered with an error.";
     case "stopped":
       return "It was stopped before the answer was complete.";
     case "ok":
