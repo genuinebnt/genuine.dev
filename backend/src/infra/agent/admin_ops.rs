@@ -545,8 +545,8 @@ pub const READS: &[ReadOp] = &[
     ReadOp {
         name: "ops.errors",
         path: "/admin/errors",
-        summary: "Recent errors reported by the site's pages.",
-        query: &[],
+        summary: "Recent errors reported by the site's pages, one page at a time, with how many there are in all.",
+        query: &[("offset", "how many to skip, for the next page (default 0)")],
     },
     ReadOp {
         name: "security.audit",

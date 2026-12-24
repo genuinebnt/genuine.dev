@@ -62,15 +62,24 @@ pub struct ErrorGroup {
     pub sample: Value,
 }
 
-/// The newest-seen groups first.
-pub async fn recent(pool: &PgPool, limit: i64) -> Result<Vec<ErrorGroup>, AppError> {
-    Ok(sqlx::query_as::<_, ErrorGroup>(
+/// One page of the groups, the newest-seen first, and how many there are in all.
+pub async fn recent(
+    pool: &PgPool,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<ErrorGroup>, i64), AppError> {
+    let groups = sqlx::query_as::<_, ErrorGroup>(
         "select fingerprint, source, place, message, count, first_seen, last_seen, sample \
-         from error_events order by last_seen desc limit $1",
+         from error_events order by last_seen desc, fingerprint limit $1 offset $2",
     )
     .bind(limit)
+    .bind(offset)
     .fetch_all(pool)
-    .await?)
+    .await?;
+    let total = sqlx::query_scalar("select count(*) from error_events")
+        .fetch_one(pool)
+        .await?;
+    Ok((groups, total))
 }
 
 /// Counts an occurrence, creating its group on first sight and then notifying the owner once.

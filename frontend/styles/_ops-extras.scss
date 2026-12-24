@@ -17,6 +17,8 @@
 // An error's message is a sentence or more: it takes the whole width under its tag, count and age.
 .ox-row.said { @include text-below; }
 // So does every row where it is narrow (a phone, or beside the assistant).
+// A link to the log and a turned page both start at its heading, clear of the site's header.
+.ox-log { scroll-margin-block-start: calc(var(--nav-h) + 14px); }
 .ox-list { container-type: inline-size; }
 @container (max-width: 560px) { .ox-row:not(.mail) { @include text-below; } }
 // An email that did not go out: what it was, when, and its Retry.

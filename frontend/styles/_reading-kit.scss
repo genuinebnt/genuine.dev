@@ -421,6 +421,8 @@ button.rail-row { display: block; }
   min-width: 160px; cursor: pointer;
   svg { width: 12px; height: 12px; color: var(--dim); }
 }
+// Under a paged list: which rows these are on one side, the pages on the other (`Pager`).
+.k-pgr { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .k-pg {
   display: flex; align-items: center; gap: 4px;
   a, button, span {
@@ -431,6 +433,10 @@ button.rail-row { display: block; }
   :is(a, button):hover { border-color: var(--line2); color: var(--fg); }
   :is(a, button).on { border-color: var(--line); background: var(--raise); color: var(--fg); }
   .dis, button:disabled { opacity: 0.35; pointer-events: none; }
+}
+// A phone gives the pages a line of their own, from edge to edge, so the arrows stay under the thumb whatever the numbers are.
+@media (max-width: $phone-max) {
+  .k-pgr { flex-direction: column; align-items: stretch; .k-pg { justify-content: space-between; } }
 }
 .k-frow {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 6px;
