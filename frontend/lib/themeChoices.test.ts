@@ -20,8 +20,8 @@ describe("the switches of a theme's parts", () => {
     expect(switchPart(off, "christmas", "footer", true)).toEqual({});
   });
 
-  it("name to the stylesheet only what the page itself leaves room for", () => {
-    const themes = switchPart(switchPart({}, "deep", "footer", false), "deep", "home", false);
+  it("name to the stylesheet only what the page itself makes ready for", () => {
+    const themes = switchPart(switchPart({}, "deep", "cards", false), "deep", "home", false);
     expect(layoutOff(themes, "deep")).toBe("home");
   });
 });

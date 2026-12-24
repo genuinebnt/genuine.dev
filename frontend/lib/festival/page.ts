@@ -261,10 +261,12 @@ export function layerOf({ element, kind }: Found): HTMLElement | "leave" | null 
   return null;
 }
 
+/** Anything thinner has no room for something on it. */
+const THINNEST = 4;
 const box = (element: Element | null, from: PagePlace): Box | null => {
   if (!element) return null;
   const at = placeOf(element);
-  if (at.width < 4) return null;
+  if (at.width < THINNEST) return null;
   return { x: at.left - from.left, y: at.top - from.top, w: at.width, h: at.height, r: Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, at.height / 2) };
 };
 
@@ -277,19 +279,32 @@ export function headlineEnd(main: Element): number {
 
 /** Under this width the page is a phone's. */
 const PHONE = 720;
+/**
+ * Where the timeline's bars stand once they have grown. They grow the first time they are seen, and a box on the glass is another one in
+ * every frame of that: the footer would be drawn afresh, and be bare for a moment, each time one of them is done.
+ */
+function grownBars(track: Element, from: PagePlace): Box[] {
+  const { left, top, width } = placeOf(track);
+  if (!width) return [];
+  return Array.from(track.querySelectorAll(".ft2-bar"), (bar) => {
+    const style = getComputedStyle(bar);
+    const [x, y, w, h, r] = [style.left, style.top, style.width, style.height, style.borderTopLeftRadius].map(parseFloat);
+    return { x: left - from.left + x, y: top - from.top + y, w, h, r: Math.min(r, h / 2) };
+  }).filter(({ w }) => w >= THINNEST);
+}
+
 /** `null` where the footer is not shown, as on some of a phone's pages. */
 export function measureFooter(footer: Element): Footer | null {
   const from = placeOf(footer);
   if (!from.width) return null;
+  const track = footer.querySelector(".ft2-track");
   /** Several posts of one day stand on each other; the day is one bar. */
   const days = new Map<number, Box>();
-  for (const bar of footer.querySelectorAll(".ft2-bar")) {
-    const at = box(bar, from);
-    if (!at) continue;
-    const day = days.get(Math.round(at.x));
-    const top = Math.min(at.y, day?.y ?? Infinity);
-    const bottom = Math.max(at.y + at.h, day ? day.y + day.h : 0);
-    days.set(Math.round(at.x), { ...at, y: top, h: bottom - top });
+  for (const bar of track ? grownBars(track, from) : []) {
+    const day = days.get(Math.round(bar.x));
+    const top = Math.min(bar.y, day?.y ?? Infinity);
+    const bottom = Math.max(bar.y + bar.h, day ? day.y + day.h : 0);
+    days.set(Math.round(bar.x), { ...bar, y: top, h: bottom - top });
   }
   const bars = [...days.values()];
   return { w: from.width, field: box(footer.querySelector(".ft2-nl"), from), bars, ground: Math.max(0, ...bars.map((bar) => bar.y + bar.h)), isLow: from.width < PHONE };
