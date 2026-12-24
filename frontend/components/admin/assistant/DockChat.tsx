@@ -87,7 +87,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const empty = !restoring && turns.length === 0 && elsewhere.length === 0 && !answered && !attached;
 
   return (
-    <div className="ag-dk-main">
+    <div className="ag-dk-main" data-chat="">
       <History />
       <div
         className="bd"

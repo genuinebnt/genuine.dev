@@ -4,6 +4,7 @@ import { useCopied } from "../../ui/useCopied";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { saveRunAsTest } from "../../../lib/admin/evalCases";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCreateIdea, adminDeleteIdea } from "../../../lib/contentTools";
@@ -17,6 +18,7 @@ import { addMemory } from "../../../lib/agent/memory";
 import { Checkbox } from "../../ui/Checkbox";
 import AnswerMenu, { type AnswerChoice } from "./AnswerMenu";
 import { useAssistantThread } from "./AssistantProvider";
+import Compare from "./Compare";
 import type { Aim } from "./Composer";
 import type { Turn } from "./useAssistant";
 
@@ -30,6 +32,8 @@ type BotTurn = Extract<Turn, { role: "bot" }>;
 export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void }) {
   const router = useRouter();
   const { thread, togglePin, markWrong, showVersion, busy } = useAssistantThread();
+  /** The chat the ways are laid side by side over, while they are. */
+  const [compared, setCompared] = useState<Element | null>(null);
   const { copy, said } = useCopied();
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
@@ -139,6 +143,11 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
             </button>
           </span>
         )}
+        {versions.length > 1 && run && thread && (
+          <button className="k-btn xs ghost vs" type="button" onClick={(event) => setCompared(event.currentTarget.closest("[data-chat]"))}>
+            Compare
+          </button>
+        )}
         <button className="k-btn xs ghost" type="button" onClick={() => void copy(turn.view.text, "answer")}>
           {said("Copy", { which: "answer" })}
         </button>
@@ -166,6 +175,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
             This was wrong
           </button>
         )}
+        {compared && run && thread && createPortal(<Compare thread={thread.id} run={run} onClose={() => setCompared(null)} />, compared)}
         <AnswerMenu choices={choices} disabled={busy} />
         {failed && <span className="ag-cnt">The note could not be kept.</span>}
         {exportFailed && <span className="ag-cnt">The run could not be exported.</span>}

@@ -52,7 +52,7 @@ Type `/` at the start of a line for the list and `@` for one of your posts.
 
 While an answer is being written, a new message is added to that answer; ⌥↵ queues it for afterwards. **Stop** keeps what is already there.
 
-It works on four requests at once. A message sent while all four are going waits its turn and starts by itself; also when you close the tab; **Cancel** takes it out of the line. In the list of conversations, **Pause** holds one and **Make a copy** goes on from the same point in a second one.
+It works on four requests at once. A message sent while all four are going waits its turn and starts by itself; also when you close the tab; **Cancel** takes it out of the line. In the list of conversations, **Pause** holds one and **Make a copy** goes on from the same point in a second one. Where a question was asked more than one way, **Compare** beside `‹ 1 / 2 ›` shows two of the ways next to each other and marks what differs; **Go on with this one** picks one, and the other is kept.
 
 ## What it remembers
 

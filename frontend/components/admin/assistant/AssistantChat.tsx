@@ -232,7 +232,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
   let previousAt: number | undefined;
 
   return (
-    <div className={`ag-cb${header ? "" : " bare"}${historyOpen ? " hist" : ""}${context?.open ? " ctx" : ""}`}>
+    <div className={`ag-cb${header ? "" : " bare"}${historyOpen ? " hist" : ""}${context?.open ? " ctx" : ""}`} data-chat="">
       {header}
       <History beside={beside} />
       {context && <ContextDrawer {...context} />}

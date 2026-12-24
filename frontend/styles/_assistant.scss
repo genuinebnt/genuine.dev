@@ -3,7 +3,7 @@
 
 // The assistant's chat screen, ported from docs/redesign/Agent.dc.html ("30. chatbot screen"). The rules are the board's own;
 // only the page frame at the end is new (the board fixes the chat at 1140px for the picture, the page fills the window).
-.ag-run{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
+.ag-run,.ag-hs{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
 .ag-run .rh{display:flex;align-items:center;gap:8px;padding:9px 12px;font:500 11.5px var(--mono);color:var(--dim)}
 .ag-run .rh b{color:var(--fg);font-weight:600}
 .ag-run .rh .sp{flex:1}
@@ -412,6 +412,39 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 }
 @media (hover: none) { .acts .ver button { width: 44px; height: 44px; } }
 
+.acts .k-btn.vs { color: var(--vio); }
+// Two ways of a conversation over the chat they belong to (board UndoAndCompare.html).
+:where([data-chat]) { position: relative; }
+.ag-vs {
+  position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; container: compare / inline-size;
+  background: var(--bg); animation: k-fade-in var(--dur) var(--ease) both;
+  .hd { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 20px; border-block-end: 1px solid var(--line2); b { flex: 1 1 200px; font-size: 15px; } }
+  .scr { flex: 1; min-block-size: 0; padding: 24px 28px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .err { margin: 0; color: var(--bad); font-size: 13.5px; }
+  .fold { display: flex; align-items: center; gap: 10px; inline-size: 100%; margin-block-end: 16px; padding: 9px 14px; border: 1px dashed var(--line); border-radius: 10px; background: none; font: 500 14px/1.45 var(--sans); color: var(--mut); text-align: start; cursor: pointer; }
+  .same { display: grid; gap: 16px; max-inline-size: 660px; margin: 0 auto 18px; }
+  .k-seg { display: none; }
+  .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .way { display: flex; flex-direction: column; min-inline-size: 0; border: 1px solid var(--line2); border-radius: 14px; &.now { border-color: color-mix(in oklab, var(--vio) 55%, var(--line2)); } }
+  .wh { display: flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 6px 14px; border-block-end: 1px solid var(--line2); font-size: 13.5px; color: var(--dim);
+    b { font-weight: 700; color: var(--fg); }
+    em { margin-inline-start: auto; padding: 3px 8px; border-radius: 6px; background: color-mix(in oklab, var(--vio) 13%, transparent); font: 600 11.5px var(--mono); color: var(--vio); white-space: nowrap; }
+  }
+  .wb { flex: 1; display: grid; gap: 14px; align-content: start; padding: 14px; }
+  .me { justify-self: end; max-inline-size: 94%; margin: 0; padding: 9px 13px; border-radius: 13px 13px 4px 13px; background: var(--raise); font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-block-start: 1px solid var(--line2); small { flex: 1; font-size: 13px; color: var(--dim); } }
+  .k-btn.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+  // Two columns of an answer need this much; below it one way keeps its whole width and the other is one press away.
+  @container compare (max-width: 679px) {
+    .hd { padding: 12px 16px; b { flex-basis: 100%; } .k-btn { flex: 1; } }
+    .scr { padding: 20px 16px; }
+    .k-seg { display: grid; margin-block-end: 14px; button { block-size: 44px; } }
+    .ways { grid-template-columns: minmax(0, 1fr); }
+    .way[data-off], .wh:not(:has(.k-select)) { display: none; }
+  }
+}
+::highlight(way-differs) { background-color: color-mix(in oklab, var(--grn) 16%, transparent); color: var(--grn); }
+
 // Memory (board "Assistant · memory"): a plain list over a one-note composer.
 .ag-mem{display:grid;gap:14px;align-content:start;max-width:820px;margin:0 auto;padding-bottom:40px}
 .ag-mem .add{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
@@ -486,7 +519,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 @media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-tr .caret,.ag-ans.streaming > :last-child::after,.ag-held.streaming::after{animation:none}}
 
 /* What a run changed, with Undo and Redo (board 34). */
-.ag-hs{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
 .ag-hs .g{padding:8px 12px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px}
 .ag-hs .g .sp{flex:1}
 .ag-hs .g.run{background:transparent;text-transform:none;letter-spacing:0;font:600 12px var(--sans);color:var(--fg)}

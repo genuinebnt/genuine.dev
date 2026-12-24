@@ -32,7 +32,7 @@ export function LeftPanel({ session, width, onResize, onResizing, history, cutti
   }, [initial.slug, setRecent]);
   return (
     <section className={`pane l${layout.leftOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-hidden={!layout.leftOpen}>
-      <div className="inner">
+      <div className="inner" data-chat="">
         <PanelHeader session={session} side="left">
           <span className="lab">{TITLES[layout.left]}</span>
         </PanelHeader>

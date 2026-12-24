@@ -377,6 +377,22 @@ const COVERS_OFFERED = {
   },
 };
 
+/** A question that was asked three ways, and what each led to. */
+const WAY_RUNS = [
+  ["Suggest an opening for the queue post", "**Start with the moment it breaks.**\n\nAt 9:02 every order went through. At 9:04 none did.\n\n```sql\nselect count(*) from orders where state = 'waiting' and created_at < now() - interval '2 minutes';\n```"],
+  ["Suggest an opening for the queue post, and keep it calm", "**Start with the plain rule.**\n\nA queue is a promise to do something later. It holds as long as later keeps coming."],
+  ["Suggest an opening for the queue post in one line", "A full queue is not a busy one."],
+].map(([prompt, answer], index) => ({ run_id: `way-${index}`, prompt, answer, status: "finished", created_at: `2026-12-23T09:5${index}:00Z`, versions: ["way-0", "way-1", "way-2"] }));
+const THREE_WAYS = {
+  "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/ways": {
+    ...CUT_OFF_THREAD, id: "ways", title: "What is the queue post about?", turns: 2,
+    turns_list: [{ run_id: "ways-before", prompt: "What is the queue post about?", answer: "It explains why a queue stalls.", status: "finished", created_at: "2026-12-23T09:40:00Z" }, WAY_RUNS[1]],
+  },
+  "/api/admin/agent/threads/ways/ways/way-1": WAY_RUNS.map((turn) => ({ run_id: turn.run_id, turns: [turn] })),
+};
+
 /** Several changes for one draft, of every kind the finished reading marks: small ones, ones to look at, a table, a new title and a new block. */
 const TOGETHER = waitingFor([
   { args: { slug: PACELC, quote: "CAP gets the attention, but it only describes the rare minutes a network is", replacement: "CAP gets the attention, but it describes the minutes a network is" } },
@@ -870,6 +886,15 @@ export const SCREENS = [
     mock: COVERS_OFFERED,
     storage: { "genuine:assistant.thread": "covers" },
     open: (p) => p.getByRole("group", { name: "Covers for How a B-tree survives a crash" }).locator(".th [data-motif]").nth(2).waitFor(),
+  }),
+  admin("assistant-compare", "/admin/assistant", {
+    mock: THREE_WAYS,
+    storage: { "genuine:assistant.thread": "ways" },
+    open: async (p) => {
+      await p.getByRole("button", { name: "Compare", exact: true }).click();
+      await p.getByRole("button", { name: "Stay with this one" }).waitFor();
+      await p.getByText("before this is the same in both").click();
+    },
   }),
   admin("assistant-redrawn", "/admin", { mock: REDRAWN, open: openRedrawn }),
   admin("assistant-toy", "/admin", {

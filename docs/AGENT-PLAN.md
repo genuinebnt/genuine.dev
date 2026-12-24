@@ -1547,7 +1547,7 @@ uses an index, not a scan.
 - [x] P2 ⌘K quick ask promoted to a thread; legacy conversations shown read-only in the list (2026-12-21: ⌘K Ask runs as an assistant turn and returns its thread (`InlineAnswer`, "Open in panel →"); the old conversations were copied into threads by migration 0086 and are listed with the rest (as ordinary threads, not read-only))
 - [ ] P3 Slash commands from the action registry; attachments (image); handle chips; "this was wrong" to eval candidate (2026-12-21: slash commands from a fixed list, attachments, `@` posts and "This was wrong" stored on the turn are built; commands from the action registry and the eval candidate are not; 2026-12-22: the model sees attached pictures and PDFs, ADR 2026-12-22-assistant-files-and-voice)
 - *Dropped by the owner 2026-12-22:* P3 Virtualised transcript benchmark; announcements and keyboard map checked with the keyboard and reduced-motion audits
-- [ ] P4 Start a draft from a thread; add to ideas; branches compared side by side — partial, not ticked (2026-12-22: both are under "More" on an answer. NOT built: two branches side by side, which needs a board)
+- [x] P4 Start a draft from a thread; add to ideas; branches compared side by side (2026-12-22: the first two are under "More" on an answer; 2026-12-24: Compare beside `‹ 1 / 2 ›` puts two ways side by side with what differs marked, one at a time where there is no room for two, board `docs/redesign/UndoAndCompare.html`)
 
 ## 42. Admin settings for the agent
 
