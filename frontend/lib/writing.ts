@@ -16,8 +16,8 @@ export type ReadState = (typeof READ_STATES)[number];
 /** Reading time buckets: under 8 minutes, any, 15 minutes or more. */
 export const LENGTHS = ["short", "any", "long"] as const;
 export type Length = (typeof LENGTHS)[number];
-const SHORT_UNDER_MIN = 8;
-const LONG_FROM_MIN = 15;
+export const SHORT_UNDER_MIN = 8;
+export const LONG_FROM_MIN = 15;
 
 export const SORTS = ["newest", "oldest", "shortest", "longest"] as const;
 export type Sort = (typeof SORTS)[number];

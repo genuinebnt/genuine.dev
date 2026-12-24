@@ -11,7 +11,9 @@ import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
 import { hasBlockSettings } from "./BlockSettings";
 import { convertibleFrom } from "./ConvertField";
+import { MenuDivider, MenuGroup, MenuRow } from "../ui/MenuRow";
 import { Popover } from "./Popover";
+import { TURN_MARKS, TYPED_MARKS } from "./turnMarks";
 import { canStandAbreast, putSideBySide, turnBlock } from "./turnBlock";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
@@ -61,53 +63,54 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
 
   return (
     <Popover anchor={at.anchor} onClose={onClose} className="ed-list ed-blockmenu" menu="Block menu">
-      {(targets.length > 0 || convertible) && <div className="mg">Turn into</div>}
+      {(targets.length > 0 || convertible) && <MenuGroup>Turn into</MenuGroup>}
       {targets.map((target) => (
-        <button key={target} type="button" role="menuitem" onClick={choose(() => turnBlock(editor, renderer, at.pos, target))}>
+        <MenuRow key={target} {...TURN_MARKS[target]} note={phone ? undefined : TYPED_MARKS[target]} onClick={choose(() => turnBlock(editor, renderer, at.pos, target))}>
           {TURN_LABELS[target]}
-        </button>
+        </MenuRow>
       ))}
       {convertible && (
-        <button type="button" role="menuitem" onClick={choose(settings)}>
+        <MenuRow icon="more" onClick={choose(settings)}>
           More shapes…
-        </button>
+        </MenuRow>
       )}
-      {run && <div className="mg">{blocksLabel(countOf(run))}</div>}
+      {run && <MenuGroup>{blocksLabel(countOf(run))}</MenuGroup>}
       {run && canStandAbreast(run) && (
-        <button type="button" role="menuitem" onClick={choose(() => putSideBySide(editor, renderer, run))}>
+        <MenuRow icon="sideBySide" onClick={choose(() => putSideBySide(editor, renderer, run))}>
           Put side by side
-        </button>
+        </MenuRow>
       )}
-      {(targets.length > 0 || convertible) && <hr />}
+      <MenuDivider />
       {!run && node.type.name === "directive" && (
-        <button type="button" role="menuitem" onClick={choose(() => fixDirectiveArguments(session, at.pos))}>
+        <MenuRow icon="wrench" onClick={choose(() => fixDirectiveArguments(session, at.pos))}>
           Fix its arguments
-        </button>
+        </MenuRow>
       )}
-      <button type="button" role="menuitem" disabled={first === 0} onClick={choose(() => void runAction("editor.moveBlock", { direction: "up" }))}>
-        Move up<kbd>⌥↑</kbd>
-      </button>
-      <button type="button" role="menuitem" disabled={last === editor.state.doc.childCount - 1} onClick={choose(() => void runAction("editor.moveBlock", { direction: "down" }))}>
-        Move down<kbd>⌥↓</kbd>
-      </button>
-      <button type="button" role="menuitem" onClick={choose(() => void runAction("editor.duplicateBlock"))}>
-        Duplicate<kbd>⌘D</kbd>
-      </button>
-      {!at.fromBar && (
-        <button type="button" role="menuitem" className="bad" onClick={choose(() => void runAction("editor.deleteBlock"))}>
-          Delete
-        </button>
-      )}
-      {(canAsk || hasSettings) && <hr />}
+      <MenuRow icon="up" keys="⌥↑" disabled={first === 0} onClick={choose(() => void runAction("editor.moveBlock", { direction: "up" }))}>
+        Move up
+      </MenuRow>
+      <MenuRow icon="down" keys="⌥↓" disabled={last === editor.state.doc.childCount - 1} onClick={choose(() => void runAction("editor.moveBlock", { direction: "down" }))}>
+        Move down
+      </MenuRow>
+      <MenuRow icon="duplicate" keys="⌘D" onClick={choose(() => void runAction("editor.duplicateBlock"))}>
+        Duplicate
+      </MenuRow>
+      <MenuDivider />
       {canAsk && (
-        <button type="button" role="menuitem" onClick={choose(() => askAboutSelection(session, (!run && ASK_KINDS[node.type.name]) || "text", range, ""))}>
-          Ask ✦
-        </button>
+        <MenuRow icon="star" onClick={choose(() => askAboutSelection(session, (!run && ASK_KINDS[node.type.name]) || "text", range, ""))}>
+          Ask the assistant
+        </MenuRow>
       )}
       {hasSettings && (
-        <button type="button" role="menuitem" onClick={choose(settings)}>
+        <MenuRow icon="settings" onClick={choose(settings)}>
           Block settings
-        </button>
+        </MenuRow>
+      )}
+      <MenuDivider />
+      {!at.fromBar && (
+        <MenuRow icon="bin" bad onClick={choose(() => void runAction("editor.deleteBlock"))}>
+          Delete
+        </MenuRow>
       )}
     </Popover>
   );

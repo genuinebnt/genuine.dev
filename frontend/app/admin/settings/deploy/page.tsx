@@ -236,7 +236,7 @@ export default function DeploySettingsPage() {
             <span className="ax-leg">{behind === 0 ? "up to date" : `${plural(behind, "commit")} behind`}</span>
           </h5>
           {upstream.commits.length === 0 ? (
-            <EmptyState title="Nothing waiting" text="The server is running the newest commit on master." />
+            <EmptyState title="Nothing waiting" query="commits WHERE deployed = false" text="The server is running the newest commit on master." />
           ) : (
             <div className="dp-cs">
               {upstream.commits.map((commit) => (
@@ -290,7 +290,7 @@ export default function DeploySettingsPage() {
         <section className="ly-pn set-pn">
           <h5 className="ly-pnh"><span>Recent deploys</span><span className="ax-leg">last 10</span></h5>
           {state.history.length === 0 ? (
-            <EmptyState title="No deploys from here yet" text="Deploys started by CI or by hand are on the public status page." />
+            <EmptyState title="No deploys from here yet" query="deploys WHERE started_here" text="Deploys started by CI or by hand are on the public status page." />
           ) : (
             <div className="ax-tbl" role="table" aria-label="Recent deploys">
               <div className="ax-tr th dp-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span><span>By</span></div>

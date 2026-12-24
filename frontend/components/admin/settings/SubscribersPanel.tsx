@@ -124,7 +124,7 @@ export default function SubscribersPanel({ onCounted }: { onCounted: (confirmed:
         loadError && <LoadError title="The list could not be loaded" reason={loadError} onRetry={() => void load()} />
       ) : page.subscribers.length === 0 ? (
         everyone === 0 ? (
-          <EmptyState title="Nobody has signed up yet" text="Readers who subscribe or follow a series appear here." />
+          <EmptyState title="Nobody has signed up yet" query="subscribers" text="Readers who subscribe or follow a series appear here." />
         ) : (
           <EmptyState title="No address matches" text="Clear the search or pick All to see everyone." />
         )

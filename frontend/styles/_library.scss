@@ -19,14 +19,7 @@
 }
 .lb-menu {
   position: absolute; right: 12px; top: calc(100% - 6px); z-index: 20; min-width: 180px; display: grid; gap: 2px; padding: 6px;
-  border-radius: 12px;
-  @include liquid-glass(var(--panel), 90%);
-  > button, > a {
-    display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left;
-    font: 500 13px var(--sans); color: var(--fg); text-decoration: none; cursor: pointer;
-    &:hover { background: var(--raise); }
-    &.bad { color: var(--bad); }
-  }
+  @include menu-shell;
 }
 .lb-row { position: relative; }
 // Suggestion card (docs/redesign Refresh23 `.mx7-new`).
@@ -62,8 +55,8 @@
 // Opened from a button of the selection bar: under it, clear of the bar.
 .k-bulk > .lb-menu { inset-inline: 12px auto; inset-block-start: calc(100% + 6px); }
 // Where something else already gives it a place: a row's popover, and the board's Scheduled column.
-.lb-rowmenu > .lb-menu, .lb-col > .lb-sched { position: static; }
-.lb-rowmenu > .lb-menu { border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lb-rowmenu > .lb-sched, .lb-col > .lb-sched { position: static; }
+.lb-rowmenu > .lb-sched { border: 0; background: none; box-shadow: none; }
 .lb-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .lb-col {
   display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--inset);
@@ -510,19 +503,8 @@
   .lb-more { inline-size: 44px; font-size: 16px; }
   .ag-ia { grid-column: 1 / -1; padding: 0 14px 12px; }
 }
-// A row's actions in the phone's sheet: the menu's items, as tall as a thumb.
-.lb-acts {
-  display: grid;
-  > button, > a {
-    display: flex; align-items: center; min-block-size: 48px; padding: 0 4px; border: 0; border-block-end: 1px solid var(--line2); background: none; text-align: start;
-    font: 500 15px var(--sans); color: var(--fg); text-decoration: none; cursor: pointer;
-    &:last-child { border-block-end: 0; }
-    &:active { color: var(--acc); }
-    &.bad { color: var(--bad); }
-  }
-}
 .k-sheet {
-  .lb-sched { position: static; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; .k-btn { min-block-size: 44px; } }
+  .lb-sched { position: static; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; .k-btn { min-block-size: 44px; } }
   .lb-ask { gap: 10px; }
 }
 .lb-sga { padding-inline: 12px; .ag-ia-corner { inset-block-start: -34px; inset-inline-end: 2px; } .ag-ia:has(.ag-ia-strip, .ag-ia-ed, .ag-ia-q) { padding-block: 6px; } }

@@ -106,6 +106,9 @@ html[data-motion="reduce"] { @include reduced-motion; }
 .k-chk { flex: none; vertical-align: -2px; margin-right: 5px; path { stroke-dasharray: 16; animation: k-chk-draw calc(240ms * var(--motion-scale)) var(--ease) both; } }
 @keyframes k-chk-draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
 
+// Copied code lights up, line after line (`lightCopied`); a line that has a colour of its own goes back to it.
+@keyframes k-copied { 25% { background-color: color-mix(in oklab, var(--grn) 22%, transparent); } }
+
 // The heading you land on from Contents gets an accent underline that sweeps across its text and fades (M70).
 .px :is(h2, h3, h4):is(:target, :has(> a[id]:target)) {
   width: fit-content; max-width: 100%;

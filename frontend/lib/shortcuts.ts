@@ -15,26 +15,36 @@ export type ShortcutAction =
   | { kind: "new-post" }
   | { kind: "go"; href: string };
 
-/** A `G` press waiting for its second key, and when it was pressed. */
-export type PendingPrefix = { key: "g"; at: number } | null;
+/** A `G` press waiting for its second key, and until when. */
+export type PendingPrefix = { key: "g"; until: number } | null;
 
 /** How long `G` waits for the second key of a jump. */
 export const PREFIX_WINDOW_MS = 1200;
+/** A reader who has not pressed the second key by now is shown what it can be. */
+export const JUMP_HINT_AFTER_MS = 350;
+/** How long that stays, and how long `G` then waits. */
+export const JUMP_HINT_MS = 3500;
 
-const PUBLIC_JUMPS: Record<string, string> = {
-  h: "/",
-  w: "/writing",
-  s: "/series",
-  k: "/wiki",
-  g: "/graph",
-  d: "/discover",
-};
+/** A page `G` and `key` go to. */
+export type Jump = { key: string; label: string; href: string };
 
-const OWNER_JUMPS: Record<string, string> = {
-  l: "/admin",
-  a: "/admin/analytics",
-  e: "/admin/new",
-};
+const PUBLIC_JUMPS: Jump[] = [
+  { key: "h", label: "Home", href: "/" },
+  { key: "w", label: "Articles", href: "/writing" },
+  { key: "s", label: "Series", href: "/series" },
+  { key: "k", label: "Wiki", href: "/wiki" },
+  { key: "g", label: "Graph", href: "/graph" },
+  { key: "d", label: "Explore", href: "/discover" },
+];
+
+const OWNER_JUMPS: Jump[] = [
+  { key: "l", label: "Library", href: "/admin" },
+  { key: "a", label: "Analytics", href: "/admin/analytics" },
+  { key: "e", label: "Editor", href: "/admin/new" },
+];
+
+/** Where `G` can go for whoever is here. */
+export const jumpsFor = (signedIn: boolean): Jump[] => (signedIn ? [...PUBLIC_JUMPS, ...OWNER_JUMPS] : PUBLIC_JUMPS);
 
 export type ShortcutInput = {
   key: string;
@@ -59,14 +69,14 @@ export function resolveShortcut(
   if (input.modified || input.typing) return { action: null, pending: null };
   const key = input.key.length === 1 ? input.key.toLowerCase() : input.key;
 
-  if (pending && input.now - pending.at <= PREFIX_WINDOW_MS) {
-    const href = PUBLIC_JUMPS[key] ?? (input.signedIn ? OWNER_JUMPS[key] : undefined);
+  if (pending && input.now <= pending.until) {
+    const href = jumpsFor(input.signedIn).find((jump) => jump.key === key)?.href;
     return { action: href ? { kind: "go", href } : null, pending: null };
   }
 
   switch (key) {
     case "g":
-      return { action: null, pending: { key: "g", at: input.now } };
+      return { action: null, pending: { key: "g", until: input.now + PREFIX_WINDOW_MS } };
     case "/":
       return { action: { kind: "search" }, pending: null };
     case "?":
@@ -100,17 +110,10 @@ const ANYWHERE: ShortcutGroup = {
   ],
 };
 
-const JUMP: ShortcutGroup = {
+const jumpGroup = (signedIn: boolean): ShortcutGroup => ({
   title: "Jump · press G, then",
-  rows: [
-    { label: "Home", keys: ["H"] },
-    { label: "Articles", keys: ["W"] },
-    { label: "Series", keys: ["S"] },
-    { label: "Wiki", keys: ["K"] },
-    { label: "Graph · Discover", keys: ["G", "D"] },
-    { label: "Library · Analytics · Editor", keys: ["L", "A", "E"] },
-  ],
-};
+  rows: jumpsFor(signedIn).map(({ label, key }) => ({ label, keys: [key.toUpperCase()] })),
+});
 
 const READING: ShortcutGroup = {
   title: "Reading a post",
@@ -177,7 +180,7 @@ export function shortcutGroupsFor(pathname: string, signedIn: boolean): Shortcut
   if (pathname === "/writing") own.push(ARTICLES);
   if (pathname === "/graph") own.push(GRAPH);
   if (pathname === "/admin/calendar" && signedIn) own.push(CALENDAR);
-  return [...own, ANYWHERE, JUMP, ...(signedIn ? [signedInGroup(pathname)] : [])];
+  return [...own, ANYWHERE, jumpGroup(signedIn), ...(signedIn ? [signedInGroup(pathname)] : [])];
 }
 
 /** How a shortcut is written in a tooltip, by the id of the thing it does. */

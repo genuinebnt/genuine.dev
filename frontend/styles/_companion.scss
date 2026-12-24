@@ -5,7 +5,7 @@
 .rdl-fab { touch-action: none; cursor: grab; }
 .rdl.dragging {
   .rdl-fab { cursor: grabbing; transform: scale(1.1); transition: none; }
-  .rdl-bar, .rdl-panel { opacity: 0.6; pointer-events: none; }
+  .rdl-panel { opacity: 0.6; pointer-events: none; }
   user-select: none;
 }
 .rdl-fab:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }

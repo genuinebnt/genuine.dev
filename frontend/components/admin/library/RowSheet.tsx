@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAssistantOn } from "../../../lib/agent/available";
 import { closeTopLayer } from "../../../lib/layerHistory";
 import type { LibraryRow } from "../../../lib/library";
+import { MenuRow } from "../../ui/MenuRow";
 import Sheet from "../../ui/Sheet";
 import { AskAbout } from "../assistant/ItemAssist";
 import RowActions, { type RowHandlers } from "./RowActions";
@@ -24,7 +25,7 @@ export default function RowSheet({ open, onView, onClose, onLifecycle, onDelete,
   return (
     <Sheet open={open !== null} onClose={onClose} title={open?.row.title ?? ""} view={open?.view} onBack={open && open.view !== "menu" ? () => onView("menu") : undefined}>
       {open?.view === "menu" && (
-        <div className="lb-acts" role="menu" aria-label={`Actions for ${open.row.title}`}>
+        <div role="menu" aria-label={`Actions for ${open.row.title}`}>
           <RowActions
             row={open.row}
             onLifecycle={onLifecycle}
@@ -35,9 +36,9 @@ export default function RowSheet({ open, onView, onClose, onLifecycle, onDelete,
             onOpen={(href) => pick(() => router.push(href))()}
           >
             {assistant && (
-              <button role="menuitem" type="button" onClick={() => onView("ask")}>
+              <MenuRow icon="star" onClick={() => onView("ask")}>
                 Ask the assistant
-              </button>
+              </MenuRow>
             )}
           </RowActions>
         </div>

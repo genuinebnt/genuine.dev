@@ -41,16 +41,13 @@ function put(el: HTMLElement, point: Point) {
 /** Whether the pill has been moved from its corner, and the way back. */
 export type PillPosition = { moved: boolean; reset: () => void };
 
-const ORIGINS = { left: "left center", right: "right center", top: "center top", bottom: "center bottom" } as const;
-
 /**
  * Lets the reading pill be put anywhere in the viewport: drag its button (mouse, pen or finger), press the arrow
  * keys while it has focus (Shift for a bigger step, Home to put it back), or call `reset`. The position is kept
- * per browser as a share of the free range, so it survives a resize. Whenever the pill, its bar or its panel
- * changes, the bar and panel are re-arranged so they open on the side that fits (`--bar-*` and `--pnl-*` on
- * the wrapper, read by `_post.scss`).
+ * per browser as a share of the free range, so it survives a resize. Whenever the pill or its panel changes, the
+ * panel is arranged again so it opens on the side that fits (`--pnl-*` on the wrapper, read by `_post.scss`).
  *
- * `openKey` must change whenever the bar or a panel opens, closes or changes, so they are measured again.
+ * `openKey` must change whenever a panel opens, closes or changes, so it is measured again.
  */
 export function usePlacement(wrap: RefObject<HTMLElement | null>, openKey: string) {
   const [place, setPlace] = useState<Place | null>(null);
@@ -76,7 +73,7 @@ export function usePlacement(wrap: RefObject<HTMLElement | null>, openKey: strin
     if (!el) return;
     if (place) put(el, pointFromPlace(place, sizeOf(el), viewport()));
     else for (const side of ["left", "top", "right", "bottom"] as const) el.style.removeProperty(side);
-    arrangeChildren(el);
+    arrangePanel(el);
 
     const from = glideFrom.current;
     glideFrom.current = null;
@@ -167,24 +164,18 @@ export function usePlacement(wrap: RefObject<HTMLElement | null>, openKey: strin
   return { position, dragging, handlers, consumeDragClick };
 }
 
-/** Writes where the bar and the open panel go, as custom properties on the wrapper. */
-function arrangeChildren(wrap: HTMLElement) {
-  const bar = wrap.querySelector<HTMLElement>(":scope > .rdl-bar");
+/** Writes where the open panel goes, as custom properties on the wrapper. */
+function arrangePanel(wrap: HTMLElement) {
   const panel = wrap.querySelector<HTMLElement>(":scope > .rdl-panel");
-  if (!bar && !panel) return;
+  if (!panel) return;
   const box = wrap.getBoundingClientRect();
-  const barSize: Size = bar ? sizeOf(bar) : { width: 0, height: 0 };
   // `scrollHeight` is the panel's full height whatever cap it is under, so the choice doesn't depend on its last cap.
-  const panelSize: Size | null = panel ? { width: panel.offsetWidth, height: panel.scrollHeight + (panel.offsetHeight - panel.clientHeight) } : null;
-  const result = arrange({ x: box.left, y: box.top, width: box.width, height: box.height }, barSize, panelSize, viewport());
-  const set = (name: string, value: string | null) => (value === null ? wrap.style.removeProperty(name) : wrap.style.setProperty(name, value));
-  set("--bar-l", `${result.bar.x}px`);
-  set("--bar-t", `${result.bar.y}px`);
-  set("--bar-o", ORIGINS[result.barOrigin]);
-  const p = result.panel;
-  set("--pnl-l", p ? `${p.left}px` : null);
-  set("--pnl-t", p && p.vertical === "below" ? `${box.height + p.offset}px` : "auto");
-  set("--pnl-b", p && p.vertical === "above" ? `${box.height + p.offset}px` : "auto");
-  set("--pnl-max", p ? `${p.maxHeight}px` : null);
-  set("--pnl-o", p ? `${box.width / 2 - p.left}px ${p.vertical === "above" ? "100%" : "0"}` : null);
+  const size: Size = { width: panel.offsetWidth, height: panel.scrollHeight + (panel.offsetHeight - panel.clientHeight) };
+  const { left, vertical, offset, maxHeight } = arrange({ x: box.left, y: box.top, width: box.width, height: box.height }, size, viewport());
+  const set = (name: string, value: string) => wrap.style.setProperty(name, value);
+  set("--pnl-l", `${left}px`);
+  set("--pnl-t", vertical === "below" ? `${box.height + offset}px` : "auto");
+  set("--pnl-b", vertical === "above" ? `${box.height + offset}px` : "auto");
+  set("--pnl-max", `${maxHeight}px`);
+  set("--pnl-o", `${box.width / 2 - left}px ${vertical === "above" ? "100%" : "0"}`);
 }

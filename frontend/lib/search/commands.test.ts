@@ -70,7 +70,7 @@ describe("paletteCommands", () => {
   });
 
   it("offers the neighbours a post has in its series, and Save or Remove by whether it is saved", () => {
-    const summary = { writing: [], series: [{ slug: "s", name: "Series", slugs: ["a", "b", "c"] }], wiki: [], new_this_week: 0, topics: 0 };
+    const summary = { writing: [], series: [{ slug: "s", name: "Series", slugs: ["a", "b", "c"] }], wiki: [], published: [], new_this_week: 0, topics: 0 };
     const at = (slug: string, saved: string[]) => paletteCommands({ signedIn: false, pathname: `/writing/${slug}`, topics: [], run: () => {}, navigate: () => {}, summary, saved: new Set(saved) });
     expect(at("b", []).map((c) => c.id)).toEqual(expect.arrayContaining(["series-next", "series-previous"]));
     expect(at("a", []).map((c) => c.id)).not.toContain("series-previous");
@@ -86,7 +86,7 @@ describe("paletteCommands", () => {
   });
 
   it("offers each series by name, waiting for a search", () => {
-    const summary = { writing: [], series: [{ slug: "lock-free", name: "Lock-free", slugs: ["a"] }], wiki: [], new_this_week: 0, topics: 0 };
+    const summary = { writing: [], series: [{ slug: "lock-free", name: "Lock-free", slugs: ["a"] }], wiki: [], published: [], new_this_week: 0, topics: 0 };
     const row = paletteCommands({ signedIn: false, pathname: "/", topics: [], run: () => {}, navigate: () => {}, summary }).find((c) => c.id === "series-lock-free");
     expect(row).toMatchObject({ label: "Go to series Lock-free", typedOnly: true });
   });

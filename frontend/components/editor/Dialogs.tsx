@@ -16,6 +16,7 @@ import type { RevisionDetail } from "../../lib/admin/types";
 import { INSERT_COLUMNS, insertMatches, type InsertItem } from "../../lib/editor/blocks";
 import FillBar from "../ui/FillBar";
 import { Marked } from "./CanvasMenus";
+import { MenuDivider, MenuFace, MenuRow } from "../ui/MenuRow";
 import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
 import { formatDay } from "../../lib/dates";
@@ -494,34 +495,25 @@ export function NewDocumentMenu({ session, anchor, onClose, onFromNotes }: { ses
   const growing = series.filter((s) => s.status === "in_progress").slice(0, 3);
   return (
     <Popover anchor={anchor} onClose={onClose} className="ed-list" align="start" menu="New document">
-      <div style={{ display: "grid", gap: 8, padding: 6, width: 280 }}>
-        <a role="menuitem" className="ly-it" href="/admin/new" style={{ "--c": "var(--acc)" } as CSSProperties}>
-          <div className="ly-itt">
-            <h5>Blank post</h5>
-            <span>N</span>
-          </div>
+      <a className="k-mi" role="menuitem" href="/admin/new">
+        <MenuFace icon="file">Blank post</MenuFace>
+      </a>
+      {growing.map((s) => (
+        <a key={s.slug} className="k-mi" role="menuitem" href={`/admin/new?series=${encodeURIComponent(s.slug)}`}>
+          <MenuFace icon="book" note={`part ${s.parts.length + 1}`}>
+            Next part of {s.name}
+          </MenuFace>
         </a>
-        {growing.map((s) => (
-          <a key={s.slug} role="menuitem" className="ly-it" href={`/admin/new?series=${encodeURIComponent(s.slug)}`} style={{ "--c": "var(--vio)" } as CSSProperties}>
-            <div className="ly-itt">
-              <h5>Next part of {s.name}</h5>
-              <span>part {s.parts.length + 1}</span>
-            </div>
-          </a>
-        ))}
-        <a role="menuitem" className="ly-it" href="/admin/new?template=bug-bounty" style={{ "--c": "var(--bad)" } as CSSProperties}>
-          <div className="ly-itt">
-            <h5>Bug-bounty write-up</h5>
-            <span>template</span>
-          </div>
-        </a>
-        <button className="ly-it" type="button" role="menuitem" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={onFromNotes}>
-          <div className="ly-itt">
-            <h5>✦ From an outline or notes</h5>
-            <span>AI</span>
-          </div>
-        </button>
-      </div>
+      ))}
+      <a className="k-mi" role="menuitem" href="/admin/new?template=bug-bounty">
+        <MenuFace icon="bug" note="template">
+          Bug-bounty write-up
+        </MenuFace>
+      </a>
+      <MenuDivider />
+      <MenuRow icon="star" note="AI" onClick={onFromNotes}>
+        From an outline or notes
+      </MenuRow>
     </Popover>
   );
 }
