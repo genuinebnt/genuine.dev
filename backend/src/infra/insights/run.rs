@@ -2,11 +2,11 @@
 
 use std::collections::HashSet;
 
-use agent_insights::{Finding, Severity, reconcile};
+use agent_insights::{Detector, Finding, Severity, reconcile};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
-use super::pack::{DocFact, InsightInput, detectors};
+use super::pack::{AiSpend, DocFact, InsightInput, detectors};
 use super::shape::shape;
 use super::store::PgInsightStore;
 use super::{
@@ -199,7 +199,8 @@ pub async fn detect_and_store(
         worth_telling: plan
             .insert
             .iter()
-            .filter(|finding| finding.severity > Severity::Note)
+            // Spending near the cap has a notification of its own.
+            .filter(|finding| finding.severity > Severity::Note && finding.detector != AiSpend.id())
             .map(|finding| finding.headline.clone())
             .collect(),
     })

@@ -11,7 +11,9 @@ mod support;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use agent_core::{CallId, RunId};
-use agent_ports::{BudgetLeft, Progress, Tool, ToolContext};
+use agent_ports::stores::{PageIndex, PageScope};
+use agent_ports::{BoxFuture, BudgetLeft, Progress, Tool, ToolContext};
+use agent_testkit::conformance::{PageShelf, WrittenPage, page_index_conformance};
 use render::{MarkdownRenderer, NoLinkTargets, Renderer};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -20,8 +22,10 @@ use uuid::Uuid;
 use genuine_dev::app::ports::{Embedded, EmbeddingProvider};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::passages_pack;
+use genuine_dev::infra::agent::stores::Stores;
 use genuine_dev::infra::ai::chunking::chunk_markdown;
-use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow, Scope};
+use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
+use genuine_dev::infra::page_index::PgPageIndex;
 use genuine_dev::infra::retrieval::{self, Found, Meaning, QueryEmbedder};
 use genuine_dev::infra::search_text::reader_text;
 use support::fresh_database;
@@ -87,6 +91,12 @@ fn embedder<E>(provider: E) -> QueryEmbedder<E> {
 
 /// Saves a page as the site does (rendered body, reader text) and embeds its chunks with the stand-in.
 async fn page(pool: &PgPool, slug: &str, status: &str, markdown: &str) -> Uuid {
+    let id = saved(pool, slug, status, markdown).await;
+    embed(pool, id, markdown).await;
+    id
+}
+
+async fn saved(pool: &PgPool, slug: &str, status: &str, markdown: &str) -> Uuid {
     let id = Uuid::now_v7();
     let html = MarkdownRenderer::new()
         .render(markdown, &NoLinkTargets)
@@ -107,7 +117,6 @@ async fn page(pool: &PgPool, slug: &str, status: &str, markdown: &str) -> Uuid {
     .execute(pool)
     .await
     .expect("page");
-    embed(pool, id, markdown).await;
     id
 }
 
@@ -129,9 +138,9 @@ fn slugs(found: &Found) -> Vec<&str> {
     found.passages.iter().map(|p| p.slug.as_str()).collect()
 }
 
-async fn search(pool: &PgPool, question: &str, scope: Scope) -> Found {
+async fn search(pool: &PgPool, question: &str, scope: PageScope) -> Found {
     retrieval::passages(
-        pool,
+        &PgPageIndex::new(pool.clone()),
         question,
         scope,
         5,
@@ -171,9 +180,9 @@ async fn site_with_private_pages() -> PgPool {
 async fn a_reader_search_never_returns_a_draft_or_a_scheduled_page_by_words_or_meaning() {
     let pool = site_with_private_pages().await;
 
-    let by_both = search(&pool, "queue retry", Scope::PublishedOnly).await;
-    let by_secret = search(&pool, SECRET_WORD, Scope::PublishedOnly).await;
-    let by_typo = search(&pool, "zanzibarquarts", Scope::PublishedOnly).await;
+    let by_both = search(&pool, "queue retry", PageScope::PublishedOnly).await;
+    let by_secret = search(&pool, SECRET_WORD, PageScope::PublishedOnly).await;
+    let by_typo = search(&pool, "zanzibarquarts", PageScope::PublishedOnly).await;
 
     assert_eq!(by_both.meaning, Meaning::Used);
     assert_eq!(slugs(&by_both), ["live-queues"]);
@@ -193,7 +202,7 @@ async fn a_reader_search_never_returns_a_draft_or_a_scheduled_page_by_words_or_m
 async fn an_owner_search_finds_drafts_and_says_they_are_not_published() {
     let pool = site_with_private_pages().await;
 
-    let found = search(&pool, SECRET_WORD, Scope::EveryDocument).await;
+    let found = search(&pool, SECRET_WORD, PageScope::EveryPage).await;
 
     let draft = found
         .passages
@@ -208,7 +217,12 @@ async fn an_owner_search_finds_drafts_and_says_they_are_not_published() {
 async fn a_passage_is_the_part_that_answers_with_a_link_to_its_heading() {
     let pool = site_with_private_pages().await;
 
-    let found = search(&pool, "how long does a retry wait", Scope::PublishedOnly).await;
+    let found = search(
+        &pool,
+        "how long does a retry wait",
+        PageScope::PublishedOnly,
+    )
+    .await;
 
     let best = &found.passages[0];
     assert_eq!(best.section.as_deref(), Some("Retries"));
@@ -229,7 +243,7 @@ async fn meaning_finds_a_page_that_shares_no_word_with_the_question_and_both_ran
     )
     .await;
 
-    let found = search(&pool, "retries chairs", Scope::PublishedOnly).await;
+    let found = search(&pool, "retries chairs", PageScope::PublishedOnly).await;
 
     assert_eq!(found.passages[0].slug, "both");
     assert!(
@@ -244,22 +258,28 @@ async fn meaning_finds_a_page_that_shares_no_word_with_the_question_and_both_ran
 async fn the_words_answer_alone_when_meaning_is_off_fails_or_never_answers() {
     let pool = site_with_private_pages().await;
 
-    let off = retrieval::passages::<StandIn>(&pool, "retry", Scope::PublishedOnly, 5, None)
-        .await
-        .expect("off");
-    let failed = retrieval::passages(
-        &pool,
+    let off = retrieval::passages::<StandIn>(
+        &PgPageIndex::new(pool.clone()),
         "retry",
-        Scope::PublishedOnly,
+        PageScope::PublishedOnly,
+        5,
+        None,
+    )
+    .await
+    .expect("off");
+    let failed = retrieval::passages(
+        &PgPageIndex::new(pool.clone()),
+        "retry",
+        PageScope::PublishedOnly,
         5,
         Some(&embedder(Broken)),
     )
     .await
     .expect("failed");
     let silent = retrieval::passages(
-        &pool,
+        &PgPageIndex::new(pool.clone()),
         "retry",
-        Scope::PublishedOnly,
+        PageScope::PublishedOnly,
         5,
         Some(&embedder(Silent)),
     )
@@ -304,11 +324,11 @@ async fn text_left_in_the_embeddings_from_a_draft_is_never_shown_to_a_reader() {
         stand_in_vector("queue"),
         MODEL,
         10,
-        Scope::PublishedOnly,
+        PageScope::PublishedOnly,
     )
     .await
     .expect("chunks");
-    let found = search(&pool, "queue", Scope::PublishedOnly).await;
+    let found = search(&pool, "queue", PageScope::PublishedOnly).await;
 
     assert!(
         chunks.is_empty(),
@@ -333,7 +353,7 @@ async fn a_current_chunk_is_still_found_after_the_published_check() {
         stand_in_vector("queue"),
         MODEL,
         10,
-        Scope::PublishedOnly,
+        PageScope::PublishedOnly,
     )
     .await
     .expect("chunks");
@@ -372,8 +392,9 @@ async fn call(tool: &dyn Tool, args: Value) -> Result<Value, String> {
 #[tokio::test]
 async fn the_visitors_tool_cannot_be_argued_into_reading_drafts() {
     let pool = site_with_private_pages().await;
-    let public = only(passages_pack::public_tools(&pool));
-    let owners = only(passages_pack::owner_tools(&pool));
+    let pages = Stores::postgres(&pool).pages;
+    let public = only(passages_pack::public_tools(&pool, &pages));
+    let owners = only(passages_pack::owner_tools(&pool, &pages));
 
     let asked = call(&*public, json!({ "query": SECRET_WORD, "limit": 8 }))
         .await
@@ -390,4 +411,42 @@ async fn the_visitors_tool_cannot_be_argued_into_reading_drafts() {
         "no embedding key is set here"
     );
     assert!(owned["passages"].to_string().contains("private-draft"));
+}
+
+/// The site's own index, written to as a save and its re-embedding do.
+struct Site {
+    pool: PgPool,
+    index: PgPageIndex,
+}
+
+impl PageShelf for Site {
+    fn index(&self) -> &dyn PageIndex {
+        &self.index
+    }
+
+    fn write<'a>(&'a self, page: WrittenPage<'a>) -> BoxFuture<'a, ()> {
+        Box::pin(async move {
+            let status = if page.published { "published" } else { "draft" };
+            let id = saved(&self.pool, page.name, status, &page.piece()).await;
+            let version = support::saved_at(&self.pool, id).await;
+            let row = EmbeddingRow {
+                chunk_text: page.piece(),
+                embedding: page.meaning,
+            };
+            embeddings_repo::replace_embeddings(&self.pool, id, version, page.model, vec![row])
+                .await
+                .expect("embeddings");
+        })
+    }
+}
+
+#[tokio::test]
+async fn the_site_index_passes_the_conformance_suite() {
+    let pool = fresh_database().await;
+    let site = Site {
+        index: PgPageIndex::new(pool.clone()),
+        pool,
+    };
+
+    page_index_conformance(&site, 1024).await;
 }

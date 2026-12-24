@@ -7,8 +7,10 @@ use genuine_dev::app::ports::{AiUsage, SiteSettingsRepository};
 use genuine_dev::domain::{AiFeature, AiProviderKind};
 use genuine_dev::infra::ai_outcomes;
 use genuine_dev::infra::ai_usage::log::{self, Filter, Went};
+use genuine_dev::infra::ai_usage::notices::{NEAR_KIND, REACHED_KIND, tell_spending};
 use genuine_dev::infra::ai_usage::report::{self, Asked, Range, Useful};
 use genuine_dev::infra::ai_usage::{Call, CallKind, Outcome, StartedBy, keep};
+use genuine_dev::infra::notifications::NotificationHub;
 use genuine_dev::infra::repo::PgSiteSettingsRepository;
 use serde_json::json;
 use sqlx::PgPool;
@@ -349,4 +351,47 @@ async fn a_glossary_term_the_job_found_counts_once_it_is_answered() {
         .map(|kind| (kind.kind.as_str(), kind.accepted, kind.rejected))
         .collect();
     assert_eq!(counted, [("Glossary term", 1, 1)]);
+}
+
+/// Lays the month's cap at `cap_cents`, looks twice, and says which notices about spending are still open.
+async fn open_notices(pool: &PgPool, cap_cents: u32) -> Vec<String> {
+    PgSiteSettingsRepository::new(pool.clone())
+        .put("ai_features", &json!({ "monthly_cap_cents": cap_cents }))
+        .await
+        .expect("cap");
+    for _ in 0..2 {
+        tell_spending(pool, &NotificationHub::new())
+            .await
+            .expect("looked");
+    }
+    sqlx::query_scalar("select kind from notifications where resolved_at is null")
+        .fetch_all(pool)
+        .await
+        .expect("notices")
+}
+
+#[tokio::test]
+async fn the_owner_hears_once_that_the_budget_is_nearly_spent_and_once_that_it_is_gone() {
+    let pool = fresh_database().await;
+    let spent = AiUsage {
+        cost_usd: Some(0.9),
+        ..tokens(10, 10)
+    };
+    Call::by_owner(&pool, CallKind::ConnectionTest, "A question")
+        .sent("gemini", MODEL)
+        .ended(Outcome::Ok, &spent, &[])
+        .await;
+
+    assert!(open_notices(&pool, 1_000).await.is_empty());
+    assert_eq!(open_notices(&pool, 100).await, [NEAR_KIND]);
+    assert_eq!(open_notices(&pool, 90).await, [REACHED_KIND]);
+    assert!(
+        open_notices(&pool, 1_000).await.is_empty(),
+        "a higher cap settles it"
+    );
+    assert_eq!(
+        open_notices(&pool, 100).await,
+        [NEAR_KIND],
+        "and it can be news again"
+    );
 }

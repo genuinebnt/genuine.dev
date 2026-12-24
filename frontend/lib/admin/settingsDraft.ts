@@ -18,6 +18,13 @@ export function changesText(changes: number): string {
   return plural(changes, "change");
 }
 
+/** The save bar's words: the count, and how many of the changes the assistant typed in, which wait for the owner's Save like any other. */
+export function unsavedText(changes: number, byAssistant: number): string {
+  if (byAssistant === 0) return changesText(changes);
+  const whose = byAssistant >= changes ? "filled in by the assistant" : `${byAssistant} filled in by the assistant`;
+  return `${changesText(changes)}, ${whose}. Nothing is saved yet.`;
+}
+
 /** What the pass/fail of a Test reads as beside its button: "OK · 412 ms", "Failed · sender" (M220). */
 export function testResultText(result: { ok: true; ms: number } | { ok: false; reason: string }): string {
   return result.ok ? `OK · ${result.ms} ms` : `Failed · ${result.reason}`;

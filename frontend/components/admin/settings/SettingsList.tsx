@@ -5,6 +5,7 @@ import EmptyState from "../../ui/EmptyState";
 import { Select } from "../../ui/Select";
 import { Typeahead } from "../../ui/Typeahead";
 import { filterAndSort, type ListSort } from "../../../lib/admin/settingsList";
+import { usePageList } from "@/lib/actions/lists";
 
 export type { ListSort };
 
@@ -43,6 +44,20 @@ export default function SettingsList<T>({
 
   // Typing finishes a name; capped so a long audit log does not hand the browser thousands of suggestions.
   const suggestions = useMemo(() => (items ?? []).slice(0, 200).map((item) => ({ value: haystack(item) })), [items, haystack]);
+
+  usePageList(
+    items &&
+      shown && {
+        id: noun.replace(/\W+/g, "_"),
+        label: noun,
+        filters: [
+          { id: "search", label: `Filter ${noun}`, value: query, cleared: "", set: setQuery },
+          ...(sorts && sorts.length > 1 ? [{ id: "sort", label: `Sort ${noun}`, value: sortId, cleared: sorts[0].id, choices: sorts.map(({ id, label }) => ({ value: id, label })), set: setSortId }] : []),
+        ],
+        rows: shown.map((item) => ({ id: rowKey(item), title: haystack(item) })),
+        total: shown.length,
+      },
+  );
 
   if (!items || !shown) {
     return (

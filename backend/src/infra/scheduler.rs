@@ -19,8 +19,8 @@ const REVIEW_EXPIRY_WARNING: time::Duration = time::Duration::hours(24);
 /// How often the clock below looks; each thing it asks about decides whether it is due.
 const CLOCK_EVERY: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// The clock of what keeps its own schedule: the newsletter digest, the owner's digest and the notice that a review link is
-/// about to close.
+/// The clock of what keeps its own schedule: the newsletter digest, the owner's digest and the notices that a review link
+/// is about to close and that AI is close to its monthly cap.
 pub fn spawn_clock(pool: PgPool, hub: NotificationHub) {
     tokio::spawn(async move {
         loop {
@@ -36,6 +36,9 @@ async fn send_what_is_due(pool: &PgPool, hub: &NotificationHub) {
     }
     if let Err(err) = crate::infra::notifications::wake_snoozed(pool, hub).await {
         tracing::warn!("snoozed notifications tick failed: {err}");
+    }
+    if let Err(err) = crate::infra::ai_usage::notices::tell_spending(pool, hub).await {
+        tracing::warn!("AI spending tick failed: {err}");
     }
     let now = OffsetDateTime::now_utc();
     if let Err(err) = crate::infra::digest::send_due(pool, now).await {

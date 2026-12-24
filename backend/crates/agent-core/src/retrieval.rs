@@ -1,5 +1,5 @@
-//! The pure half of retrieval (docs/AGENT-PLAN.md §9): merging rankings, cutting a page into passages and choosing the one
-//! that answers a question. The queries live in `infra::retrieval`.
+//! The pure half of finding what was written (docs/AGENT-PLAN.md §9): merging rankings, cutting a page into passages and
+//! choosing the one that answers a question. The rankings come from a store (`agent_ports::stores::PageIndex`).
 
 use std::collections::BTreeSet;
 
@@ -37,7 +37,9 @@ pub fn fuse<T: Clone + PartialEq>(rankings: &[&[T]]) -> Vec<T> {
 pub struct Section {
     /// The heading's `id` on the page; `None` for what comes before the first heading.
     pub anchor: Option<String>,
+    /// The heading's words.
     pub heading: Option<String>,
+    /// What is written under it.
     pub text: String,
 }
 
@@ -101,6 +103,11 @@ pub fn query_terms(question: &str) -> Vec<String> {
         }
     }
     terms
+}
+
+/// Every word of a text, cut to its stem as [`query_terms`] cuts a question's.
+pub fn stems(text: &str) -> Vec<String> {
+    words(text).map(|word| stem(&word)).collect()
 }
 
 fn words(text: &str) -> impl Iterator<Item = String> + '_ {

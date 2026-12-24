@@ -12,6 +12,10 @@ pub enum AppError {
     #[error("database error: {0}")]
     Db(#[from] sqlx::Error),
 
+    /// One of the assistant's stores (`infra::agent::stores`) could not be read or written.
+    #[error(transparent)]
+    Store(#[from] agent_ports::stores::StoreFailed),
+
     #[error("migration error: {0}")]
     Migrate(#[from] sqlx::migrate::MigrateError),
 

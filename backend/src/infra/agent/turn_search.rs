@@ -9,11 +9,11 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::EmbeddingProvider;
-use crate::domain::retrieval::fuse;
 use crate::domain::search::any_word_tsquery;
 use crate::error::AppError;
 use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::retrieval::{self, Meaning, QueryEmbedder};
+use agent_core::retrieval::fuse;
 
 /// How many turns each ranking may put forward before fusion.
 const CANDIDATES: i64 = 20;

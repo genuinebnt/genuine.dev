@@ -22,6 +22,9 @@ const NEEDS_OWNER = new Set([
   "review_link_expiring",
   "agent_waiting",
   "agent_run_failed",
+  "agent_readers_failed",
+  "ai_budget_near",
+  "ai_budget_reached",
   "workflow_prepared",
   "workflow_disabled",
   "deploy_failed",
@@ -55,7 +58,7 @@ export function notificationLook(item: AdminNotification): NotificationLook {
 }
 
 function lookOf(kind: string): NotificationLook {
-  if (kind.endsWith("_failed") || ["budget", "error_new", "link_broken", "site_down", "workflow_disabled"].includes(kind))
+  if (kind.endsWith("_failed") || ["ai_budget_near", "ai_budget_reached", "error_new", "link_broken", "site_down", "workflow_disabled"].includes(kind))
     return { icon: "⟳", tone: "warn", outcome: "er" };
   if (kind === "comment" || kind === "guestbook_note") return { icon: "“", tone: "due", outcome: "" };
   if (kind === "new_subscriber") return { icon: "+", tone: "", outcome: "" };
@@ -138,6 +141,9 @@ const OPEN_LABELS: Record<string, string> = {
   review_link_expiring: "Open links",
   agent_waiting: "See the change",
   agent_run_failed: "Open assistant",
+  agent_readers_failed: "Open the log",
+  ai_budget_near: "AI settings",
+  ai_budget_reached: "AI settings",
   workflow_prepared: "Open dialog",
   workflow_disabled: "Open workflows",
   deploy_failed: "Open deploy",

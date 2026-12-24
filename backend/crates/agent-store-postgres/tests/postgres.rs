@@ -12,7 +12,9 @@ use agent_core::{
 };
 use agent_ports::{ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolOutput};
 use agent_runtime::{Runtime, Tools};
-use agent_store_postgres::{LEDGER_MIGRATION_SQL, MIGRATION_SQL, PgLedger, PgRunStore};
+use agent_store_postgres::{
+    LEDGER_MIGRATION_SQL, MIGRATION_SQL, PROPOSALS_MIGRATION_SQL, PgLedger, PgProposals, PgRunStore,
+};
 use agent_testkit::{
     FakeClock, FnTool, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel, conformance,
     descriptor,
@@ -94,14 +96,12 @@ async fn migrate_template(server_url: &str, template: &str) {
     let pool = PgPool::connect(&format!("{server_url}/{template}"))
         .await
         .expect("connect to the template database");
-    sqlx::raw_sql(MIGRATION_SQL)
-        .execute(&pool)
-        .await
-        .expect("apply the migration");
-    sqlx::raw_sql(LEDGER_MIGRATION_SQL)
-        .execute(&pool)
-        .await
-        .expect("apply the ledger migration");
+    for sql in [MIGRATION_SQL, LEDGER_MIGRATION_SQL, PROPOSALS_MIGRATION_SQL] {
+        sqlx::raw_sql(sql)
+            .execute(&pool)
+            .await
+            .expect("apply a migration");
+    }
     // A template can't be cloned while anything is connected to it.
     pool.close().await;
 }
@@ -133,6 +133,12 @@ async fn fresh_store() -> PgRunStore {
 async fn the_postgres_ledger_passes_the_ledger_conformance_suite() {
     let pool = fresh_pool().await;
     conformance::ledger_conformance(&PgLedger::new(pool)).await;
+}
+
+#[tokio::test]
+async fn proposals_in_postgres_pass_the_conformance_suite() {
+    let store = PgProposals::new(fresh_pool().await);
+    conformance::proposal_store_conformance(&store).await;
 }
 
 #[tokio::test]

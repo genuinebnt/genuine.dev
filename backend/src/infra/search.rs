@@ -11,7 +11,7 @@ use crate::domain::{AiFeature, Kind};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
 use crate::infra::ai_usage::{self, Call, CallKind};
-use crate::infra::embeddings_repo::Scope;
+use agent_ports::stores::PageScope;
 
 /// Delimiters `ts_headline` wraps matched terms in.
 ///
@@ -212,7 +212,7 @@ pub async fn meaning(pool: &PgPool, typed: &str) -> Option<Vec<MeaningHit>> {
         &settings,
         typed,
         MEANING_CHUNKS,
-        Scope::PublishedOnly,
+        PageScope::PublishedOnly,
         &Call::by_reader(pool, CallKind::Embeddings, "Search on the site"),
     )
     .await

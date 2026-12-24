@@ -15,6 +15,7 @@ use genuine_dev::infra::agent::findings::{Finding, TookIn};
 use genuine_dev::infra::agent::given::LeftOut;
 use genuine_dev::infra::agent::memory;
 use genuine_dev::infra::agent::memory_scope::Scope;
+use genuine_dev::infra::agent::stores::Stores;
 use genuine_dev::infra::agent::thread_clear::{self, Holds, Parts};
 use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch, Place};
 use genuine_dev::infra::agent::turn_search;
@@ -47,9 +48,15 @@ async fn tip(pool: &PgPool, thread: Uuid) -> Uuid {
 /// What the next question at the end of the conversation would be shown.
 async fn seen(pool: &PgPool, thread: Uuid) -> context::Carried {
     let last = tip(pool, thread).await;
-    context::assemble(pool, thread, Some(last), &LeftOut::default())
-        .await
-        .expect("context")
+    context::assemble(
+        pool,
+        &Stores::postgres(pool),
+        thread,
+        Some(last),
+        &LeftOut::default(),
+    )
+    .await
+    .expect("context")
 }
 
 /// Asks `prompt` at `place` and answers it.
@@ -215,9 +222,15 @@ async fn what_the_owner_left_out_is_not_given_to_the_model() {
         let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
         let pool = pool.clone();
         async move {
-            context::assemble(&pool, thread, Some(run), &LeftOut::from_names(&names))
-                .await
-                .expect("context")
+            context::assemble(
+                &pool,
+                &Stores::postgres(&pool),
+                thread,
+                Some(run),
+                &LeftOut::from_names(&names),
+            )
+            .await
+            .expect("context")
         }
     };
 

@@ -7,13 +7,14 @@
 
 mod support;
 
+use agent_ports::stores::PageScope;
 use genuine_dev::app::ports::{
     ContentRepository, DocumentAdjacencyRepository, DocumentIndexRepository, ReactionRepository,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Lifecycle, SeriesPlacement, Slug, Status};
 use genuine_dev::infra::discover;
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
-use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow, Scope};
+use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
 use genuine_dev::infra::redirects::PgRedirectRepository;
 use genuine_dev::infra::repo::{
@@ -785,7 +786,7 @@ async fn nearest_chunks_ranks_by_similarity_and_ignores_other_models() {
     .unwrap();
 
     let chunks =
-        embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 10, Scope::EveryDocument)
+        embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 10, PageScope::EveryPage)
             .await
             .unwrap();
 

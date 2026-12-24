@@ -7,7 +7,7 @@
 
 use scraper::{ElementRef, Html, Node};
 
-use crate::domain::retrieval::Section;
+use agent_core::retrieval::Section;
 
 /// The page's prose cut at its headings, each stretch under the anchor a link can jump to. A stretch with no words (a
 /// heading directly above another) is left out.

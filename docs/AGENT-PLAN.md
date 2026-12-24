@@ -294,7 +294,7 @@ save (ADR-026/027). Changes, all driven by evals not taste:
 **Lives in.** `infra/embeddings_repo.rs`, `infra/ai/embeddings.rs` (extended), `infra/agent/tools/retrieval.rs`.
 
 - [x] P2 Retrieval tool with scope filter and heading anchors (2026-12-22: `site.passages` for published pages and `docs.passages` for the owner's, the scope fixed per tool and in every query; one passage per page with its heading's anchor; `tests/hybrid_retrieval.rs`. No live model has called them. ADR 2026-12-22-hybrid-retrieval-exact-scan)
-- [ ] P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions — partial, not ticked (2026-12-22: built for posts (`infra::retrieval`, words and vectors at once, `domain::retrieval::fuse`, words alone when embeddings are off or fail) and for memories (2026-12-21), tested with stand-in embedders. The eval is NOT done: there are no recorded owner questions and no live embedding key. Only the word-only fallback was measured, on questions written by the builder ([perf/retrieval-b4.md](perf/retrieval-b4.md)))
+- [ ] P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions — partial, not ticked (2026-12-22: built for posts (`infra::retrieval`, words and vectors at once, `agent_core::retrieval::fuse`, words alone when embeddings are off or fail) and for memories (2026-12-21), tested with stand-in embedders. The eval is NOT done: there are no recorded owner questions and no live embedding key. Only the word-only fallback was measured, on questions written by the builder ([perf/retrieval-b4.md](perf/retrieval-b4.md)))
 - [x] (partial 2026-12-21: memories are embedded and recalled by meaning (migration 0106); past runs are not) P2 Corpora: memories, past runs 2026-12-22: past chats and routine runs are embedded and searched by meaning as well (ADR 2026-12-22-past-chats-by-meaning).
 - [ ] P3 Corpora: cover catalogue, UI manifest (2026-12-23: the cover catalogue needs no corpus, the cover card of `docs.offer_covers` reads it in the browser; left: the UI manifest)
 - [x] P2 Reader helper retrieval over published posts (Companion "Not built" item) *Checked against master 2026-12-22: the guests' reader spec holds the `site` pack, whose `site.search` reads published posts only.*
@@ -3015,31 +3015,31 @@ and a Postgres version, and both pass the same list of cases, as the run log alr
 owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector`), without a crate of its own.
 - [ ] P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
 - [ ] P1 Conversations: threads, turns, running summary, search over past turns, clear and undo
-- [ ] P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
-- [ ] P1 Proposals: leave, list, decide once, go stale
+- [x] (2026-12-24, `agent_ports::stores::PageIndex`, `infra/page_index.rs`, `agent_core::retrieval`) P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
+- [x] (2026-12-24, `agent_ports::stores::ProposalStore`, ADR 2026-12-24-assistant-stores-behind-traits) P1 Proposals: leave, list, decide once, go stale
 - [ ] P1 Usage: what a call cost, and what a day or month holds for each audience
 - [ ] P1 The host reaches these five stores only through the interfaces; a check fails when SQL on their tables turns up elsewhere
 - [ ] P2 Start-up says which stores keep nothing across a restart, and `require_durable` refuses to start with one
 
 **71.2 The current MCP version.** Our server speaks 2025-06-18 and our client 2025-03-26. The current one, 2026-07-28, drops the handshake and
 sessions: each request carries its version, and a result says whether it is complete or needs an answer. Older clients and servers keep working.
-- [ ] P1 Server: `server/discover`, version and capabilities read from each request, `Mcp-Method` and `Mcp-Name` checked against the body, `resultType`, `ttlMs` and `cacheScope`, the new error codes; 2025-06-18 and older still answered with the handshake
+- [x] (2026-12-24, `infra/agent/mcp_wire.rs`, ADR 2026-12-24-mcp-current-version; tests/mcp_server.rs and curl) P1 Server: `server/discover`, version and capabilities read from each request, `Mcp-Method` and `Mcp-Name` checked against the body, `resultType`, `ttlMs` and `cacheScope`, the new error codes; 2025-06-18 and older still answered with the handshake
 - [ ] P1 Client: asks each server which version it speaks and uses 2026-07-28 where it can, the handshake elsewhere; an answer that asks for input is a clear refusal, never a silent success
-- [ ] P2 A proposal left through MCP can be followed: its state (waiting, accepted, turned down, out of date) is read back with a tool
+- [x] (2026-12-24, `proposal_state`, only for suggestions that came through MCP) P2 A proposal left through MCP can be followed: its state (waiting, accepted, turned down, out of date) is read back with a tool
 
 **71.3 Working on admin pages.** The assistant's screen actions stop at the editor and at opening a page. A page registers what it has (filters,
 rows, form fields) and the same few actions work on all of them. The rules of §31 hold: named actions, never a click on a place; the person watches,
 and can stop.
-- [ ] P1 `ui.snapshot` names the page's filters with their choices, its rows and what is selected, and its forms with their fields
-- [ ] P1 Set and clear filters, and search, on the pages that have them
-- [ ] P1 Select rows by name, so the owner's own bulk buttons act on them; no action presses one
-- [ ] P1 Fill in the fields of a form. Saving, publishing, sending and deleting stay the person's press; each filled field is marked and goes back with one press
-- [ ] P1 A password, a key or a sign-in field is said to exist and is never read or filled, and a test holds every form to it
+- [x] (2026-12-24, `lib/actions/lists.ts`, `fields.ts`) P1 `ui.snapshot` names the page's filters with their choices, its rows and what is selected, and its forms with their fields
+- [x] (2026-12-24, `ui.set_filter`; tried in a browser on the Library, Images, Trash, Topics and Speed) P1 Set and clear filters, and search, on the pages that have them
+- [x] (2026-12-24, `ui.select_rows`) P1 Select rows by name, so the owner's own bulk buttons act on them; no action presses one
+- [x] (2026-12-24, `ui.fill_field` on every settings row with a Save, board AssistantForms; the series, idea and glossary forms are not registered yet) P1 Fill in the fields of a form. Saving, publishing, sending and deleting stay the person's press; each filled field is marked and goes back with one press
+- [x] (2026-12-24, `fields.test.ts`, `secretFields.test.ts`) P1 A password, a key or a sign-in field is said to exist and is never read or filled, and a test holds every form to it
 - [ ] P2 A run waits while the tab it works in is hidden
 
 **71.4 From the readiness report.** The money cap for a model with no price, refused questions that used up the readers' day, visitors behind
 Cloudflare and the address in the deploy guide were being fixed when this was written (pull requests 930 and 941) and are not repeated here.
-- [ ] P1 The owner hears about trouble with the assistant without looking: spending at 80 and 100 per cent of the month, and runs that keep failing. Through the notifications that exist, each once
+- [x] (2026-12-24, `infra/ai_usage/notices.rs`, `infra/agent/run_notices.rs`; tests/ai_usage_page.rs, tests/domain_events.rs) P1 The owner hears about trouble with the assistant without looking: spending at 80 and 100 per cent of the month, and runs that keep failing. Through the notifications that exist, each once
 - [ ] P2 A week of real use with the model the owner keeps, written up: failures, cost, memory
 - [ ] P2 A long session with a real model inside the live server's 256 MB (a scripted one of 84 questions peaked at 227 MB)
 - [ ] P2 One run each with a paid OpenAI and a paid Anthropic key; so far only small free Gemini models were tried
