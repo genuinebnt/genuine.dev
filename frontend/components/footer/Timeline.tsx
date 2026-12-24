@@ -16,17 +16,18 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
   const track = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(marks.length - 1);
   const [litTopic, setLitTopic] = useState<string | null>(null);
-  const [drawn, setDrawn] = useState(false);
+  const [growth, setGrowth] = useState<"grown" | "waiting" | "growing">("grown");
   const pointer = useRef("mouse");
   const mark = marks[selected] ?? marks[marks.length - 1];
 
-  // The bars grow once, the first time the track is on screen.
+  // The bars grow once, the first time the track is scrolled to. They wait at nothing out of sight: taken away only when they are seen,
+  // they would blink. A track that is on screen from the start stays as it is.
   useEffect(() => {
     const el = track.current;
     if (!el) return;
     const seen = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      setDrawn(true);
+      if (!entry.isIntersecting) return setGrowth("waiting");
+      setGrowth((before) => (before === "waiting" ? "growing" : before));
       seen.disconnect();
     });
     seen.observe(el);
@@ -71,7 +72,7 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
 
       <div
         ref={track}
-        className={`ft2-track${drawn ? " drawn" : ""}${litTopic ? " sifted" : ""}`}
+        className={`ft2-track${growth === "grown" ? "" : ` ${growth}`}${litTopic ? " sifted" : ""}`}
         style={{ "--slots": slots } as CSSProperties}
         role="slider"
         tabIndex={0}

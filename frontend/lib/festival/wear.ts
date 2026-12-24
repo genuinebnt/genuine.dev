@@ -1,3 +1,4 @@
+import { readerChromeIsAway } from "../readerChrome";
 import type { Place } from "../themeChoices";
 import { ANSWERS, sceneOf, sparks, type Along } from "./alive";
 import { SCENE } from "./backdrop";
@@ -148,6 +149,11 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     worn.delete(element);
     element.removeAttribute("data-worn");
   };
+  /**
+   * Whether a part is only out of sight with the header or the bar at the bottom, which leave while a reader scrolls down. It keeps its
+   * drawing, which the stylesheet fades with the bar: drawn afresh when the bar is back, it would come a moment after it at every page's end.
+   */
+  const isAway = (element: Element) => readerChromeIsAway() && element.closest(".hdr, .dock, .rdr-bar") !== null && element.checkVisibility();
   /** How far a card has been lifted, so its resting place can be told. */
   const liftOf = (element: Element) => {
     const { transform } = getComputedStyle(element);
@@ -270,6 +276,8 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     answer.setNear(true);
   };
   let foot: { pieces: Piece[]; signature: string } | null = null;
+  /** Says that things stand on the timeline's bars, so the stylesheet leaves the bars standing. */
+  const markTimeline = (isWorn: boolean) => document.querySelector(".ft2-track")?.toggleAttribute("data-worn", isWorn);
   const dressFooter = () => {
     if (off.has("footer")) return;
     const footer = document.querySelector("footer.ft2");
@@ -284,6 +292,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     const from = placeOf(front);
     foot ??= { pieces: costume.footer(measured).map((drawing) => put(front, drawing)), signature };
     foot.pieces.forEach((piece) => piece.moveTo(at.left - from.left, at.top - from.top));
+    markTimeline(true);
   };
   let air: { size: string; stop: () => void } | null = null;
   let airPlace: PageAir | null = null;
@@ -356,7 +365,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       if (BESIDE_TITLE.has(kind)) Array.from(element.children).forEach(watchSize);
     }
     const present = new Set<Element>(found.map(({ element }) => element));
-    for (const [element, wear] of worn) if (!present.has(element)) undress(element, wear);
+    for (const [element, wear] of worn) if (!present.has(element) && !isAway(element)) undress(element, wear);
     // Rules hang on it, so writing it again would restyle the whole page.
     if (root.dataset.festivalReady === undefined) root.dataset.festivalReady = "";
   };
@@ -458,6 +467,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       cancelAnimationFrame(making);
       time.stop();
       hideSpot();
+      markTimeline(false);
       air?.stop();
       for (const [element, wear] of worn) undress(element, wear);
       [...pieces.values()].forEach(drop);
