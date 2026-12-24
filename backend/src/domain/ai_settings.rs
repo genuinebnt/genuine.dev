@@ -38,16 +38,39 @@ impl AiProviderKind {
     }
 }
 
+/// Who does the owner's small jobs: form edits, chat summaries, voice notes, glossary drafts and the assistant's double-check.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SmallJobs {
+    /// The lighter model that also answers readers.
+    #[default]
+    Readers,
+    /// The model of the owner's own work.
+    Main,
+}
+
+/// How the readers' model and the owner's share the work when both are set.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct ModelSharing {
+    /// Readers are answered by the owner's model while their own is unavailable, instead of being asked to try later.
+    pub readers_may_use_main: bool,
+    pub small_jobs: SmallJobs,
+}
+
 /// Stored shape — the real key lives here, plaintext, same trust boundary as the
 /// rest of `site_settings`. Never serialized straight back out to a client.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AiSettings {
     pub provider: AiProviderKind,
+    /// The model of the owner's own work. Saved empty when only the readers' model is named, which then does both.
     pub model: String,
-    /// A smaller, cheaper model of the same provider for work that needs no deep thought (a reader's question). Empty or
-    /// missing means the main model does it all. When it is unavailable the main model answers instead.
+    /// A smaller, cheaper model of the same provider for readers' questions and the owner's small jobs. Empty or
+    /// missing means the main model does it all.
     #[serde(default)]
     pub fast_model: Option<String>,
+    #[serde(default)]
+    pub sharing: ModelSharing,
     #[serde(default)]
     pub api_key: Option<String>,
     /// Only meaningful (and shown) for `OpenAiCompatible`.
@@ -63,6 +86,7 @@ impl AiSettings {
             provider: AiProviderKind::Anthropic,
             model: "claude-sonnet-5".to_owned(),
             fast_model: None,
+            sharing: ModelSharing::default(),
             api_key: None,
             base_url: None,
         }
@@ -76,8 +100,26 @@ impl AiSettings {
             .filter(|name| !name.is_empty())
     }
 
-    /// These settings with the model swapped for the fast one, when there is one (same provider and key): for work
-    /// that needs no deep thought.
+    /// These settings with the readers' model doing the owner's work too when it is the only one named. The other way
+    /// round needs nothing: every use of the readers' model already means the main one when there is none.
+    pub fn with_one_model_for_both(mut self) -> Self {
+        if self.model.trim().is_empty()
+            && let Some(only) = self.fast_model_name().map(str::to_owned)
+        {
+            self.model = only;
+        }
+        self
+    }
+
+    /// These settings with the model that does the owner's small jobs.
+    pub fn for_small_jobs(self) -> Self {
+        match self.sharing.small_jobs {
+            SmallJobs::Readers => self.fast_route(),
+            SmallJobs::Main => self,
+        }
+    }
+
+    /// These settings with the model swapped for the fast one, when there is one (same provider and key).
     pub fn fast_route(mut self) -> Self {
         if let Some(fast) = self.fast_model_name().map(str::to_owned) {
             self.model = fast;
@@ -86,8 +128,8 @@ impl AiSettings {
     }
 
     pub fn validate(&self) -> Result<(), DomainError> {
-        if self.model.trim().is_empty() {
-            return Err(DomainError::Validation("model is required".into()));
+        if self.model.trim().is_empty() && self.fast_model_name().is_none() {
+            return Err(DomainError::Validation("name at least one model".into()));
         }
         if self.provider == AiProviderKind::OpenAiCompatible {
             let base_url = self.base_url.as_deref().unwrap_or("").trim();
@@ -146,6 +188,7 @@ pub struct AiSettingsView {
     pub provider: AiProviderKind,
     pub model: String,
     pub fast_model: Option<String>,
+    pub sharing: ModelSharing,
     /// `None` when no key is stored; otherwise a masked display copy (`"sk-...ab12"`).
     pub api_key_masked: Option<String>,
     pub base_url: Option<String>,
@@ -157,6 +200,7 @@ impl From<&AiSettings> for AiSettingsView {
             provider: settings.provider,
             model: settings.model.clone(),
             fast_model: settings.fast_model.clone(),
+            sharing: settings.sharing,
             api_key_masked: settings.api_key.as_deref().map(mask_key),
             base_url: settings.base_url.clone(),
         }
@@ -187,6 +231,7 @@ mod tests {
             provider: AiProviderKind::Anthropic,
             model: "claude-sonnet-5".to_owned(),
             fast_model: None,
+            sharing: ModelSharing::default(),
             api_key: Some("sk-ant-abcdefgh1234".to_owned()),
             base_url: None,
         };
@@ -210,6 +255,18 @@ mod tests {
         let stored = serde_json::json!({ "provider": "anthropic", "model": "claude-sonnet-5" });
         let settings: AiSettings = serde_json::from_value(stored).expect("old settings load");
         assert_eq!(settings.fast_model, None);
+        assert_eq!(settings.sharing, ModelSharing::default());
+        assert!(!settings.sharing.readers_may_use_main);
+    }
+
+    #[test]
+    fn small_jobs_go_to_the_model_the_owner_chose_for_them() {
+        let mut settings = AiSettings::default_unconfigured();
+        settings.model = "strong".to_owned();
+        settings.fast_model = Some("light".to_owned());
+        assert_eq!(settings.clone().for_small_jobs().model, "light");
+        settings.sharing.small_jobs = SmallJobs::Main;
+        assert_eq!(settings.for_small_jobs().model, "strong");
     }
 
     #[test]
@@ -219,7 +276,24 @@ mod tests {
     }
 
     #[test]
-    fn rejects_an_empty_model() {
+    fn the_only_model_named_does_both_jobs() {
+        let mut settings = AiSettings::default_unconfigured();
+        settings.model = " ".to_owned();
+        settings.fast_model = Some("light".to_owned());
+        assert!(settings.validate().is_ok());
+        let settings = settings.with_one_model_for_both();
+        assert_eq!(settings.model, "light");
+        assert_eq!(settings.fast_route().model, "light");
+
+        let mut settings = AiSettings::default_unconfigured();
+        settings.model = "strong".to_owned();
+        let settings = settings.with_one_model_for_both();
+        assert_eq!(settings.model, "strong");
+        assert_eq!(settings.fast_route().model, "strong");
+    }
+
+    #[test]
+    fn rejects_settings_that_name_no_model() {
         let mut settings = AiSettings::default_unconfigured();
         settings.model = "  ".to_owned();
         assert!(settings.validate().is_err());
@@ -231,6 +305,7 @@ mod tests {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
             fast_model: None,
+            sharing: ModelSharing::default(),
             api_key: None,
             base_url: None,
         };
@@ -243,6 +318,7 @@ mod tests {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
             fast_model: None,
+            sharing: ModelSharing::default(),
             api_key: None,
             base_url: Some("http://169.254.169.254/latest/meta-data/".to_owned()),
         };
@@ -261,6 +337,7 @@ mod tests {
                 provider: AiProviderKind::OpenAiCompatible,
                 model: "local-model".to_owned(),
                 fast_model: None,
+                sharing: ModelSharing::default(),
                 api_key: None,
                 base_url: Some(raw.to_owned()),
             };
@@ -277,6 +354,7 @@ mod tests {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
             fast_model: None,
+            sharing: ModelSharing::default(),
             api_key: None,
             base_url: Some("file:///etc/passwd".to_owned()),
         };
@@ -289,6 +367,7 @@ mod tests {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
             fast_model: None,
+            sharing: ModelSharing::default(),
             api_key: None,
             base_url: Some("https://api.together.xyz/v1".to_owned()),
         };

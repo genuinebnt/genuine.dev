@@ -89,7 +89,7 @@ async fn tick(pool: &PgPool) -> Result<Scan, AppError> {
     }
     let kind = CallKind::Feature(AiFeature::Glossary);
     let call = Call::by_itself(pool, kind, "Looked for glossary terms").judged();
-    let model = MeteredModel::new(settings.fast_route(), call.clone());
+    let model = MeteredModel::new(settings.for_small_jobs(), call.clone());
     let scan = scan_next(pool, &model).await?;
     if let Scan::Read { suggested } = scan {
         call.was_useful(suggested > 0).await;

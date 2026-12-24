@@ -247,7 +247,7 @@ function KeyPanel({ usage }: { usage: UsageKey }) {
         {usage.others.map((other) => (
           <span key={other.name}>
             {" "}
-            {other.name} {other.name === "Quick jobs" ? "have" : "has"} {other.name === "Quick jobs" ? "their" : "its"} own limit: {countText(other.used)} of {countText(other.limit)} today.
+            {other.name}, with a limit of its own: {countText(other.used)} of {countText(other.limit)} today.
           </span>
         ))}
       </p>

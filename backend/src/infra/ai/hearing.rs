@@ -18,10 +18,10 @@ const MAX_TOKENS: u32 = 2_048;
 /// What the model answers for a recording with no words in it; an empty answer would read as a failure.
 const NOTHING_SAID: &str = "[nothing said]";
 
-/// The settings of the first model that hears: the small model when it does (writing down words needs no deep thought),
-/// the main one, then the extra models. `None` when none of them does or none has a key.
+/// The settings of the first model that hears: the one for small jobs when it does (writing down words needs no deep
+/// thought), the main one, then the extra models. `None` when none of them does or none has a key.
 pub fn listener(main: &AiSettings, extras: &[ExtraModel]) -> Option<AiSettings> {
-    [main.clone().fast_route(), main.clone()]
+    [main.clone().for_small_jobs(), main.clone()]
         .into_iter()
         .chain(extras.iter().map(super::extra_as_settings))
         .find(|settings| senses::of(settings).hears && resolve_api_key(settings).is_some())

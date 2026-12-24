@@ -41,6 +41,7 @@ import {
   type AiFeaturesView,
   type AiProviderKind,
   type AiSettingsView,
+  type ModelSharing,
   type AiUsageSummary,
   type EmbeddingProviderKind,
   type EmbeddingSettingsView,
@@ -53,6 +54,18 @@ import { refreshAiGate } from "../../../../lib/ai/useAiGate";
 import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import Meter from "../../../../components/ui/Meter";
+
+const USUAL_SHARING: ModelSharing = { readers_may_use_main: false, small_jobs: "readers" };
+
+const READERS_FALLBACK: { value: "wait" | "main"; label: string }[] = [
+  { value: "wait", label: "Ask to try later" },
+  { value: "main", label: "Use your model" },
+];
+
+const SMALL_JOBS: { value: ModelSharing["small_jobs"]; label: string }[] = [
+  { value: "readers", label: "Readers' model" },
+  { value: "main", label: "Your model" },
+];
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -193,6 +206,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
   const [provider, setProvider] = useState<AiProviderKind>("anthropic");
   const [model, setModel] = useState("");
   const [fastModel, setFastModel] = useState("");
+  const [sharing, setSharing] = useState<ModelSharing>(USUAL_SHARING);
   const [baseUrl, setBaseUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -203,6 +217,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
     setProvider(view.provider);
     setModel(view.model);
     setFastModel(view.fast_model ?? "");
+    setSharing(view.sharing);
     setBaseUrl(view.base_url ?? "");
     onConnected(Boolean(view.api_key_masked));
   }, [onConnected]);
@@ -217,8 +232,9 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
     try {
       await adminPutAiSettings({
         provider,
-        model,
+        model: model.trim(),
         fast_model: fastModel.trim() || null,
+        sharing,
         base_url: provider === "openai-compatible" ? baseUrl : null,
         ...(apiKey !== undefined ? { api_key: apiKey } : {}),
       });
@@ -234,9 +250,9 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
 
   // A Base URL typed under another provider is hidden, so it is not a change the owner can see or reset.
   const showsBaseUrl = provider === "openai-compatible";
-  const draft = { provider, model, fastModel: fastModel.trim(), baseUrl: showsBaseUrl ? baseUrl : "" };
+  const draft = { provider, model, fastModel: fastModel.trim(), readersMayUseMain: sharing.readers_may_use_main, smallJobs: sharing.small_jobs, baseUrl: showsBaseUrl ? baseUrl : "" };
   const savedDraft = saved
-    ? { provider: saved.provider, model: saved.model, fastModel: saved.fast_model ?? "", baseUrl: showsBaseUrl ? (saved.base_url ?? "") : "" }
+    ? { provider: saved.provider, model: saved.model, fastModel: saved.fast_model ?? "", readersMayUseMain: saved.sharing.readers_may_use_main, smallJobs: saved.sharing.small_jobs, baseUrl: showsBaseUrl ? (saved.base_url ?? "") : "" }
     : draft;
   const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
 
@@ -250,6 +266,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
       setProvider(saved.provider);
       setModel(saved.model);
       setFastModel(saved.fast_model ?? "");
+      setSharing(saved.sharing);
       setBaseUrl(saved.base_url ?? "");
     },
   });
@@ -262,18 +279,40 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
       <SettingField id="ai-provider" label="Provider" {...field("provider", () => saved && setProvider(saved.provider))}>
         <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
       </SettingField>
-      <SettingField id="ai-model" label="Model" labelFor="ai-model-input" wide {...field("model", () => saved && setModel(saved.model))}>
-        <input {...fieldProps("code")} id="ai-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+      <SettingField id="ai-model" label="Model for your work" labelFor="ai-model-input" help="The assistant, the editor's Ask AI and reviews. Worth a stronger model than the one readers get." wide {...field("model", () => saved && setModel(saved.model))}>
+        <input {...fieldProps("code")} id="ai-model-input" className="k-inp mono" value={model} placeholder={fastModel.trim() || undefined} onChange={(e) => setModel(e.target.value)} />
       </SettingField>
       <SettingField
         id="ai-fast-model"
-        label="Fast model"
+        label="Model for readers"
         labelFor="ai-fast-model-input"
-        help="A smaller model of the same provider for visitors' questions. If it is down, the main model answers. Leave it empty to use the main model for everything."
+        help="Answers readers' questions. A lighter model of the same provider fits here. Fill in only one of the two and it does both jobs."
         wide
         {...field("fastModel", () => saved && setFastModel(saved.fast_model ?? ""))}
       >
-        <input {...fieldProps("code")} id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder="Same as Model" onChange={(e) => setFastModel(e.target.value)} />
+        <input {...fieldProps("code")} id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder={model.trim() || undefined} onChange={(e) => setFastModel(e.target.value)} />
+      </SettingField>
+      <SettingField
+        id="ai-readers-fallback"
+        label="If the readers' model is down"
+        help="Also when it has used up its day. Your model costs more, and readers would use up its limit too."
+        {...field("readersMayUseMain", () => saved && setSharing({ ...sharing, readers_may_use_main: saved.sharing.readers_may_use_main }))}
+      >
+        <Segmented
+          label="If the readers' model is down"
+          value={sharing.readers_may_use_main ? "main" : "wait"}
+          options={READERS_FALLBACK}
+          onChange={(choice) => setSharing({ ...sharing, readers_may_use_main: choice === "main" })}
+          color="var(--vio)"
+        />
+      </SettingField>
+      <SettingField
+        id="ai-small-jobs"
+        label="Your small jobs"
+        help="Form edits, chat summaries, voice notes, glossary drafts and the assistant's double-check."
+        {...field("smallJobs", () => saved && setSharing({ ...sharing, small_jobs: saved.sharing.small_jobs }))}
+      >
+        <Segmented label="Your small jobs" value={sharing.small_jobs} options={SMALL_JOBS} onChange={(small_jobs) => setSharing({ ...sharing, small_jobs })} color="var(--vio)" />
       </SettingField>
       {showsBaseUrl && (
         <SettingField id="ai-base" label="Base URL" labelFor="ai-base-input" wide {...field("baseUrl", () => saved && setBaseUrl(saved.base_url ?? ""))}>
