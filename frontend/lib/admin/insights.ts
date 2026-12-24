@@ -6,7 +6,8 @@ export type InsightFact = { name: string; value: string | number | Array<string 
 export type AgentInsight = {
   key: string;
   detector: string;
-  severity: "note" | "warn" | "act";
+  /** `calm` is only good to know: it takes a place that no finding needs. */
+  severity: "calm" | "note" | "warn" | "act";
   /** `new` the first time it is shown. */
   state: string;
   headline: string;
@@ -23,6 +24,8 @@ export type AgentInsight = {
 
 export type AgentInsights = {
   insights: AgentInsight[];
+  /** How many more wait behind these: as many can be set aside before a place would stay empty. */
+  spare: number;
   /** Why the list is empty: too little history to judge, or nothing worth saying. */
   quiet: "not_enough_data" | "nothing" | null;
   /** The browser zone the times are written in; null while Settings names one. */
@@ -126,6 +129,16 @@ export const DETECTOR_LABELS: Record<string, string> = {
   calendar_gap: "Calendar gap",
   email_clash: "Email clash",
   contradicting_claims: "Different figures",
+  draft_in_hand: "Draft in hand",
+  next_out: "Next out",
+  still_read: "Still read",
+  read_to_end: "Read to the end",
+  views_rising: "Views",
+  newest_post: "Newest post",
+  reading_in_all: "In all",
+  longest_post: "Longest post",
+  first_post: "First post",
+  next_post: "Next post",
 };
 
 /** What part of the site a health card is about: the word and the icon it carries on the admin home. */
@@ -164,6 +177,9 @@ export function healthRow(count: number, width: number): { shown: number; waitin
   return { shown, waiting: count - shown };
 }
 
+/** What marks a card that fills a free place apart from a finding, wherever one is shown. */
+export const GOOD_TO_KNOW = "Good to know";
+
 /** What the checks watch, in the order Settings → Insights lists them. */
 const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
   {
@@ -178,6 +194,10 @@ const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Links between pages", ids: ["orphan_post", "isolated_pages", "dead_end_hub", "unbridged_clusters", "missing_pages"] },
   { title: "Site and server", ids: ["backup_age", "restore_drill", "disk_space", "failed_deploy", "error_spike", "pending_migration"] },
   { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "ai_model_gone", "ai_day_runs_out", "ai_same_text", "ai_idle_job", "memories_waiting", "run_failures", "failure_clusters", "assistant_data"] },
+  {
+    title: GOOD_TO_KNOW,
+    ids: ["draft_in_hand", "next_out", "still_read", "read_to_end", "views_rising", "newest_post", "reading_in_all", "longest_post", "first_post", "next_post"],
+  },
 ];
 
 /** The checks by what they watch, each group in its own order; one the page has no group for yet comes last, under "Other". */
@@ -254,8 +274,8 @@ export function bannerFor(section: string, insights: AgentInsight[]): AgentInsig
 }
 
 /** The colour variable a ring takes for each severity, matching the cards. */
-const RING_COLOUR: Record<AgentInsight["severity"], string> = { note: "var(--acc)", warn: "var(--warn)", act: "var(--bad)" };
-const SEVERITY_ORDER: AgentInsight["severity"][] = ["note", "warn", "act"];
+const RING_COLOUR: Record<AgentInsight["severity"], string> = { calm: "var(--vio)", note: "var(--acc)", warn: "var(--warn)", act: "var(--bad)" };
+const SEVERITY_ORDER: AgentInsight["severity"][] = ["calm", "note", "warn", "act"];
 
 /** The pages the Graph rings (slug to colour variable): every slug named in a finding's `ring` fact, the worst severity winning. */
 export function ringsOf(insights: AgentInsight[]): Map<string, string> {

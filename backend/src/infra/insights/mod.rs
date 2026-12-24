@@ -9,6 +9,7 @@ pub mod community;
 pub mod contradictions;
 pub mod gather_analytics;
 pub mod graph;
+pub mod highlights;
 pub mod operations;
 pub mod owner_clock;
 pub mod pack;

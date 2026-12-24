@@ -63,7 +63,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A clearing in the snow, and a wooden board under a cap of it
 - **Footer:** A log cabin among firs, red caps on the tall days of the timeline
 - **In the margins:** Snow comes down
-- **Logo and tab:** A red cap on the logo and on your picture, a glass ball on the tab
+- **Logo and tab:** A red cap on your picture and on the logo, which is red, green and gold; a glass ball on the tab
+- **Menu colours:** Articles in berry red, Series in fir green, Wiki in gold, Explore in night blue
 - **Admin:** Snow and firs by the title, a tree on the 25th; nothing moves
 - **Assistant:** A small tree whose lights come on while it works
 - **Its own options:** Between sections (**Toy railway**, Fir garland); Beside a series (**Fir garland**, Red ribbon); Santa (Never, **Evenings**, All day); Coloured lights (off); Snowfall (Light, **Normal**, Heavy).
@@ -86,7 +87,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** The quay on the morning after, and a board with bulbs round it
 - **Footer:** Lit houses, a couple on a bench, and the odd rocket
 - **In the margins:** Confetti comes down
-- **Logo and tab:** A party hat on your picture, fireworks on the logo and the tab
+- **Logo and tab:** A party hat on your picture, fireworks on the tab and on the logo, which is blue, gold and rose
+- **Menu colours:** Articles in midnight blue, Series in gold, Wiki in rose, Explore in teal
 - **Admin:** Rockets and a quay by the title, a hat on the 1st; nothing moves
 - **Assistant:** A sparkler that burns while it works
 - **Its own options:** Between sections (**Minutes to midnight**, Paper flags); Harbour clock (**Five to midnight**, The real time); Fireworks (Few, **Normal**, Many).
@@ -110,7 +112,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** An ice fisher’s hut with nobody in, and a snowed-in board
 - **Footer:** Birches, reeds, a fox and a fishing hut
 - **In the margins:** A few large flakes come down
-- **Logo and tab:** Earmuffs on your picture, a snowflake on the logo and the tab
+- **Logo and tab:** Earmuffs on your picture, a snowflake on the tab and on the logo, which is ice blue, sea blue and lilac
+- **Menu colours:** Articles in ice blue, Series in sea blue, Wiki in lilac, Explore in fir green
 - **Admin:** Skaters and a hut by the title; nothing moves
 - **Assistant:** A snowflake that grows while it works
 - **Its own options:** Between sections (**Footprints**, Frost); Cards (**Clear ice**, Frost in a corner); Northern lights (on); Snowfall (Light, **Normal**, Heavy).
@@ -133,7 +136,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A round garden gate open on the lake, and a notice under a tiled roof
 - **Footer:** A plum branch with two lanterns, and tea laid out under a third
 - **In the margins:** Plum petals come down
-- **Logo and tab:** A mandarin on your picture, a lantern on the logo and the tab
+- **Logo and tab:** A mandarin on your picture, a lantern on the tab and on the logo, which is red, gold and jade
+- **Menu colours:** Articles in lantern red, Series in gold, Wiki in jade, Explore in plum
 - **Admin:** Dinner in a pavilion, firecrackers by the calendar
 - **Assistant:** A small lantern that glows while it works
 - **Its own options:** Animal of the year (on); Dragon (on); Plum petals (Few, **Normal**, Many).
@@ -156,7 +160,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A letter that was never delivered, and a sealed envelope that says why
 - **Footer:** A hedge in flower with two birds, and a letter box
 - **In the margins:** Rose petals come down
-- **Logo and tab:** Lace round your picture, a letter on the logo and the tab
+- **Logo and tab:** Lace round your picture, a letter on the tab and on the logo, which is red, rose and violet
+- **Menu colours:** Articles in red, Series in rose, Wiki in violet, Explore in rose gold
 - **Admin:** A garden by the title, a letter on the 14th; nothing moves
 - **Assistant:** A heart sewn stitch by stitch while it works
 - **Its own options:** Letter on the cards (on); Swans (on); Rose petals (Few, **Normal**, Many).
@@ -179,7 +184,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A boat adrift in the garden, and a votive board in a small red gate
 - **Footer:** A long branch in flower, falling petals and a stone lantern
 - **In the margins:** Cherry petals come down
-- **Logo and tab:** A flower on your picture, and another on the logo and the tab
+- **Logo and tab:** A flower on your picture, and another on the tab and on the logo, which is pink, leaf green and lilac
+- **Menu colours:** Articles in blossom pink, Series in leaf green, Wiki in lilac, Explore in sky blue
 - **Admin:** The garden by the title; nothing moves
 - **Assistant:** A cherry flower that opens petal by petal while it works
 - **Its own options:** Between sections (**Stream**, Blossom branch); Lanterns on the bough (on); Cherry petals (Few, **Normal**, Many).
@@ -202,7 +208,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A rabbit’s burrow, and a painted egg on a post
 - **Footer:** A meadow, with the rabbit at the end
 - **In the margins:** Butterflies by day, fireflies by night
-- **Logo and tab:** Rabbit ears on your picture, an egg on the logo and the tab
+- **Logo and tab:** Rabbit ears on your picture, an egg on the tab and on the logo, which is sky blue, yolk and pink
+- **Menu colours:** Articles in sky blue, Series in yolk yellow, Wiki in pink, Explore in grass green
 - **Admin:** The hunt by the title, a basket on the Sunday; nothing moves
 - **Assistant:** An egg that is painted while it works
 - **Its own options:** Candy canes (on); Rabbit ears (on); Eggs (**Pastel**, Bright, Gold).
@@ -225,7 +232,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A camp off the edge of the chart, and a star chart on a stand
 - **Footer:** A stargazer by a tent; the timeline is a figure of stars
 - **In the margins:** A few stars twinkle at night
-- **Logo and tab:** A ring round your picture, a moon on the logo and the tab
+- **Logo and tab:** A ring round your picture, a moon on the tab and on the logo, which is midnight blue, gold and violet
+- **Menu colours:** Articles in midnight blue, Series in moon gold, Wiki in violet, Explore in northern light green
 - **Admin:** The camp by the title; nothing moves
 - **Assistant:** Two moons that go round while it works
 - **Its own options:** Shooting stars (Never, **Now and then**, Often); Constellations (on); People at the telescope (on).
@@ -248,7 +256,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A path that parts in the orchard, and a slice of a trunk for a board
 - **Footer:** Maples over heaps of leaves, a hedgehog and a crate of apples
 - **In the margins:** Maple leaves come down
-- **Logo and tab:** Leaves behind your picture, one on the logo and the tab
+- **Logo and tab:** Leaves behind your picture, one on the tab and on the logo, which is orange, gold and dark red
+- **Menu colours:** Articles in burnt orange, Series in gold, Wiki in dark red, Explore in moss
 - **Admin:** The orchard by the title; nothing moves
 - **Assistant:** Leaves that whirl round while it works
 - **Its own options:** Between sections (**Fence**, Twig with leaves); Gust of wind (on); Falling leaves (Few, **Normal**, Many).
@@ -271,7 +280,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A house with nobody home, and a crooked old board
 - **Footer:** Pumpkins, an owl on a fence and a spider on a thread
 - **In the margins:** A few dead leaves come down
-- **Logo and tab:** Bat’s wings on your picture, a pumpkin on the logo and the tab
+- **Logo and tab:** Bat’s wings on your picture, a pumpkin on the tab and on the logo, which is orange, purple and moss
+- **Menu colours:** Articles in pumpkin orange, Series in purple, Wiki in moss, Explore in blood red
 - **Admin:** The patch by the title, a pumpkin on the 31st; nothing moves
 - **Assistant:** Bats that circle while it works
 - **Its own options:** Between sections (**Iron railings**, Pumpkin vine); Spider webs (on); Bats (None, **Some**, Many); Pumpkin faces (**Friendly**, Scary).
@@ -296,7 +306,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A signpost that names every way but yours, and a page of the map on a post
 - **Footer:** A camp in the hills below a castle
 - **In the margins:** Seeds by day, fireflies by night
-- **Logo and tab:** A traveller’s hat on your picture, a shield on the logo and the tab
+- **Logo and tab:** A traveller’s hat on your picture, a shield on the tab and on the logo, which is blue, gold and forest green
+- **Menu colours:** Articles in shield blue, Series in gold, Wiki in forest green, Explore in dragon red
 - **Admin:** A scholar’s tower by the Library, a signpost by the Calendar; nothing moves
 - **Assistant:** An open book whose pages turn while it works
 - **Its own options:** Sea serpent (on); Trail on the cards (on); Compass rays (on).
@@ -319,7 +330,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A moon with nobody on it, and a beacon that says what is wrong
 - **Footer:** An outpost under a planet with rings
 - **In the margins:** Specks that hang there and hardly move
-- **Logo and tab:** A helmet round your picture, a planet on the logo and the tab
+- **Logo and tab:** A helmet round your picture, a planet on the tab and on the logo, which is violet, gold and red
+- **Menu colours:** Articles in violet, Series in gold, Wiki in red, Explore in ice blue
 - **Admin:** A shuttle by the Library, a dish by the Calendar; nothing moves
 - **Assistant:** Two small worlds that go round while it works
 - **Its own options:** Passing ships (on); Instruments (**Amber**, Green, Blue); Stars (Few, **Normal**, Many).
@@ -342,7 +354,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A piece of ground somebody forgot to build, and a block with a sign on it
 - **Footer:** The end of the level, with the fox at the flag
 - **In the margins:** Now and then the glint of a gem
-- **Logo and tab:** Fox ears on your picture, a gem on the logo and the tab
+- **Logo and tab:** Fox ears on your picture, a gem on the tab and on the logo, which is mint, red and violet
+- **Menu colours:** Articles in gem green, Series in red, Wiki in violet, Explore in coin yellow
 - **Admin:** Boxes of finds by the Library, a step for each day by the Calendar; nothing moves
 - **Assistant:** The fox runs while it works
 - **Its own options:** Fox (**Orange**, Arctic white, Midnight blue); Score (on); Clouds (on).
@@ -365,7 +378,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A stop where the last train has gone, and a sign that flickers no more
 - **Footer:** Roofs with small signs, and a noodle stall
 - **In the margins:** A little rain at night, lit dust by day
-- **Logo and tab:** Headphones on your picture, towers on the logo and the tab
+- **Logo and tab:** Headphones on your picture, towers on the tab and on the logo, which is pink, cyan and violet
+- **Menu colours:** Articles in pink, Series in cyan, Wiki in violet, Explore in acid green
 - **Admin:** The archive by the Library, a bar by the Calendar; nothing moves
 - **Assistant:** Two tubes of light that chase each other while it works
 - **Its own options:** Rain (Dry, **Drizzle**, Heavy); Hologram (**Long fish**, Curled eel, Nothing); Signs (**Pink and blue**, Amber, Green).
@@ -388,7 +402,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** The end of a quay over open cloud, and a board a drone holds up
 - **Footer:** The city’s edge, with a gardener and a wind turbine
 - **In the margins:** Seeds on their way to another roof
-- **Logo and tab:** A ring of light on your picture, towers on the logo and the tab
+- **Logo and tab:** A ring of light on your picture, a tower in a cloud on the tab and on the logo, which is blue, orange and green
+- **Menu colours:** Articles in blue, Series in sunset orange, Wiki in green, Explore in dawn pink
 - **Admin:** A store of seeds by the Library, a balloon by the Calendar; nothing moves
 - **Assistant:** A small taxi that goes round while it works
 - **Its own options:** Air traffic (on); Wind turbines (on); Clouds (Few, **Normal**, Many).
@@ -411,7 +426,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** The open sea bed, and a board from a wreck between two floats
 - **Footer:** Seaweed, an octopus and a wreck
 - **In the margins:** Bubbles go up
-- **Logo and tab:** A diver’s helmet round your picture, a dome on the logo and the tab
+- **Logo and tab:** A diver’s helmet round your picture, a fish on the tab and on the logo, which is sea green, coral and violet
+- **Menu colours:** Articles in sea green, Series in coral, Wiki in violet, Explore in sand
 - **Admin:** Shells by the Library, jellyfish by the Calendar; nothing moves
 - **Assistant:** A fish that swims round while it works
 - **Its own options:** Shoal of fish (on); Light from above (on); Bubbles (Few, **Normal**, Many).
@@ -434,7 +450,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** Tracks that end at a log, and a scroll in a bamboo frame
 - **Footer:** Bamboo, stone lanterns and someone asleep on a roof
 - **In the margins:** Leaves of bamboo come down
-- **Logo and tab:** A hood on your picture, a throwing star on the logo and the tab
+- **Logo and tab:** A hood on your picture, a throwing star on the tab and on the logo, which is indigo, red and moss
+- **Menu colours:** Articles in indigo, Series in red, Wiki in moss, Explore in lantern gold
 - **Admin:** A keeper of scrolls by the Library, practice by the Calendar; nothing moves
 - **Assistant:** A throwing star that circles while it works
 - **Its own options:** Runner on the roofs (on); Mist (Clear, **Normal**, Thick); Eyes in the leaves (on).
@@ -457,7 +474,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** The platform where the rails stop, and a road crew’s board
 - **Footer:** A shop’s wall, sunflowers and a house with its washing
 - **In the margins:** Seeds by day, fireflies by night
-- **Logo and tab:** A cat on your picture, the sun on the logo and the tab
+- **Logo and tab:** A cat on your picture, the sun on the tab and on the logo, which is orange, blue and green
+- **Menu colours:** Articles in orange, Series in sea blue, Wiki in palm green, Explore in pink
 - **Admin:** The cool side of the street by the Library, a crossing by the Calendar; nothing moves
 - **Assistant:** A fan that turns while it works
 - **Its own options:** Passing train (on); Cat (on); Summer cloud (on).
@@ -480,7 +498,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** A place for a part that was never fitted, and a chip stood on its edge
 - **Footer:** A shop in a chip, a kiosk and towers
 - **In the margins:** Dust, which is as large as a hat here
-- **Logo and tab:** Legs on your picture, a house on the logo and the tab
+- **Logo and tab:** Legs on your picture, a computer chip on the tab and on the logo, which is circuit green, copper and blue
+- **Menu colours:** Articles in circuit green, Series in copper, Wiki in blue, Explore in warning red
 - **Admin:** The house of memory by the Library, the town clock by the Calendar; nothing moves
 - **Assistant:** A chip whose legs light up while it works
 - **Its own options:** Board (**Green**, Blue, Black); Traffic (on); Fans (on).
@@ -503,7 +522,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** The hour that does not exist, and an enamel plate on an iron post
 - **Footer:** A clockmaker’s workshop and the tram to it
 - **In the margins:** Seeds of dandelion clocks
-- **Logo and tab:** A watch case round your picture, a wheel on the logo and the tab
+- **Logo and tab:** A watch case round your picture, a wheel on the tab and on the logo, which is brass, blue and rust
+- **Menu colours:** Articles in brass, Series in blue, Wiki in rust, Explore in old copper green
 - **Admin:** Drawers of parts by the Library, a wheel of days by the Calendar; nothing moves
 - **Assistant:** A wheel let go one tooth at a time while it works
 - **Its own options:** Great clock (**The reader’s time**, Ten past ten); Tram (on); Smoke (on).
@@ -526,7 +546,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** The shelf something is missing from, and a notice on a brass stand
 - **Footer:** The stacks by night and the box for returns
 - **In the margins:** Dust, and now and then a card out of a book
-- **Logo and tab:** A sleeper over a book on your picture, books on the logo and the tab
+- **Logo and tab:** A sleeper over a book on your picture, books on the tab and on the logo, which is wine, teal and amber
+- **Menu colours:** Articles in wine red, Series in teal, Wiki in amber, Explore in ink blue
 - **Admin:** A printing press by the Library, the stamping desk by the Calendar; nothing moves
 - **Assistant:** An open book whose page turns while it works
 - **Its own options:** People (on); Lamps (**Warm**, Green glass); Ladders (on).
@@ -549,7 +570,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Error pages:** Where the road stops, and a road sign that plants have started on
 - **Footer:** What grows between the houses
 - **In the margins:** Seeds and petals on the wind
-- **Logo and tab:** A straw hat on your picture, a seedling on the logo and the tab
+- **Logo and tab:** A straw hat on your picture, a seedling on the tab and on the logo, which is leaf green, brick and slate blue
+- **Menu colours:** Articles in leaf green, Series in brick, Wiki in slate blue, Explore in sunflower
 - **Admin:** An old tree over the books by the Library, a week of seedlings by the Calendar; nothing moves
 - **Assistant:** A flower whose leaves come out one by one while it works
 - **Its own options:** Robot (on); Animals (on); Flowers (Few, **Normal**, Many).

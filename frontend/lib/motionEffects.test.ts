@@ -43,7 +43,7 @@ describe("styles follow the accent and the board motion vocabulary", () => {
   });
 
   // Theme definitions (palettes, the sepia reader theme, theme-preview swatches) and print rules legitimately hold literals.
-  const themeFiles = new Set(["_tokens.scss", "_theme.scss", "_code-highlight.scss", "_post.scss", "_settings.scss", "_series-tags.scss", "_reader.scss"]);
+  const themeFiles = new Set(["_tokens.scss", "_theme.scss", "_festival-colours.scss", "_code-highlight.scss", "_post.scss", "_settings.scss", "_series-tags.scss", "_reader.scss"]);
   it("hardcodes no colour outside theme definitions", () => {
     const literal = /#(?!000\b|fff\b)[0-9a-fA-F]{3,8}\b|rgba?\(/;
     const offenders = sources.filter(([name, css]) => !themeFiles.has(name) && literal.test(css)).map(([name]) => name);

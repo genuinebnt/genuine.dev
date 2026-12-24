@@ -64,7 +64,7 @@ import FillBar from "../ui/FillBar";
 import { ArticlePages } from "./ArticlePages";
 import { articleInsights, INSIGHT_KINDS, type ArticleInsight } from "../../lib/articleInsights";
 import { AgentCaption, AgentInsightCards } from "./AgentInsights";
-import type { AgentInsights } from "../../lib/admin/insights";
+import { GOOD_TO_KNOW, type AgentInsights } from "../../lib/admin/insights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
 import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
@@ -778,7 +778,7 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
 function InsightsPanel({ posts, series, history, lookup, ownerInsights }: { posts: PostItem[]; series: SeriesRecord[]; history: ReadHistory; lookup: TopicLookup; ownerInsights?: AgentInsights }) {
   const agent = useAgentInsights("articles", { drawn: ownerInsights });
   const known = agent.state.mode === "reader";
-  const insights: ArticleInsight[] = agent.state.mode === "agent" ? [] : articleInsights(posts, series, history, (key) => lookup(key).label);
+  const insights: ArticleInsight[] = agent.state.mode === "agent" ? [] : articleInsights(posts, series, history, { labelOf: (key) => lookup(key).label, today: known ? new Date() : null });
   return (
     <section className="ly-pn wri-ins" aria-label="Insights">
       <h5 className="ly-pnh">
@@ -786,13 +786,11 @@ function InsightsPanel({ posts, series, history, lookup, ownerInsights }: { post
         {agent.state.mode === "agent" ? (
           <AgentCaption fetchedAt={agent.state.fetchedAt} busy={agent.state.busy} onRefresh={() => agent.reload(true)} />
         ) : (
-          <span className="wri-cap">From your reading, on this device</span>
+          <span className="wri-cap">Your reading stays on this device</span>
         )}
       </h5>
       {agent.state.mode === "agent" ? (
         <AgentInsightCards data={agent.state.data} pending={agent.pending} onAct={(insight) => void agent.answer(insight, "acted")} onDefer={agent.defer} onUndo={agent.undo} />
-      ) : insights.length === 0 ? (
-        <p className="wri-ins-none">Nothing to point out yet. Read a few posts and this fills in.</p>
       ) : (
         <div className="wri-ins-grid" data-waiting={known ? undefined : ""}>
           {insights.map((insight) => (
@@ -800,6 +798,7 @@ function InsightsPanel({ posts, series, history, lookup, ownerInsights }: { post
               <span className="kind">
                 <i aria-hidden="true" />
                 {INSIGHT_KINDS[insight.kind]}
+                {insight.calm && <em>{GOOD_TO_KNOW}</em>}
               </span>
               <b>{insight.headline}</b>
               <span className="why">{insight.evidence}</span>

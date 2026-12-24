@@ -29,6 +29,11 @@ describe("healthRow", () => {
 });
 
 describe("insight display helpers", () => {
+  it("rings nothing worse because of a card that is only good to know", () => {
+    const finding = (severity: AgentInsight["severity"]) => ({ severity, facts: [{ name: "ring", value: ["a"], source: "" }] }) as unknown as AgentInsight;
+    expect(ringsOf([finding("note"), finding("calm")]).get("a")).toBe("var(--acc)");
+  });
+
   it("labels a known detector and spells out an unknown one", () => {
     expect(detectorLabel("backup_age")).toBe("Backup");
     expect(detectorLabel("some_new_check")).toBe("some new check");

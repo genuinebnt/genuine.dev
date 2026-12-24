@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use agent_insights::{Fact, Finding, Plan, State, Stored, Subject, facts_hash, key};
+use agent_insights::{Fact, Finding, Plan, Severity, State, Stored, Subject, facts_hash, key};
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 
@@ -10,6 +10,15 @@ use crate::error::AppError;
 
 /// The admin home strip, which lists only operations and site health.
 const HEALTH_SURFACE: &str = "home";
+
+/// The columns of an [`InsightRow`].
+macro_rules! row_columns {
+    () => {
+        "key, detector, severity, state, facts, facts_hash, headline, body, action_label, action_href, \
+         ask_label, ask_prompt, subject_kind, subject_id, surfaces, value, confidence, first_seen, \
+         phrased_headline, phrased_body, phrased_for_hash, phrased_at"
+    };
+}
 
 /// A stored insight as the owner's screen shows it.
 #[derive(Debug, Clone, FromRow)]
@@ -40,17 +49,25 @@ pub struct InsightRow {
 }
 
 impl InsightRow {
+    /// Whether this says something good to know instead of something to do.
+    pub fn is_calm(&self) -> bool {
+        Severity::from_word(&self.severity) == Severity::Calm
+    }
+
     /// The facts the sentence rests on; an unreadable column reads as none.
     pub fn facts(&self) -> Vec<Fact> {
         serde_json::from_value(self.facts.clone()).unwrap_or_default()
     }
 
     /// Whether the detector's own sentence is always shown. A note about the site's health says what is wrong and must not
-    /// lose that to a nicer phrase, which the check on numbers and titles cannot notice.
+    /// lose that to a nicer phrase, which the check on numbers and titles cannot notice. A calm one fills a free place, which
+    /// is not worth asking a model for.
     pub fn keeps_its_words(&self) -> bool {
-        self.surfaces
-            .iter()
-            .any(|surface| surface == HEALTH_SURFACE)
+        self.is_calm()
+            || self
+                .surfaces
+                .iter()
+                .any(|surface| surface == HEALTH_SURFACE)
     }
 
     /// The model's wording when it was written for the facts as they are now, else the detector's fixed sentence.
@@ -188,22 +205,66 @@ impl PgInsightStore {
         subject: Option<&Subject>,
         now: OffsetDateTime,
     ) -> Result<Vec<InsightRow>, AppError> {
-        Ok(sqlx::query_as::<_, InsightRow>(
-            "select key, detector, severity, state, facts, facts_hash, headline, body, action_label, action_href, \
-                    ask_label, ask_prompt, subject_kind, subject_id, surfaces, \
-                    value, confidence, first_seen, phrased_headline, phrased_body, phrased_for_hash, \
-                    phrased_at \
-             from insights \
+        Ok(sqlx::query_as::<_, InsightRow>(concat!(
+            "select ",
+            row_columns!(),
+            " from insights \
              where $1 = any(surfaces) \
                and ($3::text is null or (subject_kind = $3 and subject_id = $4)) \
-               and (state in ('new', 'seen') or (state = 'snoozed' and snoozed_until <= $2))",
-        )
+               and (state in ('new', 'seen') or (state = 'snoozed' and snoozed_until <= $2))"
+        ))
         .bind(surface)
         .bind(now)
         .bind(subject.map(|subject| subject.kind.as_str()))
         .bind(subject.map(|subject| subject.id.as_str()))
         .fetch_all(&self.pool)
         .await?)
+    }
+
+    /// The calm cards of a surface that the owner set aside and that are still true, the one due back soonest first: what
+    /// takes a place when no live card is left for it.
+    pub async fn calm_set_aside(
+        &self,
+        surface: &str,
+        now: OffsetDateTime,
+        limit: usize,
+    ) -> Result<Vec<InsightRow>, AppError> {
+        Ok(sqlx::query_as::<_, InsightRow>(concat!(
+            "select ",
+            row_columns!(),
+            " from insights \
+             where $1 = any(surfaces) and severity = $2 and state = 'snoozed' and snoozed_until > $3 \
+             order by snoozed_until limit $4"
+        ))
+        .bind(surface)
+        .bind(Severity::Calm.as_str())
+        .bind(now)
+        .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Dismisses an insight: a finding for as long as it stays true, a calm card until `calm_until`. What is only good to
+    /// know would otherwise run out one by one and leave the same three for good. Returns false when no such insight exists.
+    pub async fn dismiss(&self, id: &str, calm_until: OffsetDateTime) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let detector: Option<String> = sqlx::query_scalar(
+            "update insights set resolved_at = null, \
+                    state = case when severity = $2 then 'snoozed' else 'dismissed' end, \
+                    snoozed_until = case when severity = $2 then $3 end \
+             where key = $1 returning detector",
+        )
+        .bind(id)
+        .bind(Severity::Calm.as_str())
+        .bind(calm_until)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(detector) = detector else {
+            return Ok(false);
+        };
+        event(&mut tx, id, &detector, "dismissed").await?;
+        tx.commit().await?;
+        Ok(true)
     }
 
     /// Records that the owner was shown an insight, once: a new row becomes seen. The denominator of the acted-on

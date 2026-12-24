@@ -10,6 +10,7 @@ use super::calendar::{self, CalendarFacts};
 use super::community::{self, CommunityFacts};
 use super::contradictions::{self, ClaimFacts};
 use super::graph::{self, LinkFacts};
+use super::highlights;
 use super::operations::{self, OperationsFacts};
 use super::owner_clock::OwnerClock;
 use super::shape::Shape;
@@ -27,6 +28,8 @@ pub struct DocFact {
     pub updated_at: OffsetDateTime,
     pub published_at: Option<OffsetDateTime>,
     pub words: usize,
+    /// How long it takes to read, as its page says: the words of its prose, where `words` counts code and drawings too.
+    pub reading_min: i32,
     /// Its cover picture is gone from the server; a post that never had one draws its own cover.
     pub cover_lost: bool,
     pub has_summary: bool,
@@ -68,7 +71,7 @@ pub const RHYTHM_MIN_POSTS: usize = 5;
 
 /// Which screens may show a detector's findings. Articles shows everything; the Library card is the writing
 /// worklist; the admin home strip is operations and site health, so the two never repeat each other.
-fn on(screens: &[&str]) -> Vec<String> {
+pub(super) fn on(screens: &[&str]) -> Vec<String> {
     screens.iter().map(|screen| (*screen).to_owned()).collect()
 }
 
@@ -78,7 +81,7 @@ const HEALTH: [&str; 3] = ["articles", "home", "settings"];
 pub const ANALYTICS: [&str; 2] = ["articles", "analytics"];
 
 /// "today", "yesterday" or "3 days ago": the digit appears only when it is one of the facts.
-fn edited_ago(days: i64) -> String {
+pub(super) fn edited_ago(days: i64) -> String {
     match days {
         0 => "today".to_owned(),
         1 => "yesterday".to_owned(),
@@ -86,7 +89,7 @@ fn edited_ago(days: i64) -> String {
     }
 }
 
-fn days_between(earlier: OffsetDateTime, later: OffsetDateTime) -> i64 {
+pub(super) fn days_between(earlier: OffsetDateTime, later: OffsetDateTime) -> i64 {
     (later - earlier).whole_days().max(0)
 }
 
@@ -147,6 +150,7 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     all.extend(contradictions::detectors());
     all.extend(usage::detectors());
     all.extend(speed::detectors());
+    all.extend(highlights::detectors());
     all
 }
 
@@ -720,15 +724,15 @@ impl Detector<InsightInput> for AiSpend {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use time::Duration;
     use time::macros::datetime;
 
     use super::*;
 
-    const NOW: OffsetDateTime = datetime!(2026-12-21 10:00 UTC);
+    pub const NOW: OffsetDateTime = datetime!(2026-12-21 10:00 UTC);
 
-    fn doc(slug: &str, status: Status) -> DocFact {
+    pub fn doc(slug: &str, status: Status) -> DocFact {
         DocFact {
             slug: slug.to_owned(),
             title: format!("Title of {slug}"),
@@ -737,6 +741,7 @@ mod tests {
             updated_at: NOW,
             published_at: (status == Status::Published).then_some(NOW),
             words: 800,
+            reading_min: 4,
             cover_lost: false,
             has_summary: true,
             images_without_alt: 0,
@@ -746,7 +751,7 @@ mod tests {
         }
     }
 
-    fn input(documents: Vec<DocFact>) -> InsightInput {
+    pub fn input(documents: Vec<DocFact>) -> InsightInput {
         InsightInput {
             documents,
             orphans: Vec::new(),
