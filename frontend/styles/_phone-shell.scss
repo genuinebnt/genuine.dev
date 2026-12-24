@@ -37,12 +37,12 @@
     .hd-t2 { block-size: $tabs; padding: 0; border: 0; }
     .hd-t2 > :not(.pht) { display: none; }
     // The first row leaves with a scroll down; the tabs stay where a thumb finds them.
-    .hd-t1 { transition: opacity var(--dur) var(--ease); }
+    > :is(.hd-t1, .fest-layer) { transition: opacity var(--dur) var(--ease); }
   }
   html[data-chrome="away"] {
     .hdr.paged:not(:has(:focus-visible, [aria-expanded="true"])) {
       transform: translateY(-$row);
-      .hd-t1 { opacity: 0; }
+      > :is(.hd-t1, .fest-layer) { opacity: 0; }
       > .k-line { inset-block: auto -1px; }
     }
   }

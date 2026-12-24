@@ -5,10 +5,10 @@ import { SCENE } from "../backdrop";
 import { branches } from "../branches";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { phase } from "../moon";
-import { at } from "../pen";
+import { at, fill, line } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
-import { trifleOn, withStanding } from "../standing";
+import { driftDown, gusty, onBar, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { halloweenAlive } from "./alive";
 import { bats } from "./bats";
@@ -74,19 +74,31 @@ export const halloween: MakeCostume = (look, moving) => {
 
   // ── The parts of the page ──
   const leafInk = (q: () => number) => tone((light ? 0.78 : 0.72) + q() * 0.2, fallen[Math.floor(q() * 4)]);
+  /** A dry ivy leaf round x, y, its tip `l` from its middle. */
+  const ivy = (g: Pen, x: number, y: number, a: number, l: number, ink: string) =>
+    at(g, x, y, a, l, () => {
+      line(g, ink, 0.16, "M0 .3 Q.06 .7 .26 1");
+      fill(g, ink, "M0 -1 C.16 -.7 .3 -.5 .42 -.42 C.62 -.44 .84 -.5 1 -.58 C.94 -.3 .78 -.02 .64 .1 C.72 .26 .74 .46 .7 .64 C.46 .62 .16 .5 0 .3 C-.16 .5 -.46 .62 -.7 .64 C-.74 .46 -.72 .26 -.64 .1 C-.78 -.02 -.94 -.3 -1 -.58 C-.84 -.5 -.62 -.44 -.42 -.42 C-.3 -.5 -.16 -.7 0 -1 Z");
+      line(g, light ? "rgba(255,246,232,.6)" : "rgba(20,10,6,.45)", 0.09, "M0 .3 V-.7 M0 .3 L.74 -.38 M0 .3 L-.74 -.38");
+    });
   const lying =
     (smallest: number, spread: number): Place =>
     (g, x, y, q, _, wind) => {
-      const size = smallest + q() * spread;
-      leaf(g, x, y - 1 - q() * 1.6, (q() - 0.5) * 0.8 + (q() < 0.5 ? Math.PI : 0) + wind * 5, size, leafInk(q));
+      const [size, turn, ink] = [smallest + q() * spread, q() * TAU, leafInk(q)];
+      if (wind) return ivy(g, x, y - 3, turn + wind * 6, size, ink);
+      // Seen from the side, so it is flatter, and it never lies quite level.
+      at(g, x, y - size * 0.44, (q() - 0.5) * 0.7, 1, () => {
+        g.scale(1, 0.56 + q() * 0.14);
+        ivy(g, 0, 0, turn, size, ink);
+      });
     };
-  const onCard = lying(5, 3.2);
-  const onControl = lying(4, 1.6);
+  const onCard = lying(5, 1.8);
+  const onControl = lying(4, 1);
   const site = pumpkinPatch(look, moving, winged, gourds);
   const onTools = tools(look, { winged, gourds, ground: site, lying: onCard });
 
   const { onCards, trifle } = keepsakes(look, { gourds, site });
-  const card = ({ box, index, isEmpty }: Part): Drawing => {
+  const card = ({ box, index, isEmpty }: Part, at: number | null): Drawing => {
     const reach = box.w > 300 ? 56 : 48;
     const hasWeb = own.webs && index % 3 === 2 && isEmpty({ x: box.w - reach, y: 0, w: reach, h: reach * 0.9 });
     const corners = (g: Pen) => {
@@ -95,18 +107,18 @@ export const halloween: MakeCostume = (look, moving) => {
       g.roundRect(0, 0, box.w, box.h, box.r);
       g.clip();
       const q = seeded(index + reach);
-      const at = web(g, q, box.w, 0, -1, reach, tone(light ? 0.62 : 0.7), 0.5);
+      const onThread = web(g, q, box.w, 0, -1, reach, tone(light ? 0.62 : 0.7), 0.5);
       g.fillStyle = tone(light ? 0.5 : 0.9);
       g.globalAlpha = 0.6;
       for (let i = 0; i < 9; i++) {
-        const [x, y] = at(Math.floor(q() * 8), 0.25 + q() * 0.7);
+        const [x, y] = onThread(Math.floor(q() * 8), 0.25 + q() * 0.7);
         g.beginPath();
         g.arc(x, y, 0.6, 0, TAU);
         g.fill();
       }
       g.restore();
     };
-    return gusty(box, box.w > 500 ? 9 : box.w > 300 ? 6 : 5, index + 3, onCard, hasWeb ? corners : undefined);
+    return gusty(box, at, box.w > 500 ? 9 : box.w > 300 ? 6 : 5, index, onCard, hasWeb ? corners : undefined);
   };
 
   /** The progress ring is the moon, which fills as they read. The number is drawn again on top of it. */
@@ -246,13 +258,14 @@ export const halloween: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
     tile: (part) => {
       const { box, index } = part;
       return {
         area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
         still: (g) => {
           if (!light) rimLight(g, box, 1296 - part.sheetX, 95, 0.75, [244, 156, 82]);
+          scatter(g, box, index % 2 ? 6 : 4, index + 23, onCard, { clearOf: trifleAt.tile(box, index) });
           trifleOn.tile(g, box, index, trifle);
         },
       };
@@ -262,21 +275,12 @@ export const halloween: MakeCostume = (look, moving) => {
       return {
         area: edge(box, 12, 4),
         still: (g) => {
-          scatter(g, box, 2, index + 50, onControl);
+          scatter(g, box, 2, index + 50, onControl, { clearOf: trifleAt.button(box, index) });
           trifleOn.button(g, box, index, trifle);
         },
       };
     },
-    bar: (part) => {
-      const { box, index } = part;
-      return {
-        area: edge(box, 12, 4),
-        still: (g) => {
-          scatter(g, box, box.w > 200 ? 3 : 2, index + 60, onControl);
-          trifleOn.bar(g, part, trifle);
-        },
-      };
-    },
+    bar: (part) => onBar(part, [2, 3], onControl, trifle),
     avatar: wings,
     rule: lines[own.line],
     ring: readingMoon,
@@ -327,11 +331,11 @@ export const halloween: MakeCostume = (look, moving) => {
           site.fence(g, fromRight(1106), fromRight(1190), 0, 9);
           at(g, fromRight(1162), -14.6, 0, 1, () => site.owl(g));
           if (field) {
-            scatter(g, field, 5, 94, onControl);
+            scatter(g, field, 5, 94, onControl, { clearOf: field.w - 26 });
             trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           bars.forEach((bar, i) => {
-            if (i % 4 === 1) leaf(g, bar.x + bar.w / 2 - 3, bar.y - 1.4, ((i % 3) - 1) * 0.4, 6.5, tone(light ? 0.8 : 0.74, fallen[i % 3]));
+            if (i % 4 === 1) ivy(g, bar.x + bar.w / 2, bar.y - 2, i * 2, 4, tone(light ? 0.8 : 0.74, fallen[i % 3]));
           });
         },
       },
@@ -354,7 +358,7 @@ export const halloween: MakeCostume = (look, moving) => {
             const p = (r() + t / PERIOD) % 1;
             const x = r() * w + p * 70 + Math.sin(p * 9 + i) * 12;
             g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 3) * 0.85;
-            leaf(g, x, (-140 + p * 134) * (isLow ? 0.4 : 1), p * 8 + i, 6, tone(0.8, fallen[i % 3]));
+            ivy(g, x, (-140 + p * 134) * (isLow ? 0.4 : 1), p * 8 + i, 4.4, tone(0.8, fallen[i % 3]));
           }
           g.globalAlpha = 1;
         },
@@ -362,7 +366,7 @@ export const halloween: MakeCostume = (look, moving) => {
     ];
   };
 
-  const falling: Falling = { count: 7, seconds: PERIOD, place: (g, x, y, _, i, p) => leaf(g, x, y, p * 9 + i, 6, tone(0.8, fallen[i % 4])) };
+  const falling: Falling = { count: 7, seconds: PERIOD, half: 5.2, place: (g, x, y, _, i, p) => ivy(g, x, y, p * 9 + i, 4.4, tone(0.8, fallen[i % 4])) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, parts, footer, air, ...alive };

@@ -147,6 +147,16 @@ export function tinyThings(look: Look) {
       disc(g, -1, -4.8, 1.1, wash(ink.tin, 0.95), 0.35);
     });
 
+  /** One of those who live here, 7 high, for where another card is right above. `arm` is where one hand is, from the shoulder. */
+  const little = (g: Pen, x: number, y: number, coat: Rgb, arm: readonly [number, number] = [1.6, 2]) =>
+    at(g, x, y, 1, () => {
+      draw(g, "M-.7-2.4L-1 0M.7-2.4L1 0", 1.1, light ? dark : tone(0.6, ink.tin));
+      form(g, "M-1.7-2C-1.8-4.4-1-5 0-5C1-5 1.8-4.4 1.7-2Z", wash(coat, 1), 0.35);
+      draw(g, `M.6-4.2l${arm[0]} ${arm[1]}`, 1, wash(coat, 1));
+      disc(g, 0, -6, 1.25, skin, 0.35);
+      form(g, "M-1.3-6C-1.4-8 1.4-8 1.3-6.2Z", light ? "#4c4450" : "#a08a7a", 0);
+    });
+
   /** Somebody who sits, seen from the front, with an open paper. */
   const waiting = (g: Pen, x: number, y: number, s: number) =>
     at(g, x, y, s, () => {
@@ -169,10 +179,10 @@ export function tinyThings(look: Look) {
       cut(g, "M3.4-8L7-8L7.6-2.8L2.8-2.8Z", far(ink.cream, k, 1), k, 0.6);
       disc(g, 0, -17.6, 2.5, light ? "#7c6656" : "#6f6058", 0.5, 2.7);
     });
-  /** The 64 from the side, on its way to the right. 60 long, 30 high: a person beside it is 15. */
-  const bus = (g: Pen, x: number, y: number, s: number, k = 1) =>
+  /** The 64 from the side, on its way to the right. 60 long, 30 high: a person beside it is 15. `beams` is for where there is room ahead of it for what its lamps light. */
+  const bus = (g: Pen, x: number, y: number, s: number, k = 1, beams = true) =>
     at(g, x, y, s, () => {
-      if (!light) haze(g, 34, -5, 26, 7, 0, tone(0.8, ink.lamp), 0.34 * k);
+      if (!light && beams) haze(g, 34, -5, 26, 7, 0, tone(0.8, ink.lamp), 0.34 * k);
       cut(g, "M-29-4L-29-25C-29-28-27-30-24-30L24-30C28-30 29-27 29.6-22L30-4Z", far(ink.red, k, 0.8), k, 0.7);
       plate(g, -26, -25, 47, 9, 1, pane(k), 0);
       for (let u = -16.6; u < 20; u += 9.4) draw(g, `M${u.toFixed(1)}-25l0 9`, 0.9, far(ink.red, k, 0.9));
@@ -196,6 +206,6 @@ export function tinyThings(look: Look) {
 
   const silk = (alpha: number) => `rgba(${ink.silk},${light ? alpha : alpha * 0.5})`;
 
-  return { ink, pens, dark, white, skin, far, edge, pane, block, cut, silk, ledLamp, bus, fluff, via, track, bench, head, sweeper, cart, waiting, walker };
+  return { ink, pens, dark, white, skin, far, edge, pane, block, cut, silk, ledLamp, bus, fluff, via, track, bench, head, sweeper, cart, little, waiting, walker };
 }
 export type TinyThings = ReturnType<typeof tinyThings>;

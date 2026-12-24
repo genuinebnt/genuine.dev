@@ -17,7 +17,7 @@ export const stroke = (g: Pen, ink: string, width: number, x1: number, y1: numbe
   g.lineTo(x2, y2);
   g.stroke();
 };
-export const fill = (g: Pen, ink: string, path: string) => {
+export const fill = (g: Pen, ink: string | CanvasGradient, path: string) => {
   g.fillStyle = ink;
   g.fill(new Path2D(path));
 };

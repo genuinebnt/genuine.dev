@@ -22,7 +22,7 @@ export const ninja: MakeCostume = (look, moving) => {
   const own = ownOf("ninja", look);
   const mist = { clear: 0, normal: 1, thick: 1.7 }[own.mist];
   const things = ninjaThings(look);
-  const { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, gone, target, scroll, calm, tanuki, brush } = things;
+  const { ink, pens, white, dark, skin, figure, upsideDown, star, stuckStar, kunai, lantern, cane, pine, house, gone, target, scroll, calm, tanuki, brush } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const { wash: evening } = twilight(look, 170);
@@ -226,6 +226,34 @@ export const ninja: MakeCostume = (look, moving) => {
     }
   };
 
+  /** Stalks of grass, highest in their middle and gone after `half` to each side. */
+  const stalks = (g: Pen, half: number, seed: number) => {
+    const q = seeded(seed);
+    for (let x = -half; x < half; x += 2 + q() * 2) {
+      const h = 2.2 + 4.4 * (1 - (x / half) ** 2) * (0.6 + q() * 0.4);
+      draw(g, `M${x.toFixed(1)} 0q0-${(h * 0.6).toFixed(1)} ${((q() - 0.5) * 4).toFixed(1)} -${h.toFixed(1)}`, 1.2, tone(light ? 0.72 : 0.86, q() < 0.6 ? ink.bamboo : ink.pine));
+    }
+  };
+  /** What lies along an edge, by turns: what somebody nobody saw left behind. */
+  const lying: ((g: Pen) => void)[] = [
+    (g) => kunai(g, 0),
+    (g) => (at(g, -7, 0, 1, () => stalks(g, 15, 15)), stuckStar(g, 14, 4.4)),
+    (g) => {
+      // A headband: its plate in front, and the two ends that are tied behind.
+      form(g, "M7-4.6L20-6.4L18.4-4.4L21-3.2L8-2.4Z", wash(ink.red, 0.8), 0.5);
+      form(g, "M7-3.4L21-1.8L19.2-.8L20.4 .4L7 0Z", wash(ink.red, 0.95), 0.5);
+      plate(g, -14, -5.2, 22, 5.2, 1, wash(ink.red, 0.95), 0.5);
+      plate(g, -10.4, -6.2, 14.8, 6.4, 0.9, tone(light ? 0.3 : 0.84, ink.line), 0.6);
+      for (const dx of [-8.8, 2.8]) disc(g, dx, -3, 0.7, dark, 0);
+      form(g, "M-6.2-1.4C-6-4.8-1.6-5.6 0-4.8C0-2.4-3-.8-6.2-1.4Z", dark, 0);
+    },
+    (g) => {
+      // Stones that somebody had the time to put on each other.
+      stalks(g, 12, 8);
+      for (const [dx, dy, rx, ry] of [[0, -1.3, 6.4, 1.5], [-0.6, -3.7, 4.2, 1.2], [0.4, -5.6, 2.4, 0.9]]) disc(g, dx, dy, rx, tone(light ? 0.4 : 0.9, ink.cliff), 0.5, ry);
+    },
+  ];
+
   return worldCostume(look, {
     ...alive,
     period: PERIOD,
@@ -234,28 +262,19 @@ export const ninja: MakeCostume = (look, moving) => {
     scene: { still, movesIn: { x: 1110, y: 0, w: 330, h: 196 }, move },
     cards: {
       half: 20, tall: 36, things: [gone, target, tanuki, scroll, calm],
-      edge: (g, box, x, i) => {
-        // A few stalks of grass, and a star that missed.
-        const q = seeded(i * 13 + 2);
-        const way = x > box.w / 2 ? -1 : 1;
-        for (let k = 0; k < 12; k++) {
-          const dx = way * (12 + q() * 26);
-          draw(g, `M${(x + dx).toFixed(1)} .4q0-3 ${((q() - 0.5) * 4).toFixed(1)} -${(4 + q() * 5).toFixed(1)}`, 0.8, tone(light ? 0.6 : 0.5, q() < 0.6 ? ink.bamboo : ink.pine));
-        }
-        if (i % 2 === 0) star(g, x + way * 46, -1.4, 3.4, 0.5);
-      },
+      edge: (g, x, i, aside) => at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),
     },
     tile: (g, box, i) => {
       // Somebody left a scroll on one of them, and a star in another.
       const x = box.w - box.r - 10;
-      if (i % 4) star(g, x, 0, 3.4, 0.4);
+      if (i % 4) stuckStar(g, x, 6);
       else at(g, x, 0.4, 0.62, () => scroll(g, 0, 0, 0));
     },
     button: (g, x) => star(g, x + 3, -1.4, 3.8, 0.5),
     bar: (g, x, big, i) => {
-      const s = big ? 1 : 0.76;
-      if (i % 2) for (const [dx, h] of [[-4, 13], [0, 16], [5, 11]]) cane(g, x + dx * s, 0.6, h * s, dx * 0.4);
-      else at(g, x, 0.4, s * 0.6, () => scroll(g, 0, 0, 0));
+      const s = big ? 1 : 0.86;
+      if (i % 2) at(g, x, 0.4, s * 0.66, () => scroll(g, 0, 0, 0));
+      else stuckStar(g, x, 6.4 * s);
     },
     avatar: (g) => {
       // A hood tied at the side.
@@ -391,8 +410,12 @@ export const ninja: MakeCostume = (look, moving) => {
       plate(g, x - r * 0.36, bar.y - 6.6, r * 0.72, 1.6, 0.4, tone(light ? 0.84 : 0.7, ink.roof), 0.4);
     },
     air: {
-      count: 14, rounds: 1, rises: false,
-      draw: (g, x, y, i, size, turn) => at(g, x + Math.sin(turn * TAU * 4 + i) * 8, y, 0.7 + size * 0.4, () => form(g, "M-6 0C-2-2.4 3-2 7 0C3 1.4-2 1.4-6 0Z", tone(light ? 0.46 : 0.42, i % 3 ? ink.bamboo : ink.gold), 0.3), Math.sin(turn * TAU * 5 + i * 2) * 1.2),
+      count: 14, rounds: 1, waves: 4, rises: false,
+      one: (i, size) => {
+        const s = 0.7 + size * 0.4;
+        const colour = tone(light ? 0.46 : 0.42, i % 3 ? ink.bamboo : ink.gold);
+        return { half: 7.4 * s, sway: 8, draw: (g, turn) => at(g, 0, 0, s, () => form(g, "M-6 0C-2-2.4 3-2 7 0C3 1.4-2 1.4-6 0Z", colour, 0.3), Math.sin(turn * TAU * 5 + i * 2) * 1.2) };
+      },
     },
   });
 };

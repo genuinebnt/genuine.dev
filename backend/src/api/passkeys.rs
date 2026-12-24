@@ -180,7 +180,9 @@ pub async fn sign_in(
     headers: HeaderMap,
     Json(body): Json<SignIn>,
 ) -> Result<SignedIn, ApiError> {
-    let client = client_ip(&headers);
+    // Counted apart from the passphrase: whoever locks that by guessing from the owner's own
+    // network leaves them this way in.
+    let client = format!("passkey:{}", client_ip(&headers));
     if let LoginGate::Locked { retry_after } = guard.gate(&client) {
         return Err(ApiError::LoginLocked { retry_after });
     }

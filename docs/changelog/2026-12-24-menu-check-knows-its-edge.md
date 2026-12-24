@@ -1,2 +1,2 @@
-## The check for menus left behind by a scroll knows an edge
-- `layout:hidden` scrolls under every menu it opens. A menu above its button that got shorter as the room above went counted as left behind, although it stayed at the button's edge; it failed or not by where the button happened to stand (seen on two pull requests). It now counts only what is no longer at an edge of its button, with a case in the checks' own test.
+## The check for menus left behind by a scroll has a case for one that gets shorter
+- A menu above its button that got shorter as the room above went once failed `layout:hidden`, by where the button happened to stand. The rule was fixed with the footer's drawing; the checks' own test now holds this case beside the one that changes sides.

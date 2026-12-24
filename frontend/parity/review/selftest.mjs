@@ -92,24 +92,26 @@ check("a wide figure in a sticky rail's column", caught("sticky-collision", "fig
 const layoutNew = ["overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "touching", "sticky-collision"];
 const tidy = (await run(fixture("layout-clean.html"), 1440)).filter((finding) => layoutNew.includes(finding.detector));
 check("the clean page raises none of those", tidy.length === 0, JSON.stringify(tidy.map((finding) => `${finding.detector}: ${finding.selector}: ${finding.message}`)));
-/** A button far down a long page that opens a menu under itself, fixed to the window or a part of the page. */
-const menuPage = (position) => `<body style="margin:0;height:3000px"><button style="position:absolute;top:300px;left:100px;height:30px">Open</button><script>
+/** A button far down a long page that opens a menu at itself: fixed to the window, a part of the page, or changing from over the button to under it. */
+const menuPage = (kind) => `<body style="margin:0;height:3000px"><button style="position:absolute;top:300px;left:100px;height:30px">Open</button><script>
   document.querySelector("button").onclick = ({ target }) => {
     const menu = Object.assign(document.createElement("div"), { role: "menu", textContent: "Rename" });
-    menu.style.cssText = "position:${position};left:100px;width:200px;height:120px;top:" + (target.getBoundingClientRect().bottom + 6 + (${position === "absolute"} ? scrollY : 0)) + "px";
+    const under = () => target.getBoundingClientRect().bottom + 6;
+    menu.style.cssText = "position:${kind === "absolute" ? "absolute" : "fixed"};left:100px;width:200px;height:120px;top:" + (${kind === "flipping"} ? target.getBoundingClientRect().top - 126 : under() + (${kind === "absolute"} ? scrollY : 0)) + "px";
+    if (${kind === "flipping"}) addEventListener("scroll", () => (menu.style.top = under() + "px"));
     document.body.append(menu);
   };
 </script>`;
-for (const [position, behind] of [["fixed", 1], ["absolute", 0]]) {
+for (const [kind, behind] of [["fixed", 1], ["absolute", 0], ["flipping", 0]]) {
   const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
   await armPopups(context);
   const page = await context.newPage();
-  await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: menuPage(position) }));
+  await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: menuPage(kind) }));
   await page.goto("http://menu.test/");
   await beginPopups(page);
   await page.click("button");
   const opened = await openedPopups(page);
-  check(`a menu that is ${position} ${behind ? "is left behind by a scroll" : "goes along with a scroll"}`, opened.length === 1 && (await leftBehind(page)).length === behind);
+  check(`a menu that is ${kind} ${behind ? "is left behind by a scroll" : "goes along with a scroll"}`, opened.length === 1 && (await leftBehind(page)).length === behind);
   await context.close();
 }
 

@@ -65,7 +65,7 @@ merged:
 
     v=spf1 include:_spf.mx.cloudflare.net include:<relay's spf> -all
 
-The current record is `v=spf1 ip4:46.224.108.227 -all`, authorising this VPS.
+The current record is `v=spf1 ip4:<this VPS> -all`, authorising this VPS.
 That entry can go: with port 25 blocked the box cannot send mail directly, so it
 is authorising a host that has no way to use the permission.
 

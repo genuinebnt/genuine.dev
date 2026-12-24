@@ -106,8 +106,8 @@ export function cherry(look: Look) {
     if (light) g.stroke();
     g.restore();
   };
-  /** A flowering twig from x, y along `a`: side shoots, flowers in twos and threes, buds at the ends. `den` is how thickly it flowers. */
-  const twig = (g: Pen, x: number, y: number, a: number, l: number, seed: number, { R = 4.4, w = 1.6, den = 1, bend = 0 } = {}) => {
+  /** A flowering twig from x, y along `a`: side shoots, flowers in twos and threes, buds at the ends. `den` is how thickly it flowers, and `under` a line that no flower reaches over. */
+  const twig = (g: Pen, x: number, y: number, a: number, l: number, seed: number, { R = 4.4, w = 1.6, den = 1, bend = 0, under = -Infinity } = {}) => {
     const q = seeded(seed),
       P: [x: number, y: number, angle: number][] = [];
     let px = x,
@@ -150,7 +150,7 @@ export function cherry(look: Look) {
           fl.push([X + (ex - X) * u + (q() - 0.5) * R * 1.7, Y + (ey - Y) * u + (q() - 0.5) * R * 1.7]);
         }
     }
-    for (const [X, Y] of fl) blossom(g, X, Y, R * (0.8 + q() * 0.4), q() * 6, 0.82 + q() * 0.18, 1, (q() - 0.5) * 0.8);
+    for (const [X, Y] of fl) blossom(g, X, Math.max(Y, under + R * 1.3), R * (0.8 + q() * 0.4), q() * 6, 0.82 + q() * 0.18, 1, (q() - 0.5) * 0.8);
     const e = P[20];
     bud(g, e[0], e[1], R * 0.5, e[2]);
   };

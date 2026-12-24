@@ -102,12 +102,13 @@ function watchPopups(stays) {
         const from = scroller.scrollTop;
         const gap = (element) => box(element).top - box(pressed).top;
         const gaps = hanging.map(gap);
-        // A menu that changes sides or gets shorter where the room does is still at an edge of its control.
-        const atItsEdge = (element) => Math.min(Math.abs(box(element).top - box(pressed).bottom), Math.abs(box(pressed).top - box(element).bottom)) <= HANGS_WITHIN;
+        const tops = hanging.map((element) => box(element).top);
+        // A menu with more room on the other side of its control after the scroll changes sides, and still hangs from it.
+        const wentAlong = (element, at) => Math.abs(gap(element) - gaps[at]) <= 2 || (Math.abs(box(element).top - tops[at]) > 2 && hangs(element));
         const down = scroller.scrollHeight - scroller.clientHeight - from >= SCROLLED;
         scroller.scrollTo({ top: from + (down ? SCROLLED : -SCROLLED), behavior: "instant" });
         await frames();
-        const left = hanging.filter((element, at) => element.isConnected && shown(element) && pressed.isConnected && Math.abs(gap(element) - gaps[at]) > 2 && !atItsEdge(element));
+        const left = hanging.filter((element, at) => element.isConnected && shown(element) && pressed.isConnected && !wentAlong(element, at));
         scroller.scrollTo({ top: from, behavior: "instant" });
         await frames();
         return left.map(place);

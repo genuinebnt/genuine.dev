@@ -33,7 +33,7 @@ export function icons(look: Look) {
     g.lineWidth = inked ? width : width * 0.8;
     g.stroke();
   };
-  const stroke = (g: Pen, points: readonly P[], inked: boolean, width = 0.6, colour?: string) => {
+  const stroke = (g: Pen, points: readonly P[], inked: boolean, width = 0.6, colour?: string | CanvasGradient) => {
     g.strokeStyle = colour ?? (inked ? line : pencil);
     g.lineWidth = inked ? width : width * 0.8;
     g.beginPath();
