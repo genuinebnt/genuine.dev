@@ -289,7 +289,7 @@ impl MarkdownRenderer {
                 r#"{run_button}<span class="cp-grp" role="group" aria-label="Look">{find}{view}{split}</span><span class="cp-grp" role="group" aria-label="Take">{copy_all}{zip}{github}</span><span class="cp-grp" role="group" aria-label="Size">{expand}</span><button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
                 r#"{pane_bar}<div class="cp-body" style="--cp-lines: {longest}"><nav class="cp-tree tree" aria-label="Files">{filter}<div class="dir">{title_html}</div><div role="tree" aria-label="Files">{tree}</div></nav>"#,
                 r#"<div class="cp-grip" role="separator" aria-orientation="vertical" aria-label="Resize file list" tabindex="0"></div>"#,
-                r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
+                r#"<div class="cp-main"><div class="cp-tabs">{files_button}<div class="cp-tl" role="tablist" aria-label="Open files">{tabs}</div></div>{panels}"#,
                 r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list, or start at the main file.</span><button type="button" class="k-btn xs" data-open="{current_path}">Open {current_leaf}</button></div></div></div>"#,
                 r#"{narration}"#,
                 r#"<div class="statusb"><span data-cp-file><b data-cp-lang>{current_name}</b></span><span class="wide" data-cp-file data-cp-lines>{current_lines}</span><span class="wide" data-cp-file>UTF-8</span>{entry_label}</div>"#,
@@ -842,7 +842,7 @@ fn render_tabs(files: &[ProjectFile<'_>], uid: &str, open: &[usize], current: us
             let on = if i == current { " on" } else { "" };
             let hidden = if is_open { "" } else { " hidden" };
             format!(
-                r#"<div class="cp-tab{on}" data-path="{path}"{hidden}><button type="button" role="tab" title="{path}" id="{uid}-t{i}" aria-controls="{uid}-p{i}" aria-selected="{selected}"{stop}>{name}</button><button type="button" class="x" aria-label="Close {name}" tabindex="-1">{CLOSE_ICON}</button></div>"#,
+                r#"<div class="cp-tab{on}" data-path="{path}"{hidden}><button type="button" role="tab" aria-keyshortcuts="Delete" title="{path}" id="{uid}-t{i}" aria-controls="{uid}-p{i}" aria-selected="{selected}"{stop}>{name}</button><button type="button" class="x" title="Close {name}" aria-hidden="true" tabindex="-1">{CLOSE_ICON}</button></div>"#,
                 path = escape_html(&file.path),
                 selected = i == current,
                 stop = if i == current { "" } else { r#" tabindex="-1""# },
@@ -1110,7 +1110,7 @@ mod tests {
     fn tabs_carry_the_full_path_and_the_explorer_filter_waits_for_six_files() {
         let html = render(PROJECT).html;
         assert!(
-            html.contains(r#"role="tab" title="src/queue.rs""#),
+            html.contains(r#"role="tab" aria-keyshortcuts="Delete" title="src/queue.rs""#),
             "{html}"
         );
         assert!(!html.contains("data-cp-filter"), "{html}");

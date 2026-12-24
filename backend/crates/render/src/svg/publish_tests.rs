@@ -231,6 +231,28 @@ fn a_drawing_for_a_phone_is_kept_apart_from_the_wide_one() {
 }
 
 #[test]
+fn a_drawing_for_a_phone_that_has_no_name_takes_the_wide_ones() {
+    let named = |phone: &str| {
+        let both = format!(
+            r#"<svg viewBox="0 0 640 80"><title>Two queues</title><rect/></svg><svg data-for="phone" viewBox="0 0 372 200"{phone}</svg>"#
+        );
+        published(&both).phone.expect("the second drawing")
+    };
+    assert!(named("><circle/>").contains(r#"aria-label="Two queues""#));
+    assert!(!named("><title>Stacked</title><circle/>").contains("Two queues"));
+}
+
+#[test]
+fn a_picture_with_no_name_is_read_out_by_what_it_holds() {
+    let role = |inside: &str| {
+        let drawing = format!(r#"<svg viewBox="0 0 9 9" role="img">{inside}</svg>"#);
+        published(&drawing).svg.contains("role=")
+    };
+    assert!(!role("<text>Queue</text>"));
+    assert!(role("<title>A queue</title><text>Queue</text>"));
+}
+
+#[test]
 fn a_tool_that_reads_the_picture_gets_the_first_one() {
     let block = ":::diagram\n<svg><svg/></svg>\n<svg data-for=\"phone\"><g/></svg>\n:::";
     let at = first_drawing(block).expect("a drawing");

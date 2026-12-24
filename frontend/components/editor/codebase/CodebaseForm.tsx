@@ -470,8 +470,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               <div className="cp-tabs" role="tablist" aria-label="Open files">
                 {openTabs.map((path) => (
                   <div key={path} className={`cp-tab${path === activePath ? " on" : ""}${isDirty(path) ? " dirty" : ""}`}>
-                    <button type="button" role="tab" aria-selected={path === activePath} data-tip={path} onClick={() => open(path)}>{baseName(path)}</button>
-                    <button type="button" className="x" aria-label={`Close ${path}`} data-tip="Close" onClick={() => close(path)}>×</button>
+                    <button type="button" role="tab" aria-keyshortcuts="Delete" aria-selected={path === activePath} data-tip={path} onClick={() => open(path)} onKeyDown={(e) => { if (e.key === "Delete") close(path); }}>{baseName(path)}</button>
+                    <button type="button" className="x" aria-hidden="true" tabIndex={-1} data-tip="Close (Delete)" onClick={() => close(path)}>×</button>
                   </div>
                 ))}
               </div>

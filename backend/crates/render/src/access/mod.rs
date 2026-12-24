@@ -14,8 +14,9 @@ use std::sync::LazyLock;
 
 use serde::Serialize;
 
-use crate::catalogue::{self, Drawing};
+use crate::catalogue::{self, ToldBy};
 
+pub mod calm;
 pub(crate) mod themes;
 
 /// Longest a moving figure may play on its own before a reader needs a way to stop it (WCAG 2.2.2).
@@ -75,8 +76,10 @@ struct Region {
 /// Every accessibility and motion problem in `markdown`, in line order.
 pub fn audit(markdown: &str) -> Vec<AccessIssue> {
     let mut issues = Vec::new();
+    let mut before: Option<Region> = None;
     for region in regions(markdown) {
-        audit_region(&region, &mut issues);
+        audit_region(&region, before.as_ref(), &mut issues);
+        before = Some(region);
     }
     issues
 }
@@ -161,7 +164,7 @@ fn heading(line: &str) -> Option<(usize, &str)> {
         .then(|| (level, words.trim().trim_end_matches('#').trim_end()))
 }
 
-fn audit_region(region: &Region, issues: &mut Vec<AccessIssue>) {
+fn audit_region(region: &Region, before: Option<&Region>, issues: &mut Vec<AccessIssue>) {
     let nested = region.name.is_some();
     let text = region.text.as_str();
     let mut report = |rule, severity, title: &str, detail: String| {
@@ -183,27 +186,21 @@ fn audit_region(region: &Region, issues: &mut Vec<AccessIssue>) {
             "Screen readers skip it, and search cannot read it.".into(),
         );
     }
-    let drawing = region
-        .name
-        .as_deref()
-        .and_then(catalogue::find)
-        .map_or(Drawing::None, |spec| spec.drawing);
-    if let Some(name) = region
-        .name
-        .as_deref()
-        .filter(|_| lacks_text_alternative(drawing, &region.opening, text))
-    {
+    let spec = region.name.as_deref().and_then(catalogue::find);
+    let told_by = spec.map_or(ToldBy::Words, |spec| spec.told_by);
+    if let Some((spec, (severity, missing))) = spec.zip(untold(told_by, region, before)) {
         report(
             Rule::FigureText,
-            Severity::Warn,
+            severity,
             "A figure has no text alternative",
-            format!("`:::{name}` needs a quoted caption or a <title> that says what it shows."),
+            format!("`:::{}` {missing}", spec.name),
         );
     }
 
     let motions = motions(text);
     if !motions.is_empty() {
-        if !text.contains("prefers-reduced-motion") {
+        // The site itself holds SVG elements that move (`activateRenderedDoc`); only CSS needs a path of its own.
+        if moves_by_css(text) && !text.contains("prefers-reduced-motion") {
             report(Rule::Motion, Severity::Warn, "It moves with no reduced-motion path", "Add `@media (prefers-reduced-motion: reduce)` that stops or shortens the animation.".into());
         }
         let looping = motions.iter().any(|motion| motion.infinite);
@@ -212,7 +209,7 @@ fn audit_region(region: &Region, issues: &mut Vec<AccessIssue>) {
                 .total
                 .is_some_and(|total| total > AUTOPLAY_LIMIT_SECONDS)
         });
-        let stoppable = drawing == Drawing::Stepped
+        let stoppable = told_by == ToldBy::Steps
             || text.contains("animation-play-state")
             || text.contains("<button");
         let flashing = motions.iter().find(|motion| {
@@ -435,19 +432,68 @@ fn has_nonempty_attribute(tag: &str, name: &str) -> bool {
     attribute(tag, name).is_some_and(|value| !value.trim().is_empty())
 }
 
-fn lacks_text_alternative(drawing: Drawing, opening: &str, text: &str) -> bool {
-    if drawing == Drawing::None || !text.contains("<svg") {
-        return false;
-    }
-    let captioned = opening.contains('"') && opening.matches('"').count() >= 2;
-    let titled = text.contains("<title")
-        || text.contains("aria-label=")
-        || text.contains("aria-labelledby=");
-    let stepped = drawing == Drawing::Stepped
-        && text
-            .lines()
-            .any(|line| line.trim().starts_with(":::step") && line.matches('"').count() >= 2);
-    !(captioned || titled || stepped)
+/// What is missing for a reader who cannot see the block, by the rule its registry entry names, and how much it matters.
+fn untold(
+    told_by: ToldBy,
+    region: &Region,
+    before: Option<&Region>,
+) -> Option<(Severity, &'static str)> {
+    let captioned = is_captioned(&region.opening);
+    let text = region.text.as_str();
+    let (told, severity, missing) = match told_by {
+        ToldBy::Words | ToldBy::Checked => return None,
+        ToldBy::Caption => (
+            captioned,
+            Severity::Warn,
+            "needs a quoted caption that says what it shows.",
+        ),
+        ToldBy::Drawing => (
+            captioned || !text.contains("<svg") || is_titled(text),
+            Severity::Warn,
+            "needs a quoted caption or a <title> that says what it shows.",
+        ),
+        ToldBy::Steps => (
+            steps(text).all(|step| {
+                !step.contains("<svg")
+                    || is_captioned(step.lines().next().unwrap_or_default())
+                    || is_titled(step)
+            }),
+            Severity::Warn,
+            "needs a quoted caption on every step that says what it shows.",
+        ),
+        // Whether the text before it speaks of the drawing is a guess, so this one only advises.
+        ToldBy::SentenceBefore => (
+            before.is_some_and(|region| {
+                region.name.is_none()
+                    && region
+                        .text
+                        .lines()
+                        .last()
+                        .is_some_and(|line| heading(line).is_none())
+            }),
+            Severity::Note,
+            "needs a sentence before it that says what it shows.",
+        ),
+    };
+    (!told).then_some((severity, missing))
+}
+
+fn is_captioned(opening: &str) -> bool {
+    opening
+        .split('"')
+        .nth(1)
+        .is_some_and(|caption| !caption.trim().is_empty())
+}
+
+fn is_titled(svg: &str) -> bool {
+    ["<title", "aria-label=", "aria-labelledby="]
+        .iter()
+        .any(|name| svg.contains(name))
+}
+
+/// The `:::step` blocks in the text of a sequence, each from its opening line on.
+fn steps(text: &str) -> impl Iterator<Item = &str> {
+    text.split("\n:::step").skip(1)
 }
 
 // ── motion ──
@@ -505,14 +551,22 @@ fn motions(text: &str) -> Vec<Motion> {
     found
 }
 
+fn moves_by_css(text: &str) -> bool {
+    text.contains("@keyframes")
+        || text.contains("transition:")
+        || ["animation", "animation-duration"]
+            .iter()
+            .any(|property| declarations(text, property).next().is_some())
+}
+
 /// The CSS `animation` shorthands and `animation-duration`/`-iteration-count` pairs in the text.
 fn css_animations(text: &str) -> Vec<Motion> {
     let mut found = Vec::new();
-    for declaration in declarations(text, "animation") {
+    for animation in declarations(text, "animation").flat_map(listed) {
         let mut period = None;
         let mut infinite = false;
         let mut count = 1.0;
-        for token in declaration.split_whitespace() {
+        for token in words(animation) {
             if token == "infinite" {
                 infinite = true;
             } else if let Some(time) = seconds(token) {
@@ -548,6 +602,34 @@ fn css_animations(text: &str) -> Vec<Motion> {
         });
     }
     found
+}
+
+/// The parts of a CSS value between separators at its top level; what is inside `cubic-bezier(…)` stays whole.
+fn split_outside_brackets(
+    value: &str,
+    separates: impl Fn(char) -> bool,
+) -> impl Iterator<Item = &str> {
+    let mut depth = 0usize;
+    value
+        .split(move |c| {
+            match c {
+                '(' => depth += 1,
+                ')' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            depth == 0 && separates(c)
+        })
+        .filter(|part| !part.is_empty())
+}
+
+/// The items of a comma-separated CSS value.
+fn listed(value: &str) -> impl Iterator<Item = &str> {
+    split_outside_brackets(value, |c| c == ',')
+}
+
+/// The words of one item of a CSS value.
+fn words(value: &str) -> impl Iterator<Item = &str> {
+    split_outside_brackets(value, char::is_whitespace)
 }
 
 fn seconds_of_first(value: &str) -> Option<f64> {
@@ -875,14 +957,62 @@ mod tests {
     }
 
     #[test]
-    fn flags_motion_with_no_reduced_motion_path_and_accepts_it_with_one() {
-        let moving = svg(
-            "<circle><animate attributeName=\"r\" values=\"1;2\" dur=\"1s\" repeatCount=\"3\"/></circle>",
+    fn a_block_is_held_to_the_text_its_registry_entry_says_it_needs() {
+        let figure = |markdown: &str| {
+            audit(markdown)
+                .into_iter()
+                .filter(|issue| issue.rule == Rule::FigureText)
+                .map(|issue| issue.severity)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(figure(":::explore\nx = 1\n:::"), vec![Severity::Warn]);
+        assert!(figure(":::explore \"Cost of a retry\"\nx = 1\n:::").is_empty());
+        let half = format!(
+            ":::diagram-sequence\n:::step \"First\"\n{0}\n:::\n:::step\n{0}\n:::\n:::",
+            svg("<rect/>")
         );
+        assert_eq!(figure(&half), vec![Severity::Warn]);
+        let mermaid = ":::mermaid\ngraph TD\nA-->B\n:::";
+        assert_eq!(figure(mermaid), vec![Severity::Note]);
+        assert_eq!(
+            figure(&format!("## The path\n\n{mermaid}")),
+            vec![Severity::Note]
+        );
+        assert!(figure(&format!("A request goes from A to B.\n\n{mermaid}")).is_empty());
+    }
+
+    #[test]
+    fn a_title_an_entry_leaves_to_the_renderer_or_the_linter_is_asked_for_by_one_of_them() {
+        for spec in catalogue::DIRECTIVES {
+            if spec.told_by != ToldBy::Checked {
+                continue;
+            }
+            let untitled = spec
+                .example
+                .split('"')
+                .enumerate()
+                .filter(|(at, _)| *at != 1)
+                .map(|(_, part)| part)
+                .collect::<String>();
+            assert!(
+                !crate::lint::lint_directives(&untitled).is_empty(),
+                "nothing asks for the title of `:::{}`",
+                spec.name
+            );
+        }
+    }
+
+    #[test]
+    fn flags_motion_with_no_reduced_motion_path_and_accepts_it_with_one() {
+        let moving = svg("<style>@keyframes p{to{opacity:0}} .x{animation:p 1s 2}</style>");
         assert_eq!(
             rules(&format!(":::diagram \"Pulse\"\n{moving}\n:::")),
             vec![Rule::Motion]
         );
+        let held_by_the_site = svg(
+            "<circle><animate attributeName=\"r\" values=\"1;2\" dur=\"1s\" repeatCount=\"3\"/></circle>",
+        );
+        assert!(audit(&format!(":::diagram \"Pulse\"\n{held_by_the_site}\n:::")).is_empty());
         let guarded = svg(
             "<style>@keyframes p{to{opacity:0}} .x{animation:p 1s 2} @media (prefers-reduced-motion: reduce){.x{animation:none}}</style>",
         );

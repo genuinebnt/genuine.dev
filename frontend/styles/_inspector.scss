@@ -263,6 +263,9 @@ $tile: 32px;
   em { flex: none; display: grid; place-items: center; min-inline-size: 22px; block-size: 20px; padding-inline: 6px; border-radius: 10px; background: color-mix(in oklab, var(--fg) 7%, transparent); font: 600 11px var(--mono); color: var(--mut); }
   > .k-btn { flex: none; }
 }
+// Reading the finished page: the page itself lies behind everything, laid out but never seen.
+.ed-read { position: relative; }
+.ed-read-page { position: fixed; z-index: -1; inset-block-start: 0; inset-inline-start: 0; block-size: 900px; border: 0; opacity: 0; pointer-events: none; }
 .ed-line-ok { margin: 0; font: 400 12px/1.55 var(--sans); color: var(--mut); }
 .ed-nums {
   @include card; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; overflow: clip;
