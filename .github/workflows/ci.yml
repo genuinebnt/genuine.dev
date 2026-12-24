@@ -532,15 +532,16 @@ jobs:
       - name: Smoke test
         run: |
           site=https://blog.genuinebasil.dev
+          # The header lets it through while the site is closed for maintenance (gateway/Caddyfile).
           for path in /healthz /; do
-            curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$path"
+            curl -fsS -H "X-Deploy-Check: 1" -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$path"
           done
           # Post pages render through their own code path; a build once passed the checks above while
           # every one of them returned 500. Open whichever post the archive lists first.
-          post=$(curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$site/writing" \
+          post=$(curl -fsS -H "X-Deploy-Check: 1" --retry 5 --retry-delay 3 --retry-all-errors "$site/writing" \
             | { grep -oE 'href="/writing/[a-z0-9-]+"' || true; } | head -1 | sed -E 's/href="(.*)"/\1/')
           if [ -n "$post" ]; then
-            curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$post"
+            curl -fsS -H "X-Deploy-Check: 1" -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$post"
           fi
       # Last, so `latest` only ever names images that went live, and never an older commit than before.
       - name: Tag the deployed images latest

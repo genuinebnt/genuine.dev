@@ -20,7 +20,7 @@ COPY . .
 # Server binary runs the app; `seed` is an operator-triggered CLI for demo/
 # placeholder content (see backend/src/bin/seed.rs) — not run automatically;
 # `healthcheck` is the compose health probe (the runtime image has no curl).
-RUN cargo build --release --locked --bin genuine-dev --bin seed --bin reset-password --bin healthcheck
+RUN cargo build --release --locked --bin genuine-dev --bin seed --bin reset-password --bin healthcheck && mkdir /gateway-notes
 # The admin editor's renderer: the same crate, as WASM, served by the API (/api/editor/render.wasm).
 # `gzip -c` because cargo hard-links the artifact into deps/, and gzip refuses to compress a file with links.
 # Brotli takes seconds at its best level, so it is done here and not per request: it is a quarter smaller than gzip.
@@ -35,6 +35,8 @@ RUN cargo build --profile wasm --locked -p genuine-render-wasm --target wasm32-u
 # dir must be chowned to 65532 (see the runbook) to stay writable across redeploys.
 FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
 WORKDIR /app
+# A new volume takes over the owner of the folder it is mounted on, and this server writes there as `nonroot`.
+COPY --from=builder --chown=65532:65532 /gateway-notes /gateway-notes
 COPY --from=builder /app/target/release/genuine-dev /app/genuine-dev
 COPY --from=builder /app/target/release/seed /app/seed
 COPY --from=builder /app/target/release/reset-password /app/reset-password

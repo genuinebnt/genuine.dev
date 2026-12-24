@@ -33,6 +33,7 @@ pub mod embeddings_repo;
 pub mod errors;
 pub mod events;
 pub mod extras;
+pub mod gateway_notes;
 pub mod gist;
 pub mod github_app;
 pub mod github_discussions;

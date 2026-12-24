@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 
 const SITE = "https://site.test";
-type WorkerEvent = { waitUntil: (work: Promise<unknown>) => void; request?: Request; respondWith?: (answer: Promise<Response>) => void };
+type WorkerEvent = { waitUntil: (work: Promise<unknown>) => void; request?: Request; data?: unknown; respondWith?: (answer: Promise<Response>) => void };
 
 /** Runs `public/sw.js` against `fetchFile`, with caches that hold `kept` to begin with. */
 async function worker(fetchFile: (address: string) => Promise<Response>, kept: Record<string, string[]> = {}) {
@@ -17,6 +17,7 @@ async function worker(fetchFile: (address: string) => Promise<Response>, kept: R
       addAll: async (addresses: string[]) => addresses.forEach((address) => store(name).add(full(address))),
       put: async (address: string | Request) => void store(name).add(full(address)),
     }),
+    delete: async (name: string) => stores.delete(name),
     match: async (address: string | Request) => ([...stores.values()].some((files) => files.has(full(address))) ? new Response("kept") : undefined),
   };
   const handlers = new Map<string, (event: WorkerEvent) => void>();
@@ -33,10 +34,16 @@ async function worker(fetchFile: (address: string) => Promise<Response>, kept: R
       await Promise.all(work);
     },
     /** What the page is answered, or `null` where the browser gets the file itself. */
-    ask: (path: string) => {
+    ask: (path: string, mode?: "navigate") => {
       let answer: Promise<Response> | null = null;
-      handlers.get("fetch")!({ waitUntil, request: new Request(`${SITE}${path}`), respondWith: (given) => (answer = given) });
+      // A script cannot make a request that navigates, so the worker is told that this is one.
+      const request = Object.defineProperty(new Request(`${SITE}${path}`), "mode", { value: mode ?? "no-cors" });
+      handlers.get("fetch")!({ waitUntil, request, respondWith: (given) => (answer = given) });
       return answer as Promise<Response> | null;
+    },
+    tell: async (data: unknown) => {
+      handlers.get("message")!({ waitUntil, data });
+      await Promise.all(work);
     },
     done: () => Promise.all(work),
     files: (name: string) => [...store(name)].map((url) => url.slice(SITE.length)),
@@ -73,4 +80,37 @@ it("answers with what an earlier visit kept", async () => {
   const site = await worker(async () => new Response("new"), { "assets-v1": [`${SITE}/_next/static/old.js`] });
 
   expect(await (await site.ask("/_next/static/old.js"))?.text()).toBe("kept");
+});
+
+const away = (status: number, state?: string) => new Response("away", { status, headers: state ? { "X-Site-State": state } : {} });
+const READ = `${SITE}/writing/wal`;
+
+it.each([
+  ["the gateway's page where nothing was saved", away(503, "away"), "/writing/new", "away"],
+  ["the saved article where there is one", away(503, "away"), "/writing/wal", "kept"],
+  ["the saved article while the site is closed", away(503, "closed"), "/writing/wal", "kept"],
+  ["the maintenance page and not a saved Home while the site is closed", away(503, "closed"), "/", "away"],
+  ["the kept page in place of Cloudflare's when the whole server is gone", away(522), "/writing/new", "kept"],
+  ["the site's own error page as it is", away(500), "/writing/wal", "away"],
+])("gives a reader %s", async (_, answer, path, expected) => {
+  const site = await worker(async () => answer, { "pages-v1": [READ, `${SITE}/`], "backup-v1": [`${SITE}/unavailable`] });
+
+  expect(await (await site.ask(path, "navigate"))?.text()).toBe(expected);
+});
+
+it("keeps the page for a gone server with the drawing of the theme that is on, and nothing of an older one", async () => {
+  const files = JSON.stringify({ christmas: ["scene.js", "christmas-1.js"] });
+  const site = await worker(async (address) => new Response(address.endsWith("files.json") ? files : "x"), { "backup-v1": [`${SITE}/_next/static/backup/autumn-1.js`] });
+
+  await site.tell({ type: "keep-backup-page", theme: "christmas" });
+
+  expect(site.files("backup-v1")).toEqual(["/unavailable", "/_next/static/backup/scene.js", "/_next/static/backup/christmas-1.js"]);
+});
+
+it("keeps the copy it has when the new one cannot be fetched whole", async () => {
+  const site = await worker(async (address) => new Response("[]", { status: address.endsWith("/unavailable") ? 503 : 200 }), { "backup-v1": [`${SITE}/unavailable`] });
+
+  await site.tell({ type: "keep-backup-page", theme: null });
+
+  expect(site.files("backup-v1")).toEqual(["/unavailable"]);
 });
