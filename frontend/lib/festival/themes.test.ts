@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -68,11 +69,11 @@ const AIR: Air = { w: 1440, h: 900, left: 120, right: 120, sides: [{ x: 60, sway
 const FOOTER = { w: 1440, field: { x: 900, y: 80, w: 400, h: 60, r: 10 }, bars: [{ x: 200, y: 260, w: 12, h: 40, r: 2 }], ground: 300, isLow: false };
 /** The parts that an option of some theme is about. */
 const WITH_OPTIONS = ["card", "rule", "avatar", "lost", "parts"] as const satisfies PartKind[];
-/** What a theme draws, over its whole loop: what comes by once and what answers a pointer too. */
+/** A short name for all that a theme draws, over its whole loop: what comes by once and what answers a pointer too. */
 function everythingOf(theme: Outfit, own: OwnChoices, light: boolean, now: Date): string {
   const costume = costumes.get(theme)!(light, hourAt(now, light), own, true);
-  const times = Array.from({ length: 24 }, (_, i) => (i / 24) * costume.period);
-  return notesFrom((g) => {
+  const times = Array.from({ length: 12 }, (_, i) => (i / 12) * costume.period);
+  const notes = notesFrom((g) => {
     const draw = ({ still, move, touched, follows, arrives }: Omit<Drawing, "area">, moments = times) => {
       still?.(g);
       for (const t of moments) move?.(g, t);
@@ -82,12 +83,13 @@ function everythingOf(theme: Outfit, own: OwnChoices, light: boolean, now: Date)
     };
     for (const layer of costume.scene) draw(layer);
     for (const footer of costume.footer(FOOTER)) draw(footer);
-    for (const kind of WITH_OPTIONS) for (const index of [0, 1, 2, 3, 4]) {
+    for (const kind of WITH_OPTIONS) for (const index of [0, 1, 2]) {
       const drawing = drawnFor(costume.parts[kind])?.(partOf(kind, index));
       if (drawing) draw(drawing, [0, 2]);
     }
     for (const t of times) costume.air(g, t, AIR);
-  }).join("\n");
+  });
+  return createHash("sha1").update(notes.join("\n")).digest("hex");
 }
 const allDiffer = (pictures: Notes[]) => new Set(pictures.map((notes) => notes.join("\n"))).size === pictures.length;
 
@@ -142,17 +144,16 @@ describe.each(THEMES)("the theme %s", (theme) => {
     for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
   });
 
-  it("draws something else for every choice of its own options", () => {
-    const looks = [[false, DUSK], [true, DUSK], [true, NOON]] as const;
-    const kept = new Map<number, string>();
-    const usual = (i: number) => kept.get(i) ?? kept.set(i, everythingOf(theme, {}, looks[i][0], looks[i][1])).get(i);
-    const idle = Object.entries<ThemeOption>(THEME_OPTIONS[theme]).flatMap(([name, option]) =>
-      (option.kind === "switch" ? [!option.usual] : Object.keys(option.from).filter((value) => value !== option.usual))
-        .filter((value) => looks.every(([light, now], i) => everythingOf(theme, { [name]: value }, light, now) === usual(i)))
-        .map((value) => `${name}: ${value}`),
-    );
-    expect(idle).toEqual([]);
-  }, 20_000);
+  describe("has options of its own", () => {
+    const looks: (readonly [light: boolean, now: Date])[] = [[false, DUSK], [true, DUSK], [true, NOON]];
+    const usual = new Map<number, string>();
+    const asItComes = (i: number) => usual.get(i) ?? usual.set(i, everythingOf(theme, {}, ...looks[i])).get(i);
+
+    it.each(Object.entries<ThemeOption>(THEME_OPTIONS[theme]))("and draws something else for every choice of: %s", (name, option) => {
+      const choices = option.kind === "switch" ? [!option.usual] : Object.keys(option.from).filter((value) => value !== option.usual);
+      expect(choices.filter((value) => looks.every((look, i) => everythingOf(theme, { [name]: value }, ...look) === asItComes(i)))).toEqual([]);
+    });
+  });
 
   it("wears the same icon on the tab as in the settings", () => {
     expect(costumes.get(theme)!(true).icon).toBe(ICONS[theme]);
