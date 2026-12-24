@@ -210,45 +210,6 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     star(g, Math.cos(a) * 11, Math.sin(a) * 11, 4.2, -t * 11);
   };
 
-  // ── The focus timer: a fuse that burns down ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const top = -Math.PI / 2;
-    const end = top + TAU * share;
-    const r = small ? R : R + 1;
-    const ring = (w: number, colour: string, from: number, to: number) => {
-      g.strokeStyle = colour;
-      g.lineWidth = w;
-      g.beginPath();
-      g.arc(0, 0, r, from, to);
-      g.stroke();
-    };
-    // Where it has burnt there is only ash.
-    if (!small) g.setLineDash([2.4, 3]);
-    ring(small ? 1 : 1.2, tone(light ? 0.36 : 0.4, ink.cliff), 0, TAU);
-    g.setLineDash([]);
-    const full = top + TAU;
-    if (share >= 0.999) {
-      if (!small) for (const [dx, y, size] of [[-6, -R, 5], [6, -R - 1, 5.6], [0, -R - 5, 4.6]]) puff(g, dx, y, size, 0.95);
-      return;
-    }
-    ring(small ? 2.8 : 4.4, line, end, full);
-    ring(small ? 1.9 : 3.3, wash(ink.gold, 0.72), end, full);
-    if (!small) {
-      for (let i = Math.ceil(110 * share); i < 110; i++) at(g, 0, 0, 1, () => draw(g, `M-1.1 ${-r + 1.5}L1.1 ${-r - 1.5}`, 0.45), (i / 110) * TAU);
-      // What it leads to is at the top.
-      at(g, 0, -r, 1, () => {
-        disc(g, 0, -1.4, 5.2, wash(ink.cloth, 0.9), 0.6);
-        plate(g, -1.8, -8.4, 3.6, 2.6, 0.6, wash(ink.red, 0.9), 0.45);
-        disc(g, -1.8, -3, 1.1, "rgba(255,255,255,.6)", 0);
-      });
-    }
-    if (share > 0) at(g, Math.cos(end) * r, Math.sin(end) * r, small ? 0.5 : 1, () => {
-      if (!light) glow(g, 0, 0, 13, ink.lamp, 0.9);
-      for (let i = 0; i < 8; i++) at(g, 0, 0, 1, () => draw(g, `M0-2L0 ${i % 2 ? -4.4 : -6.4}`, 0.9, wash(i % 2 ? ink.red : ink.gold, 1)), (i / 8) * TAU + 0.2);
-      disc(g, 0, 0, 2, light ? "#fff3cf" : "#fff8e4", 0.4);
-    });
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -376,7 +337,6 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     lost,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

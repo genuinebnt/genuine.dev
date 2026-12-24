@@ -1,7 +1,6 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
-import { phase } from "../moon";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, wholeStretch, workingSign } from "../onTools";
 import { at, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import type { camp } from "./camp";
@@ -9,8 +8,6 @@ import type { standing } from "./hilltop";
 import { nightInks } from "./inks";
 import { FIGURES, type stars } from "./stars";
 
-/** Moons round the timer: new at its top, full half way round. */
-const MOONS = 14;
 /** How the two orbits round the assistant's star lie. */
 const ORBITS = [
   { wide: 13.4, high: 5, lean: -0.42, rounds: 2, size: 1.9 },
@@ -30,49 +27,6 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
   const starInk = light ? tone(0.72, blue) : "#eef3ff";
   const goldInk = light ? tone(0.8, gold) : `rgb(${gold})`;
   const moonInk = light ? tone(0.72, blue) : tone(0.92, moonlight);
-
-  // ── The focus timer: the moon goes through its phases round the ring ──
-  const moons = (g: Pen, R: number, p: number, small: boolean) => {
-    g.strokeStyle = tone(light ? 0.3 : 0.34, blue);
-    g.lineWidth = small ? 0.9 : 1.1;
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.stroke();
-    const angle = (share: number) => share * TAU - Math.PI / 2;
-    const out = (share: number, by: number): [number, number] => [Math.cos(angle(share)) * (R + by), Math.sin(angle(share)) * (R + by)];
-    if (p > 0) {
-      g.strokeStyle = tone(light ? 0.8 : 0.86, blue);
-      g.lineWidth = small ? 1.4 : 1.8;
-      g.lineCap = "round";
-      g.beginPath();
-      g.arc(0, 0, R, angle(0), angle(Math.min(1, p)));
-      g.stroke();
-    }
-    if (!small)
-      for (let i = 0; i < MOONS; i++) {
-        const share = (i + 0.5) / MOONS;
-        const up = smooth((p - share) * 12);
-        const [x, y] = out(share, 6.4);
-        g.globalAlpha = 0.45 + up * 0.55;
-        if (up > 0) phase(g, x, y, 2.2 + up * 1.4, 0.1 + share * 1.8, moonInk, tone(light ? 0.14 : 0.22, blue));
-        g.strokeStyle = tone(light ? 0.5 : 0.5, blue);
-        g.lineWidth = 0.5;
-        g.beginPath();
-        g.arc(x, y, 2.2 + up * 1.4, 0, TAU);
-        g.stroke();
-        if (up > 0) spark(g, ...out(i / MOONS, 6.4), 2.4, goldInk, up);
-      }
-    g.globalAlpha = 1;
-    if (p <= 0 || p >= 1) return;
-    // The line's end is a comet's head.
-    const [x, y] = out(p, 0);
-    if (!light) glow(g, x, y, small ? 5 : 9, blue, 0.5);
-    g.fillStyle = light ? tone(0.9, blue) : "#fff";
-    g.beginPath();
-    g.arc(x, y, small ? 1.7 : 2.6, 0, TAU);
-    g.fill();
-  };
-  const timerMoons = (part: Part) => timerRing(part, moons);
 
   // ── The assistant ──
   /** Two moons go round the assistant's star, passing behind it. */
@@ -278,5 +232,5 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
       figure(g, FIGURES.plough, place(0.42).x, place(0.5).y - 84, 0.6, 0.9);
     });
 
-  return { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar };
+  return { thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar };
 }

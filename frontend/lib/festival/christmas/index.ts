@@ -49,7 +49,7 @@ export const christmas: MakeCostume = (look, moving) => {
   const { cabin, smoke } = logCabin(look);
   const { besideLibrary, besideCalendar, christmasDay, letterBox, sledge } = yard(look);
   const { besideTitle: bookshop, snowman } = bookshopBeside(look);
-  const { timerWreath, welcome, thinking, christmasDate } = tools(look);
+  const { welcome, thinking, christmasDate } = tools(look);
   const strip = onStrip(christmasStrip(look));
   const land = valley(look);
   const runTrain = train(look, land.track);
@@ -363,7 +363,6 @@ export const christmas: MakeCostume = (look, moving) => {
     panel: snowyPanel,
     welcome,
     thinking,
-    timer: timerWreath,
     date: christmasDate,
     strip,
   };

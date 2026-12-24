@@ -276,34 +276,6 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
     g.restore();
   };
 
-  // ── The focus timer: a garden that grows all the way round ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const top = -Math.PI / 2;
-    const ring = (w: number, colour: string, from = 0, to = TAU) => {
-      g.strokeStyle = colour;
-      g.lineWidth = w;
-      g.beginPath();
-      g.arc(0, 0, R, from, to);
-      g.stroke();
-    };
-    g.lineCap = "round";
-    ring(small ? 3 : 4.6, line);
-    ring(small ? 2.2 : 3.6, white);
-    if (share > 0) ring(small ? 1.3 : 1.6, `rgb(${ink.teal})`, top, top + TAU * share);
-    if (small) return;
-    const q = seeded(14);
-    for (let i = 0; i < 26; i++) {
-      const u = (i + 0.5) / 26;
-      const size = 1.5 + q() * 1.3;
-      const up = smooth((share - u) * 30);
-      if (up) at(g, 0, 0, 1, () => bush(g, 0, -R - 2, size * up, i % 5 === 2 ? ink.coral : ink.leaf), TAU * u);
-    }
-    if (share > 0 && share < 1) at(g, 0, 0, 1, () => {
-      draw(g, `M0 ${-R - 2}L0 ${-R - 7}`, 0.7);
-      lamp(g, 0, -R - 7.4, 1.1, ink.coral, 1, 9);
-    }, TAU * share);
-  };
-
   // ── Along the top of the page ──
   const alongStrip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -469,7 +441,6 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
     lost,
     welcome,
     working,
-    timer,
     strip: alongStrip,
     parts,
     medal,

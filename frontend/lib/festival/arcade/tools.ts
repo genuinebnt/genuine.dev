@@ -4,8 +4,6 @@ import { passed, places, traveller } from "../strip";
 import { isCorner, type WorldTools } from "../worldTools";
 import { CELL, ROOM_FOR_BUSH, cell, dithered, sprite, type Art, type Sprite } from "./pixels";
 
-/** Blocks in the focus timer's ring. */
-const BLOCKS = 24;
 const DAYS = 7;
 /** Where the gap in the long level begins, from the middle of what stands at its end. */
 const GAP_AT = -390;
@@ -174,36 +172,6 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
     g.restore();
   };
 
-  // ── The focus timer: a ring of blocks that fill up ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const size = small ? 1 : 1.5;
-    inCells(
-      g,
-      () => {
-        const inner = R / size - (small ? 1 : 0.6);
-        const thick = small ? 2.6 : 5;
-        const reach = Math.ceil(inner + thick) + 1;
-        for (let y = -reach; y <= reach; y++)
-          for (let x = -reach; x <= reach; x++) {
-            const d = Math.hypot(x + 0.5, y + 0.5) - inner;
-            if (d < 0 || d > thick) continue;
-            const turn = ((Math.atan2(y + 0.5, x + 0.5) / TAU + 1.25) % 1) * BLOCKS;
-            const full = Math.floor(turn) + 1 <= share * BLOCKS + 0.001;
-            if (small) {
-              if (turn % 1 > 0.2) cell(g, x, y, 1, 1, full ? ink.gem : tone(0.26));
-              continue;
-            }
-            const seam = turn % 1 < 0.14;
-            if (d < 0.9 || d > thick - 1) cell(g, x, y, 1, 1, full ? ink.gemDark : tone(light ? 0.34 : 0.32));
-            else if (seam) cell(g, x, y, 1, 1, tone(light ? 0.3 : 0.24));
-            else cell(g, x, y, 1, 1, full ? (d > thick - 2.2 ? ink.gemLit : ink.gem) : tone(0.1));
-          }
-        if (share >= 1 && !small) sprite(g, gems[1], -4, -Math.round(inner) + 2);
-      },
-      size,
-    );
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = traveller(w, p, 30);
@@ -369,7 +337,6 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
     lost: missing,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

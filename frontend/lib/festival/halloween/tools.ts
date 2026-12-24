@@ -1,6 +1,6 @@
 import { type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -11,13 +11,11 @@ import type { pumpkins } from "./pumpkin";
 
 /** Seconds a bat takes once round the assistant's star. */
 const CIRCLES_IN = 3;
-/** How far a spoke of the timer's web reaches out of its ring. */
-const WEB = { small: 4, large: 11 };
 
 type Drawn = { winged: ReturnType<typeof bats>; gourds: ReturnType<typeof pumpkins>; ground: ReturnType<typeof patch>; lying: Place };
 
 /** Halloween on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gourds: { pumpkin, face }, ground: site, lying }: Drawn) {
+export function tools(look: Look, { winged: { bat, spiderOnThread }, gourds: { pumpkin, face }, ground: site, lying }: Drawn) {
   const { light, tone } = look;
   const { lamp } = halloweenInks(look);
   const pick = dayOrNight(look);
@@ -25,59 +23,6 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
   const silk = tone(light ? 0.62 : 0.74);
   const black = light ? tone(0.86) : tone(0.62, [176, 170, 206]);
   const iron = tone(light ? 0.62 : 0.5, light ? [66, 64, 78] : [170, 166, 190]);
-
-  // ── The focus timer: a spider walks round it and spins as it goes ──
-  const web = (g: Pen, R: number, p: number, small: boolean) => {
-    const reach = small ? WEB.small : WEB.large;
-    g.strokeStyle = tone(light ? 0.2 : 0.24);
-    g.lineWidth = small ? 0.8 : 1;
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.stroke();
-    if (p <= 0) return;
-    const n = small ? 16 : 28;
-    const out = (share: number, by: number): [number, number] => {
-      const a = share * TAU - Math.PI / 2;
-      return [Math.cos(a) * (R + by), Math.sin(a) * (R + by)];
-    };
-    const spun = Math.min(1, p);
-    g.strokeStyle = silk;
-    g.lineWidth = small ? 1 : 1.5;
-    g.beginPath();
-    g.arc(0, 0, R, -Math.PI / 2, spun * TAU - Math.PI / 2);
-    g.stroke();
-    g.lineWidth = 0.7;
-    const q = seeded(5);
-    const long = Array.from({ length: n + 1 }, () => reach * (0.86 + q() * 0.14));
-    long[n] = long[0];
-    g.beginPath();
-    for (let i = 0; i <= n && i / n <= spun; i++) {
-      g.moveTo(...out(i / n, 0));
-      g.lineTo(...out(i / n, long[i]));
-    }
-    g.stroke();
-    // Threads between two spokes sag towards the middle.
-    g.lineWidth = 0.55;
-    g.beginPath();
-    for (const share of small ? [0.86] : [0.34, 0.64, 0.92])
-      for (let i = 0; i < n && (i + 1) / n <= spun; i++) {
-        g.moveTo(...out(i / n, long[i] * share));
-        g.quadraticCurveTo(...out((i + 0.5) / n, reach * share * 0.66), ...out((i + 1) / n, long[i + 1] * share));
-      }
-    g.stroke();
-    if (small) return;
-    g.fillStyle = tone(light ? 0.5 : 0.9);
-    for (let i = 0; i < 40; i++) {
-      const [share, by] = [Math.floor(q() * n) / n, reach * (0.3 + q() * 0.6)];
-      if (share > spun - 0.01) continue;
-      g.beginPath();
-      g.arc(...out(share, by), 0.75, 0, TAU);
-      g.fill();
-    }
-    g.fillStyle = g.strokeStyle = tone(light ? 0.8 : 0.86);
-    spider(g, ...out(spun === 1 ? 0 : spun, reach * 0.62), 1);
-  };
-  const timerWeb = (part: Part) => timerRing(part, web);
 
   // ── The assistant ──
   /** Bats circle the assistant's star, as they do a lamp. */
@@ -278,5 +223,5 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
     },
   });
 
-  return { timerWeb, thinking, welcome, leafPanel, fenceSearch, patchFacts, leafKey, partsCandles, medalMoon, besideLibrary, besideCalendar, lastOfOctober, pumpkinDate };
+  return { thinking, welcome, leafPanel, fenceSearch, patchFacts, leafKey, partsCandles, medalMoon, besideLibrary, besideCalendar, lastOfOctober, pumpkinDate };
 }

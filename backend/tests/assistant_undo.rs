@@ -1961,7 +1961,7 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
                         { "area": "wiki", "enabled": true, "label": "" },
                         { "area": "explore", "enabled": true, "label": "" }
                     ],
-                    "widgets": { "search": true, "theme": true, "reading": true, "clock": true, "pomodoro": true }
+                    "widgets": { "search": true, "theme": true, "reading": true, "clock": true }
                 }),
             ),
             (

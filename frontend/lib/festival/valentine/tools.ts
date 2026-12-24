@@ -1,6 +1,6 @@
 import { type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, workingSign } from "../onTools";
 import { at, fill, line } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -16,50 +16,12 @@ const SEWN_IN = 3;
 type Drawn = { flowers: ReturnType<typeof roses>; perched: ReturnType<typeof birds>; garden: ReturnType<typeof park>; lying: Place; cutRose: (g: Pen, x: number, s: number, dir: number) => void };
 
 /** Valentine's Day on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal }, perched: { bird }, garden, lying, cutRose }: Drawn) {
+export function tools(look: Look, { flowers: { heart, leaflet, petal }, perched: { bird }, garden, lying, cutRose }: Drawn) {
   const { light, tone, ground: page } = look;
-  const { petals, leaf, wax, paper, lamp } = valentineInks(look);
+  const { petals, wax, paper, lamp } = valentineInks(look);
   const { letter, letterBox, roseTree, cart, bench, hedge, farTrees, fallenPetals, lampPost } = garden;
   const [BLUE, RUST]: Rgb[] = light ? [[96, 128, 168], [190, 118, 96]] : [[142, 172, 210], [214, 150, 124]];
   const grass: Rgb = light ? [206, 218, 198] : [62, 80, 70];
-
-  // ── The focus timer: a rose stem that grows round ──
-  const stem = (g: Pen, R: number, p: number, small: boolean) => {
-    g.strokeStyle = tone(light ? 0.24 : 0.26, petals.b);
-    g.lineWidth = small ? 0.9 : 1.2;
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.stroke();
-    if (p <= 0) return;
-    const angle = (share: number) => share * TAU - Math.PI / 2;
-    const out = (share: number, by: number): [number, number] => [Math.cos(angle(share)) * (R + by), Math.sin(angle(share)) * (R + by)];
-    g.strokeStyle = tone(light ? 0.8 : 0.66, leaf);
-    g.lineWidth = small ? 1.3 : 2;
-    g.lineCap = "round";
-    g.beginPath();
-    for (let u = 0; u <= Math.min(1, p) + 0.0001; u += 0.01) g.lineTo(...out(u, Math.sin(u * TAU * 5) * (small ? 0.3 : 0.7)));
-    g.stroke();
-    // Leaves and flowers go outwards only: inside are the timer's words.
-    const n = small ? 12 : 30;
-    for (let i = 0; i < n; i++) {
-      const share = (i + 0.5) / n;
-      const grown = smooth((p - share) * 14);
-      if (grown <= 0) continue;
-      leaflet(g, ...out(share, small ? 0.4 : 0.8), angle(share) + (i % 2 ? 0.55 : 1), (small ? 2.8 : 5.6 + (i % 3)) * grown);
-    }
-    // None of the large ring's stand where its lower line of words comes closest.
-    const flowersOn = small ? 4 : 10;
-    for (let i = 0; i < flowersOn; i++) {
-      const share = (i + 0.5) / flowersOn;
-      const open = smooth((p - share) * 9);
-      if (open <= 0) continue;
-      const [x, y] = out(share, small ? 1.2 : 4.4);
-      if (open < 0.5) bud(g, x, y, (small ? 1 : 1.9) * (0.5 + open), angle(share));
-      else rose(g, x, y, (small ? 2.1 : 4.6 + (i % 3) * 0.5) * open, i);
-    }
-    if (p >= 1 && !small) at(g, 0, R + 5, 0, 1, () => rose(g, 0, 0, 7, 0.4));
-  };
-  const timerStem = (part: Part) => timerRing(part, stem);
 
   // ── The assistant ──
   /** A heart is sewn round the assistant's star, stitch by stitch, again and again. */
@@ -285,5 +247,5 @@ export function tools(look: Look, { flowers: { heart, rose, leaflet, bud, petal 
     still: (g) => at(g, -13, box.h / 2 + 5.4, -0.06, 1, () => letter(g)),
   });
 
-  return { timerStem, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsThread, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate };
+  return { thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsThread, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate };
 }

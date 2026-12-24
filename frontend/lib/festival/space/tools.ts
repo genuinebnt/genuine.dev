@@ -1,4 +1,4 @@
-import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
+import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill as fillPath, line as linePath } from "../pen";
 import { passed, places, traveller } from "../strip";
@@ -8,7 +8,7 @@ import { planets, type World } from "./planets";
 
 /** Seconds the small moon round the assistant's star takes. */
 const ORBIT = 2.4;
-/** The worlds the focus timer and a series' parts go past. */
+/** The worlds a series' parts go past. */
 const ON_THE_WAY: readonly World[] = ["moon", "ocean", "desert", "garden", "ice"];
 
 /** Space opera on the pages beyond Home and on the site's own tools: a small base on a quiet moon. */
@@ -199,34 +199,6 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     for (const i of [0, 1]) if (at3(i).isNear) moon(i);
   };
 
-  // ── The focus timer: once round, past every world ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const angle = (u: number) => u * TAU - Math.PI / 2;
-    const arc = (to: number, colour: string, width: number, dash: number[] = []) => {
-      g.strokeStyle = colour;
-      g.lineWidth = width;
-      g.setLineDash(dash);
-      g.beginPath();
-      g.arc(0, 0, R, angle(0), angle(to));
-      g.stroke();
-      g.setLineDash([]);
-    };
-    arc(1, outline, small ? 0.8 : 0.9, [1.6, 2.4]);
-    if (share > 0) arc(share, wash(ink.teal, 0.94), small ? 1.6 : 2);
-    if (!small)
-      ON_THE_WAY.forEach((kind, i) => {
-        const u = (i + 1) / (ON_THE_WAY.length + 1);
-        const a = angle(u);
-        world(g, kind, Math.cos(a) * (R + 7.4), Math.sin(a) * (R + 7.4), i % 2 ? 4.4 : 3.6, share >= u, i + 2);
-      });
-    const a = angle(share);
-    if (!light && share > 0) glow(g, Math.cos(a) * R, Math.sin(a) * R, small ? 6 : 11, ink.teal, 0.5);
-    at(g, Math.cos(a) * R, Math.sin(a) * R, a + Math.PI / 2, small ? 0.62 : 1, () => {
-      fillPath(g, light ? "#ffffff" : "#eef3ff", "M5.4 0 L-3.6 -3.6 L-1.8 0 L-3.6 3.6 Z");
-      linePath(g, line, 0.8, "M5.4 0 L-3.6 -3.6 L-1.8 0 L-3.6 3.6 Z");
-    });
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -392,7 +364,6 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     lost: adrift,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

@@ -88,32 +88,6 @@ export function overgrownTools(plants: OvergrownPlants, garden: OvergrownGarden,
     at(g, 0, 0, 1.1, () => assistantStar(g, look));
   };
 
-  // ── The focus timer: a sunflower that loses a petal with every bit of its time ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const n = small ? 14 : 38;
-    const long = small ? 3.8 : 11;
-    const ring = (r: number, width: number, colour: string) => {
-      g.strokeStyle = colour;
-      g.lineWidth = width;
-      g.beginPath();
-      g.arc(0, 0, r, 0, TAU);
-      g.stroke();
-    };
-    for (let i = 0; i < n; i++) {
-      const a = ((i + 0.5) / n) * TAU - Math.PI / 2;
-      const gone = Math.min(1, Math.max(0, share * n - i));
-      const [x, y] = [Math.cos(a) * R, Math.sin(a) * R];
-      // The green under each petal stays.
-      leaf(g, x, y, long * 0.44, long * 0.2, a, c(ink.leaf, 0.7), 0);
-      if (gone >= 1) continue;
-      g.globalAlpha = 1 - gone * 0.6;
-      leaf(g, x, y, long, long * (small ? 0.46 : 0.5), a + gone * 0.7, c(ink.sun, i % 2 ? 0.95 : 0.76, i % 2 ? 0.96 : 0.78), small ? 0 : 0.35);
-      g.globalAlpha = 1;
-    }
-    if (!small) ring(R + 0.4, 2.6, line);
-    ring(R + 0.4, small ? 1.4 : 1.7, c(ink.wood, 0.8));
-  };
-
   // ── Along the top of the page: what one has read is green ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -202,7 +176,6 @@ export function overgrownTools(plants: OvergrownPlants, garden: OvergrownGarden,
     key,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

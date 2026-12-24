@@ -1,6 +1,6 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, wholeStretch, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { scatter, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -22,57 +22,6 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
   const { bit, ribbon, balloon } = partyPaper(look);
   const town = houses(look);
   const pick = dayOrNight(look);
-
-  // ── The focus timer: a fuse ──
-  const cord = (g: Pen, R: number, from: number, to: number, width: number) => {
-    if (to <= from) return;
-    const angle = (share: number) => share * TAU - Math.PI / 2;
-    g.lineCap = "round";
-    g.strokeStyle = tone(light ? 0.6 : 0.56, gold);
-    g.lineWidth = width;
-    g.beginPath();
-    g.arc(0, 0, R, angle(from), angle(to));
-    g.stroke();
-    // The twist in it.
-    g.strokeStyle = tone(light ? 0.95 : 0.9, light ? [150, 100, 30] : cream);
-    g.lineWidth = width * 0.3;
-    g.beginPath();
-    const turns = Math.round(R * 1.5);
-    for (let i = Math.ceil(from * turns); i < to * turns; i++) {
-      const a = angle(i / turns);
-      const lean = (width * 0.7) / R;
-      g.moveTo(Math.cos(a) * (R - width * 0.42), Math.sin(a) * (R - width * 0.42));
-      g.lineTo(Math.cos(a + lean) * (R + width * 0.42), Math.sin(a + lean) * (R + width * 0.42));
-    }
-    g.stroke();
-  };
-  const fuseRing = (g: Pen, R: number, p: number, small: boolean) => {
-    const width = small ? 1.7 : 3.2;
-    // What has burnt is a thin line of ash.
-    g.strokeStyle = tone(0.26);
-    g.lineWidth = small ? 0.8 : 1.1;
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.stroke();
-    cord(g, R, p, 1, width);
-    if (p > 0 && p < 1) {
-      const a = p * TAU - Math.PI / 2;
-      sparks(g, Math.cos(a) * R, Math.sin(a) * R, small ? 4.6 : 9, Math.round(p * 400), { away: a });
-    }
-    if (p < 1) return;
-    // Burnt down, it has set off a ring of fireworks. Inside the ring are the timer's words.
-    const n = small ? 16 : 48;
-    const q = seeded(4);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU;
-      const ink = paper[i % 3];
-      const [near, far] = small ? [R - 1.4, R + 1.6 + (i % 2) * 1.4] : [R - 1, R + 4 + (i % 3) * 2.6 + q() * 1.5];
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      line(g, tone(light ? 0.9 : 0.84, ink), small ? 0.9 : 1.1, `M${c * near} ${s * near} L${c * far} ${s * far}`);
-      if (!small && i % 2) fill(g, tone(0.9, ink), `M${c * (far + 2.4) - 0.8} ${s * (far + 2.4)} a.8 .8 0 1 0 1.6 0 a.8 .8 0 1 0 -1.6 0`);
-    }
-  };
-  const timerFuse = (part: Part) => timerRing(part, fuseRing);
 
   // ── The assistant ──
   /** A sparkler in place of the assistant's star while it works, with the star at its tip. */
@@ -300,5 +249,5 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
     };
   };
 
-  return { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay };
+  return { thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay };
 }
