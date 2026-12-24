@@ -453,15 +453,6 @@ export const SCREENS = [
       await p.locator(".fest-behind canvas").first().waitFor();
     },
   }),
-  page("timer-christmas", "/?festival=christmas", {
-    // A narrower header keeps only the timer's ring.
-    widths: [DESKTOP],
-    open: async (p) => {
-      await p.locator(".hd-ttime").click();
-      await p.getByRole("dialog", { name: "Focus timer" }).waitFor();
-      await p.locator(".ft-ring .fest-layer canvas").waitFor();
-    },
-  }),
   page("post-christmas", `${MVCC}?festival=christmas`),
   page("writing", "/writing"),
   page("writing-since-visit", "/writing", { storage: { "folio-last-visit": JSON.stringify({ seen: Date.now() - 3 * 86_400_000, since: null }) } }),
@@ -755,7 +746,6 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: "Scenery" }).waitFor();
     },
   }),
-  page("you-timer", "/", { widths: [PHONE], open: openYou("Focus timer", "Focus timer") }),
   // The areas' tabs are pages one swipe apart on a phone; the first of each area is a row above.
   page("articles-most", "/writing?at=most", { widths: [PHONE] }),
   page("wiki-recent", "/wiki?view=recent", { widths: [PHONE] }),

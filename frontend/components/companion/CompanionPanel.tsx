@@ -10,7 +10,6 @@ import { fetchCompanionState, type CompanionState } from "../../lib/companion/cl
 import { canListen, listen, stopListening } from "../../lib/companion/listen";
 import { termsIn } from "../../lib/companion/terms";
 import { postPath } from "../../lib/cmsPages";
-import { mmss, toggleTimer, useFocusTimer } from "../../lib/focusTimer";
 import { fetchGlossary, type GlossaryTerm } from "../../lib/glossary";
 import { addHighlight, updateHighlight } from "../../lib/highlights";
 import { minutesLeft, sectionStates } from "../../lib/postOutline";
@@ -50,7 +49,7 @@ function Icon({ children }: { children: ReactNode }) {
 /**
  * The expanded reading pill: progress and time left, a jump to any section, the AI helpers (ask, TL;DR,
  * explain a selected passage) when the owner has them on, and the tools that need no AI (define, highlight,
- * listen, focus timer, next in series). Only the post's own text, the question and the selected passage
+ * listen, next in series). Only the post's own text, the question and the selected passage
  * ever leave the browser, and only for the AI helpers.
  */
 export function CompanionPanel({
@@ -81,7 +80,6 @@ export function CompanionPanel({
   const progress = useScrollProgress(slug);
   const current = useCurrentSection(headings);
   const states = sectionStates(headings.length, current);
-  const timer = useFocusTimer();
   const { answer, ask, stop, clear, open, links } = useCompanion();
   const [asked, setAsked] = useState("");
   const answerId = useId();
@@ -292,23 +290,16 @@ export function CompanionPanel({
         </div>
       )}
 
-      <div className="cmp-tools">
-        {canListen() && (
+      {canListen() && (
+        <div className="cmp-tools">
           <button type="button" className={`cmp-chip${listening ? " on" : ""}`} aria-pressed={listening} onClick={toggleListening}>
             <Icon>
               <path d="M3 6.5v3h2.5L9 12V4L5.5 6.5zM11.5 5.5a3.5 3.5 0 0 1 0 5" />
             </Icon>
             {listening ? "Stop listening" : current >= 0 ? "Listen from here" : "Listen"}
           </button>
-        )}
-        <button type="button" className={`cmp-chip${timer.state.running ? " on" : ""}`} aria-pressed={timer.state.running} onClick={toggleTimer}>
-          <Icon>
-            <circle cx="8" cy="9" r="4.5" />
-            <path d="M8 6.5V9l1.5 1M6.5 2.5h3" />
-          </Icon>
-          {timer.state.running ? `Focus ${mmss(timer.state.secs)}` : "Start focus timer"}
-        </button>
-      </div>
+        </div>
+      )}
 
       {seriesNext && (
         <Link className="cmp-next" href={postPath(seriesNext.slug)}>

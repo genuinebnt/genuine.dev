@@ -30,7 +30,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 ## What every theme fills in
 
 - The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `secret`.
-- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `timer`, `date`, `strip`.
+- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`.
 
 ## Festivals
 
@@ -44,7 +44,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A wreath with red berries
 - **Articles:** A bookshop in the snow beside the title
 - **Progress line:** A sleigh goes along it, past firs and houses, to a small fir
-- **Focus timer:** A twig ring that turns into a wreath
 - **Search:** A fox asleep on its edge, a snowy field in the cards
 - **Series:** A toy railway for a line, and a ribbon with holly at each part read
 - **Finished post:** A wreath that gets its berries and a bow
@@ -63,7 +62,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A clock; its marks light up as you read
 - **Articles:** New Year’s Eve on the quay beside the title
 - **Progress line:** A sparkler burns along it, and fireworks end it
-- **Focus timer:** A fuse that burns down to fireworks
 - **Search:** Two people on a bench, the harbour in the cards
 - **Series:** The minutes to midnight for a line, a rosette at each part read
 - **Finished post:** A paper rosette that gets its ribbons
@@ -82,7 +80,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** Ice, with ferns of frost
 - **Articles:** A fisher and skaters on a frozen lake beside the title
 - **Progress line:** A skater, with frost growing behind
-- **Focus timer:** The ring freezes, with crystals at the end
 - **Search:** A fox by the birches, the frozen lake in the cards
 - **Series:** Footprints in the snow, and a crystal at each part read
 - **Finished post:** The medal set in ice
@@ -101,7 +98,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** Red lacquer and gilt, with a plum twig
 - **Articles:** A dragon dance in front of an old town
 - **Progress line:** A small dragon flies along a red cord to a lantern
-- **Focus timer:** A red cord that is wound round, with blossom
 - **Search:** A dragon over its edge, the old town in the cards
 - **Series:** A red cord; a lantern lights at each part read
 - **Finished post:** A knot and tassel, and blossom that opens
@@ -120,7 +116,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A wreath of roses
 - **Articles:** A flower cart and a letter box beside the title
 - **Progress line:** A paper plane flies to a heart
-- **Focus timer:** A rose stem grows round and opens its flowers
 - **Search:** Birds by the letter box, a garden in the cards
 - **Series:** A sewn thread, a wax seal at each part read
 - **Finished post:** A rose that opens round the medal
@@ -139,7 +134,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A branch bent round, partly in flower
 - **Articles:** A garden with a tea bench beside the title
 - **Progress line:** A cherry branch that opens its flowers
-- **Focus timer:** A branch that grows round and comes into flower
 - **Search:** Tea under a parasol, a brook in the cards
 - **Series:** A stream for a line, and a twig in flower at each part read
 - **Finished post:** A cherry flower that opens round the medal
@@ -158,7 +152,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A nest with eggs
 - **Articles:** An egg hunt beside the title
 - **Progress line:** An egg that is painted as it rolls
-- **Focus timer:** Grass and flowers grow round it, with eggs hidden in them
 - **Search:** A rabbit by a full basket, a meadow in the cards
 - **Series:** A stalk, with a painted egg at each part read
 - **Finished post:** A nest that gets its eggs
@@ -177,7 +170,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** An orbit with planets
 - **Articles:** A stargazers’ camp beside the title
 - **Progress line:** A figure of stars, joined one by one
-- **Focus timer:** The moon goes through its phases
 - **Search:** An observatory, a ridge under the stars in the cards
 - **Series:** A figure of stars, one out for each part read
 - **Finished post:** A bright star whose rays come out
@@ -196,7 +188,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A wreath of leaves
 - **Articles:** An orchard at harvest beside the title
 - **Progress line:** A maple leaf that turns from green to red
-- **Focus timer:** A wreath that turns from green to red
 - **Search:** A squirrel on a wall, the orchard in the cards
 - **Series:** A fence for a line, and a red leaf at each part read
 - **Finished post:** A fan of leaves that opens round the medal
@@ -215,7 +206,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** The moon, which fills as you read
 - **Articles:** A pumpkin patch with an owl beside the title
 - **Progress line:** A bat over a vine of small pumpkins
-- **Focus timer:** A spider spins a web round it
 - **Search:** An owl on the fence, the patch in the cards
 - **Series:** Iron railings for a line, and a candle lit at each part read
 - **Finished post:** The moon behind the medal, with bats
@@ -236,7 +226,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A brass compass
 - **Articles:** Two travellers at rest beside the title, a castle far behind them
 - **Progress line:** Somebody with a pack walks along it, and the country is drawn behind them
-- **Focus timer:** Once round the country on foot
 - **Search:** A camp on its edge, a stretch of the road in the cards
 - **Series:** The trail for a line, walked as far as you have read
 - **Finished post:** A seal of red wax on two ribbons
@@ -255,7 +244,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A docking ring; its lamps light as you read
 - **Articles:** A small base on a quiet moon beside the title
 - **Progress line:** A ship flies along it, and stars come out behind it
-- **Focus timer:** Once round, past every world
 - **Search:** The base on its edge, the moon’s ground in the cards
 - **Series:** A course for a line, flown as far as you have read
 - **Finished post:** A crew’s patch, sewn round the medal
@@ -274,7 +262,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** Pixel blocks that fill as you read
 - **Articles:** The same level further along, beside the title
 - **Progress line:** The fox runs along it; there is grass where it has been and gems where it has not
-- **Focus timer:** A ring of blocks that fill up
 - **Search:** The fox on its edge, a run of ground in the cards
 - **Series:** A ladder, with a gem to fetch at every part
 - **Finished post:** A crown of gold blocks, and the gems that come with it
@@ -293,7 +280,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A neon tube, lit as far as you have read
 - **Articles:** A tea house between tall houses beside the title
 - **Progress line:** A train goes along it, and the city stands up behind it
-- **Focus timer:** A tube that fills with light
 - **Search:** A stop of the line on its edge, a wet street in the cards
 - **Series:** A trace on a board; current runs as far as you have read
 - **Finished post:** Two tubes round the medal that light up one after the other
@@ -312,7 +298,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A ring of panels that light as you read
 - **Articles:** A quay with gardens beside the title
 - **Progress line:** A pod flies along it, and gardens grow behind it
-- **Focus timer:** A garden that grows all the way round
 - **Search:** A gardener on its edge, a stretch of the quay in the cards
 - **Series:** A vine, with a flower at each part read
 - **Finished post:** Two boughs that grow round the medal and meet
@@ -331,7 +316,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A porthole whose rim shines as you read
 - **Articles:** The town’s port, with a diver, beside the title
 - **Progress line:** A fish swims along it to a clam that opens over its pearl
-- **Focus timer:** A string of pearls that light up one by one
 - **Search:** An octopus on its edge, the sea bed in the cards
 - **Series:** A diver’s line; a float lights up at each part read
 - **Finished post:** A reef that grows round the medal
@@ -350,7 +334,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** One stroke of a brush, as long as you have read
 - **Articles:** A yard under an old pine beside the title, and somebody very quiet in it
 - **Progress line:** Somebody runs along it, and at the end there is only a log
-- **Focus timer:** A fuse that burns down
 - **Search:** Eyes between the leaves, the mountains in the cards
 - **Series:** A stem of bamboo, with a lantern lit at each part read
 - **Finished post:** One stroke of the brush round the medal, and a seal
@@ -369,7 +352,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A station clock whose hand is where you are
 - **Articles:** The last bus stop and the house behind it, beside the title
 - **Progress line:** A small train goes along it
-- **Focus timer:** A ring of melon that is eaten as the time goes
 - **Search:** A cat on its edge, the street in the cards
 - **Series:** The line’s map: the stations behind you, and the train on its way
 - **Finished post:** A teacher’s red flower round the medal
@@ -388,7 +370,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A coil, its copper wound as far as you have read
 - **Articles:** The town further along the board, beside the title
 - **Progress line:** The track is laid as you read
-- **Focus timer:** A ring of golden contacts, dull once their minute is over
 - **Search:** A chip on its edge, the board in the cards
 - **Series:** One joint for each part, soldered once it is read
 - **Finished post:** Legs all round the medal, and the note from the test bench
@@ -407,7 +388,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A dial whose hand is where you are
 - **Articles:** The town beside the title
 - **Progress line:** A rack is laid as you read, and the tram comes with it
-- **Focus timer:** A great wheel that turns away one tooth a minute
 - **Search:** A tin mouse on its edge, the town in the cards
 - **Series:** A brass bridge, with a ruby set for each part read
 - **Finished post:** A ring of marks and a crown: the movement passes
@@ -426,7 +406,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** Books in a circle, a new one with every part
 - **Articles:** The floor of the great hall beside the title
 - **Progress line:** What has been read is put on the shelf
-- **Focus timer:** The rail the ladders run on, and a ladder that goes round it
 - **Search:** A lamp on its edge, the stacks in the cards
 - **Series:** A ladder, with a label filled in for each part read
 - **Finished post:** A stamp with two ribbons and a slip
@@ -445,7 +424,6 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Progress ring:** A wreath whose leaves come out as you read
 - **Articles:** Meadows and a broken motorway bridge beside the title
 - **Progress line:** What you have read is green, and the robot goes home at the end of it
-- **Focus timer:** A sunflower that loses its petals one by one
 - **Search:** The robot on its edge, the green city in the cards
 - **Series:** One stem that has grown as far as you have read, in flower at each part
 - **Finished post:** Two twigs that grow round the medal and flower

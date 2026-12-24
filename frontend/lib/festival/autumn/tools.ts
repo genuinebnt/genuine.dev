@@ -1,6 +1,6 @@
 import { type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, workingSign } from "../onTools";
 import { at, line } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -28,47 +28,6 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     const i = Math.floor(u);
     return tone(light ? 0.84 : 0.8, way[i].map((v, k) => v + (way[i + 1][k] - v) * (u - i)));
   };
-
-  // ── The focus timer: a wreath that grows round, green at its beginning and red at its end ──
-  const wreath = (g: Pen, R: number, p: number, small: boolean) => {
-    g.strokeStyle = tone(light ? 0.24 : 0.26, bark);
-    g.lineWidth = small ? 0.9 : 1.2;
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.stroke();
-    if (p <= 0) return;
-    const angle = (share: number) => share * TAU - Math.PI / 2;
-    const out = (share: number, by: number): [number, number] => [Math.cos(angle(share)) * (R + by), Math.sin(angle(share)) * (R + by)];
-    g.strokeStyle = wood;
-    g.lineWidth = small ? 1.3 : 1.9;
-    g.lineCap = "round";
-    g.beginPath();
-    for (let u = 0; u <= Math.min(1, p) + 0.0001; u += 0.01) g.lineTo(...out(u, Math.sin(u * TAU * 7) * (small ? 0.2 : 0.6)));
-    g.stroke();
-    // Leaves point outwards only: inside are the timer's words.
-    const n = small ? 14 : 34;
-    for (let i = 0; i < n; i++) {
-      const share = (i + 0.5) / n;
-      const grown = smooth((p - share) * 14);
-      if (grown <= 0) continue;
-      const lean = i % 2 ? 0.9 : 0.24;
-      const [x, y] = out(share, small ? 1.4 : 3.4 + (i % 3) * 0.9);
-      if (i % 3 || small) maple(g, x, y, angle(share) + Math.PI / 2 + lean - 0.5, (small ? 5 : 8.4 + (i % 4) * 0.6) * grown, turning(share));
-      else oak(g, x, y, angle(share) + lean - 0.4, 7.4 * grown, turning(share));
-    }
-    if (small) return;
-    g.fillStyle = tone(0.9, berry);
-    for (let i = 0; i < 8; i++) {
-      const share = (i + 0.76) / 8;
-      if (p < share + 0.02) continue;
-      for (const [turn, by] of [[0, 3], [0.008, 5], [-0.008, 5.2]]) {
-        g.beginPath();
-        g.arc(...out(share + turn, by), 1.3, 0, TAU);
-        g.fill();
-      }
-    }
-  };
-  const timerWreath = (part: Part) => timerRing(part, wreath);
 
   // ── The assistant ──
   /** Leaves whirl round the assistant's star. */
@@ -241,5 +200,5 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
       put(0.69, () => appleTree(g, 701), 0.92);
     });
 
-  return { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar };
+  return { thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar };
 }

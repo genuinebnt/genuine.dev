@@ -46,7 +46,6 @@ import { sinceDay, useLastVisit } from "../../lib/lastVisit";
 import { tonightsMoon } from "../../lib/moon";
 import { toggleMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
-import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
 import AssistantButtons from "../admin/assistant/AssistantButtons";
 import { AreaIcon } from "./AreaIcon";
@@ -381,7 +380,6 @@ export default function Header() {
 
           <div className="hdr-r">
             {widgets.clock && <span className="hd-widget"><HeaderClock /></span>}
-            {widgets.pomodoro && <span className="hd-widget"><HeaderTimer /></span>}
 
             {admin ? (
               <>

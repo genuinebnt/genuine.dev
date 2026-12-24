@@ -182,8 +182,7 @@ static SETTINGS: [Setting; 11] = [
                         "search": { "type": "boolean" },
                         "theme": { "type": "boolean" },
                         "reading": { "type": "boolean" },
-                        "clock": { "type": "boolean" },
-                        "pomodoro": { "type": "boolean" }
+                        "clock": { "type": "boolean" }
                     }
                 }
             })

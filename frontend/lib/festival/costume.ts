@@ -35,8 +35,6 @@ export type PartKind =
   /** The assistant's sign before a conversation, and while it works. */
   | "welcome"
   | "thinking"
-  /** The focus timer's ring. */
-  | "timer"
   /** The header's clock, on the festival's own day. */
   | "date"
   /** The line across the page's top that shows how far down a reader is. */
@@ -91,7 +89,7 @@ export type Drawing = {
    * is the seconds since they first did. It is drawn in place of `still` until both have run out.
    */
   touched?: { area: Area; lasts: number; draw: (g: Pen, away: number, since: number) => void };
-  /** What goes with a number the page keeps on an element (how far a reader is, how long a timer has run): drawn again when the number changes. */
+  /** What goes with a number the page keeps on an element (how far a reader is): drawn again when the number changes. */
   follows?: { element: HTMLElement; read: (element: HTMLElement) => number; draw: (g: Pen, value: number) => void };
   /** Drawn in place of what the site shows there, which `[data-worn]` in the stylesheet hides. */
   replaces?: true;

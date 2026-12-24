@@ -42,7 +42,7 @@ export const spring: MakeCostume = (look, moving) => {
     petal(g, x, y - size * 0.24 * turn - q() * 1.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : light ? turn : -turn, light ? 1 : 0.68);
   };
   const grounds = garden(look, moving, flowers);
-  const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
+  const { thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
   const { onCards, trifle, paperBoat } = keepsakes(look, { flowers, grounds });
   const streamLine = stream(look, flowers, paperBoat);
   const card = ({ box, index, isEmpty }: Part): Drawing => {
@@ -242,7 +242,6 @@ export const spring: MakeCostume = (look, moving) => {
     panel: petalPanel,
     welcome,
     thinking,
-    timer: timerBranch,
     parts: partsTwig,
     medal: medalFlower,
     heading: besideLibrary,

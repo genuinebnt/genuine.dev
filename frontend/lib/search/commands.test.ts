@@ -61,14 +61,6 @@ describe("paletteCommands", () => {
     expect(commands.find((c) => c.id === "go-series")?.label).toBe("Go to Courses");
   });
 
-  it("offers the focus timer only while the header shows it", () => {
-    const withTimer = ids({});
-    expect(withTimer).toContain("timer-toggle");
-    const navigation = { ...defaultNavigation(), widgets: { ...defaultNavigation().widgets, pomodoro: false } };
-    const without = paletteCommands({ signedIn: false, pathname: "/", topics: [], run: () => {}, navigate: () => {}, navigation }).map((c) => c.id);
-    expect(without).not.toContain("timer-toggle");
-  });
-
   it("offers the neighbours a post has in its series, and Save or Remove by whether it is saved", () => {
     const summary = { writing: [], series: [{ slug: "s", name: "Series", slugs: ["a", "b", "c"] }], wiki: [], published: [], new_this_week: 0, topics: 0 };
     const at = (slug: string, saved: string[]) => paletteCommands({ signedIn: false, pathname: `/writing/${slug}`, topics: [], run: () => {}, navigate: () => {}, summary, saved: new Set(saved) });

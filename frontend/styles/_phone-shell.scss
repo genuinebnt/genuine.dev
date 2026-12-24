@@ -112,16 +112,6 @@
   .you-sheet {
     .k-sheet-menu + .k-sheet-menu { border-block-start: 1px solid var(--line2); }
     .thp-body { margin-block-end: 14px; }
-    .hd-ft { position: static; inline-size: 100%; box-sizing: border-box; padding: 0 0 8px; border: 0; background: none; box-shadow: none; animation: none; }
-    .ft-h { font-size: 13px; > span:first-child { display: none; } }
-    .ft-modes { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 12px; button { block-size: 44px; padding: 0; border-radius: 9px; font: 600 15px/1 var(--sans); letter-spacing: 0; color: var(--mut); &.ft-on { color: var(--fg); } } }
-    .ft-body { gap: 20px; }
-    .ft-ring { inline-size: 132px; block-size: 132px; span { inline-size: 116px; block-size: 116px; } b { font-size: 29px; } small { font-size: 13px; letter-spacing: 0; color: var(--mut); } }
-    .ft-go { block-size: 52px; border-radius: 12px; font-size: 17px; svg { inline-size: 16px; block-size: 16px; } }
-    .ft-sb { block-size: 44px; min-inline-size: 48px; border-radius: 12px; font-size: 19px; svg { inline-size: 20px; block-size: 20px; } }
-    .ft-len { min-block-size: 44px; font: 400 16px/1.3 var(--sans); color: var(--fg); b { min-inline-size: 68px; font: 600 15px/1 var(--mono); } }
-    .ft-chk { min-block-size: 44px; display: flex; align-items: center; font: 400 16px/1.3 var(--sans); .k-check { font: inherit; color: var(--fg); gap: 12px; } .k-box { inline-size: 22px; block-size: 22px; svg { inline-size: 14px; block-size: 14px; } } }
-    .ft-sum { font-size: 14px; color: var(--mut); }
   }
 }
 @media (prefers-reduced-motion: reduce) { .dock-pill, .pht-pill { transition: none; } }
