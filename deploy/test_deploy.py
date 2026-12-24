@@ -7,12 +7,18 @@ import unittest
 
 DEPLOY_SH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "deploy.sh")
 
-# Answers the few questions deploy.sh asks and records every call.
+# Answers the few questions deploy.sh asks and records every call. Page servers are the lines of a file, so starting one beside
+# another and removing it can be seen; `$NEW_PAGES` says whether the new one shows the home page.
 FAKE_DOCKER = """#!/usr/bin/env bash
 echo "$*" >> "$DOCKER_LOG"
 case "$*" in
   *" ps -q backend") echo container ;;
+  *" ps -q caddy") echo gateway ;;
+  *" ps -aq frontend") cat "$PAGE_SERVERS" ;;
+  *" --scale "*" frontend") echo "new-pages" >> "$PAGE_SERVERS" ;;
+  "inspect "*Health*) echo "$NEW_PAGES" ;;
   inspect*) echo "$RUNNING" ;;
+  "rm "*) for gone in "$@"; do sed -i "/^$gone\\$/d" "$PAGE_SERVERS"; done ;;
 esac
 """
 
@@ -34,7 +40,7 @@ def write(path, text, mode=0o755):
     os.chmod(path, mode)
 
 
-class ForwardOnlyTest(unittest.TestCase):
+class DeployTest(unittest.TestCase):
     def setUp(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root)
@@ -50,7 +56,9 @@ class ForwardOnlyTest(unittest.TestCase):
         git(root, "clone", "-q", origin, self.server)
         write(os.path.join(root, "bin", "docker"), FAKE_DOCKER)
         self.docker_log = os.path.join(root, "docker.log")
-        self.env = dict(os.environ, PATH=os.path.join(root, "bin") + os.pathsep + os.environ["PATH"],
+        self.page_servers = os.path.join(root, "page-servers")
+        write(self.page_servers, "old-pages\n", 0o644)
+        self.env = dict(os.environ, PAGE_SERVERS=self.page_servers, NEW_PAGES="healthy", PATH=os.path.join(root, "bin") + os.pathsep + os.environ["PATH"],
                         DOCKER_LOG=self.docker_log)
 
     def commit(self, cwd, name):
@@ -59,14 +67,27 @@ class ForwardOnlyTest(unittest.TestCase):
         git(cwd, "commit", "-q", "-m", name)
         return git(cwd, "rev-parse", "HEAD")
 
-    def deploy(self, commit, running, forward_only):
+    def run_deploy(self, commit, running, **env):
         git(self.server, "reset", "-q", "--hard", running)
-        env = dict(self.env, RUNNING=running, FOLIO_FORWARD_ONLY="1" if forward_only else "")
-        result = subprocess.run(["deploy/deploy.sh", commit], cwd=self.server, env=env, capture_output=True,
-                                text=True, stdin=subprocess.DEVNULL, timeout=60)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return subprocess.run(["deploy/deploy.sh", commit], cwd=self.server, env=dict(self.env, RUNNING=running, **env),
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+
+    def docker_calls(self):
         with open(self.docker_log) as handle:
-            started = any(" up " in line and "backend" in line for line in handle)
+            return handle.read().splitlines()
+
+    def position(self, *words):
+        """Where in the order of docker calls the first one with all these words is."""
+        return next(at for at, call in enumerate(self.docker_calls()) if all(word in call for word in words))
+
+    def running_page_servers(self):
+        with open(self.page_servers) as handle:
+            return handle.read().split()
+
+    def deploy(self, commit, running, forward_only):
+        result = self.run_deploy(commit, running, FOLIO_FORWARD_ONLY="1" if forward_only else "")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        started = any(" up " in call and "backend" in call for call in self.docker_calls())
         return result.stdout, git(self.server, "rev-parse", "HEAD"), started
 
     def test_an_older_commit_from_ci_is_left_alone(self):
@@ -89,6 +110,25 @@ class ForwardOnlyTest(unittest.TestCase):
         _, head, started = self.deploy(self.older, running=self.newer, forward_only=False)
         self.assertEqual(head, self.older)
         self.assertTrue(started)
+
+    def test_the_old_page_server_stops_only_after_the_new_one_showed_a_page(self):
+        result = self.run_deploy(self.newer, self.older)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertLess(self.position("--scale frontend=2"), self.position("exec new-pages"))
+        self.assertLess(self.position("exec new-pages"), self.position("stop old-pages"))
+        self.assertEqual(self.running_page_servers(), ["new-pages"])
+
+    def test_the_old_page_server_stays_when_the_new_one_never_works(self):
+        result = self.run_deploy(self.newer, self.older, NEW_PAGES="starting", FOLIO_START_PATIENCE="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.running_page_servers(), ["old-pages"])
+        self.assertFalse(any("stop old-pages" in call for call in self.docker_calls()))
+        self.assertEqual(git(self.server, "rev-parse", "HEAD"), self.older)
+
+    def test_the_gateway_reads_a_new_caddyfile_without_stopping(self):
+        self.run_deploy(self.newer, self.older)
+        self.assertLess(self.position("caddy reload"), self.position(" up ", "backend"))
+        self.assertFalse(any("--force-recreate" in call for call in self.docker_calls()))
 
 
 if __name__ == "__main__":

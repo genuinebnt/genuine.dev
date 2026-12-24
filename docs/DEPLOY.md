@@ -22,9 +22,10 @@ push to master ──► GitHub Actions (.github/workflows/ci.yml)
                         └─ retag :<sha> as :latest (unless the server skipped an older commit)
 
 VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod.yml)
-  caddy      the shared gateway for *.genuinebasil.dev (Caddyfile); ports 80/443, behind Cloudflare
+  caddy      the shared gateway for *.genuinebasil.dev (gateway/Caddyfile); ports 80/443, behind Cloudflare
      │         blog.{$DOMAIN} → backend:3001 (/api, /uploads, feeds, /healthz), frontend:3000 (everything else)
      │         anneal.{$DOMAIN} → anneal-app:8787 over the external `edge` network
+     │         /_next/static from kept_build_files; caddy:3001 → backend for the page server's own requests
      │         {$DOMAIN}, cv.{$DOMAIN} → static pages from the sibling ~/landing checkout
   backend    Rust API, distroless; applies migrations on start; uploads in ./uploads
   frontend   Next.js (NEXT_PUBLIC_SITE_URL is baked in by CI)
@@ -51,11 +52,28 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
   `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, optional `SMTP_*`/`MAIL_FROM` (blank
   means emails are logged; see `ops/MAIL.md`). GitHub tokens are not set here: you paste them in Settings.
   `FOLIO_TAG` is set by `deploy.sh`, not in `.env`.
-- **The gateway** fronts every site on the box, so `deploy.sh` validates a changed Caddyfile before anything is
-  replaced and recreates the Caddy container only then (a single-file bind mount keeps the old file after
-  `git reset`, so a reload would not see the change).
+- **The gateway** fronts every site on the box, so `deploy.sh` validates a changed `gateway/Caddyfile` before anything is
+  replaced, and the running Caddy then reads it (`caddy reload`) without closing a connection. Its container is replaced only
+  when its own settings in the compose file change, which cuts every site off for about a second.
 - **Disk hygiene:** `deploy.sh` removes dangling layers and every genuine.dev image except the deployed one.
   Container logs use Docker's `local` driver (5 × 10 MB, compressed). `ops/` has the weekly prune timer.
+
+## What a reader notices
+
+Nothing, in the order `deploy.sh` replaces things (ADR 2026-12-24-deploys-without-a-gap):
+
+1. The gateway reads its new Caddyfile.
+2. The runner is replaced. A Run pressed in that second fails.
+3. The API is replaced, one at a time because runs, schedules and mail belong to a single process. The gateway holds requests that
+   cannot connect for up to 15 seconds, so they take a second or two longer. A migration that takes longer than that is noticed.
+4. The new page server starts beside the old one, makes the home page once, and only then is the old one stopped. Both run for a few
+   seconds and need their memory together; the log says how much was free. If the new one never shows the page, the old one stays.
+
+A page that was open before the deploy finds its scripts in the `kept_build_files` volume, where every version leaves its own for a week.
+The Caddy version is pinned: files packed ahead must be sent with their length, which older versions leave out.
+
+To try a change to any of this, start Docker, build stand-in images with two commits' tags, and run `FOLIO_SKIP_PULL=1 deploy/deploy.sh <sha>`
+in a clone with a loop of requests beside it.
 
 ## Runnable code (optional)
 
