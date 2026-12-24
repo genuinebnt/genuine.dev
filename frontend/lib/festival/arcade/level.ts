@@ -31,6 +31,8 @@ const GEMS: readonly (readonly [x: number, y: number, stands: number])[] = [
   [672, 51, 66],
   [684, 51, 66],
 ];
+/** How many outlines of taken gems still hang behind the fox. */
+const TRAIL = 3;
 export const gemsTaken = (finished: number) => Math.min(GEMS.length, finished);
 
 /** One screen of a run-and-jump game of our own: a fox, gems to pick up on the way, and a flag at the end. */
@@ -92,7 +94,7 @@ export function level(look: Look, drawn: Art) {
   const ripple = byHour(ink.waterLit, light ? "#ffd9b0" : "#e0a08c", light ? "#ffe6d4" : "#b4c6dc");
   /** The sun of such a game: a round one with bars through it, wider apart towards its foot. It goes down behind the hills as the lamps come on. */
   const sun = (g: Pen) => {
-    const [x, y, R] = [605, Math.round(42 + hour.lamps * 18), 10];
+    const [x, y, R] = [605, Math.round(42 + hour.down * 18), 10];
     for (let dy = -R; dy <= R; dy++) {
       if (dy > 0 && (dy === 1 || dy === 4 || dy === 5 || dy === 8 || dy === 9)) continue;
       const half = Math.round(Math.sqrt(R * R - dy * dy + 4));
@@ -149,9 +151,14 @@ export function level(look: Look, drawn: Art) {
           }
           hills(g, 78, 30, 26, 0.7, tone(light ? 0.4 : 0.46, light ? [122, 176, 206] : [76, 84, 150]), tone(light ? 0.3 : 0.58, light ? [122, 176, 206] : [96, 104, 176]), tone(light ? 0.5 : 0.4, light ? [122, 176, 206] : [70, 78, 142]));
           hills(g, 84, 22, 17, 2.1, tone(light ? 0.52 : 0.46, light ? [118, 190, 138] : [58, 104, 128]), tone(light ? 0.4 : 0.6, light ? [118, 190, 138] : [72, 128, 146]), tone(light ? 0.66 : 0.38, light ? [104, 178, 128] : [52, 94, 120]));
-          for (const x of [492, 552, 600, 612, 650]) sprite(g, { ...pine, inks: Object.fromEntries(Object.entries(pine.inks).map(([k, v]) => [k, k === "o" ? "" : v])) }, x, GROUND + 1);
+          for (const x of [492, 537, 600, 612, 650]) sprite(g, { ...pine, inks: Object.fromEntries(Object.entries(pine.inks).map(([k, v]) => [k, k === "o" ? "" : v])) }, x, GROUND + 1);
         },
-        (x, y) => (y > GROUND + (x < GAP[0] || x >= GAP[1] ? 1 : 6) ? 0 : Math.min(1, (x - 424) / 60)),
+        (x, y) => {
+          if (y > GROUND + (x < GAP[0] || x >= GAP[1] ? 1 : 6)) return 0;
+          // Left of the level there is no ground for the hills to stand on: there they thin out downwards too.
+          const isBare = Math.min(1, Math.max(0, (START + 8 - x) / 14));
+          return Math.min(1, (x - 424) / 60) * (1 - isBare * Math.min(1, Math.max(0, (y - GROUND + 18) / 16)));
+        },
       ),
     );
     lay(
@@ -182,7 +189,8 @@ export function level(look: Look, drawn: Art) {
           for (const [x, y, k] of [[496, GROUND, 0], [523, 59, 1], [540, 44, 2], [593, GROUND, 1], [642, GROUND, 0], [648, 50, 2], [668, 66, 1]]) sprite(g, flower([ink.rose, ink.white, ink.gold][k]), x, y);
           sprite(g, crate, 626, GROUND);
           sprite(g, crate, 638, GROUND);
-          GEMS.forEach(([x, y], i) => i < done && sprite(g, taken, x - 4, y + 4));
+          // Only the last few leave their outline behind the fox, and none is left once the flag is reached.
+          if (done < GEMS.length) for (const [x, y] of GEMS.slice(Math.max(0, done - TRAIL), done)) sprite(g, taken, x - 4, y + 4);
           fireflies(g);
         },
       ),
@@ -203,12 +211,13 @@ export function level(look: Look, drawn: Art) {
       const up = hop > 0 && hop < 0.62 ? Math.round(Math.sin((hop / 0.62) * Math.PI) * 9) : 0;
       const blink = moving && (t % 3) < 0.13;
       sprite(g, up ? fox.jumps : blink ? fox.blinks : fox.stands, fx - 8, fy - up);
-      flash(g, fx, fy - 20, (hop - 0.24) / 0.5, ink.goldLit);
+      // Over its ears at the top of the jump, which is 9 high.
+      flash(g, fx, fy - 32, (hop - 0.24) / 0.5, ink.goldLit);
       // A snail goes home along the ground and back.
       const walk = moving ? ((t / 12) % 1) * 2 : 0.5;
       const back = walk > 1;
       const at = Math.round((back ? 2 - walk : walk) * 34);
-      sprite(g, snail(moving ? Math.floor(t * 2) % 7 !== 0 : true), 512 + at, GROUND, back);
+      sprite(g, snail(moving ? Math.floor(t * 2) % 7 !== 0 : true), 500 + at, GROUND, back);
       // Light on the water.
       for (let i = 0; i < 4; i++) {
         const shift = moving ? Math.floor(t * 2 + i * 2) % 6 : i;

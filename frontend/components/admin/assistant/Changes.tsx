@@ -41,6 +41,7 @@ export default function Changes({
   runs,
   live = false,
   stamp,
+  bare = false,
   onAdded,
 }: {
   /** Whose changes are listed: one run under its answer, several where changes of many were accepted together. */
@@ -49,6 +50,8 @@ export default function Changes({
   live?: boolean;
   /** The list is read again whenever this differs, e.g. as the run's steps finish. */
   stamp?: string;
+  /** Without its head, where the changes stand right under what asked for them. */
+  bare?: boolean;
   /** A change joined a list that was already on screen, so the place it is in can bring its Undo into view. */
   onAdded?: () => void;
 }) {
@@ -131,11 +134,13 @@ export default function Changes({
       <span className="k-spoken" role="status">
         {spoken}
       </span>
-      <div className="g">
-        <span>What changed</span>
-        <span className="sp" />
-        <span>kept in the database</span>
-      </div>
+      {!bare && (
+        <div className="g">
+          <span>What changed</span>
+          <span className="sp" />
+          <span>kept in the database</span>
+        </div>
+      )}
       {inEffect.length > 1 && (
         <div className="g run">
           <span>{inEffect.length} changes</span>

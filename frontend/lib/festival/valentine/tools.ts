@@ -198,7 +198,8 @@ export function tools(look: Look, { flowers: { heart, leaflet, petal }, perched:
     return {
       area,
       still: (g) => {
-        garden.beyond(g, room, room.floor);
+        garden.beyond.lies(g, room, room.floor);
+        garden.beyond.moves(g, room, room.floor, 0);
         ground(g, grass, light ? 0.95 : 0.85);
         stand(g, (share, draw, size = 1) => at(g, place(share).x, place(share).y, 0, size, draw), place);
         fallenPetals(g, along(0.2), along(0.8), place(0.5).y, 4, 16, 6);

@@ -13,9 +13,10 @@ type Room = NonNullable<Part["room"]>;
 const NARROWEST = 60;
 const WIDE = 300;
 const TALLEST = 124;
-/** Seconds a paper plane takes across, and seconds between two looks round of a bird. */
+/** Seconds a paper plane takes across, seconds between two looks round of a bird, and seconds the swans swim to and fro. */
 const FLIES = 12;
 const LOOKS = 6;
+const FLOATS = 12;
 const DEEP = { phone: 46, wide: 70 };
 const HEADROOM = { phone: 46, empty: 108, lost: 108 };
 
@@ -189,7 +190,7 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
     const { x, w } = room;
     const land = wholeStretch(room);
     const put = (share: number) => x + w * share;
-    beyond(g, room, y - 1);
+    beyond.lies(g, room, y - 1);
     path(g, land.x, land.w, y, 0.07);
     // One corner of the park: the stall, and the bench where its roses and the letters end up.
     const post = put(0.5);
@@ -216,9 +217,12 @@ export function park(look: Look, moving: boolean, { heart, rose, leaflet, bud, p
     const perch = wide ? { x: x + w * POSTED + 1, y: floor - 38.2, size: 0.86 } : { x: x + w * 0.3 + 1, y: floor - 31, size: 0.7 };
     return {
       area: stretchArea(room, TALLEST),
-      movesIn: { x: perch.x - 20, y: perch.y - 20, w: 40, h: 24 },
+      movesIn: wide ? stretchArea(room, TALLEST) : { x: perch.x - 20, y: perch.y - 20, w: 40, h: 24 },
       still: (g) => (wide ? large : small)(g, room, floor - 0.5),
-      move: (g, t) => bird(g, perch.x, perch.y, perch.size, 1, BLUE, (t / LOOKS) * TAU),
+      move: (g, t) => {
+        bird(g, perch.x, perch.y, perch.size, 1, BLUE, (t / LOOKS) * TAU);
+        if (wide) beyond.moves(g, room, floor - 1.5, (t / FLOATS) * TAU);
+      },
     };
   };
 

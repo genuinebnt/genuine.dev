@@ -23,7 +23,7 @@ export function SavedElsewhere({ session, onCompare }: { session: EditorSession;
       if (pending) {
         const { title, summary, body_markdown, cover_image, metadata } = pending;
         const at = Math.round(Date.parse(pending.updated_at) / 1000);
-        return onCompare({ id: pending.version, title, summary, body_markdown, cover_image, metadata, status: fields.status, created_at: at, name: null, author: "you", source: "autosave", run_id: null }, "their version");
+        return onCompare({ id: pending.version, title, summary, body_markdown, cover_image, metadata, status: fields.status, created_at: at, name: null, author: pending.writer === null ? "assistant" : "you", source: "autosave", run_id: null }, "their version");
       }
       const [newest] = await adminRevisions(initial.slug);
       if (!newest) return notify({ icon: "!", tone: "var(--warn)", text: "No saved version to compare yet" });

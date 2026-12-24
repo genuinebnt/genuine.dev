@@ -17,8 +17,8 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, fit};
+use super::docs_pack::{body_of, read_body, read_doc};
 use crate::cpu;
 use crate::domain::block_ops::{OVER_ESCAPED, is_over_escaped};
 
@@ -249,27 +249,8 @@ impl RunTool {
                         .join(", ")
                 ))
             })?;
-        if !safe_segment(&args.slug) {
-            return Err(invalid("`slug` is not a document address"));
-        }
-        let (status, doc) = self
-            .dispatch
-            .get(format!("/api/admin/docs/{}", args.slug))
-            .await
-            .map_err(failed)?;
-        match status {
-            200..=299 => {}
-            404 => return Err(invalid(format!("there is no document `{}`", args.slug))),
-            _ => {
-                return Err(failed(format!(
-                    "reading the draft failed with status {status}"
-                )));
-            }
-        }
-        let body = doc
-            .get("body_markdown")
-            .and_then(Value::as_str)
-            .ok_or_else(|| failed("the draft came back without its text"))?;
+        let doc = read_doc(&*self.dispatch, &args.slug).await?;
+        let body = body_of(&doc)?;
         let job = plan_job(tool, body, &args.quote)?;
         let request = json!({
             "instruction": job.instruction,
@@ -427,30 +408,8 @@ impl Tool for AuditAccess {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let slug = args
-                .get("slug")
-                .and_then(Value::as_str)
-                .filter(|slug| safe_segment(slug))
-                .ok_or_else(|| invalid("`slug` is the document's address"))?;
-            let (status, doc) = self
-                .dispatch
-                .get(format!("/api/admin/docs/{slug}"))
-                .await
-                .map_err(failed)?;
-            match status {
-                200..=299 => {}
-                404 => return Err(invalid(format!("there is no document `{slug}`"))),
-                _ => {
-                    return Err(failed(format!(
-                        "reading the draft failed with status {status}"
-                    )));
-                }
-            }
-            let body = doc
-                .get("body_markdown")
-                .and_then(Value::as_str)
-                .ok_or_else(|| failed("the draft came back without its text"))?;
-            let body = body.to_owned();
+            let slug = args.get("slug").and_then(Value::as_str).unwrap_or_default();
+            let body = read_body(&*self.dispatch, slug).await?;
             let issues = cpu::run(move || render::access::audit(&body))
                 .await
                 .map_err(|error| failed(error.to_string()))?;

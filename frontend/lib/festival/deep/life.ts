@@ -15,7 +15,7 @@ export function life(look: Look) {
   /** Coral: `kind` is its build. `up` from 0 to 1 is how far it has grown. */
   const coral = (g: Pen, x: number, y: number, h: number, kind: number, colour: Rgb, up = 1) =>
     at(g, x, y, (h / 20) * (0.3 + 0.7 * up), () => {
-      if (isLit(x)) glow(g, 0, -10, 16, colour, (light ? 0.42 : 0.3) * up);
+      if (isLit(x)) glow(g, 0, -10, light ? 12 : 16, colour, (light ? 0.26 : 0.22) * up);
       const own = wash(colour, 0.78);
       if (kind % 4 === 0) {
         draw(g, "M0 0C0-6-1-9 0-13M0-5C-4-7-6-10-6.4-15M0-7C4-9 6-11 6-17M-4.6-9C-8-10-9.6-12-10-15M4.8-11C8-12 9.6-14 9.6-16M0-13C-2-16-1.4-18-2-20M0-13C2-15 2-18 2.6-19", 2.2, own);
@@ -56,13 +56,13 @@ export function life(look: Look) {
   const fish = (g: Pen, x: number, y: number, s: number, colour: Rgb, wag: number) =>
     at(g, x, y, s, () => {
       form(g, `M-5 0L-8.6-2.8C-8-1-8 1-8.6 2.8Z`, wash(colour, 0.66), 0.35);
-      form(g, `M6 0C3-3.4-2-3.6-5.4 ${wag * 0.4}C-2 3.4 3 3.2 6 0Z`, wash(colour, 0.78), 0.4);
+      form(g, `M6 0C3-3.4-2-3.6-5.4 ${(wag * 0.4).toFixed(2)}C-2 3.4 3 3.2 6 0Z`, wash(colour, 0.78), 0.4);
       disc(g, 3.6, -0.7, 0.5, dark, 0);
     });
   const jelly = (g: Pen, x: number, y: number, s: number, colour: Rgb, beat: number) =>
     at(g, x, y, s, () => {
       const w = 1 + beat * 0.12;
-      if (isLit(x)) glow(g, 0, 0, 20, colour, light ? 0.5 : 0.42);
+      if (isLit(x)) glow(g, 0, 0, light ? 16 : 20, colour, light ? 0.3 : 0.42);
       for (let i = -2; i <= 2; i++) draw(g, `M${i * 2.4} 1C${i * 2.4 + 2} 6 ${i * 2.4 - 2} ${(10 + beat * 2).toFixed(1)} ${i * 2.6} ${15 - Math.abs(i) * 2}`, 0.7, `rgba(${colour},.7)`);
       g.scale(w, 1 / w);
       form(g, "M-7.4 1C-8-6-3.4-9 0-9C3.4-9 8-6 7.4 1C5.6 0 4.6 2.2 2.6 1.2C1-.2-1-.2-2.6 1.2C-4.6 2.2-5.6 0-7.4 1Z", `rgba(${colour},${light ? 0.42 : 0.5})`, 0.5);

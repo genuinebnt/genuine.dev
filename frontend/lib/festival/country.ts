@@ -12,6 +12,9 @@ export type Stands = { off: number };
 const ENDS = 90;
 /** Something that would stand nearer than this to the title is left out. */
 const CLEAR = 34;
+/** How often a far bird beats its wings while it drifts ahead and back. */
+const WINGBEATS = 9;
+const PUFFS = 5;
 
 /**
  * The country a scene beside a title stands in. It has the row's whole width, which the scene itself does not: it begins where the scene
@@ -107,15 +110,21 @@ export function farBuildings(look: Look, { wall, roof, dark, glass, lamp, edge }
     line(g, dark, 0.6, "M-5.3 -29 V-32.6 M-6.6 -31.4 h2.6");
     windows(g, [[1.4, -6.4], [5.8, -6.4], [10.2, -6.4], [-6.3, -13]], 1.7);
   };
-  /** Smoke that goes up from a chimney and is blown to the left. */
-  const smoke = (g: Pen, x: number, y: number) => {
+  /** Smoke that goes up from a chimney and is blown to the left. `turn` is from 0 to 1 for one round. */
+  const smoke = (g: Pen, x: number, y: number, turn: number) => {
     const q = seeded(3);
-    for (let i = 0; i < 5; i++) haze(g, x - i * i * 0.9, y - 2 - i * 3.6, 1.2 + i * 1.1 + q() * 0.6, 1 + i * 0.6, -0.4, pick("rgb(150,152,164)", "rgb(170,178,200)"), 0.42 - i * 0.07);
+    for (let i = 0; i < PUFFS; i++) {
+      const old = (i + turn * PUFFS) % PUFFS;
+      haze(g, x - old * old * 0.9, y - 2 - old * 3.6, 1.2 + old * 1.1 + q() * 0.6, 1 + old * 0.6, -0.4, pick("rgb(150,152,164)", "rgb(170,178,200)"), Math.min(1, 0.4 + old) * (0.42 - old * 0.084));
+    }
   };
   return { cottage, barn, church, smoke, windows };
 }
 
-/** Birds on their way, a stroke each: `flock` is where every one flies, from the first. */
-export const farBirds = (g: Pen, x: number, y: number, ink: string, flock: [x: number, y: number, size: number][]) => {
-  for (const [dx, dy, size] of flock) at(g, x + dx, y + dy, 0, size, () => line(g, ink, 0.8, "M-4.6 -1.6 Q-2 -2.8 0 0 Q2.2 -2.6 4.8 -1"));
+/** Birds far off, a stroke each: `flock` is where every one flies, from the first. In one `turn` they drift ahead and fall back again. */
+export const farBirds = (g: Pen, x: number, y: number, ink: string, flock: [x: number, y: number, size: number][], turn: number) => {
+  for (const [i, [dx, dy, size]] of flock.entries()) {
+    const wings = Math.sin(turn * WINGBEATS + i * 1.7) * 1.3;
+    at(g, x + dx + Math.sin(turn + i * 0.16) * 13, y + dy + Math.sin(turn * 2 + i * 0.5) * 1.4, 0, size, () => line(g, ink, 0.8, `M-4.6 ${-1.6 + wings} Q-2 ${-2.8 + wings * 0.4} 0 0 Q2.2 ${-2.6 + wings * 0.4} 4.8 ${-1 + wings}`));
+  }
 };

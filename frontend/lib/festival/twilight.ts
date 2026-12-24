@@ -1,8 +1,8 @@
 import { SCENE, backdrop } from "./backdrop";
 import type { Look, Pen, Rgb } from "./look";
 
-/** What a lamp sheds in the light look, once it is on. */
-export const EVENING_LAMP: Rgb = [255, 176, 64];
+/** What a lamp sheds in the light look, once it is on: paler than the sky of dusk behind it, or its light looks like smoke. */
+export const EVENING_LAMP: Rgb = [255, 218, 138];
 
 /** The colours of the air from the top of the sky down to the land, and how strong they are. */
 export type Air = { top: Rgb; middle: Rgb; low: Rgb; strength: number };

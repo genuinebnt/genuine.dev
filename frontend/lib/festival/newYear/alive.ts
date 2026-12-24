@@ -2,21 +2,25 @@ import { DAY_MS } from "../../dates";
 import type { Alive } from "../alive";
 import { kit } from "../kit";
 import { glow, type Look } from "../look";
+import { EVENING_LAMP } from "../twilight";
+import { HOTEL } from "./houses";
 import { newYearIcon } from "./icon";
 import { partyInks } from "./inks";
 
 /** The year this festival brings: its days are the last ones of one year and the first of the next. */
 const yearToCome = () => String(new Date(Date.now() + 40 * DAY_MS).getFullYear());
-/** Where the figures stand on the roofs: the middle of the first, and the foot of all of them. */
-const ROOF = { x: 1208, y: 92, step: 13.5 };
-/** The chapter that has the first figure, and the one that has them lit. */
+/** The scaffold on the hotel's roof that carries the figures. */
+const SCAFFOLD = 9;
+/** Where the figures stand: the middle of the first, and the foot of all of them. */
+const ROOF = { x: 1208, y: HOTEL.top - SCAFFOLD, step: 13.5 };
+/** The chapter that has the first figure, and the one that has them in their colours. */
 const FIRST = 1;
 const LIT = 5;
 
-/** The year is put up on the roofs, one figure a day, and switched on when it begins. In the harbour a bottle floats by. */
+/** The year is put up on the hotel, one figure a day, each lit in plain lamplight from its first evening; when it begins they get their colours. In the harbour a bottle floats by. */
 export const newYearAlive = (look: Look): Alive => {
   const { light } = look;
-  const { gold, rose, blue, lamp } = partyInks(look);
+  const { gold, rose, blue, cream, lamp } = partyInks(look);
   const k = kit(look, light ? [58, 66, 92] : [186, 196, 222]);
   const iron = look.tone(light ? 0.46 : 0.42);
 
@@ -24,21 +28,22 @@ export const newYearAlive = (look: Look): Alive => {
     const { x, y, step } = ROOF;
     const [from, to] = [x - 8, x + step * 3 + 8];
     let scaffold = `M${from} ${y}H${to}M${from} ${y + 5}H${to}`;
-    for (let at = from; at <= to + 0.1; at += (to - from) / 6) scaffold += `M${at} ${y}V${y + 9}`;
+    for (let at = from; at <= to + 0.1; at += (to - from) / 6) scaffold += `M${at} ${y}V${y + SCAFFOLD}`;
     k.draw(g, scaffold, 0.9, iron);
-    const on = chapter >= LIT;
+    const hasBegun = chapter >= LIT;
+    const burns = look.isLit(x);
     for (const [i, figure] of [...yearToCome()].entries()) {
       if (chapter < FIRST + i) break;
       const at = x + i * step;
-      const ink = [gold, rose, gold, blue][i];
-      if (on) glow(g, at, y - 8, light ? 15 : 20, light ? lamp : ink, light ? 0.5 : 0.55);
+      const colour = [gold, rose, gold, blue][i];
+      if (burns) glow(g, at, y - 8, light ? 15 : 20, light ? EVENING_LAMP : hasBegun ? colour : lamp, light ? 0.5 : hasBegun ? 0.55 : 0.32);
       g.font = "800 20px ui-sans-serif, system-ui, sans-serif";
       g.textAlign = "center";
       g.textBaseline = "alphabetic";
       g.lineWidth = 2.4;
-      g.strokeStyle = on ? (light ? `rgb(${ink.map((v) => Math.round(v * 0.72))})` : `rgb(${ink})`) : iron;
+      g.strokeStyle = hasBegun ? `rgb(${light ? colour.map((v) => Math.round(v * 0.72)) : colour})` : burns && !light ? `rgb(${lamp})` : iron;
       g.strokeText(figure, at, y - 0.6);
-      g.fillStyle = on ? "#fff8e2" : light ? "#f3f4f8" : look.tone(0.24);
+      g.fillStyle = burns || hasBegun ? "#fff8e2" : light ? "#f3f4f8" : look.tone(0.6, cream);
       g.fillText(figure, at, y - 0.6);
     }
     // The day after has a star over it, and the last one flags from the star down to both ends.
@@ -77,11 +82,11 @@ export const newYearAlive = (look: Look): Alive => {
           k.draw(g, "M-8-2.5H1", 0.6, "rgba(255,255,255,.8)");
         }, -0.5);
         if (found) {
-          // The cork is out, and the letter with it.
-          k.at(g, 19, -9, 1, () => {
+          // The cork is out, and the letter is on its way through the neck.
+          k.at(g, 16.4, -9.4, 1, () => {
             k.form(g, "M-7-5H6Q8-5 8-3V5H-5Q-7 5-7 3Z", paper, 0.6);
             k.draw(g, "M-4.5-2H5M-4.5.5H5M-4.5 3H1", 0.6, k.wash([90, 100, 130], 0.7));
-          }, 0.14);
+          }, -0.5);
         }
       }
       k.draw(g, "M-15 3q4-2.2 8 0t8 0t8 0t8 0M-9 6q4-2 8 0t8 0", 0.9, wave);

@@ -58,7 +58,10 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
 - **The gateway** fronts every site on the box, so `deploy.sh` validates a changed `gateway/Caddyfile` before anything is
   replaced, and the running Caddy then reads it (`caddy reload`) without closing a connection. Its container is replaced only
   when its own settings in the compose file change, which cuts every site off for about a second.
-- **Disk hygiene:** `deploy.sh` removes dangling layers and every genuine.dev image except the deployed one.
+- **Disk hygiene:** before it pulls, `deploy.sh` trims Docker's build cache (every site's) to the newest 4 GB (`BUILD_CACHE_KEEP`)
+  and removes dangling layers and every genuine.dev image except the running release and the one `rollback` starts. At the end it
+  logs how full the disk is and what uses it (lines with `deploy: disk:`; sizes only, the log is public). It never touches a volume,
+  a backup or an upload.
   Container logs use Docker's `local` driver (5 × 10 MB, compressed). `ops/` has the weekly prune timer.
 
 ## What a reader notices
@@ -125,7 +128,7 @@ SSH; an agent without it should push to `master` and leave the deploy to whoever
 To turn it off, remove `COMPOSE_PROFILES=runner` and redeploy; the Run button then answers that running code is
 not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`, except Rust, which follows the official
 `rustlang/rust:nightly-slim` (so nightly features work) and relies on the nightly timer below to stay current. Pin one by digest with
-`RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. The assistant's `code.rust_check` also runs clippy and rustfmt: if the Rust image lacks them, set `RUNNER_IMAGE_RUST_TOOLS` to one that has them (it reports "not in this site's image" until then). Sandboxes run
+`RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. The assistant's `code.rust_check` also runs clippy, rustfmt and Miri, from the site's own `genuine.dev-rust-tools` image (`backend/Dockerfile.rust-tools`, pinned to one nightly): CI pushes it once per date and `deploy.sh` pulls it. `RUNNER_IMAGE_RUST_TOOLS` points at another one; until it is there the check answers "not in this site's image". Sandboxes run
 outside the compose memory limits: at most `RUNNER_MAX_CONCURRENT` (default 2) at once, each capped at 128–512 MB,
 so budget about 1 GB of headroom on the VM. Only the small `docker-proxy` service mounts the Docker socket; it passes
 the runner container and image-inspect calls only. `RUNNER_DAILY_RUNS` (default 500) caps runs per UTC day site-wide and
@@ -242,9 +245,9 @@ It builds the backend and frontend images (and the runner when `COMPOSE_PROFILES
 Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL=1`, so the registry is not involved.
 That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
 the backend never becomes healthy. The smoke test then fetches `/healthz`, `/` and the first post from `SITE_URL`.
-Nothing from `.env` is printed. The first build takes long (see below); later ones reuse Docker's layer cache. After a successful deploy the script trims
+Nothing from `.env` is printed. The first build takes long (see below); later ones reuse Docker's layer cache. `deploy.sh` trims
 that cache to the newest 4 GB (`BUILD_CACHE_KEEP=6GB deploy/deploy-manual.sh` changes it), because each build adds about
-10 GB and two deploys filled the 38 GB disk; images are not touched, so `rollback` still works. The
+10 GB and two deploys filled the 38 GB disk. The
 release a deploy replaces is kept, which is what `rollback` starts. As with CI, a rollback across a release that
 added a migration needs the backup instead (see "Keeping data safe").
 

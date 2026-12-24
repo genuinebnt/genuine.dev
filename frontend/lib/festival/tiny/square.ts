@@ -216,7 +216,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
         track([[-8.76, 11], [-8.76, 34.6], [-10, 35.9], [-10, 38]]);
         track([[-10.55, 11], [-10.55, 19]]);
         for (let i = 0; i < 3; i++) track([[15.6 + i * 1.2, 12], [15.6 + i * 1.2, 25 + i * 0.5], [12.6 + i * 1.2, 28 + i * 0.5], [12.6 + i * 1.2, 45.6]]);
-        for (const [X, z] of [[-3.34, 25], [-6.8, 24], [7.4, 27], [-1.1, 36]]) onBoard(c, X, z, () => {
+        for (const [X, z] of [[-3.34, 33], [-5.94, 28.8], [7.4, 27], [-1.1, 36]]) onBoard(c, X, z, () => {
           disc(c, 0, 0, 0.62, far(ink.tin, 0.9, 0.8), 0);
           disc(c, 0, 0, 0.3, tone(light ? 0.72 : 0.1, light ? ink.mask : ink.slate), 0);
         });
@@ -265,7 +265,16 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
           draw(c, "M49-33.4l8 0M49-30.6l6 0M49-27.8l8 0M49-25l5 0", 0.45);
           for (const u of [1, 62]) plate(c, u, -46, 2.6, 46, 0.3, wash(ink.tin, 0.95), 0.5);
           plate(c, -4, -50, 74, 4.6, 1, wash(ink.dimm, 0.82), 0.65);
-          if (isLit(1371)) (plate(c, 14, -45.4, 38, 1.4, 0.6, light ? "#ffc65e" : "#fff0cc", 0), glow(c, 33, -42, 40, light ? EVENING_LAMP : ink.lamp, light ? 0.7 : 0.36));
+          if (isLit(1371)) {
+            plate(c, 14, -45.4, 38, 1.4, 0.6, light ? "#ffc65e" : "#fff0cc", 0);
+            // The roof keeps its light in.
+            c.save();
+            c.beginPath();
+            c.rect(3, -45.4, 60, 50);
+            c.clip();
+            glow(c, 33, -42, 34, light ? EVENING_LAMP : ink.lamp, light ? 0.6 : 0.36);
+            c.restore();
+          }
           bench(c, 9, 0, 34, "472");
           waiting(c, 33, 1.6, 0.98);
           // The post.

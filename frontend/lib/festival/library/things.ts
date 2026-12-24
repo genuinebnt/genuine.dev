@@ -88,7 +88,9 @@ export function libraryThings(look: Look) {
   /** A lamp that hangs out from the edge of a gallery at x, y. */
   const hanging = (g: Pen, x: number, y: number, s: number, colour: Rgb = ink.shade) =>
     at(g, x, y, s, () => {
-      pool(g, 0, 8, 24, 24, 0.12 + 0.18 * s, x);
+      // By day's look the air over the shade is as bright as the light: only what falls down is seen.
+      if (light) pool(g, 0, 17, 17, 9, 0.12 + 0.18 * s, x);
+      else pool(g, 0, 8, 24, 24, 0.12 + 0.18 * s, x);
       draw(g, "M0 0L0 3", 0.9, steel);
       at(g, 0, 6.2, 1, () => dome(g, 0.42 + 0.32 * s, colour, isLit(x)));
     });
@@ -100,7 +102,7 @@ export function libraryThings(look: Look) {
       G.addColorStop(0, `rgba(${lampLight},${light ? 0.45 : 0.3})`);
       G.addColorStop(1, `rgba(${lampLight},0)`);
       form(g, `M1.4 ${4.4 - high}L6.6 ${4.4 - high}L${4 + high / 2} 0L${4 - high / 2} 0Z`, G, 0);
-      pool(g, 4, 6 - high, 24, 24, 0.24, place);
+      if (!light) pool(g, 4, 6 - high, 24, 24, 0.24, place);
     }
     draw(g, `M0 0L0 ${2 - high}Q0 ${-1 - high} 3 ${-1 - high}L4 ${-1 - high}L4 ${1 - high}`, 0.85, light ? tone(0.6, ink.iron) : tone(0.5, ink.iron));
     at(g, 4, 4.6 - high, 1, () => dome(g, 0.72, colour, isOn));

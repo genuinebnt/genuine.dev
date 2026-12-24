@@ -1,6 +1,6 @@
 import type { Part } from "../costume";
-import { countryBehind, farBirds, farBuildings } from "../country";
-import type { Look, Pen, Rgb } from "../look";
+import { countryBehind, farBirds, farBuildings, type Rise } from "../country";
+import { TAU, type Look, type Pen, type Rgb } from "../look";
 import { dayOrNight, line } from "../pen";
 import { autumnInks } from "./inks";
 import type { wood } from "./wood";
@@ -26,6 +26,8 @@ const WOOD = [
   { off: 896, high: 21, leaf: 0 },
 ];
 const BALES = [{ off: 92 }, { off: 119 }, { off: 338 }, { off: 356 }];
+const COTTAGE = [{ off: 208 }];
+const FIELDS: Rise[] = [[210, 15, 118], [470, 5, 90], [760, 8, 120], [1060, 11, 130]];
 const POSTS = Array.from({ length: 13 }, (_, i) => ({ off: 640 + i * 11 }));
 
 /** The farm the orchard belongs to: a house and a barn on a mown rise, a lane to them, a wood, and a church a long way off. */
@@ -44,10 +46,10 @@ export function farm(look: Look, { tree }: Pick<ReturnType<typeof wood>, "tree">
   const field: Rgb = light ? [226, 206, 156] : [92, 80, 54];
   const hills: Rgb = light ? [206, 178, 150] : [104, 88, 80];
 
-  return (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
+  const lies = (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
     const { ridge, stand, way, along } = countryBehind(look, room, y);
     const back = ridge([[60, 11, 150], [540, 22, 190], [900, 15, 150], [-300, 10, 220]]);
-    const near = ridge([[210, 15, 118], [470, 5, 90], [760, 8, 120], [1060, 11, 130]]);
+    const near = ridge(FIELDS);
     back.lies(g, hills, light ? 0.3 : 0.26);
     stand(g, WOOD, back.top, ({ off, high, leaf }) => tree(g, off, 0, 2, high, leaf, light ? 0.5 : 0.42));
     stand(g, [{ off: 872 }], back.top, () => {
@@ -68,10 +70,7 @@ export function farm(look: Look, { tree }: Pick<ReturnType<typeof wood>, "tree">
     stand(g, POSTS, near.top, (_, i) => line(g, tone(light ? 0.42 : 0.4, [120, 94, 74]), 0.8, `M0 1 V-4.6${i ? " M0 -3.6 L11 -3.8 M0 -1.8 L11 -2" : ""}`));
     stand(g, TREES, near.top, ({ off, high, leaf, near: strong }) => tree(g, off, 0, 1.4, high, leaf, strong * (light ? 0.86 : 0.7)));
     stand(g, [{ off: 238 }], near.top, () => shed.barn(g));
-    stand(g, [{ off: 208 }], near.top, () => {
-      smoke(g, -5.6, -19);
-      cottage(g);
-    });
+    stand(g, COTTAGE, near.top, () => cottage(g));
     stand(g, BALES, near.top, () => {
       g.fillStyle = tone(light ? 0.76 : 0.5, [206, 168, 98]);
       g.beginPath();
@@ -79,7 +78,12 @@ export function farm(look: Look, { tree }: Pick<ReturnType<typeof wood>, "tree">
       g.fill();
       line(g, tone(light ? 0.8 : 0.36, [166, 126, 66]), 0.5, "M-1.7 -2.8 a1.7 1.7 0 1 1 1.7 1.7 M-3.3 -2.8 a3.3 3.3 0 1 0 6.6 0 a3.3 3.3 0 1 0 -6.6 0");
     });
-    // Geese on their way south.
-    stand(g, [{ off: 420 }], () => y - 82, () => farBirds(g, 0, 0, tone(light ? 0.5 : 0.42), [[0, 0, 0.8], [10, -4, 0.74], [20, -8.4, 0.68], [11, 4.6, 0.74], [22, 9, 0.66], [32, -12, 0.6]]));
   };
+  /** Somebody at home has a fire, and geese are on their way south. */
+  const moves = (g: Pen, room: NonNullable<Part["room"]>, y: number, turn: number) => {
+    const { ridge, stand } = countryBehind(look, room, y);
+    stand(g, COTTAGE, ridge(FIELDS).top, () => smoke(g, -5.6, -19, turn / TAU));
+    stand(g, [{ off: 420 }], () => y - 82, () => farBirds(g, 0, 0, tone(light ? 0.5 : 0.42), [[0, 0, 0.8], [10, -4, 0.74], [20, -8.4, 0.68], [11, 4.6, 0.74], [22, 9, 0.66], [32, -12, 0.6]], turn));
+  };
+  return { lies, moves };
 }

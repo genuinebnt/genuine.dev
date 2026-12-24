@@ -130,8 +130,8 @@ pub const READS: &[ReadOp] = &[
     },
     ReadOp {
         name: "docs.get",
-        path: "/admin/docs/{slug}",
-        summary: "One document by slug, drafts included: metadata and its Markdown body.",
+        path: "/admin/docs/{slug}/open",
+        summary: "One document by slug, drafts included: metadata and its Markdown body. A live post comes with its pending changes in it when it has some (`pending`); docs.rendered is what readers have.",
         query: &[],
     },
     ReadOp {
@@ -640,7 +640,7 @@ pub fn reach() -> Reach {
 /// Writes that get tools in later batches of plan §60, with the tier each will have. Not callable yet.
 pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/docs", "T1"),
-    ("POST", "/admin/docs/{slug}/staged", "T1"),
+    ("PUT", "/admin/docs/{slug}/working-copy", "T1"),
     ("POST", "/admin/preview", "T0"),
     ("POST", "/admin/grammar-check", "T0"),
     ("POST", "/admin/grammar/words", "T2"),
@@ -800,23 +800,13 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "GET",
-        "/admin/docs/{slug}/staged",
-        "what the assistant staged for a live post, read by the editor when it opens that post; the assistant's own staging is the answer of docs.replace_text",
-    ),
-    (
-        "DELETE",
-        "/admin/docs/{slug}/staged/{id}",
-        "the editor drops a staged edit when the owner applies or dismisses its card; the owner's press, not the assistant's",
+        "/admin/docs/{slug}",
+        "the post without its pending changes, for the editor's Compare; docs.get reads the text as it is written on",
     ),
     (
         "GET",
         "/admin/docs/{slug}/working-copy",
-        "the owner's pending changes on a live post, read by the editor when it opens that post; the assistant stages its own edits for a live post",
-    ),
-    (
-        "PUT",
-        "/admin/docs/{slug}/working-copy",
-        "the editor's autosave of a live post; the assistant never writes a live post's pending text, it stages an edit for the owner to apply",
+        "the pending changes alone, for the editor's Compare; docs.get reads the text with them in it",
     ),
     (
         "DELETE",

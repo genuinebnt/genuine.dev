@@ -12,6 +12,8 @@ const PERIOD = 60;
 /** The way up through the village has one lantern for each finished post. */
 export const LANTERNS = 16;
 
+/** Two of the village sit up in the bamboo; here are their eyes, and on which side of them is the stem they hold on to. */
+const BAMBOO_WATCHERS = [[965, 116, -1], [1425, 146, 1]] as const;
 /** On a thick morning it lies between the rocks too, and halfway up the bamboo. */
 const HIGHER_MIST = [[960, 158, 90, 0.5], [1118, 168, 60, 0.55], [1010, 132, 70, 0.32], [1200, 152, 60, 0.3], [1392, 150, 60, 0.45], [1130, 128, 50, 0.3]] as const;
 
@@ -34,7 +36,7 @@ export const ninja: MakeCostume = (look, moving) => {
   const CLIFF_C = "M1386 262L1386 200C1388 160 1380 120 1390 84C1394 72 1404 68 1420 67L1450 66L1450 200L1450 262Z";
   /** The way up: along the first cliff, over a bridge, along the second, over another. */
   const way: readonly (readonly [number, number])[] = [
-    [1060, 119], [1077, 118], [1132, 117], [1152, 117], [1172, 116], [1187, 114], [1202, 108], [1222, 90], [1240, 87], [1303, 85], [1324, 85], [1348, 85], [1366, 82], [1380, 73], [1396, 55], [1414, 53],
+    [1060, 119], [1077, 118], [1132, 117], [1152, 117], [1172, 116], [1182, 114], [1207, 108], [1222, 90], [1240, 87], [1303, 85], [1324, 85], [1348, 85], [1366, 82], [1380, 73], [1396, 55], [1414, 53],
   ];
   /** How far over the ground a lantern hangs. */
   const POST = 13;
@@ -109,7 +111,7 @@ export const ninja: MakeCostume = (look, moving) => {
         }
         if (light && hour.warm) {
           // The sun goes down between the peaks, large and red in the mist.
-          const y = 72 + hour.lamps * 46;
+          const y = 72 + hour.down * 46;
           c.save();
           c.globalAlpha = hour.warm;
           glow(c, 1190, y, 96, hour.rising ? [255, 214, 176] : [255, 150, 96], 0.6);
@@ -132,7 +134,9 @@ export const ninja: MakeCostume = (look, moving) => {
           c.lineWidth = 6;
           c.stroke(new Path2D(behind));
         });
-        form(c, `M${FALL.x - 10} ${FALL.top}L${FALL.x + 12} ${FALL.top}L${FALL.x + 15} 262L${FALL.x - 13} 262Z`, tone(light ? 0.42 : 0.5, ink.water), 0.5);
+        form(c, `M${FALL.x - 10} ${FALL.top + 6}Q${FALL.x - 10} ${FALL.top - 2} ${FALL.x - 4} ${FALL.top - 2}H${FALL.x + 12}L${FALL.x + 15} 262L${FALL.x - 13} 262Z`, tone(light ? 0.42 : 0.5, ink.water), 0.5);
+        // Stones hold the brook at the brink.
+        for (const [dx, r] of [[-12, 3.4], [-7, 2.2], [9, 2.4]]) disc(c, FALL.x + dx, FALL.top - 1, r, tone(light ? 0.4 : 0.46, ink.cliff), 0.45, r * 0.7);
         pine(c, 1066, 131, 0.94);
         pine(c, 1340, 99, 1.12);
         house(c, 1104, 131, 38, 2, ink.roof, 1);
@@ -161,6 +165,12 @@ export const ninja: MakeCostume = (look, moving) => {
           draw(c, "M31-3.4L31 0M41-3.4L41 0", 0.8);
           form(c, "M33-5L33.4-8L37-8L37.4-5Z", white, 0.4);
         });
+        // By day the two who watch from the bamboo can be seen, if one looks: they hold on behind it, in its own green.
+        if (own.eyes && light) for (const [x, y, stem] of BAMBOO_WATCHERS)
+          at(c, x, y + 10, 0.52, () => {
+            c.scale(-stem, 1);
+            figure(c, 0, 0, 1, ink.pine, "cling", 0.4);
+          });
         for (const [x, h, lean] of [[944, 128, 16], [958, 150, 12], [972, 118, 20], [928, 142, -6], [990, 100, 14], [1002, 122, 10]]) cane(c, x, 184, h, lean);
         for (const [x, h, lean] of [[1420, 88, -9], [1434, 106, -13]]) cane(c, x, 204, h, lean);
         // Mist round the feet of everything.
@@ -172,16 +182,13 @@ export const ninja: MakeCostume = (look, moving) => {
           lantern(c, x, top, 0.74, i < lit);
         });
         // Those who live here. Count them: there are eight.
-        figure(c, 1189, 123.4, 0.62, ink.cloth, "stand", 0.6);
+        figure(c, 1194, 126, 0.62, ink.cloth, "stand", 0.6);
         figure(c, 1283, 55, 0.6, ink.cloth, "sit", 0.8);
-        draw(c, "M1116 96L1116 104", 0.7);
-        upsideDown(c, 1130, 108, 0.52, ink.plum);
-        figure(c, 1084, 131, 0.56, ink.pine, "stand", 0.3);
-        if (own.eyes) for (const [x, y] of [[967, 116], [1427, 146]]) {
-          // Only the eyes, between the leaves.
-          disc(c, x, y, 6, dark, 0, 4);
-          for (const dx of [-2, 2]) disc(c, x + dx, y, 1.1, "#fff", 0, 1.3);
-        }
+        draw(c, "M1181 131L1181 136", 0.7);
+        upsideDown(c, 1181, 136, 0.52, ink.plum);
+        figure(c, 1092, 131, 0.56, ink.pine, "stand", 0.3);
+        // By night there are only two eyes beside the stem.
+        if (own.eyes && !light) for (const [x, y] of BAMBOO_WATCHERS) for (const dx of [-2, 2]) disc(c, x + dx, y, 1.1, "#fff", 0, 1.3);
         figure(c, 1337, 174.4, 0.7, ink.cloth, "sit", 0.4);
         fadeScene(c, fadeLeft, 164);
       }),
@@ -192,9 +199,9 @@ export const ninja: MakeCostume = (look, moving) => {
     // The water falls.
     g.save();
     g.beginPath();
-    g.moveTo(FALL.x - 8, FALL.top + 1);
-    g.lineTo(FALL.x + 11, FALL.top + 1);
-    g.lineTo(FALL.x + 14, 186);
+    g.moveTo(FALL.x - 8, FALL.top + 5);
+    g.lineTo(FALL.x + 11, FALL.top + 5);
+    g.lineTo(FALL.x + 7, 186);
     g.lineTo(FALL.x - 12, 186);
     g.clip();
     const r = seeded(4);
@@ -205,9 +212,9 @@ export const ninja: MakeCostume = (look, moving) => {
     }
     g.restore();
     for (let i = 0; i < 3; i++) haze(g, FALL.x + 2 + (i - 1) * 9 + Math.sin(q * 6 + i) * 3, 178, 13, 6, 0, light ? "rgb(255,255,255)" : tone(0.5, ink.water), 0.5);
-    // Somebody on a kite, very high up.
+    // Somebody on a kite, over the gap between the cliffs.
     const u = moving ? turn : 0.3;
-    at(g, 1240 + Math.sin(u * TAU) * 90, 34 + Math.sin(u * TAU * 2) * 8, 0.66, () => {
+    at(g, 1165 + Math.sin(u * TAU) * 60, 34 + Math.sin(u * TAU * 2) * 8, 0.66, () => {
       form(g, "M0-16L15-3L0 14L-15-3Z", wash(ink.red, 0.72), 0.7);
       draw(g, "M0-16L0 14M-15-3L15-3", 0.6);
       draw(g, "M0 14C4 20-3 24 1 32", 0.8, wash(ink.red, 1));
@@ -259,7 +266,7 @@ export const ninja: MakeCostume = (look, moving) => {
     period: PERIOD,
     beyond: ninjaTools(look, things),
     avatarMargin: "0 16px 0 8px",
-    scene: { still, movesIn: { x: 1110, y: 0, w: 330, h: 196 }, move },
+    scene: { still, movesIn: { x: 1080, y: 0, w: 360, h: 196 }, move },
     cards: {
       half: 20, tall: 36, things: [gone, target, tanuki, scroll, calm],
       edge: (g, x, i, aside) => at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),

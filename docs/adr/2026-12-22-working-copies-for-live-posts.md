@@ -14,7 +14,7 @@ Table `document_working_copies` (additive, one row per document, foreign key to 
 A discarded or published copy is closed, never deleted: the last pending text stays in the table until the next edit of the same post starts the row again.
 
 ## Consequences
-The assistant has no route to the copy: it stages an edit for the owner (ADR 202), who applies it in the editor, which autosaves it to the copy. Not covered yet: the content backup (§49) does not export working copies, and the assistant cannot prepare a copy by itself.
+(Until 2026-12-24, see ADR 2026-12-24-assistant-changes-to-a-live-post-are-pending-changes.) The assistant has no route to the copy: it stages an edit for the owner (ADR 202), who applies it in the editor, which autosaves it to the copy. Not covered yet: the content backup (§49) does not export working copies, and the assistant cannot prepare a copy by itself.
 
 ## Rejected
 A `POST .../publish` that applies the copy on the server: it would copy only title, summary, body, cover and metadata, so a slug, status or series change made in the same session would be lost, and it duplicates the save use case.

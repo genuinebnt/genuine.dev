@@ -1,19 +1,20 @@
 //! `docs.propose_replace_everywhere` (docs/redesign `AdminTools`, tier T1): the same words changed in every document that says
 //! them, left in the owner's inbox as one suggestion per line. Nothing is changed by the tool; the owner accepts or discards
-//! each one, and an accepted one goes the way of any `docs.propose_replace_text` suggestion (saved on a draft, waiting in the
-//! editor on a live post).
+//! each one, and an accepted one goes the way of any `docs.propose_replace_text` suggestion (saved on a draft, in the
+//! pending changes of a live post).
 //!
 //! It finds the words the way Author tools → Find and replace does, so links, addresses, block names and code are left alone.
 
+use std::ops::Range;
 use std::sync::Arc;
 
 use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolName};
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::admin_pack::{AdminDispatch, fit};
-use super::docs_pack::{failed, invalid};
+use super::docs_pack::{self, Applied, failed, invalid, read_body};
 use crate::domain::find_in_writing::{Search, parse_replacement, passages, replaced};
 
 pub const TOOL_NAME: &str = "docs.propose_replace_everywhere";
@@ -119,17 +120,14 @@ impl Tool for ProposeEverywhere {
                 {
                     left_out.push(json!({ "slug": slug, "why": "its title or summary says it too; change that with docs.set_metadata or tell the owner" }));
                 }
-                let (status, doc) = self
-                    .dispatch
-                    .get(format!("/api/admin/docs/{slug}"))
-                    .await
-                    .map_err(failed)?;
-                let Some(body) = doc.get("body_markdown").and_then(Value::as_str) else {
-                    left_out.push(
-                        json!({ "slug": slug, "why": format!("it could not be read ({status})") }),
-                    );
-                    continue;
+                let body = match read_body(&*self.dispatch, slug).await {
+                    Ok(body) => body,
+                    Err(error) => {
+                        left_out.push(json!({ "slug": slug, "why": error.message }));
+                        continue;
+                    }
                 };
+                let body = body.as_str();
                 let mut hits = search.in_markdown(body);
                 // A place that already reads like the replacement needs no suggestion.
                 hits.retain(|hit| body[hit.clone()] != with);
@@ -187,6 +185,98 @@ impl Tool for ProposeEverywhere {
     }
 }
 
+/// What [`reword`] did.
+#[derive(Debug, Serialize)]
+pub struct Reworded {
+    /// How many places say it the new way now.
+    places: usize,
+    /// The post is live or scheduled, so readers have it once its pending changes are published.
+    pending: bool,
+    /// The change in the journal, for Undo.
+    journal: Option<uuid::Uuid>,
+}
+
+/// Says `with` wherever the document at `slug` says `find`, plurals included, as one change with one Undo: the owner's press
+/// on a series check that found two parts calling a thing by two names (docs/AGENT-PLAN.md §68 N8). `None` when the document
+/// does not say it any more.
+pub async fn reword(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+    find: &str,
+    with: &str,
+    run: String,
+) -> Result<Option<Reworded>, ToolError> {
+    let with = parse_replacement(with).map_err(|error| invalid(error.to_string()))?;
+    let body = read_body(dispatch, slug).await?;
+    let mut hits: Vec<(Range<usize>, String)> = Vec::new();
+    for ending in ["", "s", "es"] {
+        let search = Search {
+            find: format!("{}{ending}", find.trim()),
+            match_capitals: false,
+            whole_words: true,
+            inside_code: false,
+        }
+        .parsed()
+        .map_err(|error| invalid(error.to_string()))?;
+        for hit in search.in_markdown(&body) {
+            let says = in_the_shape_of(&body[hit.clone()], &format!("{with}{ending}"));
+            if body[hit.clone()] != says {
+                hits.push((hit, says));
+            }
+        }
+    }
+    hits.sort_by_key(|(hit, _)| hit.start);
+    let (Some((first, _)), Some((last, _))) = (hits.first(), hits.last()) else {
+        return Ok(None);
+    };
+    // Whole lines, from the first place to the last: one passage, which stands in the text only once.
+    let start = body[..first.start].rfind('\n').map_or(0, |at| at + 1);
+    let end = body[last.end..]
+        .find('\n')
+        .map_or(body.len(), |at| last.end + at);
+    let mut changed = String::with_capacity(end - start);
+    let mut from = start;
+    for (hit, says) in &hits {
+        changed.push_str(&body[from..hit.start]);
+        changed.push_str(says);
+        from = hit.end;
+    }
+    changed.push_str(&body[from..end]);
+    let quote = &body[start..end];
+    let note = json!({ "made": {
+        "tool": docs_pack::TOOL_NAME,
+        "target_kind": "document",
+        "target_id": slug,
+        "before": { "text": quote },
+        "after": { "text": changed },
+    } });
+    let applied = docs_pack::change_draft(dispatch, slug, quote, &changed, run, Some(note)).await?;
+    Ok(match applied {
+        Applied::Changed(journal) => Some(Reworded {
+            places: hits.len(),
+            pending: false,
+            journal,
+        }),
+        Applied::Pending(journal) => Some(Reworded {
+            places: hits.len(),
+            pending: true,
+            journal,
+        }),
+        Applied::AlreadyDone => None,
+    })
+}
+
+/// `with`, opening with a capital where the words it replaces did.
+fn in_the_shape_of(found: &str, with: &str) -> String {
+    let mut letters = with.chars();
+    match (found.chars().next(), letters.next()) {
+        (Some(was), Some(first)) if was.is_uppercase() => {
+            first.to_uppercase().chain(letters).collect()
+        }
+        _ => with.to_owned(),
+    }
+}
+
 /// The pack's tool, ready to register.
 pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![Arc::new(ProposeEverywhere {
@@ -239,7 +329,7 @@ mod tests {
     impl AdminDispatch for Fake {
         fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
             Box::pin(async move {
-                let body = if uri.ends_with("/logs") {
+                let body = if uri.ends_with("/logs/open") {
                     "A web socket, one web socket.\n\n`web socket`\n\nThe web socket closes."
                 } else {
                     "Up to a [web socket](/web socket)."

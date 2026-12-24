@@ -8,6 +8,7 @@
 # FOLIO_FORWARD_ONLY=1 leaves the server alone when the commit is older than the release it is running. CI's deploys
 # set it (deploy/ssh-deploy.sh), because an older run can finish after a newer one; a deliberate rollback does not.
 # FOLIO_START_PATIENCE is how many seconds a new page server gets to start listening (180 unless set).
+# BUILD_CACHE_KEEP is how much of Docker's build cache may stay (4GB unless set).
 # FOLIO_SKIP_PULL=1 skips the registry pull because the images were built on this box (deploy/deploy-manual.sh).
 #
 # A registry token for ghcr.io may arrive on stdin (CI passes its short-lived GITHUB_TOKEN). It is used for the pull
@@ -70,6 +71,9 @@ main() {
     fi
   fi
 
+  # Before the pull and not only after a release that worked: a server too full for the new images could never make room for them.
+  trim_build_cache
+  prune_images "$tag" "$previous_tag" "$(cat backups/previous-release 2>/dev/null || true)"
   if [ "${FOLIO_SKIP_PULL:-}" = 1 ]; then
     log "using the images already on this box"
   else
@@ -97,6 +101,7 @@ main() {
   fi
   report_deploy "$tag" "$started_at" true false
   prune_images "$tag" "$previous_tag"
+  report_disk || true
   log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
 }
 
@@ -175,10 +180,21 @@ is_older() {
 # Sandbox images are large (Rust and Go are several hundred MB), so they download in the background
 # and a deploy never waits on them. Until one lands, the runner tells readers it is still being prepared.
 pull_sandbox_images() {
-  local tag=$1
+  local tag=$1 images ours
+  images=$(FOLIO_TAG=$tag docker compose -f docker-compose.prod.yml run --rm --no-deps -T runner images) || return 0
+  # The site's own image of Rust tools may need the registry login, which ends with this script, so it is not left to
+  # the background. Its tag never changes what it holds: once here it is not asked for again.
+  ours=$(grep '^ghcr.io/genuinebnt/' <<<"$images" || true)
+  if [ -n "$ours" ] && ! docker image inspect "$ours" >/dev/null 2>&1; then
+    log "pulling the image of Rust tools"
+    if docker pull -q "$ours" >/dev/null; then
+      docker images "${ours%:*}" --format '{{.Repository}}:{{.Tag}}' | grep -vxF "$ours" | xargs -r docker rmi >/dev/null 2>&1 || true
+    else
+      log "could not pull $ours; clippy, rustfmt and Miri are not available until it is there"
+    fi
+  fi
   log "pulling sandbox images in the background"
-  FOLIO_TAG=$tag docker compose -f docker-compose.prod.yml run --rm --no-deps -T runner images |
-    nohup xargs -r -n1 docker pull -q >/dev/null 2>&1 &
+  grep -v '^ghcr.io/genuinebnt/' <<<"$images" | nohup xargs -r -n1 docker pull -q >/dev/null 2>&1 &
 }
 
 site_url() { grep -E '^SITE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'" || true; }
@@ -245,15 +261,34 @@ roll_back() {
   release "$previous_tag"
 }
 
-# Keep the disk clean: images from earlier deploys, and dangling layers. The release just replaced stays so a
-# manual rollback (deploy/deploy-manual.sh rollback) has an image to start.
+# Keep the disk clean: dangling layers, and every image of this site but those of the releases named. The release just replaced
+# is always among them, so a manual rollback (deploy/deploy-manual.sh rollback) has an image to start.
 prune_images() {
-  local keep=$1 previous=${2:-}
-  docker image prune -f >/dev/null
+  local keep=" latest $* " repo tag id
+  docker image prune -f >/dev/null || log "could not remove dangling images (ignored)"
   for repo in ghcr.io/genuinebnt/genuine.dev-backend ghcr.io/genuinebnt/genuine.dev-frontend ghcr.io/genuinebnt/genuine.dev-runner; do
-    docker images "$repo" --format '{{.Tag}} {{.ID}}' | awk -v keep="$keep" -v previous="$previous" '$1 != keep && $1 != previous && $1 != "latest" {print $2}' |
-      xargs -r docker rmi >/dev/null 2>&1 || true
+    docker images "$repo" --format '{{.Tag}} {{.ID}}' | while read -r tag id; do
+      # Docker itself refuses to remove an image that a container uses.
+      [[ $keep == *" $tag "* ]] || docker rmi "$id" >/dev/null 2>&1 || true
+    done
   done
+}
+
+# Every build on this server, of any site, adds around 10 GB of layers that only make the next build quicker. Only the newest
+# stay; no image, container or volume is touched, and a failure here never fails the deploy.
+trim_build_cache() {
+  docker builder prune -f --max-used-space "${BUILD_CACHE_KEEP:-4GB}" >/dev/null || log "could not trim the build cache (ignored)"
+}
+
+# What the disk is used for, so a filling one can be explained from the deploy's log. Sizes only: the log is public.
+report_disk() {
+  log "disk: $(df -h / | awk 'NR == 2 {print $3 " of " $2 " used (" $5 "), " $4 " free"}')"
+  timeout 30 docker system df --format '{{.Type}}: {{.Size}}, {{.Reclaimable}} of it not in use' | sed 's/^/deploy: disk: /'
+  log "disk: database $(timeout 10 docker compose -f docker-compose.prod.yml exec -T postgres \
+    psql -U folio -d folio -Atc "select pg_size_pretty(pg_database_size('folio'))" </dev/null 2>/dev/null || echo unknown)"
+  # A folder this user may not read in full is counted as far as it can be.
+  { timeout 40 du -sh backups uploads "$HOME" /srv /opt /usr /var/log 2>/dev/null || true; } |
+    while read -r size folder; do log "disk: ${folder} ${size}"; done
 }
 
 main "$@"

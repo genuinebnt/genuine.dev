@@ -100,14 +100,12 @@ export function landscape(look: Look) {
     g.globalAlpha = 1;
   };
 
-  /** A shelf of bare rock with a flat top at 0, from `-half` to `half`, that breaks off `deep` down into the mist. */
+  /** A cliff of bare rock with a flat top at 0, from `-half` to `half`. It gets broader further down, and is gone in the mist `deep` below. */
   const crag = (g: Pen, half: number, deep: number, seed: number) => {
     const q = seeded(seed);
-    const outline: [number, number][] = [[-half, 0], [half, 0]];
-    for (let i = 0; i <= 12; i++) {
-      const u = 1 - i / 6;
-      outline.push([u * half * (1.01 - 0.04 * q()), deep * (0.1 + 0.9 * (1 - Math.abs(u) ** 2.2)) * (0.84 + q() * 0.3)]);
-    }
+    const LEDGES = 5;
+    const down = (side: number) => Array.from({ length: LEDGES + 1 }, (_, i): [number, number] => [side * (half + (i ? 1.4 * i + q() * 2.4 : 0)), (deep * i) / LEDGES]);
+    const outline = [...down(-1).reverse(), ...down(1)];
     const path = () => {
       g.beginPath();
       for (const [x, y] of outline) g.lineTo(x, y);
@@ -116,7 +114,7 @@ export function landscape(look: Look) {
     const G = g.createLinearGradient(0, 0, 0, deep);
     G.addColorStop(0, tone(light ? 0.66 : 0.46, green));
     G.addColorStop(0.3, tone(light ? 0.6 : 0.36, blue));
-    G.addColorStop(1, tone(light ? 0.2 : 0.14, earth));
+    G.addColorStop(1, `rgba(${earth},0)`);
     g.save();
     path();
     g.fillStyle = G;
@@ -124,7 +122,7 @@ export function landscape(look: Look) {
     g.clip();
     // Its clefts run straight down, and the light is on the left of each.
     for (let x = -half; x < half; x += 3 + q() * 5) {
-      const long = deep * (0.3 + q() * 0.6);
+      const long = deep * (0.2 + q() * 0.4);
       const lean = (q() - 0.5) * 4;
       line(g, tone(light ? 0.6 : 0.5, ink), 0.5, `M${x} ${q() * 3} l${lean * 0.4} ${long * 0.5} l${lean} ${long * 0.5}`);
       line(g, light ? "rgba(255,246,220,.4)" : tone(0.6, blue), 0.9, `M${x + 1.2} ${1 + q() * 3} l${lean * 0.4} ${long * 0.4}`);
