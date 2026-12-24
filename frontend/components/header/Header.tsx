@@ -498,7 +498,7 @@ export default function Header() {
         )}
         <FestivalLayer />
       </header>
-      {showDock && <Dock areas={admin ? pills : [{ id: "home", label: "Home", href: "/", color: "var(--acc)" }, ...pills]} current={area} admin={admin} />}
+      {showDock && <Dock areas={admin ? pills : [{ id: "home", label: "Home", href: "/", color: PUBLIC_AREAS.writing.color }, ...pills]} current={area} admin={admin} />}
     </>
   );
 }

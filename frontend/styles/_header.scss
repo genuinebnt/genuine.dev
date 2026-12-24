@@ -77,6 +77,8 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
   font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
 }
 .k-mk {
+  // In forced colours the squares would go and leave a theme's drawing standing on nothing.
+  forced-color-adjust: none;
   display: grid; grid-template-columns: repeat(2, 6px); gap: 2px; transition: transform 0.5s var(--ease);
   span { width: 6px; height: 6px; border-radius: 1px; transition: border-radius 0.3s; }
 }

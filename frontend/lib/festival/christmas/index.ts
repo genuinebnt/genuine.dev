@@ -340,7 +340,7 @@ export const christmas: MakeCostume = (look, moving) => {
       };
     },
     avatar: ({ box }) => ({ area: around(box, 16), still: (g) => wearCap(g, box, box.w / 34) }),
-    mark: ({ box }) => ({ area: around(box, 14), still: (g) => wearCap(g, box, 0.46, box.h / 2 - 6) }),
+    mark: ({ box }) => ({ area: around(box, 16), still: (g) => wearCap(g, box, 0.46, box.h / 2 - 1.5) }),
     rule: (part) => {
       const line = lines[own.line](part);
       if (!own.lights) return line;

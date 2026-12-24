@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DOES } from "../../components/admin/settings/festivals/does";
-import { PLACES, PLACE_NAMES } from "../themeChoices";
+import { contrastRatio, parseHex } from "../contrast";
+import { PLACES, PLACE_NAMES, type Place } from "../themeChoices";
 import { THEME_OPTIONS, type OwnChoices, type ThemeOption } from "../themeOptions";
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
@@ -35,6 +36,10 @@ const wornAt = (light: boolean, hour: Hour, own: OwnChoices = {}) => lookOf(ligh
 const costumes = new Map<Outfit, (light: boolean, hour?: Hour, own?: OwnChoices, moving?: boolean) => Costume>();
 /** In an article: between two blocks, and from a line of words to the block under it. */
 const [BLOCK_GAP, LINE_GAP] = [18, 20];
+/** What the mark and the menu stand on: the page, and the bars over it. */
+const GROUND = { light: "#ffffff", dark: "#161a22" };
+/** How far two colours are from each other, as a straight line through red, green and blue. */
+const apart = (a: string, b: string) => Math.hypot(...parseHex(a)!.map((channel, i) => channel - parseHex(b)![i]));
 const isLeftOut = (part: unknown): part is LeftOut => drawnFor(part) === null;
 
 beforeAll(async () => {
@@ -173,6 +178,12 @@ describe.each(THEMES)("the theme %s", (theme) => {
     expect(painted(notesFrom((g) => drawIcon(g, ICONS[theme], 64)))).toBe(true);
   });
 
+  it.each(["light", "dark"] as const)("has four colours for the menu and the mark, each seen well and told from the others: %s", (look) => {
+    const { [look]: colours } = ICONS[theme].colours;
+    expect(colours.filter((colour) => contrastRatio(colour, GROUND[look]) < 3)).toEqual([]);
+    expect(colours.flatMap((a, i) => colours.slice(i + 1).map((b) => [a, b])).filter(([a, b]) => apart(a, b) < 45)).toEqual([]);
+  });
+
   it("has its pictures for the settings and for shared links (scripts/festival-pictures.mjs, scripts/share-pictures.mjs)", () => {
     const wanted = ["light", "dark"].map((look) => `${theme}-home-${look}.webp`).concat(`${theme}-share.png`);
     expect(wanted.filter((name) => !existsSync(path.join(FRONTEND, "public/festivals", name)))).toEqual([]);
@@ -223,4 +234,21 @@ function guide(): string {
 
 it("docs/THEMES.md says what the themes have (`npx vitest run lib/festival/themes.test.ts -u` writes it)", async () => {
   await expect(guide()).toMatchFileSnapshot(path.join(FRONTEND, "../docs/THEMES.md"));
+});
+
+/** The page takes these colours from the stylesheet, so that they are right from the first paint and no script has to run for them. */
+const colourStyles = () =>
+  [
+    "// Written by `npx vitest run lib/festival/themes.test.ts -u` from the `colours` of every theme's icon.ts.",
+    ...THEMES.flatMap((theme) => {
+      const { light, dark } = ICONS[theme].colours;
+      const set = (names: string[]) => names.map((name, i) => `--${name}: light-dark(${light[i]}, ${dark[i]});`).join(" ");
+      const where = (place: Place) => `html[data-festival="${theme}"]:not([data-festival-off~="${place}"])`;
+      return [`${where("menu")} { ${set(["area-writing", "area-series", "area-wiki", "area-explore"])} }`, `${where("logo")} { ${set(["mark-a", "mark-b", "mark-c"])} }`];
+    }),
+    "",
+  ].join("\n");
+
+it("the stylesheet has every theme's colours for the menu and the mark", async () => {
+  await expect(colourStyles()).toMatchFileSnapshot(path.join(FRONTEND, "styles/_festival-colours.scss"));
 });

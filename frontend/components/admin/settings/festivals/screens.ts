@@ -15,7 +15,7 @@ type Subjects = { series: string | null; post: string | null };
 const scrollTo = (selector: string, block: ScrollLogicalPosition) => (page: Window) => page.document.querySelector(selector)?.scrollIntoView({ behavior: "instant", block });
 
 export const SCREENS = {
-  home: { label: "Home", shows: ["home", "story", "hidden", "dusk", "cards", "air", "logo"], path: () => "/" },
+  home: { label: "Home", shows: ["home", "story", "hidden", "dusk", "cards", "air", "logo", "menu"], path: () => "/" },
   articles: { label: "Articles", shows: ["articles", "cards", "ring"], path: () => "/writing" },
   series: { label: "Series", shows: ["beside", "series", "ring", "cards"], path: ({ series }) => (series ? `/series/${series}` : "/series") },
   post: { label: "Article", shows: ["blocks", "line", "air", "series"], path: ({ post }) => (post ? `/writing/${post}` : "/writing"), arrange: (page) => page.scrollTo({ top: page.innerHeight, behavior: "instant" }) },

@@ -20,6 +20,7 @@ export const PLACES = {
   footer: "Footer",
   air: "In the margins",
   logo: "Logo and tab",
+  menu: "Menu colours",
   admin: "Admin",
   assistant: "Assistant",
 } as const;
@@ -43,8 +44,8 @@ export const isOn = (themes: Themes, outfit: Outfit, place: Place) => choicesOf(
 /** The parts a page has to do without. */
 export const placesOff = (themes: Themes, outfit: Outfit): ReadonlySet<Place> => new Set(PLACE_NAMES.filter((place) => !isOn(themes, outfit, place)));
 
-/** What the page itself leaves room for, before any drawing is there: the stylesheet asks for these by name (`data-festival-off`). */
-const HAS_ROOM: readonly Place[] = ["home", "line", "search", "errors"];
+/** What the page itself leaves room for or colours, before any drawing is there: the stylesheet asks for these by name (`data-festival-off`). */
+const HAS_ROOM: readonly Place[] = ["logo", "menu", "home", "line", "search", "errors"];
 export const layoutOff = (themes: Themes, outfit: Outfit) => HAS_ROOM.filter((place) => !isOn(themes, outfit, place)).join(" ");
 
 export const without = <T extends object>(all: T, name: keyof T): T => {
