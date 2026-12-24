@@ -43,7 +43,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 46;
+pub const RENDERER_VERSION: i64 = 47;
 
 /// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {
@@ -178,9 +178,65 @@ const COLUMN_GAP_CHARS: usize = 3;
 /// A longer cell is broken over lines before its column gets any wider.
 const READABLE_CELL_CHARS: usize = 26;
 
+/// How many letters of an entry's text fit on a phone's line, and how many the space after a column's name takes from that.
+const ENTRY_LINE_CHARS: usize = 40;
+const NAME_GAP_CHARS: usize = 2;
+/// The longest column name with a place of its own beside the values.
+const NAME_BESIDE_CHARS: usize = 16;
+/// How much of a line a name and a short value may take between them with one at each end of it.
+const ACROSS_CHARS: usize = 36;
+/// A first cell this short says nothing without its column's name, so the two share a line: `Poll 3`.
+const SHORT_KEY_CHARS: usize = 3;
+
+/// Where a stacked entry has a column's name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NamePlace {
+    /// In a column of its own, as wide as the longest name.
+    Beside,
+    /// At the line's start, with the value at its end: a long name of a short value.
+    Across,
+    /// On a line of its own over the value, which has the whole width: a long name, or values that would break beside it.
+    Above,
+}
+
+impl NamePlace {
+    /// Whichever keeps every name in one piece and takes the fewest lines. `cells` are the letters of each value and of its column's name.
+    fn of(cells: &[(usize, usize)], longest_name: usize) -> Self {
+        let lines = |room: usize| -> usize {
+            cells
+                .iter()
+                .map(|(_, value)| value.div_ceil(room).max(1))
+                .sum()
+        };
+        let fits_beside = longest_name <= NAME_BESIDE_CHARS;
+        let beside = lines(ENTRY_LINE_CHARS - longest_name.min(NAME_BESIDE_CHARS) - NAME_GAP_CHARS);
+        if fits_beside && beside == cells.len() {
+            Self::Beside
+        } else if cells
+            .iter()
+            .all(|(name, value)| name + value <= ACROSS_CHARS)
+        {
+            Self::Across
+        } else if !fits_beside || cells.len() + lines(ENTRY_LINE_CHARS) <= beside {
+            Self::Above
+        } else {
+            Self::Beside
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Beside => "beside",
+            Self::Across => "across",
+            Self::Above => "above",
+        }
+    }
+}
+
 /// The opening tag of a table's frame. A table a phone has no width for is marked `stack`: there every row is an entry of its own with
-/// the column's name beside each value, which the stylesheet takes from here (`--c2` is the second column's name). A column's name
-/// breaks over lines between its words, so it asks for the room of its longest one.
+/// the column's name at each value, which the stylesheet takes from here (`--c2` is the second column's name, `--name-chars` the letters
+/// of the longest, `data-names` its place). A column's name breaks over lines between its words, so in a table it asks for the room of
+/// its longest one.
 fn table_frame<'a>(class: &str, table: &'a AstNode<'a>) -> String {
     let rows: Vec<Vec<String>> = table
         .children()
@@ -207,8 +263,23 @@ fn table_frame<'a>(class: &str, table: &'a AstNode<'a>) -> String {
         .filter(|(_, name)| !name.trim().is_empty())
         .map(|(at, name)| format!("--c{}:{};", at + 1, css_string(name.trim())))
         .collect();
+    let letters = |text: &str| text.trim().chars().count();
+    let longest_name = rows[0].iter().skip(1).map(|name| letters(name)).max();
+    let longest_name = longest_name.unwrap_or(0);
+    let cells: Vec<(usize, usize)> = rows
+        .iter()
+        .skip(1)
+        .flat_map(|row| row.iter().zip(&rows[0]).skip(1))
+        .map(|(value, name)| (letters(name), letters(value)))
+        .collect();
+    let place = NamePlace::of(&cells, longest_name).name();
+    let short_keys = rows.iter().skip(1).all(|row| {
+        row.first()
+            .is_some_and(|key| letters(key) <= SHORT_KEY_CHARS)
+    });
     format!(
-        r#"<div class="{class} stack" style="{}">"#,
+        r#"<div class="{class} stack" data-names="{place}"{} style="{}--name-chars:{longest_name}">"#,
+        if short_keys { " data-short-keys" } else { "" },
         escape_html(&names)
     )
 }
@@ -311,8 +382,11 @@ const BREAKABLE_CODE_SPAN_CHARS: usize = 16;
 /// name is one unbreakable word that either overflows a phone's column or leaves a ragged right edge. A number keeps its
 /// decimals.
 fn code_span_with_break_points(literal: &str) -> String {
+    format!("<code>{}</code>", with_break_points(literal))
+}
+
+fn with_break_points(literal: &str) -> String {
     let mut html = String::with_capacity(literal.len() * 2);
-    html.push_str("<code>");
     let mut chars = literal.chars().peekable();
     let mut digit_before = false;
     while let Some(c) = chars.next() {
@@ -329,7 +403,6 @@ fn code_span_with_break_points(literal: &str) -> String {
             html.push_str("<wbr>");
         }
     }
-    html.push_str("</code>");
     html
 }
 
@@ -1169,11 +1242,24 @@ pub(crate) fn render_stack(body: &str) -> String {
             .unwrap_or((line, ""));
         items.push_str(&format!(
             r#"<div class="stack-item"><div class="stack-crate">{}</div><div class="stack-role">{}</div></div>"#,
-            inline_label(name),
+            identifier_label(name),
             inline_label(role),
         ));
     }
     format!(r#"<div class="stack-grid">{items}</div>"#)
+}
+
+/// A name that may be one long identifier, which then breaks where it has a joint and not in the middle of a word.
+fn identifier_label(name: &str) -> String {
+    let is_identifier = name.chars().count() > BREAKABLE_CODE_SPAN_CHARS
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '-'));
+    if is_identifier {
+        with_break_points(name)
+    } else {
+        inline_label(name)
+    }
 }
 
 /// `:::cards` — service / bounded-context card grid.
@@ -2425,10 +2511,40 @@ mod tests {
             .render("| Mode | What it does | When to use it |\n|---|---|---|\n| fast | skips the check for a held lock | reads that may be stale |", &NoLinkTargets)
             .html;
         assert!(
-            html.starts_with(r#"<div class="tbl-x stack" style="--c1:'"#),
+            html.starts_with(r#"<div class="tbl-x stack" data-names="beside" style="--c1:'"#),
             "{html}"
         );
         assert!(html.contains("What it does"), "{html}");
+    }
+
+    fn stacked(table: &str) -> String {
+        let html = MarkdownRenderer::new().render(table, &NoLinkTargets).html;
+        html[..html.find('>').expect("a frame")].to_owned()
+    }
+
+    #[test]
+    fn a_stacked_table_puts_the_names_of_its_columns_where_they_take_the_fewest_lines() {
+        let short = stacked(
+            "| Structure | Insert | Cancel | Find next one |\n|---|---|---|---|\n| binary heap | O(log n) | marks it only | O(1), look at the top |",
+        );
+        assert!(short.contains(r#"data-names="beside""#), "{short}");
+        assert!(short.contains("--name-chars:13"), "{short}");
+        let long_name = stacked(
+            "| Scheme | Arbitrary node removal | Reads per lookup |\n|---|---|---|\n| a ring of virtual nodes | yes | one, sometimes two |",
+        );
+        assert!(long_name.contains(r#"data-names="across""#), "{long_name}");
+        let prose = stacked(
+            "| Surface | What to try | Common oversight |\n|---|---|---|\n| Read | Fetch the other account's object | Detail view checked, export or PDF not |",
+        );
+        assert!(prose.contains(r#"data-names="above""#), "{prose}");
+    }
+
+    #[test]
+    fn a_first_column_of_numbers_shares_a_line_with_its_name() {
+        let numbered = stacked(
+            "| Poll | What happens | Queue afterwards |\n|---|---|---|\n| 1 | prints step 1, yields to it | b, p, a, and then the rest |",
+        );
+        assert!(numbered.contains("data-short-keys"), "{numbered}");
     }
 
     #[test]
@@ -3093,6 +3209,15 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
                 .contains(r#"<details class="details"><summary>Show the flag</summary>"#)
         );
         assert!(out.html.contains("<code>CTF{...}</code>"));
+    }
+
+    #[test]
+    fn a_long_identifier_in_a_stack_breaks_at_its_joints() {
+        let html = render_stack("tcp_available_congestion_control | registered right now");
+        assert!(
+            html.contains("tcp_<wbr>available_<wbr>congestion_<wbr>control"),
+            "{html}"
+        );
     }
 
     #[test]

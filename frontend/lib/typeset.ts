@@ -1,4 +1,5 @@
 import katex from "katex";
+import { formulaHtml } from "./formula";
 
 /**
  * Typesets a page's formulas where it is put together, so they arrive drawn: drawing them in the browser took KaTeX, a second of a
@@ -20,7 +21,7 @@ function draw(tex: string, displayMode: boolean): string {
   const key = `${displayMode ? "d" : "i"}${tex}`;
   const known = drawn.get(key);
   if (known !== undefined) return known;
-  const html = katex.renderToString(tex, { displayMode, throwOnError: false });
+  const html = formulaHtml(katex, tex, displayMode);
   if (drawn.size >= KEPT) drawn.delete(drawn.keys().next().value as string);
   drawn.set(key, html);
   return html;

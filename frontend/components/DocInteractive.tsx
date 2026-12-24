@@ -19,7 +19,6 @@ import { attachToys } from "../lib/toy/frame";
 import { attachSteps } from "../lib/stepTicks";
 import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/diagramPlayer";
 import { attachFollowers } from "../lib/followText";
-import { fitFormulas } from "../lib/formulaFit";
 import { drawFormula, loadKatex } from "../lib/katex";
 import { patientLoad } from "../lib/patientLoad";
 import { oncePageSettled } from "../lib/pageSettled";
@@ -56,7 +55,6 @@ export async function renderMath(root: ParentNode) {
   );
   if (formulas.length > 0) await loadKatex();
   for (const formula of formulas) drawFormula(formula, (formula.textContent ?? "").trim(), formula.dataset.mathStyle !== "inline");
-  await fitFormulas(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
 }
 
 /**

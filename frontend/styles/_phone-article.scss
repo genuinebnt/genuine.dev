@@ -11,6 +11,7 @@
     --a-cell: max(14px, 15px * var(--px-scale)); // a table
     --a-side: max(13px, 14px * var(--px-scale)); // captions and what is said beside a name
     --a-tag: max(12px, 12.5px * var(--px-scale)); // labels, dates and chips, in the mono face
+    --a-label: max(12.5px, 13.5px * var(--px-scale)); // a column's name at its value
     --a-ui: clamp(13px, 13.5px * var(--px-scale), 16px); // a player's own buttons
     --code-size: max(12.5px, 13.5px * var(--px-scale)); --code-lh: 1.65;
 
@@ -81,7 +82,8 @@
 @media (max-width: $phone-max) {
   .px {
     // One that has no room side by side (`stack`, from the renderer) is a card with an entry for each row: its name, then what the
-    // columns say about it, each beside its column's name.
+    // columns say about it, each with its column's name. The renderer says where that has room (`data-names`): beside the value, at the
+    // other end of its line, or over it.
     .stack {
       hyphens: manual; overflow: visible; margin-block: 22px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
       table, tbody, td { display: block; inline-size: auto; min-inline-size: 0; }
@@ -91,19 +93,33 @@
         padding: 0; border: 0; text-align: start; white-space: normal; overflow-wrap: break-word; color: var(--mut);
         &:first-child {
           color: var(--fg); font-size: var(--a-name); font-weight: 700; line-height: 1.35;
-          &::before { content: var(--c1, ""); display: block; font: 500 var(--a-tag)/1.55 var(--mono); color: var(--dim); }
+          &::before { content: var(--c1, ""); display: block; font: 500 var(--a-label)/1.55 var(--sans); color: var(--dim); }
         }
         &:not(:first-child) {
-          // The column's name is a float in the cell's own margin: a cell can hold words, code and links on one line.
-          --label: calc(var(--a-cell) * 8.2);
-          display: flow-root; margin-block-start: 8px; padding-inline-start: var(--label);
-          &::before { content: var(--name); float: inline-start; box-sizing: border-box; inline-size: var(--label); margin-inline-start: calc(-1 * var(--label)); padding-inline-end: 12px; font: 500 var(--a-tag)/1.55 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+          display: flow-root; margin-block-start: 8px;
+          &::before { content: var(--name); font: 500 var(--a-label)/1.55 var(--sans); color: var(--dim); }
         }
         &:empty { display: none; }
         // A chip moves to the next line whole, and only one longer than a line breaks, inside itself.
         code { display: inline-block; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
         @for $column from 2 through 12 { &:nth-child(#{$column}) { --name: var(--c#{$column}, ""); } }
       }
+      // A float in the cell's own margin: a cell can hold words, code and links on one line. As wide as the longest name needs.
+      &[data-names="beside"] td:not(:first-child) {
+        --label: calc(var(--a-label) * 0.6 * var(--name-chars) + 18px);
+        padding-inline-start: var(--label);
+        &::before { float: inline-start; box-sizing: border-box; inline-size: var(--label); margin-inline-start: calc(-1 * var(--label)); padding-inline-end: 12px; }
+      }
+      &[data-names="across"] td:not(:first-child) {
+        text-align: end;
+        &::before { float: inline-start; padding-inline-end: 12px; }
+      }
+      &[data-names="above"] td:not(:first-child) {
+        color: var(--fg);
+        &::before { display: block; }
+      }
+      // `Poll 3`: a key of a letter or two says nothing without its column's name, so it stands on the same line.
+      &[data-short-keys] td:first-child::before { display: inline; margin-inline-end: 0.5em; font: inherit; font-weight: 500; }
     }
   }
 }
