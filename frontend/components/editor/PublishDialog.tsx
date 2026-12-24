@@ -300,7 +300,7 @@ export function PublishDialog({
     <Dialog
       title={`Publish “${fields.title || "Untitled"}”`}
       aside={
-        <span className="k-pill c" style={{ marginLeft: "auto", "--c": ready.tone } as CSSProperties}>
+        <span className="k-pill c" style={{ "--c": ready.tone } as CSSProperties}>
           {ready.label}
         </span>
       }
@@ -457,7 +457,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
     <Dialog
       title={`${live ? "Published" : "Scheduled"} “${fields.title}”`}
       aside={
-        <span className="k-pill c" style={{ marginLeft: "auto", "--c": live ? "var(--grn)" : "var(--fnc)" } as CSSProperties}>
+        <span className="k-pill c" style={{ "--c": live ? "var(--grn)" : "var(--fnc)" } as CSSProperties}>
           {live ? "live" : `scheduled · ${shortWhen(scheduleAt)}`}
         </span>
       }
