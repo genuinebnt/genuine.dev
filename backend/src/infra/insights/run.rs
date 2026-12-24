@@ -2,11 +2,11 @@
 
 use std::collections::HashSet;
 
-use agent_insights::{Finding, Severity, reconcile};
+use agent_insights::{Detector, Finding, Severity, reconcile};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
-use super::pack::{DocFact, InsightInput, detectors};
+use super::pack::{AiSpend, DocFact, InsightInput, detectors};
 use super::shape::shape;
 use super::store::PgInsightStore;
 use super::{
@@ -39,6 +39,7 @@ fn fact_of(document: &Document, lost_covers: &HashSet<String>) -> DocFact {
         updated_at: document.updated_at,
         published_at: document.published_at(),
         words: document.body_markdown.split_whitespace().count(),
+        reading_min: document.reading_min,
         cover_lost: lost_covers.contains(&document.slug),
         has_summary: document
             .summary
@@ -198,7 +199,8 @@ pub async fn detect_and_store(
         worth_telling: plan
             .insert
             .iter()
-            .filter(|finding| finding.severity != Severity::Note)
+            // Spending near the cap has a notification of its own.
+            .filter(|finding| finding.severity > Severity::Note && finding.detector != AiSpend.id())
             .map(|finding| finding.headline.clone())
             .collect(),
     })

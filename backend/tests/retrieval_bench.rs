@@ -17,9 +17,10 @@ use pgvector::Vector;
 use sqlx::{ConnectOptions, Connection, PgConnection, PgPool};
 use uuid::Uuid;
 
+use agent_ports::stores::PageScope;
 use genuine_dev::app::ports::{Embedded, EmbeddingProvider};
 use genuine_dev::error::AppError;
-use genuine_dev::infra::embeddings_repo::Scope;
+use genuine_dev::infra::page_index::PgPageIndex;
 use genuine_dev::infra::retrieval::{self, QueryEmbedder};
 use support::fresh_database;
 
@@ -235,9 +236,15 @@ async fn b4_retrieval() {
                 PRIVATE_TOPICS + i % (topics - PRIVATE_TOPICS)
             );
             let started = Instant::now();
-            retrieval::passages(&pool, &question, Scope::PublishedOnly, 5, Some(&embedder))
-                .await
-                .expect("hybrid");
+            retrieval::passages(
+                &PgPageIndex::new(pool.clone()),
+                &question,
+                PageScope::PublishedOnly,
+                5,
+                Some(&embedder),
+            )
+            .await
+            .expect("hybrid");
             hybrid.push(started.elapsed().as_secs_f64() * 1000.0);
         }
         println!(

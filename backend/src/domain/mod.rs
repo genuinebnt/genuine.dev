@@ -62,7 +62,6 @@ mod reference_suggestion;
 mod references;
 mod related;
 mod retirement;
-pub mod retrieval;
 mod review;
 mod revision;
 pub mod search;
@@ -96,7 +95,7 @@ pub use ai_features::{
     DEFAULT_GUEST_PER_HOUR, DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY,
     DEFAULT_SETTING_CHANGES_PER_DAY, DEFAULT_WEB_SEARCHES_PER_DAY, MAX_GUEST_PER_HOUR,
     MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS, MAX_REFERENCE_SEARCHES_PER_DAY,
-    MAX_SETTING_CHANGES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, MonthSpend,
+    MAX_SETTING_CHANGES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, MonthSpend, SpendMark,
 };
 pub use ai_groups::{AI_GROUPS, AiGroup};
 pub use ai_key_limits::{AiKeyLimits, KeyLimits};

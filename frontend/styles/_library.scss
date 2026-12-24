@@ -50,6 +50,7 @@
   font: 600 13px var(--sans); color: var(--fg); width: max-content; cursor: pointer; transition: border-color 0.2s;
   &:hover { border-color: var(--mut); }
   &.go { background: var(--grn); border-color: var(--grn); color: var(--on-acc); }
+  &.out { visibility: hidden; }
 }
 .lb-sched { gap: 10px; padding: 12px; min-width: 240px; }
 // Opened from a button of the selection bar: under it, clear of the bar.

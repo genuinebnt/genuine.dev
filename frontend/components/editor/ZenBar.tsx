@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isLayerOpen } from "../../lib/leaveMotion";
 import { SaveNote } from "./SaveNote";
 import type { EditorSession } from "./useEditorSession";
 
 /** Whether a menu or dialog is open over the page: Escape is for it, not for Zen. */
-const isCovered = () => document.querySelector(".ed-pop, [role=dialog], [role=menu]") !== null;
+const isCovered = () => isLayerOpen(".ed-pop, [role=dialog], [role=menu]");
 
 /**
  * Zen's only bar (EditorRoom board, section 1): whether the text is saved, how long it is, and the way out. It fades while

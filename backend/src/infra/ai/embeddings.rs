@@ -19,8 +19,9 @@ use crate::app::ports::{Embedded, EmbeddingProvider, SiteSettingsRepository};
 use crate::domain::{AiProviderKind, AiSettings, EmbeddingProviderKind, EmbeddingSettings};
 use crate::error::AppError;
 use crate::infra::ai_usage::{Call, Outcome};
-use crate::infra::embeddings_repo::{self, RetrievedChunk, Scope};
+use crate::infra::embeddings_repo::{self, RetrievedChunk};
 use crate::infra::repo::PgSiteSettingsRepository;
+use agent_ports::stores::PageScope;
 
 /// The fixed output dimension every embedding row is stored at — see the
 /// module doc comment for why this value specifically.
@@ -214,7 +215,7 @@ pub async fn search_similar(
     settings: &EmbeddingSettings,
     query: &str,
     limit: i64,
-    scope: Scope,
+    scope: PageScope,
     call: &Call,
 ) -> Result<Vec<RetrievedChunk>, AppError> {
     let query_vector = embed_query(settings, query, call).await?;

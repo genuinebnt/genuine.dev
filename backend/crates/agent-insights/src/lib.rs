@@ -13,6 +13,6 @@ mod verify;
 pub use finding::{Action, Ask, Detector, Fact, Finding, Severity, Subject, facts_hash, key};
 pub use lifecycle::{
     Plan, State, Stored, acted_on_rate, dismissal_weight, facts_changed, freshness,
-    mostly_dismissed, rank, reconcile, score, snooze_until, top,
+    mostly_dismissed, rank, reconcile, score, snooze_until, top, turn,
 };
 pub use verify::verify;

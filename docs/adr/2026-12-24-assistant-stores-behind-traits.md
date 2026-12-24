@@ -1,0 +1,19 @@
+# What the assistant keeps is reached through one trait per store
+
+- Date: 2026-12-24
+- Status: ✅ accepted
+- Supersedes: none
+
+## Context
+Only the run log and the ledger had a port. Proposals, conversations, memory, search and usage were SQL in `infra/agent`, so nothing but this app's Postgres could hold them, and another product would have had to copy the code. The owner asked for the interfaces (AGENT-PLAN §71.1).
+
+## Decision
+`agent_ports::stores` has one trait per store. Each has a version in memory (`agent_testkit::stores`) and one in Postgres, and both pass the same cases (`agent_testkit::conformance`). The app picks its versions in `infra/agent/stores.rs` (`Stores`), which handlers take from `AppState` and workers are given; runs get `run_stores`, over their own connections. The rules of this blog (who may leave a proposal, what accepting one saves) stay in `infra/agent`, on top of the trait.
+
+A Postgres version lives in `agent-store-postgres` when its table says nothing about posts, and in the app when it does. `agent_proposals` gained `target`, a copy of `slug` under a name any app can use; a trigger keeps the two the same, so the version of the app being replaced and one put back both still work. Pages are the app's own (`infra/page_index.rs`), and the trait only looks up: writing pages and their index stays with whoever owns them.
+
+## Why
+- One trait per store, not one large one: a product can keep conversations in its own database and leave the rest in memory.
+- Trait objects, because the choice is made when the app starts and a boxed future costs nothing beside a query.
+- Filters are data (`ProposalFilter`), so a new question to a store is a field and not a method in three places.
+- Rejected: renaming the column (the running version would fail during a deploy); keeping host words in the shared crate (its check exists so that another app can use it unchanged).

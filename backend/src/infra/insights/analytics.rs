@@ -1262,6 +1262,7 @@ mod tests {
             updated_at: at,
             published_at: Some(at),
             words: 800,
+            reading_min: 4,
             cover_lost: false,
             has_summary: true,
             images_without_alt: 0,

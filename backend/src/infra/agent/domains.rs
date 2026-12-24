@@ -51,6 +51,7 @@ use super::research_pack;
 use super::router_port::{LateRouter, RouterPort};
 use super::skill_log::PgSkillLog;
 use super::spec_agents::SpecAgents;
+use super::stores::Stores;
 use super::{
     blocks_pack, calendar_pack, cover_pack, docs_pack, drafts_pack, editor_pack, glossary_pack,
     grammar_pack, ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack,
@@ -1200,9 +1201,12 @@ fn host_bindings(
             .collect()
     };
     let mut site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    site.extend(passages_pack::public_tools(pool).map_err(|error| config_error("tools", error))?);
+    let pages = Stores::postgres(pool).pages;
+    site.extend(
+        passages_pack::public_tools(pool, &pages).map_err(|error| config_error("tools", error))?,
+    );
     let own_passages =
-        passages_pack::owner_tools(pool).map_err(|error| config_error("tools", error))?;
+        passages_pack::owner_tools(pool, &pages).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -1720,11 +1724,14 @@ stop = ["budget", "owner_cancel"]
                 "tags.merge",
                 "tags.remove",
                 "ui.close_panels",
+                "ui.fill_field",
                 "ui.find",
                 "ui.go_to_heading",
                 "ui.move_view",
                 "ui.open_page",
                 "ui.open_panel",
+                "ui.select_rows",
+                "ui.set_filter",
                 "ui.set_grammar",
                 "ui.set_preview",
                 "ui.set_typewriter",
@@ -1754,7 +1761,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 115);
+        assert_eq!(registered(&admin).len(), 118);
         assert_eq!(
             registered(&guest),
             [
@@ -1920,8 +1927,8 @@ stop = ["budget", "owner_cancel"]
         );
     }
 
-    /// A browser tool runs on the owner's screen with no card, so it may only look (T0) or change that browser's own
-    /// preferences (T2). Draft edits go through the journaled `docs.*` tools and publishing has no browser tool at all.
+    /// A browser tool runs on the owner's screen with no card, so it may only look (T0) or change what stays in
+    /// that browser (T2): its preferences, or a form the owner has not saved. Draft edits go through the journaled `docs.*` tools and publishing has no browser tool at all.
     #[test]
     fn a_browser_tool_never_edits_a_draft_or_publishes() {
         let browser: Vec<(String, String)> = declared_tools()

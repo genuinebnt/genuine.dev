@@ -4,11 +4,15 @@ import type { Tier } from "../admin/packs";
  * One thing a person can do in the app (docs/AGENT-PLAN.md §31, docs/AGENT-ARCHITECTURE.md §10). Buttons, shortcuts, ⌘K and the
  * assistant all run the same action, so the assistant can do nothing the UI cannot and the two cannot drift apart.
  *
- * Tiers: T0 looks (nothing saved), T1 changes a draft, T2 changes a preference of this browser, T3 is publish-class (readers see
+ * Tiers: T0 looks (nothing saved), T1 changes a draft, T2 changes a preference of this browser or
+ * types into a form that the owner saves, T3 is publish-class (readers see
  * it, something is sent or deleted, or it cannot be undone).
  */
 export type Property = {
   type?: "string" | "boolean" | "integer" | "object" | "array";
+  /** What an array holds; left out, it may hold anything. */
+  items?: { type: "string" };
+  maxItems?: number;
   enum?: readonly string[];
   description?: string;
 };
@@ -44,7 +48,7 @@ type Common<Surface, Input> = {
 };
 
 /**
- * Only a look (T0) or a preference of this browser (T2) may have an assistant tool. A draft edit (T1) reaches the assistant
+ * Only a look (T0) or what stays in this browser (T2: a preference, a form nobody saved yet) may have an assistant tool. A draft edit (T1) reaches the assistant
  * through the server's `docs.*` tools, which journal it with Undo; a publish-class action (T3) is the owner's press.
  */
 export type Exposure = { tier: "T0" | "T2"; agent?: AgentTool } | { tier: "T1" | "T3"; agent?: never };

@@ -13,7 +13,7 @@ export function uiContract() {
     format: "agent-domain/1.2",
     domain: "ui",
     version: 1,
-    description: "Look at the page the owner has open, move around the editor and take them to another admin page; the browser runs these, never the server",
+    description: "Look at the page the owner has open, move around the editor, take them to another admin page, filter and tick rows of its list and fill in its form; the browser runs these, never the server",
     prompts: [
       {
         name: "admin-pages",

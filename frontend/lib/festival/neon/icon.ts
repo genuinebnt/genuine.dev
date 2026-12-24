@@ -1,10 +1,14 @@
 import type { Icon } from "../icon";
 
-export const neonIcon: Icon = [
-  // Towers by night, one with a lit sign.
-  { d: "M4 32V17h8V9h9V32Z", fill: "#4a3f86" },
-  { d: "M19 32V4h10V13h7V32Z", fill: "#2f2a5c" },
-  { d: "M23.5 9V25", line: "#ff5fa8", width: 2.8 },
-  { d: "M7.5 21.5h2M7.5 26h2M15 14h2.5M15 18.5h2.5M15 26h2.5M31.5 17.5h2M31.5 26h2", line: "#5fe0f0", width: 2 },
-  { d: "M31.5 21.8h2M7.5 30h2", line: "#ffc65c", width: 2 },
-];
+export const neonIcon: Icon = {
+  colours: { light: ["#c42a7c", "#0f7f9a", "#4a3f96", "#5f7d12"], dark: ["#ff5fa8", "#5fe0f0", "#a38bff", "#c6ee5a"] },
+  foot: 32,
+  shapes: [
+    // Towers by night, one with a lit sign.
+    { d: "M25.5 0V5", line: "#8f82e0", width: 2 },
+    { d: "M4 32V15h13.5V32Z", fill: "#7a6cd0" },
+    { d: "M17.5 32V7L25.5 4L33.5 7V32Z", fill: "#5648a8" },
+    { d: "M25.5 11V24", line: "#ff5fa8", width: 4.2 },
+    { d: "M8.2 20v.1M13.4 20v.1M8.2 26v.1M13.4 26v.1", line: "#7fe9f5", width: 3.4 },
+  ],
+};

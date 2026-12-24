@@ -11,13 +11,13 @@ use super::proposals::{MAX_PENDING, Source};
 pub const KEY: &str = "agent_inbox";
 
 /// The most the cap may be set to, so a loop that is left on still has a ceiling.
-pub const CEILING: i64 = 200;
+pub const CEILING: u32 = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InboxSettings {
     /// How many suggestions may wait for an answer at once.
-    pub cap: i64,
+    pub cap: u32,
     /// Whether a saved routine's run may leave suggestions.
     pub routines: bool,
     /// Whether an outside client (the MCP server) may leave suggestions.

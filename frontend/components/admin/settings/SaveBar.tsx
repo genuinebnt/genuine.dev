@@ -1,4 +1,5 @@
-import { changesText } from "../../../lib/admin/settingsDraft";
+import { useFilledCount } from "../../../lib/actions/fields";
+import { unsavedText } from "../../../lib/admin/settingsDraft";
 
 /** The save bar (board 27, M223): sticks to the bottom of the panels while anything in Settings is unsaved. */
 export default function SaveBar({
@@ -14,7 +15,8 @@ export default function SaveBar({
   onSave: () => void;
   onDiscard: () => void;
 }) {
-  const text = error ? `Not saved · ${error}` : saving ? "Saving…" : changesText(changes);
+  const byAssistant = useFilledCount();
+  const text = error ? `Not saved · ${error}` : saving ? "Saving…" : unsavedText(changes, byAssistant);
   return (
     <div className="set-save" role="region" aria-label="Unsaved changes" data-tile="save-bar">
       <span className="t">{text}</span>

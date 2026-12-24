@@ -92,6 +92,11 @@ impl OwnerClock {
         }
     }
 
+    /// The day it is for the owner: `2026-12-23`.
+    pub fn date(&self, now: OffsetDateTime) -> Date {
+        self.wall(now).date
+    }
+
     /// The day it is for the owner, for a model that has to work out "next Friday": `Today is Wednesday, 2026-12-23
     /// (Europe/Berlin).`
     pub fn today(&self, now: OffsetDateTime) -> String {

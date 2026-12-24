@@ -222,7 +222,7 @@ erDiagram
     agent_workflows ||--o{ agent_workflow_slots : "one row per time a routine was due; the unique key stops a double start (ADR-182)"
     documents ||--o{ agent_staged_edits : "history, not read any more: the edits the assistant once left for the editor on a live post, moved into the pending changes (migration staged_edits_become_pending_changes)"
     documents ||--o| document_working_copies : "the pending changes of a post that is live, the owner's typing and the assistant's accepted changes together (title, summary, body, cover, metadata, the live version its text was written against, the editor or the run that wrote it); closed, never deleted, when published or discarded (migrations working_copies, working_copy_writer)"
-    documents ||--o{ agent_proposals : "a change a routine, an outside client or publishing (link suggestions) left for the owner to answer; looked up by slug, no foreign key (migration 20261221172403)"
+    documents ||--o{ agent_proposals : "a change a routine, an outside client or publishing (link suggestions) left for the owner to answer; looked up by what it changes (`target`, kept the same as `slug`), no foreign key (migrations 20261221172403, 20261224170600)"
     agent_runs ||--o{ agent_proposals : "the run that proposed it, when a run did; nullable, no foreign key"
     documents ||--o| glossary_scans : "which running text of a published page was read for glossary terms (migration 20261222110526)"
     mcp_tokens }o--|| users : "owner-made access tokens of the MCP server; only a hash is kept (migration 20261221223438); no foreign key, the server acts as the one owner"

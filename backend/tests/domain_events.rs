@@ -10,11 +10,12 @@ use std::time::Duration;
 
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::run_index::{self, Audience};
-use genuine_dev::infra::agent::run_notices::{FAILED_KIND, RunNotices, WAITING_KIND};
+use genuine_dev::infra::agent::run_notices::{FAILED_KIND, READERS_KIND, RunNotices, WAITING_KIND};
 use genuine_dev::infra::events::{self, Consumer, Event};
 use genuine_dev::infra::notifications::NotificationHub;
 use serde_json::json;
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use support::fresh_database;
@@ -216,4 +217,45 @@ async fn the_owner_hears_once_that_a_run_waits_and_whenever_one_fails_but_never_
         tray_kinds(&pool).await,
         vec![WAITING_KIND.to_owned(), FAILED_KIND.to_owned()]
     );
+}
+
+/// A reader's question that ended as `ending`, told to the notices as the outbox would.
+async fn readers_question(pool: &PgPool, notices: &RunNotices, ending: &str) {
+    let run = Uuid::now_v7();
+    run_index::register(pool, run, Audience::Guest, None, None)
+        .await
+        .expect("register");
+    run_index::finish(pool, run, ending, None)
+        .await
+        .expect("finish");
+    if ending == "failed" {
+        let failed = Event {
+            id: 0,
+            at: OffsetDateTime::now_utc(),
+            kind: run_index::RUN_FAILED.to_owned(),
+            aggregate_id: Some(run),
+            payload: json!({ "audience": "guest" }),
+        };
+        notices.handle(&failed).await.expect("handled");
+    }
+}
+
+#[tokio::test]
+async fn readers_questions_that_keep_failing_are_told_once_until_one_is_answered_again() {
+    let pool = fresh_database().await;
+    let notices = RunNotices::new(pool.clone(), NotificationHub::new());
+
+    for ending in ["failed", "failed", "finished", "failed", "failed"] {
+        readers_question(&pool, &notices, ending).await;
+    }
+    assert!(tray_kinds(&pool).await.is_empty(), "never three in a row");
+
+    readers_question(&pool, &notices, "failed").await;
+    readers_question(&pool, &notices, "failed").await;
+    assert_eq!(tray_kinds(&pool).await, [READERS_KIND], "told once");
+
+    for ending in ["finished", "failed", "failed", "failed"] {
+        readers_question(&pool, &notices, ending).await;
+    }
+    assert_eq!(tray_kinds(&pool).await, [READERS_KIND, READERS_KIND]);
 }

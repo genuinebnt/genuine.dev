@@ -31,7 +31,7 @@ export type FieldKind =
   | "honeypot";
 
 /** The attributes a kind sets; spread them on an `<input>` or `<textarea>`. */
-export type FieldAttributes = Pick<HTMLAttributes<HTMLElement>, "inputMode" | "enterKeyHint" | "autoCapitalize" | "autoCorrect" | "spellCheck"> & { autoComplete: string };
+export type FieldAttributes = Pick<HTMLAttributes<HTMLElement>, "inputMode" | "enterKeyHint" | "autoCapitalize" | "autoCorrect" | "spellCheck"> & { autoComplete: string; /** The field holds a secret: the assistant is told that it is there and never what it holds. */ "data-secret"?: "" };
 
 const NEVER_CHANGED = { autoComplete: "off", autoCapitalize: "off", autoCorrect: "off", spellCheck: false } as const;
 
@@ -46,8 +46,8 @@ const KINDS: Record<FieldKind, FieldAttributes> = {
   search: { ...NEVER_CHANGED, inputMode: "search", enterKeyHint: "search" },
   code: { ...NEVER_CHANGED, inputMode: "text", enterKeyHint: "done" },
   chat: { autoComplete: "off", autoCapitalize: "sentences", enterKeyHint: "send" },
-  secret: { ...NEVER_CHANGED, enterKeyHint: "done" },
-  password: { ...NEVER_CHANGED, autoComplete: "current-password", enterKeyHint: "done" },
+  secret: { ...NEVER_CHANGED, enterKeyHint: "done", "data-secret": "" },
+  password: { ...NEVER_CHANGED, autoComplete: "current-password", enterKeyHint: "done", "data-secret": "" },
   honeypot: { ...NEVER_CHANGED },
 };
 

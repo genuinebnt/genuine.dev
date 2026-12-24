@@ -5,6 +5,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { filterOptions, SEARCHABLE_FROM, stepIndex, typeaheadIndex, type SelectOption } from "@/lib/select";
+import { useFieldControl } from "./fieldControl";
 import { useFloatingMenu } from "./useFloatingMenu";
 
 interface SelectProps {
@@ -35,6 +36,7 @@ const TYPEAHEAD_RESET_MS = 700;
  * WAI-ARIA select-only combobox (arrows, Home/End, type-ahead, Enter/Space, Escape returns focus to the button).
  */
 export function Select({ value, options, onChange, id, ariaLabel, placeholder = "Choose…", disabled, searchable, mono, creatable, className }: SelectProps) {
+  useFieldControl(disabled ? null : { kind: "choice", value, choices: options, open: creatable === true, set: onChange });
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);

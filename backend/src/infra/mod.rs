@@ -64,6 +64,7 @@ pub mod newsletter;
 pub mod notifications;
 pub mod outbox;
 pub mod outline;
+pub mod page_index;
 pub mod page_speed;
 pub mod page_text;
 pub mod passkeys;

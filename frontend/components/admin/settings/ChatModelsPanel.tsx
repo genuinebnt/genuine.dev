@@ -162,7 +162,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
               onSave={(key) => save({ [value]: key })}
             />
           ))}
-        <SettingField id="ai-base" label="Address of the compatible server" labelFor="ai-base-input" wide {...field("baseUrl", () => setBaseUrl(savedDraft.baseUrl))}>
+        <SettingField id="ai-base" label="Address of the compatible server" labelFor="ai-base-input" ownerOnly wide {...field("baseUrl", () => setBaseUrl(savedDraft.baseUrl))}>
           <input {...fieldProps("url")} id="ai-base-input" className="k-inp mono" value={baseUrl} placeholder="https://your-server/v1" onChange={(e) => setBaseUrl(e.target.value)} />
         </SettingField>
       </section>

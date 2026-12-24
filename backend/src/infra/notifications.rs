@@ -73,6 +73,9 @@ const SETTLE: &str = "\
             and exists (select 1 from documents d \
                         where d.slug = n.document_slug and d.status in ('published', 'scheduled') \
                           and d.updated_at > n.created_at)) \
+        or (n.kind = 'agent_readers_failed' \
+            and exists (select 1 from agent_runs r where r.audience = 'guest' and r.state = 'finished' \
+                          and r.ended_at > n.created_at)) \
         or (n.kind = 'agent_waiting' \
             and not exists (select 1 from agent_proposals p where p.state = 'pending') \
             and not exists (select 1 from agent_runs r where r.state = 'running' and r.audience = 'admin')) \

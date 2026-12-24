@@ -2,7 +2,7 @@
   "format": "agent-domain/1.2",
   "domain": "ui",
   "version": 1,
-  "description": "Look at the page the owner has open, move around the editor and take them to another admin page; the browser runs these, never the server",
+  "description": "Look at the page the owner has open, move around the editor, take them to another admin page, filter and tick rows of its list and fill in its form; the browser runs these, never the server",
   "prompts": [
     {
       "name": "admin-pages",
@@ -17,7 +17,7 @@
     {
       "name": "ui.snapshot",
       "title": "Look at the open page",
-      "description": "What the owner has open right now: the page's address and kind, its title, the words they have selected and the page's own text (the whole Markdown of a draft in the editor; what is on screen on other pages, cut when long). In the editor it also says which view, panels and tabs are open, the document's blocks (`cursor_at` is the outline entry the cursor is in) and which ui tools can run now. Read only.",
+      "description": "What the owner has open right now: the page's address and kind, its title, the words they have selected and the page's own text (the whole Markdown of a draft in the editor; what is on screen on other pages, cut when long). On a page with a list, `lists` names its filters with their choices, the rows on screen and which are ticked; on a page with a form, `fields` names its fields and what they hold. A password or a key is only said to be there. In the editor it also says which view, panels and tabs are open, the document's blocks (`cursor_at` is the outline entry the cursor is in) and which ui tools can run now. Read only.",
       "tier": "T0",
       "effect": "read",
       "audiences": [
@@ -58,6 +58,109 @@
       "bind": {
         "kind": "client",
         "action": "ui.open_page"
+      }
+    },
+    {
+      "name": "ui.set_filter",
+      "title": "Set a filter",
+      "description": "Sets one filter, the search or the sort of the list on the open admin page, as the owner would. ui.snapshot names the filters and their choices. An empty value clears it. Look again afterwards to see what is left.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "string",
+            "description": "The list's name in ui.snapshot; needed only when the page has several"
+          },
+          "filter": {
+            "type": "string",
+            "description": "The filter's name in ui.snapshot"
+          },
+          "value": {
+            "type": "string",
+            "description": "One of its choices, or the words to look for; empty clears it"
+          }
+        },
+        "required": [
+          "filter",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "ui.set_filter"
+      }
+    },
+    {
+      "name": "ui.select_rows",
+      "title": "Tick rows",
+      "description": "Ticks these rows of the list on the open admin page and unticks the others, so the owner can use the page's own buttons on them. Only rows on screen, by their id in ui.snapshot; an empty list unticks all. It presses no button: say which one the owner may press.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "string",
+            "description": "The list's name in ui.snapshot; needed only when the page has several"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "description": "The ids of the rows"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "ui.select_rows"
+      }
+    },
+    {
+      "name": "ui.fill_field",
+      "title": "Fill in a field",
+      "description": "Types a value into one field of the form on the open admin page. Nothing is saved: the field is marked, and the owner reads it and presses Save or Undo, so tell them it waits for that. ui.snapshot names the fields, what they hold and which can be filled. Never for a password or a key.",
+      "tier": "T2",
+      "effect": "propose",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The field's name in ui.snapshot"
+          },
+          "value": {
+            "type": "string",
+            "description": "The words, one of the field's choices, or on or off for a switch"
+          }
+        },
+        "required": [
+          "field",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "ui.fill_field"
       }
     },
     {

@@ -83,7 +83,7 @@ function MostRead({ posts, series, popular, history, nameOf }: { posts: PostItem
   // The history is the browser's, so what follows from it appears once the page has mounted.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const insights = mounted ? articleInsights(posts, series, history, nameOf) : [];
+  const insights = mounted ? articleInsights(posts, series, history, { labelOf: nameOf, today: new Date() }) : [];
   const revised = recentlyRevised(posts);
   return (
     <>
@@ -101,7 +101,7 @@ function MostRead({ posts, series, popular, history, nameOf }: { posts: PostItem
         </Link>
       ))}
 
-      {insights.length > 0 && <PartHead>From your reading</PartHead>}
+      {insights.length > 0 && <PartHead>For you to read</PartHead>}
       {insights.map((insight) => (
         <section key={insight.key} className="pa-box" style={{ "--c": insight.topic ? topicColor(insight.topic) : "var(--acc)" } as CSSProperties}>
           <span className="pa-kind">{INSIGHT_KINDS[insight.kind]}</span>

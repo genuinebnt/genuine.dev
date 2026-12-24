@@ -1,5 +1,6 @@
 "use client";
 
+import { choicesOf, usePageList } from "@/lib/actions/lists";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { usePageContext } from "../../../../hooks/usePageContext";
@@ -12,7 +13,7 @@ import ScrollStrip from "../../../ui/ScrollStrip";
 import { Switch } from "../../../ui/Switch";
 import AnalyticsHead from "../AnalyticsHead";
 import Segments from "../Segments";
-import AiLog from "./AiLog";
+import AiLog, { WENT } from "./AiLog";
 import AiOverview from "./AiOverview";
 import { useUsageReport, useUsageView } from "./useAiUsage";
 import { FestivalLayer } from "../../../FestivalLayer";
@@ -40,6 +41,27 @@ export default function AiUsage() {
   usePageContext({ id: "ai-usage", label: `AI use, last ${view.range}`, tip: "The range and figures on this page", text: figuresText(view, data), outside: false });
 
   const log = view.view === "log";
+  usePageList(
+    data?.connected
+      ? {
+          id: "ai_use",
+          label: "requests to a model",
+          filters: [
+            { id: "view", label: "View", value: view.view, cleared: "overview", choices: choicesOf(VIEWS), set: (value) => show({ view: value as UsageView["view"] }) },
+            { id: "range", label: "Range", value: view.range, cleared: view.range, choices: RANGES.map((range) => ({ value: range, label: range })), set: (value) => show({ range: value as UsageView["range"], day: null, hour: null }) },
+            { id: "who", label: "Who started it", value: view.who ?? "everyone", cleared: "everyone", choices: WHO.map((who) => ({ value: who ?? "everyone", label: whoText(who) })), set: (value) => show({ who: value === "everyone" ? null : (value as StartedBy) }) },
+            ...(log
+              ? [
+                  { id: "went", label: "How it went", value: view.went, cleared: "all", choices: choicesOf(WENT), set: (value: string) => show({ went: value as UsageView["went"] }) },
+                  { id: "search", label: "Find in the log", value: view.words, cleared: "", set: (words: string) => show({ words: words.trim() }) },
+                ]
+              : []),
+          ],
+          rows: [],
+          total: data.requests.value,
+        }
+      : null,
+  );
   const ranges = (
     <div className="k-seg mono ax-seg" role="group" aria-label="Range">
       {RANGES.map((range) => (

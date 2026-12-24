@@ -9,6 +9,7 @@ mod call;
 pub mod keep;
 pub mod limits;
 pub mod log;
+pub mod notices;
 pub mod report;
 
 pub use call::{Call, Held, Outcome, Sent, StartedBy};

@@ -15,6 +15,7 @@ use crate::api::discussions::{Comments, SharedComments};
 use crate::api::glossary::KeptGlossary;
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::frame_log::PgFrameLog;
+use crate::infra::agent::stores::Stores;
 use crate::infra::ai::reindex::Reindexer;
 use crate::infra::analytics::RequestLogWriter;
 use crate::infra::analytics_live::LiveHub;
@@ -47,6 +48,10 @@ pub struct AppState {
     pub pool: PgPool,
     /// The connections assistant runs use, so they can never hold the ones pages need.
     pub run_pool: RunPool,
+    /// What the assistant keeps.
+    pub stores: Stores,
+    /// The same stores over the runs' connections.
+    pub run_stores: Stores,
     pub notifications: NotificationHub,
     pub live_analytics: LiveHub,
     pub rate_limiter: Arc<RateLimiter>,
@@ -146,6 +151,8 @@ impl AppState {
         let decisions = agent_domains.governor().decisions().clone();
         let frame_log: Arc<dyn FrameLog> = Arc::new(PgFrameLog::spawn(runs.clone()));
         Self {
+            stores: Stores::postgres(&pool),
+            run_stores: Stores::postgres(&runs),
             pool,
             run_pool: RunPool(runs),
             notifications: NotificationHub::new(),
@@ -201,8 +208,15 @@ impl AppState {
     pub fn for_runs(&self) -> Self {
         Self {
             pool: self.run_pool.0.clone(),
+            stores: self.run_stores.clone(),
             ..self.clone()
         }
+    }
+}
+
+impl FromRef<AppState> for Stores {
+    fn from_ref(state: &AppState) -> Stores {
+        state.stores.clone()
     }
 }
 

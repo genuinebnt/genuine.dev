@@ -12,10 +12,10 @@ use uuid::Uuid;
 
 use super::memory_scope::Scope;
 use crate::app::ports::EmbeddingProvider;
-use crate::domain::retrieval::fuse;
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
 use crate::infra::ai_usage::{Call, CallKind};
+use agent_core::retrieval::fuse;
 
 /// The longest a memory may be: a note to keep in mind, not a document.
 pub const MAX_BODY_CHARS: usize = 500;

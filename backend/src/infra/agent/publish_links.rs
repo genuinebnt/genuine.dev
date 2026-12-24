@@ -4,6 +4,7 @@
 //! editor, since a published page is never changed behind the owner's back. Only a page published within the last day
 //! is looked at, so a first start does not work through the whole backlog of publish events.
 
+use agent_ports::stores::{ProposalFilter, ProposalState};
 use serde_json::Value;
 use sqlx::PgPool;
 
@@ -12,6 +13,7 @@ use crate::domain::link_suggestion::{find_name, page_names, unique_quote};
 use crate::error::AppError;
 use crate::infra::agent::inbox_settings;
 use crate::infra::agent::proposals::{self, ReplaceText, Source};
+use crate::infra::agent::stores::Stores;
 use crate::infra::agent::workflows::POST_PUBLISHED;
 use crate::infra::events::{Consumer, Event};
 
@@ -79,11 +81,12 @@ fn suggest(from: &Page, target: &Page) -> Option<Suggestion> {
 
 pub struct PublishLinks {
     pool: PgPool,
+    stores: Stores,
 }
 
 impl PublishLinks {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(pool: PgPool, stores: Stores) -> Self {
+        Self { pool, stores }
     }
 
     async fn published_pages(&self) -> Result<Vec<Page>, AppError> {
@@ -109,14 +112,18 @@ impl PublishLinks {
 
     /// Whether this link is already waiting or was turned down, so republishing never asks twice.
     async fn already_asked(&self, on: &str, to: &str) -> Result<bool, AppError> {
-        Ok(sqlx::query_scalar(
-            "select exists (select 1 from agent_proposals where slug = $1 and state in ('pending', 'rejected') \
-             and position($2 in payload->>'replacement') > 0)",
-        )
-        .bind(on)
-        .bind(format!("[[{to}|"))
-        .fetch_one(&self.pool)
-        .await?)
+        let answered_or_waiting = ProposalFilter {
+            states: vec![ProposalState::Pending, ProposalState::Rejected],
+            target: Some(on.to_owned()),
+            ..ProposalFilter::default()
+        };
+        let link = format!("[[{to}|");
+        let asked = self.stores.proposals.list(&answered_or_waiting).await?;
+        Ok(asked.iter().any(|proposal| {
+            proposal.asked.payload["replacement"]
+                .as_str()
+                .is_some_and(|replacement| replacement.contains(&link))
+        }))
     }
 
     async fn leave_suggestions(&self, published: &str) -> Result<(), AppError> {
@@ -146,6 +153,7 @@ impl PublishLinks {
             }
             let stored = proposals::submit_replace_text(
                 &self.pool,
+                &self.stores,
                 None,
                 Source::Publishing,
                 &ReplaceText {
