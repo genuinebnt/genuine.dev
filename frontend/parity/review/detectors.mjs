@@ -68,6 +68,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   };
   /** Visually hidden on purpose (screen-reader-only text): clipped to a pixel or a clip rect. */
   const screenReaderOnly = (element, rect, style) => (style.position === "absolute" && rect.width <= 1 && rect.height <= 1) || /rect\(0(px)?, ?0(px)?, ?0(px)?, ?0(px)?\)|inset\(50%\)/.test(style.clip + style.clipPath);
+  /** Words kept only to hold a place, as in a panel that stands for a drawing still on its way: nobody misses what is cut off. */
+  const unseenWords = (style) => /^rgba\(.*, 0\)$/.test(style.color) && style.webkitBackgroundClip !== "text";
   /** Line numbers beside a code field: clipped, and moved along when the field beside them is scrolled. */
   const followsAScroller = (element) =>
     element.closest("[aria-hidden=true]") !== null &&
@@ -100,10 +102,10 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
 
     // Text that is cut off with no ellipsis to say so. Clamped lines that run over end in one of their own.
     const clamped = style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2;
-    if (own(element) && /(hidden|clip)/.test(style.overflowX) && style.textOverflow !== "ellipsis" && !clamped && element.scrollWidth > element.clientWidth + 1) {
+    if (own(element) && !unseenWords(style) && /(hidden|clip)/.test(style.overflowX) && style.textOverflow !== "ellipsis" && !clamped && element.scrollWidth > element.clientWidth + 1) {
       add("clipped-text", "warn", element, "Text is cut off with no ellipsis", { scrollWidth: element.scrollWidth, clientWidth: element.clientWidth });
     }
-    if (own(element) && /(hidden|clip)/.test(style.overflowY) && !style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2 && style.display !== "-webkit-box" && !followsAScroller(element)) {
+    if (own(element) && !unseenWords(style) && /(hidden|clip)/.test(style.overflowY) && !style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2 && style.display !== "-webkit-box" && !followsAScroller(element)) {
       add("clipped-text", "warn", element, "Text is cut off at the bottom", { scrollHeight: element.scrollHeight, clientHeight: element.clientHeight });
     }
 

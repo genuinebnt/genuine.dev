@@ -37,6 +37,7 @@ check("page that scrolls sideways", on("horizontal-overflow", "body"));
 check("element past the right edge", on("horizontal-overflow", "div.wide"));
 check("element left of the window", on("outside-viewport", "div.left"));
 check("text cut with no ellipsis", on("clipped-text", "div.clip"));
+check("unseen words that hold a place are not cut off", !on("clipped-text", "pre.clip"));
 check("small tap target on a phone", on("tap-target", "button.tiny"));
 check("image with no alt", on("missing-alt", "img"));
 check("button with no name", bugs.some((finding) => finding.detector === "missing-label" && finding.message.startsWith("Control")));
