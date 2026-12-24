@@ -16,7 +16,7 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{ContentRepository, SiteSettingsRepository};
 use crate::domain::{
     AiProviderKind, AiSettings, AiSettingsView, EmbeddingProviderKind, EmbeddingSettings,
-    EmbeddingSettingsView,
+    EmbeddingSettingsView, ModelSharing,
 };
 use crate::infra::ai;
 use crate::infra::ai::reindex::{ReindexProgress, ReindexScope, Reindexer};
@@ -116,7 +116,7 @@ pub async fn get_settings(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<AiSettingsView>, ApiError> {
-    let mut settings = load(&pool).await?;
+    let mut settings = ai::load_settings_as_saved(&pool).await?;
     // A key supplied by the environment is the one in use, so the form shows it (masked)
     // instead of claiming there is none.
     settings.api_key = ai::resolve_api_key(&settings);
@@ -129,6 +129,8 @@ pub struct AiSettingsUpdate {
     model: String,
     #[serde(default)]
     fast_model: Option<String>,
+    #[serde(default)]
+    sharing: ModelSharing,
     /// `None`/omitted → keep the currently stored key untouched. `Some("")` →
     /// clear it. `Some(key)` → set it. A save that only changes `provider`/`model`
     /// never has to resend the real key, so it never has to leave the client again.
@@ -153,6 +155,7 @@ pub async fn put_settings(
         provider: req.provider,
         model: req.model,
         fast_model: req.fast_model,
+        sharing: req.sharing,
         api_key,
         base_url: req.base_url,
     };
