@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 
 use genuine_dev::app::ports::ContentRepository;
 use genuine_dev::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug};
+use genuine_dev::infra::agent::findings::TookIn;
+use genuine_dev::infra::agent::threads::{self, Ending};
 use genuine_dev::infra::content_backup::{export, import};
 use genuine_dev::infra::repo::PgContentRepository;
 use genuine_dev::infra::seed_control;
@@ -379,4 +381,59 @@ async fn an_import_neither_repeats_a_memory_nor_revives_a_trashed_one_and_restor
         .await
         .unwrap();
     assert!(!on);
+}
+
+#[tokio::test]
+async fn a_conversation_comes_back_as_it_was_shown_with_its_other_ways_and_its_copy() {
+    let source = fresh_database().await;
+    let thread = threads::create(&source, "queues").await.unwrap();
+    let one = answered(&source, thread, None, "one").await;
+    let two = answered(&source, thread, Some(one), "two").await;
+    answered(&source, thread, Some(one), "two, reworded").await;
+    assert!(threads::show(&source, thread, two).await.unwrap());
+    let copy = threads::copy(&source, thread).await.unwrap().unwrap();
+    answered(&source, copy, Some(two), "three").await;
+    let backup = export::snapshot(&source).await.unwrap();
+
+    let restored = fresh_database().await;
+    import::import(&restored, &backup, true).await.unwrap();
+    assert_eq!(shown(&restored, thread).await, ["one", "two"]);
+    assert_eq!(shown(&restored, copy).await, ["one", "two", "three"]);
+
+    // A backup from before the turns said which one they follow.
+    let mut older = backup.clone();
+    let file = older
+        .get_mut("content/assistant-conversations.json")
+        .unwrap();
+    let mut rows: serde_json::Value = serde_json::from_slice(file).unwrap();
+    for row in rows.as_array_mut().unwrap() {
+        row.as_object_mut().unwrap().remove("tip_run");
+        for turn in row["turns"].as_array_mut().unwrap() {
+            turn.as_object_mut().unwrap().remove("after_run");
+        }
+    }
+    rows.as_array_mut().unwrap().truncate(1);
+    *file = serde_json::to_vec(&rows).unwrap();
+    let restored = fresh_database().await;
+    import::import(&restored, &older, true).await.unwrap();
+    assert_eq!(
+        shown(&restored, thread).await,
+        ["one", "two", "two, reworded"]
+    );
+}
+
+async fn answered(pool: &PgPool, thread: Uuid, after: Option<Uuid>, prompt: &str) -> Uuid {
+    let run = Uuid::now_v7();
+    threads::begin_turn_after(pool, thread, run, after, prompt, &[])
+        .await
+        .unwrap();
+    threads::end_turn(pool, run, "an answer", Ending::Finished, &TookIn::default())
+        .await
+        .unwrap();
+    run
+}
+
+async fn shown(pool: &PgPool, thread: Uuid) -> Vec<String> {
+    let (_, turns) = threads::get(pool, thread).await.unwrap().unwrap();
+    turns.into_iter().map(|turn| turn.prompt).collect()
 }

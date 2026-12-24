@@ -143,6 +143,23 @@ pub fn parse_slug_or_404(raw: &str) -> Result<Slug, ApiError> {
     Slug::parse(raw).map_err(|_| ApiError::NotFound)
 }
 
+impl ApiError {
+    /// What went wrong in words, for a place that keeps it instead of answering with it.
+    pub fn words(&self) -> String {
+        match self {
+            ApiError::Conflict(m)
+            | ApiError::BadRequest(m)
+            | ApiError::AiProvider(m)
+            | ApiError::AiRateLimited(m)
+            | ApiError::AiPaused(m)
+            | ApiError::Unavailable(m)
+            | ApiError::AssistantBusy { message: m, .. } => m.clone(),
+            ApiError::NotFound => "What it was about is gone.".to_owned(),
+            _ => "Something went wrong on the server.".to_owned(),
+        }
+    }
+}
+
 impl From<AppError> for ApiError {
     fn from(err: AppError) -> Self {
         match err {

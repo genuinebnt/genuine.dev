@@ -22,6 +22,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use super::agent_waiting::WaitingBell;
 use super::ai::{check_ai_rate_limit, load};
 use super::auth::AuthUser;
 use super::state::RunPool;
@@ -48,6 +49,7 @@ use crate::infra::agent::thread_clear;
 use crate::infra::agent::threads::{self, Ending, Patch, Place};
 use crate::infra::agent::turn_search;
 use crate::infra::agent::undo::{self, Undo};
+use crate::infra::agent::waiting;
 use crate::infra::agent::{
     memory, memory_cleanup, memory_export, memory_judge, memory_scope, reworded, style_sheet, voice,
 };
@@ -79,6 +81,7 @@ const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
 const THREAD_HOLDS: &str = "/admin/agent/threads/{id}/holds";
+const THREAD_COPY: &str = "/admin/agent/threads/{id}/copy";
 const THREAD_CLEAR: &str = "/admin/agent/threads/{id}/clear";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
@@ -139,6 +142,7 @@ pub fn routes() -> Router<AppState> {
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(THREAD_HOLDS, get(thread_holds))
+        .route(THREAD_COPY, post(copy_thread))
         .route(THREAD_CLEAR, post(clear_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
         .route(MEMORY_REVIEW, get(review_memories))
@@ -184,9 +188,9 @@ pub fn routes() -> Router<AppState> {
 
 #[derive(Deserialize)]
 pub struct StartReq {
-    prompt: String,
+    pub(super) prompt: String,
     /// The conversation to continue; a new one starts when it is left out.
-    thread: Option<Uuid>,
+    pub(super) thread: Option<Uuid>,
     /// The admin agent to run, by name; the owner's default assistant when left out. Agents come from the contracts.
     agent: Option<String>,
     /// What the owner has open (the draft in the editor). Background for this turn: used by the run and its log, not shown
@@ -211,7 +215,7 @@ pub struct StartReq {
     small_model: bool,
     /// The files that go with this message, by the id `POST /admin/agent/files` gave each.
     #[serde(default)]
-    files: Vec<Uuid>,
+    pub(super) files: Vec<Uuid>,
     /// Go on from this turn of `thread` instead of its last one ("Branch from here").
     #[serde(default)]
     after: Option<Uuid>,
@@ -221,7 +225,7 @@ pub struct StartReq {
 }
 
 impl StartReq {
-    fn place(&self) -> Result<Place, ApiError> {
+    pub(super) fn place(&self) -> Result<Place, ApiError> {
         match (self.after, self.instead_of) {
             (None, None) => Ok(Place::End),
             (Some(run), None) => Ok(Place::After(run)),
@@ -330,7 +334,7 @@ async fn took_in(pool: &PgPool, run: Uuid) -> TookIn {
     }
 }
 
-fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
+pub(super) fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
     let prompt = raw.trim();
     if prompt.is_empty() {
         return Err(ApiError::BadRequest("prompt must not be empty".into()));
@@ -360,6 +364,10 @@ pub async fn start(
         && let Claim::Repeat(earlier) = run_requests::claim(&pool, user.user_id, key, run.0).await?
     {
         return reattach(&hub, &pool, RunId(earlier)).await;
+    }
+    // Asking here again is going on with it.
+    if let Some(thread) = req.thread {
+        threads::set_paused(&pool, thread, false).await?;
     }
     let started = begin(user.user_id, pool.clone(), hub, state, req, run).await;
     if started.is_err()
@@ -446,7 +454,7 @@ pub(super) fn call_of(pool: &PgPool, class: Class) -> Call {
 }
 
 /// Starts the run `run` for `owner`.
-async fn begin(
+pub(super) async fn begin(
     owner: Uuid,
     pool: PgPool,
     hub: Hub,
@@ -987,6 +995,8 @@ pub struct ThreadView {
     thread: threads::ThreadRow,
     /// The turns of the way the conversation now goes; `versions` on each says where another way exists.
     turns_list: Vec<threads::TurnRow>,
+    /// Its messages that have not been started yet, in the order they go.
+    waiting_list: Vec<waiting::WaitingMessage>,
     /// What the owner took out of its context, by name.
     left_out: Vec<String>,
     /// The most characters of context one message can carry; what the context meter is measured against.
@@ -1003,6 +1013,7 @@ pub async fn show_thread(
     Ok(Json(ThreadView {
         thread,
         turns_list,
+        waiting_list: waiting::of_thread(&pool, id).await?,
         left_out: threads::left_out(&pool, id).await?,
         context_limit_chars: given::LIMIT_CHARS + super::ai::MAX_CONTEXT_LEN,
     }))
@@ -1014,17 +1025,21 @@ pub struct PatchReq {
     pinned: Option<bool>,
     archived: Option<bool>,
     deleted: Option<bool>,
+    /// Pause it: a run going on in it holds, and nothing that waits in it starts. `false` lets it go on.
+    paused: Option<bool>,
     /// Show the way that goes through this turn, where the conversation went more than one.
     show: Option<Uuid>,
     /// What to leave out of its context from now on: `style_sheet`, `memories`, `earlier`, `found`. The whole list.
     left_out: Option<Vec<String>>,
 }
 
-/// Renames, pins, archives or deletes a conversation, shows another way it went, or changes what the model is given;
+/// Renames, pins, pauses, archives or deletes a conversation, shows another way it went, or changes what the model is given;
 /// `deleted: false` brings a deleted one back.
 pub async fn update_thread(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<Hub>,
+    State(bell): State<WaitingBell>,
     Path(id): Path<Uuid>,
     Json(req): Json<PatchReq>,
 ) -> Result<StatusCode, ApiError> {
@@ -1051,12 +1066,42 @@ pub async fn update_thread(
         pinned: req.pinned,
         archived: req.archived,
         deleted: req.deleted,
+        paused: req.paused,
         left_out: req.left_out,
     };
-    if threads::update(&pool, id, patch).await? {
-        Ok(StatusCode::NO_CONTENT)
-    } else {
-        Err(ApiError::NotFound)
+    if !threads::update(&pool, id, patch).await? {
+        return Err(ApiError::NotFound);
+    }
+    if let Some(paused) = req.paused {
+        for run in hub.live() {
+            if threads::thread_of(&pool, run.run.0).await? == Some(id) {
+                // One that ended meanwhile needs no telling.
+                let _ = hub.deliver(
+                    run.run,
+                    if paused {
+                        Inbound::Pause
+                    } else {
+                        Inbound::Resume
+                    },
+                );
+            }
+        }
+        bell.ring();
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Starts a conversation that goes on from where this one stands; this one stays as it is.
+pub async fn copy_thread(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Value>, ApiError> {
+    match threads::copy(&pool, id).await? {
+        Some(copy) => Ok(Json(serde_json::json!({ "id": copy }))),
+        None => Err(ApiError::Conflict(
+            "There is no answer here to go on from yet.".to_owned(),
+        )),
     }
 }
 
@@ -1520,7 +1565,7 @@ pub async fn jobs(
 }
 
 /// The idempotency key the caller sent, when it sent one: a line of printable characters, at most 100.
-fn idempotency_key(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
+pub(super) fn idempotency_key(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
     let Some(value) = headers.get("idempotency-key") else {
         return Ok(None);
     };
@@ -1714,19 +1759,33 @@ fn flagged(found: bool) -> Result<StatusCode, ApiError> {
 /// The owner pressed Pause: what is running finishes, nothing new starts.
 pub async fn pause(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     State(hub): State<Hub>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    delivered(hub.deliver(RunId(run), Inbound::Pause))
+    let paused = delivered(hub.deliver(RunId(run), Inbound::Pause))?;
+    hold_conversation(&pool, run, true).await?;
+    Ok(paused)
+}
+
+/// What waits behind a run is held and let go with it: a conversation is paused or it is not.
+async fn hold_conversation(pool: &PgPool, run: Uuid, paused: bool) -> Result<(), ApiError> {
+    if let Some(thread) = threads::thread_of(pool, run).await? {
+        threads::set_paused(pool, thread, paused).await?;
+    }
+    Ok(())
 }
 
 /// The owner pressed Resume on a paused run.
 pub async fn resume(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     State(hub): State<Hub>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    delivered(hub.deliver(RunId(run), Inbound::Resume))
+    let resumed = delivered(hub.deliver(RunId(run), Inbound::Resume))?;
+    hold_conversation(&pool, run, false).await?;
+    Ok(resumed)
 }
 
 #[derive(Deserialize)]
@@ -2612,6 +2671,7 @@ mod tests {
             (Method::PATCH, THREAD),
             (Method::GET, THREAD_HOLDS),
             (Method::POST, THREAD_CLEAR),
+            (Method::POST, THREAD_COPY),
             (Method::GET, JOURNAL),
             (Method::GET, PREFERENCE_CHANGES),
             (Method::GET, JOURNAL_RUNS),

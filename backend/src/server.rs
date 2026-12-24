@@ -86,7 +86,12 @@ pub async fn run() -> Result<(), BoxError> {
         .restore_connector_approvals(&state.pool)
         .await;
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
-    tokio::spawn(crate::api::resume_unfinished(state.clone()));
+    let resuming = state.clone();
+    tokio::spawn(async move {
+        crate::api::resume_unfinished(resuming.clone()).await;
+        // After it: until then a turn the stop cut off still says it is being answered.
+        crate::api::start_waiting(resuming).await;
+    });
     crate::api::start_jobs(&state).await;
     let hubs = (
         state.agent_hub.clone(),
