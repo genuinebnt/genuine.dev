@@ -54,7 +54,7 @@ pub async fn load_stored_settings(pool: &PgPool) -> EmbeddingSettings {
 }
 
 /// The settings to embed with: what is stored, except that Gemini embeddings with no key of
-/// their own borrow the chat model's Gemini key, since one Google key serves both. The borrowed
+/// their own borrow the Gemini key of the models, since one Google key serves both. The borrowed
 /// key is never written to the embedding settings.
 pub async fn load_settings(pool: &PgPool) -> EmbeddingSettings {
     let mut settings = load_stored_settings(pool).await;
@@ -70,9 +70,7 @@ async fn chat_gemini_key(pool: &PgPool) -> Option<String> {
         .await
         .ok()??;
     let chat: AiSettings = serde_json::from_value(value).ok()?;
-    (chat.provider == AiProviderKind::Gemini)
-        .then_some(chat.api_key)
-        .flatten()
+    chat.api_keys.get(AiProviderKind::Gemini).map(str::to_owned)
 }
 
 /// Resolves the API key actually used for a live request. Mirrors
@@ -178,7 +176,7 @@ async fn embed_texts(
             return Err(error);
         }
     };
-    let usage = super::usage_of(&response.usage);
+    let usage = super::usage_of(&response.usage, None);
     sent.ended(Outcome::Ok, &usage, &[]).await;
     // pgvector stores f32; the providers return f64 for precision they don't actually carry.
     Ok(Embedded {

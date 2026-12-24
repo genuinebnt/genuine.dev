@@ -37,7 +37,7 @@ export type EditorSurface = {
   unpublish: () => void;
   openPublish: (mode: "now" | "schedule") => void;
   toggleShortcuts: () => void;
-  openLink: (anchor: DOMRect | HTMLElement) => void;
+  openLink: (anchor: HTMLElement | (() => DOMRect)) => void;
   openInsertMenu: (anchor: HTMLElement) => void;
   openMedia: (mode: "upload" | "library") => void;
   openCodebase: () => void;
@@ -130,7 +130,7 @@ function toggleWikilink(editor: Editor) {
   editor.chain().focus().toggleMark("wikilink", { target }).run();
 }
 
-/** A box around the selection, for a popover that was opened from the keyboard or the selection's own bar. */
+/** A box around the selection now, for a popover that was opened from the keyboard or the selection's own bar. */
 function selectionRect(editor: Editor): DOMRect {
   const { from, to } = editor.state.selection;
   const start = editor.view.coordsAtPos(from);
@@ -347,7 +347,7 @@ const openLink: EditorAction<None> = {
   tier: "T0",
   input: NOTHING,
   enabled: visual,
-  run: (surface, _input, { anchor }) => (surface.openLink(anchor ?? selectionRect(surface.editor)), done()),
+  run: (surface, _input, { anchor }) => (surface.openLink(anchor ?? (() => selectionRect(surface.editor))), done()),
 };
 
 const openInsertMenu: EditorAction<None> = {

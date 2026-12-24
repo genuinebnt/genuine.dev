@@ -27,8 +27,23 @@ fn is_secret_name(text: &str) -> bool {
             .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
 }
 
-/// Whether `url` is an `https` address on one of `origins`, and nothing that reaches the host's own network.
-fn url_problem(url: &str, origins: &[String]) -> Option<String> {
+/// What keeps `url` from being an address the host lets a connector point at.
+fn url_problem(url: &str, host: &HostBindings) -> Option<String> {
+    let plain = host.allow_plain_http && url.starts_with("http://");
+    if !plain && let Some(problem) = address_problem(url) {
+        return Some(problem);
+    }
+    let allowed = host.allowed_origins.iter().any(|origin| {
+        url == origin
+            || url
+                .strip_prefix(origin.as_str())
+                .is_some_and(|rest| rest.starts_with(['/', '?']))
+    });
+    (!allowed).then(|| "is not on an origin the host allows".into())
+}
+
+/// Why `url` is not the `https` address of a public host.
+fn address_problem(url: &str) -> Option<String> {
     let Some(rest) = url.strip_prefix("https://") else {
         return Some("must start with https://".into());
     };
@@ -47,17 +62,7 @@ fn url_problem(url: &str, origins: &[String]) -> Option<String> {
     {
         return Some("must name a public host: no credentials, address literals, localhost or internal names".into());
     }
-    let allowed = origins.iter().any(|origin| {
-        url == origin
-            || url
-                .strip_prefix(origin.as_str())
-                .is_some_and(|rest| rest.starts_with(['/', '?']))
-    });
-    if allowed {
-        None
-    } else {
-        Some("is not on an origin the host allows".into())
-    }
+    None
 }
 
 /// Checks every connector and returns the sound ones by name.
@@ -79,7 +84,7 @@ pub(crate) fn check_connectors<'a>(
         if sound.contains_key(connector.name.as_str()) {
             problems.push(format!("{what}: the name is used twice"));
         }
-        if let Some(problem) = url_problem(&connector.url, &host.allowed_origins) {
+        if let Some(problem) = url_problem(&connector.url, host) {
             problems.push(format!("{what}: the url {problem}"));
         }
         let secret = |name: &str, problems: &mut Vec<String>| {

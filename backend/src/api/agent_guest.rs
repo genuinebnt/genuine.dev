@@ -35,7 +35,6 @@ use crate::app::ports::ContentRepository;
 use crate::domain::{AiAvailability, AiFeature, Document, metadata_topic, public_path};
 use crate::infra::agent::assistant::{self, Audience, Opening};
 use crate::infra::agent::domains::AgentDomains;
-use crate::infra::agent::fast_model_in_use;
 use crate::infra::agent::guest_answers;
 use crate::infra::agent::quota;
 use crate::infra::agent::reader_context::{
@@ -43,7 +42,8 @@ use crate::infra::agent::reader_context::{
     SeriesPartText, Task,
 };
 use crate::infra::agent::run_index;
-use crate::infra::ai::{load_extra_models, resolve_api_key};
+use crate::infra::agent::{fast_model_in_use, readers_can_be_answered};
+use crate::infra::ai::load_extra_models;
 use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
@@ -104,9 +104,9 @@ pub struct HelperStatus {
 /// "paused", never whether a key is missing.
 pub async fn status(State(pool): State<PgPool>) -> Result<Json<HelperStatus>, ApiError> {
     let features = ai_usage::load_features(&pool).await;
-    let key_present = resolve_api_key(&load(&pool).await?).is_some();
+    let can_answer = readers_can_be_answered(&load(&pool).await?);
     let spent = ai_usage::month_by_audience(&pool).await?;
-    let state = match features.availability(AiFeature::Companion, key_present, spent) {
+    let state = match features.availability(AiFeature::Companion, can_answer, spent) {
         AiAvailability::Ready => HelperState::Ready,
         AiAvailability::CapReached => HelperState::Paused,
         AiAvailability::NoKey | AiAvailability::SwitchedOff => HelperState::Off,
@@ -402,7 +402,7 @@ pub async fn ask(
     )
     .await?;
 
-    run_index::register(&pool, run.0, run_index::Audience::Guest, None, None).await?;
+    let in_line = run_index::InLine::join(&pool, run.0).await?;
     // A burst of visitors waits a few seconds in line for a slot instead of being turned away at once.
     let watch = hub
         .when_room(|| {
@@ -432,6 +432,7 @@ pub async fn ask(
             }
             LaunchError::Duplicate => ApiError::Internal,
         })?;
+    in_line.started();
 
     if let Some(tap) = hub.watch(run, 0) {
         tokio::spawn(run_index::follow(

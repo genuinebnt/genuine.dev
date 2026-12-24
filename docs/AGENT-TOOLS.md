@@ -4,7 +4,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Tools
 
-115 tools in 33 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
+116 tools in 34 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
 
 ### `admin`
 
@@ -226,6 +226,12 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `series.from_template` | Proposes starting a series from one of the built-in templates: the series and one empty, labelled draft per part | every time, except in Auto |  |
 | `series.set_parts` | Proposes which posts are the parts of a series and in what order: send every part after the change, in reading order (adding, removing, reordering and moving a post from another series are all this) | every time |  |
 | `series.update` | Proposes changing a series' name, description, status, planned parts, completion note or outcome cards: send its address and only the fields to change | every time |  |
+
+### `servers`
+
+| Tool | What it does | Asks you | Readers' helper |
+|---|---|---|---|
+| `servers.suggest` | Suggests an outside tool server (MCP) the owner could connect, such as one that searches papers | every time |  |
 
 ### `settings`
 

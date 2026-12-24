@@ -1078,6 +1078,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/ai/settings", "sets the AI provider key"),
     (
         "GET",
+        "/admin/ai/settings/models",
+        "sends the owner's keys to every provider to fill the model lists of the settings page",
+    ),
+    (
+        "GET",
         "/admin/ai/models",
         "carries the keys of the extra models, even masked",
     ),
@@ -1130,6 +1135,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "GET",
         "/admin/ai/limits",
         "the fields of the key's limits in Settings; ai.usage says how close each is",
+    ),
+    (
+        "GET",
+        "/admin/ai/prices",
+        "the price fields in Settings; ai.usage says what the models have cost",
+    ),
+    (
+        "PUT",
+        "/admin/ai/prices",
+        "a wrong price would let the assistant past the monthly cap",
     ),
     (
         "PUT",

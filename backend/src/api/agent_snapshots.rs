@@ -58,14 +58,7 @@ async fn export(
     let settings = crate::infra::ai::load_settings(&pool).await?;
     let extras = crate::infra::ai::load_extra_models(&pool).await?;
     let scrubber = Scrubber::new(
-        crate::infra::ai::resolve_api_key(&settings)
-            .into_iter()
-            .chain(
-                extras
-                    .iter()
-                    .filter_map(crate::infra::ai::resolve_extra_key),
-            )
-            .chain(domains.held_credentials()),
+        crate::infra::ai::every_key(&settings, &extras).chain(domains.held_credentials()),
     );
     let snapshot = run_snapshots::snapshot_of(&records, &|text| scrubber.mask(text))
         .map_err(|_| ApiError::Internal)?;

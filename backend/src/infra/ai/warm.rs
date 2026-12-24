@@ -5,10 +5,9 @@
 //! through the client the model calls use, whose pool keeps the connection for a minute and a half.
 
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rig_core::http_client::{HttpClientExt, Request};
-use tokio::time::Instant;
 use url::Url;
 
 use crate::domain::{AiProviderKind, AiSettings};
@@ -32,7 +31,7 @@ impl EarlyConnection {
         let Some(origin) = origin_of(settings) else {
             return;
         };
-        if !self.is_due(&origin) {
+        if !self.is_due(&origin, Instant::now()) {
             return;
         }
         if settings.provider == AiProviderKind::OpenAiCompatible
@@ -44,13 +43,13 @@ impl EarlyConnection {
     }
 
     /// Whether to go ahead, counting this time as done: two tabs that ask together open one connection.
-    fn is_due(&self, origin: &str) -> bool {
+    fn is_due(&self, origin: &str, now: Instant) -> bool {
         let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
         let open = last
             .as_ref()
-            .is_some_and(|(to, at)| to == origin && at.elapsed() < STAYS_OPEN);
+            .is_some_and(|(to, at)| to == origin && now - *at < STAYS_OPEN);
         if !open {
-            *last = Some((origin.to_owned(), Instant::now()));
+            *last = Some((origin.to_owned(), now));
         }
         !open
     }
@@ -115,13 +114,13 @@ mod tests {
         assert!(asked[1].starts_with("POST /v1/messages "), "{asked:?}");
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn a_connection_is_opened_once_until_the_pool_would_have_closed_it() {
+    #[test]
+    fn a_connection_is_opened_once_until_the_pool_would_have_closed_it() {
         let early = EarlyConnection::default();
-        assert!(early.is_due("https://one.example"));
-        assert!(!early.is_due("https://one.example"));
-        assert!(early.is_due("https://other.example"));
-        tokio::time::advance(STAYS_OPEN).await;
-        assert!(early.is_due("https://other.example"));
+        let now = Instant::now();
+        assert!(early.is_due("https://one.example", now));
+        assert!(!early.is_due("https://one.example", now));
+        assert!(early.is_due("https://other.example", now));
+        assert!(early.is_due("https://other.example", now + STAYS_OPEN));
     }
 }

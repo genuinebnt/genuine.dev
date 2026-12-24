@@ -41,6 +41,7 @@ export function SecretField({
   masked,
   placeholder,
   help,
+  problem,
   onSave,
 }: {
   id: string;
@@ -49,6 +50,8 @@ export function SecretField({
   placeholder: string;
   /** What the key is for, shown before the line saying where it is kept. */
   help?: ReactNode;
+  /** What is wrong with the key that is saved. */
+  problem?: string | null;
   onSave: (key: string) => Promise<void>;
 }) {
   const [replacing, setReplacing] = useState(!masked);
@@ -80,7 +83,7 @@ export function SecretField({
           {help} Stored on the server. Never sent to the browser.
         </>
       }
-      error={error}
+      error={error ?? problem}
       wide
     >
       {replacing ? (

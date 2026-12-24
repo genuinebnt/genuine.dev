@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import Link from "next/link";
 import {
   measureText,
   requestsText,
@@ -57,7 +58,7 @@ export default function AiUsageChart({ data, openLog }: { data: UsageReport; ope
         <Segments label="Split by" names={SPLITS} value={split} onChange={setSplit} />
       </div>
       {noCost ? (
-        <p>Nothing in this range had a cost. A model whose price is not known counts as $0.</p>
+        <p>Nothing in this range had a cost. A model on your own server counts as $0 until you <Link href="/admin/settings/ai?tab=models#set-ai-prices">give it a price</Link>.</p>
       ) : (
         <>
           {phone && data.steps[at] !== undefined && (

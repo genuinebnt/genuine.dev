@@ -271,26 +271,30 @@ export interface ModelSharing {
   small_jobs: "readers" | "main";
 }
 
-/** What `GET` returns — the key is masked (`"sk-...ab12"`), never the real value. */
+/** What `GET` returns — the keys are masked (`"sk-...ab12"`), never the real values. */
 export interface AiSettingsView {
   provider: AiProviderKind;
   model: string;
+  /** The provider of the readers' model; null when it is the same as `provider`. */
+  fast_provider: AiProviderKind | null;
   /** A lighter model for readers' questions; null when the main model answers them too. `model` is empty when only this one is set. */
   fast_model: string | null;
   sharing: ModelSharing;
-  api_key_masked: string | null;
+  /** Only the providers that have a key. */
+  api_keys_masked: Partial<Record<AiProviderKind, string>>;
   base_url: string | null;
 }
 
-/** What `PUT` sends. `api_key: undefined` leaves the stored key untouched;
- *  `""` clears it; a non-empty string sets it — the settings form never has to
- *  round-trip the masked display value as if it were a real key. */
+/** What `PUT` sends. `api_keys` holds only the ones that change: a provider left out keeps its
+ *  stored key, `""` clears it, a non-empty string sets it — the settings form never has to
+ *  round-trip a masked display value as if it were a real key. */
 export interface AiSettingsUpdate {
   provider: AiProviderKind;
   model: string;
-  fast_model?: string | null;
+  fast_provider: AiProviderKind | null;
+  fast_model: string | null;
   sharing: ModelSharing;
-  api_key?: string;
+  api_keys: Partial<Record<AiProviderKind, string>>;
   base_url?: string | null;
 }
 
@@ -299,6 +303,17 @@ export const adminGetAiSettings = async (): Promise<AiSettingsView> =>
 
 export const adminPutAiSettings = (settings: AiSettingsUpdate) =>
   authed("/api/admin/ai/settings", { method: "PUT", body: JSON.stringify(settings) });
+
+/** What every provider with a key offers right now; mirrors `api::ai::settings::OfferedModels`. */
+export interface OfferedModels {
+  providers: { provider: AiProviderKind; models: string[]; problem: string | null }[];
+  /** The saved model's provider says it no longer has it. */
+  main_gone: boolean;
+  readers_gone: boolean;
+}
+
+export const adminOfferedModels = async (): Promise<OfferedModels> =>
+  (await authed("/api/admin/ai/settings/models")).json();
 
 export type EmbeddingProviderKind = "voyage" | "openai" | "gemini";
 

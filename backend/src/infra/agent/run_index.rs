@@ -78,6 +78,51 @@ pub async fn register(
     insert(pool, run, audience, owner, agent, None, None, None).await
 }
 
+/// A reader's run that is written down but not going yet. Dropped before it [`started`](Self::started), because the hub was
+/// full or the reader left the line, it is taken off the index again: it asked nothing and must not count against the day.
+pub struct InLine {
+    pool: PgPool,
+    run: Option<Uuid>,
+}
+
+impl InLine {
+    /// Writes the run down, so its log has something to belong to from its first step.
+    pub async fn join(pool: &PgPool, run: Uuid) -> Result<Self, AppError> {
+        register(pool, run, Audience::Guest, None, None).await?;
+        Ok(Self {
+            pool: pool.clone(),
+            run: Some(run),
+        })
+    }
+
+    /// The run is going, and ends as any other.
+    pub fn started(mut self) {
+        self.run = None;
+    }
+}
+
+impl Drop for InLine {
+    fn drop(&mut self) {
+        let Some(run) = self.run.take() else { return };
+        let pool = self.pool.clone();
+        // Dropped with the process there is no runtime left; the next start ends what never began.
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                let left = sqlx::query(
+                    "delete from agent_runs r where r.id = $1 and r.state = 'running' \
+                     and not exists (select from agent_run_steps s where s.run_id = r.id)",
+                )
+                .bind(run)
+                .execute(&pool)
+                .await;
+                if let Err(error) = left {
+                    tracing::warn!(%error, %run, "a run that never started could not be taken off the index");
+                }
+            });
+        }
+    }
+}
+
 /// Records a turn of the owner's chat before it starts, with the mode it runs in and what the owner lets it do without
 /// asking, so a restart carries it on under the same rules.
 pub async fn register_chat(

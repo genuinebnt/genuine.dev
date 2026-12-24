@@ -28,16 +28,10 @@ import {
   type ModelTier,
   type Swarm,
 } from "../../../lib/admin/models";
+import { AI_PROVIDERS } from "../../../lib/admin/aiModels";
 import { testFailureReason } from "../../../lib/admin/aiSettings";
 import { failureReason, type AiProviderKind } from "../../../lib/admin/client";
 import { plural } from "../../../lib/plural";
-
-const PROVIDERS: { value: AiProviderKind; label: string }[] = [
-  { value: "anthropic", label: "Anthropic" },
-  { value: "openai", label: "OpenAI" },
-  { value: "gemini", label: "Gemini" },
-  { value: "openai-compatible", label: "Compatible" },
-];
 
 const TIERS: { value: ModelTier; label: string }[] = [
   { value: "fast", label: "Fast" },
@@ -52,7 +46,7 @@ const SIZES = [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n
  * is added or removed with one press, and the swarm size applies from the next run. At 1 the assistant works with the one main
  * model exactly as before.
  */
-export function ModelsPanel() {
+export function ModelsPanel({ onChange }: { onChange: () => void }) {
   const [models, setModels] = useState<ExtraModelView[] | null>(null);
   const [swarm, setSwarm] = useState<Swarm | null>(null);
   const [agentRoutes, setAgentRoutes] = useState<AgentRoutes | null>(null);
@@ -79,6 +73,7 @@ export function ModelsPanel() {
     setError(null);
     try {
       await work();
+      onChange();
       await load();
     } catch {
       setError(failure);
@@ -279,7 +274,7 @@ function AddModel({
         <input {...fieldProps("code")} id="model-route-input" className="k-inp mono" value={route} onChange={(e) => setRoute(e.target.value.trim())} />
       </SettingField>
       <SettingField id="model-provider" label="Provider">
-        <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
+        <Segmented label="Provider" value={provider} options={AI_PROVIDERS} onChange={setProvider} color="var(--vio)" />
       </SettingField>
       <SettingField id="model-tier" label="Size" help="Fast for quick small jobs, Deep for hard problems and for judging a panel.">
         <Segmented label="Size" value={tier} options={TIERS} onChange={setTier} color="var(--vio)" />

@@ -61,10 +61,17 @@ pub fn find(query: &str, limit: usize) -> Vec<&'static Place> {
         .collect()
 }
 
+/// The most letters an ending adds to a word that still means the same ("drafts", "covers"). More, and "password" would
+/// find what must "pass".
+const ENDING: usize = 2;
+
 fn has(words: &[String], wanted: &str) -> bool {
-    words
-        .iter()
-        .any(|word| word.starts_with(wanted) || wanted.starts_with(word.as_str()))
+    words.iter().any(|word| {
+        word.starts_with(wanted)
+            || wanted
+                .strip_prefix(word.as_str())
+                .is_some_and(|ending| ending.len() <= ENDING)
+    })
 }
 
 #[cfg(test)]

@@ -83,13 +83,13 @@ pub fn spawn(pool: PgPool) {
 }
 
 async fn tick(pool: &PgPool) -> Result<Scan, AppError> {
-    let settings = ai::load_settings(pool).await?;
+    let settings = ai::load_settings(pool).await?.for_small_jobs();
     if ai::resolve_api_key(&settings).is_none() {
         return Ok(Scan::Off);
     }
     let kind = CallKind::Feature(AiFeature::Glossary);
     let call = Call::by_itself(pool, kind, "Looked for glossary terms").judged();
-    let model = MeteredModel::new(settings.for_small_jobs(), call.clone());
+    let model = MeteredModel::new(settings, call.clone());
     let scan = scan_next(pool, &model).await?;
     if let Scan::Read { suggested } = scan {
         call.was_useful(suggested > 0).await;

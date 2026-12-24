@@ -12,6 +12,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::state::AppState;
 use crate::api::{agent_workflows, drafting, pins};
+use crate::infra::ai::model_check;
 use crate::infra::ai::saved_pages::SavedPages;
 use crate::infra::drafting::store as drafting_store;
 use crate::infra::drafting::worker::JOB_KEY as DRAFTING;
@@ -58,7 +59,7 @@ pub async fn start(state: &AppState) {
     });
     let of = state.clone();
     let suggestions = JobSpec {
-        key: "insights",
+        key: insights::JOB_KEY,
         title: "Look for suggestions",
         every: HOUR,
         first_after: Duration::from_secs(90),
@@ -75,6 +76,19 @@ pub async fn start(state: &AppState) {
             )
             .await
         }
+    });
+    let of = state.clone();
+    let models = JobSpec {
+        key: "models",
+        title: "Check that the chosen models are still offered",
+        every: DAY,
+        // Before the first look for suggestions, which reads what this finds.
+        first_after: Duration::from_secs(45),
+        by_hand: true,
+    };
+    jobs.spawn(models, move || {
+        let state = of.clone();
+        async move { model_check::run(&state.pool).await }
     });
     let of = state.clone();
     jobs.spawn(every("pins", "Refresh pinned answers", 60), move || {

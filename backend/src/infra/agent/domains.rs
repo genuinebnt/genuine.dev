@@ -197,6 +197,8 @@ struct Shared {
     /// The credentials `outside` signs in with, handed out one call at a time.
     credentials: Held,
     origins: Vec<String>,
+    /// [`DomainSettings::allow_plain_http`].
+    allow_plain_http: bool,
     secret_names: BTreeSet<String>,
     /// Starts the helper runs of `research.ask` and `web.research`; attached once their rosters exist.
     helpers: Arc<LateHelpers>,
@@ -416,6 +418,7 @@ impl AgentDomains {
             ),
             credentials,
             origins: settings.allowed_origins.clone(),
+            allow_plain_http: settings.allow_plain_http,
             secret_names,
             web: Arc::new(web_pack::Research::new(helpers.clone(), Arc::new(web))),
             helpers,
@@ -1350,6 +1353,7 @@ fn host_bindings(
     });
     let mut host = HostBindings::new(dispatch, Audience::all_caps());
     host.allowed_origins = shared.origins.clone();
+    host.allow_plain_http = shared.allow_plain_http;
     // A secret is the owner's: a visitor's connector can never spend one.
     host.secrets = shared
         .secret_names
@@ -1920,6 +1924,7 @@ stop = ["budget", "owner_cancel"]
                 "series.from_template",
                 "series.set_parts",
                 "series.update",
+                "servers.suggest",
                 "settings.set_digest",
                 "settings.set_featured",
                 "settings.set_fonts",
@@ -1972,7 +1977,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 115);
+        assert_eq!(registered(&admin).len(), 116);
         assert_eq!(
             registered(&guest),
             [
@@ -2302,6 +2307,7 @@ stop = ["budget", "owner_cancel"]
             ),
             credentials,
             origins: Vec::new(),
+            allow_plain_http: false,
             secret_names: BTreeSet::new(),
             helpers: helpers.clone(),
             web: Arc::new(web_pack::Research::new(

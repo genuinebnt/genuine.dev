@@ -404,10 +404,7 @@ mod tests {
 
     #[test]
     fn every_secret_field_of_the_settings_models_is_outside_every_kind() {
-        let ai = AiSettings {
-            api_key: Some("sk-secret".to_owned()),
-            ..AiSettings::default_unconfigured()
-        };
+        let ai = AiSettings::default_unconfigured();
         let embeddings = EmbeddingSettings {
             api_key: Some("sk-secret".to_owned()),
             ..EmbeddingSettings::default_unconfigured()
@@ -415,7 +412,9 @@ mod tests {
         let mut secrets = secret_names(&serde_json::to_value(ai).unwrap());
         secrets.extend(secret_names(&serde_json::to_value(embeddings).unwrap()));
         assert!(
-            secrets.contains(&"api_key".to_owned()),
+            ["api_key", "api_keys"]
+                .iter()
+                .all(|name| secrets.contains(&(*name).to_owned())),
             "the settings models no longer name their key the way this test looks for: {secrets:?}"
         );
         // The sign-in forms' own fields (api/auth.rs) are secrets too.

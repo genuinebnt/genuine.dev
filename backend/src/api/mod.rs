@@ -291,6 +291,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/settings",
             get(ai::get_settings).put(ai::put_settings),
         )
+        .route("/admin/ai/settings/models", get(ai::offered_models))
         .route(
             "/admin/ai/models",
             get(ai::get_extra_models).put(ai::put_extra_models),
@@ -325,6 +326,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/report", get(ai::usage_report))
         .route("/admin/ai/log", get(ai::usage_log))
         .route("/admin/ai/limits", get(ai::get_limits).put(ai::put_limits))
+        .route("/admin/ai/prices", get(ai::get_prices).put(ai::put_price))
         .route("/admin/ai/background", put(ai::put_background))
         .route(
             "/admin/ai/images/settings",

@@ -7,14 +7,17 @@ pub mod embeddings;
 pub mod hearing;
 pub mod hold_off;
 pub mod model;
+pub mod model_check;
 pub mod model_list;
 pub mod pipeline;
+pub mod prices;
 pub mod reindex;
 pub mod saved_pages;
 pub mod senses;
 pub mod tools;
 pub mod warm;
 
+use agent_model_rig::Pricing;
 use futures_util::stream::{BoxStream, StreamExt};
 use rig_agent::agent::MultiTurnStreamItem;
 use rig_agent::run::response::PromptError;
@@ -28,7 +31,7 @@ use rig_core::providers::{anthropic, gemini, openai};
 use url::Url;
 
 use crate::app::ports::{AiFile, AiRequest, AiUsage, Role};
-use crate::domain::{AiProviderKind, AiSettings, ExtraModel, ModelSharing, is_public_address};
+use crate::domain::{AiProviderKind, AiSettings, ExtraModel, ProviderKeys, is_public_address};
 use crate::error::AppError;
 use crate::infra::ai_usage::{Call, Outcome, Sent};
 
@@ -83,42 +86,47 @@ pub async fn load_extra_models(pool: &sqlx::PgPool) -> Result<Vec<ExtraModel>, A
 /// The key an extra model is called with: its provider's environment variable when set, as for the main model, else the
 /// one stored with it.
 pub fn resolve_extra_key(model: &ExtraModel) -> Option<String> {
-    let shaped = AiSettings {
-        provider: model.provider,
-        model: model.model_name().unwrap_or_default(),
-        fast_model: None,
-        sharing: ModelSharing::default(),
-        api_key: model.api_key.clone(),
-        base_url: model.base_url.clone(),
-    };
-    resolve_api_key(&shaped)
+    resolve_key(
+        &ProviderKeys::one(model.provider, model.api_key.clone()),
+        model.provider,
+    )
 }
 
 /// An extra model as the settings the provider adapters take.
 pub fn extra_as_settings(model: &ExtraModel) -> AiSettings {
     AiSettings {
-        provider: model.provider,
-        model: model.model_name().unwrap_or_default(),
-        fast_model: None,
-        sharing: ModelSharing::default(),
-        api_key: resolve_extra_key(model),
+        api_keys: ProviderKeys::one(model.provider, resolve_extra_key(model)),
         base_url: model.base_url.clone(),
+        ..AiSettings::of(model.provider, &model.model_name().unwrap_or_default())
     }
 }
 
-/// Resolves the API key actually used for a live request. An env var
+/// The key the model of `settings` is asked with.
+pub fn resolve_api_key(settings: &AiSettings) -> Option<String> {
+    resolve_key(&settings.api_keys, settings.provider)
+}
+
+/// Resolves the API key actually used for a live request to `provider`. An env var
 /// (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`), if set, always wins over whatever's
 /// stored in `site_settings` — an opt-in for keeping the key out of the database
 /// entirely, without complicating the default UI-editable path.
-pub fn resolve_api_key(settings: &AiSettings) -> Option<String> {
-    let env_var = match settings.provider {
+pub fn resolve_key(keys: &ProviderKeys, provider: AiProviderKind) -> Option<String> {
+    let env_var = match provider {
         AiProviderKind::Anthropic => "ANTHROPIC_API_KEY",
         AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "OPENAI_API_KEY",
         AiProviderKind::Gemini => "GEMINI_API_KEY",
     };
     std::env::var(env_var)
         .ok()
-        .or_else(|| settings.api_key.clone())
+        .or_else(|| keys.get(provider).map(str::to_owned))
+}
+
+/// Every provider key this host holds for its models: what must never show up in a run's log or reach a model.
+pub fn every_key(settings: &AiSettings, extras: &[ExtraModel]) -> impl Iterator<Item = String> {
+    AiProviderKind::ALL
+        .into_iter()
+        .filter_map(|provider| resolve_key(&settings.api_keys, provider))
+        .chain(extras.iter().filter_map(resolve_extra_key))
 }
 
 /// Leading `Role::System` messages become the agent's preamble (rig has no
@@ -341,12 +349,23 @@ pub struct Completed {
     pub usage: AiUsage,
 }
 
-/// The provider's counters as the usage log stores them; an unreported counter is 0.
-pub(crate) fn usage_of(usage: &rig_core::completion::Usage) -> AiUsage {
+/// The provider's counters as the usage log stores them; an unreported counter is 0. `charged` is what the model costs when
+/// its list price does not stand ([`prices::charged`]).
+pub(crate) fn usage_of(usage: &rig_core::completion::Usage, charged: Option<Pricing>) -> AiUsage {
+    let (input_tokens, output_tokens) = (
+        usage.input_tokens.unwrap_or(0),
+        usage.output_tokens.unwrap_or(0),
+    );
     AiUsage {
-        input_tokens: usage.input_tokens.unwrap_or(0),
-        output_tokens: usage.output_tokens.unwrap_or(0),
-        cost_usd: usage.cost.as_ref().map(|cost| cost.total),
+        input_tokens,
+        output_tokens,
+        cost_usd: match charged {
+            // Millionths of a dollar fit a float exactly far beyond any real cost.
+            Some(pricing) => {
+                Some(pricing.cost_micros(input_tokens, output_tokens) as f64 / 1_000_000.0)
+            }
+            None => usage.cost.as_ref().map(|cost| cost.total),
+        },
         cache_read_tokens: usage.cached_input_tokens.unwrap_or(0),
         cache_write_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
     }
@@ -411,6 +430,7 @@ pub async fn complete_with(
     let (preamble, history, prompt) = split_request(req.clone());
     let prompt = with_files(prompt, files)?;
     let model = completion_model(settings, api_key).await?;
+    let charged = call.charged(settings).await;
     let agent = build_agent(model, &preamble, max_tokens);
     let mut tried = 0;
     let mut waited = std::time::Duration::ZERO;
@@ -419,7 +439,7 @@ pub async fn complete_with(
         let result = agent.prompt(prompt.clone()).history(history.clone()).await;
         match result {
             Ok(response) => {
-                let usage = usage_of(&response.usage);
+                let usage = usage_of(&response.usage, charged);
                 let last = response.completion_calls().last();
                 let outcome = ending(last.and_then(|step| step.finish_reason.as_ref()));
                 sent.ended(outcome, &usage, &[]).await;
@@ -475,6 +495,7 @@ pub async fn stream(
     let mut sent = Some(sent(settings, &req, call));
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
+    let charged = call.charged(settings).await;
     let agent = build_agent(model, &preamble, max_tokens);
     let model_name = settings.model.clone();
     let steps = agent.prompt(prompt).history(history).max_turns(1).stream();
@@ -497,7 +518,7 @@ pub async fn stream(
                         StreamEvent::Text { text, .. },
                     ))) => Some(Ok(Streamed::Text(text))),
                     Ok(MultiTurnStreamItem::FinalResponse(response)) => {
-                        let usage = usage_of(&response.usage);
+                        let usage = usage_of(&response.usage, charged);
                         let last = response.completion_calls().last();
                         let outcome = ending(last.and_then(|step| step.finish_reason.as_ref()));
                         if let Some(sent) = sent {
@@ -533,12 +554,8 @@ mod tests {
 
     fn settings_with_key(provider: AiProviderKind, api_key: Option<&str>) -> AiSettings {
         AiSettings {
-            provider,
-            model: "test-model".to_owned(),
-            fast_model: None,
-            sharing: ModelSharing::default(),
-            api_key: api_key.map(str::to_owned),
-            base_url: None,
+            api_keys: ProviderKeys::one(provider, api_key.map(str::to_owned)),
+            ..AiSettings::of(provider, "test-model")
         }
     }
 

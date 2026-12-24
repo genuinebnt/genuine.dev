@@ -40,8 +40,8 @@ pub use outcomes::{record as record_outcome, summary as outcomes};
 pub use reply::draft as draft_reply;
 pub use review::{review, sections as review_sections};
 pub use settings::{
-    get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
-    put_settings, reembed_document, reindex,
+    get_embedding_settings, get_settings, index_status, offered_models, pause_reindex,
+    put_embedding_settings, put_settings, reembed_document, reindex,
 };
 pub use split::names as split_names;
 pub use start_post::{
@@ -49,8 +49,8 @@ pub use start_post::{
     question as start_question, section as start_section, source as start_source,
 };
 pub use usage::{
-    get_limits, log as usage_log, month as usage_month, put_background, put_limits,
-    report as usage_report,
+    get_limits, get_prices, log as usage_log, month as usage_month, put_background, put_limits,
+    put_price, report as usage_report,
 };
 pub(in crate::api) use usage::{range_of, zone_of};
 pub use visual::{layouts as visual_layouts, pass as visual_pass};

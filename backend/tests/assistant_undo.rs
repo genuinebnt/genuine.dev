@@ -3155,7 +3155,10 @@ impl AdminDispatch for Views {
             if status != 200 {
                 return Ok((status, answer));
             }
-            let body = body.unwrap_or_default();
+            let mut body = body.unwrap_or_default();
+            if let Some(fields) = body.as_object_mut() {
+                fields.remove("journal");
+            }
             let name = body["name"].as_str().unwrap_or("").to_lowercase();
             let mut saved = self.saved.lock().expect("lock");
             saved.retain(|view| view["name"].as_str().unwrap_or("").to_lowercase() != name);

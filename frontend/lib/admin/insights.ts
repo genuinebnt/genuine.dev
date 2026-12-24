@@ -116,6 +116,7 @@ export const DETECTOR_LABELS: Record<string, string> = {
   reader_questions: "Reader questions",
   subscriber_growth: "Subscribers",
   ai_cost_focus: "AI cost",
+  ai_model_gone: "Retired model",
   ai_day_runs_out: "AI limit",
   ai_same_text: "Repeated AI request",
   ai_idle_job: "Idle AI job",
@@ -139,6 +140,7 @@ const HEALTH_AREAS: Record<string, HealthArea> = {
   pending_migration: "Deploy",
   ai_spend: "AI",
   ai_cost_focus: "AI",
+  ai_model_gone: "AI",
   ai_day_runs_out: "AI",
   ai_same_text: "AI",
   ai_idle_job: "AI",
@@ -175,7 +177,7 @@ const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
   },
   { title: "Links between pages", ids: ["orphan_post", "isolated_pages", "dead_end_hub", "unbridged_clusters", "missing_pages"] },
   { title: "Site and server", ids: ["backup_age", "restore_drill", "disk_space", "failed_deploy", "error_spike", "pending_migration"] },
-  { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "ai_day_runs_out", "ai_same_text", "ai_idle_job", "memories_waiting", "run_failures", "failure_clusters", "assistant_data"] },
+  { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "ai_model_gone", "ai_day_runs_out", "ai_same_text", "ai_idle_job", "memories_waiting", "run_failures", "failure_clusters", "assistant_data"] },
 ];
 
 /** The checks by what they watch, each group in its own order; one the page has no group for yet comes last, under "Other". */

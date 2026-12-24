@@ -53,6 +53,7 @@ use crate::infra::agent::{
     memory, memory_cleanup, memory_export, memory_judge, memory_scope, reworded, style_sheet, voice,
 };
 use crate::infra::ai::model::MeteredModel;
+use crate::infra::ai::model_list;
 use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::insights::owner_clock;
 use crate::infra::ratelimit::RateLimiter;
@@ -2218,9 +2219,14 @@ pub async fn available_models(
             .ok_or_else(|| ApiError::BadRequest("api_key: that model has no key saved".into()))?,
         (None, None) => return Err(ApiError::BadRequest("api_key: enter the key first".into())),
     };
-    crate::infra::ai::model_list::available(req.provider, req.base_url.as_deref(), key.trim())
+    let account = model_list::Account {
+        provider: req.provider,
+        base_url: req.base_url,
+        key: key.trim().to_owned(),
+    };
+    model_list::listed(&account)
         .await
-        .map(Json)
+        .map(|names| Json(model_list::for_chat(names)))
         .map_err(ApiError::BadRequest)
 }
 
