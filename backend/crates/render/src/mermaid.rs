@@ -55,7 +55,8 @@ static WIDE: LazyLock<Renderer> =
 static NARROW: LazyLock<Renderer> = LazyLock::new(|| {
     let close = serde_json::json!({
         "mirrorActors": false, "wrap": true, "width": 110, "height": 44, "actorMargin": 20, "messageMargin": 28,
-        "diagramMarginX": 4, "diagramMarginY": 4
+        "diagramMarginX": 4, "diagramMarginY": 12,
+        "actorFontSize": TEXT_PX, "messageFontSize": TEXT_PX, "noteFontSize": TEXT_PX
     });
     renderer(close, TEXT_PX)
 });
@@ -155,7 +156,7 @@ impl Chart {
         };
         let safe =
             svg::publishable(&in_page_colours(chart.svg())).map_err(|error| error.to_string())?;
-        let svg = html::without_blank_lines(&safe.svg);
+        let svg = html::without_blank_lines(&without_unused_symbols(&safe.svg));
         Ok(Self {
             size: figure::measure(&svg),
             svg,
@@ -193,6 +194,29 @@ fn in_page_colours(svg: &str) -> String {
         svg = svg.replacen("<svg ", &format!(r#"<svg font-size="{TEXT_PX}px" "#), 1);
     }
     svg
+}
+
+/// Mermaid puts its pictures of a computer, a database and a clock in every sequence chart, used or not, and they are most of its size.
+fn without_unused_symbols(svg: &str) -> String {
+    const END: &str = "</symbol>";
+    let mut kept = String::with_capacity(svg.len());
+    let mut rest = svg;
+    while let Some(start) = rest.find("<symbol") {
+        let Some(length) = rest[start..].find(END) else {
+            break;
+        };
+        let (before, from_symbol) = rest.split_at(start);
+        let (symbol, after) = from_symbol.split_at(length + END.len());
+        kept.push_str(before);
+        let name = symbol
+            .split_once(" id=\"")
+            .and_then(|(_, id)| id.split('"').next());
+        if name.is_some_and(|name| svg.contains(&format!("#{name}"))) {
+            kept.push_str(symbol);
+        }
+        rest = after;
+    }
+    kept + rest
 }
 
 /// The first two words of the line that opens a flowchart, with the direction it runs in.
@@ -285,6 +309,25 @@ mod tests {
         let html = figure("graph TD\n  A[\"B2: moved = k != 1\"] --> B").expect("a chart");
         assert!(html.contains("!= 1"), "{html}");
         assert!(!html.contains(JOINER));
+    }
+
+    #[test]
+    fn a_note_in_a_narrow_chart_keeps_its_words_whole() {
+        let html = figure("sequenceDiagram\n  participant A as Buffer pool\n  participant B as Data file\n  Note over A: first change since checkpoint\n  A->>B: one page of it")
+            .expect("a chart");
+        assert!(html.contains("flow-tall"), "{html}");
+        assert!(!html.contains("checkpoin-"), "{html}");
+    }
+
+    #[test]
+    fn only_the_symbols_in_use_are_kept() {
+        let svg = r##"<svg><defs><symbol id="a"><g/></symbol><symbol id="b"><g/></symbol></defs><use href="#b"/></svg>"##;
+        assert_eq!(
+            without_unused_symbols(svg),
+            r##"<svg><defs><symbol id="b"><g/></symbol></defs><use href="#b"/></svg>"##
+        );
+        let html = figure("sequenceDiagram\n  A->>B: hello").expect("a chart");
+        assert!(!html.contains("<symbol"), "{html}");
     }
 
     #[test]
