@@ -20,7 +20,7 @@ const TEETH = 15;
 export function clockTools(town: ClockTown): WorldTools {
   const { look, things, people, buildings, trams, trifles } = town;
   const { ground } = look;
-  const { pick, near: k, mid, metal, shine, jewel, screw, windingKey, streetLamp, postClock, seedHead } = things;
+  const { pick, near: k, mid, metal, jewel, screw, windingKey, streetLamp, postClock, seedHead } = things;
   const { lamplighter, dog } = people;
   const { house } = buildings;
   const { tram, springCar } = trams;
@@ -65,28 +65,6 @@ export function clockTools(town: ClockTown): WorldTools {
       for (const s of [-1, 1]) k.plate(g, s * 6.8 - 0.9, 2.2, 1.8, 3, 0.4, metal.ruby, 0);
     }, Math.sin(beats * Math.PI) * 0.12);
     assistantStar(g, look);
-  };
-
-  // ── The focus timer: the great wheel turns away one tooth a minute ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const teeth = small ? 18 : 60;
-    const [inner, root, tip] = small ? [R - 1.4, R + 0.2, R + 2] : [R - 0.6, R + 3.8, R + 7.2];
-    for (let i = 0; i < teeth; i++) k.at(g, 0, 0, 1, () => {
-      const half = Math.PI / teeth;
-      const left = (i + 0.5) / teeth > share;
-      g.beginPath();
-      g.arc(0, 0, inner, -half - 0.004 - Math.PI / 2, half + 0.004 - Math.PI / 2);
-      for (const [a, r] of [[half, root], [half * 0.5, root], [half * 0.32, tip], [-half * 0.32, tip], [-half * 0.5, root], [-half, root]]) g.lineTo(Math.sin(a) * r, -Math.cos(a) * r);
-      g.closePath();
-      g.fillStyle = left ? metal.brass : dull;
-      g.fill();
-      if (!small && left) k.draw(g, `M0 ${n(-inner - 1)}L0 ${n(-tip + 1.2)}`, 0.5, pick("rgba(255,255,255,.6)", "rgba(255,240,206,.5)"));
-    }, ((i + 0.5) / teeth) * TAU);
-    if (small) return;
-    if (share > 0 && share < 1) k.at(g, 0, 0, 1, () => {
-      shine(g, 0, -R - 4, 12, 0.5);
-      jewel(g, k, 0, -R - 2, 3);
-    }, share * TAU);
   };
 
   // ── Along the top of the page: the rack is laid as one reads, and the tram comes with it ──
@@ -170,7 +148,6 @@ export function clockTools(town: ClockTown): WorldTools {
     key: (g, w, index) => (index % 2 ? screw(g, k, w - 7, 0.2, 2.2, index) : minutes(g, 7, 4, 1, 2.6)),
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

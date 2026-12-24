@@ -1,7 +1,7 @@
 import { type Drawing, type Part } from "../costume";
 import type { cherry } from "../cherry";
 import { TAU, haze, seeded, smooth, type Look, type Pen } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, workingSign } from "../onTools";
 import { at, line } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -21,40 +21,6 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
   const { stoneLantern, teaBench, bridge, brook, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss } = grounds;
   const bird = songbird(look);
   const wood = tone(light ? 0.76 : 0.62, bark);
-
-  // ── The focus timer: a branch that grows round and comes into flower ──
-  const branch = (g: Pen, R: number, p: number, small: boolean) => {
-    g.strokeStyle = tone(light ? 0.22 : 0.24, bark);
-    g.lineWidth = small ? 0.9 : 1.2;
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.stroke();
-    if (p <= 0) return;
-    const angle = (share: number) => share * TAU - Math.PI / 2;
-    const out = (share: number, by: number): [number, number] => [Math.cos(angle(share)) * (R + by), Math.sin(angle(share)) * (R + by)];
-    g.strokeStyle = wood;
-    g.lineCap = "round";
-    const end = Math.min(1, p);
-    for (let u = 0; u < end; u += 0.01) {
-      g.lineWidth = (small ? 1.2 : 1.7) + (small ? 0.7 : 1.5) * (1 - u / end);
-      g.beginPath();
-      g.moveTo(...out(u, Math.sin(u * TAU * 6) * (small ? 0.2 : 0.6)));
-      g.lineTo(...out(Math.min(end, u + 0.01), Math.sin((u + 0.01) * TAU * 6) * (small ? 0.2 : 0.6)));
-      g.stroke();
-    }
-    // Shoots and flowers go outwards only: inside are the timer's words.
-    const n = small ? 9 : 26;
-    for (let i = 0; i < n; i++) {
-      const share = (i + 0.5) / n;
-      const open = smooth((p - share) * 10);
-      if (open <= 0) continue;
-      const [x, y] = out(share, small ? 1.2 : 3 + (i % 3) * 1.9);
-      line(g, wood, small ? 0.6 : 0.9, `M${out(share - 0.006, 0).join(" ")} L${x} ${y}`);
-      if (open < 0.5 || i % 6 === 5) bud(g, x, y, (small ? 1 : 2) * (0.5 + open * 0.5), angle(share));
-      else blossom(g, x, y, (small ? 2.3 : 4.2 + (i % 4) * 0.4) * open, i);
-    }
-  };
-  const timerBranch = (part: Part) => timerRing(part, branch);
 
   // ── The assistant ──
   /** A cherry flower opens round the assistant's star petal by petal, then lets them go one after another. */
@@ -250,5 +216,5 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
       put(0.665, () => cherryTree(g, 11, -1));
     });
 
-  return { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar };
+  return { thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar };
 }

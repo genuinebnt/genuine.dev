@@ -43,9 +43,6 @@ html[data-festival] {
 // ⌘K rises into its place, and then there is snow on it.
 .sp-veil > .fest-layer { animation: k-fade-in var(--dur) var(--ease) var(--dur) backwards; }
 
-// ── drawn in place of the site's own ────────────────────────────────────────
-:is(.hd-tarc, .ft-ring)[data-worn] { background: none; }
-
 // ── along the page's progress line ──────────────────────────────────────────
 // A header that leaves with a scroll down keeps its lowest edge on the screen: the line, and a band as high as what goes along it, so
 // the words of the page pass behind that and not through it.

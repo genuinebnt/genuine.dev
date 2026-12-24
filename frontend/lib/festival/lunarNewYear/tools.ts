@@ -1,7 +1,7 @@
 import { around, type Drawing, type Part } from "../costume";
 import { TAU, glow, haze, smooth, type Look } from "../look";
 import { at, fill, line } from "../pen";
-import { besideSign, onFacts, thinningOut, timerRing } from "../onTools";
+import { besideSign, onFacts, thinningOut } from "../onTools";
 import { onStrip, passed, places, traveller, type AlongStrip } from "../strip";
 import { courtyard } from "./courtyard";
 import { dragons } from "./dragon";
@@ -16,38 +16,16 @@ const ROOMY = 420;
 /** How long the dragon on the progress line is. */
 const DRAGON = 66;
 
-/** Chinese New Year on the site's own tools: the timer, the assistant, the clock, ⌘K and the progress line. */
+/** Chinese New Year on the site's own tools: the assistant, the clock, ⌘K and the progress line. */
 export function tools(look: Look) {
   const { light, tone } = look;
-  const { lamp, stone, gold } = lunarInks(look);
+  const { lamp, stone } = lunarInks(look);
   const { shape } = lanterns(look);
   const { dragon, pearl } = dragons(look);
   const { flower, bud, petal, twig } = plum(look);
-  const { knot, tassel, cord, trifle, gilt, silk, fold } = pieces(look);
+  const { knot, cord, trifle, gilt, silk, fold } = pieces(look);
   const { kumquat, standing, teaTable } = courtyard(look, false);
   const { town } = landscape(look);
-
-  /** A red cord winds round the timer with the time that has gone by, and is tied in a knot at the end. */
-  const timerCord = (part: Part): Drawing => ({
-    ...timerRing(part, (g, R, p, small) => {
-      g.strokeStyle = tone(light ? 0.4 : 0.34, gold);
-      g.lineWidth = small ? 0.9 : 1.4;
-      g.beginPath();
-      g.arc(0, 0, R, 0, TAU);
-      g.stroke();
-      if (p > 0) cord(g, (u) => [Math.sin(u * p * TAU) * R, -Math.cos(u * p * TAU) * R], R * TAU * p, small ? 1.9 : 3.4);
-      if (!small)
-        for (const share of [0.12, 0.38, 0.62, 0.88].filter((each) => p > each)) {
-          const open = smooth((p - share) * 40);
-          const [x, y] = [Math.sin(share * TAU) * R, -Math.cos(share * TAU) * R];
-          flower(g, x, y, 5.4 * open, share * 9);
-          bud(g, x + Math.cos(share * TAU) * 6.4, y + Math.sin(share * TAU) * 6.4, 1.8 * open);
-        }
-      if (p >= 1) at(g, 0, R + (small ? 1 : 2), 0, small ? 0.5 : 1.15, () => (knot(g, 0, 0, 1), tassel(g, 0, 7, 9)));
-    }),
-    // The knot's tassel hangs lower than the ring's own surroundings.
-    area: around(part.box, 18),
-  });
 
   const welcome = (part: Part): Drawing =>
     besideSign(part, (g) => {
@@ -178,5 +156,5 @@ export function tools(look: Look) {
     fill(g, gilt, `M${x - 6} -.4 h2 v.8 h-2 z`);
   };
 
-  return { timerCord, welcome, thinking, theDate, panel, search, lead, key, strip: onStrip(along) };
+  return { welcome, thinking, theDate, panel, search, lead, key, strip: onStrip(along) };
 }

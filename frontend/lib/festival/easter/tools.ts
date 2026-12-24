@@ -1,7 +1,7 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Look, type Pen } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
-import { at, dayOrNight, fill, line } from "../pen";
+import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, workingSign } from "../onTools";
+import { at, dayOrNight, fill } from "../pen";
 import { shelfBeside } from "../shelf";
 import type { animals } from "./animals";
 import type { eggs } from "./eggs";
@@ -24,53 +24,11 @@ type Drawn = {
 };
 
 /** Easter on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, living: { rabbit }, twigs, garden, grow }: Drawn) {
+export function tools(look: Look, { shells: { egg }, grown: { blades }, living: { rabbit }, twigs, garden, grow }: Drawn) {
   const { light, tone, ground: page } = look;
   const { paints, grass } = easterInks(look);
   const pick = dayOrNight(look);
   const { basket, eggTree, hungEggs, fence, barrow, hatched, canes, farHills, sward, lawn } = garden;
-
-  // ── The focus timer: grass comes up round the ring, then flowers, and an egg is hidden at every eighth ──
-  const meadowRing = (g: Pen, R: number, p: number, small: boolean) => {
-    g.strokeStyle = tone(light ? 0.3 : 0.26, grass);
-    g.lineWidth = small ? 0.9 : 1.2;
-    g.beginPath();
-    g.arc(0, 0, R, 0, TAU);
-    g.stroke();
-    if (p <= 0) return;
-    const angle = (share: number) => share * TAU - Math.PI / 2;
-    g.strokeStyle = tone(light ? 0.8 : 0.7, grass);
-    g.lineWidth = small ? 1.4 : 2.1;
-    g.lineCap = "round";
-    g.beginPath();
-    g.arc(0, 0, R, angle(0), angle(Math.min(1, p)));
-    g.stroke();
-    /** Stands something on the ring's outer edge, upright from its middle. */
-    const on = (share: number, draw: () => void) => at(g, Math.cos(angle(share)) * R, Math.sin(angle(share)) * R, angle(share) + Math.PI / 2, 1, draw);
-    // All of it stands outwards: inside are the timer's words.
-    const q = seeded(6);
-    const n = small ? 44 : 170;
-    for (let i = 0; i < n; i++) {
-      const share = (i + q()) / n;
-      const [tall, lean, ink] = [q(), q() - 0.5, q()];
-      const up = smooth((p - share) * 16);
-      if (up <= 0) continue;
-      const l = (small ? 2.4 : 3.6 + tall * 4) * up;
-      on(share, () => line(g, tone((light ? 0.5 : 0.42) + ink * 0.34, grass), small ? 0.6 : 0.8, `M0 0 Q${lean} ${-l * 0.6} ${lean * l * 0.8} ${-l}`));
-    }
-    const grown = small ? 4 : 16;
-    for (let i = 0; i < grown; i++) {
-      const share = (i + 0.5) / grown;
-      const up = smooth((p - share) * 12);
-      if (up <= 0) continue;
-      on(share, () => {
-        if (small) egg(g, 0, 0.6, 5.4 * up, 0.1, i * 2 + 1);
-        else if (i % 2) egg(g, 0, 1, 9.6 * up, (i % 4) * 0.1 - 0.15, i);
-        else daisy(g, 0, 0, 7 * up, 3.3 * up, seeded(i + 1), i % 4 ? 1 + (i % 3) : 0);
-      });
-    }
-  };
-  const timerMeadow = (part: Part) => timerRing(part, meadowRing);
 
   // ── The assistant ──
   /** The assistant's star is on an egg that is being painted, band after band, and rocks when it is done. */
@@ -265,5 +223,5 @@ export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, l
     },
   });
 
-  return { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, partsEggs, medalNest, besideLibrary, besideCalendar, easterDay, easterDate };
+  return { thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, partsEggs, medalNest, besideLibrary, besideCalendar, easterDay, easterDate };
 }

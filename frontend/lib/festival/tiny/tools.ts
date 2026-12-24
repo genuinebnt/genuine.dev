@@ -215,29 +215,6 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
     assistantStar(g, look);
   };
 
-  // ── The focus timer: a ring of golden contacts, dull once their minute is over ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const n = small ? 16 : 48;
-    const [inner, outer] = small ? [R - 1.4, R + 1.8] : [R - 0.6, R + 6.4];
-    if (!small) {
-      g.strokeStyle = wash(ink.dimm, light ? 0.5 : 0.56);
-      g.lineWidth = 8.6;
-      g.beginPath();
-      g.arc(0, 0, R + 3, 0, TAU);
-      g.stroke();
-    }
-    for (let i = 0; i < n; i++) {
-      const left = (i + 0.5) / n > share;
-      const wide = small ? 1.5 : 3;
-      at(g, 0, 0, 1, () => {
-        plate(g, -wide / 2, -outer, wide, outer - inner, 0.8, left ? (light ? "#d9a441" : "#d8a955") : tone(light ? 0.3 : 0.34, ink.slate), 0);
-        if (left && !small) plate(g, -0.7, -outer + 0.9, 0.9, outer - inner - 2, 0.4, light ? "#f4dc9c" : "#f6dc9c", 0);
-      }, ((i + 0.5) / n) * TAU);
-    }
-    if (small || share <= 0 || share >= 1) return;
-    at(g, 0, 0, 1, () => lamp(g, 0, -R - 3, 1.9, light ? ink.orange : ink.lamp, 1, 12), share * TAU);
-  };
-
   // ── Along the top of the page: the track is laid as one reads ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -358,7 +335,6 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
     lost,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

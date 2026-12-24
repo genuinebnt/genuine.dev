@@ -1,23 +1,8 @@
-import { around, type Area, type Drawing, type Part } from "./costume";
+import { type Area, type Drawing, type Part } from "./costume";
 import type { Look, Pen, Rgb } from "./look";
 import { at, fill } from "./pen";
 
 // What the festivals' drawings on the site's own tools have in common: where they go and what they follow.
-
-/** A ring narrower than this is the header's. The timer's card has a large one. */
-const SMALL_RING = 40;
-/** How far round a timer is, 0 to 1. While the reader rests it stays full. */
-const timeSpent = (ring: HTMLElement) => (ring.hasAttribute("data-rest") ? 1 : (Number(ring.style.getPropertyValue("--p")) || 0) / 100);
-
-/** A drawing in place of the focus timer's ring. `draw` has the ring's middle at 0, 0, and draws outwards: inside are the timer's words. */
-export const timerRing = ({ box, element }: Part, draw: (g: Pen, R: number, share: number, small: boolean) => void): Drawing => {
-  const small = box.w < SMALL_RING;
-  return {
-    area: around(box, 14),
-    replaces: true,
-    follows: { element, read: timeSpent, draw: (g, share) => at(g, box.w / 2, box.h / 2, 0, 1, () => draw(g, box.w / 2 - (small ? 1.5 : 1), share, small)) },
-  };
-};
 
 /** The assistant's four-pointed star, about 9 high. */
 export const assistantStar = (g: Pen, { light }: Look) => fill(g, light ? "#8a63d2" : "#b69cf4", "M0 -4.6 Q.7 -.7 4.4 0 Q.7 .7 0 4.6 Q-.7 .7 -4.4 0 Q-.7 -.7 0 -4.6 Z");
