@@ -1319,6 +1319,8 @@ a small engine that every screen can read.
 4. **Quiet by design.** At most three per surface, ranked by value times confidence times freshness; never during typing; dismissing
    one remembers it; snooze; per-detector off switch; a detector that is acted on under 10% of the time over 30 days is shown for
    demotion. No vanity metrics, no streaks, no congratulations.
+   *Since 2026-12-24 the Articles panel and the Library card always say something: calm facts take the places no finding needs, and
+   the last three cards cannot be dismissed (ADR 2026-12-24-insights-always-filled).*
 5. **Honest about small numbers.** A personal blog has small counts. Statistical detectors need a minimum sample and a robust baseline
    (median and spread, not mean), and say "not enough data yet" instead of inventing a trend. Causes are claimed only from evidence
    (a referrer, a link, a date), never guessed.

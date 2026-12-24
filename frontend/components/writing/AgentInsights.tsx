@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { detectorLabel, updatedAgo, type AgentInsight, type AgentInsights } from "../../lib/admin/insights";
+import { detectorLabel, GOOD_TO_KNOW, updatedAgo, type AgentInsight, type AgentInsights } from "../../lib/admin/insights";
 import type { FoldedCard, PendingAnswer } from "../../lib/admin/useAgentInsights";
 import { InsightActions, InsightFolded } from "../admin/InsightActions";
 import { InsightFacts } from "../admin/InsightFacts";
@@ -11,7 +11,10 @@ const QUIET_COPY = {
   nothing: ["Nothing to point out", "Everything the checks look at is fine right now."],
 } as const;
 
-/** The cards, or the line that says why there are none. */
+/**
+ * The cards, or the line that says why there are none. A card can be set aside only while another waits to take its place,
+ * so three stay (owner, 2026-12-24: "Last 3 should be non dismissable").
+ */
 export function AgentInsightCards({
   data,
   pending,
@@ -35,6 +38,7 @@ export function AgentInsightCards({
       </p>
     );
   }
+  const canSetAside = data.spare > Object.keys(pending).length;
   return (
     <div className="wri-ins-grid">
       {data.insights.map((insight) => {
@@ -46,7 +50,7 @@ export function AgentInsightCards({
             <span className="kind">
               <i aria-hidden="true" />
               {detectorLabel(insight.detector)}
-              <em>{showingWhy ? "Why" : insight.state}</em>
+              <em>{showingWhy ? "Why" : insight.severity === "calm" ? GOOD_TO_KNOW : insight.state}</em>
             </span>
             <b>{insight.headline}</b>
             {showingWhy ? (
@@ -61,8 +65,8 @@ export function AgentInsightCards({
               why={showingWhy}
               onWhy={() => setFlipped(showingWhy ? null : insight.key)}
               onAct={() => onAct(insight)}
-              onSnooze={(days) => onDefer(insight, "snooze", days)}
-              onDismiss={() => onDefer(insight, "dismiss")}
+              onSnooze={canSetAside ? (days) => onDefer(insight, "snooze", days) : undefined}
+              onDismiss={canSetAside ? () => onDefer(insight, "dismiss") : undefined}
             />
           </article>
         );

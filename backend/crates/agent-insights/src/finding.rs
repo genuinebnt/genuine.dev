@@ -2,10 +2,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use time::OffsetDateTime;
 
-/// How much a finding matters. Ordered: a warning outranks a note.
+/// How much a finding matters. Ordered: a warning outranks a note, and anything outranks what is only good to know.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
+    /// Good to know: nothing is wrong and nothing has to be done.
+    Calm,
     /// Worth knowing.
     Note,
     /// Worth doing soon.
@@ -18,6 +20,7 @@ impl Severity {
     /// The stored word.
     pub fn as_str(self) -> &'static str {
         match self {
+            Severity::Calm => "calm",
             Severity::Note => "note",
             Severity::Warn => "warn",
             Severity::Act => "act",
@@ -27,6 +30,7 @@ impl Severity {
     /// The other direction of [`Severity::as_str`]; an unknown word reads as a note.
     pub fn from_word(word: &str) -> Self {
         match word {
+            "calm" => Severity::Calm,
             "warn" => Severity::Warn,
             "act" => Severity::Act,
             _ => Severity::Note,
@@ -140,7 +144,7 @@ const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const PRIME: u64 = 0x0100_0000_01b3;
 
 /// FNV-1a: the same number in every process and version, which a stored key must have.
-fn fnv1a(bytes: &[u8]) -> u64 {
+pub(crate) fn fnv1a(bytes: &[u8]) -> u64 {
     bytes.iter().fold(OFFSET, |hash, byte| {
         (hash ^ u64::from(*byte)).wrapping_mul(PRIME)
     })

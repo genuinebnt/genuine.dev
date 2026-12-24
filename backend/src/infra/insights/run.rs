@@ -39,6 +39,7 @@ fn fact_of(document: &Document, lost_covers: &HashSet<String>) -> DocFact {
         updated_at: document.updated_at,
         published_at: document.published_at(),
         words: document.body_markdown.split_whitespace().count(),
+        reading_min: document.reading_min,
         cover_lost: lost_covers.contains(&document.slug),
         has_summary: document
             .summary
@@ -198,7 +199,7 @@ pub async fn detect_and_store(
         worth_telling: plan
             .insert
             .iter()
-            .filter(|finding| finding.severity != Severity::Note)
+            .filter(|finding| finding.severity > Severity::Note)
             .map(|finding| finding.headline.clone())
             .collect(),
     })
