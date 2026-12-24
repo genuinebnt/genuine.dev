@@ -23,9 +23,10 @@ pub struct KeyDay {
 pub fn key_day(provider: AiProviderKind, now: OffsetDateTime) -> KeyDay {
     let zone = match provider {
         AiProviderKind::Gemini => TimeZone::get("America/Los_Angeles").unwrap_or(TimeZone::UTC),
-        AiProviderKind::Anthropic | AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
-            TimeZone::UTC
-        }
+        AiProviderKind::Anthropic
+        | AiProviderKind::OpenAi
+        | AiProviderKind::OpenRouter
+        | AiProviderKind::OpenAiCompatible => TimeZone::UTC,
     };
     let whole = |at: Option<jiff::ZonedDateTime>| {
         at.and_then(|at| OffsetDateTime::from_unix_timestamp(at.timestamp().as_second()).ok())

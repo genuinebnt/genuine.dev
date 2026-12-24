@@ -9,7 +9,7 @@ use crate::app::ports::SiteSettingsRepository;
 use crate::domain::image_generation::{self, ImageSettings};
 use crate::domain::{AiProviderKind, AiSettings, ReferenceSearchSettings, SearchProviderKind};
 use crate::error::AppError;
-use crate::infra::ai::{self, embeddings, hearing};
+use crate::infra::ai::{self, embeddings, hearing, openrouter};
 use crate::infra::repo::PgSiteSettingsRepository;
 
 /// What a receiver is sent.
@@ -55,10 +55,14 @@ pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
             receivers.push(receiver);
         }
     }
-    receivers.extend(hearing::listener(&main, &extras).map(|settings| Receiver {
-        name: model_or_host(&settings, hearing::model_name(&settings)),
-        gets: Gets::Speech,
-    }));
+    receivers.extend(
+        hearing::listener(&main, &extras)
+            .await
+            .map(|settings| Receiver {
+                name: model_or_host(&settings, hearing::model_name(&settings)),
+                gets: Gets::Speech,
+            }),
+    );
 
     let embedding = embeddings::load_settings(pool).await;
     if embeddings::resolve_api_key(&embedding).is_some() {
@@ -113,10 +117,11 @@ pub async fn now(pool: &PgPool) -> Result<Vec<Receiver>, AppError> {
     Ok(receivers)
 }
 
-/// `model`, or the host it runs on when the owner gave its address.
+/// `model`, or the host it is asked at when that is not its maker.
 fn model_or_host(settings: &AiSettings, model: &str) -> String {
     match settings.provider {
         AiProviderKind::OpenAiCompatible => host_or(settings.base_url.as_deref(), model),
+        AiProviderKind::OpenRouter => host_or(Some(openrouter::ADDRESS), model),
         _ => model.to_owned(),
     }
 }

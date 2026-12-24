@@ -98,7 +98,10 @@ const MAX_PICTURE_BYTES: usize = 4 * 1024 * 1024;
 pub(in crate::api) const BODY_LIMIT: usize = 14 * 1024 * 1024;
 
 /// The pictures of a request, each checked by its bytes, for a model that reads them.
-fn checked_pictures(encoded: &[String], settings: &AiSettings) -> Result<Vec<AiFile>, ApiError> {
+async fn checked_pictures(
+    encoded: &[String],
+    settings: &AiSettings,
+) -> Result<Vec<AiFile>, ApiError> {
     if encoded.is_empty() {
         return Ok(Vec::new());
     }
@@ -107,7 +110,7 @@ fn checked_pictures(encoded: &[String], settings: &AiSettings) -> Result<Vec<AiF
             "send at most {MAX_PICTURES} pictures"
         )));
     }
-    if !ai::senses::of(settings).reads.images {
+    if !ai::senses::of(settings).await.reads.images {
         return Err(ApiError::BadRequest(format!(
             "{} does not read pictures. Choose another model in Settings → AI",
             settings.model
@@ -174,7 +177,7 @@ pub async fn compose(
         return Err(ApiError::BadRequest("describe what to write".to_owned()));
     }
     let settings = load(&pool).await?;
-    let pictures = checked_pictures(&req.pictures, &settings)?;
+    let pictures = checked_pictures(&req.pictures, &settings).await?;
     let feature = if req.selection.trim().is_empty() {
         AiFeature::Continue
     } else {
@@ -607,18 +610,28 @@ mod tests {
 
     type SeenPrompts = Arc<Mutex<Vec<Vec<AiMessage>>>>;
 
-    #[test]
-    fn a_picture_is_sent_only_when_it_is_one_and_the_model_reads_it() {
+    #[tokio::test]
+    async fn a_picture_is_sent_only_when_it_is_one_and_the_model_reads_it() {
         let model = |name: &str| AiSettings::of(crate::domain::AiProviderKind::OpenAi, name);
         let png = BASE64_STANDARD.encode(b"\x89PNG\r\n\x1a\nrest");
         let sees = model("a-model-of-tomorrow");
-        let sent = checked_pictures(std::slice::from_ref(&png), &sees).expect("a picture");
+        let sent = checked_pictures(std::slice::from_ref(&png), &sees)
+            .await
+            .expect("a picture");
         assert_eq!(sent[0].media_type, "image/png");
 
         let words = BASE64_STANDARD.encode("just words");
-        assert!(checked_pictures(&[words], &sees).is_err());
-        assert!(checked_pictures(&vec![png.clone(); MAX_PICTURES + 1], &sees).is_err());
-        assert!(checked_pictures(&[png], &model("gpt-5.3-codex-spark")).is_err());
+        assert!(checked_pictures(&[words], &sees).await.is_err());
+        assert!(
+            checked_pictures(&vec![png.clone(); MAX_PICTURES + 1], &sees)
+                .await
+                .is_err()
+        );
+        assert!(
+            checked_pictures(&[png], &model("gpt-5.3-codex-spark"))
+                .await
+                .is_err()
+        );
     }
 
     fn scripted(answers: Vec<&'static str>) -> (SeenPrompts, impl FnMut(Vec<AiMessage>) -> Asked) {

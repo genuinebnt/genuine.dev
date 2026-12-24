@@ -251,7 +251,7 @@ export async function adminGrammarSetRule(rule: string, enabled: boolean): Promi
   });
 }
 
-export type AiProviderKind = "anthropic" | "openai" | "gemini" | "openai-compatible";
+export type AiProviderKind = "anthropic" | "openai" | "gemini" | "openrouter" | "openai-compatible";
 
 /** How the owner's model and the readers' share the work: whether readers may use the owner's when theirs is down, and which one does small jobs. */
 export interface ModelSharing {
@@ -292,9 +292,16 @@ export const adminGetAiSettings = async (): Promise<AiSettingsView> =>
 export const adminPutAiSettings = (settings: AiSettingsUpdate) =>
   authed("/api/admin/ai/settings", { method: "PUT", body: JSON.stringify(settings) });
 
+/** One model a provider lists; mirrors `infra::ai::model_list::Offered`. */
+export interface OfferedModel {
+  name: string;
+  /** What it can do, where the provider says so. */
+  can: { see: boolean; use_tools: boolean } | null;
+}
+
 /** What every provider with a key offers right now; mirrors `api::ai::settings::OfferedModels`. */
 export interface OfferedModels {
-  providers: { provider: AiProviderKind; models: string[]; problem: string | null }[];
+  providers: { provider: AiProviderKind; models: OfferedModel[]; problem: string | null }[];
   /** The saved model's provider says it no longer has it. */
   main_gone: boolean;
   readers_gone: boolean;
