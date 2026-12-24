@@ -135,7 +135,7 @@ const errorGroup = (fingerprint, source, message, place, count) => ({
 });
 /** The first page of a log of three, so its pages are drawn too. */
 const SITE_ERRORS = {
-  "/api/admin/errors": {
+  "/api/admin/errors?offset=0": {
     total: 27,
     page_size: 10,
     groups: [
