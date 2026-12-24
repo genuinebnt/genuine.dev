@@ -12,6 +12,7 @@ import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
 import ItemAssist, { AskAbout } from "../assistant/ItemAssist";
 import PhoneRowMenu, { type RowAction } from "./PhoneRowMenu";
+import LineIcon from "../../ui/LineIcon";
 import SeriesForm from "./SeriesForm";
 import SeriesTemplateForm from "./SeriesTemplateForm";
 import { SERIES_STATUS } from "./seriesStatus";
@@ -46,17 +47,17 @@ export default function SeriesCollectionPhone({ model }: { model: SeriesModel })
         const planned = record.planned_parts.length;
         const toggleEdit = () => setEditing(open ? null : { slug: record.slug });
         const actionsFor = (post: LibraryRow, at: number): RowAction[] => [
-          { label: "Move up", disabled: at === 0, run: () => void setParts(group, shift(order, post.slug, -1)) },
-          { label: "Move down", disabled: at === order.length - 1, run: () => void setParts(group, shift(order, post.slug, 1)) },
-          { label: "Open in the editor", href: `/admin/edit/${post.slug}` },
-          { label: "Remove from the series", danger: true, run: () => void setParts(group, order.filter((slug) => slug !== post.slug)) },
+          { label: "Move up", icon: "up", disabled: at === 0, run: () => void setParts(group, shift(order, post.slug, -1)) },
+          { label: "Move down", icon: "down", disabled: at === order.length - 1, run: () => void setParts(group, shift(order, post.slug, 1)) },
+          { label: "Open in the editor", icon: "edit", href: `/admin/edit/${post.slug}` },
+          { label: "Remove from the series", icon: "bin", danger: true, run: () => void setParts(group, order.filter((slug) => slug !== post.slug)) },
         ];
         return (
           <section key={record.slug} className="lb-ph-group" aria-label={record.name}>
             <header className="lb-ph-head" {...changed(record.slug)}>
               <h2>{record.name}</h2>
               <button type="button" className="lb-ph-more" aria-label={`Edit ${record.name}`} aria-expanded={open} onClick={toggleEdit}>
-                ✎
+                <LineIcon name="edit" />
               </button>
               {assistantOn && (
                 <button type="button" className="lb-ph-more" aria-label={`Ask the assistant about ${record.name}`} aria-expanded={asking === record.slug} onClick={() => setAsking(asking === record.slug ? null : record.slug)}>
@@ -108,7 +109,7 @@ export default function SeriesCollectionPhone({ model }: { model: SeriesModel })
                     <StatusLabel kind="planned" />
                   </span>
                 </div>
-                <PhoneRowMenu title={title} actions={[{ label: "Edit the planned parts", run: () => setEditing({ slug: record.slug }) }]} />
+                <PhoneRowMenu title={title} actions={[{ label: "Edit the planned parts", icon: "edit", run: () => setEditing({ slug: record.slug }) }]} />
               </div>
             ))}
           </section>
@@ -134,8 +135,8 @@ export default function SeriesCollectionPhone({ model }: { model: SeriesModel })
             <PhoneRowMenu
               title={post.title}
               actions={[
-                ...groups.map((group): RowAction => ({ label: `Add to ${group.series.name}`, run: () => void setParts(group, [...group.parts.map((p) => p.slug), post.slug]) })),
-                { label: "Open in the editor", href: `/admin/edit/${post.slug}` },
+                ...groups.map((group): RowAction => ({ label: `Add to ${group.series.name}`, icon: "plus", run: () => void setParts(group, [...group.parts.map((p) => p.slug), post.slug]) })),
+                { label: "Open in the editor", icon: "edit", href: `/admin/edit/${post.slug}` },
               ]}
             />
           </div>

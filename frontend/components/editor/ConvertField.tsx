@@ -5,6 +5,7 @@ import type { Node } from "@tiptap/pm/model";
 import { runAction } from "../../lib/actions/registry";
 import { soleImage } from "../../lib/editor/blocks";
 import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
+import { moveInMenu } from "../ui/menuFocus";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 
@@ -108,7 +109,7 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
     <div className="k-fld">
       <span className="k-fld-l">{exact.length > 0 ? label : "With the assistant"}</span>
       {(fits.length > 0 || (aiModel && modelWritten.length > 0) || unfitShown) && (
-        <div className="ed-rows" role="menu" aria-label={`Turn this ${shape} into`}>
+        <div className="ed-rows" role="menu" aria-label={`Turn this ${shape} into`} onKeyDown={moveInMenu}>
           {fits.map((conversion) => row(conversion, conversion.note, () => propose(conversion)))}
           {aiModel && modelWritten.length > 0 && (
             <>

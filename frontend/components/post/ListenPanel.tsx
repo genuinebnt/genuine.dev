@@ -1,5 +1,6 @@
 "use client";
 
+import LineIcon from "../ui/LineIcon";
 import { ProgressLine } from "../ui/ProgressLine";
 import { SPEEDS } from "../../lib/readAloud";
 import type { ReadAloud } from "./useSpeech";
@@ -46,10 +47,10 @@ export function ListenPanel({ listen, unit = "paragraph", className = "rdl-panel
         <span className="k-lab">Skip</span>
         <span className="k-seg" role="group" aria-label="Skip">
           <button type="button" aria-label={`Previous ${word}`} disabled={!started} onClick={() => listen.skip(-1)}>
-            ‹{unit === "paragraph" && " ¶"}
+            <LineIcon name="previous" size={13} /> Back
           </button>
           <button type="button" aria-label={`Next ${word}`} disabled={!started} onClick={() => listen.skip(1)}>
-            {unit === "paragraph" && "¶ "}›
+            Next <LineIcon name="next" size={13} />
           </button>
         </span>
       </div>

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { motionIsReduced } from "../../lib/motion";
 import { oncePageSettled } from "../../lib/pageSettled";
 import { findInText, findTerms } from "../../lib/search/findInText";
+import CloseIcon from "../ui/CloseIcon";
 
 /** How far under the sticky header a match is scrolled to. */
 const SCROLL_CLEARANCE = 150;
@@ -86,7 +87,7 @@ function FindBar({ query }: { query: string }) {
         ↓
       </button>
       <button type="button" aria-label="Clear highlights" onClick={clear}>
-        ×
+        <CloseIcon size={14} />
       </button>
     </div>
   );

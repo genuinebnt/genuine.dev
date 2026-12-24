@@ -22,6 +22,8 @@ import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
 import { runAction } from "../../lib/actions/registry";
 import { plural } from "../../lib/plural";
+import CloseIcon from "../ui/CloseIcon";
+import LineIcon from "../ui/LineIcon";
 
 const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages", til: "til" };
 
@@ -110,7 +112,7 @@ export function DocRow({
                     onClose(open);
                   }}
                 >
-                  ×
+                  <CloseIcon size={14} />
                 </span>
               )}
             </Link>
@@ -159,7 +161,7 @@ export function DocRow({
           </button>
         )}
         <button className={menu ? "on" : ""} type="button" aria-label="More for this document" aria-haspopup="menu" aria-expanded={Boolean(menu)} data-tip="More" onClick={(event) => setMenu(menu ? null : event.currentTarget)}>
-          ⋯
+          <LineIcon name="more" />
         </button>
       </div>
       {menu && <DocMenu session={session} anchor={menu} onSchedule={onSchedule} onClose={() => setMenu(null)} />}
@@ -227,7 +229,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
     <div className="ed-mh">
       <PageLine edge label="Page progress" />
       <IconButton label="Close the editor" onClick={() => leave("/admin")}>
-        ×
+        <CloseIcon size={14} />
       </IconButton>
       <span className="k-pill c" style={{ "--c": STATUS_COLOUR[status] } as CSSProperties}>
         {live ? "LIVE" : status.toUpperCase()}

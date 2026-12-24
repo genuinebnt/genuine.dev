@@ -16,6 +16,7 @@ import { useBrowserChecks } from "../useBrowserChecks";
 import FinishedText from "./FinishedText";
 import { useFinished, type FinishedReading } from "./useFinished";
 import CloseIcon from "../../../ui/CloseIcon";
+import LineIcon from "../../../ui/LineIcon";
 
 /**
  * A post with every waiting change in it, read once and answered once (docs/redesign/ReadFinished.html). Small fixes start
@@ -184,13 +185,13 @@ function Card({ item, reading, unmarked }: { item: Item; reading: FinishedReadin
         {session.items.length > 1 && (
           <span className="rfn-nav">
             <button type="button" aria-label="Previous change" onClick={() => step(-1)}>
-              ‹
+              <LineIcon name="previous" />
             </button>
             <span>
               {at + 1} of {session.items.length}
             </span>
             <button type="button" aria-label="Next change" onClick={() => step(1)}>
-              ›
+              <LineIcon name="next" />
             </button>
           </span>
         )}

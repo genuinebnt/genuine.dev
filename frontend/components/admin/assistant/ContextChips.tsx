@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { leaveAsked } from "../../../lib/agent/askAbout";
 import { detachSelection, useAttached } from "../../../lib/agent/attached";
 import { setContextRemoved, useContextChips } from "../../../lib/agent/context";
+import CloseIcon from "../../ui/CloseIcon";
 
 /**
  * What the assistant is given from the page, one chip for each thing (board "Editor · assistant tab as a thread"). A removed
@@ -27,12 +28,12 @@ export default function ContextChips() {
           data-tip={chip.off ? "Not sent. Press to send it again." : chip.tip}
           onClick={() => setContextRemoved(chip.id, !chip.off)}
         >
-          <span className="lk">{chip.label}</span> {!chip.off && <span aria-hidden="true">×</span>}
+          <span className="lk">{chip.label}</span> {!chip.off && <CloseIcon size={11} />}
         </button>
       ))}
       {attached && (
         <button type="button" className="k-chip sm cx" data-tip="Stop telling it about the selection" onClick={detachSelection}>
-          <span className="lk">{attached.label}</span> <span aria-hidden="true">×</span>
+          <span className="lk">{attached.label}</span> <CloseIcon size={11} />
         </button>
       )}
     </>

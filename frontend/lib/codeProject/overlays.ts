@@ -1,3 +1,5 @@
+import type { MenuIconName } from "../../components/ui/menuIcons";
+import { lineIcon } from "../lineIcon";
 import { plural } from "../plural";
 import { groupByFile, searchProject, DEFAULT_SEARCH, MAX_HITS, type Hit, type SearchOptions } from "./search";
 import { parseQuickQuery, rankFiles } from "./quickOpen";
@@ -384,35 +386,35 @@ export interface ViewMenu extends Overlay {
 
 /** The popover behind the header's View button: wrap, numbers, dimming, size and diff or result. */
 export function createViewMenu(host: ViewMenuHost): ViewMenu {
-  const sw = (label: string, key: "wrap" | "lineNumbers" | "dim") => {
-    const button = el("button", { type: "button", role: "switch", class: "o", "aria-checked": "false" }, el("b", {}, label), el("span", { class: "sw", "aria-hidden": "true" }));
+  const sw = (icon: MenuIconName, label: string, key: "wrap" | "lineNumbers" | "dim") => {
+    const button = el("button", { type: "button", role: "switch", class: "o", "aria-checked": "false" }, lineIcon(icon), el("b", {}, label), el("span", { class: "sw", "aria-hidden": "true" }));
     button.addEventListener("click", () => host.set({ [key]: !host.view()[key] }));
     return { button, key };
   };
-  const switches = [sw("Wrap long lines", "wrap"), sw("Line numbers", "lineNumbers"), sw("Dim unlit lines", "dim")];
+  const switches = [sw("wrapLines", "Wrap long lines", "wrap"), sw("numbers", "Line numbers", "lineNumbers"), sw("focus", "Dim unlit lines", "dim")];
 
   const smaller = el("button", { type: "button", "aria-label": "Smaller text" }, "A-");
   const larger = el("button", { type: "button", "aria-label": "Larger text" }, "A+");
   const percent = el("span", { "aria-live": "polite" });
   smaller.addEventListener("click", () => host.set({ textSize: stepTextSize(host.view().textSize, -1) }));
   larger.addEventListener("click", () => host.set({ textSize: stepTextSize(host.view().textSize, 1) }));
-  const size = el("div", { class: "o" }, el("b", {}, "Text size"), el("span", { class: "sz" }, smaller, percent, larger));
+  const size = el("div", { class: "o" }, lineIcon("text"), el("b", {}, "Text size"), el("span", { class: "sz" }, smaller, percent, larger));
 
   const diff = el("button", { type: "button", "aria-pressed": "true" }, "Diff");
   const result = el("button", { type: "button", "aria-pressed": "false" }, "Result");
   diff.addEventListener("click", () => host.set({ changes: "diff" }));
   result.addEventListener("click", () => host.set({ changes: "result" }));
-  const changes = el("div", { class: "o", hidden: !host.hasChanges }, el("b", {}, "Changes"), el("span", { class: "seg" }, diff, result));
+  const changes = el("div", { class: "o", hidden: !host.hasChanges }, lineIcon("changes"), el("b", {}, "Changes"), el("span", { class: "seg" }, diff, result));
 
   // On a phone the header keeps only what is pressed most, and what else it does is said in words here.
-  const errand = (name: string, label: string) => el("button", { type: "button", class: "o", "data-errand": name }, el("b", {}, label));
+  const errand = (name: string, icon: MenuIconName, label: string) => el("button", { type: "button", class: "o", "data-errand": name }, lineIcon(icon), el("b", {}, label));
   const errands = el(
     "div",
     { class: "cp-errands" },
-    errand("find", "Find in project"),
-    errand("copy", "Copy all files"),
-    errand("zip", "Download .zip"),
-    ...(host.hasRepo ? [el("a", { class: "o cp-gh", target: "_blank", rel: "noopener noreferrer" }, el("b", {}, "Open in GitHub"))] : []),
+    errand("find", "search", "Find in project"),
+    errand("copy", "duplicate", "Copy all files"),
+    errand("zip", "download", "Download .zip"),
+    ...(host.hasRepo ? [el("a", { class: "o cp-gh", target: "_blank", rel: "noopener noreferrer" }, lineIcon("out"), el("b", {}, "Open in GitHub"))] : []),
     el("div", { class: "sep" }),
   );
 

@@ -2,9 +2,11 @@ import { pinchView, zoomAround, type CameraView, type Point } from "./graphCamer
 import { openLayer } from "./layerHistory";
 import { leaveMotion } from "./leaveMotion";
 import { MIN_ZOOM, clampPan, clampZoom, liesOnItsSide, pictureCaption, readableZoom, stepPicture, type Size } from "./lightboxMath";
+import { lineIcon } from "./lineIcon";
 import { motionIsReduced, motionScale } from "./motion";
 import { DURATION_MS, EASING } from "./motionTokens";
 import { PHONE_QUERY } from "./phone";
+import type { MenuIconName } from "../components/ui/menuIcons";
 
 const ZOOM_KEY_STEP = 0.5;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -69,12 +71,12 @@ export const openDrawings = (drawings: Drawing[], startAt: number, onShow?: (ind
 export const openImageLightbox = (images: HTMLImageElement[], startAt: number) =>
   openViewer(images.map(pictureOf), startAt, { noun: "image", source: images[startAt] });
 
-function button(label: string, glyph: string, className: string): HTMLButtonElement {
+function button(label: string, icon: MenuIconName, className: string): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
   el.className = `nav ${className}`;
   el.setAttribute("aria-label", label);
-  el.textContent = glyph;
+  el.append(lineIcon(icon, 20));
   return el;
 }
 
@@ -127,9 +129,9 @@ function openViewer(
   caption.className = "cap";
   const counter = document.createElement("span");
   counter.className = "n";
-  const close = button("Close", "✕", "x");
-  const previous = button(`Previous ${noun}`, "‹", "l");
-  const next = button(`Next ${noun}`, "›", "r");
+  const close = button("Close", "close", "x");
+  const previous = button(`Previous ${noun}`, "previous", "l");
+  const next = button(`Next ${noun}`, "next", "r");
   const controls = pictures.length > 1 ? [close, previous, next] : [close];
   overlay.append(stage, caption, ...(pictures.length > 1 ? [counter] : []), ...controls);
 

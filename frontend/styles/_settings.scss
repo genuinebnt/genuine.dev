@@ -659,7 +659,8 @@
 .pk-toggle { justify-self: start; }
 // In a pack's open row on a phone: every tool in view, its name beside its switch, and what it does beside its share of runs.
 .k-disc-b .pk-tools {
-  max-height: none; gap: 0;
+  // It has its whole height here: left to scroll, it slid sideways over the switches' touch area and cut each name's first letter.
+  max-height: none; overflow: visible; gap: 0;
   li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding-block: 12px; border-block-start: 1px solid var(--line2); }
   code { margin: 0; }
   .k-switch { grid-area: 1 / 2; justify-self: end; }

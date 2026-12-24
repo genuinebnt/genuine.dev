@@ -13,6 +13,7 @@ import { useConversationDeeds } from "./useConversationDeeds";
 import { formatDay, formatTime } from "../../../lib/dates";
 import { useMediaQuery } from "../../../lib/phone";
 import { plural } from "../../../lib/plural";
+import LineIcon from "../../ui/LineIcon";
 import PhoneRowMenu, { type RowAction } from "../library/PhoneRowMenu";
 
 function when(iso: string, now: Date): string {
@@ -33,7 +34,7 @@ const NOTHING: Record<ThreadView, string> = {
 };
 
 /** What a conversation can be told to do: a mark in the strip a mouse uncovers, or a named row in a finger's menu. */
-type ThreadAction = Omit<Extract<RowAction, { run: () => void }>, "disabled"> & { glyph: string; tip?: string; on?: boolean };
+type ThreadAction = Omit<Extract<RowAction, { run: () => void }>, "disabled"> & { tip?: string; on?: boolean };
 
 /** How long Undo stays on screen after an archive or a delete. */
 const UNDO_MS = 8000;
@@ -136,20 +137,20 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   const act = (row: ThreadSummary, patch: ThreadPatch) => change.run({ row, patch, index: rows?.findIndex((candidate) => candidate.id === row.id) ?? 0 });
 
   const actionsOf = (row: ThreadSummary): ThreadAction[] => {
-    if (view === "deleted") return [{ label: "Restore", glyph: "↺", run: () => void act(row, { deleted: false }) }];
-    const pin: ThreadAction = { label: row.pinned ? "Unpin" : "Pin", glyph: "●", on: row.pinned, run: () => void act(row, { pinned: !row.pinned }) };
+    if (view === "deleted") return [{ label: "Restore", icon: "undo", run: () => void act(row, { deleted: false }) }];
+    const pin: ThreadAction = { label: row.pinned ? "Unpin" : "Pin", icon: "pin", on: row.pinned, run: () => void act(row, { pinned: !row.pinned }) };
     const hold: ThreadAction = row.paused
-      ? { label: "Resume", glyph: "▸", on: true, run: () => void act(row, { paused: false }) }
-      : { label: "Pause", glyph: "‖", tip: "Pause: what is going on holds, and nothing that waits starts", run: () => void act(row, { paused: true }) };
+      ? { label: "Resume", icon: "play", on: true, run: () => void act(row, { paused: false }) }
+      : { label: "Pause", icon: "pause", tip: "Pause: what is going on holds, and nothing that waits starts", run: () => void act(row, { paused: true }) };
     return [
       ...(view === "chats" ? [pin] : []),
       ...(row.paused || row.state === "running" || row.state === "queued" ? [hold] : []),
-      { label: "Rename", glyph: "✎", tip: "Rename (F2)", run: () => setRenaming(row.id) },
-      ...(view === "chats" && row.turns > 0 ? [{ label: "Make a copy", glyph: "⧉", tip: "Make a copy: go on in it, and this one stays as it is", run: () => void copy(row.id).then(stepAside) }] : []),
+      { label: "Rename", icon: "edit", tip: "Rename (F2)", run: () => setRenaming(row.id) },
+      ...(view === "chats" && row.turns > 0 ? [{ label: "Make a copy", icon: "duplicate" as const, tip: "Make a copy: go on in it, and this one stays as it is", run: () => void copy(row.id).then(stepAside) }] : []),
       view === "archived"
-        ? { label: "Restore", glyph: "↺", run: () => void act(row, { archived: false }) }
-        : { label: "Archive", glyph: "▭", run: () => void act(row, { archived: true }) },
-      { label: "Delete", glyph: "✕", tip: "Delete (Del)", danger: true, run: () => void act(row, { deleted: true }) },
+        ? { label: "Restore", icon: "undo", run: () => void act(row, { archived: false }) }
+        : { label: "Archive", icon: "archive", run: () => void act(row, { archived: true }) },
+      { label: "Delete", icon: "bin", tip: "Delete (Del)", danger: true, run: () => void act(row, { deleted: true }) },
     ];
   };
 
@@ -279,12 +280,12 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                       </button>
                     )}
                     {asMenu ? (
-                      <PhoneRowMenu title={row.title} actions={actionsOf(row).map(({ label, danger, run }) => ({ label, danger, run }))} />
+                      <PhoneRowMenu title={row.title} actions={actionsOf(row).map(({ label, icon, danger, run }) => ({ label, icon, danger, run }))} />
                     ) : (
                       <span className="acts">
                         {actionsOf(row).map((action) => (
                           <button key={action.label} type="button" className={action.on ? "on" : action.danger ? "del" : ""} aria-label={action.label} data-tip={action.tip ?? action.label} onClick={action.run}>
-                            {action.glyph}
+                            <LineIcon name={action.icon} size={14} />
                           </button>
                         ))}
                       </span>

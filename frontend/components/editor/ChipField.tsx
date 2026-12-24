@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { rankSuggestions, type Suggestion } from "../../lib/search/suggest";
 import { Typeahead } from "../ui/Typeahead";
+import CloseIcon from "../ui/CloseIcon";
 
 const NO_OFFERS: string[] = [];
 
@@ -66,7 +67,7 @@ export function ChipField({
               onChange(values.filter((other) => other !== value));
             }}
           >
-            ×
+            <CloseIcon size={14} />
           </button>
         </span>
       ))}

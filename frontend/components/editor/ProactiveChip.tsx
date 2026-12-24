@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { requestRewrite } from "./aiTasks";
 import { useProactiveChip, type ProactiveSelection } from "./useProactiveChip";
 import type { EditorSession } from "./useEditorSession";
+import CloseIcon from "../ui/CloseIcon";
 
 const GAP = 8;
 
@@ -44,7 +45,7 @@ export function ProactiveChip({ session, column, selection, ready }: { session: 
         Never suggest this
       </button>
       <button type="button" className="x" aria-label="Dismiss" onClick={dismiss}>
-        ×
+        <CloseIcon size={14} />
       </button>
     </div>
   );

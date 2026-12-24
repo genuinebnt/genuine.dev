@@ -819,12 +819,12 @@ html.ambient:not([data-contrast="high"]) {
   width: 296px; max-width: calc(100vw - 16px); max-height: min(var(--pnl-max, 72dvh), 600px); overflow-y: auto; overscroll-behavior: contain;
   // One column that may shrink below its widest row; the implicit `auto` column grew to the longest unwrapped line
   // (a switch's caption) and pushed every row past the panel's right edge.
-  padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border: 1px solid var(--line);
-  border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: 0 24px 60px -22px var(--shadow); animation: k-pop-in var(--dur) var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
+  padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  @include menu-shell;
+  animation: k-pop-in var(--dur) var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
 }
 // The list the button opens: any small menu's rows, standing over the button.
-.rdl-panel.rdl-menu { width: 264px; max-height: var(--pnl-max, 72dvh); gap: 0; padding: 6px; @include menu-shell; }
+.rdl-panel.rdl-menu { width: 264px; max-height: var(--pnl-max, 72dvh); gap: 0; padding: 6px; }
 .rdl-row, .ls-row {
   display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center;
   .k-seg { width: 100%; }
@@ -868,8 +868,8 @@ html.ambient:not([data-contrast="high"]) {
 }
 .ls-now {
   display: grid; gap: 2px; min-width: 0;
-  b { font: 700 13px var(--mono); color: var(--fg); }
-  span { font: 500 11px var(--mono); color: var(--dim); }
+  b { font: 600 13.5px var(--sans); color: var(--fg); }
+  span { font: 400 12px var(--sans); color: var(--dim); }
 }
 .ls-say { border-radius: 6px; background: var(--acc-bg); box-shadow: 0 0 0 6px var(--acc-bg); transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
 
@@ -914,9 +914,9 @@ html[data-code-theme="warm"] .px .cb {
 // The link card is drawn below; the glossary card is a violet label, the definition and an open link. A phone opens them with a press or a tap.
 .hc {
   position: fixed; z-index: 45; width: 210px; max-width: calc(100vw - 16px); pointer-events: auto; box-sizing: border-box;
-  display: grid; gap: 4px; padding: 8px 10px; text-decoration: none; color: inherit;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
-  box-shadow: 0 14px 30px -16px var(--shadow); animation: k-pop-in var(--dur) var(--ease) both;
+  display: grid; gap: 4px; padding: 10px 12px; text-decoration: none; color: inherit;
+  @include menu-shell;
+  animation: k-pop-in var(--dur) var(--ease) both;
   font-family: var(--sans);
   &.hc-gl { width: 260px; }
   &.hc-sym { width: 300px; }
@@ -939,7 +939,7 @@ html[data-code-theme="warm"] .px .cb {
 // which `--from-start` and `--from-end` place along the card. Over ⌘K too, whose answers have links.
 .hc.hc-link {
   &:not([data-in-page]) { z-index: 95; }
-  inline-size: min(340px, calc(100vw - 16px)); max-inline-size: none; gap: 0; padding: 0; overflow: hidden; border-radius: 12px; background: var(--panel);
+  inline-size: min(340px, calc(100vw - 16px)); max-inline-size: none; gap: 0; padding: 0; overflow: hidden;
   box-shadow: 0 22px 44px -22px var(--shadow); animation: hc-unfold var(--dur-slow) var(--ease) both;
   &.up { animation-name: hc-unfold-up; }
   .cov { position: relative; display: block; block-size: 128px; border-block-end: 1px solid var(--line2); }
@@ -1153,12 +1153,15 @@ mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(-
 // `.sel-float` only places it (`useBeside`); the note and quote card are the editor's popover (`.ed-pop`, `.note-pop`).
 .sel-float { position: fixed; z-index: 60; animation: k-pop-in var(--dur) var(--ease) both; }
 .sel-menu {
-  position: relative; display: flex; align-items: center; gap: 2px; width: max-content; max-width: calc(100vw - 16px); padding: 3px;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--raise); color: var(--fg); box-shadow: 0 14px 28px -14px var(--shadow);
+  position: relative; display: flex; align-items: center; gap: 2px; width: max-content; max-width: calc(100vw - 16px); padding: 4px; color: var(--fg);
+  @include menu-shell;
   button {
-    display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: none;
-    font: 500 11.5px var(--sans); color: var(--fg); text-align: start; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border: 0; border-radius: 9px; background: none;
+    font: 500 13px var(--sans); color: var(--fg); text-align: start; white-space: nowrap; cursor: pointer;
     &:hover:not(:disabled), &.on { background: color-mix(in oklab, var(--acc) 16%, transparent); }
+    > .k-ico { color: var(--mut); }
+    > i { font: 700 13px/1 var(--mono); font-style: normal; color: var(--mut); }
+    &:is(:hover, .on):not(:disabled) > .k-ico { color: var(--acc); }
     &:disabled { color: var(--dim); cursor: not-allowed; }
     // The reason a button is disabled, as the site's tooltip.
     &[data-tip]:hover::after {
@@ -1178,6 +1181,8 @@ mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(-
 @media (pointer: coarse) {
   .sel-menu button { height: 44px; padding: 0 12px; }
 }
+// Four names and "More" fill a phone's width: the drawings are what gives way.
+@media (max-width: $phone-max) { .sel-menu > button > :is(.k-ico, i) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sel-float { animation: none; } }
 html[data-motion="reduce"] .sel-float { animation: none; }
 .note-pop {
@@ -1186,8 +1191,8 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 }
 .sel-def {
   position: absolute; inset-inline-start: 0; width: 280px; padding: 12px 14px; display: grid; gap: 6px;
-  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
-  box-shadow: 0 24px 60px -20px var(--shadow); animation: k-pop-in var(--dur-fast) var(--ease) both;
+  @include menu-shell;
+  animation: k-pop-in var(--dur-fast) var(--ease) both;
   b { color: var(--vio); font-size: 14px; }
   p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--mut); }
   a { font: 600 11px var(--mono); color: var(--vio); text-decoration: none; }

@@ -36,6 +36,7 @@ import { showField } from "./showSetting";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 import { useSetField } from "./useSetField";
+import CloseIcon from "../ui/CloseIcon";
 
 /** Whether an arrow key in this field has no line left to go to, so it goes on to the next field. */
 function atEdge(field: HTMLTextAreaElement, direction: "up" | "down"): boolean {
@@ -120,7 +121,7 @@ function MetaChips({ session }: { session: EditorSession }) {
         <span key={tag} className="k-chip sm">
           #{tag}
           <button type="button" className="x" aria-label={`Remove #${tag}`} onClick={() => setField("tags", tags.filter((t) => t !== tag).join(", "))}>
-            ×
+            <CloseIcon size={14} />
           </button>
         </span>
       ))}

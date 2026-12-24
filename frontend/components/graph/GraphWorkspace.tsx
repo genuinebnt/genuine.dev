@@ -44,6 +44,7 @@ import GraphList, { type GraphView } from "./GraphList";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 import { KeyHint } from "../KeyHint";
 import StatusLabel from "../ui/StatusLabel";
+import LineIcon from "../ui/LineIcon";
 import { PageRow } from "../explore/PageRow";
 import { postStatus } from "../../lib/statusLabel";
 import { revealPanelOf } from "../../lib/panels";
@@ -674,7 +675,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             {view === "list" && (
               <span className="gr-vtools">
                 <button type="button" className="gr-vfil" aria-expanded={filtersOpen} aria-controls="gr-lfil" onClick={() => setFiltersOpen((v) => !v)}>
-                  filters{anyFilter ? " ·" : ""} <b aria-hidden="true">{filtersOpen ? "▴" : "▾"}</b>
+                  filters{anyFilter ? " ·" : ""} <LineIcon name={filtersOpen ? "fold" : "unfold"} size={12} />
                 </button>
                 <span className="gr-sort">
                   <span aria-hidden="true">sort:</span>

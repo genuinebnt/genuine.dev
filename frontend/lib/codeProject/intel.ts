@@ -1,4 +1,6 @@
 import { plural } from "../plural";
+import { dropdownKey } from "../../components/ui/menuKeyboard";
+import { lineIcon } from "../lineIcon";
 import { el } from "./overlays";
 import type { LineRange } from "./ranges";
 import { outlineAt, SymbolIndex, wordAt, type CodeSymbol } from "./symbols";
@@ -251,7 +253,7 @@ export function attachIntel(host: IntelHost): Intel {
     refs = el(
       "div",
       { class: "cp-refs", role: "dialog", "aria-label": `References to ${word}` },
-      el("div", { class: "rf-h" }, el("b", {}, `References · ${word}`), el("span", {}, `${all.length}`), el("button", { type: "button", class: "rf-x", "aria-label": "Close references" }, "×")),
+      el("div", { class: "rf-h" }, el("b", {}, `References · ${word}`), el("span", {}, `${all.length}`), el("button", { type: "button", class: "rf-x", "aria-label": "Close references" }, lineIcon("close", 14))),
       el("div", { class: "rf-b" }, ...(groups.length > 0 ? groups : [el("p", {}, "Not written anywhere in this project.")])),
     );
     refs.addEventListener("click", (e) => {
@@ -278,8 +280,11 @@ export function attachIntel(host: IntelHost): Intel {
   let outline: HTMLElement | null = null;
   function closeOutline() {
     if (!outline) return;
+    const held = outline.contains(document.activeElement);
+    const opener = [...crumbs.values()].find((crumb) => crumb.getAttribute("aria-expanded") === "true");
     outline.remove();
     outline = null;
+    if (held) opener?.focus({ preventScroll: true });
     crumbs.forEach((c) => c.setAttribute("aria-expanded", "false"));
   }
   function firstVisibleLine(code: HTMLElement): number {
@@ -295,7 +300,7 @@ export function attachIntel(host: IntelHost): Intel {
     // Above the first symbol the crumb still opens the outline, under the name "Symbols".
     crumb.hidden = false;
     crumb.textContent = chain.length === 0 ? "Symbols" : chain.map((s) => (s.kind === "impl" ? `impl ${s.name}` : s.kind === "type" ? s.name : `fn ${s.name}`)).join(" · ");
-    crumb.append(el("span", { class: "cv", "aria-hidden": "true" }, "▾"));
+    crumb.append(el("span", { class: "cv" }, lineIcon("unfold", 12)));
   }
   function toggleOutline(path: string) {
     if (outline) return closeOutline();
@@ -315,6 +320,7 @@ export function attachIntel(host: IntelHost): Intel {
       closeOutline();
       host.goTo(path, line, true);
     });
+    outline.addEventListener("keydown", (event) => dropdownKey(event, outline, closeOutline));
     main!.append(outline);
     crumb.setAttribute("aria-expanded", "true");
     outline.querySelector<HTMLElement>(".ol")?.focus();

@@ -597,7 +597,7 @@
 .ed-ws .ed-bar {
   position: relative; &.holds { position: sticky; top: 8px; }
   display: flex; justify-content: flex-end; align-items: center; gap: 4px; max-width: 100%; padding: 5px;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow);
+  @include menu-shell;
   font-size: 13px; line-height: 1; pointer-events: auto; animation: k-pop-in var(--dur) var(--ease) both;
   .lab { padding: 0 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
   // Always one row: where the page is narrow the name is what gives way, never a button.

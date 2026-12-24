@@ -13,6 +13,7 @@ import {
   type ReadingPreset,
 } from "../../lib/readingPresets";
 import { writeReadingPrefs, type ReadingPrefs } from "../../lib/siteExtras";
+import CloseIcon from "../ui/CloseIcon";
 
 /**
  * Reading presets (board 29, M296): the Aa combinations the reader saved by name, one tap to switch.
@@ -49,7 +50,7 @@ export function ReadingPresets({ prefs }: { prefs: ReadingPrefs }) {
               </button>
               {on && (
                 <button type="button" className="x" aria-label={`Remove preset ${preset.name}`} onClick={() => writePresets(withoutPreset(presets, preset.name))}>
-                  ×
+                  <CloseIcon size={14} />
                 </button>
               )}
             </span>

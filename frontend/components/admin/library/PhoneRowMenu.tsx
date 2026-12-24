@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import Sheet from "../../ui/Sheet";
+import LineIcon from "../../ui/LineIcon";
+import { MenuFace, MenuRow } from "../../ui/MenuRow";
+import { moveInMenu } from "../../ui/menuFocus";
+import type { MenuIconName } from "../../ui/menuIcons";
 
 /** One thing a row can do: run it here, or go to `href`. */
-export type RowAction = { label: string; danger?: boolean; disabled?: boolean } & ({ run: () => void } | { href: string });
+export type RowAction = { label: string; icon: MenuIconName; danger?: boolean; disabled?: boolean } & ({ run: () => void } | { href: string });
 
 /** A phone row's "⋯": what can be done with it, in a bottom sheet named after it. */
 export default function PhoneRowMenu({ title, actions }: { title: string; actions: RowAction[] }) {
@@ -13,20 +17,20 @@ export default function PhoneRowMenu({ title, actions }: { title: string; action
   return (
     <>
       <button type="button" className="lb-ph-more" aria-label={`Actions for ${title}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        ⋯
+        <LineIcon name="more" />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>
-        <div className="lb-ph-acts">
+        <div role="menu" aria-label={`Actions for ${title}`} onKeyDown={moveInMenu}>
           {actions.map((action) =>
             "href" in action ? (
-              <Link key={action.label} className="k-btn" href={action.href}>
-                {action.label}
+              <Link key={action.label} className="k-mi" role="menuitem" href={action.href}>
+                <MenuFace icon={action.icon}>{action.label}</MenuFace>
               </Link>
             ) : (
-              <button
+              <MenuRow
                 key={action.label}
-                type="button"
-                className={action.danger ? "k-btn lb-ph-danger" : "k-btn"}
+                icon={action.icon}
+                bad={action.danger}
                 disabled={action.disabled}
                 onClick={() => {
                   setOpen(false);
@@ -34,7 +38,7 @@ export default function PhoneRowMenu({ title, actions }: { title: string; action
                 }}
               >
                 {action.label}
-              </button>
+              </MenuRow>
             ),
           )}
         </div>

@@ -84,6 +84,7 @@
     &.on { background: color-mix(in oklab, var(--acc) 12%, transparent); color: var(--fg); }
     &[aria-selected="true"] { color: var(--acc); font-weight: 600; }
     &.none { color: var(--dim); cursor: default; }
+    @media (pointer: coarse) { align-items: center; min-block-size: 44px; }
   }
 }
 // In a dropdown a description that has no room beside its option stands under it, never over the edge.

@@ -1,5 +1,8 @@
 @use "tokens" as *;
 
+// A line drawing that is the whole of a button, or stands beside its words. Any rule of the button itself comes before this.
+:where(.k-ico) { flex: none; vertical-align: middle; }
+
 // A row of any small menu (components/ui/MenuRow.tsx): its mark, its name, and one note or key at the end. The same in a dropdown, a
 // right-click menu and a phone's sheet. The row under the pointer or the keys is shaded, in place of a ring around it.
 // `[role]` puts a row above the button resets of the places it is drawn in.

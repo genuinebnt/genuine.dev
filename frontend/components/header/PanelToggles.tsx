@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { applyPanels, choosePanel, findPanel, panelInPlace, REVEAL_PANEL_EVENT, withPanelTransition, type Side } from "../../lib/panels";
 import { roomWidth } from "../../lib/room";
 import { onOutsidePress } from "../../lib/outsidePress";
+import CloseIcon from "../ui/CloseIcon";
 
 type State = "shown" | "hidden" | "absent";
 type States = Record<Side, State>;
@@ -235,7 +236,7 @@ export function PanelToggles() {
       {over &&
         createPortal(
           <button type="button" className="panel-close" aria-label="Close the panel" onClick={() => close()}>
-            ×
+            <CloseIcon size={14} />
           </button>,
           over.panel,
         )}

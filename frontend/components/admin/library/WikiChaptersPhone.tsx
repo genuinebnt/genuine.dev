@@ -6,6 +6,7 @@ import { useChangedMark } from "../../../hooks/useSiteChanges";
 import { indentNode, moveNode, outdentNode, type WikiTreeNode } from "../../../lib/adminWiki";
 import { plural } from "../../../lib/plural";
 import { docStatusKind } from "../../../lib/statusLabel";
+import type { MenuIconName } from "../../ui/menuIcons";
 import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
 import PhoneRowMenu, { type RowAction } from "./PhoneRowMenu";
@@ -27,7 +28,7 @@ export default function WikiChaptersPhone({ model }: { model: WikiModel }) {
       <PhoneRowMenu title={node.title} actions={actions} />
     </div>
   );
-  const open = (slug: string): RowAction => ({ label: "Open in the editor", href: `/admin/edit/${slug}` });
+  const open = (slug: string): RowAction => ({ label: "Open in the editor", icon: "edit", href: `/admin/edit/${slug}` });
 
   return (
     <div className="lb-ph">
@@ -35,7 +36,7 @@ export default function WikiChaptersPhone({ model }: { model: WikiModel }) {
         const tree = trees.get(book) ?? [];
         const pages = flatten(tree);
         // A move that would leave the tree as it is has nowhere to go.
-        const move = (label: string, op: Op): RowAction => ({ label, disabled: op(tree) === tree, run: () => apply(book, op) });
+        const move = (label: string, icon: MenuIconName, op: Op): RowAction => ({ label, icon, disabled: op(tree) === tree, run: () => apply(book, op) });
         return (
           <section key={book} className="lb-ph-group" aria-label={titleOf(book)}>
             <header className="lb-ph-head">
@@ -47,10 +48,10 @@ export default function WikiChaptersPhone({ model }: { model: WikiModel }) {
             {reorder.refusalOf(book) && <RefusedNote reason={reorder.refusalOf(book)?.reason} onRetry={() => void reorder.retry(book)} />}
             {pages.map(({ node, depth }) =>
               row(node, depth, [
-                move("Move up", (t) => moveNode(t, node.slug, "up")),
-                move("Move down", (t) => moveNode(t, node.slug, "down")),
-                move("Indent", (t) => indentNode(t, node.slug)),
-                move("Outdent", (t) => outdentNode(t, node.slug)),
+                move("Move up", "up", (t) => moveNode(t, node.slug, "up")),
+                move("Move down", "down", (t) => moveNode(t, node.slug, "down")),
+                move("Indent", "indent", (t) => indentNode(t, node.slug)),
+                move("Outdent", "outdent", (t) => outdentNode(t, node.slug)),
                 open(node.slug),
               ]),
             )}

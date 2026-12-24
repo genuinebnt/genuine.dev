@@ -6,6 +6,7 @@ import RefusedNote from "../../ui/RefusedNote";
 import { PinnedQuestions } from "./PinnedQuestions";
 import { usePinnedAnswers } from "./usePinnedAnswers";
 import { countAgain, getPins, noPins, pinCard, pinMeta, unpinCard, type Pin, type Pins } from "../../../lib/admin/pins";
+import CloseIcon from "../../ui/CloseIcon";
 
 /** How often the numbers are asked for again while the home is open; a card counts on its own schedule behind this. */
 const REFRESH_MS = 60_000;
@@ -124,7 +125,7 @@ function PinCard({ card, busy, onAgain, onUnpin }: { card: Pin; busy: boolean; o
         {pinMeta(card)}
       </span>
       <button type="button" className="ag-pin-x" aria-label={`Unpin ${card.title}`} disabled={busy} onClick={onUnpin}>
-        ✕
+        <CloseIcon size={14} />
       </button>
     </div>
   );

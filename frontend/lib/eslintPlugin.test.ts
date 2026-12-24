@@ -34,6 +34,19 @@ describe("genuine/use-plural", () => {
   });
 });
 
+describe("genuine/drawn-icons", () => {
+  const findings = (code: string) =>
+    new Linter().verify(code, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { genuine: genuine as never }, rules: { "genuine/drawn-icons": "error" } }).length;
+
+  it.each(["<button> × </button>", '<button>{"⋯"}</button>', '<button>{open ? "▾" : "▸"}</button>', '<a href="/x">›</a>'])("catches %s", (code) => {
+    expect(findings(code)).toBe(1);
+  });
+
+  it.each(["<button><CloseIcon /></button>", "<button>B</button>", "<span>×</span>", "<button>Turn into ▾</button>"])("leaves %s alone", (code) => {
+    expect(findings(code)).toBe(0);
+  });
+});
+
 describe("genuine/edits-run-actions", () => {
   const findings = (code: string) =>
     new Linter().verify(code, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { genuine: genuine as never }, rules: { "genuine/edits-run-actions": "error" } }).map(({ message }) => message);

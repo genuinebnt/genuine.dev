@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { blockAiActions, blockAnswerProblem, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
-import { moveInMenu } from "./menuKeys";
+import { moveInMenu } from "../ui/menuFocus";
 import type { EditorSession } from "./useEditorSession";
 
 /**

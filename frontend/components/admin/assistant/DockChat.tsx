@@ -22,6 +22,7 @@ import Welcome from "./Welcome";
 import Closable from "./Closable";
 import { useHandedRequest } from "./useHandedRequest";
 import { useStamped } from "./useStamped";
+import CloseIcon from "../../ui/CloseIcon";
 
 const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
 
@@ -145,7 +146,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
         <div className="ctx">
           Looking at
           <button type="button" className={`k-chip sm${contextOff ? " off" : ""}`} aria-pressed={!contextOff} data-tip={contextOff ? "Look at this page again" : "Stop telling it where you are"} onClick={() => setContextOff(!contextOff)}>
-            <span className="lk">{contextOff ? "Nothing" : looking.label}</span> {!contextOff && <span aria-hidden="true">×</span>}
+            <span className="lk">{contextOff ? "Nothing" : looking.label}</span> {!contextOff && <CloseIcon size={11} />}
           </button>
           <ContextChips />
           {!phone && <JobsChip />}

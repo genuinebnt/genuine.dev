@@ -63,7 +63,7 @@ const eslintConfig = [
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "hooks/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}", "lib/plural.ts"],
     plugins: { genuine },
-    rules: { "genuine/no-copied-function": "error", "genuine/use-plural": "error" },
+    rules: { "genuine/no-copied-function": "error", "genuine/use-plural": "error", "genuine/drawn-icons": "error" },
   },
   {
     rules: {

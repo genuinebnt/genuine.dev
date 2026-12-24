@@ -21,6 +21,8 @@ import { plural } from "../../lib/plural";
 import { focusAskField } from "./drawing/useAskPlace";
 import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
+import CloseIcon from "../ui/CloseIcon";
+import LineIcon from "../ui/LineIcon";
 
 export type AskTarget = {
   from: number;
@@ -144,7 +146,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
   };
   const row = (label: string, onClick: () => void, hint?: string, disabled = false) => (
     <button key={label} type="button" className="row" disabled={disabled} onClick={onClick}>
-      <b className="ic">✦</b>
+      <LineIcon name="star" />
       {label}
       {hint && <small>{hint}</small>}
     </button>
@@ -294,7 +296,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
             <span className="k-chip">
               {block ? `${name} · ¶ ${paragraph}` : `¶ ${paragraph} · ${plural(sentences, "sentence")}`}
               <button type="button" aria-label="Stop looking at the selection" onClick={stopLooking}>
-                ×
+                <CloseIcon size={14} />
               </button>
             </span>
           </div>

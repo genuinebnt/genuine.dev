@@ -1,17 +1,20 @@
 "use client";
 
 import { leaveMotion } from "@/lib/leaveMotion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { onOutsidePress } from "../../lib/outsidePress";
 import { MenuRow } from "./MenuRow";
+import { useMenuFocus } from "./menuFocus";
 import type { MenuIconName } from "./menuIcons";
 import { arrangeActions, type SelectionAction } from "../../lib/selectionMenu";
+import LineIcon from "./LineIcon";
 
-/** What a button in the menu does. `glyph` is the board's one-character mark. */
+/** What a button in the menu does, with its line drawing, or the letter it is known by (B, I). */
 export type SelectionMenuAction = {
   id: SelectionAction;
   label: string;
-  glyph: string;
+  icon?: MenuIconName;
+  glyph?: string;
   /** Lit while the thing it opens is showing (Ask while the companion has the passage). */
   on?: boolean;
   disabled?: boolean;
@@ -45,6 +48,14 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
     if (!more) return;
     return onOutsidePress((target) => Boolean(moreRef.current?.contains(target)), () => setMore(false));
   }, [more]);
+  const { opening, takeFocus, onKeyDown } = useMenuFocus();
+  const openList = useCallback(
+    (menu: HTMLDivElement | null) => {
+      takeFocus(menu);
+      return leaveMotion(menu);
+    },
+    [takeFocus],
+  );
   const { bar, overflow } = arrangeActions(actions);
   const hasMore = overflow.length > 0 || extras.length > 0;
   /** A choice from "⋯" closes the list, so what it opens (a card, a submenu) is not covered by it. */
@@ -64,18 +75,19 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
           data-tip={action.disabled ? action.reason : undefined}
           onClick={action.onSelect}
         >
-          {action.glyph} {action.label}
+          {action.icon ? <LineIcon name={action.icon} size={15} /> : <i aria-hidden="true">{action.glyph}</i>}
+          {action.label}
         </button>
       ))}
       {hasMore && (
         <div ref={moreRef} className="sel-more-wrap">
-          <button type="button" className="more" aria-label="More" aria-haspopup="menu" aria-expanded={more} onClick={() => setMore((open) => !open)}>
-            ⋯
+          <button type="button" className="more" aria-label="More" aria-haspopup="menu" aria-expanded={more} onClick={(event) => (opening(event), setMore((open) => !open))}>
+            <LineIcon name="more" />
           </button>
           {more && (
-            <div ref={leaveMotion} className="sel-more" role="menu" aria-label="More for the selection">
+            <div ref={openList} className="sel-more" role="menu" aria-label="More for the selection" onKeyDown={onKeyDown}>
               {overflow.map((action) => (
-                <MenuRow key={action.id} glyph={action.glyph} onClick={() => choose(action.onSelect)}>
+                <MenuRow key={action.id} icon={action.icon} glyph={action.glyph} onClick={() => choose(action.onSelect)}>
                   {action.label}
                 </MenuRow>
               ))}

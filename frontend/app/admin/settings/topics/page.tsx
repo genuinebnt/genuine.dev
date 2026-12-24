@@ -351,7 +351,7 @@ function StartHere({
                   ↓
                 </button>
                 <button type="button" className="x" aria-label="Remove" onClick={() => onChange(picked.filter((s) => s !== slug))}>
-                  ✕
+                  <CloseIcon size={14} />
                 </button>
               </li>
             ))}

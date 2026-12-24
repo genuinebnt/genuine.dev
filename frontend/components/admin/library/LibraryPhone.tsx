@@ -14,6 +14,7 @@ import { useChangedMark } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
 import type { RowHandlers } from "./RowActions";
 import RowSheet, { type RowSheetView } from "./RowSheet";
+import LineIcon from "../../ui/LineIcon";
 
 /**
  * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the search field, the "This week" card, then the
@@ -136,7 +137,7 @@ export function PhoneRows({ rows, bookTitles, now, handlersOf }: { rows: Library
               </div>
             </Link>
             <button type="button" className="lb-more" aria-haspopup="dialog" aria-label={`More for ${row.title}`} onClick={() => setOpen({ row, view: "menu" })}>
-              ⋯
+              <LineIcon name="more" />
             </button>
             <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} ask={false} />
           </SwipeRow>

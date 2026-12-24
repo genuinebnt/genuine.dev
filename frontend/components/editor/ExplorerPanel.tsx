@@ -6,6 +6,7 @@ import type { AdminItem } from "../../lib/admin/types";
 import { adminMetadata, docWiki } from "../../lib/metadata";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import StatusLabel from "../ui/StatusLabel";
+import LineIcon from "../ui/LineIcon";
 import { Typeahead } from "../ui/Typeahead";
 import { pathPrefix } from "../../lib/editor/address";
 import { useFold } from "./Fold";
@@ -191,7 +192,9 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
                   })
                 }
               >
-                <span className="k" aria-hidden="true">{open ? "▾" : "▸"}</span>
+                <span className="k">
+                  <LineIcon name={open ? "unfold" : "next"} size={12} />
+                </span>
                 <span className="t">{book.title}</span>
                 <span className="b">{chapters.length}</span>
               </button>

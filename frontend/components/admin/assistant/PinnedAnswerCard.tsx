@@ -1,6 +1,7 @@
 import { plainLine } from "../../../lib/agent/chatText";
 import { openAssistant } from "../../../lib/agent/dock";
 import { pinnedMeta, type PinnedAnswer } from "../../../lib/agent/pinnedAnswers";
+import CloseIcon from "../../ui/CloseIcon";
 
 /** More than the card has lines for, so the cut is where the lines end. */
 const SHOWN_CHARS = 400;
@@ -26,7 +27,7 @@ export default function PinnedAnswerCard({ card, onAskAgain, onUnpin }: { card: 
         <span role="status">· {pinnedMeta(card)}</span>
       </span>
       <button type="button" className="ag-pin-x" aria-label={`Unpin “${question}”`} onClick={onUnpin}>
-        ✕
+        <CloseIcon size={14} />
       </button>
     </div>
   );

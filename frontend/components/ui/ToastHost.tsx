@@ -3,6 +3,7 @@
 import { leaveMotion } from "@/lib/leaveMotion";
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { TOAST_WITH_ACTION_MS, dismissToast, getToasts, holdToast, releaseToast, subscribeToasts, type Toast } from "../../lib/toast";
+import CloseIcon from "./CloseIcon";
 
 const NONE: Toast[] = [];
 const TONES: Record<Toast["tone"], { colour: string; icon: string }> = {
@@ -63,7 +64,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         </button>
       )}
       <button type="button" className="act x" aria-label="Dismiss" onClick={() => dismissToast(toast.id)}>
-        ×
+        <CloseIcon size={14} />
       </button>
       {toast.action && !toast.sticky && <i className="ttl" aria-hidden="true" style={{ "--ttl": `${TOAST_WITH_ACTION_MS}ms` } as CSSProperties} />}
     </div>

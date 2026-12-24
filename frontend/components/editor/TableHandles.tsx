@@ -10,6 +10,7 @@ import Sheet from "../ui/Sheet";
 import { Popover } from "./Popover";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
+import LineIcon from "../ui/LineIcon";
 
 type Editor = NonNullable<EditorSession["editor"]>;
 
@@ -159,7 +160,7 @@ export function TableHandles({ session, column }: { session: EditorSession; colu
   return (
     <div className="ed-tbl" style={{ insetInlineStart: frame.left, insetBlockStart: frame.top, inlineSize: frame.width, blockSize: frame.height, "--x": `${frame.x}px`, "--y": `${frame.y}px` } as CSSProperties} onPointerDown={keepFocus}>
       <button type="button" className={`ed-tblh col${open?.axis === "column" ? " on" : ""}`} aria-label="Column menu" aria-haspopup="menu" aria-expanded={open?.axis === "column"} onClick={openLine("column")}>
-        ⋯
+        <LineIcon name="more" />
       </button>
       <button type="button" className={`ed-tblh row${open?.axis === "row" ? " on" : ""}`} aria-label="Row menu" aria-haspopup="menu" aria-expanded={open?.axis === "row"} onClick={openLine("row")}>
         ⋮

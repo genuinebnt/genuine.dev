@@ -5,6 +5,7 @@ import { useEditorState } from "@tiptap/react";
 import type { Check } from "../../lib/editor/checks";
 import { isMovable, rightViews, type RightTab } from "../../lib/editor/layout";
 import { onTabListKey } from "../../lib/tabKeys";
+import LineIcon from "../ui/LineIcon";
 import { AiSlot } from "./AiSlot";
 import { BlockTab } from "./BlockTab";
 import { ChecksTab } from "./ChecksTab";
@@ -84,11 +85,11 @@ export function RightPanel({
             <>
               {layout.right === "ai" && onPopOut && !aiPopped && (
                 <button type="button" className="x" aria-label="Pop the AI chat out" data-tip="Pop out as a floating panel" onClick={onPopOut}>
-                  ⧉
+                  <LineIcon name="out" size={14} />
                 </button>
               )}
               <button type="button" className="x" aria-pressed={wide} aria-label={wide ? "Narrow the panel" : "Widen the panel"} data-tip={wide ? "Narrow" : "Widen (hides the left panel if the page needs the room)"} onClick={onToggleWide}>
-                {wide ? "⤡" : "⤢"}
+                <LineIcon name={wide ? "shrink" : "expand"} size={14} />
               </button>
             </>
           }
