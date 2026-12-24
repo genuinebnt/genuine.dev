@@ -99,7 +99,7 @@ export function PhoneSheet({
   const stepDown = () => onChange(sheet.size === "full" ? { ...sheet, size: "half" } : null);
 
   return (
-    <div className={`ed-msh ${sheet.size}`} data-tile="editor-phone-sheet" role="dialog" aria-label="Assistant, checks and details">
+    <div className={`ed-msh ${sheet.size}`} data-chat="" data-tile="editor-phone-sheet" role="dialog" aria-label="Assistant, checks and details">
       <button
         type="button"
         className="grab"

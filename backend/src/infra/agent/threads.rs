@@ -415,9 +415,9 @@ pub async fn begin_turn_after(
     Ok(())
 }
 
-/// Shows the way of the conversation that goes through `run`, to its newest turn. False when `run` is not one of its turns.
-pub async fn show(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<bool, AppError> {
-    let done = sqlx::query(
+/// The newest turn of the conversation that came after `run`, or `run` itself. `None` when it is not one of its turns.
+async fn end_through(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<Option<Uuid>, AppError> {
+    Ok(sqlx::query_scalar(
         "with recursive held as materialized (
              select t.run_id, t.after_run, t.created_at from agent_thread_turns t
              where t.run_id in (select w.run_id from agent_turns_of($1) w)
@@ -426,14 +426,62 @@ pub async fn show(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<bool, AppErr
              union all
              select t.run_id, t.created_at from held t join below b on t.after_run = b.run_id
          )
-         update agent_threads set tip_run = (select run_id from below order by created_at desc, run_id desc limit 1)
-         where id = $1 and exists (select 1 from below)",
+         select run_id from below order by created_at desc, run_id desc limit 1",
     )
     .bind(thread)
     .bind(run)
-    .execute(pool)
-    .await?;
+    .fetch_optional(pool)
+    .await?)
+}
+
+/// Shows the way of the conversation that goes through `run`, to its newest turn. False when `run` is not one of its turns.
+pub async fn show(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<bool, AppError> {
+    let Some(end) = end_through(pool, thread, run).await? else {
+        return Ok(false);
+    };
+    let done = sqlx::query("update agent_threads set tip_run = $2 where id = $1")
+        .bind(thread)
+        .bind(end)
+        .execute(pool)
+        .await?;
     Ok(done.rows_affected() > 0)
+}
+
+/// One way a conversation went from a point where it went more than one.
+#[derive(Debug, Serialize)]
+pub struct Way {
+    /// The turn it starts with, as `versions` names it.
+    pub run_id: Uuid,
+    /// That turn and what followed it, oldest first.
+    pub turns: Vec<TurnRow>,
+}
+
+/// Every way the conversation went at the turn of `run`, the oldest first. Empty when `run` is not one of its turns.
+pub async fn ways(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<Vec<Way>, AppError> {
+    let starts: Vec<Uuid> = sqlx::query_scalar(
+        "select t.run_id from agent_thread_turns t
+         where t.run_id in (select w.run_id from agent_turns_of($1) w)
+           and exists (select 1 from agent_thread_turns here where here.run_id = $2 and here.after_run is not distinct from t.after_run)
+           and $2 in (select w.run_id from agent_turns_of($1) w)
+         order by t.created_at, t.run_id",
+    )
+    .bind(thread)
+    .bind(run)
+    .fetch_all(pool)
+    .await?;
+    let mut ways = Vec::with_capacity(starts.len());
+    for start in starts {
+        let end = end_through(pool, thread, start).await?;
+        let turns = turns_to(pool, thread, end).await?;
+        ways.push(Way {
+            run_id: start,
+            turns: turns
+                .into_iter()
+                .skip_while(|turn| turn.run_id != start)
+                .collect(),
+        });
+    }
+    Ok(ways)
 }
 
 pub async fn end_turn(
@@ -621,6 +669,34 @@ pub async fn purge_deleted(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::E
 /// The most a note on a wrong answer keeps.
 const MAX_FLAG_NOTE_CHARS: usize = 1_000;
 
+/// The turns of the conversation that lead to `end`, itself included, oldest first.
+async fn turns_to(
+    pool: &PgPool,
+    thread: Uuid,
+    end: Option<Uuid>,
+) -> Result<Vec<TurnRow>, AppError> {
+    let mut turns: Vec<TurnRow> = sqlx::query_as(
+        "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.covers, t.given,
+                exists(select 1 from action_journal j where j.run_id = t.run_id) as changed,
+                array(select v.run_id from agent_thread_turns v
+                      where v.run_id in (select w.run_id from agent_turns_of($1) w)
+                        and v.after_run is not distinct from t.after_run
+                      order by v.created_at, v.run_id) as versions
+         from agent_thread_turns t
+         where t.run_id in (select w.run_id from agent_turns_to($2) w)
+         order by t.created_at, t.run_id",
+    )
+    .bind(thread)
+    .bind(end)
+    .fetch_all(pool)
+    .await?;
+    let mut files = super::files::of_thread(pool, thread).await?;
+    for turn in &mut turns {
+        turn.files = files.remove(&turn.run_id).unwrap_or_default();
+    }
+    Ok(turns)
+}
+
 /// A conversation with the turns of the way it now goes, oldest first.
 pub async fn get(
     pool: &PgPool,
@@ -636,24 +712,11 @@ pub async fn get(
     .fetch_optional(pool)
     .await?;
     let Some(head) = head else { return Ok(None) };
-    let mut turns: Vec<TurnRow> = sqlx::query_as(
-        "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.covers, t.given,
-                exists(select 1 from action_journal j where j.run_id = t.run_id) as changed,
-                array(select v.run_id from agent_thread_turns v
-                      where v.run_id in (select w.run_id from agent_turns_of($1) w)
-                        and v.after_run is not distinct from t.after_run
-                      order by v.created_at, v.run_id) as versions
-         from agent_thread_turns t
-         where t.run_id in (select w.run_id from agent_threads h, agent_turns_to(h.tip_run) w where h.id = $1)
-         order by t.created_at, t.run_id",
-    )
-    .bind(thread)
-    .fetch_all(pool)
-    .await?;
-    let mut files = super::files::of_thread(pool, thread).await?;
-    for turn in &mut turns {
-        turn.files = files.remove(&turn.run_id).unwrap_or_default();
-    }
+    let tip: Option<Uuid> = sqlx::query_scalar("select tip_run from agent_threads where id = $1")
+        .bind(thread)
+        .fetch_one(pool)
+        .await?;
+    let turns = turns_to(pool, thread, tip).await?;
     Ok(Some((head, turns)))
 }
 

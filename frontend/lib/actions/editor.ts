@@ -19,6 +19,7 @@ import type { PartWording } from "../editor/otherPart";
 import { isMovable, rightViews, type Layout, type LayoutAction, type LeftPanel, type MovableView, type PanelSideName, type RightTab } from "../editor/layout";
 import { currentEntry, moveSection, outlineOf, sectionAt } from "../editor/outline";
 import type { DocStatus } from "../lifecycle";
+import { EDITOR_NAMES } from "./editorNames";
 import { bringEditor } from "./registry";
 import { always, done, NOTHING, refused, type Action, type Schema } from "./types";
 
@@ -991,7 +992,7 @@ type InputOf<A> = A extends { run: (surface: never, input: infer Input, origin: 
 /** What each action of the editor takes, by the action's id. */
 export type EditorInputs = { [Key in keyof typeof EDITOR_ACTIONS as `editor.${Key}`]: InputOf<(typeof EDITOR_ACTIONS)[Key]> };
 
-bringEditor({ actions: EDITOR_ACTIONS, describe: describeEditor });
+bringEditor({ actions: EDITOR_ACTIONS, names: EDITOR_NAMES, describe: describeEditor });
 
 /** The views a panel can show on this screen, in the order of the keys ⌘⌥1 and on. */
 export function panelAt(layout: Layout, startOpen: boolean, key: number): RightTab | undefined {

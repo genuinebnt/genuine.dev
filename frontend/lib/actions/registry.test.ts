@@ -49,8 +49,8 @@ describe("what the assistant may run", () => {
     ]);
   });
 
-  it("publishes, unpublishes and saves only by the owner's press", () => {
-    expect(ids("T3").sort()).toEqual(["editor.publish", "editor.save", "editor.unpublish"]);
+  it("publishes, unpublishes, saves and deletes a conversation only by the owner's press", () => {
+    expect(ids("T3").sort()).toEqual(["chat.remove", "editor.publish", "editor.save", "editor.unpublish"]);
   });
 
   it("refuses every publish-class and draft-edit action, whatever is asked", () => {

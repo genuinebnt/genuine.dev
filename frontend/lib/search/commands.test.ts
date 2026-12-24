@@ -19,9 +19,14 @@ describe("paletteCommands", () => {
     expect(readers).toContain("sign-in");
   });
 
-  it("offers publishing only while an editor is open", () => {
-    expect(ids({ signedIn: true, pathname: "/writing/queue" })).not.toContain("editor-publish");
-    expect(ids({ signedIn: true, pathname: "/admin/edit/queue" })).toContain("editor-publish");
+  it("offers what the open editor can do, the listed ones before anything is typed", () => {
+    const actions = [
+      { of: "editor" as const, id: "editor-publish", label: "Publish", listed: true as const, run: () => {} },
+      { of: "editor" as const, id: "editor-undo", label: "Undo in the draft", run: () => {} },
+    ];
+    const listed = (signedIn: boolean) => paletteCommands({ signedIn, pathname: "/admin/edit/queue", topics: [], run: () => {}, navigate: () => {}, actions }).filter(({ id }) => id.startsWith("editor-"));
+    expect(listed(true).map(({ id, typedOnly }) => [id, typedOnly])).toEqual([["editor-publish", false], ["editor-undo", true]]);
+    expect(listed(false)).toEqual([]);
   });
 
   it("offers editing the page being read to the signed-in author", () => {

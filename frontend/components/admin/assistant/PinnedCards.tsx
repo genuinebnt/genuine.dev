@@ -3,6 +3,8 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import RefusedNote from "../../ui/RefusedNote";
+import { PinnedQuestions } from "./PinnedQuestions";
+import { usePinnedAnswers } from "./usePinnedAnswers";
 import { countAgain, getPins, noPins, pinCard, pinMeta, unpinCard, type Pin, type Pins } from "../../../lib/admin/pins";
 
 /** How often the numbers are asked for again while the home is open; a card counts on its own schedule behind this. */
@@ -10,12 +12,14 @@ const REFRESH_MS = 60_000;
 
 /**
  * Live cards on the admin home (board 28, M283): a number the site counts by itself, with when it was last counted.
- * "+ Pin an answer" lists the cards that are not pinned yet; one tap pins it and counts it at once.
+ * "+ Pin an answer" lists the cards that are not pinned yet; one tap pins it and counts it at once. Under the numbers come the
+ * questions pinned from the assistant.
  */
 export default function PinnedCards() {
   const [state, setState] = useState<Pins>(noPins);
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const pinned = usePinnedAnswers();
 
   const load = useCallback(() => {
     void getPins().then(setState, () => setState(noPins));
@@ -62,7 +66,7 @@ export default function PinnedCards() {
       setChoosing(false);
     });
 
-  if (state.pins.length === 0 && state.available.length === 0) return null;
+  if (state.pins.length === 0 && state.available.length === 0 && pinned.answers.length === 0) return null;
   return (
     <section className="ly-pn" data-tile="pins">
       <h5 className="ly-pnh">
@@ -83,6 +87,7 @@ export default function PinnedCards() {
             {unpin.refusalOf(card.id) && <RefusedNote reason={unpin.refusalOf(card.id)?.reason} onRetry={() => void unpin.retry(card.id)} />}
           </Fragment>
         ))}
+        <PinnedQuestions pinned={pinned} />
         {state.available.length > 0 &&
           (choosing ? (
             <div className="ag-ghost ag-pins-pick" role="group" aria-label="Pin an answer">
@@ -91,6 +96,7 @@ export default function PinnedCards() {
                   {option.title}
                 </button>
               ))}
+              <span className="m">Or any answer of the assistant: More, Pin to your home.</span>
             </div>
           ) : (
             <button type="button" className="ag-ghost ag-pins-add" onClick={() => setChoosing(true)}>

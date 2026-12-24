@@ -15,6 +15,7 @@ import { SentWith } from "./FileCard";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
+import Speaker from "./Speaker";
 import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
@@ -48,6 +49,7 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
   useSourcesAhead(view);
   return (
     <>
+      <Speaker role="bot" />
       {view.status === "streaming" ? (
         <RunLine
           view={view}
@@ -165,6 +167,7 @@ export default function Transcript({
           if (state === "unsent") return null;
           return (
             <Fragment key={turn.id}>
+              <Speaker role="me" />
               <SentWith files={turn.files} posts={turn.posts} />
               <div className={`msg me${state === "waiting" ? " wait" : ""}`}>{turn.text}</div>
             </Fragment>

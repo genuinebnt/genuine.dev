@@ -13,7 +13,7 @@ import { closeTopLayer } from "../../lib/layerHistory";
 import { usePhone } from "../../lib/phone";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
-import { runAction } from "../../lib/actions/registry";
+import { actionCommands, runAction } from "../../lib/actions/registry";
 import { hashResult, parseHashRequest, runTools, type ToolResult } from "../../lib/tools";
 import { showToast } from "../../lib/toast";
 import { isEditor, paletteCommands } from "../../lib/search/commands";
@@ -309,13 +309,15 @@ export default function SearchPalette({
         : null,
     [signedIn, assistantOn, pathname],
   );
+  // Read as the palette opens: what can be done depends on the draft and the chat as they are then.
+  const onScreen = useMemo(() => (state.open && signedIn ? actionCommands() : []), [state.open, signedIn]);
   const commands = useMemo(
     () => [
-      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href), agent, navigation, summary, saved, settingsFacts, schedule: () => dispatch({ type: "schedule" }) }),
+      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href), agent, navigation, summary, saved, settingsFacts, actions: onScreen, schedule: () => dispatch({ type: "schedule" }) }),
       ...headingCommands(headings),
       ...hiddenCards.map((id): Command => ({ id: `card-${id}`, section: "site", label: `Show the “${CARD_NAMES[id]}” card here`, keywords: ["hidden", "widget", "cards"], typedOnly: true, stays: true, run: () => toggleCard(id) })),
     ],
-    [hiddenCards, toggleCard, signedIn, pathname, topics, run, router, headings, agent, navigation, summary, saved, settingsFacts],
+    [hiddenCards, toggleCard, signedIn, pathname, topics, run, router, headings, agent, navigation, summary, saved, settingsFacts, onScreen],
   );
   const commandIndex = useMemo(
     () => new TypeaheadIndex(commands.map((c) => ({ id: c.id, title: c.label, tags: [c.sub ?? "", ...(c.keywords ?? [])].filter(Boolean) }))),

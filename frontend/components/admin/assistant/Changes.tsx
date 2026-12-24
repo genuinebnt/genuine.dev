@@ -17,27 +17,41 @@ function clock(iso: string): string {
 }
 
 /** A change keeps this name through every undo and redo, while its head moves. */
-const nameOf = (change: Change) => `${change.slug} ${change.at}`;
+export const nameOf = (change: Change) => `${change.slug} ${change.at}`;
+
+/** One change: what it did, where and when, whether it stands, and its button. */
+export function ChangeLine({ change, warn = false, note, children }: { change: Change; warn?: boolean; /** Said in place of where and when. */ note?: string; children?: ReactNode }) {
+  return (
+    <div className={`e${change.inEffect ? "" : " undone"}${warn ? " cf" : ""}`}>
+      <span className={`ag-sv${warn ? " w" : change.inEffect ? "" : " i"}`} />
+      <span>
+        <b>{change.label}</b>
+        <small>{note ?? `${change.slug} · ${clock(change.at)}${change.inEffect ? "" : " · undone"}`}</small>
+      </span>
+      {children}
+    </div>
+  );
+}
 
 /**
  * What the assistant changed in the owner's drafts, with Undo and Redo (docs/AGENT-PLAN.md §56, board section 34). The list lives in
  * the database, so it is the same after a reload. Undo is refused, with the reason, when the passage was edited since.
- * `heading` names the run where the card does not stand under its answer (the history of changes); `null` leaves the head out.
  */
 export default function Changes({
   runs,
-  heading,
   live = false,
   stamp,
+  bare = false,
   onAdded,
 }: {
   /** Whose changes are listed: one run under its answer, several where changes of many were accepted together. */
   runs: string[];
-  heading?: ReactNode;
   /** More may still come: the list is read again when the assistant changes something. */
   live?: boolean;
   /** The list is read again whenever this differs, e.g. as the run's steps finish. */
   stamp?: string;
+  /** Without its head, where the changes stand right under what asked for them. */
+  bare?: boolean;
   /** A change joined a list that was already on screen, so the place it is in can bring its Undo into view. */
   onAdded?: () => void;
 }) {
@@ -78,7 +92,7 @@ export default function Changes({
   // The editor's banner undid or redid this run: show what stands now.
   useEffect(() => onPresence((event) => void (event.t === "journal" && event.from === "banner" && names.split(" ").includes(event.run) && load())), [names, load]);
 
-  if (changes.length === 0 && !heading) return null;
+  if (changes.length === 0) return null;
 
   const press = async (change: Change) => {
     setBusy(change.head);
@@ -120,14 +134,12 @@ export default function Changes({
       <span className="k-spoken" role="status">
         {spoken}
       </span>
-      {heading === undefined ? (
+      {!bare && (
         <div className="g">
           <span>What changed</span>
           <span className="sp" />
           <span>kept in the database</span>
         </div>
-      ) : (
-        heading
       )}
       {inEffect.length > 1 && (
         <div className="g run">
@@ -149,21 +161,13 @@ export default function Changes({
         const failed = refused && nameOf(refused.what.change) === nameOf(change) ? refused : null;
         return (
           <Fragment key={nameOf(change)}>
-            <div className={`e${change.inEffect ? "" : " undone"}${failed ? " cf" : ""}`}>
-              <span className={`ag-sv${change.inEffect ? "" : " i"}`} />
-              <span>
-                <b>{change.label}</b>
-                <small>
-                  {change.slug} · {clock(change.at)}
-                  {change.inEffect ? "" : " · undone"}
-                </small>
-              </span>
+            <ChangeLine change={change} warn={failed !== null}>
               {button && (
                 <button className="k-btn xs" type="button" disabled={busy !== null} onClick={() => void (button.group ? pressMany(button.group) : press(change))}>
                   {button.text}
                 </button>
               )}
-            </div>
+            </ChangeLine>
             {failed && (
               <Closable name={`undo ${nameOf(change)} ${failed.at}`}>
                 <Notice problem={failed.what.problem} steps={{ retry: () => void press(change) }} />

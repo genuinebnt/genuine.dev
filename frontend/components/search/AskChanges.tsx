@@ -36,7 +36,7 @@ export default function AskChanges({ turn: { view }, waiting, pages, onAnswer, o
         }}
         onAnswer={(call, approve, words) => onAnswer(call.id, approve, words)}
       />
-      {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} heading={null} live={isGoing(view)} stamp={changeStamp(view)} onAdded={onAdded} />}
+      {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} bare live={isGoing(view)} stamp={changeStamp(view)} onAdded={onAdded} />}
     </>
   );
 }

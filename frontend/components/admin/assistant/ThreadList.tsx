@@ -7,11 +7,10 @@ import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import RefusedNote from "../../ui/RefusedNote";
 import { Typeahead } from "../../ui/Typeahead";
 import { plainLine, splitHit } from "../../../lib/agent/chatText";
-import { aboutWord, afterPatch, beforePatch, copyThread, groupThreads, listThreads, patchThread, stateWord, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
+import { aboutWord, afterPatch, beforePatch, groupThreads, listThreads, patchThread, stateWord, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
+import { useConversationDeeds } from "./useConversationDeeds";
 import { formatDay, formatTime } from "../../../lib/dates";
-import { failureWords } from "../../../lib/failureWords";
-import { showToast } from "../../../lib/toast";
 import { useMediaQuery } from "../../../lib/phone";
 import { plural } from "../../../lib/plural";
 import PhoneRowMenu, { type RowAction } from "../library/PhoneRowMenu";
@@ -49,6 +48,7 @@ const RECHECK_MS = 5000;
  */
 export default function ThreadList({ beside = false, inSheet = false }: { beside?: boolean; inSheet?: boolean }) {
   const { thread, openThread: openThreadNow, newChat: newChatNow, changed, listVersion, busy, setHistoryOpen } = useAssistantThread();
+  const { copy } = useConversationDeeds();
   // Over the chat the list steps aside once a conversation is chosen; beside it, it stays so the next one is a click away.
   const stepAside = () => {
     if (!beside) setHistoryOpen(false);
@@ -135,16 +135,6 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   });
   const act = (row: ThreadSummary, patch: ThreadPatch) => change.run({ row, patch, index: rows?.findIndex((candidate) => candidate.id === row.id) ?? 0 });
 
-  /** Goes on in a copy; beside an answer still being written the copy waits in the list. */
-  const copy = (row: ThreadSummary) =>
-    copyThread(row.id).then(
-      (id) => {
-        changed(row.id);
-        if (!busy) void openThread(id).catch(() => setFailed(true));
-      },
-      (error: unknown) => showToast({ tone: "error", text: failureWords(error, "The conversation could not be copied. Try again in a moment.") }),
-    );
-
   const actionsOf = (row: ThreadSummary): ThreadAction[] => {
     if (view === "deleted") return [{ label: "Restore", glyph: "↺", run: () => void act(row, { deleted: false }) }];
     const pin: ThreadAction = { label: row.pinned ? "Unpin" : "Pin", glyph: "●", on: row.pinned, run: () => void act(row, { pinned: !row.pinned }) };
@@ -155,7 +145,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
       ...(view === "chats" ? [pin] : []),
       ...(row.paused || row.state === "running" || row.state === "queued" ? [hold] : []),
       { label: "Rename", glyph: "✎", tip: "Rename (F2)", run: () => setRenaming(row.id) },
-      ...(view === "chats" && row.turns > 0 ? [{ label: "Make a copy", glyph: "⧉", tip: "Make a copy: go on in it, and this one stays as it is", run: () => void copy(row) }] : []),
+      ...(view === "chats" && row.turns > 0 ? [{ label: "Make a copy", glyph: "⧉", tip: "Make a copy: go on in it, and this one stays as it is", run: () => void copy(row.id).then(stepAside) }] : []),
       view === "archived"
         ? { label: "Restore", glyph: "↺", run: () => void act(row, { archived: false }) }
         : { label: "Archive", glyph: "▭", run: () => void act(row, { archived: true }) },
@@ -194,7 +184,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   };
 
   return (
-    <div ref={inSheet ? undefined : leaveMotion} className="ag-hl" role={inSheet ? undefined : "dialog"} aria-label={inSheet ? undefined : "Conversations"}>
+    <div ref={inSheet ? undefined : leaveMotion} className="ag-hl" role={inSheet ? undefined : beside ? "region" : "dialog"} aria-label={inSheet ? undefined : "Conversations"}>
       <div className="top">
         <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" listsMatches />
         <button type="button" className="new" onClick={newChat} disabled={busy}>
@@ -263,7 +253,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                         }}
                       />
                     ) : (
-                      <button type="button" className="open" disabled={busy || view === "deleted"} onClick={() => void openThread(row.id).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
+                      <button type="button" className="open" aria-current={thread?.id === row.id || undefined} disabled={busy || view === "deleted"} onClick={() => void openThread(row.id).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
                         <b>
                           {running && <i className="live" aria-label="Answering now" />}
                           <span>{row.title}</span>

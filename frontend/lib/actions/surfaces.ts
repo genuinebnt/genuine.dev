@@ -1,9 +1,11 @@
 import type { PageContent } from "../agent/pageContent";
+import type { ChatSurface } from "./chat";
 import type { EditorSurface } from "./editor";
 
-/** What the actions act on: the open editor, and the page as a whole. Each is registered by the component that owns it. */
+/** What the actions act on: the open editor, the chat on screen, and the page as a whole. Each is registered by the component that owns it. */
 export type Surfaces = {
   editor: EditorSurface;
+  chat: ChatSurface;
   page: PageSurface;
 };
 
@@ -13,7 +15,7 @@ export type PageSurface = {
   read: () => { pathname: string; title: string; selection: string } & PageContent;
 };
 
-const registered: { [Key in keyof Surfaces]: (() => Surfaces[Key])[] } = { editor: [], page: [] };
+const registered: { [Key in keyof Surfaces]: (() => Surfaces[Key])[] } = { editor: [], chat: [], page: [] };
 
 /**
  * Registers how to reach a surface; returns the function that takes it back when its component goes. It is read at each

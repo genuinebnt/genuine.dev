@@ -1584,6 +1584,7 @@
 // The AI chat popped out of the side panel (components/editor/PoppedAi.tsx) scrolls inside its own body, with the question box kept in
 // view at the bottom; what it leaves behind in the panel is a short note with a way back.
 .ed-ws .ed-ai-body, .ed-ai-fl .ed-ai-body { flex: 1; min-height: 0; padding: 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ed-ai-room { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ed-ai-fl .ed-ai-body::-webkit-scrollbar { display: none; }
 .ed-ai-fl .ed-ai-comp { bottom: -14px; }
 .ed-ws .ed-ai-away { display: grid; gap: 10px; justify-items: start; padding: 4px 2px; font: 400 13px/1.5 var(--sans); color: var(--mut); p { margin: 0; } }

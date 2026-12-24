@@ -10,9 +10,8 @@ import type { RailFacts } from "../admin/settingsFacts";
 import type { AgentAction } from "../agent/actions";
 import { dockAvailable, openAssistant } from "../agent/dock";
 import { setTrayOpen } from "../agent/jobsStore";
-import { INSERT_ITEMS } from "../editor/blocks";
 import { COLLECTION_ORDER, COLLECTIONS } from "../library";
-import { runAction } from "../actions/registry";
+import type { ActionCommand } from "../actions/commands";
 import { areaLabel, defaultNavigation, editHref, OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug, seriesNeighbours, type NavSummary, type NavigationSettings, type PublicArea } from "../navigation";
 import { postPath } from "../cmsPages";
 import { toggleSaved } from "../savedPosts";
@@ -40,6 +39,8 @@ export type CommandContext = {
   saved?: ReadonlySet<string>;
   /** What the assistant can be asked to do here, when it is switched on for the owner. `ask` answers in the palette, `open` hands a long run to the panel. */
   agent?: { actions: AgentAction[]; ask: (action: AgentAction) => void; open: (action: AgentAction) => void } | null;
+  /** What the open editor and the chat can be told to do now. */
+  actions?: readonly ActionCommand[];
   /** Asks in the palette for a post and the time to publish it at. */
   schedule?: () => void;
 };
@@ -115,7 +116,7 @@ function postCommands(slug: string, saved: ReadonlySet<string>, summary: NavSumm
   return commands;
 }
 
-export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set(), settingsFacts = null, schedule }: CommandContext): Command[] {
+export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set(), settingsFacts = null, actions = [], schedule }: CommandContext): Command[] {
   const go = (id: string, label: string, href: string, keys?: string, keywords?: string[]): Command => ({
     id,
     section: "go",
@@ -169,23 +170,10 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
   if (signedIn && editTarget) {
     commands.push({ id: "edit", section: "page", label: pathname.startsWith("/topics/") ? "Edit topics" : "Open in editor", keywords: ["edit", "write"], keys: "E", run: () => run({ kind: "edit-page" }) });
   }
-  if (signedIn && editing) {
-    commands.push(
-      { id: "editor-save", section: "page", label: "Save now", keys: "⌘S", run: () => runAction("editor.save") },
-      { id: "editor-preview", section: "page", label: "Toggle preview", keys: "⌘P", run: () => runAction("editor.setPreview") },
-      { id: "editor-typewriter", section: "page", label: "Toggle typewriter mode", keywords: ["focus", "center", "dim", "writing"], run: () => runAction("editor.setTypewriter") },
-      { id: "editor-read-page", section: "page", label: "Check accessibility", sub: "reads the finished page", keywords: ["a11y", "screen reader", "checks", "contrast"], run: () => runAction("editor.readPage") },
-      { id: "editor-publish", section: "page", label: "Publish", sub: "make it public now", keys: "⌘⇧P", keywords: ["release", "ship", "go live"], run: () => runAction("editor.publish", { mode: "now" }) },
-      { id: "editor-schedule", section: "page", label: "Schedule publishing", sub: "pick a date and time", keywords: ["later", "queue"], run: () => runAction("editor.publish", { mode: "schedule" }) },
-      { id: "editor-unpublish", section: "page", label: "Unpublish", sub: "move it back to drafts", keywords: ["draft", "hide", "take down"], run: () => runAction("editor.unpublish") },
-    );
-  }
-
-  if (signedIn && editing) {
-    // Templates are many; they appear once searched for ("insert callout").
-    for (const item of INSERT_ITEMS) {
-      if (item.insert.kind !== "markdown") continue;
-      commands.push({ id: `insert-${item.id}`, section: "page", label: `Insert ${item.label}`, sub: item.hint, keywords: ["block", "template", "add", item.keywords], typedOnly: true, run: () => runAction("editor.insertItem", { item: item.id }) });
+  // The buttons' own actions, those that can run on what is on screen. Most wait for a search: a list of them all would bury the rest.
+  if (signedIn) {
+    for (const { of, id, listed, run: act, ...said } of actions) {
+      commands.push({ ...said, id: of === "chat" ? `chat-${id}` : id, section: of === "chat" ? "author" : "page", typedOnly: !listed, run: act });
     }
   }
 

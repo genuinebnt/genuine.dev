@@ -76,7 +76,7 @@ export function RightPanel({
   const onPhone = usePhoneEditor();
   return (
     <section className={`pane r${layout.rightOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-label="Inspector" aria-hidden={!layout.rightOpen}>
-      <div className="inner">
+      <div className="inner" data-chat="">
         <PanelHeader
           session={session}
           side="right"

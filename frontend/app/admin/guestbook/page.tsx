@@ -14,6 +14,8 @@ import EmptyState from "../../../components/ui/EmptyState";
 import LoadError from "../../../components/admin/LoadError";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
+import { usePageContext } from "../../../hooks/usePageContext";
+import { guestbookContext } from "../../../lib/agent/pageWords";
 
 /** Guestbook notes: a note shows on `/guestbook` once approved; the email stays here. */
 export default function AdminGuestbookPage() {
@@ -60,6 +62,7 @@ export default function AdminGuestbookPage() {
     }
   };
 
+  usePageContext(guestbookContext(notes ?? []));
   const waiting = notes?.filter((note) => !note.approved) ?? [];
   const shown = notes?.filter((note) => note.approved) ?? [];
 
