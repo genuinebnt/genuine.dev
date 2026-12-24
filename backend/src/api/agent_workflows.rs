@@ -759,9 +759,10 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<Run, String> {
             resume.outside_text,
         ),
         None => {
-            let thread = threads::create(pool, &format!("Workflow: {}", workflow.name))
-                .await
-                .map_err(|error| error.to_string())?;
+            let thread =
+                threads::create(&state.run_stores, &format!("Workflow: {}", workflow.name))
+                    .await
+                    .map_err(|error| error.to_string())?;
             let outside_text = start
                 .event
                 .as_ref()
@@ -1210,7 +1211,7 @@ async fn run_agent(
     run_index::register(pool, run.0, run_index::Audience::Admin, Some(owner), agent)
         .await
         .map_err(|error| error.to_string())?;
-    threads::begin_turn(pool, thread, run.0, prompt.text)
+    threads::begin_turn(&state.run_stores, thread, run.0, prompt.text)
         .await
         .map_err(|error| error.to_string())?;
     workflows::attach(pool, start.slot, thread, run.0)
@@ -1259,7 +1260,7 @@ async fn run_agent(
                 .await
                 .map_err(|error| error.to_string())?;
             threads::end_turn(
-                pool,
+                &state.run_stores,
                 run.0,
                 "",
                 threads::Ending::Stopped,
@@ -1270,7 +1271,7 @@ async fn run_agent(
             return Err(failure);
         }
     };
-    follow_run(&state.agent_hub, pool, run);
+    follow_run(&state.agent_hub, pool, &state.run_stores, run);
     let mut answer = String::new();
     while let Some(frame) = watch.next().await {
         match frame {

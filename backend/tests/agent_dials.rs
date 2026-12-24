@@ -12,7 +12,7 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 async fn desk() -> (PgPool, AgentDomains) {
     let pool = fresh_database().await;
@@ -125,10 +125,10 @@ async fn nothing_that_reaches_a_reader_can_be_chosen() {
 /// A turn whose run asked for `calls` of `ideas.add`, each answered as given.
 async fn asked(pool: &PgPool, answers: &[bool], outside_text: bool) {
     let run = Uuid::now_v7();
-    let thread = threads::create(pool, "Rings")
+    let thread = threads::create(&stores(pool), "Rings")
         .await
         .expect("a conversation");
-    threads::begin_turn(pool, thread, run, "Any ideas?")
+    threads::begin_turn(&stores(pool), thread, run, "Any ideas?")
         .await
         .expect("begin");
     sqlx::query("update agent_thread_turns set outside_text = $2 where run_id = $1")

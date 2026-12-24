@@ -2,16 +2,18 @@
 //! ticks stops being used at once and waits 30 days: until then `undo` puts all of it back, after that the daily job deletes
 //! it for good. What a run cost is kept in the usage log whatever is ticked, so the month's total stays right.
 
+use agent_ports::stores::{Clearing, ConversationId, Turn};
 use serde::{Deserialize, Serialize};
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::threads::DELETED_KEEP_DAYS;
+use super::stores::Stores;
+use super::threads::{DELETED_KEEP_DAYS, days_ago};
 use super::waiting;
 use crate::error::AppError;
 
 /// What a conversation holds, for the words beside each tick.
-#[derive(Debug, PartialEq, Eq, Serialize, FromRow)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Holds {
     /// Questions and answers.
     pub messages: i64,
@@ -44,122 +46,116 @@ impl Parts {
     }
 }
 
+/// The runs of the turns asked in `thread`, not of those it shares with the one it was copied from.
+fn its_own(turns: &[Turn], thread: ConversationId) -> Vec<Uuid> {
+    let own = turns.iter().filter(|turn| turn.conversation == thread);
+    own.map(|turn| turn.asked.run.0).collect()
+}
+
 /// What `thread` holds; `None` when there is no such conversation, or it is deleted already.
-pub async fn holds(pool: &PgPool, thread: Uuid) -> Result<Option<Holds>, AppError> {
-    Ok(sqlx::query_as(
-        "select (select count(*) * 2 - count(*) filter (where coalesce(answer, '') = '')
-                 from agent_thread_turns u where u.thread_id = t.id) as messages,
-                (select count(*) from agent_thread_turns u where u.thread_id = t.id) as runs,
-                t.summary is not null as working,
-                (select count(*) from agent_memories m join agent_thread_turns u on u.run_id = m.source_run
-                 where u.thread_id = t.id and m.trashed_at is null and m.state = 'approved') as memories,
-                (select count(*) from agent_memories m join agent_thread_turns u on u.run_id = m.source_run
-                 where u.thread_id = t.id and m.trashed_at is null and m.state = 'proposed') as proposed
-         from agent_threads t where t.id = $1 and t.deleted_at is null",
+pub async fn holds(
+    pool: &PgPool,
+    stores: &Stores,
+    thread: Uuid,
+) -> Result<Option<Holds>, AppError> {
+    let id = ConversationId(thread);
+    let Some(conversation) = stores.conversations.get(id).await? else {
+        return Ok(None);
+    };
+    if conversation.deleted {
+        return Ok(None);
+    }
+    let turns = stores.conversations.turns(id).await?;
+    let runs = its_own(&turns, id);
+    let answers = turns.iter().filter(|turn| {
+        turn.conversation == id && turn.answer.as_ref().is_some_and(|said| !said.is_empty())
+    });
+    let (memories, proposed): (i64, i64) = sqlx::query_as(
+        "select count(*) filter (where state = 'approved'), count(*) filter (where state = 'proposed')
+         from agent_memories where source_run = any($1) and trashed_at is null",
     )
-    .bind(thread)
-    .fetch_optional(pool)
-    .await?)
+    .bind(&runs)
+    .fetch_one(pool)
+    .await?;
+    let count = |number: usize| i64::try_from(number).unwrap_or(i64::MAX);
+    Ok(Some(Holds {
+        messages: count(runs.len() + answers.count()),
+        runs: count(runs.len()),
+        working: conversation.summary.is_some(),
+        memories,
+        proposed,
+    }))
 }
 
 /// Clears `parts` of `thread`; false when there is no such conversation.
-pub async fn clear(pool: &PgPool, thread: Uuid, parts: Parts) -> Result<bool, AppError> {
-    let mut tx = pool.begin().await?;
-    let there: Option<Uuid> = sqlx::query_scalar(
-        "select id from agent_threads where id = $1 and deleted_at is null for update",
-    )
-    .bind(thread)
-    .fetch_optional(&mut *tx)
-    .await?;
-    if there.is_none() {
-        return Ok(false);
-    }
-    let memories: Vec<Uuid> = if parts.memories {
+pub async fn clear(
+    pool: &PgPool,
+    stores: &Stores,
+    thread: Uuid,
+    parts: Parts,
+) -> Result<bool, AppError> {
+    let id = ConversationId(thread);
+    let notes: Vec<Uuid> = if parts.memories {
+        let turns = stores.conversations.turns(id).await?;
         sqlx::query_scalar(
-            "update agent_memories m
-             set trashed_at = now(), embedding = null, embedding_model = null, updated_at = now()
-             from agent_thread_turns u
-             where u.thread_id = $1 and m.source_run = u.run_id and m.trashed_at is null
-             returning m.id",
+            "select id from agent_memories where source_run = any($1) and trashed_at is null",
         )
-        .bind(thread)
-        .fetch_all(&mut *tx)
+        .bind(its_own(&turns, id))
+        .fetch_all(pool)
         .await?
     } else {
         Vec::new()
     };
+    let clearing = Clearing {
+        summary: parts.working,
+        logs: parts.traces,
+        conversation: parts.messages,
+        elsewhere: notes.clone(),
+    };
+    // The clearing names the notes before they move, so no note is ever in the Trash that Undo does not know of.
+    if !stores.conversations.clear(id, clearing).await? {
+        return Ok(false);
+    }
     sqlx::query(
-        "insert into agent_thread_clears (id, thread_id, summary, summary_through, runs, memories)
-         select $1, t.id, case when $3 then t.summary end, case when $3 then t.summary_through end,
-                case when $4 then array(select run_id from agent_thread_turns where thread_id = t.id)
-                     else '{}'::uuid[] end,
-                $5
-         from agent_threads t where t.id = $2",
+        "update agent_memories
+         set trashed_at = now(), embedding = null, embedding_model = null, updated_at = now()
+         where id = any($1) and trashed_at is null",
     )
-    .bind(Uuid::now_v7())
-    .bind(thread)
-    .bind(parts.working)
-    .bind(parts.traces)
-    .bind(memories)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
-        "update agent_threads
-         set summary = case when $2 then null else summary end,
-             summary_through = case when $2 then null else summary_through end,
-             deleted_at = case when $3 then now() end
-         where id = $1",
-    )
-    .bind(thread)
-    .bind(parts.working)
-    .bind(parts.messages)
-    .execute(&mut *tx)
+    .bind(notes)
+    .execute(pool)
     .await?;
     if parts.messages {
-        waiting::hold_for_deleted(&mut tx, thread).await?;
+        waiting::hold_for_deleted(pool, thread).await?;
     }
-    tx.commit().await?;
     Ok(true)
 }
 
 /// Puts back everything clearings of `thread` set aside: its working memory (unless it has written a new one since) and the
 /// notes they moved to the Trash. Part of bringing a deleted conversation back.
-pub async fn undo(tx: &mut sqlx::PgConnection, thread: Uuid) -> Result<(), AppError> {
+pub async fn undo(pool: &PgPool, stores: &Stores, thread: Uuid) -> Result<(), AppError> {
+    let id = ConversationId(thread);
+    let notes = stores.conversations.set_aside_elsewhere(id).await?;
     sqlx::query(
-        "update agent_threads t set summary = c.summary, summary_through = c.summary_through
-         from agent_thread_clears c
-         where t.id = $1 and c.thread_id = t.id and c.summary is not null and t.summary is null",
+        "update agent_memories set trashed_at = null, updated_at = now() where id = any($1)",
     )
-    .bind(thread)
-    .execute(&mut *tx)
+    .bind(notes)
+    .execute(pool)
     .await?;
-    sqlx::query(
-        "update agent_memories set trashed_at = null, updated_at = now()
-         where id in (select unnest(memories) from agent_thread_clears where thread_id = $1)",
-    )
-    .bind(thread)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query("delete from agent_thread_clears where thread_id = $1")
-        .bind(thread)
-        .execute(&mut *tx)
-        .await?;
-    Ok(())
+    Ok(stores.conversations.undo_clearings(id).await?)
 }
 
 /// Deletes for good what was cleared more than 30 days ago: the traces and index rows of the runs named, those of the runs
 /// they started, and the set-aside copy itself. A run a test case was made from keeps its row, with its whole family. Has to
 /// run before deleted conversations are purged, which would take these rows with them. Returns how many clearings were
 /// carried out.
-pub async fn purge(pool: &PgPool) -> Result<u64, sqlx::Error> {
+pub async fn purge(pool: &PgPool, stores: &Stores) -> Result<u64, AppError> {
+    let due = stores
+        .conversations
+        .due_clearings(days_ago(DELETED_KEEP_DAYS))
+        .await?;
+    let runs = due.iter().flat_map(|clearing| &clearing.runs);
+    let runs: Vec<Uuid> = runs.map(|run| run.0).collect();
     let mut tx = pool.begin().await?;
-    let due: Vec<(Uuid, Vec<Uuid>)> = sqlx::query_as(
-        "select id, runs from agent_thread_clears where cleared_at < now() - make_interval(days => $1) for update",
-    )
-    .bind(DELETED_KEEP_DAYS)
-    .fetch_all(&mut *tx)
-    .await?;
-    let runs: Vec<Uuid> = due.iter().flat_map(|(_, runs)| runs.clone()).collect();
     let family: Vec<(Uuid, bool)> = sqlx::query_as(
         "with recursive family (id, root) as (
              select id, id from agent_runs where id = any($1)
@@ -192,11 +188,9 @@ pub async fn purge(pool: &PgPool) -> Result<u64, sqlx::Error> {
         .bind(&removable)
         .execute(&mut *tx)
         .await?;
-    let ids: Vec<Uuid> = due.iter().map(|(id, _)| *id).collect();
-    let done = sqlx::query("delete from agent_thread_clears where id = any($1)")
-        .bind(&ids)
-        .execute(&mut *tx)
-        .await?;
     tx.commit().await?;
-    Ok(done.rows_affected())
+    // Forgotten only once the logs are gone: a stop in between has the next run delete them again, which changes nothing.
+    let ids: Vec<Uuid> = due.iter().map(|clearing| clearing.id).collect();
+    stores.conversations.forget_clearings(&ids).await?;
+    Ok(ids.len() as u64)
 }

@@ -16,6 +16,7 @@ use super::state::RunPool;
 use super::{ApiError, AppState};
 use crate::infra::agent::files;
 use crate::infra::agent::pinned_answers::{self, Pinned, PinnedAnswer};
+use crate::infra::agent::stores::Stores;
 
 const PINNED: &str = "/admin/agent/pinned";
 const PINNED_ONE: &str = "/admin/agent/pinned/{run}";
@@ -68,6 +69,7 @@ async fn unpin(
 async fn ask_again(
     user: AuthUser,
     State(RunPool(pool)): State<RunPool>,
+    State(stores): State<Stores>,
     State(bell): State<WaitingBell>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
@@ -94,7 +96,7 @@ async fn ask_again(
         "files": kept,
         "mode": "ask",
     });
-    put_in_line(&pool, user.user_id, Uuid::now_v7(), &request).await?;
+    put_in_line(&pool, &stores, user.user_id, Uuid::now_v7(), &request).await?;
     bell.ring();
     Ok(StatusCode::ACCEPTED)
 }

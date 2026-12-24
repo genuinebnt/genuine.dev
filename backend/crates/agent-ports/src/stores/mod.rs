@@ -2,9 +2,15 @@
 //! each: `agent-testkit` holds everything in memory, `agent-store-postgres` in tables, and `agent-testkit::conformance`
 //! has the cases any other version must pass too.
 
+mod conversations;
 mod pages;
 mod proposals;
 
+pub use conversations::{
+    Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
+    ConversationStore, DueClearing, FoundTurn, Listed, NewTurn, Shelf, Subject, Summary, Turn,
+    TurnEnd, TurnSearch, TurnState, Wanted, newest_after, versions, way_to,
+};
 pub use pages::{NearPiece, PageIndex, PageScope, StoredPage};
 pub use proposals::{
     Made, NewProposal, Proposal, ProposalFilter, ProposalId, ProposalState, ProposalStore,

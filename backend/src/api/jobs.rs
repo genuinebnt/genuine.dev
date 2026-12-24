@@ -140,7 +140,7 @@ pub async fn start(state: &AppState) {
         daily("assistant_logs", "Clear old assistant logs", 120),
         move || {
             let state = of.clone();
-            async move { agent::retention::clear_old(&state.pool).await }
+            async move { agent::retention::clear_old(&state.pool, &state.stores).await }
         },
     );
 }

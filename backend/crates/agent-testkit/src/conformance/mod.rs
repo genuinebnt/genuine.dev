@@ -1,9 +1,11 @@
 //! Conformance suites, one per store: the behaviours every backend must share, so the in-memory version and a database
 //! adapter are held to the same rules (an adapter's own tests call the suite of what it stores).
 
+mod conversations;
 mod pages;
 mod proposals;
 
+pub use conversations::{conversation_store_conformance, turn_search_conformance};
 pub use pages::{PageShelf, WrittenPage, page_index_conformance};
 pub use proposals::{Words, proposal_store_conformance, proposal_store_conformance_with};
 

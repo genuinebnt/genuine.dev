@@ -1,19 +1,28 @@
 //! The assistant's conversations (docs/AGENT-PLAN.md §41): create, continue, list, search, rename, pin and archive.
-//! A thread is a list of turns, one per run. Plain `sqlx` queries over migration 0082's tables.
+//! They are kept by the assistant's conversation store (`Stores::conversations`); what the owner sees beside them (files, changes,
+//! proposals and messages that wait) is added here.
 
+use std::collections::{HashMap, HashSet};
+
+use agent_core::RunId;
+use agent_ports::stores::{
+    Conversation, ConversationChange, ConversationFilter, ConversationId, Listed, NewTurn,
+    ProposalFilter, Shelf, Subject, Turn, TurnEnd, TurnState, newest_after, versions, way_to,
+};
 use serde::Serialize;
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::findings::TookIn;
 use super::given::Given;
 use super::memory_scope::Scope;
-use super::{thread_clear, waiting};
+use super::stores::Stores;
+use super::{files, thread_clear, waiting};
 use crate::error::AppError;
 
 /// A thread as the history list shows it.
-#[derive(Debug, Serialize, FromRow)]
+#[derive(Debug, Serialize)]
 pub struct ThreadRow {
     pub id: Uuid,
     pub title: String,
@@ -29,8 +38,8 @@ pub struct ThreadRow {
     /// What it was started over: `series` or `document` with its slug; none for one about the site.
     pub about_scope: Option<String>,
     pub about_ref: Option<String>,
-    /// How its last turn ended (`running`, `finished`, `failed` or `stopped`); none while it has no turn.
-    pub last_status: Option<String>,
+    /// How its last turn stands; none while it has no turn.
+    pub last_status: Option<TurnState>,
     /// Whether a change it proposed still waits for the owner.
     pub waiting: bool,
     /// Whether the owner paused it: what waits to be started in it holds until they go on.
@@ -80,9 +89,9 @@ impl ThreadRow {
             None if self.waiting => Standing::NeedsYou,
             None if self.paused => Standing::Paused,
             None if self.in_line => Standing::Queued,
-            None => match self.last_status.as_deref() {
-                Some("failed") => Standing::Failed,
-                Some("finished") if now - self.updated_at < FRESH => Standing::Done,
+            None => match self.last_status {
+                Some(TurnState::Failed) => Standing::Failed,
+                Some(TurnState::Finished) if now - self.updated_at < FRESH => Standing::Done,
                 _ => Standing::Idle,
             },
         }
@@ -94,21 +103,73 @@ impl ThreadRow {
     }
 }
 
-/// The columns every reading of a conversation adds about how it stands.
-const STANDING_COLUMNS: &str = "t.about_scope, t.about_ref,
-    (select u.status from agent_thread_turns u where u.thread_id = t.id order by u.created_at desc limit 1) as last_status,
-    exists (select 1 from agent_proposals p join agent_thread_turns u on u.run_id = p.run_id
-            where u.thread_id = t.id and p.state = 'pending') as waiting,
-    t.paused_at is not null as paused,
-    exists (select 1 from agent_waiting_messages w where w.thread_id = t.id and w.problem is null) as in_line";
+/// What stands beside the conversations and is not kept with them: whose proposals wait, and who has a message in line.
+struct Beside {
+    waiting: HashSet<Uuid>,
+    in_line: HashSet<Uuid>,
+}
+
+impl Beside {
+    async fn read(pool: &PgPool, stores: &Stores) -> Result<Self, AppError> {
+        let pending = stores.proposals.list(&ProposalFilter::pending()).await?;
+        let runs: Vec<RunId> = pending.iter().filter_map(|one| one.asked.run).collect();
+        let turns = stores.conversations.by_run(&runs).await?;
+        Ok(Self {
+            waiting: turns.iter().map(|turn| turn.conversation.0).collect(),
+            in_line: waiting::threads_in_line(pool).await?,
+        })
+    }
+
+    fn row(&self, listed: Listed) -> ThreadRow {
+        let Conversation {
+            id,
+            title,
+            subject,
+            pinned,
+            archived,
+            paused,
+            updated_at_ms,
+            ..
+        } = listed.conversation;
+        let (about_scope, about_ref) = subject.map(|about| (about.kind, about.reference)).unzip();
+        ThreadRow {
+            id: id.0,
+            title,
+            pinned,
+            archived,
+            turns: listed.turns.into(),
+            updated_at: moment(updated_at_ms),
+            preview: listed.preview,
+            hit: listed.hit,
+            about_scope,
+            about_ref,
+            last_status: listed.newest,
+            waiting: self.waiting.contains(&id.0),
+            paused,
+            in_line: self.in_line.contains(&id.0),
+        }
+    }
+}
+
+/// A time the stores keep, in milliseconds since 1970.
+pub(super) fn moment(ms: u64) -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
+        .unwrap_or(OffsetDateTime::UNIX_EPOCH)
+}
+
+/// The time `days` ago, as the stores take it.
+pub(super) fn days_ago(days: i32) -> u64 {
+    let then = OffsetDateTime::now_utc() - time::Duration::days(days.into());
+    u64::try_from(then.unix_timestamp_nanos() / 1_000_000).unwrap_or_default()
+}
 
 /// One question and its answer.
-#[derive(Debug, Serialize, FromRow)]
+#[derive(Debug, Serialize)]
 pub struct TurnRow {
     pub run_id: Uuid,
     pub prompt: String,
     pub answer: Option<String>,
-    pub status: String,
+    pub status: TurnState,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
     /// The owner marked the answer wrong.
@@ -124,11 +185,9 @@ pub struct TurnRow {
     /// The turns asked at this same point, oldest first, this one among them: more than one when the owner went another way.
     pub versions: Vec<Uuid>,
     /// What the model was given besides the question; empty for a turn from before this was kept.
-    #[sqlx(json)]
     pub given: Vec<Given>,
     /// The files that went with the question.
-    #[sqlx(skip)]
-    pub files: Vec<super::files::FileRow>,
+    pub files: Vec<files::FileRow>,
 }
 
 /// Where a new turn goes in its conversation.
@@ -150,12 +209,12 @@ pub enum Ending {
     Stopped,
 }
 
-impl Ending {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Finished => "finished",
-            Self::Failed => "failed",
-            Self::Stopped => "stopped",
+impl From<Ending> for TurnState {
+    fn from(ending: Ending) -> Self {
+        match ending {
+            Ending::Finished => Self::Finished,
+            Ending::Failed => Self::Failed,
+            Ending::Stopped => Self::Stopped,
         }
     }
 }
@@ -204,43 +263,33 @@ pub fn title_from(prompt: &str) -> String {
     format!("{}…", cut[..at_word].trim_end())
 }
 
-pub async fn create(pool: &PgPool, title: &str) -> Result<Uuid, AppError> {
-    let id = Uuid::now_v7();
-    sqlx::query("insert into agent_threads (id, title) values ($1, $2)")
-        .bind(id)
-        .bind(title)
-        .execute(pool)
-        .await?;
-    Ok(id)
+pub async fn create(stores: &Stores, title: &str) -> Result<Uuid, AppError> {
+    Ok(stores.conversations.open(title).await?.0)
+}
+
+/// The conversation, unless it is deleted.
+async fn current(stores: &Stores, thread: Uuid) -> Result<Option<Conversation>, AppError> {
+    let found = stores.conversations.get(ConversationId(thread)).await?;
+    Ok(found.filter(|conversation| !conversation.deleted))
 }
 
 /// Starts a conversation that goes on from where `thread` stands, its last answered turn, and leaves `thread` as it is. The two
 /// share the turns so far, so nothing is stored twice. `None` when there is no such conversation or nothing in it to go on from.
-pub async fn copy(pool: &PgPool, thread: Uuid) -> Result<Option<Uuid>, AppError> {
-    let original: Option<(String, Option<Uuid>)> = sqlx::query_as(
-        "select h.title, (select t.run_id from agent_thread_turns t
-                          where t.run_id in (select w.run_id from agent_turns_to(h.tip_run) w) and t.status <> 'running'
-                          order by t.created_at desc, t.run_id desc limit 1)
-         from agent_threads h where h.id = $1 and h.deleted_at is null",
-    )
-    .bind(thread)
-    .fetch_optional(pool)
-    .await?;
-    let Some((title, Some(last))) = original else {
+pub async fn copy(stores: &Stores, thread: Uuid) -> Result<Option<Uuid>, AppError> {
+    let Some(original) = current(stores, thread).await? else {
         return Ok(None);
     };
-    let id = Uuid::now_v7();
-    sqlx::query(
-        "insert into agent_threads (id, title, about_scope, about_ref, left_out, summary, summary_through, tip_run)
-         select $2, $3, about_scope, about_ref, left_out, summary, summary_through, $4 from agent_threads where id = $1",
-    )
-    .bind(thread)
-    .bind(id)
-    .bind(copy_title(&title))
-    .bind(last)
-    .execute(pool)
-    .await?;
-    Ok(Some(id))
+    let turns = stores.conversations.turns(original.id).await?;
+    let way = way_to(&turns, original.last);
+    let Some(last) = way.iter().rfind(|turn| turn.state != TurnState::Running) else {
+        return Ok(None);
+    };
+    let title = copy_title(&original.title);
+    let copy = stores
+        .conversations
+        .copy(original.id, last.asked.run, &title)
+        .await?;
+    Ok(copy.map(|id| id.0))
 }
 
 const COPY_MARK: &str = " (copy)";
@@ -255,196 +304,151 @@ fn copy_title(title: &str) -> String {
 }
 
 /// Removes a conversation that was opened for a message that never started, when nothing else is in it.
-pub async fn remove_empty(
-    executor: impl sqlx::PgExecutor<'_>,
-    thread: Uuid,
-) -> Result<(), AppError> {
-    sqlx::query(
-        "delete from agent_threads h where h.id = $1 and h.tip_run is null
-         and not exists (select 1 from agent_thread_turns where thread_id = h.id)
-         and not exists (select 1 from agent_waiting_messages where thread_id = h.id)",
-    )
-    .bind(thread)
-    .execute(executor)
-    .await?;
-    Ok(())
+pub async fn remove_empty(stores: &Stores, thread: Uuid) -> Result<(), AppError> {
+    Ok(stores
+        .conversations
+        .remove_empty(ConversationId(thread))
+        .await?)
 }
 
 /// Holds what waits to be started in a conversation, or lets it go on.
-pub async fn set_paused(pool: &PgPool, thread: Uuid, paused: bool) -> Result<(), AppError> {
-    let patch = Patch {
+pub async fn set_paused(stores: &Stores, thread: Uuid, paused: bool) -> Result<(), AppError> {
+    let change = ConversationChange {
         paused: Some(paused),
-        ..Patch::default()
+        ..ConversationChange::default()
     };
-    update(pool, thread, patch).await?;
+    stores
+        .conversations
+        .change(ConversationId(thread), change)
+        .await?;
     Ok(())
 }
 
 /// Notes what a conversation is about, the first time it is asked over something.
-pub async fn set_about(pool: &PgPool, thread: Uuid, about: &Scope) -> Result<(), AppError> {
+pub async fn set_about(stores: &Stores, thread: Uuid, about: &Scope) -> Result<(), AppError> {
     let Some(reference) = about.reference() else {
         return Ok(());
     };
-    sqlx::query(
-        "update agent_threads set about_scope = $2, about_ref = $3 where id = $1 and about_ref is null",
-    )
-    .bind(thread)
-    .bind(about.kind())
-    .bind(reference)
-    .execute(pool)
-    .await?;
-    Ok(())
+    let subject = Subject {
+        kind: about.kind().to_owned(),
+        reference: reference.to_owned(),
+    };
+    Ok(stores
+        .conversations
+        .set_subject(ConversationId(thread), subject)
+        .await?)
 }
 
 /// What a conversation is about; none for one about the site.
-pub async fn about(pool: &PgPool, thread: Uuid) -> Result<Option<Scope>, AppError> {
-    let stored: Option<(Option<String>, Option<String>)> =
-        sqlx::query_as("select about_scope, about_ref from agent_threads where id = $1")
-            .bind(thread)
-            .fetch_optional(pool)
-            .await?;
-    Ok(stored.and_then(|(kind, slug)| Scope::from_stored(&kind?, slug.as_deref())))
+pub async fn about(stores: &Stores, thread: Uuid) -> Result<Option<Scope>, AppError> {
+    let found = stores.conversations.get(ConversationId(thread)).await?;
+    let subject = found.and_then(|conversation| conversation.subject);
+    Ok(subject.and_then(|about| Scope::from_stored(&about.kind, Some(&about.reference))))
 }
 
-pub async fn exists(pool: &PgPool, thread: Uuid) -> Result<bool, AppError> {
-    Ok(sqlx::query_scalar(
-        "select exists (select 1 from agent_threads where id = $1 and deleted_at is null)",
-    )
-    .bind(thread)
-    .fetch_one(pool)
-    .await?)
+pub async fn exists(stores: &Stores, thread: Uuid) -> Result<bool, AppError> {
+    Ok(current(stores, thread).await?.is_some())
+}
+
+async fn turn_of(stores: &Stores, run: Uuid) -> Result<Option<Turn>, AppError> {
+    Ok(stores.conversations.by_run(&[RunId(run)]).await?.pop())
 }
 
 /// The conversation a run is a turn of.
-pub async fn thread_of(pool: &PgPool, run: Uuid) -> Result<Option<Uuid>, AppError> {
-    Ok(
-        sqlx::query_scalar("select thread_id from agent_thread_turns where run_id = $1")
-            .bind(run)
-            .fetch_optional(pool)
-            .await?,
-    )
+pub async fn thread_of(stores: &Stores, run: Uuid) -> Result<Option<Uuid>, AppError> {
+    Ok(turn_of(stores, run).await?.map(|turn| turn.conversation.0))
 }
 
 /// The owner's own messages that lead to the turn `last`, itself included, oldest first: what an interview's draft may be
 /// written from.
-pub async fn said(pool: &PgPool, last: Option<Uuid>) -> Result<Vec<String>, AppError> {
-    Ok(sqlx::query_scalar(
-        "select prompt from agent_thread_turns where run_id in (select run_id from agent_turns_to($1))
-         order by created_at, run_id",
-    )
-    .bind(last)
-    .fetch_all(pool)
-    .await?)
+pub async fn said(stores: &Stores, last: Option<Uuid>) -> Result<Vec<String>, AppError> {
+    let Some(last) = last else {
+        return Ok(Vec::new());
+    };
+    let Some(turn) = turn_of(stores, last).await? else {
+        return Ok(Vec::new());
+    };
+    let turns = stores.conversations.turns(turn.conversation).await?;
+    Ok(way_to(&turns, Some(RunId(last)))
+        .into_iter()
+        .map(|turn| turn.asked.question.clone())
+        .collect())
 }
 
 /// The turn a new one at `place` follows (`Some(None)`: it is the first). `None` when `place` names a turn of another
 /// conversation, or one that is gone.
 pub async fn turn_before(
-    pool: &PgPool,
+    stores: &Stores,
     thread: Uuid,
     place: Place,
 ) -> Result<Option<Option<Uuid>>, AppError> {
-    let query = match place {
-        Place::End => "select tip_run from agent_threads where id = $1 and $2::uuid is null",
-        Place::After(_) => "select run_id from agent_turns_of($1) where run_id = $2",
-        Place::InsteadOf(_) => {
-            "select after_run from agent_thread_turns
-             where run_id = $2 and run_id in (select w.run_id from agent_turns_of($1) w)"
-        }
-    };
+    let id = ConversationId(thread);
     let named = match place {
-        Place::End => None,
-        Place::After(run) | Place::InsteadOf(run) => Some(run),
+        Place::End => {
+            let found = stores.conversations.get(id).await?;
+            return Ok(found.map(|conversation| conversation.last.map(|run| run.0)));
+        }
+        Place::After(run) | Place::InsteadOf(run) => RunId(run),
     };
-    Ok(sqlx::query_scalar(query)
-        .bind(thread)
-        .bind(named)
-        .fetch_optional(pool)
-        .await?)
+    let turns = stores.conversations.turns(id).await?;
+    let found = turns.iter().find(|turn| turn.asked.run == named);
+    Ok(found.map(|turn| match place {
+        Place::InsteadOf(_) => turn.asked.after.map(|run| run.0),
+        _ => Some(named.0),
+    }))
 }
 
 /// What the owner took out of the conversation's context, by name.
-pub async fn left_out(pool: &PgPool, thread: Uuid) -> Result<Vec<String>, AppError> {
-    Ok(
-        sqlx::query_scalar("select left_out from agent_threads where id = $1")
-            .bind(thread)
-            .fetch_optional(pool)
-            .await?
-            .unwrap_or_default(),
-    )
+pub async fn left_out(stores: &Stores, thread: Uuid) -> Result<Vec<String>, AppError> {
+    let found = stores.conversations.get(ConversationId(thread)).await?;
+    Ok(found.map(|one| one.left_out).unwrap_or_default())
 }
 
 /// Adds a turn at the end of the conversation.
 pub async fn begin_turn(
-    pool: &PgPool,
+    stores: &Stores,
     thread: Uuid,
     run: Uuid,
     prompt: &str,
 ) -> Result<(), AppError> {
-    let before = turn_before(pool, thread, Place::End).await?.flatten();
-    begin_turn_after(pool, thread, run, before, prompt, &[]).await
+    let before = turn_before(stores, thread, Place::End).await?.flatten();
+    begin_turn_after(stores, thread, run, before, prompt, &[]).await
 }
 
 /// Adds a turn after `before`, with what the model is given for it, and makes it the one the conversation ends at. Turns that
 /// already follow `before` stay, as another way the conversation went.
 pub async fn begin_turn_after(
-    pool: &PgPool,
+    stores: &Stores,
     thread: Uuid,
     run: Uuid,
     before: Option<Uuid>,
     prompt: &str,
     given: &[Given],
 ) -> Result<(), AppError> {
-    let mut tx = pool.begin().await?;
-    sqlx::query(
-        "insert into agent_thread_turns (run_id, thread_id, after_run, prompt, given) values ($1, $2, $3, $4, $5)",
-    )
-    .bind(run)
-    .bind(thread)
-    .bind(before)
-    .bind(prompt)
-    .bind(serde_json::to_value(given).unwrap_or_default())
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query("update agent_threads set updated_at = now(), tip_run = $2 where id = $1")
-        .bind(thread)
-        .bind(run)
-        .execute(&mut *tx)
-        .await?;
-    tx.commit().await?;
-    Ok(())
-}
-
-/// The newest turn of the conversation that came after `run`, or `run` itself. `None` when it is not one of its turns.
-async fn end_through(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<Option<Uuid>, AppError> {
-    Ok(sqlx::query_scalar(
-        "with recursive held as materialized (
-             select t.run_id, t.after_run, t.created_at from agent_thread_turns t
-             where t.run_id in (select w.run_id from agent_turns_of($1) w)
-         ), below as (
-             select run_id, created_at from held where run_id = $2
-             union all
-             select t.run_id, t.created_at from held t join below b on t.after_run = b.run_id
-         )
-         select run_id from below order by created_at desc, run_id desc limit 1",
-    )
-    .bind(thread)
-    .bind(run)
-    .fetch_optional(pool)
-    .await?)
+    let turn = NewTurn {
+        run: RunId(run),
+        after: before.map(RunId),
+        question: prompt.to_owned(),
+        given: serde_json::to_value(given).unwrap_or_default(),
+    };
+    Ok(stores
+        .conversations
+        .begin(ConversationId(thread), turn)
+        .await?)
 }
 
 /// Shows the way of the conversation that goes through `run`, to its newest turn. False when `run` is not one of its turns.
-pub async fn show(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<bool, AppError> {
-    let Some(end) = end_through(pool, thread, run).await? else {
+pub async fn show(stores: &Stores, thread: Uuid, run: Uuid) -> Result<bool, AppError> {
+    let id = ConversationId(thread);
+    let turns = stores.conversations.turns(id).await?;
+    let Some(end) = newest_after(&turns, RunId(run)) else {
         return Ok(false);
     };
-    let done = sqlx::query("update agent_threads set tip_run = $2 where id = $1")
-        .bind(thread)
-        .bind(end)
-        .execute(pool)
-        .await?;
-    Ok(done.rows_affected() > 0)
+    let change = ConversationChange {
+        last: Some(end),
+        ..ConversationChange::default()
+    };
+    Ok(stores.conversations.change(id, change).await?)
 }
 
 /// One way a conversation went from a point where it went more than one.
@@ -457,325 +461,243 @@ pub struct Way {
 }
 
 /// Every way the conversation went at the turn of `run`, the oldest first. Empty when `run` is not one of its turns.
-pub async fn ways(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<Vec<Way>, AppError> {
-    let starts: Vec<Uuid> = sqlx::query_scalar(
-        "select t.run_id from agent_thread_turns t
-         where t.run_id in (select w.run_id from agent_turns_of($1) w)
-           and exists (select 1 from agent_thread_turns here where here.run_id = $2 and here.after_run is not distinct from t.after_run)
-           and $2 in (select w.run_id from agent_turns_of($1) w)
-         order by t.created_at, t.run_id",
-    )
-    .bind(thread)
-    .bind(run)
-    .fetch_all(pool)
-    .await?;
-    let mut ways = Vec::with_capacity(starts.len());
-    for start in starts {
-        let end = end_through(pool, thread, start).await?;
-        let turns = turns_to(pool, thread, end).await?;
-        ways.push(Way {
-            run_id: start,
-            turns: turns
-                .into_iter()
-                .skip_while(|turn| turn.run_id != start)
-                .collect(),
-        });
-    }
-    Ok(ways)
+pub async fn ways(
+    pool: &PgPool,
+    stores: &Stores,
+    thread: Uuid,
+    run: Uuid,
+) -> Result<Vec<Way>, AppError> {
+    let held = stores.conversations.turns(ConversationId(thread)).await?;
+    let shown = Shown::read(pool, thread, &held).await?;
+    let ways = versions(&held, RunId(run)).into_iter().map(|start| {
+        let way = way_to(&held, newest_after(&held, start));
+        let from_here = way.into_iter().skip_while(|turn| turn.asked.run != start);
+        Way {
+            run_id: start.0,
+            turns: from_here.map(|turn| shown.row(turn)).collect(),
+        }
+    });
+    Ok(ways.collect())
 }
 
 pub async fn end_turn(
-    pool: &PgPool,
+    stores: &Stores,
     run: Uuid,
     answer: &str,
     ending: Ending,
     took_in: &TookIn,
 ) -> Result<(), AppError> {
-    sqlx::query(
-        "update agent_thread_turns set answer = $2, status = $3, findings = $4, outside_text = $5, covers = $6 where run_id = $1",
-    )
-    .bind(run)
-    .bind(answer)
-    .bind(ending.as_str())
-    .bind(serde_json::to_value(&took_in.findings).unwrap_or_default())
-    .bind(took_in.outside_text)
-    .bind(&took_in.covers)
-    .execute(pool)
-    .await?;
-    sqlx::query("update agent_threads set updated_at = now() where id = (select thread_id from agent_thread_turns where run_id = $1)")
-        .bind(run)
-        .execute(pool)
-        .await?;
-    Ok(())
-}
-
-/// Whether any turn of the thread held text people outside wrote. A turn that was stopped counts: a summary or a proposal of
-/// it may still be shown to the next one.
-pub async fn holds_outside_text(pool: &PgPool, thread: Uuid) -> Result<bool, AppError> {
-    Ok(sqlx::query_scalar(
-        "select exists (select 1 from agent_thread_turns
-                        where run_id in (select w.run_id from agent_turns_of($1) w) and outside_text)",
-    )
-    .bind(thread)
-    .fetch_one(pool)
-    .await?)
+    let end = TurnEnd {
+        state: ending.into(),
+        answer: answer.to_owned(),
+        findings: serde_json::to_value(&took_in.findings).unwrap_or_default(),
+        outside_text: took_in.outside_text,
+        offered: took_in.covers.clone(),
+    };
+    Ok(stores.conversations.end(RunId(run), end).await?)
 }
 
 /// Takes back a turn whose run was never started, and the conversation when it was opened only for it, so nothing is left
 /// that says it is still being answered. The conversation ends again where it did before the turn, when `ended_at` says so.
 pub async fn withdraw_turn(
-    pool: &PgPool,
+    stores: &Stores,
     run: Uuid,
     opened: Option<Uuid>,
     ended_at: Option<Uuid>,
 ) -> Result<(), AppError> {
-    let mut tx = pool.begin().await?;
-    sqlx::query("update agent_threads set tip_run = $2 where tip_run = $1")
-        .bind(run)
-        .bind(ended_at)
-        .execute(&mut *tx)
+    stores
+        .conversations
+        .withdraw(RunId(run), ended_at.map(RunId))
         .await?;
-    sqlx::query("delete from agent_thread_turns where run_id = $1 and status = 'running'")
-        .bind(run)
-        .execute(&mut *tx)
-        .await?;
-    if let Some(thread) = opened {
-        sqlx::query(
-            "delete from agent_threads t where t.id = $1
-             and not exists (select 1 from agent_thread_turns where thread_id = t.id)",
-        )
-        .bind(thread)
-        .execute(&mut *tx)
-        .await?;
+    match opened {
+        Some(thread) => remove_empty(stores, thread).await,
+        None => Ok(()),
     }
-    tx.commit().await?;
-    Ok(())
 }
 
 /// At start-up, nothing is live yet: every turn still marked running, other than those about to be carried on, was cut off
 /// by a stop and is closed as stopped with whatever answer it has.
-pub async fn stop_unfinished_except(pool: &PgPool, keep: &[Uuid]) -> Result<u64, AppError> {
-    let done = sqlx::query(
-        "update agent_thread_turns set status = 'stopped', outside_text = true where status = 'running' and not (run_id = any($1))",
-    )
-    .bind(keep)
-    .execute(pool)
-    .await?;
-    Ok(done.rows_affected())
+pub async fn stop_unfinished_except(stores: &Stores, keep: &[Uuid]) -> Result<u64, AppError> {
+    let keep: Vec<RunId> = keep.iter().copied().map(RunId).collect();
+    Ok(stores.conversations.stop_running(&keep).await?)
 }
 
-/// Escapes `%`, `_` and `\` so a search for them finds them.
-fn like_pattern(query: &str) -> String {
-    let mut out = String::from("%");
-    for c in query.chars() {
-        if matches!(c, '%' | '_' | '\\') {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out.push('%');
-    out
-}
+/// The most conversations a list shows.
+const MOST_LISTED: u32 = 200;
 
-/// Threads, pinned first then latest first. `query` matches the title or any question or answer in the thread. The preview is the
-/// first 200 characters of the last answer (or question) and the hit is 200 characters from 50 before the match, whitespace folded.
+/// Threads, pinned first then latest first. `query` matches the title or any question or answer in the thread.
 pub async fn list(
     pool: &PgPool,
+    stores: &Stores,
     query: Option<&str>,
     listing: Listing,
 ) -> Result<Vec<ThreadRow>, AppError> {
-    rows(pool, query, listing, None).await
+    let filter = ConversationFilter {
+        shelf: match listing {
+            Listing::Chats => Shelf::Current,
+            Listing::Archived => Shelf::Archived,
+            Listing::Deleted => Shelf::Deleted,
+        },
+        text: query
+            .map(str::trim)
+            .filter(|query| !query.is_empty())
+            .map(str::to_owned),
+        ..ConversationFilter::default()
+    };
+    rows(pool, stores, filter).await
 }
 
 /// The conversations of `ids` among the current ones (not archived, not deleted), as the list shows them.
-pub async fn list_of(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<ThreadRow>, AppError> {
-    rows(pool, None, Listing::Chats, Some(ids)).await
+pub async fn list_of(
+    pool: &PgPool,
+    stores: &Stores,
+    ids: &[Uuid],
+) -> Result<Vec<ThreadRow>, AppError> {
+    let filter = ConversationFilter {
+        only: Some(ids.iter().copied().map(ConversationId).collect()),
+        ..ConversationFilter::default()
+    };
+    rows(pool, stores, filter).await
 }
 
 async fn rows(
     pool: &PgPool,
-    query: Option<&str>,
-    listing: Listing,
-    only: Option<&[Uuid]>,
+    stores: &Stores,
+    filter: ConversationFilter,
 ) -> Result<Vec<ThreadRow>, AppError> {
-    let needle = query.map(str::trim).filter(|q| !q.is_empty());
-    let pattern = needle.map(like_pattern);
-    let listing = match listing {
-        Listing::Chats => "chats",
-        Listing::Archived => "archived",
-        Listing::Deleted => "deleted",
+    let filter = ConversationFilter {
+        limit: Some(MOST_LISTED),
+        ..filter
     };
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at, {STANDING_COLUMNS},
-                (select count(*) from agent_turns_of(t.id)) as turns,
-                coalesce((select left(regexp_replace(coalesce(nullif(u.answer, ''), u.prompt), '\\s+', ' ', 'g'), 200)
-                          from agent_thread_turns u where u.thread_id = t.id or u.run_id = t.tip_run
-                          order by u.created_at desc limit 1), '') as preview,
-                (select regexp_replace(substring(v.txt from greatest(position(lower($3::text) in lower(v.txt)) - 50, 1) for 200), '\\s+', ' ', 'g')
-                 from agent_thread_turns u, lateral (values (u.answer), (u.prompt)) v(txt)
-                 where u.thread_id = t.id and $3::text is not null and v.txt is not null
-                   and position(lower($3::text) in lower(v.txt)) > 0
-                 order by u.created_at desc limit 1) as hit
-         from agent_threads t
-         where case $1::text
-                 when 'deleted' then t.deleted_at is not null
-                 when 'archived' then t.archived_at is not null and t.deleted_at is null
-                 else t.archived_at is null and t.deleted_at is null end
-           and ($2::text is null or t.title ilike $2 or exists (
-                 select 1 from agent_thread_turns u
-                 where u.thread_id = t.id and (u.prompt ilike $2 or u.answer ilike $2)))
-           and ($4::uuid[] is null or t.id = any($4))
-         order by t.pinned desc, t.updated_at desc
-         limit 200",
-    )))
-    .bind(listing)
-    .bind(pattern)
-    .bind(needle)
-    .bind(only)
-    .fetch_all(pool)
-    .await?)
+    let listed = stores.conversations.list(&filter).await?;
+    let beside = Beside::read(pool, stores).await?;
+    Ok(listed.into_iter().map(|one| beside.row(one)).collect())
 }
 
 /// Deletes for good the conversations that were deleted more than `keep_days` ago, with their turns; returns how many went.
 /// Turns that a copy still goes on from are handed to the copy first.
-pub async fn purge_deleted(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
-    let mut tx = pool.begin().await?;
-    sqlx::query(
-        "with gone as materialized (
-             select id from agent_threads where deleted_at < now() - make_interval(days => $1)),
-         heirs as (
-             select distinct on (t.run_id) t.run_id, h.id
-             from agent_threads h
-             cross join lateral agent_turns_to(h.tip_run) w
-             join agent_thread_turns t on t.run_id = w.run_id
-             where exists (select 1 from gone) and h.id not in (select id from gone) and t.thread_id in (select id from gone)
-             order by t.run_id, h.created_at)
-         update agent_thread_turns t set thread_id = heirs.id from heirs where t.run_id = heirs.run_id",
-    )
-    .bind(keep_days)
-    .execute(&mut *tx)
-    .await?;
-    let gone = sqlx::query(
-        "delete from agent_threads where deleted_at < now() - make_interval(days => $1)",
-    )
-    .bind(keep_days)
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
-    tx.commit().await?;
-    Ok(gone)
+pub async fn purge_deleted(stores: &Stores, keep_days: i32) -> Result<u64, AppError> {
+    Ok(stores
+        .conversations
+        .remove_deleted(days_ago(keep_days))
+        .await?)
 }
 
 /// The most a note on a wrong answer keeps.
 const MAX_FLAG_NOTE_CHARS: usize = 1_000;
 
-/// The turns of the conversation that lead to `end`, itself included, oldest first.
-async fn turns_to(
-    pool: &PgPool,
-    thread: Uuid,
-    end: Option<Uuid>,
-) -> Result<Vec<TurnRow>, AppError> {
-    let mut turns: Vec<TurnRow> = sqlx::query_as(
-        "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.covers, t.given,
-                exists(select 1 from action_journal j where j.run_id = t.run_id) as changed,
-                array(select v.run_id from agent_thread_turns v
-                      where v.run_id in (select w.run_id from agent_turns_of($1) w)
-                        and v.after_run is not distinct from t.after_run
-                      order by v.created_at, v.run_id) as versions
-         from agent_thread_turns t
-         where t.run_id in (select w.run_id from agent_turns_to($2) w)
-         order by t.created_at, t.run_id",
-    )
-    .bind(thread)
-    .bind(end)
-    .fetch_all(pool)
-    .await?;
-    let mut files = super::files::of_thread(pool, thread).await?;
-    for turn in &mut turns {
-        turn.files = files.remove(&turn.run_id).unwrap_or_default();
+/// A conversation's turns with what is kept beside them.
+struct Shown<'a> {
+    held: &'a [Turn],
+    files: HashMap<Uuid, Vec<files::FileRow>>,
+    changed: HashSet<Uuid>,
+}
+
+impl<'a> Shown<'a> {
+    /// `held` is every turn the conversation holds.
+    async fn read(pool: &PgPool, thread: Uuid, held: &'a [Turn]) -> Result<Self, AppError> {
+        let runs: Vec<Uuid> = held.iter().map(|turn| turn.asked.run.0).collect();
+        let changed: Vec<Uuid> =
+            sqlx::query_scalar("select distinct run_id from action_journal where run_id = any($1)")
+                .bind(runs)
+                .fetch_all(pool)
+                .await?;
+        Ok(Self {
+            held,
+            files: files::of_thread(pool, thread).await?,
+            changed: changed.into_iter().collect(),
+        })
     }
-    Ok(turns)
+
+    fn row(&self, turn: &Turn) -> TurnRow {
+        let run = turn.asked.run;
+        TurnRow {
+            run_id: run.0,
+            prompt: turn.asked.question.clone(),
+            answer: turn.answer.clone(),
+            status: turn.state,
+            created_at: moment(turn.asked_at_ms),
+            flagged: turn.flag.is_some(),
+            flag_note: turn.flag.clone().unwrap_or_default(),
+            outside_text: turn.outside_text,
+            covers: turn.offered.clone(),
+            changed: self.changed.contains(&run.0),
+            versions: versions(self.held, run)
+                .into_iter()
+                .map(|run| run.0)
+                .collect(),
+            given: serde_json::from_value(turn.asked.given.clone()).unwrap_or_default(),
+            files: self.files.get(&run.0).cloned().unwrap_or_default(),
+        }
+    }
 }
 
 /// A conversation with the turns of the way it now goes, oldest first.
 pub async fn get(
     pool: &PgPool,
+    stores: &Stores,
     thread: Uuid,
 ) -> Result<Option<(ThreadRow, Vec<TurnRow>)>, AppError> {
-    let head: Option<ThreadRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at, {STANDING_COLUMNS},
-                (select count(*) from agent_turns_of(t.id)) as turns,
-                '' as preview, null::text as hit
-         from agent_threads t where t.id = $1 and t.deleted_at is null",
-    )))
-    .bind(thread)
-    .fetch_optional(pool)
-    .await?;
-    let Some(head) = head else { return Ok(None) };
-    let tip: Option<Uuid> = sqlx::query_scalar("select tip_run from agent_threads where id = $1")
-        .bind(thread)
-        .fetch_one(pool)
-        .await?;
-    let turns = turns_to(pool, thread, tip).await?;
-    Ok(Some((head, turns)))
+    let Some(conversation) = current(stores, thread).await? else {
+        return Ok(None);
+    };
+    let held = stores.conversations.turns(conversation.id).await?;
+    let shown = Shown::read(pool, thread, &held).await?;
+    let way = way_to(&held, conversation.last);
+    let turns = way.into_iter().map(|turn| shown.row(turn)).collect();
+    let its_own = held
+        .iter()
+        .rfind(|turn| turn.conversation == conversation.id);
+    let listed = Listed {
+        turns: u32::try_from(held.len()).unwrap_or(u32::MAX),
+        newest: its_own.map(|turn| turn.state),
+        preview: String::new(),
+        hit: None,
+        conversation,
+    };
+    Ok(Some((Beside::read(pool, stores).await?.row(listed), turns)))
 }
 
 /// Marks the answer of `run` wrong, with the owner's words about it (or none), or takes the mark back when `note` is `None`.
 /// False when no turn belongs to `run`.
-pub async fn flag_wrong(pool: &PgPool, run: Uuid, note: Option<&str>) -> Result<bool, AppError> {
-    let note = note.map(|text| {
-        text.trim()
-            .chars()
-            .take(MAX_FLAG_NOTE_CHARS)
-            .collect::<String>()
-    });
-    let done = sqlx::query(
-        "update agent_thread_turns
-         set flagged_at = case when $2::text is null then null else coalesce(flagged_at, now()) end,
-             flag_note = coalesce($2, '')
-         where run_id = $1",
-    )
-    .bind(run)
-    .bind(note)
-    .execute(pool)
-    .await?;
-    Ok(done.rows_affected() > 0)
+pub async fn flag_wrong(stores: &Stores, run: Uuid, note: Option<&str>) -> Result<bool, AppError> {
+    let note: Option<String> =
+        note.map(|text| text.trim().chars().take(MAX_FLAG_NOTE_CHARS).collect());
+    Ok(stores
+        .conversations
+        .flag(RunId(run), note.as_deref())
+        .await?)
 }
 
 /// Applies `patch`; false when there is no such thread. Bringing a deleted one back also puts back what clearing it set
 /// aside (`thread_clear`).
-pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, AppError> {
-    let title = patch
-        .title
-        .as_deref()
-        .map(|t| t.trim().chars().take(MAX_TITLE_CHARS).collect::<String>());
-    let mut tx = pool.begin().await?;
-    let done = sqlx::query(
-        "update agent_threads set
-            title = coalesce($2, title),
-            pinned = coalesce($3, pinned),
-            archived_at = case when $4::boolean is null then archived_at when $4 then coalesce(archived_at, now()) else null end,
-            deleted_at = case when $5::boolean is null then deleted_at when $5 then coalesce(deleted_at, now()) else null end,
-            left_out = coalesce($6, left_out),
-            paused_at = case when $7::boolean is null then paused_at when $7 then coalesce(paused_at, now()) else null end
-         where id = $1",
-    )
-    .bind(thread)
-    .bind(title)
-    .bind(patch.pinned)
-    .bind(patch.archived)
-    .bind(patch.deleted)
-    .bind(patch.left_out)
-    .bind(patch.paused)
-    .execute(&mut *tx)
-    .await?;
+pub async fn update(
+    pool: &PgPool,
+    stores: &Stores,
+    thread: Uuid,
+    patch: Patch,
+) -> Result<bool, AppError> {
+    let change = ConversationChange {
+        title: patch
+            .title
+            .map(|title| title.trim().chars().take(MAX_TITLE_CHARS).collect()),
+        pinned: patch.pinned,
+        archived: patch.archived,
+        deleted: patch.deleted,
+        paused: patch.paused,
+        left_out: patch.left_out,
+        last: None,
+    };
+    let id = ConversationId(thread);
+    if !stores.conversations.change(id, change).await? {
+        return Ok(false);
+    }
     match patch.deleted {
-        Some(false) => thread_clear::undo(&mut tx, thread).await?,
-        Some(true) => waiting::hold_for_deleted(&mut tx, thread).await?,
+        Some(false) => thread_clear::undo(pool, stores, thread).await?,
+        Some(true) => waiting::hold_for_deleted(pool, thread).await?,
         None => {}
     }
-    tx.commit().await?;
-    Ok(done.rows_affected() > 0)
+    Ok(true)
 }
 
 #[cfg(test)]
@@ -798,7 +720,7 @@ mod tests {
     #[test]
     fn a_conversation_stands_as_its_live_run_does_and_then_as_its_last_turn_ended() {
         let now = OffsetDateTime::UNIX_EPOCH + time::Duration::days(10);
-        let row = |last: &str, waiting: bool, hours_ago: i64| ThreadRow {
+        let row = |last: TurnState, waiting: bool, hours_ago: i64| ThreadRow {
             id: Uuid::nil(),
             title: String::new(),
             pinned: false,
@@ -809,25 +731,25 @@ mod tests {
             hit: None,
             about_scope: None,
             about_ref: None,
-            last_status: Some(last.to_owned()),
+            last_status: Some(last),
             waiting,
             paused: false,
             in_line: false,
         };
         let live = |waiting, held| Some(Live { waiting, held });
 
-        let running = row("running", false, 0);
+        let running = row(TurnState::Running, false, 0);
         assert_eq!(running.standing(live(false, false), now), Standing::Running);
         assert_eq!(running.standing(live(false, true), now), Standing::Paused);
         assert_eq!(running.standing(live(true, true), now), Standing::NeedsYou);
         let ended = |last, waiting, hours| row(last, waiting, hours).standing(None, now);
-        assert_eq!(ended("finished", true, 100), Standing::NeedsYou);
-        assert_eq!(ended("finished", false, 1), Standing::Done);
-        assert_eq!(ended("finished", false, 25), Standing::Idle);
-        assert_eq!(ended("failed", false, 100), Standing::Failed);
-        assert_eq!(ended("stopped", false, 1), Standing::Idle);
+        assert_eq!(ended(TurnState::Finished, true, 100), Standing::NeedsYou);
+        assert_eq!(ended(TurnState::Finished, false, 1), Standing::Done);
+        assert_eq!(ended(TurnState::Finished, false, 25), Standing::Idle);
+        assert_eq!(ended(TurnState::Failed, false, 100), Standing::Failed);
+        assert_eq!(ended(TurnState::Stopped, false, 1), Standing::Idle);
 
-        let mut held = row("finished", false, 1);
+        let mut held = row(TurnState::Finished, false, 1);
         held.in_line = true;
         assert_eq!(held.standing(None, now), Standing::Queued);
         assert_eq!(
@@ -852,10 +774,5 @@ mod tests {
             "Plan the series (copy)"
         );
         assert_eq!(copy_title(&"x".repeat(80)).chars().count(), MAX_TITLE_CHARS);
-    }
-
-    #[test]
-    fn like_wildcards_in_a_search_are_taken_literally() {
-        assert_eq!(like_pattern("50%_x"), "%50\\%\\_x%");
     }
 }

@@ -12,16 +12,22 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 async fn answered(pool: &PgPool, thread: Uuid, prompt: &str) -> Uuid {
     let run = Uuid::now_v7();
-    threads::begin_turn(pool, thread, run, prompt)
+    threads::begin_turn(&stores(pool), thread, run, prompt)
         .await
         .expect("begin");
-    threads::end_turn(pool, run, "an answer", Ending::Finished, &TookIn::default())
-        .await
-        .expect("end");
+    threads::end_turn(
+        &stores(pool),
+        run,
+        "an answer",
+        Ending::Finished,
+        &TookIn::default(),
+    )
+    .await
+    .expect("end");
     run
 }
 
@@ -47,7 +53,7 @@ async fn ready(pool: &PgPool) -> Vec<Uuid> {
 }
 
 async fn prompts(pool: &PgPool, thread: Uuid) -> Vec<String> {
-    let (_, turns) = threads::get(pool, thread)
+    let (_, turns) = threads::get(pool, &stores(pool), thread)
         .await
         .expect("get")
         .expect("a conversation");
@@ -57,14 +63,18 @@ async fn prompts(pool: &PgPool, thread: Uuid) -> Vec<String> {
 #[tokio::test]
 async fn a_message_starts_after_its_own_conversation_and_beside_the_others() {
     let pool = fresh_database().await;
-    let busy = threads::create(&pool, "busy").await.expect("thread");
+    let busy = threads::create(&stores(&pool), "busy")
+        .await
+        .expect("thread");
     let running = Uuid::now_v7();
-    threads::begin_turn(&pool, busy, running, "first")
+    threads::begin_turn(&stores(&pool), busy, running, "first")
         .await
         .expect("begin");
     let second = leave(&pool, busy, "second").await;
     let third = leave(&pool, busy, "third").await;
-    let free = threads::create(&pool, "free").await.expect("thread");
+    let free = threads::create(&stores(&pool), "free")
+        .await
+        .expect("thread");
     let other = leave(&pool, free, "other").await;
 
     assert_eq!(
@@ -72,9 +82,15 @@ async fn a_message_starts_after_its_own_conversation_and_beside_the_others() {
         [other],
         "`busy` is still being answered"
     );
-    threads::end_turn(&pool, running, "done", Ending::Finished, &TookIn::default())
-        .await
-        .expect("end");
+    threads::end_turn(
+        &stores(&pool),
+        running,
+        "done",
+        Ending::Finished,
+        &TookIn::default(),
+    )
+    .await
+    .expect("end");
     assert_eq!(ready(&pool).await, [second, other], "one at a time");
 
     let (_, request) = waiting::claim(&pool, second)
@@ -90,7 +106,9 @@ async fn a_message_starts_after_its_own_conversation_and_beside_the_others() {
         "a second server leaves it alone"
     );
     assert_eq!(
-        waiting::take_back(&pool, second).await.expect("take back"),
+        waiting::take_back(&pool, &stores(&pool), second)
+            .await
+            .expect("take back"),
         TakenBack::Started
     );
     waiting::fail(&pool, second, "the assistant is switched off")
@@ -102,7 +120,9 @@ async fn a_message_starts_after_its_own_conversation_and_beside_the_others() {
         "the third was written to follow the second"
     );
     assert_eq!(
-        waiting::take_back(&pool, second).await.expect("take back"),
+        waiting::take_back(&pool, &stores(&pool), second)
+            .await
+            .expect("take back"),
         TakenBack::Yes
     );
     assert_eq!(ready(&pool).await, [third, other]);
@@ -111,13 +131,15 @@ async fn a_message_starts_after_its_own_conversation_and_beside_the_others() {
 #[tokio::test]
 async fn a_paused_conversation_holds_what_waits_in_it_until_it_goes_on() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "one").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "one")
+        .await
+        .expect("thread");
     let run = leave(&pool, thread, "draw it").await;
-    threads::set_paused(&pool, thread, true)
+    threads::set_paused(&stores(&pool), thread, true)
         .await
         .expect("pause");
     assert!(ready(&pool).await.is_empty());
-    threads::set_paused(&pool, thread, false)
+    threads::set_paused(&stores(&pool), thread, false)
         .await
         .expect("go on");
     assert_eq!(ready(&pool).await, [run]);
@@ -126,7 +148,9 @@ async fn a_paused_conversation_holds_what_waits_in_it_until_it_goes_on() {
 #[tokio::test]
 async fn deleting_a_conversation_keeps_the_words_but_never_sends_them_later() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "one").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "one")
+        .await
+        .expect("thread");
     answered(&pool, thread, "first").await;
     leave(&pool, thread, "draw it").await;
     for deleted in [true, false] {
@@ -134,7 +158,9 @@ async fn deleting_a_conversation_keeps_the_words_but_never_sends_them_later() {
             deleted: Some(deleted),
             ..Patch::default()
         };
-        threads::update(&pool, thread, patch).await.expect("patch");
+        threads::update(&pool, &stores(&pool), thread, patch)
+            .await
+            .expect("patch");
         assert!(ready(&pool).await.is_empty());
     }
     let left = waiting::of_thread(&pool, thread).await.expect("waiting");
@@ -145,16 +171,26 @@ async fn deleting_a_conversation_keeps_the_words_but_never_sends_them_later() {
 #[tokio::test]
 async fn taking_back_a_first_message_takes_the_conversation_opened_for_it() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "one").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "one")
+        .await
+        .expect("thread");
     let run = leave(&pool, thread, "draw it").await;
-    waiting::take_back(&pool, run).await.expect("take back");
-    assert!(!threads::exists(&pool, thread).await.expect("exists"));
+    waiting::take_back(&pool, &stores(&pool), run)
+        .await
+        .expect("take back");
+    assert!(
+        !threads::exists(&stores(&pool), thread)
+            .await
+            .expect("exists")
+    );
 }
 
 #[tokio::test]
 async fn the_line_has_an_end() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "one").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "one")
+        .await
+        .expect("thread");
     for _ in 0..MOST_WAITING {
         leave(&pool, thread, "again").await;
     }
@@ -169,14 +205,21 @@ async fn the_line_has_an_end() {
 #[tokio::test]
 async fn a_copy_shares_the_turns_so_far_and_then_goes_its_own_way() {
     let pool = fresh_database().await;
-    let original = threads::create(&pool, "queues").await.expect("thread");
+    let original = threads::create(&stores(&pool), "queues")
+        .await
+        .expect("thread");
     answered(&pool, original, "one").await;
     let two = answered(&pool, original, "two").await;
-    threads::begin_turn(&pool, original, Uuid::now_v7(), "still being answered")
-        .await
-        .expect("begin");
+    threads::begin_turn(
+        &stores(&pool),
+        original,
+        Uuid::now_v7(),
+        "still being answered",
+    )
+    .await
+    .expect("begin");
 
-    let copy = threads::copy(&pool, original)
+    let copy = threads::copy(&stores(&pool), original)
         .await
         .expect("copy")
         .expect("something to go on from");
@@ -192,22 +235,26 @@ async fn a_copy_shares_the_turns_so_far_and_then_goes_its_own_way() {
     );
 
     // A question of before the copy can be asked again in it, and shown both ways, without touching the original.
-    let before = threads::turn_before(&pool, copy, Place::InsteadOf(two))
+    let before = threads::turn_before(&stores(&pool), copy, Place::InsteadOf(two))
         .await
         .expect("place")
         .expect("it is a turn of the copy");
     let reworded = Uuid::now_v7();
-    threads::begin_turn_after(&pool, copy, reworded, before, "two, reworded", &[])
+    threads::begin_turn_after(&stores(&pool), copy, reworded, before, "two, reworded", &[])
         .await
         .expect("begin");
     assert_eq!(prompts(&pool, copy).await, ["one", "two, reworded"]);
-    assert!(threads::show(&pool, copy, two).await.expect("show"));
+    assert!(
+        threads::show(&stores(&pool), copy, two)
+            .await
+            .expect("show")
+    );
     assert_eq!(
         prompts(&pool, copy).await,
         ["one", "two", "three, in the copy"],
         "the way it had gone, not the original's"
     );
-    let (_, turns) = threads::get(&pool, original)
+    let (_, turns) = threads::get(&pool, &stores(&pool), original)
         .await
         .expect("get")
         .expect("it");
@@ -217,9 +264,11 @@ async fn a_copy_shares_the_turns_so_far_and_then_goes_its_own_way() {
 #[tokio::test]
 async fn a_copy_outlives_the_conversation_it_came_from() {
     let pool = fresh_database().await;
-    let original = threads::create(&pool, "queues").await.expect("thread");
+    let original = threads::create(&stores(&pool), "queues")
+        .await
+        .expect("thread");
     answered(&pool, original, "one").await;
-    let copy = threads::copy(&pool, original)
+    let copy = threads::copy(&stores(&pool), original)
         .await
         .expect("copy")
         .expect("a copy");
@@ -229,14 +278,21 @@ async fn a_copy_outlives_the_conversation_it_came_from() {
         .execute(&pool)
         .await
         .expect("delete");
-    assert_eq!(threads::purge_deleted(&pool, 30).await.expect("purge"), 1);
+    assert_eq!(
+        threads::purge_deleted(&stores(&pool), 30)
+            .await
+            .expect("purge"),
+        1
+    );
     assert_eq!(prompts(&pool, copy).await, ["one"]);
 }
 
 #[tokio::test]
 async fn a_pinned_question_shows_its_newest_answer_and_is_one_card_whatever_version_was_pinned() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "links").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "links")
+        .await
+        .expect("thread");
     let first = answered(&pool, thread, "Which links are broken?").await;
     answered(&pool, thread, "And which post has the most?").await;
     assert_eq!(
@@ -248,15 +304,22 @@ async fn a_pinned_question_shows_its_newest_answer_and_is_one_card_whatever_vers
     );
 
     let again = Uuid::now_v7();
-    threads::begin_turn_after(&pool, thread, again, None, "Which links are broken?", &[])
-        .await
-        .expect("begin");
+    threads::begin_turn_after(
+        &stores(&pool),
+        thread,
+        again,
+        None,
+        "Which links are broken?",
+        &[],
+    )
+    .await
+    .expect("begin");
     let card = &pinned_answers::list(&pool).await.expect("list")[0];
     assert!(card.asking);
     assert_eq!(card.answer, "an answer");
 
     threads::end_turn(
-        &pool,
+        &stores(&pool),
         again,
         "none now",
         Ending::Finished,
@@ -282,7 +345,9 @@ async fn a_pinned_question_shows_its_newest_answer_and_is_one_card_whatever_vers
 #[tokio::test]
 async fn a_pinned_question_says_why_it_was_not_asked_again_until_the_next_try() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "links").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "links")
+        .await
+        .expect("thread");
     let pinned = answered(&pool, thread, "Which links are broken?").await;
     pinned_answers::pin(&pool, pinned).await.expect("pin");
     let tried = Uuid::now_v7();
@@ -296,7 +361,7 @@ async fn a_pinned_question_says_why_it_was_not_asked_again_until_the_next_try() 
     let pause = |paused| {
         let pool = &pool;
         async move {
-            threads::set_paused(pool, thread, paused)
+            threads::set_paused(&stores(pool), thread, paused)
                 .await
                 .expect("pause")
         }
@@ -326,9 +391,11 @@ async fn a_pinned_question_says_why_it_was_not_asked_again_until_the_next_try() 
 #[tokio::test]
 async fn an_answer_still_being_written_is_not_pinned() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "links").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "links")
+        .await
+        .expect("thread");
     let run = Uuid::now_v7();
-    threads::begin_turn(&pool, thread, run, "Which links are broken?")
+    threads::begin_turn(&stores(&pool), thread, run, "Which links are broken?")
         .await
         .expect("begin");
     assert_eq!(pinned_answers::pin(&pool, run).await.expect("pin"), None);

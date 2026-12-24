@@ -8,6 +8,7 @@ use std::sync::Arc;
 use agent_core::{
     EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolErrorClass, ToolName,
 };
+use agent_ports::stores::TurnSearch;
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -39,6 +40,7 @@ const MAX_FOUND: usize = 10;
 struct SearchConversations {
     descriptor: ToolDescriptor,
     pool: PgPool,
+    turns: Arc<dyn TurnSearch>,
 }
 
 #[derive(Deserialize)]
@@ -76,7 +78,7 @@ impl Tool for SearchConversations {
                     .in_run(context.run.0),
             )
             .await;
-            let found = turn_search::search(&self.pool, &args.query, limit, embedder.as_ref())
+            let found = turn_search::search(&*self.turns, &args.query, limit, embedder.as_ref())
                 .await
                 .map_err(|error| ToolError {
                     class: ToolErrorClass::Failed,
@@ -325,7 +327,10 @@ pub async fn reverse(
 }
 
 /// The pack's read-only tool (tier T0), registered apart from the one that proposes a change (tier T1).
-pub fn read_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn read_tools(
+    pool: &PgPool,
+    turns: Arc<dyn TurnSearch>,
+) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![
         Arc::new(SearchConversations {
             descriptor: ToolDescriptor {
@@ -353,6 +358,7 @@ pub fn read_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
                 owner_when_tainted: false,
             },
             pool: pool.clone(),
+            turns,
         }),
         Arc::new(Review {
             descriptor: ToolDescriptor {

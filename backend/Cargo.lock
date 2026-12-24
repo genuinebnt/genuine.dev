@@ -166,6 +166,7 @@ dependencies = [
  "agent-ports",
  "agent-runtime",
  "agent-testkit",
+ "pgvector",
  "serde_json",
  "sqlx",
  "testcontainers",

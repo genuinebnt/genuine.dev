@@ -139,7 +139,7 @@ async fn fork_run(
         ));
     }
     // Going on from here is going on with a conversation the owner paused.
-    threads::set_paused(&pool, thread, false).await?;
+    threads::set_paused(&state.run_stores, thread, false).await?;
     fork::lay_down(&pool, user.user_id, old, &source, run, &kept).await?;
     let launched = hub.resume(
         Class::Interactive,
@@ -150,10 +150,10 @@ async fn fork_run(
     );
     if let Err(refused) = launched {
         run_index::finish(&pool, run.0, "interrupted", None).await?;
-        threads::withdraw_turn(&pool, run.0, None, source.tip_run).await?;
+        threads::withdraw_turn(&state.run_stores, run.0, None, source.tip_run).await?;
         return Err(not_launched(&hub, refused));
     }
-    follow_run(&hub, &pool, run);
+    follow_run(&hub, &pool, &state.run_stores, run);
     Ok(Json(Forked {
         run: run.0,
         thread: source.thread_id,

@@ -246,3 +246,9 @@ pub async fn save_note(
         Err(error) => (422, json!({ "error": error.to_string() })),
     }
 }
+
+/// The assistant's stores in the database of `pool`.
+#[allow(dead_code)]
+pub fn stores(pool: &PgPool) -> genuine_dev::infra::agent::stores::Stores {
+    genuine_dev::infra::agent::stores::Stores::postgres(pool)
+}

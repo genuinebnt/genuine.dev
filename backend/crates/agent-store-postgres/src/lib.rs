@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod conversations;
 mod grouped;
 mod proposals;
 
@@ -18,6 +19,7 @@ use agent_ports::{
 };
 use sqlx::PgPool;
 
+pub use conversations::PgConversations;
 pub use proposals::PgProposals;
 
 /// The SQL that creates the tables. A host adds it to its own numbered migrations.
@@ -28,6 +30,10 @@ pub const LEDGER_MIGRATION_SQL: &str = include_str!("../migrations/0002_agent_le
 
 /// The SQL for the table of [`PgProposals`].
 pub const PROPOSALS_MIGRATION_SQL: &str = include_str!("../migrations/0003_agent_proposals.sql");
+
+/// The SQL for the tables of [`PgConversations`]. It needs the pgvector extension.
+pub const CONVERSATIONS_MIGRATION_SQL: &str =
+    include_str!("../migrations/0004_agent_conversations.sql");
 
 /// The run log, over a connection pool the host owns.
 #[derive(Debug, Clone)]

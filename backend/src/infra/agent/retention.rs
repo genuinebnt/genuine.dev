@@ -6,6 +6,7 @@
 
 use sqlx::PgPool;
 
+use super::stores::Stores;
 use crate::error::AppError;
 use crate::infra::jobs::{JobOutcome, counted};
 
@@ -95,64 +96,72 @@ pub async fn trim_summaries(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
+/// One step of the daily job. The steps fail with errors of different kinds, and only the words are logged.
+fn swept<E: std::fmt::Display>(
+    what: &'static str,
+    outcome: Result<u64, E>,
+) -> (&'static str, Result<u64, String>) {
+    (what, outcome.map_err(|error| error.to_string()))
+}
+
 /// The daily job: shrinks the action journal and deletes what the assistants left behind once its keep time is over (step
 /// logs, tool notes, artifacts, run summaries, trashed memories, deleted conversations, read events). One that fails does
 /// not stop the others.
-pub async fn clear_old(pool: &PgPool) -> JobOutcome {
+pub async fn clear_old(pool: &PgPool, stores: &Stores) -> JobOutcome {
     let journal_days = crate::infra::ai_usage::load_features(pool)
         .await
         .journal_keep_days;
     let keeping = super::keeping::load(pool).await?;
     let detail_days = keeping.run_detail_days;
     let cleared = [
-        (
+        swept(
             "the action journal",
             super::journal::compact(pool, journal_days).await,
         ),
-        ("run logs", trim_step_logs(pool, detail_days).await),
-        ("tool notes", trim_frames(pool, detail_days).await),
-        ("skill notes", trim_skill_notes(pool, detail_days).await),
-        ("artifacts", trim_artifacts(pool, detail_days).await),
-        (
+        swept("run logs", trim_step_logs(pool, detail_days).await),
+        swept("tool notes", trim_frames(pool, detail_days).await),
+        swept("skill notes", trim_skill_notes(pool, detail_days).await),
+        swept("artifacts", trim_artifacts(pool, detail_days).await),
+        swept(
             "run summaries",
             trim_summaries(pool, KEEP_SUMMARY_DAYS).await,
         ),
-        (
+        swept(
             "trashed memories",
             super::memory_cleanup::purge_trashed(pool, super::memory_cleanup::TRASH_DAYS).await,
         ),
-        (
+        swept(
             "cleared conversations",
-            super::thread_clear::purge(pool).await,
+            super::thread_clear::purge(pool, stores).await,
         ),
-        (
+        swept(
             "old conversations",
             match keeping.conversation_months {
                 Some(months) => super::keeping::retire_conversations(pool, months).await,
                 None => Ok(0),
             },
         ),
-        (
+        swept(
             "deleted conversations",
-            super::threads::purge_deleted(pool, super::threads::DELETED_KEEP_DAYS).await,
+            super::threads::purge_deleted(stores, super::threads::DELETED_KEEP_DAYS).await,
         ),
-        (
+        swept(
             "files no message has",
             super::files::trim_unsent(pool, super::files::UNSENT_KEEP_DAYS).await,
         ),
-        (
+        swept(
             "answers for readers",
             super::guest_answers::purge(pool).await,
         ),
-        (
+        swept(
             "events",
             crate::infra::events::trim(pool, crate::infra::events::KEEP_DAYS).await,
         ),
-        (
+        swept(
             "AI requests",
             crate::infra::ai_usage::keep::trim(pool).await,
         ),
-        (
+        swept(
             "memory recalls",
             super::memory::trim_recalls(pool, RECALL_KEEP_DAYS).await,
         ),

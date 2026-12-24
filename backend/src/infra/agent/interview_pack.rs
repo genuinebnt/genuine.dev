@@ -11,8 +11,8 @@ use agent_core::{
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
 
+use super::stores::Stores;
 use super::threads;
 use crate::domain::start_post::{self, DraftBlock, SourceFact};
 
@@ -114,7 +114,7 @@ fn failed(error: impl std::fmt::Display) -> ToolError {
 
 struct WriteSection {
     descriptor: ToolDescriptor,
-    pool: PgPool,
+    stores: Stores,
 }
 
 impl Tool for WriteSection {
@@ -128,7 +128,7 @@ impl Tool for WriteSection {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let answers = threads::said(&self.pool, Some(context.run.0))
+            let answers = threads::said(&self.stores, Some(context.run.0))
                 .await
                 .map_err(failed)?;
             if answers.is_empty() {
@@ -140,7 +140,7 @@ impl Tool for WriteSection {
 }
 
 /// The pack's tools, ready to register at tier T0.
-pub fn tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(stores: &Stores) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![Arc::new(WriteSection {
         descriptor: ToolDescriptor {
             name: ToolName::new(WRITE_SECTION)?,
@@ -176,7 +176,7 @@ pub fn tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
             requires_owner: false,
             owner_when_tainted: false,
         },
-        pool: pool.clone(),
+        stores: stores.clone(),
     })])
 }
 

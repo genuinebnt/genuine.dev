@@ -19,7 +19,7 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 async fn keep(pool: &PgPool, body: &str) -> Uuid {
     match memory::keep(pool, body, false, None)
@@ -420,12 +420,12 @@ async fn an_edited_memory_loses_its_vector_and_only_the_missing_ones_are_embedde
 #[tokio::test]
 async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
     let pool = fresh_database().await;
-    let thread = genuine_dev::infra::agent::threads::create(&pool, "Digest")
+    let thread = genuine_dev::infra::agent::threads::create(&stores(&pool), "Digest")
         .await
         .expect("thread");
     let run = Uuid::now_v7();
     genuine_dev::infra::agent::threads::begin_turn(
-        &pool,
+        &stores(&pool),
         thread,
         run,
         "When does the digest go out?",
@@ -433,7 +433,7 @@ async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
     .await
     .expect("begin");
     genuine_dev::infra::agent::threads::end_turn(
-        &pool,
+        &stores(&pool),
         run,
         "Mondays at nine.",
         genuine_dev::infra::agent::threads::Ending::Finished,
@@ -441,7 +441,9 @@ async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
     )
     .await
     .expect("end");
-    let tool = memory_pack::read_tools(&pool).expect("tools").remove(0);
+    let tool = memory_pack::read_tools(&pool, stores(&pool).turns)
+        .expect("tools")
+        .remove(0);
 
     let answer = tool
         .call(
@@ -552,7 +554,7 @@ async fn the_review_names_alike_memories_of_one_scope_and_the_ones_nobody_recall
 async fn the_review_tool_reads_and_changes_nothing() {
     let pool = fresh_database().await;
     keep(&pool, "Newsletter goes out on Mondays").await;
-    let tool = memory_pack::read_tools(&pool)
+    let tool = memory_pack::read_tools(&pool, stores(&pool).turns)
         .expect("tools")
         .into_iter()
         .find(|tool| tool.descriptor().name.as_str() == memory_pack::REVIEW)
@@ -733,7 +735,7 @@ impl genuine_dev::app::ports::TextModel for Says {
 
 async fn said(pool: &PgPool, thread: Uuid, prompt: &str) -> Uuid {
     let run = Uuid::now_v7();
-    threads::begin_turn(pool, thread, run, prompt)
+    threads::begin_turn(&stores(pool), thread, run, prompt)
         .await
         .expect("turn");
     sqlx::query("update agent_thread_turns set status = 'finished' where run_id = $1")
@@ -747,7 +749,9 @@ async fn said(pool: &PgPool, thread: Uuid, prompt: &str) -> Uuid {
 #[tokio::test]
 async fn a_suggestion_adds_a_proposed_note_once_and_never_again_after_it_is_rejected() {
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "Chat").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "Chat")
+        .await
+        .expect("thread");
     let run = said(&pool, thread, "Please never use semicolons in my posts.").await;
     let model = Says(
         r#"{"notes":[{"note":"Never use semicolons in posts.","quote":"never use semicolons"}]}"#,
@@ -820,7 +824,9 @@ async fn a_suggestion_run_that_fails_does_not_use_up_the_messages() {
         }
     }
     let pool = fresh_database().await;
-    let thread = threads::create(&pool, "Chat").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "Chat")
+        .await
+        .expect("thread");
     said(&pool, thread, "Please never use semicolons in my posts.").await;
 
     assert!(
@@ -1024,7 +1030,9 @@ async fn a_memory_remembers_the_questions_it_was_shown_for_and_old_records_are_t
     let pool = fresh_database().await;
     let id = keep(&pool, "Prefers short posts").await;
     let other = keep(&pool, "Newsletter goes out on Mondays").await;
-    let thread = threads::create(&pool, "Chat").await.expect("thread");
+    let thread = threads::create(&stores(&pool), "Chat")
+        .await
+        .expect("thread");
     let asked = said(&pool, thread, "How long should this intro be?").await;
     let shown = memory::get(&pool, id).await.expect("db").expect("memory");
 
