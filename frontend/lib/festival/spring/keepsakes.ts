@@ -161,22 +161,22 @@ export function keepsakes(look: Look, { flowers: { blossom, petal, pinks, bark }
       at(g, 13.4, -7.8, 0.66, () => bird(g, 0, 0, 1, -1, light ? [132, 150, 72] : [172, 188, 112], since, true), -drinks * 0.34);
     });
 
+  /** 15 across, afloat at 0. */
+  const paperBoat = (g: Pen) => {
+    form(g, "M-3.4 -3.6 L0 -8.8 L3.4 -3.6 Z", paper, 0.5);
+    const hull = "M-7.6 -4.8 L-3 -3.4 L0 -4.4 L3 -3.4 L7.6 -4.8 L4.6 0 H-4.6 Z";
+    form(g, hull, light ? tone(0.2, IRON) : paper, 0.55);
+    inside(g, hull, () => draw(g, "M-8 -1.6 H8", 1, wash(vermilion, 0.7)));
+  };
   /** On what is too small to hold more: a flower that has come down whole, or a paper boat. */
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) =>
     at(g, x, y, size, () => {
-      if (i % 2) {
-        const folded = light ? tone(0.2, IRON) : paper;
-        form(g, "M-3.4 -3.6 L0 -8.8 L3.4 -3.6 Z", paper, 0.5);
-        const hull = "M-7.6 -4.8 L-3 -3.4 L0 -4.4 L3 -3.4 L7.6 -4.8 L4.6 0 H-4.6 Z";
-        form(g, hull, folded, 0.55);
-        inside(g, hull, () => draw(g, "M-8 -1.6 H8", 1, wash(vermilion, 0.7)));
-        return;
-      }
+      if (i % 2) return paperBoat(g);
       petal(g, -8, -1.2, 0.1, 4.6, 0.6);
       blossom(g, 0, -4, 4.8, 0.3, 0.86, light ? 1 : 0.88);
       blossom(g, 6.4, -2.8, 3.4, 1.2, 0.7, light ? 1 : 0.8);
     });
 
   const onCards: OnCards = { things: [tea, stone, dumplings, streamers, spout, crane, tray], half: 18, tall: 31, trifle };
-  return { onCards, trifle };
+  return { onCards, trifle, paperBoat };
 }

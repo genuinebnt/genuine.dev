@@ -1,11 +1,18 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { eel } from "./eel";
+import { hologram } from "./hologram";
+import { shows } from "./shows";
 import type { Sign, Signs } from "./signs";
 
 /** Where the wet street begins, and the line the train runs on. */
 const STREET = 168;
 const RAIL = 116;
 const STATION = 1236;
+/** The roof with the hologram over it, at one end of the harbour, and the television at the other. */
+const HOLOGRAM = { x: 1012, roof: 90 };
+const TELEVISION = { x: 1354, y: 66 };
+const AIRBORNE = { x: 1184, y: 30 };
 
 /** So many burn before anything is read: a city with all its signs dark is no city at night. */
 const ALWAYS_LIT = 4;
@@ -14,26 +21,30 @@ const ALWAYS_LIT = 4;
 export const SIGNS: Sign[] = [
   { x: 1287, y: 84, kind: "tall", says: "RUST", ink: "pink", size: 8.6 },
   { x: 1101, y: 141, kind: "flat", says: "{ }", ink: "cyan", size: 8 },
-  { x: 1394, y: 72, kind: "round", says: "λ", ink: "amber", size: 11 },
+  { x: 1420, y: 72, kind: "round", says: "λ", ink: "amber", size: 11 },
   { x: 1186, y: 87, kind: "tall", says: "0xF", ink: "cyan", size: 7.6 },
   { x: 1337, y: 146, kind: "flat", says: "=>", ink: "pink", size: 7.6 },
-  { x: 1030, y: 100, kind: "tall", says: "fn", ink: "violet", size: 8 },
+  { x: 1041, y: 104, kind: "tall", says: "fn", ink: "violet", size: 8 },
   { x: 1160, y: 147, kind: "round", says: "&", ink: "lime", size: 7.4 },
   { x: 1418, y: 128, kind: "tall", says: "<T>", ink: "cyan", size: 7 },
   { x: 1246, y: 145, kind: "flat", says: "async", ink: "amber", size: 6.6 },
   { x: 1142, y: 62, kind: "flat", says: "::", ink: "pink", size: 8 },
   { x: 1372, y: 128, kind: "tall", says: "if", ink: "lime", size: 6.8 },
-  { x: 1065, y: 146, kind: "flat", says: "#!", ink: "amber", size: 6.8 },
-  { x: 1330, y: 46, kind: "bare", says: "log", ink: "violet", size: 9 },
+  { x: 1058, y: 146, kind: "flat", says: "#!/bin/fish", ink: "amber", size: 5.8 },
+  { x: 1307, y: 47, kind: "bare", says: "log", ink: "violet", size: 9 },
   { x: 1209, y: 150, kind: "flat", says: "mut", ink: "cyan", size: 6.2 },
   { x: 1000, y: 132, kind: "tall", says: "io", ink: "pink", size: 6.6 },
   { x: 1296, y: 150, kind: "round", says: "?", ink: "violet", size: 6.6 },
 ];
 
-/** A city at the edge of the water in the rain: its signs come on as a reader finishes posts, and an airship with an advert hangs over it. */
-export function city(look: Look, { ink, tube, sign, letters, box }: Signs) {
+/** A city at the edge of the water in the rain: its signs come on as a reader finishes posts, a hologram stands over a noodle bar and a television hangs on a house. */
+export function city(look: Look, neon: Signs) {
+  const { ink, tube, sign } = neon;
   const { light, tone, ground, finished } = look;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
+  const { projector, billboards, flying } = shows(look, neon);
+  const show = hologram(look, neon);
+  const swimmer = eel(look, neon);
   const lit = (i: number) => (i < finished + ALWAYS_LIT ? 1 : 0);
   const line = (k: number) => tone(k, ink.line);
 
@@ -168,17 +179,27 @@ export function city(look: Look, { ink, tube, sign, letters, box }: Signs) {
     const T: [number, [number, number][], number, number][] = [
       [905, [[15, 122], [9, 112]], 2, 31],
       [952, [[19, 108], [13, 92]], 1, 32],
-      [1008, [[17, 92], [12, 74]], 0, 33],
-      [1066, [[21, 98], [15, 78]], 2, 34],
+      [1070, [[21, 106], [15, 92]], 2, 34],
       [1120, [[17, 64], [11, 48]], 3, 35],
       [1166, [[15, 82], [10, 60]], 0, 36],
       [1307, [[18, 56], [12, 34]], 1, 38],
-      [1360, [[20, 78], [14, 62]], 3, 39],
+      [1360, [[34, 43], [15, 35]], 3, 39],
       [1412, [[21, 52], [15, 32]], 0, 40],
     ];
-    for (const [x, steps, top, seed] of T) roof(g, x, tower(g, x, steps, face + (seed % 3) * 0.018, seed), top, face);
+    for (const [x, steps, top, seed] of T) {
+      const y = tower(g, x, steps, face + (seed % 3) * 0.018, seed);
+      roof(g, x, y, top, face);
+    }
+    // The house that carries the hologram stands before the others, wide enough for its lamp.
+    const near = face * 1.3;
+    tower(g, HOLOGRAM.x, [[31, 108], [24, HOLOGRAM.roof]], near, 33);
+    g.save();
+    g.translate(HOLOGRAM.x, HOLOGRAM.roof);
+    g.scale(1.3, 1.3);
+    projector(g);
+    g.restore();
     // Bridges from one tower to the next.
-    for (const [a, b, y] of [[1022, 1050, 118], [1134, 1154, 96], [1324, 1342, 92], [1378, 1394, 108]]) {
+    for (const [a, b, y] of [[1134, 1154, 96], [1324, 1342, 92], [1378, 1394, 108]]) {
       g.fillStyle = tone(face * 1.4, ink.wall);
       g.fillRect(a, y, b - a, 5);
       g.fillStyle = light ? "rgba(255,255,255,.6)" : `rgba(${ink.lamp},.6)`;
@@ -300,7 +321,7 @@ export function city(look: Look, { ink, tube, sign, letters, box }: Signs) {
   const wires = (g: Pen) => {
     g.strokeStyle = tone(light ? 0.42 : 0.36, ink.line);
     g.lineWidth = 0.5;
-    for (const [a, ya, b, yb, sag] of [[1024, 84, 1108, 70, 13], [1024, 88, 1108, 76, 16], [1178, 70, 1292, 60, 20], [1180, 76, 1290, 68, 18], [1322, 66, 1396, 50, 12], [960, 100, 1000, 88, 7]]) {
+    for (const [a, ya, b, yb, sag] of [[1084, 91, 1108, 70, 6], [1084, 94, 1108, 76, 7], [1178, 70, 1292, 60, 20], [1180, 76, 1290, 68, 18], [1322, 66, 1396, 50, 12], [964, 99, 989, 94, 5]]) {
       g.beginPath();
       g.moveTo(a, ya);
       g.quadraticCurveTo((a + b) / 2, (ya + yb) / 2 + sag, b, yb);
@@ -401,52 +422,6 @@ export function city(look: Look, { ink, tube, sign, letters, box }: Signs) {
   };
 
   // ── What moves ──
-  /** An airship that sells something. Whoever looks up has a blocker on. */
-  const advert = (g: Pen, x: number, y: number, s: number, q: number) => {
-    g.save();
-    g.translate(x, y);
-    g.scale(s, s);
-    g.lineJoin = "round";
-    const hull = (k: number) => tone(light ? k : k * 0.8, ink.wall);
-    const shape = (d: string, colour: string) => {
-      const path = new Path2D(d);
-      g.fillStyle = colour;
-      g.fill(path);
-      g.strokeStyle = line(light ? 0.6 : 0.34);
-      g.lineWidth = 0.6;
-      g.stroke(path);
-    };
-    if (!light) glow(g, 2, 0, 50, ink.pink, 0.2);
-    shape("M-32-2L-43-13L-37-13L-25-5ZM-32 2L-43 13L-37 13L-25 5Z", hull(0.5));
-    shape("M-39 0C-32-11-12-14.6 6-14.6C25-14.6 38-8 41 0C38 8 25 14.6 6 14.6C-12 14.6-32 11-39 0Z", hull(0.34));
-    g.strokeStyle = line(light ? 0.36 : 0.22);
-    g.lineWidth = 0.4;
-    g.stroke(new Path2D("M-37-3C-20-8.4 24-9.4 39.6-3M-37 3C-20 8.4 24 9.4 39.6 3"));
-    shape("M-6 14.4L-4.6 19.4L14.6 19.4L17 14.2Z", hull(0.5));
-    g.fillStyle = light ? "#fff" : `rgb(${ink.lamp})`;
-    for (let i = 0; i < 4; i++) g.fillRect(-2 + i * 4.2, 15.8, 2.6, 1.7);
-    // The screen along its side.
-    g.fillStyle = box;
-    g.beginPath();
-    g.roundRect(-24, -6.4, 53, 12.8, 1.6);
-    g.fill();
-    tube(g, ink.pink, 1, 0.5, () => {
-      g.beginPath();
-      g.roundRect(-23.2, -5.6, 51.4, 11.2, 1.2);
-      g.stroke();
-    });
-    letters(g, "ad blocked", 2.6, 0.4, 7.4, ink.cyan, 1);
-    // A lamp on its nose and one on its tail, as any aircraft has.
-    for (const [lx, on] of [[41, Math.sin(q * 20) > 0.2], [-40, Math.sin(q * 20) < -0.6]] as const) {
-      g.fillStyle = `rgba(${ink.pink},${on ? 1 : 0.35})`;
-      g.beginPath();
-      g.arc(lx, 0, 1.1, 0, TAU);
-      g.fill();
-      if (on && !light) glow(g, lx, 0, 9, ink.pink, 0.5);
-    }
-    g.restore();
-  };
-
   /** A small flying car, seen from the side. */
   const car = (g: Pen, x: number, y: number, way: 1 | -1, s: number, colour: Rgb) => {
     g.save();
@@ -527,16 +502,26 @@ export function city(look: Look, { ink, tube, sign, letters, box }: Signs) {
       train(g, x);
       g.restore();
     }
-    advert(g, 1052 + Math.sin(q) * 14, 32 + Math.sin(q * 2) * 2, 0.84, q);
-    if (!moving) return;
-    for (const [i, [y, way, s, colour, at]] of ([[22, 1, 0.8, ink.cyan, 0], [30, -1, 0.66, ink.amber, 0.3], [23, 1, 0.7, ink.lime, 0.62]] as const).entries()) {
+    // Where nothing moves it is on its way past us.
+    const swum = moving ? t : 0;
+    show(g, [HOLOGRAM.x, HOLOGRAM.roof - 7.5], swum, period, (c) => swimmer(c, swum / period + 0.42, (swum / period) * 15));
+    g.save();
+    g.translate(TELEVISION.x, TELEVISION.y);
+    billboards(g, moving ? (t / period) % 1 : 0);
+    g.restore();
+    if (moving) for (const [i, [y, way, s, colour, at]] of ([[22, 1, 0.8, ink.cyan, 0], [30, -1, 0.66, ink.amber, 0.3], [23, 1, 0.7, ink.lime, 0.62]] as const).entries()) {
       const u = (t / period + at) % 1;
       const over = way > 0 ? 1130 + u * 330 : 1450 - u * 330;
       g.globalAlpha = Math.min(1, Math.min(u, 1 - u) * 8);
       car(g, over, y + Math.sin(q * 3 + i) * 1.1, way, s, colour);
     }
     g.globalAlpha = 1;
-    if (light) return;
+    g.save();
+    g.translate(AIRBORNE.x + Math.sin(q) * 7, AIRBORNE.y + Math.sin(q * 2) * 1.4);
+    g.scale(0.8, 0.8);
+    flying(g, ((moving ? t / period : 0) + 0.5) % 1);
+    g.restore();
+    if (light || !moving) return;
     // Rain, thin and only against the dark of the city.
     const r = seeded(17);
     g.strokeStyle = "rgba(190,204,255,.2)";

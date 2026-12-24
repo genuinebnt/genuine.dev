@@ -27,7 +27,7 @@
     max-height: calc(100dvh - var(--nav-h) - 21px - 80px); overflow-y: auto; overscroll-behavior: contain;
   }
 }
-.post-rule { height: 1px; background: var(--line2); }
+.post-rule { height: 1px; background: var(--line2); &[data-worn] { background: none; } }
 // Pinned so it keeps the middle track when the rails are display: none on narrow screens.
 // The column is as wide as the measure and centred in its track, so the text sits in the middle of the page with the
 // rails hanging in the margins. The board left-aligns it; the owner asked for it centred (2026-11-02).

@@ -268,7 +268,7 @@ button.rail-row { display: block; }
 .k-sech {
   display: flex; align-items: center; gap: 20px; margin-bottom: 24px;
   .t { font: 500 12px var(--mono); letter-spacing: 0.26em; color: var(--dim); white-space: nowrap; text-transform: uppercase; }
-  .rule { flex: 1; height: 1px; background: var(--line2); }
+  .rule { flex: 1; height: 1px; background: var(--line2); &[data-worn] { background: none; } }
   .c { font: 400 12px var(--mono); color: var(--dim); text-align: right; white-space: nowrap; text-decoration: none; }
   a.c:hover { color: var(--fg); }
 }

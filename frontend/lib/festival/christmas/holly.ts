@@ -1,7 +1,7 @@
 import type { Part } from "../costume";
-import { pineInk } from "../firs";
-import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { TAU, smooth, type Look, type Pen, type Rgb } from "../look";
 import { besideParts } from "../onTools";
+import { at } from "../pen";
 
 const LEAF: Rgb = [64, 138, 96];
 const RIBBON: Rgb = [206, 62, 70];
@@ -13,8 +13,6 @@ const BERRIES = [2.2, 0.95, 2.75, 0.4, 3.3, -0.15, 3.85, -0.65];
 /** Holly, berries and a ribbon: what Christmas gives a reader for what they have read. */
 export function holly(look: Look) {
   const { light, tone } = look;
-  const pine = pineInk(look);
-  const twig: Rgb = light ? [118, 84, 58] : [158, 122, 96];
   const red = light ? "#b8323c" : tone(0.82, [226, 84, 84]);
 
   const berry = (g: Pen, x: number, y: number, R = 1.5) => {
@@ -64,30 +62,6 @@ export function holly(look: Look) {
     g.restore();
   };
 
-  /** Down the left of a series' parts hangs a thin strand of fir, with a sprig of holly at each part that is read. */
-  const strand = (part: Part) =>
-    besideParts(part, (g, x, foot, rows, phone) => {
-      const hang = (y: number) => x + Math.sin(y * 0.045) * (phone ? 0.8 : 1.3);
-      const q = seeded(5);
-      g.lineWidth = 0.6;
-      for (let y = -4; y < foot + 3; y += 1.15) {
-        const side = q() < 0.5 ? -1 : 1;
-        const a = Math.PI / 2 - side * (0.45 + q() * 0.55);
-        const length = 2.6 + q() * 2;
-        g.strokeStyle = tone([0.42, 0.58, 0.76][Math.floor(q() * 3)], pine);
-        g.beginPath();
-        g.moveTo(hang(y), y);
-        g.lineTo(hang(y) + Math.cos(a) * length, y + Math.sin(a) * length);
-        g.stroke();
-      }
-      g.strokeStyle = tone(0.5, twig);
-      g.lineWidth = 0.7;
-      g.beginPath();
-      for (let y = -6; y < foot; y += 3) g.lineTo(hang(y), y);
-      g.stroke();
-      for (const { y, read } of rows) if (read) sprig(g, hang(y), y - 1, phone ? 0.7 : 0.86);
-    });
-
   /** A ribbon tied in a bow, its knot at x, y. `open` from 0 to 1 while it is being tied. */
   const bow = (g: Pen, x: number, y: number, open: number) => {
     if (open <= 0) return;
@@ -129,16 +103,39 @@ export function holly(look: Look) {
     g.stroke();
     g.restore();
   };
+  /** Down the left of a series' parts hangs a ribbon from its bow, with a sprig of holly at each part that is read. */
+  const ribbonDown = (part: Part) =>
+    besideParts(part, (g, x, foot, rows, phone) => {
+      const half = phone ? 1.3 : 1.7;
+      const end = foot + 8;
+      const hang = (y: number) => x + Math.sin(y * 0.045) * (phone ? 0.8 : 1.3);
+      g.fillStyle = tone(light ? 0.88 : 0.84, RIBBON);
+      g.beginPath();
+      for (let y = -4; y <= end; y += 3) g.lineTo(hang(y) - half, y);
+      g.lineTo(hang(end) - half, end + 3);
+      g.lineTo(hang(end), end);
+      g.lineTo(hang(end) + half, end + 3);
+      for (let y = end; y >= -4; y -= 3) g.lineTo(hang(y) + half, y);
+      g.fill();
+      g.strokeStyle = light ? "rgba(255,255,255,.5)" : "rgba(255,255,255,.24)";
+      g.lineWidth = 0.5;
+      g.beginPath();
+      for (let y = -4; y <= end; y += 3) g.lineTo(hang(y) - half * 0.4, y);
+      g.stroke();
+      at(g, hang(-4), -4, 0, phone ? 0.5 : 0.62, () => bow(g, 0, 0, 1));
+      for (const { y, read } of rows) if (read) sprig(g, hang(y), y - 1, phone ? 0.7 : 0.86);
+    });
+
   /** What a wreath of radius `R` gets once the post is finished: berries one after another, then its bow. `p` from 0 to 1. */
   const finishWreath = (g: Pen, x: number, y: number, R: number, p: number) => {
     BERRIES.forEach((a, i) => {
       const grown = smooth(p * 1.8 * BERRIES.length - i * 1.1);
-      const at = [x + Math.cos(a) * R, y + Math.sin(a) * R] as const;
-      berry(g, ...at, 1.9 * grown);
-      berry(g, at[0] + Math.cos(a + 1.6) * 3, at[1] + Math.sin(a + 1.6) * 3, 1.6 * grown);
+      const spot = [x + Math.cos(a) * R, y + Math.sin(a) * R] as const;
+      berry(g, ...spot, 1.9 * grown);
+      berry(g, spot[0] + Math.cos(a + 1.6) * 3, spot[1] + Math.sin(a + 1.6) * 3, 1.6 * grown);
     });
     bow(g, x, y + R + 0.5, smooth((p - 0.6) / 0.4));
   };
 
-  return { berry, bow, sprig, strand, finishWreath };
+  return { berry, bow, sprig, ribbonDown, finishWreath };
 }

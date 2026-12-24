@@ -84,11 +84,12 @@
   // ── the bottom ────────────────────────────────────────────────────────────
   :root:has(.dock) { --dock-h: calc(66px + env(safe-area-inset-bottom, 0px)); }
   body:has(.dock) { padding-block-end: var(--dock-h); }
-  html[data-chrome="away"] .dock:not(:has(:focus-visible)) { transform: translateY(100%); }
   .dock {
     position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); box-sizing: border-box; block-size: var(--dock-h);
-    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)); border-block-start: 1px solid var(--line2); background: var(--bg); transition: transform var(--dur) var(--ease);
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)); border-block-start: 1px solid var(--line2); background: var(--bg); transition: transform var(--dur) var(--ease), visibility 0s;
     view-transition-name: site-dock;
+    // Hidden once it is out, or a theme's snow on its edge keeps a strip of its colour at the end of Safari's screen.
+    html[data-chrome="away"] &:not(:has(:focus-visible)) { transform: translateY(100%); visibility: hidden; transition: transform var(--dur) var(--ease), visibility 0s var(--dur); }
     a {
       position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; gap: 6px; font: 600 12px/1 var(--sans); color: var(--mut); text-decoration: none; transition: color var(--dur) var(--ease);
       &.on { color: var(--fg); }

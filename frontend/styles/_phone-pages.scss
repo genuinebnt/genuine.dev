@@ -32,7 +32,7 @@
 .pa-part {
   display: flex; align-items: center; gap: 14px; margin-block: 38px 14px;
   h2 { margin: 0; font: 500 12px/1.4 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--fg); }
-  > i { flex: 1; block-size: 1px; background: var(--line2); }
+  > i { flex: 1; block-size: 1px; background: var(--line2); &[data-worn] { background: none; } }
   > :is(a, span) { padding-block: 14px; margin-block: -14px; font: 500 13px/1 var(--mono); color: var(--mut); text-decoration: none; }
   > .hd-ib { inline-size: 44px; block-size: 44px; margin-block: -16px; margin-inline-end: -8px; border: 0; background: none; color: var(--fg); svg { inline-size: 21px; block-size: 21px; } }
 }

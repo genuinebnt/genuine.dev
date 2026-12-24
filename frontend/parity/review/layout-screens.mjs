@@ -178,7 +178,8 @@ const wordsInTheMiddle = (words, bar) => async (p) => {
   }
 };
 const IN_ZEN = { readingPrefs: JSON.stringify({ focusMode: true }) };
-const readInZen = wordsInTheMiddle("#reading-target .px", ".zen-bar");
+// A phone has no bar of zen's own: its reading bar has the way out.
+const readInZen = (p) => wordsInTheMiddle("#reading-target .px", p.viewportSize().width > 760 ? ".zen-bar" : ".hdr.reading .hd-rd")(p);
 const ZEN = [
   page("zen-post", MVCC, { storage: IN_ZEN, open: readInZen }),
   page("zen-post-christmas", `${MVCC}?festival=christmas`, { storage: IN_ZEN, open: readInZen }),

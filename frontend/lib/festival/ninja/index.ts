@@ -259,29 +259,19 @@ export const ninja: MakeCostume = (look, moving) => {
       disc(g, 18, -1.6, 2.2, wash(ink.red, 1), 0.5);
     },
     rule: (g, w, q, i) => {
-      // A rope that has been thrown, with its hook, and what hangs from it.
-      const wave = (x: number) => Math.sin((x / w) * Math.PI) * 2.6 - 1;
-      for (const [width, colour] of [[2.6, line], [1.7, wash(ink.gold, 0.72)]] as const) {
-        g.strokeStyle = colour;
-        g.lineWidth = width;
-        g.beginPath();
-        for (let x = 6; x <= w - 14; x += 6) g.lineTo(x, wave(x));
-        g.stroke();
+      // A brook, and the stones by which nobody was seen to cross it.
+      const post = w * (0.56 + q() * 0.26);
+      for (let x = 4; x < w - 16; x += 13 + q() * 16) draw(g, `M${x.toFixed(1)} ${(1.4 + q() * 2.4).toFixed(1)}q4-1.2 ${(8 + q() * 5).toFixed(1)} 0`, 0.7, tone(light ? 0.62 : 0.56, ink.water));
+      for (let x = 10, k = 0; x < w - 8; x += 13 + q() * 13, k++) {
+        const [half, y] = [2.8 + q() * 3.6, q() * 2.6 - 0.8];
+        form(g, `M${x - half} ${y}C${x - half} ${y - 2.6} ${x + half} ${y - 2.8} ${x + half} ${y}C${x + half} ${y + 2} ${x - half} ${y + 2} ${x - half} ${y}Z`, tone(light ? 0.3 : 0.44, ink.cliff), 0.5);
+        if (k % 3 === 1) draw(g, `M${x - half + 1} ${y - 1.3}q2-1.2 ${half} -.6`, 1.1, tone(0.6, ink.moss));
       }
-      for (let x = 8; x < w - 16; x += 4) draw(g, `M${x} ${(wave(x) + 0.8).toFixed(1)}l2 -1.6`, 0.35);
-      at(g, w - 14, wave(w - 14), 1, () => {
-        disc(g, 0, 0, 2.4, "rgba(0,0,0,0)", 1);
-        draw(g, "M2.4 0L11 0M11 0C10-5 5-6 3-4.6M11 0C10 5 5 6 3 4.6", 1.5, tone(light ? 0.66 : 0.7, ink.cliff));
+      if (w > 200) at(g, post, 0, 1, () => {
+        plate(g, -0.6, -4, 1.2, 5.6, 0.2, wash(ink.gold, 0.6), 0.4);
+        plate(g, -6.4, -10.6, 12.8, 6.8, 0.6, white, 0.5);
+        label(g, ["sudo", "ssh", "sh"][i % 3], 0, -7.2, 4.2, dark);
       });
-      const words = ["sudo", "ssh", "sh"];
-      for (let k = 0; k < Math.min(3, Math.floor(w / 160)); k++) {
-        const x = w * ((k + 0.5 + (q() - 0.5) * 0.4) / 3);
-        at(g, x, wave(x), 1, () => {
-          plate(g, -4.6, 0.6, 9.2, 11, 0.4, white, 0.5);
-          draw(g, "M-3.4 3L3.4 3", 0.9, wash(ink.red, 0.9));
-          label(g, words[(k + i) % 3], 0, 7.4, 3.2);
-        }, (q() - 0.5) * 0.14);
-      }
     },
     ring: (g, R, share) => {
       // One stroke of a brush, and it goes as far round as has been read.

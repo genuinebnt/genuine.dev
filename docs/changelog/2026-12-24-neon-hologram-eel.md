@@ -1,0 +1,4 @@
+## Neon city: an eel in a hologram, a flying television and screens on a house
+- Over a roof a projector shows a long eel that swims in a circle. It never leaves the light: it is a hologram, made of lines, and now and then it breaks up for a moment (`neon/eel.ts`, `neon/hologram.ts`). It takes the place of the advert airship.
+- The adverts have two places: a television carried by a flying machine ("ad blocked", then a game of snake) and screens round the corner of a house, with the weather and a line of news (`neon/shows.ts`). What they say is about code, not about anything for sale.
+- In Ninja village the line beside a section's name is a brook with stepping stones, and in Underwater city the way a hermit crab came over the sand. Both were a rope with things hung from it: a line should be a way through its own place.
