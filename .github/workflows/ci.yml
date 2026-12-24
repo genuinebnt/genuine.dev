@@ -367,10 +367,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: every page and panel, run: npm run review:selftest && npm run layout }
-          - { name: "what opens on a press, 1 of 3", run: npm run layout:hidden -- --shard 1/3 --counts }
-          - { name: "what opens on a press, 2 of 3", run: npm run layout:hidden -- --shard 2/3 --counts }
-          - { name: "what opens on a press, 3 of 3", run: npm run layout:hidden -- --shard 3/3 --counts }
+          - { name: every page and panel, browsers: chromium, run: npm run review:selftest && npm run layout }
+          - { name: "what opens on a press, 1 of 3", browsers: chromium, run: npm run layout:hidden -- --shard 1/3 --counts }
+          - { name: "what opens on a press, 2 of 3", browsers: chromium, run: npm run layout:hidden -- --shard 2/3 --counts }
+          - { name: "what opens on a press, 3 of 3", browsers: chromium, run: npm run layout:hidden -- --shard 3/3 --counts }
+          # Safari's engine beside Chromium's: what every browser on an iPhone draws with.
+          - { name: "drawings in Safari's engine", browsers: chromium webkit, run: npm run layout:safari }
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.parity == 'true'
     runs-on: ubuntu-latest
@@ -416,7 +418,7 @@ jobs:
         working-directory: backend
       - run: npm ci
         working-directory: frontend
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browsers }}
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
@@ -435,6 +437,7 @@ jobs:
           path: |
             frontend/parity/layout-out
             frontend/parity/hidden-out
+            frontend/parity/safari-out
 
   images:
     name: Build the images (${{ matrix.name }})
