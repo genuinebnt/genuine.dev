@@ -10,6 +10,7 @@ use agent_runtime::capacity::Capacity;
 use agent_runtime::hub::{FrameLog, Hub as AgentHub};
 use agent_runtime::stall::StallMonitor;
 
+use crate::api::agent_waiting::WaitingBell;
 use crate::api::discussions::{Comments, SharedComments};
 use crate::api::glossary::KeptGlossary;
 use crate::infra::agent::domains::AgentDomains;
@@ -75,6 +76,8 @@ pub struct AppState {
     pub deploy_agent: Option<DeployAgentClient>,
     /// The owner's assistant runs that are live in this process.
     pub agent_hub: AgentHub,
+    /// Rung when a message is left to be started later.
+    pub waiting_bell: WaitingBell,
     /// The guests' helper runs, counted apart so visitors can never use up the owner's share.
     pub guest_hub: GuestHub,
     /// What the assistants may use, read from the JSON contracts once at boot.
@@ -174,6 +177,7 @@ impl AppState {
             deploy_agent: DeployAgentClient::from_env(),
             agent_hub: AgentHub::with_capacity(owner_capacity(), decisions.clone())
                 .with_frame_log(frame_log.clone()),
+            waiting_bell: WaitingBell::default(),
             guest_hub: GuestHub(
                 AgentHub::with_capacity(
                     Capacity {
@@ -211,6 +215,12 @@ impl FromRef<AppState> for BookShelf {
 impl FromRef<AppState> for AgentHub {
     fn from_ref(state: &AppState) -> AgentHub {
         state.agent_hub.clone()
+    }
+}
+
+impl FromRef<AppState> for WaitingBell {
+    fn from_ref(state: &AppState) -> WaitingBell {
+        state.waiting_bell.clone()
     }
 }
 

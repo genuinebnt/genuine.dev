@@ -15,8 +15,10 @@ vi.mock("../../../lib/agent/client", async (original) => ({ ...(await original<o
 const answerWaiting = vi.fn();
 vi.mock("../../../lib/agent/jobsStore", async (original) => ({ ...(await original<object>()), answerWaiting: (...args: unknown[]) => answerWaiting(...args) }));
 vi.mock("../../../lib/editor/rustTypes", () => ({ lintMermaid: (source: string) => Promise.resolve(source.includes("-->>") ? { ok: false, message: "Parse error on line 2" } : { ok: true }) }));
-const waitForRoom = vi.fn();
-vi.mock("../../../lib/agent/line", async (original) => ({ ...(await original<object>()), waitForRoom: (...args: unknown[]) => waitForRoom(...args) }));
+const leaveWaiting = vi.fn();
+const untilStarted = vi.fn();
+const takeBack = vi.fn((run: string) => Promise.resolve(Boolean(run)));
+vi.mock("../../../lib/agent/waiting", async (original) => ({ ...(await original<object>()), leaveWaiting: (...args: unknown[]) => leaveWaiting(...args), untilStarted: (...args: unknown[]) => untilStarted(...args), takeBack: (run: string) => takeBack(run) }));
 const getThread = vi.fn();
 vi.mock("../../../lib/agent/threads", async (original) => ({ ...(await original<object>()), getThread: (id: string) => getThread(id) }));
 
@@ -147,22 +149,50 @@ describe("the assistant's conversations", () => {
     expect(getThread).not.toHaveBeenCalled();
   });
 
-  it("sends the message that was queued before a reload once the run it waited for has ended", async () => {
+  it("shows a message queued before the tab was closed, and follows it once the server has started it", async () => {
+    const waiting = { run: "r2", text: "and then this", files: [], after: null, instead_of: null, problem: null };
+    getThread.mockImplementation((id: string) => Promise.resolve({ ...answered(id), waiting_list: [waiting] }));
+    let start = () => {};
+    untilStarted.mockImplementation(() => new Promise<void>((resolve) => (start = resolve)));
+    followRun.mockImplementation(async (_run: string, onFrame: (frame: unknown) => void) => {
+      onFrame({ t: "started", run: "r2", contract: "0.9.0" });
+      return new Promise(() => undefined);
+    });
+    await act(async () => void chat.openThread("kept"));
+    await reload();
+
+    expect(untilStarted).toHaveBeenLastCalledWith("r2", expect.any(Function), expect.any(AbortSignal));
+    expect(chat.turns.at(-2)).toMatchObject({ role: "me", text: "and then this" });
+    await act(async () => start());
+    expect(followRun).toHaveBeenLastCalledWith("r2", expect.any(Function), expect.any(AbortSignal), expect.any(Function));
+    expect(chat.queued).toEqual([]);
+    expect(startRun).not.toHaveBeenCalled();
+  });
+
+  it("queues a message behind the first one of a conversation in the conversation that one opens", async () => {
+    let answer = (_id: string) => {};
+    startRun.mockImplementation((request: { onThread: (id: string) => void }) => {
+      answer = request.onThread;
+      return new Promise(() => undefined);
+    });
+    leaveWaiting.mockResolvedValue({ run: "r2", thread: "opened" });
+    await act(async () => void chat.send("a long question"));
+    await act(async () => void chat.queue({ text: "and then this" }));
+    expect(leaveWaiting).not.toHaveBeenCalled();
+    expect(chat.queued.map((one) => one.text)).toEqual(["and then this"]);
+    await act(async () => answer("opened"));
+    expect(leaveWaiting).toHaveBeenCalledWith(expect.objectContaining({ prompt: "and then this", thread: "opened" }));
+  });
+
+  it("gives the words back when the server could not keep them", async () => {
     startRun.mockImplementation((request: { onThread: (id: string) => void }) => {
       request.onThread("kept");
       return new Promise(() => undefined);
     });
-    getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
+    leaveWaiting.mockRejectedValue(new AgentRefused(429, "8 messages are waiting already."));
     await act(async () => void chat.send("a long question"));
-    await act(async () => chat.queue({ text: "and then this" }));
-    expect(startRun).toHaveBeenCalledTimes(1);
-
-    await reload();
-
-    expect(startRun).toHaveBeenCalledTimes(2);
-    expect(startRun.mock.calls[1][0]).toMatchObject({ prompt: "and then this", thread: "kept" });
-    expect(chat.queued).toBeNull();
-    expect(window.sessionStorage.getItem("genuine:assistant.queued")).toBeNull();
+    await act(async () => expect(chat.queue({ text: "and then this" })).rejects.toThrow("8 messages"));
+    expect(chat.queued).toEqual([]);
   });
 
   it("asks again in the place of a turn, and shows only the way that leads there", async () => {
@@ -230,52 +260,64 @@ describe("a message sent while every place is taken", () => {
   const busy = () => Promise.reject(new AgentRefused(429, "The assistant is already working on 4 requests. Try again when one has finished."));
   const statuses = () => chat.turns.flatMap((turn) => (turn.role === "bot" ? [turn.view.status] : []));
 
-  it("waits its turn, starts by itself and gives its place up once it has started", async () => {
-    let turn: (leave: () => void) => void = () => undefined;
-    const leave = vi.fn();
-    startRun.mockImplementationOnce(busy).mockImplementationOnce(async (_request: unknown, onFrame: (frame: unknown) => void) => {
-      expect(leave).not.toHaveBeenCalled();
+  const standing = { is: "in_line", ahead: 0, working: 4 };
+  const inLine = (then: (signal: AbortSignal) => Promise<void>) =>
+    untilStarted.mockImplementation((_run: string, onStanding: (standing: object) => void, signal: AbortSignal) => {
+      onStanding(standing);
+      return then(signal);
+    });
+  const untilCancelled = (signal: AbortSignal) => new Promise<void>((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+
+  it("is kept by the server, and followed once it has started by itself", async () => {
+    let start = () => {};
+    startRun.mockImplementation(busy);
+    leaveWaiting.mockResolvedValue({ run: "r1", thread: "opened" });
+    inLine(() => new Promise<void>((resolve) => (start = resolve)));
+    followRun.mockImplementation(async (_run: string, onFrame: (frame: unknown) => void) => {
       onFrame({ t: "started", run: "r1", contract: "0.9.0" });
-      expect(leave).toHaveBeenCalled();
-      await new Promise(() => undefined);
+      return new Promise(() => undefined);
     });
-    waitForRoom.mockImplementation((onStanding: (standing: object) => void) => {
-      onStanding({ ahead: 0, working: 4 });
-      return new Promise((resolve) => (turn = resolve));
-    });
+    getThread.mockImplementation((id: string) => Promise.resolve(stored(id)));
     await act(async () => void chat.send("draw it"));
     expect(statuses()).toEqual(["line"]);
     expect(chat.busy).toBe(true);
-    await act(async () => turn(leave));
+    expect(chat.thread?.id).toBe("opened");
+    await act(async () => start());
     expect(statuses()).toEqual(["streaming"]);
-    expect(startRun).toHaveBeenCalledTimes(2);
+    expect(startRun).toHaveBeenCalledTimes(1);
   });
 
-  it("is still waiting after a reload, with the message held behind it", async () => {
-    startRun.mockImplementation(busy);
-    waitForRoom.mockImplementation((onStanding: (standing: object) => void) => {
-      onStanding({ ahead: 0, working: 4 });
-      return new Promise(() => undefined);
-    });
-    await act(async () => void chat.send("draw it"));
-    act(() => chat.queue({ text: "and shorten the opening" }));
-    await reload();
-    expect(statuses()).toEqual(["line"]);
-    expect(chat.turns[0]).toMatchObject({ role: "me", text: "draw it" });
-    expect(chat.queued?.text).toBe("and shorten the opening");
-  });
-
-  it("leaves the line on Cancel, and the message sent after it takes its place on screen", async () => {
+  it("is taken back on Cancel, and the message sent after it takes its place on screen", async () => {
     startRun.mockImplementationOnce(busy).mockImplementation(() => new Promise(() => undefined));
-    waitForRoom.mockImplementation((onStanding: (standing: object) => void, signal: AbortSignal) => {
-      onStanding({ ahead: 0, working: 4 });
-      return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
-    });
+    leaveWaiting.mockResolvedValue({ run: "r1", thread: "opened" });
+    inLine(untilCancelled);
     await act(async () => void chat.send("draw it"));
     await act(async () => chat.stop());
+    expect(takeBack).toHaveBeenCalledWith("r1");
     expect(statuses()).toEqual(["unsent"]);
     expect(chat.busy).toBe(false);
     await act(async () => void chat.send("draw it again"));
     expect(chat.turns.filter((one) => one.role === "me").map((one) => (one.role === "me" ? one.text : ""))).toEqual(["draw it again"]);
+  });
+
+  it("goes on waiting when the page is left", async () => {
+    startRun.mockImplementation(busy);
+    leaveWaiting.mockResolvedValue({ run: "r1", thread: "opened" });
+    inLine(untilCancelled);
+    getThread.mockImplementation((id: string) => Promise.resolve(stored(id)));
+    await act(async () => void chat.send("draw it"));
+    await reload();
+    expect(takeBack).not.toHaveBeenCalled();
+  });
+
+  it("says why it could not be started, and lets go of the server's copy with the next message", async () => {
+    startRun.mockImplementationOnce(busy).mockImplementation(() => new Promise(() => undefined));
+    leaveWaiting.mockResolvedValue({ run: "r1", thread: "opened" });
+    inLine(() => Promise.reject(new AgentRefused(400, "The assistant is switched off")));
+    await act(async () => void chat.send("draw it"));
+    expect(statuses()).toEqual(["failed"]);
+    expect(takeBack).not.toHaveBeenCalled();
+    await act(async () => void chat.send("draw it"));
+    expect(takeBack).toHaveBeenCalledWith("r1");
   });
 });

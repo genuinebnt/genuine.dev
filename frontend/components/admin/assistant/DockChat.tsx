@@ -34,7 +34,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const pathname = usePathname();
   const place = useHeaderPlace();
   const detail = useLookingDetail();
-  const { turns, busy, restoring, stop, keepWaiting, decide, openThread, thread, newChat, armSmallModel } = useAssistantThread();
+  const { turns, busy, restoring, stop, resume, keepWaiting, decide, openThread, thread, newChat, armSmallModel } = useAssistantThread();
   const { jobs } = useJobs();
   const [contextOff, setContextOff] = useState(false);
   const [notice, setNotice] = useStamped<string>();
@@ -115,6 +115,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
           composer={composer}
           turns={turns}
           onStop={stop}
+          onResume={resume}
           onKeepWaiting={keepWaiting}
           onRetry={submit}
           onRunPlan={() => submit("Go on with the plan.")}

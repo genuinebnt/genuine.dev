@@ -119,6 +119,7 @@ pub mod undo;
 pub mod verify;
 pub mod views_pack;
 pub mod voice;
+pub mod waiting;
 pub mod web_pack;
 pub mod workflow_checks;
 pub mod workflow_starters;

@@ -1,4 +1,4 @@
-import { standingWords } from "../../../lib/agent/line";
+import { standingWords } from "../../../lib/agent/waiting";
 import type { RunView } from "../../../lib/agent/reducer";
 import type { Turn } from "./useAssistant";
 
@@ -9,8 +9,8 @@ export function messageState(turns: Turn[], at: number): "waiting" | "unsent" | 
   return status === "line" ? "waiting" : status === "unsent" ? "unsent" : null;
 }
 
-/** What stands under a message that has no answer yet because every place was taken, with the way out of the line and back into it. */
-export default function InLine({ view, onCancel, onAgain, prompt }: { view: RunView; prompt: string; onCancel: () => void; onAgain: () => void }) {
+/** What stands under a message that has no answer yet because it waits for its turn, with the way out of the line and back into it. */
+export default function InLine({ view, onCancel, onAgain, onResume, prompt }: { view: RunView; prompt: string; onCancel: () => void; onAgain: () => void; /** Lets a paused conversation go on. */ onResume: () => void }) {
   if (view.status === "unsent") {
     return (
       <button type="button" className="k-btn ag-again" aria-label={`Send it again: ${prompt}`} onClick={onAgain}>
@@ -22,6 +22,11 @@ export default function InLine({ view, onCancel, onAgain, prompt }: { view: RunV
   return (
     <div className="ag-line">
       <span role="status">{standingWords(view.line)}</span>
+      {view.line.is === "paused" && (
+        <button type="button" onClick={onResume}>
+          Resume
+        </button>
+      )}
       <button type="button" onClick={onCancel}>
         Cancel
       </button>

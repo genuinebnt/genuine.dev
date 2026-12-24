@@ -10,6 +10,7 @@ pub mod journal_note;
 mod mcp;
 pub mod revision_origin;
 pub use agent::resume_unfinished;
+pub use agent_waiting::start_waiting;
 pub use jobs::start as start_jobs;
 mod agent_briefs;
 mod agent_capacity;
@@ -17,8 +18,8 @@ mod agent_connectors;
 mod agent_data;
 mod agent_files;
 mod agent_guest;
-mod agent_line;
 mod agent_specs;
+mod agent_waiting;
 mod ai;
 mod analytics;
 mod analytics_live;
@@ -732,7 +733,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
         .merge(agent_data::routes())
-        .merge(agent_line::routes())
+        .merge(agent_waiting::routes())
 }
 
 #[cfg(test)]

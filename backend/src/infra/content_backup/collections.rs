@@ -151,26 +151,34 @@ pub static COLLECTIONS: [Collection; 13] = [
         // Deleted conversations stay behind, and so do turns still being answered and vectors, which the server makes again.
         // Ids are kept, unlike elsewhere: they are what stops a second import from repeating a conversation.
         export_sql: "select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at, t.id), '[]'::jsonb) from \
-            (select t.id, t.title, t.pinned, t.archived_at, t.about_scope, t.about_ref, t.created_at, t.updated_at, \
-                coalesce((select jsonb_agg(jsonb_build_object('run_id', u.run_id, 'prompt', u.prompt, 'answer', u.answer, \
+            (select t.id, t.title, t.pinned, t.archived_at, t.about_scope, t.about_ref, t.tip_run, t.created_at, t.updated_at, \
+                coalesce((select jsonb_agg(jsonb_build_object('run_id', u.run_id, 'after_run', u.after_run, 'prompt', u.prompt, 'answer', u.answer, \
                     'status', u.status, 'findings', u.findings, 'outside_text', u.outside_text, 'flagged_at', u.flagged_at, 'flag_note', u.flag_note, \
                     'created_at', u.created_at) order by u.created_at, u.run_id) \
-                    from agent_thread_turns u where u.thread_id = t.id and u.status <> 'running'), '[]'::jsonb) as turns \
+                    from agent_thread_turns u where u.run_id in (select w.run_id from agent_turns_of(t.id) w) and u.status <> 'running'), '[]'::jsonb) as turns \
              from agent_threads t where t.deleted_at is null) t",
-        // A conversation the database has, deleted or not, is left as it is.
+        // A conversation the database has, deleted or not, is left as it is. A copy carries the turns it shares, so they come
+        // back once for both. A file from before turns named the one they follow is linked in the order they were asked.
         import_sql: "with incoming as (\
                 select x.* from jsonb_to_recordset($1::jsonb) as x(id uuid, title text, pinned boolean, archived_at timestamptz, \
-                    about_scope text, about_ref text, created_at timestamptz, updated_at timestamptz, turns jsonb)), \
+                    about_scope text, about_ref text, tip_run uuid, created_at timestamptz, updated_at timestamptz, turns jsonb)), \
+            asked as (\
+                select u.*, i.id as thread_id, i.tip_run, \
+                    lag(u.run_id) over (partition by i.id order by u.created_at, u.run_id) as asked_before, \
+                    row_number() over (partition by i.id order by (u.run_id = i.tip_run) desc nulls last, u.created_at desc, u.run_id desc) as from_last \
+                from incoming i cross join lateral jsonb_to_recordset(i.turns) as u(run_id uuid, after_run uuid, prompt text, answer text, \
+                    status text, findings jsonb, outside_text boolean, flagged_at timestamptz, flag_note text, created_at timestamptz)), \
             added as (\
-                insert into agent_threads (id, title, pinned, archived_at, about_scope, about_ref, created_at, updated_at) \
-                select id, title, pinned, archived_at, about_scope, about_ref, created_at, updated_at from incoming \
+                insert into agent_threads (id, title, pinned, archived_at, about_scope, about_ref, tip_run, created_at, updated_at) \
+                select i.id, i.title, i.pinned, i.archived_at, i.about_scope, i.about_ref, \
+                    (select a.run_id from asked a where a.thread_id = i.id and a.from_last = 1), i.created_at, i.updated_at from incoming i \
                 on conflict (id) do nothing returning id), \
             said as (\
-                insert into agent_thread_turns (run_id, thread_id, prompt, answer, status, findings, outside_text, flagged_at, flag_note, created_at) \
-                select u.run_id, i.id, u.prompt, u.answer, u.status, u.findings, coalesce(u.outside_text, true), u.flagged_at, u.flag_note, u.created_at \
-                from incoming i join added on added.id = i.id \
-                cross join lateral jsonb_to_recordset(i.turns) as u(run_id uuid, prompt text, answer text, status text, \
-                    findings jsonb, outside_text boolean, flagged_at timestamptz, flag_note text, created_at timestamptz) \
+                insert into agent_thread_turns (run_id, after_run, thread_id, prompt, answer, status, findings, outside_text, flagged_at, flag_note, created_at) \
+                select u.run_id, case when u.tip_run is null then u.asked_before \
+                        else (select p.run_id from asked p where p.thread_id = u.thread_id and p.run_id = u.after_run) end, \
+                    u.thread_id, u.prompt, u.answer, u.status, u.findings, coalesce(u.outside_text, true), u.flagged_at, u.flag_note, u.created_at \
+                from asked u join added on added.id = u.thread_id \
                 on conflict (run_id) do nothing returning 1) \
             select count(*) from added",
     },
