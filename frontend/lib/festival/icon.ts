@@ -18,7 +18,8 @@ export type Shape = {
  */
 export type Icon = readonly Shape[];
 export const ICON = 40;
-const MIDDLE = { x: 20, y: 18 };
+/** What its shapes turn round. */
+export const MIDDLE = { x: 20, y: 18 };
 /** The sheet for an SVG. */
 export const ICON_BOX = `${MIDDLE.x - ICON / 2} ${MIDDLE.y - ICON / 2} ${ICON} ${ICON}`;
 
