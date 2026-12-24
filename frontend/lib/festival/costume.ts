@@ -53,8 +53,6 @@ export type Part = {
   isBlock: boolean;
   /** For a block: whether the owner wants it calm where it is, in an article or in the middle of a series. */
   isCalm: boolean;
-  /** For a calm one: whether another close over it has something standing on it, or it is not the first of a stack, so this one wears only what lies along its edge or the small thing of a bar. */
-  isQuiet: boolean;
   /** 0 to 1, for a progress ring. */
   share: number;
   /** For the medal of a finished post: whether it was finished just now, so what comes with it may play once. */
@@ -155,7 +153,7 @@ export type Parts = Record<PartKind, Dress | LeftOut>;
 /** What a theme draws on a part. A block of an article where a card's own things have no room wears the small one of a bar. */
 export function dressed(parts: Parts, part: Part): Drawing | null {
   const drawing = drawnFor(parts[part.kind])?.(part) ?? null;
-  return drawing || !part.isBlock ? drawing : (drawnFor(parts.bar)?.({ ...part, isQuiet: false }) ?? null);
+  return drawing || !part.isBlock ? drawing : (drawnFor(parts.bar)?.(part) ?? null);
 }
 
 /** What a finger can press, in pixels: a smaller `Secret.spot` is made this large round its middle. */
@@ -207,10 +205,10 @@ export type Costume = {
 
 export type MakeCostume = (look: Look, moving: boolean) => Costume;
 
-/** How much of a thing may stand before the foot of the card above it. Never where it is calm (`standingRoom`): between two blocks of an article it looks like a mistake. */
+/** How much of a thing may stand before the foot of the card above it. Never where it is calm: between two blocks of an article it looks like a mistake. */
 const OVERLAP = 0.35;
 /** Cards that follow each other closely have no room for something as tall as that. */
-export const isTooClose = (part: Part, tall: number) => part.roomOver() < tall * (1 - OVERLAP);
+export const isTooClose = (part: Part, tall: number) => part.roomOver() < (part.isCalm ? tall : tall * (1 - OVERLAP));
 
 /** What is kept free round something that stands on a card. */
 const AIR = 3;
@@ -219,15 +217,15 @@ const AIR = 3;
  * too; with words over both of its ends, as a list has its name and its count, it is tried between them.
  */
 export function standingRoom(part: Part, x: number, half: number, tall: number): number | null {
-  const { box, isBlock, isCalm, isQuiet, isClearOver } = part;
-  if (isQuiet || (isCalm ? part.roomOver() < tall : isBlock && isTooClose(part, tall))) return null;
+  const { box, isBlock, isClearOver } = part;
+  if (isBlock && isTooClose(part, tall)) return null;
   return [x, box.w - x, ...(isBlock ? [box.w * 0.64, box.w * 0.36] : [])].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
 }
 
 /** What lies along an edge without standing up: so low that it fits between two cards of a list. */
 export const LOW = { half: 30, tall: 6 };
 /** The middle of that stretch on a block too close under another for anything taller, or `null` where words come down to its edge. */
-export const lowRoom = (part: Part): number | null => (part.isBlock ? standingRoom({ ...part, isQuiet: false }, cardEnd(part.box, part.index + 3, 28), LOW.half, LOW.tall) : null);
+export const lowRoom = (part: Part): number | null => (part.isBlock ? standingRoom(part, cardEnd(part.box, part.index + 3, 28), LOW.half, LOW.tall) : null);
 
 /** Where something stands on a card's top edge: near one end, more often the right one, and at least `from` past the corner. */
 export function cardEnd(box: Box, seed: number, from = 26): number {

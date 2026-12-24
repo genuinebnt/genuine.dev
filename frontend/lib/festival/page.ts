@@ -1,7 +1,7 @@
 import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
-import { framedBlocks, onTop, quietOnes } from "./blocks";
+import { framedBlocks, onTop } from "./blocks";
 import { twoDigits } from "../dates";
 import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
@@ -26,7 +26,7 @@ const SERIES = ".sr-page .ly-cp, .php-page:has(> .sq-parts)";
 const PANEL = ".post-rail.r, .sr-page .rail-list";
 /** What is read from top to bottom. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
 const READ = [ARTICLE, END, SERIES, PANEL].join();
-/** Where only the first of a stack is dressed and figures keep a screen apart, while the owner has it calm. Every card at the side is dressed all the time. */
+/** Where only the first of a stack is dressed while the owner has it calm. Every card at the side is dressed all the time. */
 const CALM = [ARTICLE, END, SERIES].join();
 const NOT_READ = `:not(:is(${READ}) *)`;
 /** The parts of a page a festival takes to, by what they are. */
@@ -222,7 +222,7 @@ function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -238,20 +238,11 @@ export function partsHere(admin: boolean, days: readonly string[], off: Readonly
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  // Each column by itself: one that stays in sight moves along the others while the page scrolls.
   const columns = Array.from(document.querySelectorAll(`main :is(${READ})`), (column) => {
     const blocks = framedBlocks(column);
     return !off.has("calm") && column.matches(CALM) ? onTop(blocks, placeOf) : blocks;
   });
-  const found = find([...page, ["card", columns.flat()], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
-  const quiet = new Set(
-    columns.flatMap((column) => {
-      const worn = found.filter(({ element, isCalm }) => isCalm && column.includes(element)).sort((one, other) => one.place.top - other.place.top);
-      const areQuiet = quietOnes(worn.map(({ place }) => place.top));
-      return worn.filter((_, i) => areQuiet[i]).map(({ element }) => element);
-    }),
-  );
-  return found.map((part) => (part.isCalm ? { ...part, isQuiet: quiet.has(part.element) } : part));
+  return find([...page, ["card", columns.flat()], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
 }
 
 /**

@@ -53,13 +53,13 @@ export function steam(g: Pen, from: number[], y: number, ink: string, on: number
 
 /**
  * What lies on a card with one of `things` standing in it. `lie` draws what lies there, told where the thing stands. Cards that follow each
- * other closely have only something low, and not all of them; calm ones only what lies there. Where words are in the way nothing stands, and `lie` is told null.
+ * other closely have only something low, and not all of them. Where words are in the way nothing stands, and `lie` is told null.
  */
 export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall, trifle }: OnCards): Drawing {
-  const { box, index, isCalm } = part;
+  const { box, index } = part;
   const end = cardEnd(box, index + 5, 22);
   if (isTooClose(part, tall)) {
-    const x = isCalm || index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
+    const x = index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
     return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size: TRIFLE.size }));
   }
   const x = standingRoom(part, end, half, tall);
