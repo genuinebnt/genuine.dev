@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Rgb } from "../look";
 import { tinyIcon } from "./icon";
@@ -11,11 +12,11 @@ const GREEN: Rgb = [96, 226, 130];
 
 /** On the empty lot at the edge of town chips are stacked to a tower, one a week. Down on the board a small light has gone out. */
 export const tinyAlive = (look: Look): Alive => {
-  const { light } = look;
+  const { light, isLit } = look;
   const ink = tinyInks(look);
   const k = kit(look, ink.line);
   const tin = k.wash(ink.tin, 0.9);
-  const lit = light ? k.wash(ink.yellow, 0.95) : `rgb(${ink.lamp})`;
+  const window = (place: number) => (light ? (isLit(place) ? "#ffb93c" : k.wash(ink.yellow, 0.95)) : isLit(place) ? `rgb(${ink.lamp})` : k.wash(ink.sky, 0.6));
 
   const tower: Alive["tale"]["draw"] = (g, chapter) =>
     k.at(g, 950, 160, 1, () => {
@@ -31,7 +32,7 @@ export const tinyAlive = (look: Look): Alive => {
         k.form(g, `M${17 + shift} ${y}l4-2v${STOREY - 2}l-4 2Z`, k.wash(ink.slate, 1), 0.5);
         k.plate(g, -17 + shift, y, 34, STOREY - 2, 0.6, k.wash([ink.slate, ink.dimm, ink.plum, ink.blue][i % 4], 0.95), 0.6);
         k.form(g, `M${-17 + shift} ${y}l4-2h34l-4 2Z`, k.wash(ink.tin, 0.6), 0.5);
-        if (i < done - 1 || chapter > STOREYS) for (let n = 0; n < 6; n++) if ((n * 5 + i * 3) % 7 < 5) k.plate(g, -13.6 + n * 5 + shift, y + 1.6, 2.6, 2.6, 0.3, lit, 0);
+        if (i < done - 1 || chapter > STOREYS) for (let n = 0; n < 6; n++) if ((n * 5 + i * 3) % 7 < 5) k.plate(g, -13.6 + n * 5 + shift, y + 1.6, 2.6, 2.6, 0.3, window(i * 13 + n * 5), 0);
       }
       const top = -3 - done * STOREY;
       if (chapter > 0 && chapter <= STOREYS) {
@@ -84,7 +85,7 @@ export const tinyAlive = (look: Look): Alive => {
       face: { up: 30.6, size: 1.08, ink: "#34404c" },
     },
     tale: { chapters: STOREYS + 4, draw: tower },
-    lamps: [],
+    lamps: leftOut("The LED street lamps, the bus stop and the windows of the chips light up where they are drawn, each at its own moment."),
     secret: { spot: { x: 1138, y: 166, w: 36, h: 28 }, draw: led },
   };
 };

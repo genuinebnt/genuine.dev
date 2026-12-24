@@ -1,6 +1,6 @@
 import { backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { twilight } from "../twilight";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { fadeScene } from "../world";
 import type { TinyBuildings } from "./buildings";
 import type { TinyThings } from "./things";
@@ -11,7 +11,7 @@ const FAN = [1238, 55, 47] as const;
 
 /** Home: the square in front of the shop, and the road out of town. */
 export function square(look: Look, things: TinyThings, buildings: TinyBuildings) {
-  const { light, tone, finished } = look;
+  const { light, tone, finished, hour, isLit } = look;
   const { ink, pens, dark, white, far, edge, pane, block, cut, silk, ledLamp, bench, sweeper, cart, waiting, walker } = things;
   const { tower, terraces, fan, blades, shop } = buildings;
   const { wash, form, draw, disc, plate, at, lamp, fall, label, dayNight } = pens;
@@ -69,7 +69,9 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
         const [a, b] = [u + 4 + c * 6, top + 12 + r * 7.2];
         const since = DOORS.findIndex(([chip, floor, door]) => chip === i && floor === r && door === c);
         const lives = since >= 0 && since < moved;
-        block(g, a, b, 3.4, 4.2, 0.2, lives && light ? tone(0.8, ink.yellow) : pane(k, lives || (since < 0 && q() < 0.24)), k, 0.35);
+        const place = i * 31 + r * 11 + c * 5;
+        const isIn = lives || (since < 0 && q() < 0.24);
+        block(g, a, b, 3.4, 4.2, 0.2, lives && light && !isLit(place) ? tone(0.8, ink.yellow) : pane(k, isIn, place), k, 0.35);
         if (lives) plate(g, a - 0.5, b + 3.4, 4.4, 1.5, 0.3, far([ink.red, ink.gold, ink.mask][since % 3], k, 0.95), 0);
       }
       for (let c = 0; c < 5; c++) plate(g, u + 2 + c * 5.4, top + 51.4, 3, 1.8, 0.2, far(c % 2 ? ink.gold : ink.cream, k, 0.8), 0);
@@ -83,7 +85,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
     draw(g, `M${x - 5} ${slot + 3.4}l170 0`, 0.4, edge(k * 0.8));
     cut(g, `M${x - 8} ${foot}L${x - 8} ${slot - 14}C${x - 8} ${slot - 20} ${x - 5} ${slot - 22} ${x + 1} ${slot - 23}L${x + 1} ${slot - 18}C${x - 1.6} ${slot - 17} ${x - 2} ${slot - 15} ${x - 2} ${slot - 12}L${x - 2} ${foot}Z`, far(light ? ink.cream : ink.tin, k, dayNight(0.7, 0.6)), k, 0.55);
     for (const u of [x + 10, x + 62, x + 104]) {
-      block(g, u, foot - 8, 5.4, 8, 0.4, pane(k), k, 0.45);
+      block(g, u, foot - 8, 5.4, 8, 0.4, pane(k, true, u), k, 0.45);
       draw(g, `M${u + 2.7} ${foot - 8}l0 8`, 0.35, edge(k));
     }
     for (const u of [x + 21, x + 51]) plate(g, u, top - 4, 1.2, 4.4, 0, far(ink.line, k, 0.9), 0);
@@ -117,7 +119,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
     can(1299, 4.4, 17, ink.plum);
     for (let i = 0; i < 8; i++) plate(g, 1172 + i * 2.6, y - 12 - (i > 2 ? 5 : 0), 1.3, 18, 0, far(ink.tin, k, 0.9), 0);
     const q = seeded(4);
-    for (const [x, w, v] of [[1214, 22, 5], [1264, 11, 8], [1264, 11, 4]]) for (let u = 0; u < w; u += 2.6) if (q() < 0.7) plate(g, x + u, y - v, 1.1, 1.4, 0, pane(k + 0.1, q() < 0.6), 0);
+    for (const [x, w, v] of [[1214, 22, 5], [1264, 11, 8], [1264, 11, 4]]) for (let u = 0; u < w; u += 2.6) if (q() < 0.7) plate(g, x + u, y - v, 1.1, 1.4, 0, pane(k + 0.1, q() < 0.6, x + u + v), 0);
   };
 
   /** A small outline chip, low enough to see its roof from here. Middle of its front foot at X, z. */
@@ -141,7 +143,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
       const v = y - h * s * 0.8;
       if (i < legs - 1) {
         const door = i === Math.floor(legs / 2) - 1;
-        block(g, u + gap / 2 - s * 0.3, door ? y - s * 1.15 : v, s * 0.6, door ? s * 1.15 : s * 0.5, 0.2, pane(k, door || q() < 0.7), k, 0.35);
+        block(g, u + gap / 2 - s * 0.3, door ? y - s * 1.15 : v, s * 0.6, door ? s * 1.15 : s * 0.5, 0.2, pane(k, door || q() < 0.7, u), k, 0.35);
       }
       cut(g, `M${u - half} ${y - h * s * 0.55}l${half * 2} 0l0 ${h * s * 0.55}l${half * 0.8} ${s * 0.12}l${-half * 3.6} 0l${half * 0.8} ${-s * 0.12}Z`, far(ink.tin, k, 0.9), k, 0.35);
     }
@@ -156,25 +158,43 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
         c.fillStyle = light ? fall(c, 0, 118, tone(0.36, ink.sky), tone(0.22, ink.sky), tone(0.34, ink.air)) : fall(c, 0, 118, tone(0.08, ink.sky), tone(0.13, ink.sky), tone(0.26, ink.air));
         c.fillRect(700, 0, 744, 122);
         evening(c);
-        const slots = (x1: number, n: number) => {
-          for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) plate(c, x1 + i * 5 + (r % 2) * 2.5, 9 + r * 6.4, 2.2, 5, 1.1, light ? "rgba(255,255,255,.6)" : tone(0.24, ink.sky), 0);
+        const slots = (x1: number, n: number, colour = light ? "rgba(255,255,255,.6)" : tone(0.24, ink.sky)) => {
+          for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) plate(c, x1 + i * 5 + (r % 2) * 2.5, 9 + r * 6.4, 2.2, 5, 1.1, colour, 0);
         };
         slots(902, 14);
         slots(992, 14);
         slots(1082, 14);
         slots(1318, 14);
         slots(1408, 14);
-        if (light) for (const [x, w] of [[902, 70], [992, 70], [1318, 70]]) {
-          const beam = c.createLinearGradient(x, 26, x + 60, 122);
-          beam.addColorStop(0, "rgba(255,255,255,0)");
-          beam.addColorStop(0.2, "rgba(255,255,255,.4)");
-          beam.addColorStop(1, "rgba(255,255,255,0)");
-          c.fillStyle = beam;
-          c.beginPath();
-          for (const [a, b] of [[x, 26], [x + w, 26], [x + w + 74, 122], [x + 50, 122]]) c.lineTo(a, b);
-          c.fill();
+        // No sky is seen from in here: what tells the time of day is the light that falls in through the vents.
+        const beams = (colour: Rgb, alpha: number, lean: number) => {
+          for (const [x, w] of [[902, 70], [992, 70], [1318, 70]]) {
+            const beam = c.createLinearGradient(x, 26, x + lean, 122);
+            beam.addColorStop(0, `rgba(${colour},0)`);
+            beam.addColorStop(0.2, `rgba(${colour},${alpha})`);
+            beam.addColorStop(1, `rgba(${colour},0)`);
+            c.fillStyle = beam;
+            c.beginPath();
+            for (const [a, b] of [[x, 26], [x + w, 26], [x + w + lean + 14, 122], [x + lean - 10, 122]]) c.lineTo(a, b);
+            c.fill();
+          }
+        };
+        const sun: Rgb = hour.rising ? [255, 214, 150] : [255, 156, 74];
+        if (light) beams([255, 255, 255], 0.4 * (1 - hour.warm), 60);
+        if (hour.warm) {
+          c.save();
+          c.globalAlpha = hour.warm;
+          slots(902, 14, tone(1, sun));
+          slots(992, 14, tone(1, sun));
+          slots(1318, 14, tone(1, sun));
+          c.restore();
+          beams(sun, (light ? 0.8 : 0.42) * hour.warm, hour.rising ? 24 : 150);
         }
         fan(c, ...FAN);
+        if (hour.warm) {
+          const [x, y, R] = FAN;
+          glow(c, x, y, R * (light ? 2.1 : 1.5), sun, (light ? 0.75 : 0.4) * hour.warm);
+        }
 
         // The board.
         const green: Rgb = [92, 154, 118];
@@ -216,7 +236,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
         tower(c, 1158, 136, 18.6, 88, ink.blue, 0.86, 8, "1000µF 16V", 12);
         lowHouse(c, -1.1, 46, 5.6, 6, 1.5, 0.82, "", 5);
         flats(c, 1331, 131);
-        if (!light) (haze(c, 1390, 134, 90, 5, 0, tone(0.7, ink.lamp), 0.2), haze(c, 1153, 139, 26, 4, 0, tone(0.7, ink.lamp), 0.24));
+        if (!light) (haze(c, 1390, 134, 90, 5, 0, tone(0.7, ink.lamp), 0.2 * hour.lamps), haze(c, 1153, 139, 26, 4, 0, tone(0.7, ink.lamp), 0.24 * hour.lamps));
 
         walker(c, 1199, 146, 0.55, ink.plum, 0.85);
         ledLamp(c, 1313, 145, 0.52, 0.84);
@@ -241,7 +261,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
           draw(c, "M49-33.4l8 0M49-30.6l6 0M49-27.8l8 0M49-25l5 0", 0.45);
           for (const u of [1, 62]) plate(c, u, -46, 2.6, 46, 0.3, wash(ink.tin, 0.95), 0.5);
           plate(c, -4, -50, 74, 4.6, 1, wash(ink.dimm, 0.82), 0.65);
-          if (!light) (plate(c, 14, -45.4, 38, 1.4, 0.6, "#fff0cc", 0), glow(c, 33, -42, 40, ink.lamp, 0.36));
+          if (isLit(1371)) (plate(c, 14, -45.4, 38, 1.4, 0.6, light ? "#ffc65e" : "#fff0cc", 0), glow(c, 33, -42, 40, light ? EVENING_LAMP : ink.lamp, light ? 0.7 : 0.36));
           bench(c, 9, 0, 34, "472");
           waiting(c, 33, 1.6, 0.98);
           // The post.
@@ -268,11 +288,12 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
   const bus = (g: Pen, z: number) => {
     const [x, y] = spot(3.9, z);
     at(g, x, y, 16.1 / z, () => {
-      if (!light) (glow(g, 0, -10, 40, ink.lamp, 0.3), haze(g, 0, 5, 26, 6, 0, tone(0.7, ink.lamp), 0.34));
+      const hasLamps = isLit(64);
+      if (hasLamps) (glow(g, 0, -10, 40, light ? EVENING_LAMP : ink.lamp, light ? 0.5 : 0.3), haze(g, 0, 5, 26, 6, 0, tone(0.7, ink.lamp), 0.34));
       if (light) haze(g, 0, 0, 20, 3.4, 0, tone(0.5, ink.line), 0.5);
       for (const dx of [-14, 9]) plate(g, dx, -4, 5, 5, 1, dark, 0.4);
       form(g, "M-17-2L-17-34C-17-38-14-40-10-40L10-40C14-40 17-38 17-34L17-2Z", wash(ink.red, 0.72), 0.9);
-      plate(g, -14, -29, 28, 15, 1.4, light ? tone(0.26, ink.sky) : tone(0.7, ink.lamp), 0.8);
+      plate(g, -14, -29, 28, 15, 1.4, hasLamps ? (light ? "#ffd486" : tone(0.7, ink.lamp)) : tone(light ? 0.26 : 0.2, ink.sky), 0.8);
       draw(g, "M0-29L0-14", 0.8);
       plate(g, -8, -37.4, 16, 7, 1, dark, 0.6);
       label(g, "64", 0, -33.8, 6.6, light ? "#ffe9b8" : "#ffe2a0", "700 {} ui-monospace, monospace");

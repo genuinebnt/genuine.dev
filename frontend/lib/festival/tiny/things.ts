@@ -1,5 +1,6 @@
 import { kit } from "../kit";
 import { haze, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 
 export function tinyInks({ light }: Look) {
   const pick = (day: Rgb, night: Rgb) => (light ? day : night);
@@ -29,7 +30,7 @@ export function tinyInks({ light }: Look) {
 
 /** The pens of a town inside a computer, the parts that are its furniture, and the people, who are 20 tall at size 1. */
 export function tinyThings(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const ink = tinyInks(look);
   const pens = kit(look, ink.line);
   const { wash, form, draw, disc, plate, at, fall, label } = pens;
@@ -39,7 +40,11 @@ export function tinyThings(look: Look) {
   /** Strength of a colour at a depth: 1 is right in front, 0.25 is as far as one can see. */
   const far = (colour: Rgb, k: number, own = 0.8) => tone((light ? own : own * 0.72) * k, colour);
   const edge = (k: number) => far(ink.line, k, 0.86);
-  const pane = (k: number, on = true) => (light ? tone(0.2 + 0.12 * k, ink.sky) : on ? tone(0.3 + 0.62 * k, ink.lamp) : tone(0.16 * k, ink.sky));
+  /** A window at a depth. `on` is whether somebody is in tonight; `place` gives it its own moment to light up. */
+  const pane = (k: number, on = true, place = 0) => {
+    if (on && isLit(place)) return light ? tone(0.36 + 0.6 * k, [255, 200, 96]) : tone(0.3 + 0.62 * k, ink.lamp);
+    return light ? tone(0.2 + 0.12 * k, ink.sky) : tone(0.16 * k, ink.sky);
+  };
 
   /** Outlined shapes for things that are further off: the outline pales with the rest. */
   const block = (g: Pen, x: number, y: number, w: number, h: number, r: number, colour: string | CanvasGradient, k: number, width = 0.5) => {
@@ -56,19 +61,21 @@ export function tinyThings(look: Look) {
   /** An LED on its two legs: a street lamp. A person beside it is 20 tall. `on` is how bright it is where it can be brighter. */
   const ledLamp = (g: Pen, x: number, y: number, s: number, k = 1, on = 0) =>
     at(g, x, y, s, () => {
-      if (!light) (haze(g, 0, -58, 54, 50, 0, tone(1, ink.lamp), (0.26 + 0.2 * on) * k), haze(g, 0, 0, 52, 8, 0, tone(0.7, ink.lamp), 0.28 * k));
+      const isOn = isLit(x);
+      if (isOn && light) (haze(g, 0, -58, 44, 40, 0, tone(1, EVENING_LAMP), 0.6 * k), haze(g, 0, 0, 40, 6, 0, tone(1, EVENING_LAMP), 0.3 * k));
+      else if (isOn) (haze(g, 0, -58, 54, 50, 0, tone(1, ink.lamp), (0.26 + 0.2 * on) * k), haze(g, 0, 0, 52, 8, 0, tone(0.7, ink.lamp), 0.28 * k));
       else if (on) haze(g, 0, -58, 22, 20, 0, tone(1, ink.yellow), 0.6 * on);
       for (const dx of [-3, 3]) {
         block(g, dx - 0.8, -48, 1.6, 48, 0, far(ink.tin, k, 0.95), k, 0.4);
         cut(g, `M${dx - 2.8} 0.4C${dx - 1.4}-.6 ${dx - 1}-2 ${dx - 0.9}-3.6L${dx + 0.9}-3.6C${dx + 1}-2 ${dx + 1.4}-.6 ${dx + 2.8} .4Z`, far(ink.tin, k, 0.7), k, 0.4);
       }
       block(g, -3, -30, 6, 1.6, 0.3, far(ink.tin, k, 0.95), k, 0.35);
-      cut(g, "M-6.4-51L-6.4-61C-6.4-70 6.4-70 6.4-61L6.4-51Z", light ? tone((0.24 + 0.5 * on) * k, ink.yellow) : tone(0.3 + 0.62 * k, [255, 234, 190]), k, 0.6);
+      cut(g, "M-6.4-51L-6.4-61C-6.4-70 6.4-70 6.4-61L6.4-51Z", light ? tone((isOn ? 0.95 : 0.24 + 0.5 * on) * k, ink.yellow) : tone(isOn ? 0.3 + 0.62 * k : 0.3 * k, [255, 234, 190]), k, 0.6);
       // The cup with the chip in it, and the leg that reaches over to it.
       cut(g, "M-4-51L-3.2-56L-4.4-58.4L1-58.4L-.4-56L-.2-51Z", far(ink.tin, k, light ? 0.8 : 0.5), k, 0.35);
       draw(g, "M3-51L3-57.6L1.6-59.4", 0.8, far(ink.line, k, 0.55));
       draw(g, "M-4.4-62C-3.8-65.4-2-66-.6-66.2", 0.9, light ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.7)");
-      block(g, -7.6, -51.4, 15.2, 2.8, 0.8, light ? tone(0.32 * k, ink.yellow) : tone(0.7 * k, ink.lamp), k, 0.5);
+      block(g, -7.6, -51.4, 15.2, 2.8, 0.8, light ? tone((isOn ? 0.8 : 0.32) * k, ink.yellow) : tone((isOn ? 0.7 : 0.26) * k, ink.lamp), k, 0.5);
     });
 
   /** A chip resistor: a bench with a metal foot at each end. */
