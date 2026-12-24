@@ -55,15 +55,17 @@ interface PlaceInput {
   gap?: number;
   margin?: number;
   minWidth?: number;
+  /** The side an open menu is on: it stays there while it fits, or a page scrolling under it would make it jump across its button. */
+  flippedNow?: boolean;
 }
 
 /** Opens below the trigger unless that would cut the menu short and there is more room above. */
-export function placeMenu({ trigger, viewport, heightAt, gap = 6, margin = 8, minWidth = 0 }: PlaceInput): MenuPlacement {
+export function placeMenu({ trigger, viewport, heightAt, gap = 6, margin = 8, minWidth = 0, flippedNow = false }: PlaceInput): MenuPlacement {
   const width = Math.max(trigger.width, minWidth);
   const naturalHeight = heightAt(width);
   const below = viewport.height - trigger.bottom - gap - margin;
   const above = trigger.top - gap - margin;
-  const flipped = naturalHeight > below && above > below;
+  const flipped = (flippedNow && naturalHeight <= above) || (naturalHeight > below && above > below);
   const room = flipped ? above : below;
   const maxHeight = Math.max(96, Math.min(naturalHeight, room, 320));
   const left = Math.min(Math.max(margin, trigger.left), Math.max(margin, viewport.width - width - margin));
