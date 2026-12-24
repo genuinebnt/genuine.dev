@@ -34,6 +34,35 @@ export const tiny: MakeCostume = (look, moving) => {
   /** A resistor on the edge, its worth in ohms on its back. */
   const resistor = (g: Pen, x: number, code: string, s: number) => at(g, x, 0.4, s, () => bench(g, -13, 0, 26, code));
 
+  /** What lies along an edge, by turns: parts that were not soldered in yet. */
+  const lying: ((g: Pen) => void)[] = [
+    (g) => {
+      // A resistor, bent to fit.
+      draw(g, "M-24 0L-13 0L-9-3.9L9-3.9L13 0L24 0", 1.5, wash(ink.copper, 1));
+      plate(g, -5.5, -6.2, 11, 4.6, 0.5, wash(ink.gold, 0.8), 0.4);
+      for (const end of [-5.5, 3.1]) plate(g, end, -6.2, 2.4, 4.6, 0.4, wash(ink.tin, 0.95), 0.4);
+    },
+    (g) => {
+      // A chip on its legs.
+      for (let u = -12; u <= 12; u += 4) draw(g, `M${u}-2.4L${u} 0`, 1.3, wash(ink.tin, 1));
+      plate(g, -15, -6.4, 30, 4.4, 0.6, wash(ink.slate, 0.95), 0.5);
+      disc(g, -12, -4.2, 0.9, wash(ink.tin, 0.9), 0);
+      draw(g, "M-7-4.2L10-4.2", 0.8, wash(ink.tin, 0.7));
+    },
+    (g) => {
+      // A plug at the end of its cable.
+      draw(g, "M-26 .2C-20 .2-18-3-8-3", 2, wash(ink.slate, 0.95));
+      plate(g, -9, -6, 12, 6, 1.2, wash(ink.slate, 1), 0.5);
+      plate(g, 3, -5.2, 9.6, 4.4, 0.3, wash(ink.tin, 0.95), 0.5);
+      for (const v of [-4.4, -2.2]) plate(g, 6.4, v, 2.2, 1.1, 0, wash(ink.slate, 1), 0);
+    },
+    (g) => {
+      // The flat battery that remembers the time.
+      plate(g, -11, -3.4, 22, 3.6, 0.8, wash(ink.tin, 0.95), 0.5);
+      plate(g, -8.4, -5.4, 16.8, 2.2, 0.8, wash(ink.gold, 0.8), 0.5);
+    },
+  ];
+
   return worldCostume(look, {
     ...alive,
     period: PERIOD,
@@ -56,14 +85,7 @@ export const tiny: MakeCostume = (look, moving) => {
         }),
         (g, x, on) => at(g, x + 6, 0.4, 0.47, () => clock(g, 0, 0, on)),
       ],
-      edge: (g, box, x, i) => {
-        // A track comes up from under the card and goes along its edge.
-        const way = x > box.w / 2 ? -1 : 1;
-        const from = x + way * 30;
-        track(g, `M${from} .2L${from + way * (22 + (i % 3) * 9)} .2`, 1.5);
-        via(g, from, 0.2, 2.2);
-        via(g, from + way * (22 + (i % 3) * 9), 0.2, 2.2);
-      },
+      edge: (g, x, i, aside) => at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),
     },
     tile: (g, { r, w }, i) => {
       // Two tracks go round the corner together, as tracks do: in straight lines.

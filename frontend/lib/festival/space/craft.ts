@@ -124,6 +124,30 @@ export function craft(look: Look) {
       g.restore();
       g.globalAlpha = 1;
     });
+  /** One for where there is little room, 13 high: thicker, on a foot, and without a light that would shine on words. */
+  const smallDish = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      stroke(g, [[0, -1], [0, -6]], 1.8);
+      g.beginPath();
+      g.roundRect(-4, -1.8, 8, 1.8, 0.8);
+      fill(g, panel, 0.5);
+      g.save();
+      g.translate(0, -7);
+      g.rotate(-0.66);
+      g.beginPath();
+      g.moveTo(-6, -1);
+      g.quadraticCurveTo(0, 7.4, 6, -1);
+      g.closePath();
+      fill(g, shell, 0.65);
+      g.beginPath();
+      g.ellipse(0, -1, 6, 1.6, 0, 0, TAU);
+      fill(g, panel, 0.55);
+      stroke(g, [[0, -1], [0, -5]], 0.8);
+      g.beginPath();
+      g.arc(0, -5.2, 1.4, 0, TAU);
+      fill(g, wash(ink.coral, 1), 0.4);
+      g.restore();
+    });
   /** A six-wheeled rover with a camera on a mast. */
   const rover = (g: Pen, x: number, y: number, s = 1, looks = 0) =>
     at(g, x, y, s, () => {
@@ -349,6 +373,6 @@ export function craft(look: Look) {
     g.stroke();
   };
 
-  return { ink, line, shell, panel, dark, glass, wash, poly, stroke, fill, lamp, at, shuttle, dish, rover, dome, astronaut, rocket, station, helmet };
+  return { ink, line, shell, panel, dark, glass, wash, poly, stroke, fill, lamp, at, shuttle, dish, smallDish, rover, dome, astronaut, rocket, station, helmet };
 }
 export type Craft = ReturnType<typeof craft>;

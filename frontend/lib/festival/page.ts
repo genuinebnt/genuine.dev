@@ -22,8 +22,8 @@ const ARTICLE = ".px-body";
 const END = ".post-end";
 /** The parts of a series in the middle of its page, or all of that page on a phone. */
 const SERIES = ".sr-page .ly-cp, .php-page:has(> .sq-parts)";
-/** The cards beside an article and a series. */
-const PANEL = ".post-rail.r, .sr-page .rail-list";
+/** The cards of the panels left and right of a page. What the graph says about a node is one card. */
+const PANEL = ".post-rail.r, .ly-lp .rail-list, .ly-rp:not(.gr-insp-card)";
 /** What is read from top to bottom. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
 const READ = [ARTICLE, END, SERIES, PANEL].join();
 /** Where only the first of a stack is dressed while the owner has it calm. Every card at the side is dressed all the time. */
@@ -238,7 +238,7 @@ export function partsHere(admin: boolean, days: readonly string[], off: Readonly
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  const columns = Array.from(document.querySelectorAll(`main :is(${READ})`), (column) => {
+  const columns = Array.from(document.querySelectorAll(`main :is(${admin ? CALM : READ})`), (column) => {
     const blocks = framedBlocks(column);
     return !off.has("calm") && column.matches(CALM) ? onTop(blocks, placeOf) : blocks;
   });

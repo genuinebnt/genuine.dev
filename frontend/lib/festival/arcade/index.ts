@@ -3,9 +3,10 @@ import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type C
 import { iconOnMark } from "../icon";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
+import { onBar } from "../world";
 import { arcadeAlive } from "./alive";
 import { level } from "./level";
-import { CELL, art, cell, sprite } from "./pixels";
+import { CELL, art, cell, sprite, type Sprite } from "./pixels";
 import { arcadeTools } from "./tools";
 
 const PERIOD = 12;
@@ -15,7 +16,7 @@ export const arcade: MakeCostume = (look, moving) => {
   const alive = arcadeAlive(look);
   const { light, tone, ground } = look;
   const drawn = art(look);
-  const { ink, fox, gems, crate, gemBlock, snail, bush, tree, pine, flower, sign, turf, earth, goal, flash } = drawn;
+  const { ink, fox, gems, crate, gemBlock, snail, bush, tree, pine, flower, mushroom, bloom, stone, bricks, sign, turf, earth, goal, flash } = drawn;
   const { far, near } = level(look, drawn);
   const tools = arcadeTools(look, drawn);
   const onTools = worldTools(tools);
@@ -50,7 +51,7 @@ export const arcade: MakeCostume = (look, moving) => {
         const hop = (delay: number) => (away > 0 ? Math.round(Math.abs(Math.sin(Math.max(0, since - delay) * 4)) * 5 * away) : 0);
         if (kind === 0) [[-9, -1], [2, -6]].forEach(([dx, y], i) => sprite(g, gems[i], x + dx, y - hop(i * 0.12)));
         else if (kind === 1) {
-          sprite(g, flower(ink.white), x - 16, -1);
+          sprite(g, flower(ink.pale), x - 16, -1);
           sprite(g, flower(ink.rose), x + 14, -1);
           const along = Math.round((1 - Math.cos(since * 0.7)) * 5 * away);
           sprite(g, snail(Math.floor(since * 2) % 6 !== 5), x - 9 + along, -1, away > 0 && Math.sin(since * 0.7) < 0);
@@ -112,7 +113,7 @@ export const arcade: MakeCostume = (look, moving) => {
       }),
   });
 
-  /** A section's line is a run of ground with gems over it and a flag at its end. */
+  /** A section's line is a run with one gem on the way and a flag on some ground at its end. */
   const run = ({ box, index }: Part): Drawing => ({
     area: { x: 0, y: -26, w: box.w, h: 38 },
     still: (g) => {
@@ -122,8 +123,7 @@ export const arcade: MakeCostume = (look, moving) => {
         const w = cells(box.w);
         const q = seeded(index * 29 + 6);
         for (let x = 0; x < w - 14; x += 6) cell(g, x, 0, 3, 1, tone(light ? 0.3 : 0.36));
-        const steps = Math.min(3, Math.floor(w / 90));
-        for (let i = 0; i < steps; i++) sprite(g, gems[(i + index) % 2], Math.round(w * (0.3 + i * 0.2 + q() * 0.06)), 4);
+        sprite(g, gems[index % 2], Math.round(w * 0.45), 4);
         turf(g, w - 34, 0, 32, q, true);
         g.save();
         g.translate(w - 14, 0);
@@ -132,7 +132,6 @@ export const arcade: MakeCostume = (look, moving) => {
         cell(g, 0, -13, 1, 1, ink.gold);
         for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) cell(g, 1 + i, -12 + j * 2 + (i > 3 ? 1 : 0), 1, 2, (Math.floor(i / 2) + j) % 2 ? ink.white : ink.scarf);
         g.restore();
-        sprite(g, flower([ink.rose, ink.gold][index % 2]), w - 24, 0);
       });
     },
   });
@@ -167,14 +166,31 @@ export const arcade: MakeCostume = (look, moving) => {
       }),
   });
 
-  const tuft = ({ box, index }: Part, at: number, w: number, extra?: (g: Pen) => void): Drawing => ({
-    area: edge(box, 18, 10),
-    still: (g) =>
-      inCells(g, () => {
-        extra?.(g);
-        turf(g, at, -1, w, seeded(index * 7 + 2), true);
-      }),
-  });
+  /** Half of a tuft on a bar, in pixels. */
+  const LEDGE = 22;
+  /** The room a flower on its stem needs. It is never drawn smaller for want of it: these are whole pixels. */
+  const WHOLE = 16;
+  /** Turf with something small growing in its middle. */
+  const ledge = (g: Pen, x: number, index: number, grows: Sprite) =>
+    inCells(g, () => {
+      sprite(g, grows, cells(x) - 2, -1);
+      turf(g, cells(x - LEDGE), -1, cells(LEDGE * 2), seeded(index * 7 + 2), true);
+    });
+  /** What is on the turf along an edge, by turns, from the middle of it: how long that is, in cells, and what stands there. */
+  const low: { wide: number; on: [Sprite, number][] }[] = [
+    { wide: 24, on: [[mushroom(ink.rose), -2]] },
+    { wide: 16, on: [[stone, -3]] },
+    { wide: 22, on: [[bloom(ink.pale), -6], [bloom(ink.rose), 2]] },
+    { wide: 28, on: [[mushroom(ink.gold), -7], [mushroom(ink.gem), 2]] },
+    { wide: 20, on: [[bricks, -6]] },
+  ];
+  /** Three cells high at most: there is another card right above. */
+  const lowLedge = (g: Pen, x: number, index: number) =>
+    inCells(g, () => {
+      const { wide, on } = low[index % low.length];
+      turf(g, cells(x) - wide / 2, -1, wide, seeded(index * 7 + 2), true);
+      for (const [thing, dx] of on) sprite(g, thing, cells(x) + dx, 0);
+    });
   const parts: Parts = {
     ...onTools,
     numeral: PLAIN_NUMBERS,
@@ -188,20 +204,14 @@ export const arcade: MakeCostume = (look, moving) => {
         inCells(g, () => {
           const from = cells(box.r) - 2;
           turf(g, from, 0, cells(box.w) - from * 2, seeded(index * 11 + 4));
-          if (index !== 1) sprite(g, flower([ink.rose, ink.white, ink.gold][index % 3]), index ? cells(box.w) - 22 : 12, 0);
+          if (index !== 1) sprite(g, flower([ink.rose, ink.pale, ink.gold][index % 3]), index ? cells(box.w) - 22 : 12, 0);
         }),
     }),
     button: (part) => {
       const { box, index } = part;
-      return index % 2 ? null : tuft(part, cells(box.r) + 1, 18, (g) => sprite(g, flower(ink.rose), cells(box.r) + 8, -1));
+      return index % 2 ? null : { area: edge(box, 18, 10), still: (g) => ledge(g, box.r + LEDGE, index, flower(ink.rose)) };
     },
-    bar: (part) => {
-      const { box, index } = part;
-      {
-    const at = index % 2 ? cells(box.r) + 2 : cells(box.w - box.r) - 24;
-    return tuft(part, at, 22, box.w > 200 ? (g) => sprite(g, flower(index % 2 ? ink.gold : ink.white), at + 12, -1) : undefined);
-  }
-    },
+    bar: onBar((g, x, { index }) => ledge(g, x, index, flower(index % 2 ? ink.rose : ink.pale)), lowLedge, LEDGE, WHOLE),
     avatar: ears,
     rule: run,
     ring: blocks,
@@ -223,7 +233,7 @@ export const arcade: MakeCostume = (look, moving) => {
             sprite(g, sign, 16, 0);
             sprite(g, bush, 40, 0);
             sprite(g, snail(true), right + 634, 0);
-            for (const [x, k] of [[36, 0], [62, 2], [right + 598, 1], [right + 626, 0], [right + 652, 2], [right + 676, 1]]) sprite(g, flower([ink.rose, ink.white, ink.gold][k]), x, 0);
+            for (const [x, k] of [[36, 0], [62, 2], [right + 598, 1], [right + 626, 0], [right + 652, 2], [right + 676, 1]]) sprite(g, flower([ink.rose, ink.pale, ink.gold][k]), x, 0);
             // A ledge with the fox on it, looking out over the page's end.
             earth(g, right + 684, -14, 36, 14, q);
             cell(g, right + 684, -11, 1, 11, ink.soilDark);

@@ -15,11 +15,24 @@ export const deep: MakeCostume = (look, moving) => {
   const alive = deepAlive(look);
   const { light, tone } = look;
   const sea = life(look);
-  const { ink, pens, coral, kelp, starfish, bubble, pebbles } = sea;
+  const { ink, pens, coral, kelp, starfish, bubble, pebbles, white } = sea;
   const { wash, form, draw, disc, plate, at, label } = pens;
   const town = city(look, sea);
   const colours: readonly Rgb[] = [ink.coral, ink.pink, ink.violet, ink.brass, ink.glow];
   const tuft = (g: Pen, x: number, i: number, h: number) => coral(g, x, 0.6, h, i, colours[i % 5]);
+
+  /** What lies between the pebbles along an edge, by turns. */
+  const lying: ((g: Pen, x: number, i: number) => void)[] = [
+    (g, x, i) => (tuft(g, x - 4.5, i + 1, 6.6), tuft(g, x + 4.5, i + 3, 5)),
+    (g, x, i) => starfish(g, x, -2.8, 4, colours[i % 5], 0.2),
+    (g, x, i) => (tuft(g, x + 5, i, 6.6), tuft(g, x - 5, i + 2, 4.6), tuft(g, x + 13, i + 3, 4)),
+    (g, x) => at(g, x, 0.4, 1, () => {
+      // Somebody's letter in its bottle.
+      form(g, "M-10-5.6L3-5.6C6-5.6 6-3.8 9-3.8L12-3.8L12-1.6L9-1.6C6-1.6 6 .2 3 .2L-10 .2C-11.4 .2-11.4-5.6-10-5.6Z", light ? `rgba(${ink.glow},.3)` : `rgba(${ink.glow},.34)`, 0.6);
+      plate(g, -7, -4.2, 9, 2.8, 0.6, white, 0.4);
+      plate(g, 11.4, -4, 2.8, 2.6, 0.5, wash(ink.brass, 0.9), 0.4);
+    }),
+  ];
 
   return worldCostume(look, {
     ...alive,
@@ -37,11 +50,10 @@ export const deep: MakeCostume = (look, moving) => {
         (g, x, on) => sea.clam(g, x, 0.6, 1.3, on),
         (g, x, on, since) => sea.submarine(g, x, -2 - on * 5 - Math.sin(since * 2) * on, 0.94, on, since * 14 * on),
       ],
-      edge: (g, box, x, i) => {
-        pebbles(g, x, 0.6, 50, i);
-        const way = x > box.w / 2 ? -1 : 1;
-        tuft(g, x + way * 30, i + 1, 9);
-        tuft(g, x + way * 39, i + 3, 6);
+      edge: (g, x, i, aside) => {
+        pebbles(g, x + aside * 0.4, 0.6, [52, 34, 44, 28][i % 4], i);
+        // Beside a figure there is room for them to be larger.
+        at(g, x + aside, 0, aside ? 1.3 : 1, () => lying[i % lying.length](g, 0, i));
       },
     },
     tile: (g, box, i) => {

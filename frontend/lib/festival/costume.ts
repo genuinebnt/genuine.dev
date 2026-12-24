@@ -224,8 +224,6 @@ export function standingRoom(part: Part, x: number, half: number, tall: number):
 
 /** What lies along an edge without standing up: so low that it fits between two cards of a list. */
 export const LOW = { half: 30, tall: 6 };
-/** The middle of that stretch on a block too close under another for anything taller, or `null` where words come down to its edge. */
-export const lowRoom = (part: Part): number | null => (part.isBlock ? standingRoom(part, cardEnd(part.box, part.index + 3, 28), LOW.half, LOW.tall) : null);
 
 /** Where something stands on a card's top edge: near one end, more often the right one, and at least `from` past the corner. */
 export function cardEnd(box: Box, seed: number, from = 26): number {

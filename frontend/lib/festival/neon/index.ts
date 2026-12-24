@@ -3,6 +3,7 @@ import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
+import { onBar } from "../world";
 import { worldTools } from "../worldTools";
 import { neonAlive } from "./alive";
 import { city } from "./city";
@@ -48,15 +49,27 @@ export const neon: MakeCostume = (look, moving) => {
     g.fillStyle = tail;
     g.fillRect(Math.min(to, to + way * 60), -0.3, 60, 0.8);
   };
-  const card = (part: Part): Drawing => {
+  /** The lengths of tube that lie alone on one card of a list after another, each from its middle. */
+  const ALONE = [[[-24, 24]], [[-22, -4], [4, 22]], [[-13, 13]], [[-28, -18], [-10, 10], [18, 28]]] as const;
+  const tubes = (g: Pen, x: number, index: number) => {
+    const colour = [ink.pink, ink.cyan, ink.violet][index % 3];
+    for (const [from, to] of ALONE[index % ALONE.length]) {
+      tube(g, colour, 0.75, 0.8, () => {
+        g.beginPath();
+        g.moveTo(x + from, 0);
+        g.lineTo(x + to, 0);
+        g.stroke();
+      });
+      for (const end of [from, to]) plate(g, x + end - 1.4, -1.3, 2.8, 2.6, 0.7, steel, 0.4);
+    }
+  };
+  const card = (part: Part): Drawing | null => {
     const { box, index } = part;
-    const free = standingRoom(part, cardEnd(box, index + 3), 19, 27);
-    const x = free ?? cardEnd(box, index + 3);
+    const x = standingRoom(part, cardEnd(box, index + 3), 19, 27);
+    if (x === null) return null;
     const kind = index % 4;
     const draw = (g: Pen, away: number, since: number) => {
       strip(g, box, x, index, away);
-      // Where words or another block come too close over it, only the tube is there.
-      if (free === null) return;
       if (kind === 0) stall(g, x, 0.4, 0.94, away, since);
       else if (kind === 1) drone(g, x, 0.4, 1, smooth(away), since);
       else if (kind === 2) machine(g, x, 0.4, 0.94, away);
@@ -163,6 +176,14 @@ export const neon: MakeCostume = (look, moving) => {
     for (const [k, a] of [[0.45, 2.6], [0.7, 1.8]]) stroke(g, [[x - a, -h * k], [x + a, -h * k]], 0.6);
     dot(g, x, -h - 0.6, 1, colour);
   };
+  /** A mast with its box beside it; on a short bar only the mast. */
+  const aerials = (g: Pen, x: number, { box, index }: Part) => {
+    mast(g, x, box.w > 200 ? 8.6 : 5.6, index % 2 ? ink.cyan : ink.pink);
+    if (box.w < 200) return;
+    const way = index % 2 ? 1 : -1;
+    plate(g, x + way * 12 - 4, -3.6, 8, 3.8, 0.7, steel, 0.5);
+    dot(g, x + way * 12 + 2, -1.8, 0.6, ink.lime);
+  };
   const parts: Parts = {
     ...onTools,
     numeral: PLAIN_NUMBERS,
@@ -200,17 +221,7 @@ export const neon: MakeCostume = (look, moving) => {
             }
           },
         },
-    bar: ({ box, index }) => ({
-      area: edge(box, 16, 8),
-      still: (g) => {
-        const x = index % 2 ? box.r + 10 : box.w - box.r - 14;
-        mast(g, x, box.w > 200 ? 8.6 : 5.6, index % 2 ? ink.cyan : ink.pink);
-        if (box.w < 200) return;
-        const way = index % 2 ? 1 : -1;
-        plate(g, x + way * 12 - 4, -3.6, 8, 3.8, 0.7, steel, 0.5);
-        dot(g, x + way * 12 + 2, -1.8, 0.6, ink.lime);
-      },
-    }),
+    bar: onBar(aerials, tubes),
     avatar,
     rule: trace,
     ring: halo,

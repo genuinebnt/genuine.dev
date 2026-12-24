@@ -79,13 +79,16 @@ export function clockTrifles(things: ClockThings) {
         jewel(g, k, -5 + Math.cos(way) * reach, 1 + Math.sin(way) * reach, 1.9);
       });
     });
-  /** The crown a watch is wound with, 8 high: whatever it stands on becomes the watch. */
-  const crown = (g: Pen, x: number, s: number) =>
-    k.at(g, x, 0.4, s, () => {
-      k.plate(g, -3, -2.4, 6, 2.6, 0, metal.deep, 0.4);
-      k.form(g, "M-6-2.2L-6.6-3.2L-6.2-7.2C-4-8.4 4-8.4 6.2-7.2L6.6-3.2L6-2.2Z", metal.brass, 0.5);
-      k.draw(g, "M-4.4-2.8L-4.2-7.2M-2.2-2.8L-2.1-7.4M0-2.8L0-7.5M2.2-2.8L2.1-7.4M4.4-2.8L4.2-7.2", 0.6, metal.deep);
-    });
+  /** One brass wheel on its teeth, 13 high: so few of them, and so thick, that it is a wheel at this size too. */
+  const cog = (g: Pen) => {
+    const [teeth, middle] = [8, 6.4];
+    const point = (a: number, r: number) => `${n(Math.cos(a) * r)} ${n(Math.sin(a) * r - middle)}`;
+    let rim = "";
+    for (let i = 0; i < teeth; i++) for (const [u, r] of [[0, 4.6], [0.16, 6.6], [0.42, 6.6], [0.58, 4.6]]) rim += `${rim ? "L" : "M"}${point(((i + u - 0.29) / teeth) * TAU, r)}`;
+    // The hole goes round the other way, so it stays open.
+    const hub = `ZM2.1-${middle}A2.1 2.1 0 0 0-2.1-${middle}A2.1 2.1 0 0 0 2.1-${middle}Z`;
+    k.form(g, rim + hub, metal.brass, 0.6);
+  };
   /** A small bell on the day it is struck for. */
   const bell = (g: Pen) => {
     k.form(g, "M-4-1.4C-2.6-2.4-3-4.6-2.6-6.2C-2-8.8 2-8.8 2.6-6.2C3-4.6 2.6-2.4 4-1.4Z", metal.brass, 0.45);
@@ -97,6 +100,19 @@ export function clockTrifles(things: ClockThings) {
     const ink = pick(hue(BLUED, 0.2), "rgb(112,130,180)");
     k.draw(g, `M${n(from)} .2L${n(from + way * gap * count)} .2`, 0.7, ink);
     for (let i = 0; i <= count; i++) k.draw(g, `M${n(from + way * gap * i)} .2l0-${i % 5 ? 2 : 4.4}`, i % 5 ? 0.55 : 1.1, ink);
+  };
+  /** The minutes round a full hour, which is at 0: its own mark is the tallest and gold, and those furthest from it are gone. */
+  const quarter = (g: Pen) => {
+    const [reach, gap] = [6, 4.4];
+    const ink = pick(hue(BLUED, 0.1), "rgb(128,146,198)");
+    g.save();
+    for (let i = -reach; i <= reach; i++) {
+      g.globalAlpha = 1 - (Math.abs(i) / (reach + 1)) ** 2;
+      k.draw(g, `M${n((i - 0.5) * gap)} 0l${n(gap)} 0`, 0.8, ink);
+      if (i) k.draw(g, `M${n(i * gap)} 0l0-${i % 5 ? 2.6 : 4.6}`, i % 5 ? 0.7 : 1.2, ink);
+    }
+    g.restore();
+    k.form(g, "M0-6.8L1.7-4.2L.7 0L-.7 0L-1.7-4.2Z", metal.brass, 0.4);
   };
   /** Teeth along an edge, `w` long: what a tram holds on to. */
   const rack = (g: Pen, x: number, w: number) => {
@@ -118,6 +134,6 @@ export function clockTrifles(things: ClockThings) {
       k.disc(g, a + wide / 2, b + 5.6, 0.7, metal.brass, 0);
     }
   };
-  return { alarm, metronome, mouse, domed, halfWheels, crown, bell, minutes, rack, drawers, wood };
+  return { alarm, metronome, mouse, domed, halfWheels, cog, bell, minutes, quarter, rack, drawers, wood };
 }
 export type ClockTrifles = ReturnType<typeof clockTrifles>;

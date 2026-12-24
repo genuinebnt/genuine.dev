@@ -181,13 +181,39 @@ export const sky: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
+  /** A deck with nobody on it has something else, by turns. */
+  const gardens: ((g: Pen, x: number) => void)[] = [
+    (g, x) => {
+      strip(g, x, 54);
+      for (const [dx, r, colour] of [[-13, 2.4, ink.leaf], [-7, 1.8, ink.coral], [12, 2, ink.leaf]] as const) bush(g, x + dx, -1.2, r, colour);
+    },
+    (g, x) => {
+      // Panels that lie in the sun.
+      strip(g, x, 40);
+      for (const dx of [-11, 0, 11]) form(g, `M${x + dx - 5}-2L${x + dx - 2.4}-6L${x + dx + 5}-6L${x + dx + 2.4}-2Z`, tone(light ? 0.36 : 0.5, ink.teal), 0.5);
+    },
+    (g, x) => {
+      strip(g, x, 26);
+      bush(g, x - 4, -1.2, 2.2, ink.coral);
+      bush(g, x + 4, -1.2, 1.7);
+    },
+    (g, x) => {
+      // Seedlings under glass.
+      strip(g, x, 48);
+      for (const dx of [-14, 0, 14]) {
+        bush(g, x + dx, -1.4, 1.3);
+        form(g, `M${x + dx - 5}-1.6C${x + dx - 5}-7.4 ${x + dx + 5}-7.4 ${x + dx + 5}-1.6Z`, light ? `rgba(${ink.teal},.22)` : `rgba(${ink.teal},.3)`, 0.55);
+      }
+    },
+  ];
+
   return worldCostume(look, {
     ...alive,
     period: PERIOD,
     beyond: skyTools(look, things),
     avatarMargin: "0 16px 0 14px",
     scene: { still, movesIn: { x: 900, y: 0, w: 540, h: 176 }, move },
-    cards: { half: 24, tall: 44, things: [gardener, ...(own.turbines ? [turbine] : []), pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, _, x) => strip(g, x, 56) },
+    cards: { half: 24, tall: 44, things: [gardener, ...(own.turbines ? [turbine] : []), pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, x, i, aside) => (aside ? strip(g, x, 56) : gardens[i % gardens.length](g, x)) },
     tile: (g, box, i) => {
       vines(g, box.r + 16, 0.5, 8, 26, i + 3);
       for (const [dx, r] of [[box.r + 4, 2], [box.r + 13, 2.8], [box.r + 24, 2.1]]) bush(g, dx, 0.6, r, i === 1 && r > 2.5 ? ink.coral : ink.leaf);
@@ -198,8 +224,9 @@ export const sky: MakeCostume = (look, moving) => {
     },
     bar: (g, x, big, i) => {
       strip(g, x, big ? 34 : 22);
-      draw(g, `M${x} -1.4L${x} ${big ? -11 : -8}`, 0.9);
-      at(g, x, big ? -11 : -8, big ? 0.52 : 0.4, () => {
+      if (i % 2) return tree(g, x, -1.2, big ? 3.8 : 3.4, i % 4 === 1 ? ink.coral : ink.leaf);
+      draw(g, `M${x} -1.4L${x} ${big ? -9.6 : -8}`, 0.9);
+      at(g, x, big ? -9.6 : -8, big ? 0.48 : 0.4, () => {
         for (let k = 0; k < 3; k++) at(g, 0, 0, 1, () => form(g, "M-.8 0C-2-4-1-7 .4-9C1.4-7 1.4-4 .8 0Z", white, 0.8), (k * TAU) / 3 + i);
       });
       bush(g, x + 9, -1.2, big ? 2.4 : 1.7);

@@ -268,6 +268,14 @@ export function sliceThings(look: Look) {
       form(g, "M-6.6-1C-7.4-3-2-11 0-11C2-11 7.4-3 6.6-1C6-.2-6-.2-6.6-1Z", white, 0.55);
       form(g, "M-2.8-4.6L2.8-4.6L3-.3L-3-.3Z", dark, 0.3);
     });
-  return { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall };
+  /** A slice of watermelon on its rind, 15 wide and 11 high. */
+  const melon = (g: Pen, x: number, y: number, s: number) =>
+    at(g, x, y, s, () => {
+      form(g, "M0-11.4L7.6-3C4 .8-4 .8-7.6-3Z", wash(ink.leaf, 1), 0.6);
+      form(g, "M0-11.4L6.6-4C3.4-.9-3.4-.9-6.6-4Z", white, 0);
+      form(g, "M0-11.4L5.8-4.9C3-2.2-3-2.2-5.8-4.9Z", wash(ink.red, 1), 0);
+      for (const [dx, dy] of [[0, -8], [-2.2, -5], [2.2, -5]]) disc(g, dx, dy, 0.7, dark, 0, 1);
+    });
+  return { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall, melon };
 }
 export type SliceThings = ReturnType<typeof sliceThings>;

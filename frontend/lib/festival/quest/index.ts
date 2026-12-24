@@ -3,7 +3,9 @@ import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
+import { standAt } from "../pen";
 import { driftDown, type Falling } from "../scatter";
+import { onBar } from "../world";
 import { worldTools } from "../worldTools";
 import { questAlive } from "./alive";
 import { icons } from "./icons";
@@ -72,6 +74,34 @@ export const quest: MakeCostume = (look, moving) => {
     };
   };
 
+  /** What lies along an edge, by turns: what somebody on the way there left or lost. */
+  const lying: ((g: Pen, x: number) => void)[] = [
+    (g, x) => grass(g, x - 26, 0.6, 52, 71, true),
+    (g, x) => {
+      // The end of the trail comes out of nothing and stops at its cross.
+      const fades = g.createLinearGradient(x - 24, 0, x, 0);
+      fades.addColorStop(0, `rgba(${ink.trail},0)`);
+      fades.addColorStop(1, trailInk);
+      g.setLineDash([4.4, 3.6]);
+      stroke(g, [[x - 24, -2.6], [x + 14, -2.6]], true, 1.6, fades);
+      g.setLineDash([]);
+      cross(g, x + 20, -3.2, 2.8);
+    },
+    (g, x) => {
+      drawn.shape(g, [[x - 8, -3], [x + 18, -3], [x + 22, -1.7], [x + 18, -0.4], [x - 8, -0.4]], true, ink.slate, 0.5, 0.6);
+      stroke(g, [[x - 7, -1.7], [x + 18, -1.7]], true, 0.4);
+      stroke(g, [[x - 16, -1.7], [x - 9, -1.7]], true, 2, wash(ink.trail, 0.95));
+      stroke(g, [[x - 9, -5], [x - 9, 0.4]], true, 1.8, wash(ink.gold, 1));
+    },
+    (g, x) => {
+      for (const [dx, dy] of [[-6, -1], [-2, -1], [2, -1], [6, -1], [-4, -3], [0, -3], [4, -3], [-1.6, -5], [2, -5]]) {
+        g.beginPath();
+        g.ellipse(x + dx, dy + 0.2, 2.5, 1.2, 0, 0, TAU);
+        drawn.paint(g, true, ink.gold, 0.96, 0.5);
+      }
+    },
+  ];
+
   /** The progress ring is a compass; the way round it that has been walked is the red trail. */
   const compass = ({ box, share }: Part): Drawing => ({
     area: around(box, 9),
@@ -127,12 +157,11 @@ export const quest: MakeCostume = (look, moving) => {
     },
   });
 
-  /** A section's line is a stretch of the trail, past a tree and a hill or two, to its cross. */
+  /** A section's line is a stretch of the trail, past a hill with two pines, to its cross. */
   const trailLine = ({ box, index }: Part): Drawing => ({
     area: around(box, 13),
     still: (g) => {
       const y = box.h / 2;
-      const q = seeded(index * 53 + 3);
       g.fillStyle = ground;
       g.fillRect(0, y - 2, box.w, 4);
       const wave = (x: number) => y + Math.sin(x * 0.045 + index) * 1.6;
@@ -144,13 +173,11 @@ export const quest: MakeCostume = (look, moving) => {
       g.stroke();
       g.setLineDash([]);
       cross(g, box.w - 5, wave(box.w - 5), 3.4);
-      for (let x = 26 + q() * 40; x < box.w - 40; x += 60 + q() * 90) {
-        const kind = q();
-        const up = wave(x) - 3;
-        if (kind < 0.36) drawn.pineTree(g, x, up, 9, true);
-        else if (kind < 0.68) drawn.roundTree(g, x, up, 2.5, true, Math.round(x));
-        else drawn.hill(g, x, up, 17, 4.6, true);
-      }
+      const hill = box.w * 0.4;
+      const foot = y - 4.6;
+      drawn.hill(g, hill, foot, 34, 6, true);
+      drawn.pineTree(g, hill - 6, foot - 4, 13, true);
+      drawn.pineTree(g, hill + 3, foot - 3.4, 9.6, true);
     },
   });
 
@@ -228,7 +255,10 @@ export const quest: MakeCostume = (look, moving) => {
       },
     }),
     button: ({ box, index }) => ({ area: edge(box, 9, 2), still: (g) => grass(g, index % 2 ? box.w - box.r - 20 : box.r + 2, 0.6, 16, index + 60) }),
-    bar: ({ box, index }) => ({ area: edge(box, 14, 2), still: (g) => grass(g, index % 2 ? box.r + 6 : box.w - box.r - 34, 0.6, box.w > 200 ? 26 : 12, index + 71) }),
+    bar: onBar(
+      (g, x, { index }) => (index % 2 ? chest(g, x, 0.4, 0.96) : standAt(g, x - 4, 0.4, 1.35, () => drawn.pennant(g, 0, 0, 9.4, true))),
+      (g, x, index) => lying[index % lying.length](g, x),
+    ),
     avatar: hatOn,
     rule: trailLine,
     ring: compass,

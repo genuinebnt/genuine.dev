@@ -4,6 +4,7 @@ import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
+import { onBar } from "../world";
 import { worldTools } from "../worldTools";
 import { spaceAlive } from "./alive";
 import { bridge } from "./bridge";
@@ -18,7 +19,7 @@ export const space: MakeCostume = (look, moving) => {
   const alive = spaceAlive(look);
   const { light, tone, ground } = look;
   const ship = craft(look);
-  const { ink, line, shell, panel, dark, wash, stroke, fill, lamp, shuttle, dish, rover, dome, astronaut, rocket, helmet } = ship;
+  const { ink, line, shell, panel, dark, wash, stroke, fill, lamp, shuttle, dish, smallDish, rover, dome, astronaut, rocket, helmet } = ship;
   const { world } = planets(look);
   const { far, near } = bridge(look, ship);
   const tools = spaceTools(look, ship);
@@ -44,6 +45,44 @@ export const space: MakeCostume = (look, moving) => {
       }
     }
   };
+  /** What lies along an edge, by turns: a landing place with nobody on it, and what was unloaded. */
+  const lying: ((g: Pen, x: number) => void)[] = [
+    (g, x) => {
+      pad(g, x, 54);
+      for (const [i, r] of [1.3, 1.7, 2.1, 1.7, 1.3].entries()) {
+        g.beginPath();
+        g.arc(x + (i - 2) * 7, -1.7, r, Math.PI, TAU);
+        g.closePath();
+        fill(g, wash(ink.mint, 1), 0.45);
+      }
+    },
+    (g, x) => {
+      // A tank in its two cradles.
+      for (const dx of [-9, 9]) ship.poly(g, [[x + dx - 3, 0.4], [x + dx - 1.8, -2], [x + dx + 1.8, -2], [x + dx + 3, 0.4]], panel, 0.5);
+      g.beginPath();
+      g.roundRect(x - 15, -6, 30, 4.8, 2.4);
+      fill(g, shell, 0.6);
+      g.fillStyle = wash(ink.warn);
+      for (const dx of [-7, 4.4]) g.fillRect(x + dx, -5.7, 2.6, 4.2);
+    },
+    (g, x) => {
+      // Stones to look at under glass later.
+      for (const [dx, w, h] of [[-8, 5, 3.4], [0, 8, 6], [8.6, 4, 2.6]]) ship.poly(g, [[x + dx - w, 0.4], [x + dx - w * 0.7, -h * 0.7], [x + dx - w * 0.1, -h], [x + dx + w * 0.6, -h * 0.8], [x + dx + w, 0.4]], tone(light ? 0.34 : 0.5, ink.hull), 0.6);
+      g.fillStyle = dark;
+      for (const [dx, y, r] of [[-1.6, -3.4, 1.3], [2.6, -2, 0.9], [-8, -1.6, 0.8]]) {
+        g.beginPath();
+        g.ellipse(x + dx, y, r, r * 0.7, 0, 0, TAU);
+        g.fill();
+      }
+    },
+    (g, x) => {
+      pad(g, x, 30);
+      g.beginPath();
+      g.arc(x, -1.7, 3.2, Math.PI, TAU);
+      g.closePath();
+      fill(g, wash(ink.coral, 1), 0.5);
+    },
+  ];
   /** Seams and rivets of a hull along the top edge, fading out. */
   const plating = (g: Pen, box: Box, x: number, seed: number) => {
     const q = seeded(seed * 13 + 1);
@@ -264,14 +303,15 @@ export const space: MakeCostume = (look, moving) => {
       },
     }),
     button: ({ box, index }) => index % 2 ? null : { area: edge(box, 12, 4), still: (g) => lamps(g, box.r + 6) },
-    bar: ({ box, index }) => ({
-      area: edge(box, 16, 6),
-      still: (g) => {
-        const x = index % 2 ? box.r + 10 : box.w - box.r - 14;
-        aerial(g, x, box.w > 200 ? 8 : 5, index % 2 ? ink.warn : ink.coral);
-        if (box.w > 200) lamps(g, index % 2 ? x + 10 : x - 18);
-      },
-    }),
+    bar: onBar((g, x, { box, index }) => {
+      if (index % 2) smallDish(g, x, 0.4);
+      else if (index % 4) astronaut(g, x, 0.4, 0.74);
+      else {
+        const isWide = box.w > 200;
+        aerial(g, x, isWide ? 8 : 5, ink.coral);
+        if (isWide) lamps(g, x - 18);
+      }
+    }, (g, x, index) => lying[index % lying.length](g, x)),
     avatar: inHelmet,
     rule: course,
     ring: collar,

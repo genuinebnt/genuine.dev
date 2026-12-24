@@ -32,12 +32,35 @@ export const library: MakeCostume = (look: Look, moving) => {
     enamel(g, "return 0;", 0, -13.6, 23, 6.6, 4.1);
     plate(g, -14, -2.4, 28, 2.6, 0.4, wash(ink.shade, 0.9), 0.5);
   };
-  const pencil = (g: Pen, x: number, way: number) => at(g, x, -0.6, way, () => {
-    plate(g, 0, -1.2, 17, 2.4, 0, wash(ink.ochre, 0.95), 0.4);
-    form(g, "M17-1.2L21.6 0L17 1.2Z", cream, 0.4);
-    form(g, "M20-.42L21.6 0L20 .42Z", dark, 0);
-    plate(g, -2.6, -1.2, 2.6, 2.4, 0.6, wash(ink.slip, 0.9), 0.4);
-  });
+  const pencil = (g: Pen) => {
+    plate(g, -16, -3.2, 28, 3.4, 0, wash(ink.ochre, 0.95), 0.45);
+    draw(g, "M-16-2.1L12-2.1", 0.4);
+    form(g, "M12-3.2L19-1.5L12 .2Z", cream, 0.45);
+    form(g, "M16.4-2.1L19-1.5L16.4-.9Z", dark, 0);
+    plate(g, -18.4, -3.2, 2.4, 3.4, 0, wash(ink.brass, 0.9), 0.4);
+    plate(g, -22, -3.2, 3.6, 3.4, 1, wash(ink.slip, 0.9), 0.45);
+  };
+  /** Left open where somebody stopped to read. */
+  const openBook = (g: Pen, binding: number) => {
+    form(g, "M-20 .4L-20-1.4L0-.6L20-1.4L20 .4Z", cloth(binding), 0.45);
+    for (const side of [-1, 1]) at(g, 0, 0, side, () => {
+      form(g, "M0-.8C4-6.4 11-6.8 18.4-4.4L18.4-1.2C11-2.8 4-2.4 0-.8Z", cream, 0.5);
+      draw(g, "M4.4-4.4C8-5.8 12-5.6 16-4.4M4.8-3C8-4.2 12-4.2 16-3", 0.45);
+    });
+  };
+
+  /** Reading glasses, folded open. */
+  const glasses = (g: Pen) => {
+    draw(g, "M-9-3.4L-17-.4M9-3.4L17-.4M-2-3.6Q0-5 2-3.6", 0.9, brass);
+    for (const dx of [-5.6, 5.6]) (disc(g, dx, -2.9, 4, brass, 0.4, 3.2), disc(g, dx, -2.9, 3, light ? "#e8f1f4" : tone(0.36, [170, 200, 214]), 0, 2.2), draw(g, `M${dx - 1.4}-3.2l1.4-1.2`, 0.6, "rgba(255,255,255,.9)"));
+  };
+  /** What lies along an edge, by turns: something that was put down for a moment. */
+  const lying: ((g: Pen, i: number) => void)[] = [
+    pencil,
+    openBook,
+    (g, i) => (flat(g, -13, 0.4, 26, 3.6, i), flat(g, -8, -3.2, 20, 3.2, i + 1)),
+    glasses,
+  ];
 
   return worldCostume(look, {
     ...alive,
@@ -54,13 +77,7 @@ export const library: MakeCostume = (look: Look, moving) => {
         (g, x, on, since) => at(g, x, 0.4, 1.1, () => (steps(g), at(g, 1, -29.6, 1, () => pile(g, 0, 0, [[2, 11, 0], [1.8, 9.6, 1]]), Math.sin(since * 6) * 0.05 * on))),
         (g, x) => at(g, x, 0.4, 1.12, () => catalogue(g)),
       ],
-      edge: (g, box, x, i) => {
-        // Something flat that was put down for a moment.
-        const way = x > box.w / 2 ? -1 : 1;
-        if (i % 3 === 0) pencil(g, x + way * 32, way);
-        else if (i % 3 === 1) flat(g, x + (way > 0 ? 30 : -48), 0.4, 18, 3, i);
-        else for (const [k, turn] of [[0, 0.02], [1, -0.03]]) at(g, x + way * (38 + k * 5), -0.4 - k, 1, () => plate(g, -8, -0.6, 16, 1.2, 0.3, k ? cream : wash(ink.buckram, 0.9), 0.4), turn);
-      },
+      edge: (g, x, i, aside) => at(g, x + aside, 0, 1, () => lying[i % lying.length](g, i)),
     },
     tile: (g, { r }) => {
       // The brass corner of an old ledger, with its two rivets, and the end of a ribbon.
@@ -70,8 +87,9 @@ export const library: MakeCostume = (look: Look, moving) => {
     },
     button: (g, x) => at(g, x + 9, 0.4, 0.86, () => stamp(g)),
     bar: (g, x, big, i) => at(g, x, 0.4, big ? 1 : 0.86, () => {
-      // Small ones: there is hardly any page over the bars at the top.
       const set = i * 3;
+      if (i % 2) return void pile(g, 0, 0, [[3, 16, set], [2.8, 13, set + 1], [2.8, 14, set + 2]]);
+      // Small ones: there is hardly any page over the bars at the top.
       row(g, -9, 0, [[2, 7.6, set], [2, 7.6, set], [2, 7.6, set], [2.6, 6.4, set + 1]] satisfies Volume[], 0.35);
       at(g, 1.2, 0, 1, () => row(g, 0, 0, [[2, 7.2, set + 2]], 0.35), -0.26);
     }),

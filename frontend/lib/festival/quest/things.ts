@@ -6,12 +6,14 @@ import { type Icons } from "./icons";
 export function things(look: Look, { ink, line, wash, stroke, shape, shade, paint }: Icons) {
   const { light, tone } = look;
 
-  const grass = (g: Pen, x: number, y: number, w: number, seed: number) => {
+  /** Grass from x on, `w` long. A tuft of its own is high in the middle and next to nothing at its ends (`fades`). */
+  const grass = (g: Pen, x: number, y: number, w: number, seed: number, fades = false) => {
+    const share = (dx: number) => (fades ? 0.35 + 0.85 * Math.sin((dx / w) * Math.PI) : 1);
     const q = seeded(seed);
     g.strokeStyle = wash(ink.leaf, 0.9);
-    g.lineWidth = 0.7;
+    g.lineWidth = fades ? 1 : 0.7;
     for (let dx = 0; dx < w; dx += 1.6 + q() * 2.2) {
-      const h = 2 + q() * 3.4;
+      const h = (2 + q() * 3.4) * share(dx);
       const lean = (q() - 0.5) * 3;
       g.beginPath();
       g.moveTo(x + dx, y);
@@ -19,8 +21,9 @@ export function things(look: Look, { ink, line, wash, stroke, shape, shade, pain
       g.stroke();
     }
     for (let i = 0; i < w / 16; i++) {
-      const fx = x + q() * w;
-      const h = 4 + q() * 2;
+      const dx = fades ? w * (0.3 + q() * 0.4) : q() * w;
+      const fx = x + dx;
+      const h = (4 + q() * 2) * Math.min(1, share(dx));
       stroke(g, [[fx, y], [fx + 0.6, y - h]], true, 0.4, wash(ink.leaf, 0.9));
       g.fillStyle = wash(i % 2 ? ink.gold : ink.trail, 0.9);
       g.beginPath();
