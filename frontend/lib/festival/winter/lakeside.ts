@@ -1,5 +1,5 @@
 import type { Drawing, Part } from "../costume";
-import { glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
 import { at, dayOrNight, fill, line } from "../pen";
 import { spread, stretchArea, wholeStretch } from "../onTools";
 import { winterInks } from "./inks";
@@ -14,24 +14,32 @@ const SMALL = 104;
 const TALLEST = 124;
 /** How far up the lake's other shore is from the card's edge. */
 const ACROSS = 17;
+/** How long a skater takes for one loop and for one stride, in seconds. */
+const LAP = 12;
+const STRIDE = 2;
+/** How deep a loop is, seen from the bank. */
+const DEEP = 1.2;
+/** The stretch the loops are drawn for; on a shorter one they are shorter. */
+const ROOMY = 440;
 
 /**
  * Who is out on the ice, how far left of the last one, how far up the lake, and how large: the further out the smaller. They keep to groups,
- * with open ice between, and leave the fisher alone.
+ * with open ice between, and leave the fisher alone. Each goes round a long flat loop: `reach` is how far to either side of its place, and
+ * `late` how far behind the others of its group it is, in seconds.
  */
-const SKATERS: { off: number; up: number; size: number; dir: number; coat: "rose" | "ochre" | "teal"; swing: number; stick?: boolean }[] = [
-  { off: 0, up: 8.2, size: 1.16, dir: -1, coat: "rose", swing: 0.8 },
-  { off: 74, up: 13.2, size: 0.72, dir: 1, coat: "ochre", swing: -0.6 },
-  { off: 86, up: 13.4, size: 0.66, dir: 1, coat: "teal", swing: 0.4 },
+const SKATERS: { off: number; up: number; size: number; dir: number; coat: "rose" | "ochre" | "teal"; swing: number; reach: number; late?: number; stick?: boolean }[] = [
+  { off: 0, up: 8.2, size: 1.16, dir: -1, coat: "rose", swing: 0.8, reach: 34 },
+  { off: 74, up: 13.2, size: 0.72, dir: 1, coat: "ochre", swing: -0.6, reach: 24 },
+  { off: 86, up: 13.4, size: 0.66, dir: 1, coat: "teal", swing: 0.4, reach: 24, late: 0.5 },
   // A game with a puck, far out.
-  { off: 262, up: 13, size: 0.74, dir: 1, coat: "rose", swing: 0.9, stick: true },
-  { off: 288, up: 14.2, size: 0.64, dir: 1, coat: "teal", swing: -0.4, stick: true },
-  { off: 238, up: 11.6, size: 0.82, dir: -1, coat: "ochre", swing: 0.2, stick: true },
-  { off: 214, up: 14, size: 0.66, dir: -1, coat: "teal", swing: 0.6, stick: true },
-  { off: 446, up: 9.8, size: 1, dir: 1, coat: "teal", swing: 1 },
-  { off: 648, up: 14.4, size: 0.58, dir: -1, coat: "ochre", swing: 0.3 },
-  { off: 657, up: 14.4, size: 0.5, dir: -1, coat: "rose", swing: -0.5 },
-  { off: 880, up: 12.4, size: 0.76, dir: 1, coat: "rose", swing: 0.5 },
+  { off: 262, up: 13, size: 0.74, dir: 1, coat: "rose", swing: 0.9, reach: 16, stick: true },
+  { off: 288, up: 14.2, size: 0.64, dir: 1, coat: "teal", swing: -0.4, reach: 13, late: 3.4, stick: true },
+  { off: 238, up: 11.6, size: 0.82, dir: -1, coat: "ochre", swing: 0.2, reach: 18, late: 1.6, stick: true },
+  { off: 214, up: 14, size: 0.66, dir: -1, coat: "teal", swing: 0.6, reach: 14, late: 5, stick: true },
+  { off: 446, up: 9.8, size: 1, dir: 1, coat: "teal", swing: 1, reach: 58 },
+  { off: 648, up: 14.4, size: 0.58, dir: -1, coat: "ochre", swing: 0.3, reach: 24 },
+  { off: 657, up: 14.4, size: 0.5, dir: -1, coat: "rose", swing: -0.5, reach: 24, late: 0.4 },
+  { off: 880, up: 12.4, size: 0.76, dir: 1, coat: "rose", swing: 0.5, reach: 44 },
 ];
 
 /** A small frozen lake seen from its bank, somebody fishing through the ice and two people skating: beside the Articles page's title, on the card under it, and in the admin. */
@@ -153,15 +161,28 @@ export function lakeBeside(look: Look) {
     bank(g, x + w * 0.8, y + 1, 26 * s, 5);
     at(g, x + w * 0.24, y - 1, 0, 0.96 * s, () => fisher(g));
   };
+  const farthestFirst = [...SKATERS].sort((a, b) => b.up - a.up);
   const coats = { rose: light ? [190, 74, 82] : [220, 116, 122], ochre: light ? [208, 152, 58] : [236, 190, 110], teal: light ? [58, 128, 140] : [112, 184, 194] } satisfies Record<string, Rgb>;
-  /** Everybody who is out on the lake left of `from`. */
-  const skating = (g: Pen, room: Room, from: number, y: number) => {
-    for (const { x: skates, up, size, dir, coat, swing, stick } of spread(room, from, SKATERS, room.free * 0.1)) {
-      const ice = y - up;
+  /** Everybody who is out on the lake left of `from`, `t` seconds into a round. At 0 everybody is at their own place. */
+  const skating = (g: Pen, room: Room, from: number, y: number, t = 0) => {
+    for (const { x: place, up, size, dir, coat, swing, reach, late = 0, stick } of spread(room, from, farthestFirst, room.free * 0.1)) {
+      const wide = reach * Math.min(1, room.w / ROOMY);
+      const start = (-dir / 4 - late / LAP) * TAU;
+      const now = start + (t / LAP) * TAU;
+      const along = (turn: number) => place + wide * (Math.cos(turn) - Math.cos(start));
+      const across = (turn: number) => y - up + DEEP * (Math.sin(turn) - Math.sin(start));
       // The mark they leave.
-      line(g, light ? "rgba(255,255,255,.95)" : "rgba(196,214,246,.5)", 0.6 * size, `M${skates - dir * 34 * size} ${ice - 0.6} Q${skates - dir * 16 * size} ${ice + 2.4 * size} ${skates} ${ice}`);
-      skater(g, skates, ice, size, dir, coats[coat], swing);
-      if (stick) line(g, pick("#6f4f35", "#c8a98a"), 0.55, `M${skates + dir * 3.6 * size} ${ice - 8 * size} L${skates + dir * 8.4 * size} ${ice - 0.2} h${dir * 1.8}`);
+      g.strokeStyle = light ? "rgba(255,255,255,.95)" : "rgba(196,214,246,.5)";
+      g.lineWidth = 0.6 * size;
+      g.beginPath();
+      for (let i = 0; i < 16; i++) g.lineTo(along(now - i * 0.05), across(now - i * 0.05) + 0.6);
+      g.stroke();
+      at(g, along(now), across(now), 0, size, () => {
+        // They turn round at either end, not from one frame to the next.
+        g.scale(Math.max(-1, Math.min(1, -Math.sin(now) * 5)), 1);
+        skater(g, 0, 0, 1, 1, coats[coat], swing * Math.cos((t / STRIDE) * TAU));
+        if (stick) line(g, pick("#6f4f35", "#c8a98a"), 0.55 / size, "M3.6 -8 L8.4 -.2 h1.8");
+      });
     }
   };
   const large = (g: Pen, room: Room, y: number) => {
@@ -177,7 +198,6 @@ export function lakeBeside(look: Look) {
     birch(g, q, put(0.885), y, 62, 3.4, 0.08);
     reeds(g, 24, put(0.7), put(0.755), () => y, 11, 17);
     bank(g, put(0.825), y + 1.4, w * 0.2, 9);
-    skating(g, room, put(0.33), y);
     const seat = put(0.565);
     at(g, seat - 22, y - 1.6, 0, 1, () => kit(g));
     at(g, seat, y - 2, 0, 1.12, () => fisher(g));
@@ -186,7 +206,10 @@ export function lakeBeside(look: Look) {
 
   const besideTitle = ({ room }: Part): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
-    return { area: stretchArea(room, TALLEST), still: (g) => (room.w < WIDE ? small : large)(g, room, room.floor - 0.5) };
+    const y = room.floor - 0.5;
+    const area = stretchArea(room, TALLEST);
+    if (room.w < WIDE) return { area, still: (g) => small(g, room, y) };
+    return { area, still: (g) => large(g, room, y), move: (g, t) => skating(g, room, room.x + room.w * 0.33, y, t) };
   };
   return { besideTitle, acrossLake: sheet, skating, bank, fisher, kit, lantern };
 }

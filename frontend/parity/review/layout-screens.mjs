@@ -314,7 +314,7 @@ const acceptWaiting = async (p) => {
   await p.getByRole("button", { name: "Undo all" }).waitFor();
 };
 
-/** One of the three closed: a line in its place, and its Undo. */
+/** One of the three closed: a line in its place. */
 const closeWaiting = async (p) => {
   await openWaiting(p);
   await p.getByRole("button", { name: "Close", exact: true }).nth(1).click();

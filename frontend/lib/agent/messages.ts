@@ -27,7 +27,6 @@ export type NextStep =
   | "raise_cap"
   | "sign_in"
   | "stop"
-  | "redo"
   | "see_why"
   | "ask_again"
   | "review";
@@ -103,8 +102,6 @@ export const CATALOGUE = {
   tool_failed: { place: "inline", tone: "warn", cause: "tool.failed", what: "A step did not work", means: "The assistant was told and carried on without it.", next: RETRY },
 
   // Changes and proposals.
-  change_undone: { place: "toast", tone: "ok", cause: "journal.undone", what: "Change undone", means: "Taken back: {label}", next: { label: "Redo", step: "redo" } },
-  change_redone: { place: "toast", tone: "ok", cause: "journal.redone", what: "Change made again", means: "In place again: {label}", next: { label: "Review it", step: "review" } },
   undo_refused: { place: "inline", tone: "warn", cause: "journal.conflict", what: "That change was left as it is", means: "{reason}", next: { label: "See why", step: "see_why" } },
   undo_failed: { place: "inline", tone: "error", cause: "journal.unreachable", what: "The change could not be taken back", means: "The server did not answer. Check the draft before trying again.", next: RETRY },
   draft_changed: { place: "inline", tone: "warn", cause: "run.draft_changed", what: "The draft changed while the run was stopped", means: "Your newer text was left as it is.", next: { label: "Check it again", step: "ask_again" } },

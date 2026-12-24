@@ -7,7 +7,7 @@ import { Icon } from "./icons";
 
 /**
  * A card of the assistant with a cross. Closing one answers nothing and applies nothing. `folded` is the small line that stays where
- * the card was and opens it again; without it the card is gone once its Undo is.
+ * the card was and opens it again; without it the card is gone, and a toast offers Undo.
  */
 export default function Closable({ name, folded, over = false, children }: { /** The same for the same card after a reload, and never for another. */ name: string; folded?: string; /** It no longer matters, so it is closed until it is asked for. */ over?: boolean; children: ReactNode }) {
   const standing = useClosedCards().get(name);
@@ -47,7 +47,7 @@ export default function Closable({ name, folded, over = false, children }: { /**
         data-tip="Close"
         onClick={() => {
           pressed.current = true;
-          closeCard(name);
+          closeCard(name, { leavesLine: Boolean(folded) });
         }}
       >
         <Icon name="close" size={13} />
