@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type ReactNode } from "react";
 import ScrollStrip from "@/components/ui/ScrollStrip";
 import { Select } from "@/components/ui/Select";
+import { useFieldControl } from "@/components/ui/fieldControl";
 import SettingField from "./SettingField";
 
 export { Switch } from "@/components/ui/Switch";
@@ -47,6 +48,7 @@ export function Segmented<T extends string>({
   color?: string;
   mono?: boolean;
 }) {
+  useFieldControl({ kind: "choice", value, choices: options, set: (chosen) => onChange(chosen as T) });
   return (
     <ScrollStrip selected={value}>
       <div className={`k-seg wide${mono ? " mono" : ""}`} role="radiogroup" aria-label={label}>

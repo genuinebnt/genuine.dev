@@ -120,6 +120,12 @@ export function doingWords(call: { tool: string; args?: unknown }): string | nul
       return typeof args.heading === "string" ? `Going to “${args.heading}”` : "Going to a heading";
     case "ui.find":
       return "Finding in your draft";
+    case "ui.set_filter":
+      return "Filtering the list";
+    case "ui.select_rows":
+      return "Ticking rows";
+    case "ui.fill_field":
+      return "Filling in a field";
     case "ui.move_view":
       return "Moving a panel";
     default:

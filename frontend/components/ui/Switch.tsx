@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useFieldControl } from "./fieldControl";
 
 /** The board's switch (`.sw`), as a real `role="switch"` button. */
 export function Switch({
@@ -17,6 +18,7 @@ export function Switch({
   children?: ReactNode;
   disabled?: boolean;
 }) {
+  useFieldControl(disabled ? null : { kind: "switch", value: on, set: onChange });
   return (
     <button
       id={id}

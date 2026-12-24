@@ -8,7 +8,7 @@ import { useLogLines } from "../figuresHooks";
 import { PartsBar, PartsKey } from "./PartsBar";
 import SpeedLogDetail from "./SpeedLogDetail";
 
-const SHOWN: Record<Shown, string> = { all: "All", not_fast: "Not fast", slow: "Slow" };
+export const SHOWN: Record<Shown, string> = { all: "All", not_fast: "Not fast", slow: "Slow" };
 
 function useLog({ range, who, device, page, country, shown, heldUpBy }: SpeedView, reloads: number) {
   const ask = useCallback(

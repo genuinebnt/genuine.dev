@@ -3027,11 +3027,11 @@ sessions: each request carries its version, and a result says whether it is comp
 **71.3 Working on admin pages.** The assistant's screen actions stop at the editor and at opening a page. A page registers what it has (filters,
 rows, form fields) and the same few actions work on all of them. The rules of §31 hold: named actions, never a click on a place; the person watches,
 and can stop.
-- [ ] P1 `ui.snapshot` names the page's filters with their choices, its rows and what is selected, and its forms with their fields
-- [ ] P1 Set and clear filters, and search, on the pages that have them
-- [ ] P1 Select rows by name, so the owner's own bulk buttons act on them; no action presses one
-- [ ] P1 Fill in the fields of a form. Saving, publishing, sending and deleting stay the person's press; each filled field is marked and goes back with one press
-- [ ] P1 A password, a key or a sign-in field is said to exist and is never read or filled, and a test holds every form to it
+- [x] (2026-12-24, `lib/actions/lists.ts`, `fields.ts`) P1 `ui.snapshot` names the page's filters with their choices, its rows and what is selected, and its forms with their fields
+- [x] (2026-12-24, `ui.set_filter`; tried in a browser on the Library, Images, Trash, Topics and Speed) P1 Set and clear filters, and search, on the pages that have them
+- [x] (2026-12-24, `ui.select_rows`) P1 Select rows by name, so the owner's own bulk buttons act on them; no action presses one
+- [x] (2026-12-24, `ui.fill_field` on every settings row with a Save, board AssistantForms; the series, idea and glossary forms are not registered yet) P1 Fill in the fields of a form. Saving, publishing, sending and deleting stay the person's press; each filled field is marked and goes back with one press
+- [x] (2026-12-24, `fields.test.ts`, `secretFields.test.ts`) P1 A password, a key or a sign-in field is said to exist and is never read or filled, and a test holds every form to it
 - [ ] P2 A run waits while the tab it works in is hidden
 
 **71.4 From the readiness report.** The money cap for a model with no price, refused questions that used up the readers' day, visitors behind

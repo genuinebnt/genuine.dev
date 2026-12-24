@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant: a form it filled in</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+/* Board for docs/AGENT-PLAN.md §71.3. Tokens of folio.css; the af-* rules are the only new ones. */
+.af{display:grid;gap:20px;padding:28px;max-width:1080px;margin:0 auto}
+.af>section{display:grid;gap:14px;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--bg);min-width:0}
+.af h3{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0;color:var(--fg)}
+.af p,.af li{font-size:13px;line-height:1.55;color:var(--mut);margin:0;max-width:92ch}
+.af ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.af-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.af-pn{display:grid;gap:14px;padding:18px 22px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+.af-f{--ai:color-mix(in oklab,var(--vio) 62%,var(--line));display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--ai);min-width:0}
+.af-f b{font:600 12.5px var(--sans);color:var(--fg)}
+.af-f i{font:600 10.5px var(--mono);font-style:normal;color:var(--vio)}
+.af-f small{font:400 12.5px/1.4 var(--sans);color:var(--dim);overflow-wrap:anywhere}.af-f s{color:var(--mut)}
+.af-c{display:flex;gap:8px;align-items:center}
+.af-in{flex:1;min-width:0;height:30px;box-sizing:border-box;padding:0 10px;border:1px solid var(--ai);border-radius:8px;background:var(--bg);font:400 12.5px/28px var(--sans);color:var(--fg);white-space:nowrap;overflow:hidden}
+.af-bt{flex:none;height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:none;color:var(--fg);font:600 11.5px var(--sans)}
+.af-bt.big{height:40px;padding-inline:18px;border-radius:10px;font-size:14px}.af-bt.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.af-save{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;padding:9px 10px 9px 20px;border:1px solid var(--line);border-radius:14px;background:var(--raise);font:600 15px/1.35 var(--sans);color:var(--fg)}
+.af-save span{flex:1 1 auto;min-width:0}
+/* 390 px: the old value and Undo share a line, and the field keeps its width */
+.af-ph{width:min(390px,100%);justify-self:center}
+.af-ph .af-f{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.af-ph .af-f b{grid-column:1/-1}.af-ph .af-c{display:contents}
+.af-ph .af-in{grid-column:1/-1;height:44px;font-size:16px;line-height:42px}.af-ph .af-f small{align-self:center}
+.af-ph .af-f .af-bt{order:2;min-height:44px;padding-inline:14px}.af-ph .af-f small{order:1}.af-ph .af-save span{flex-basis:100%}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="af">
+  <section>
+    <div class="af-bar">
+      <h3>The assistant types it in, you press Save</h3>
+      <div class="seg mono" role="group" aria-label="Board theme"><button type="button" class="{{darkCls}}" onClick="{{toDark}}">Dark</button><button type="button" class="{{lightCls}}" onClick="{{toLight}}">Light</button></div>
+    </div>
+    <p>Approved 2026-12-24 (“As drawn”). A field the assistant filled in has a violet edge, says who did it, and shows what stood there before.</p>
+  </section>
+  <section><div class="af-pn"><div class="af-f"><b>Name <i>✦ filled in by the assistant</i></b><div class="af-c"><span class="af-in">Genuine, on systems</span><button type="button" class="af-bt">Undo</button></div><small>Was: <s>Genuine’s blog</s></small></div><div class="af-f"><b>Tagline <i>✦ filled in by the assistant</i></b><div class="af-c"><span class="af-in">Databases, networks and Rust, taken apart until they make sense.</span><button type="button" class="af-bt">Undo</button></div><small>Was: <s>I build systems and write about how they break.</s></small></div><div class="af-save"><span>2 changes, filled in by the assistant. Nothing is saved yet.</span><button type="button" class="af-bt big">Discard</button><button type="button" class="af-bt big p">Save</button></div></div></section>
+  <section><div class="af-pn af-ph"><div class="af-f"><b>Name <i>✦ filled in by the assistant</i></b><div class="af-c"><span class="af-in">Genuine, on systems</span><button type="button" class="af-bt">Undo</button></div><small>Was: <s>Genuine’s blog</s></small></div><div class="af-f"><b>Tagline <i>✦ filled in by the assistant</i></b><div class="af-c"><span class="af-in">Databases, networks and Rust, taken apart until they make sense.</span><button type="button" class="af-bt">Undo</button></div><small>Was: <s>I build systems and write about how they break.</s></small></div><div class="af-save"><span>2 changes, filled in by the assistant. Nothing is saved yet.</span><button type="button" class="af-bt big">Discard</button><button type="button" class="af-bt big p">Save</button></div></div></section>
+  <section>
+    <ul>
+      <li><b>Undo</b> takes the place of Reset and puts back what the field held before, also after it was filled in twice.</li>
+      <li>The mark goes when the field is saved, discarded or typed over: from then on it is the owner’s.</li>
+      <li>With other changes on the page the bar says how many are the assistant’s: “3 changes, 2 filled in by the assistant. Nothing is saved yet.”</li>
+      <li>A password or a key is never filled in, nor is a setting that is kept the moment it changes, nor an address that keys or drafts are sent to.</li>
+    </ul>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.state.theme ?? this.props.theme ?? 'dark';
+    return {
+      rootCls: 'fx t-' + theme,
+      darkCls: theme === 'dark' ? 'on' : '',
+      lightCls: theme === 'light' ? 'on' : '',
+      toDark: () => this.setState({ theme: 'dark' }),
+      toLight: () => this.setState({ theme: 'light' })
+    };
+  }
+}
+</script>
+</body>
+</html>

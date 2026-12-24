@@ -21,7 +21,7 @@ import Segments from "../Segments";
 import { useLogLines } from "../figuresHooks";
 import AiLogDetail from "./AiLogDetail";
 
-const WENT: Record<Went, string> = { all: "All", badly: "Didn’t work", slowly: "Slow" };
+export const WENT: Record<Went, string> = { all: "All", badly: "Didn’t work", slowly: "Slow" };
 /** Long enough not to ask at every key, short enough to feel live. */
 const TYPING_MS = 250;
 
