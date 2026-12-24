@@ -21,8 +21,8 @@ import { reportDetail, reportTitle, summarise, type CodeOutcome } from "./codeRe
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
 import { proseCodeFindings } from "./proseCode";
-import { definedTerms, termNotes, type GlossaryCandidate, type TermNote, type TermSource } from "./assumedTerms";
-import { earlyTerms, repeatsOf, spellingsOf, type PartText } from "./seriesContinuity";
+import { definedTerms, ownTerms, termNotes, type GlossaryCandidate, type TermNote, type TermSource } from "./assumedTerms";
+import { earlyTerms, repeatsOf, spellingsOf, type PartText, type Repeat } from "./seriesContinuity";
 import type { StyleKind } from "./styleChecks";
 import { STYLE_RULES } from "./styleSettings";
 import type { DocDrift } from "./voiceDrift";
@@ -51,6 +51,10 @@ export type CheckAction =
   | { kind: "insertMarkdown"; at: number; markdown: string }
   /** Puts the paragraph at `pos`, which explains `term`, in front of the block at `to`, where the term is first used. */
   | { kind: "moveDefinition"; term: string; pos: number; to: number }
+  /** Shows a paragraph of the draft beside the one of another part that says nearly the same. */
+  | { kind: "compareRepeat"; repeat: Repeat }
+  /** Changes a wording in another part of the series; a live part gets it in its pending changes. */
+  | { kind: "rewordPart"; slug: string; part: number; find: string; with: string }
   /** A directive problem with one obvious syntax fix (a misspelt name, a fence that never closes). */
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
@@ -420,7 +424,7 @@ export function runChecks(input: CheckInput): Check[] {
     add({ id: `link-${link.target}`, severity: "warning", title: "Broken wikilink", detail: `⟦${link.target}⟧`, action: { label: "create", ai: false, run: { kind: "createPage", target: link.target } } });
   }
   // A term note already offers to link its page, so the same phrase is not listed twice.
-  const notedTerms = termNotes(input.doc, input.terms ?? []);
+  const notedTerms = input.terms ? termNotes(input.doc, [...input.terms, ...ownTerms(input.doc, input.terms)]) : [];
   const notedPages = new Set(notedTerms.flatMap((note) => (note.page ? [note.page.slug] : [])));
   for (const mention of unlinkedMentions(input.doc, input.linkable ?? [], input.ownSlug ?? "")) {
     if (notedPages.has(mention.slug)) continue;
@@ -626,7 +630,7 @@ function addSeriesChecks(add: (check: Omit<Check, "area" | "pos">) => void, doc:
       severity: "note",
       title: `Repeats part ${repeat.otherPart}`,
       detail: `Block ${repeat.block} is ${repeat.share}% the same as a paragraph of “${repeat.otherTitle}”: “${repeat.quote}…”`,
-      action: { label: "go to", ai: false, run: { kind: "goToBlock", pos: repeat.blockPos } },
+      action: { label: "compare", ai: false, run: { kind: "compareRepeat", repeat } },
     });
   }
   for (const spelling of spellingsOf(doc, series.parts)) {
@@ -636,6 +640,7 @@ function addSeriesChecks(add: (check: Omit<Check, "area" | "pos">) => void, doc:
       title: `“${spelling.here}” here, “${spelling.there}” in part ${spelling.otherPart}`,
       detail: "One spelling across the series reads as one voice",
       action: { label: `use “${spelling.there}”`, ai: false, run: { kind: "replaceText", from: spelling.from, to: spelling.to, text: spelling.here, with: spelling.there } },
+      more: [{ label: `use “${spelling.here}” in part ${spelling.otherPart}`, ai: false, run: { kind: "rewordPart", slug: spelling.otherSlug, part: spelling.otherPart, find: spelling.there, with: spelling.here } }],
     });
   }
   for (const early of earlyTerms(doc, terms, series.parts, series.part)) {

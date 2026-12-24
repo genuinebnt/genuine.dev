@@ -23,8 +23,7 @@ export function useKeptRewrites(session: EditorSession): void {
       const { rewrites } = aiSuggestion(editor.state);
       if (rewrites === last) return;
       last = rewrites;
-      // An edit the assistant staged is kept by the server and comes back from there.
-      keepRewrites(slug, rewrites.filter((rewrite) => !rewrite.staged).map((rewrite) => keptRewrite(editor.state.doc, rewrite)));
+      keepRewrites(slug, rewrites.map((rewrite) => keptRewrite(editor.state.doc, rewrite)));
     };
     let timer = 0;
     const soon = () => {

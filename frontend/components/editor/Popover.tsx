@@ -8,7 +8,7 @@ import { moveInMenu } from "./menuKeys";
 /** An element, or a function that reads a rectangle afresh (the caret, which moves when the page scrolls). */
 type Anchor = HTMLElement | (() => DOMRect | null) | null;
 
-type Position = { left: number; top: number; maxHeight: number };
+type Position = { left: number; top: number; maxHeight: number; side: "below" | "above" };
 
 const GAP = 6;
 const EDGE = 12;
@@ -59,6 +59,7 @@ export function Popover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
+  const side = useRef<Position["side"]>("below");
   // Read on the first render, before anything inside takes the focus, so Escape can put it back.
   const [opener] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
 
@@ -78,12 +79,14 @@ export function Popover({
     const clear = typeof keepClear === "function" ? keepClear() : keepClear;
     // Preferred edge to hang from: past the active block when it leaves room, else the anchor.
     const edges = clear && clear.height > 0 ? [clear, rect] : [rect];
-    let placement: { top: number; maxHeight: number } | null = null;
+    let placement: Omit<Position, "left"> | null = null;
     for (const edge of edges) {
       const belowTop = edge.bottom + GAP;
       const aboveBottom = edge.top - GAP;
-      if (roomBelow(belowTop) >= height) placement = { top: belowTop, maxHeight: height };
-      else if (roomAbove(aboveBottom) >= height) placement = { top: aboveBottom - height, maxHeight: height };
+      const fitsAbove = roomAbove(aboveBottom) >= height;
+      // An open menu stays on its side while it fits there: a page scrolling under it would make it jump across its anchor.
+      if (roomBelow(belowTop) >= height && !(fitsAbove && side.current === "above")) placement = { top: belowTop, maxHeight: height, side: "below" };
+      else if (fitsAbove) placement = { top: aboveBottom - height, maxHeight: height, side: "above" };
       if (placement) break;
     }
     if (!placement) {
@@ -91,9 +94,10 @@ export function Popover({
       const above = roomAbove(rect.top - GAP);
       placement =
         below >= above
-          ? { top: rect.bottom + GAP, maxHeight: Math.max(below, MIN_HEIGHT) }
-          : { top: viewTop + EDGE, maxHeight: Math.max(above, MIN_HEIGHT) };
+          ? { top: rect.bottom + GAP, maxHeight: Math.max(below, MIN_HEIGHT), side: "below" }
+          : { top: viewTop + EDGE, maxHeight: Math.max(above, MIN_HEIGHT), side: "above" };
     }
+    side.current = placement.side;
     const next = { left, ...placement };
     setPosition((current) => (current && current.left === next.left && current.top === next.top && current.maxHeight === next.maxHeight ? current : next));
   }, [anchor, align, keepClear]);

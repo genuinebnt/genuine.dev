@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AgentRefused, wasAnswered } from "../../../lib/agent/client";
 import type { NeedsYouJob } from "../../../lib/agent/jobs";
@@ -23,7 +22,6 @@ function lateProblem(job: NeedsYouJob, error: unknown): Problem | null {
   if (job.proposal) return { id: "proposal_not_made", detail: reasonOf(error) };
   return error instanceof AgentRefused && error.status === 404 ? { id: "answer_too_late" } : null;
 }
-const slugOf = (job: NeedsYouJob) => (typeof job.args.slug === "string" ? job.args.slug : "");
 
 /**
  * Changes waiting outside the conversation on screen: asked in another one, or left by a routine, an outside client or a
@@ -35,8 +33,6 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
   const [late, setLate] = useStamped<Problem>();
   /** The runs whose changes were accepted here, oldest first. */
   const [accepted, setAccepted] = useState<string[]>([]);
-  /** The live posts whose accepted edits now wait in the editor. */
-  const [staged, setStaged] = useState<string[]>([]);
 
   // Told by the store rather than by the buttons here, so that what was accepted while reading the post finished has its Undo here too.
   const seen = useRef(new Map<string, NeedsYouJob>());
@@ -48,13 +44,9 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
   useEffect(
     () =>
       onAnswerSent(({ run, call, approve }) => {
-        const job = seen.current.get(`${run} ${call}`);
-        if (!job) return;
+        if (!seen.current.has(`${run} ${call}`)) return;
         tell.current();
-        if (!approve) return;
-        const add = (one: string) => (all: string[]) => (all.includes(one) ? all : [...all, one]);
-        if (job.stages) setStaged(add(slugOf(job)));
-        else setAccepted(add(run));
+        if (approve) setAccepted((all) => (all.includes(run) ? all : [...all, run]));
       }),
     [],
   );
@@ -90,7 +82,7 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
           call={call}
           asker={call.job}
           unsent={failed[call.id]}
-          stages={call.job.stages}
+          live={call.job.live}
           editable={!call.job.proposal}
           onAllow={(words) => answerOne(call.job, true, words)}
           onRefuse={() => answerOne(call.job, false)}
@@ -100,7 +92,7 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
     />
   );
 
-  if (jobs.length + staged.length + accepted.length === 0 && !late) return null;
+  if (jobs.length + accepted.length === 0 && !late) return null;
   return (
     <div className="ag-tr">
       {/* Folded beside a conversation, so that a pile of older changes never pushes the answer just asked for out of view. */}
@@ -114,11 +106,6 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
           <Notice problem={late.what} />
         </Closable>
       )}
-      {staged.map((slug) => (
-        <p className="note" role="status" key={slug}>
-          Waiting in the editor of “{slug}”, which is live. <Link href={`/admin/edit/${encodeURIComponent(slug)}`}>Open it to apply and save</Link>
-        </p>
-      ))}
       {accepted.length > 0 && <Changes runs={accepted} live onAdded={onAdded} />}
     </div>
   );

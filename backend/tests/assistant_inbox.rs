@@ -153,7 +153,7 @@ async fn a_change_a_saved_routine_asked_for_says_which_routine_it_came_from() {
 }
 
 #[tokio::test]
-async fn an_edit_to_a_post_that_is_live_is_marked_as_staged_rather_than_saved() {
+async fn an_edit_to_a_post_that_is_live_says_so() {
     let pool = fresh_database().await;
     let run = Uuid::now_v7();
     log(
@@ -178,14 +178,14 @@ async fn an_edit_to_a_post_that_is_live_is_marked_as_staged_rather_than_saved() 
         .expect("live post");
 
     let live = waiting(&pool, |_| true).await.expect("inbox");
-    assert!(live[0].stages);
+    assert!(live[0].live);
 
     sqlx::query("update documents set status = 'draft' where slug = 'wal'")
         .execute(&pool)
         .await
         .expect("back to draft");
     let draft = waiting(&pool, |_| true).await.expect("inbox");
-    assert!(!draft[0].stages, "a draft is saved, not staged");
+    assert!(!draft[0].live);
 }
 
 #[tokio::test]

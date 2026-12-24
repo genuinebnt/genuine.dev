@@ -1,5 +1,13 @@
 import { TAU, seeded, type Look, type Pen, type Rand } from "../look";
+import { fill } from "../pen";
 import { lunarInks } from "./inks";
+
+/** Three petals, 1 long: a round one, one that is cupped and one curled up at a side. */
+const PETALS = [
+  "M-.5 0 C-.34 -.5 .1 -.6 .36 -.42 C.6 -.22 .56 .24 .34 .42 C.06 .58 -.36 .44 -.5 0 Z",
+  "M-.48 .14 C-.5 -.3 -.2 -.56 .14 -.52 C.46 -.48 .58 -.14 .46 .16 C.24 .4 -.28 .4 -.48 .14 Z",
+  "M-.5 .16 C-.4 -.1 -.06 -.24 .14 -.52 C.46 -.5 .6 -.16 .44 .14 C.2 .42 -.28 .38 -.5 .16 Z",
+];
 
 /** Plum blossom: five round petals with no notch, long stamens, and hardly any stalk, on dark bare wood that turns sharply. */
 export function plum(look: Look) {
@@ -72,29 +80,24 @@ export function plum(look: Look) {
     g.arc(x, y + R * 0.5, R * 0.66, 0, Math.PI);
     g.fill();
   };
-  /** One loose petal, round; `turn` is how much of its face shows. */
-  const petal = (g: Pen, x: number, y: number, a: number, l: number, turn = 1, strength = 1) => {
+  /** One loose petal, deep where it grew and pale at its round end; `turn` is how much of its face shows, and `kind` one of three shapes. */
+  const petal = (g: Pen, x: number, y: number, a: number, l: number, turn = 1, strength = 1, kind = 0) => {
     g.save();
     g.translate(x, y);
     g.rotate(a);
-    g.scale(1, Math.max(0.24, Math.abs(turn)));
-    g.fillStyle = tone(strength * (light ? 0.9 : 0.86), turn < 0 ? pale : rose);
-    g.beginPath();
-    g.moveTo(-l * 0.5, 0);
-    g.bezierCurveTo(-l * 0.3, -l * 0.56, l * 0.5, -l * 0.5, l * 0.5, 0);
-    g.bezierCurveTo(l * 0.5, l * 0.5, -l * 0.3, l * 0.56, -l * 0.5, 0);
-    g.fill();
-    g.strokeStyle = tone(strength * 0.9, pale);
-    g.globalAlpha *= 0.6;
-    g.lineWidth = 0.35;
-    g.beginPath();
-    g.moveTo(-l * 0.3, 0);
-    g.lineTo(l * 0.3, 0);
-    g.stroke();
+    g.scale(l, l * Math.max(0.24, Math.abs(turn)));
+    const shade = g.createLinearGradient(-0.5, 0.2, 0.4, -0.4);
+    shade.addColorStop(0, tone(strength * 0.92, rose));
+    shade.addColorStop(0.35, tone(strength * 0.9, turn < 0 ? pale : rose));
+    shade.addColorStop(1, tone(strength * 0.95, pale));
+    fill(g, shade, PETALS[kind % 3]);
     g.restore();
   };
-  /** A flowering twig: it turns at every joint, with flowers and buds sitting close on the wood. */
-  const twig = (g: Pen, x: number, y: number, a: number, l: number, seed: number, { R = 4, w = 1.7, many = 1 } = {}) => {
+  /**
+   * A flowering twig: it turns at every joint, with flowers and buds sitting close on the wood. `under` is a line that nothing on it reaches over, and `open` holds the
+   * flowers of twigs beside it: where one would lie over another there is a bud, or they all become one lump.
+   */
+  const twig = (g: Pen, x: number, y: number, a: number, l: number, seed: number, { R = 4, w = 1.7, many = 1, under = -Infinity, open = [] as [number, number][] } = {}) => {
     const q = seeded(seed);
     const joints: [number, number, number][] = [[x, y, a]];
     let [px, py] = [x, y];
@@ -128,12 +131,21 @@ export function plum(look: Look) {
       g.moveTo(X, Y);
       g.lineTo(ex, ey);
       g.stroke();
-      bud(g, ex, ey, R * 0.4);
+      bud(g, ex, Math.max(ey, under + R * 0.5), R * 0.4);
       if (q() < 0.8 * many) sit.push([X + (q() - 0.5) * 2, Y + side * R * 0.4]);
       if (q() < 0.5 * many) sit.push([(X + ex) / 2, (Y + ey) / 2]);
       if (many > 1) sit.push([X + (joints[i + 1][0] - X) * 0.5, Y + (joints[i + 1][1] - Y) * 0.5 - side * R * 0.3]);
     }
-    for (const [X, Y] of sit) flower(g, X, Y, R * (0.8 + q() * 0.35), q() * 6, 0.72 + q() * 0.28, 1, (q() - 0.5) * 0.9);
+    for (const [X, at] of sit) {
+      const Y = Math.max(at, under + R * 1.2);
+      const [size, turn, squash, tilt] = [R * (0.8 + q() * 0.35), q() * 6, 0.72 + q() * 0.28, (q() - 0.5) * 0.9];
+      if (open.some(([ox, oy]) => Math.hypot(X - ox, Y - oy) < R * 1.45)) {
+        bud(g, X, Y, R * 0.42);
+        continue;
+      }
+      open.push([X, Y]);
+      flower(g, X, Y, size, turn, squash, 1, tilt);
+    }
     bud(g, px, py, R * 0.42);
   };
   /** Flowers and buds round a place on a bough. */

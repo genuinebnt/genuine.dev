@@ -58,6 +58,8 @@ export function arcadeInks(look: Look) {
       midnight_blue: { fur: c("#5470b4", "#6d8bd0"), furDark: c("#3a4f8c", "#4761a4") },
     }[ownOf("arcade", look).fox],
     white: c("#fff8ec", "#f0e6dc"),
+    /** What is white by night and would be lost on a pale page. */
+    pale: c("#eab23e", "#f0e6dc"),
     scarf: c("#2f9fa8", "#4fc4c8"),
     scarfDark: c("#1f7884", "#2f96a0"),
     dark: c("#4a2f2c", "#2c1c28"),
@@ -142,6 +144,12 @@ export function art(look: Look) {
     rows: [".....o.....", "....omo....", "....olo....", "...olmmo...", "..olmmmdo..", "...olmdo...", "..olmmmdo..", ".olmmmmmdo.", "...olmmo...", "..olmmmddo.", ".olmmmmmmdo", "ommmmmmddddo", "..oooboooo.", "....obo....", "....obo...."],
   };
   const flower = (petal: string): Sprite => ({ inks: { p: petal, y: ink.goldLit, g: ink.grassDark }, rows: [".p.", "pyp", ".p.", ".g.", "gg."] });
+  const mushroom = (cap: string): Sprite => ({ inks: { c: cap, w: ink.white, s: ink.white, d: ink.woodLit }, rows: [".cwc.", "ccccc", ".ssd."] });
+  /** One without a stem, for where there is little room over the turf. */
+  const bloom = (petal: string): Sprite => ({ inks: { p: petal, y: ink.goldLit }, rows: [".p.", "pyp", ".p."] });
+  const stone: Sprite = { inks: { l: ink.stoneLit, m: ink.stone, d: ink.stoneDark }, rows: ["..lll..", ".lmmmd.", "lmmmmdd"] };
+  /** The top of a wall that has nearly sunk into the ground. */
+  const bricks: Sprite = { inks: { l: ink.woodLit, m: ink.wood, d: ink.woodDark }, rows: ["llldllldllld", "mmmdmmmdmmmd", "dddddddddddd"] };
   const sign: Sprite = {
     inks: { o: ink.edge, l: ink.woodLit, m: ink.wood, d: ink.woodDark },
     rows: ["ooooooooooo..", "olllllllllmo.", "olmmmdmmmmmmo", "olmmmddmmmmmo", "omdddddddmmmo", "olmmmddmmmmmo", "ommmmdmmmmdo.", "ooooooooooo..", ".....omo.....", ".....omo.....", ".....omo....."],
@@ -225,6 +233,6 @@ export function art(look: Look) {
     }
   };
 
-  return { ink, fox, gems, taken, crate, gemBlock, brick, snail, bush, tree, pine, flower, sign, cloud, smallCloud, turf, earth, island, number, flash, goal };
+  return { ink, fox, gems, taken, crate, gemBlock, brick, snail, bush, tree, pine, flower, mushroom, bloom, stone, bricks, sign, cloud, smallCloud, turf, earth, island, number, flash, goal };
 }
 export type Art = ReturnType<typeof art>;

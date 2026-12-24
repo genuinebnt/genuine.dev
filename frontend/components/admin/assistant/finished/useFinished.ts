@@ -14,7 +14,7 @@ import { publicDocPath } from "../../../../lib/cmsPages";
 import { postTags } from "../../../../lib/metadata";
 import { loadRenderer, type Renderer } from "../../../../lib/editor/renderWasm";
 
-type Post = { words: Words; title: string; /** Live or scheduled: an accepted change waits in the editor instead of being saved. */ live: boolean; renderer: Renderer };
+type Post = { words: Words; title: string; /** Live or scheduled: the words are its pending changes when it has some, and an accepted change goes into those. */ live: boolean; renderer: Renderer };
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 const said = (error: unknown, otherwise: string) => (error instanceof Error && error.message ? error.message : otherwise);
@@ -146,8 +146,7 @@ export function useFinished(slug: string, asked: Asked[]) {
           continue;
         }
         await answerWaiting(one, true, callOf(one).words);
-        if (post.live) dispatch({ t: "outcome", ids: [name], outcome: { state: "staged" } });
-        else sent.push(one);
+        sent.push(one);
       } catch (error) {
         const reason = wasAnswered(error) && !one.proposal ? "It was answered somewhere else already." : said(error, "Your answer did not arrive.");
         dispatch({ t: "outcome", ids: [name], outcome: before?.state === "made" ? before : { state: "failed", reason } });

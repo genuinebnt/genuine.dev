@@ -175,10 +175,21 @@ is_older() {
 # Sandbox images are large (Rust and Go are several hundred MB), so they download in the background
 # and a deploy never waits on them. Until one lands, the runner tells readers it is still being prepared.
 pull_sandbox_images() {
-  local tag=$1
+  local tag=$1 images ours
+  images=$(FOLIO_TAG=$tag docker compose -f docker-compose.prod.yml run --rm --no-deps -T runner images) || return 0
+  # The site's own image of Rust tools may need the registry login, which ends with this script, so it is not left to
+  # the background. Its tag never changes what it holds: once here it is not asked for again.
+  ours=$(grep '^ghcr.io/genuinebnt/' <<<"$images" || true)
+  if [ -n "$ours" ] && ! docker image inspect "$ours" >/dev/null 2>&1; then
+    log "pulling the image of Rust tools"
+    if docker pull -q "$ours" >/dev/null; then
+      docker images "${ours%:*}" --format '{{.Repository}}:{{.Tag}}' | grep -vxF "$ours" | xargs -r docker rmi >/dev/null 2>&1 || true
+    else
+      log "could not pull $ours; clippy, rustfmt and Miri are not available until it is there"
+    fi
+  fi
   log "pulling sandbox images in the background"
-  FOLIO_TAG=$tag docker compose -f docker-compose.prod.yml run --rm --no-deps -T runner images |
-    nohup xargs -r -n1 docker pull -q >/dev/null 2>&1 &
+  grep -v '^ghcr.io/genuinebnt/' <<<"$images" | nohup xargs -r -n1 docker pull -q >/dev/null 2>&1 &
 }
 
 site_url() { grep -E '^SITE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'" || true; }

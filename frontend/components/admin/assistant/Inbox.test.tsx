@@ -23,11 +23,11 @@ describe("the inbox rows", () => {
     expect(row.out_of_date).toBe("the passage is no longer in the draft");
   });
 
-  it("carries that an edit to a live post is staged, not saved, so the button says so", () => {
+  it("carries that the post is live, so the card says where the change goes", () => {
     const [row] = rowsOf([
-      { run: "r1", call: "c1", tool: "docs.replace_text", args: { slug: "wal" }, asked_at: "2026-12-20T03:00:00Z", stages: true, routine: "Monday check" },
+      { run: "r1", call: "c1", tool: "docs.replace_text", args: { slug: "wal" }, asked_at: "2026-12-20T03:00:00Z", live: true, routine: "Monday check" },
     ]);
-    expect(row.stages).toBe(true);
+    expect(row.live).toBe(true);
     expect(row.routine).toBe("Monday check");
   });
   it("keeps a stored proposal's id and says where it was left from", () => {
@@ -41,7 +41,7 @@ describe("the inbox rows", () => {
 
   it("shows a suggestion left on publish as a link, saying which words go where", () => {
     const [row] = rowsOf([
-      { run: "p1", call: "proposal:p1", tool: "docs.replace_text", args: { slug: "atomics", quote: "hazard pointers", replacement: "[[hazard|hazard pointers]]" }, asked_at: "2026-12-22T03:00:00Z", stages: true, proposal: { id: "p1", source: "publishing" } },
+      { run: "p1", call: "proposal:p1", tool: "docs.replace_text", args: { slug: "atomics", quote: "hazard pointers", replacement: "[[hazard|hazard pointers]]" }, asked_at: "2026-12-22T03:00:00Z", live: true, proposal: { id: "p1", source: "publishing" } },
     ]);
     expect(row.kind).toBe("links");
     expect(row.words).toMatchObject({ title: "Link “hazard pointers” to hazard", detail: "hazard pointers\n→ [[hazard|hazard pointers]]" });

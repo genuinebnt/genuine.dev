@@ -34,8 +34,8 @@ export function meadow(look: Look) {
     g.stroke();
     if (kind === 0) {
       g.fillStyle = light ? "#fff" : tone(0.9 * k, [244, 244, 250]);
-      g.strokeStyle = light ? "rgba(110,120,150,.6)" : "rgba(0,0,0,0)";
-      g.lineWidth = 0.25;
+      g.strokeStyle = light ? "rgba(112,116,142,.75)" : "rgba(0,0,0,0)";
+      g.lineWidth = 0.4;
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * TAU;
         g.beginPath();

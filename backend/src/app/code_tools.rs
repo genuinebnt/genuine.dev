@@ -1,5 +1,5 @@
 //! What the assistant can ask the sandbox about a Rust snippet (docs/AGENT-PLAN.md §61 `rust.check`, `bench.run`):
-//! whether it compiles, what clippy and rustfmt say, and how long it takes. Nothing here edits the post: a report names
+//! whether it compiles, what clippy and rustfmt say, whether Miri stops at undefined behaviour in it, and how long it takes. Nothing here edits the post: a report names
 //! the line and the message so the owner decides what to change.
 //!
 //! The compiler's JSON is read for what a person needs (level, code, message, where, the line itself); its long
@@ -16,6 +16,8 @@ use crate::app::ports::{CodeRunError, CodeRunner, RunReport};
 
 /// Diagnostics shown; a snippet with more than this has a bigger problem than the list can say.
 const MAX_DIAGNOSTICS: usize = 20;
+/// The snippet's own name in the sandbox, as the compiler's messages give it.
+const SNIPPET_FILE: &str = "/tmp/main.rs";
 const MAX_DIFF_CHARS: usize = 3_000;
 const MAX_TEXT_CHARS: usize = 600;
 /// A timing is two separate containers, so one noisy neighbour cannot make both runs agree by accident.
@@ -33,6 +35,8 @@ pub enum CheckKind {
     Clippy,
     /// `rustfmt --check`.
     Format,
+    /// The program, or its tests, run by Miri.
+    Miri,
 }
 
 impl CheckKind {
@@ -41,6 +45,7 @@ impl CheckKind {
             CheckKind::Check => Task::Check,
             CheckKind::Clippy => Task::Clippy,
             CheckKind::Format => Task::Format,
+            CheckKind::Miri => Task::Miri,
         }
     }
 
@@ -49,6 +54,7 @@ impl CheckKind {
             CheckKind::Check => "rustc",
             CheckKind::Clippy => "clippy-driver",
             CheckKind::Format => "rustfmt",
+            CheckKind::Miri => "miri",
         }
     }
 }
@@ -89,9 +95,9 @@ pub struct CheckReport {
 pub enum ToolError {
     #[error(transparent)]
     Sandbox(#[from] CodeRunError),
-    /// The Rust image on this site does not carry the tool; the owner can point `RUNNER_IMAGE_RUST_TOOLS` at one that does.
+    /// `RUNNER_IMAGE_RUST_TOOLS` points at an image that does not carry the tool.
     #[error(
-        "{0} is not in this site's Rust sandbox image; set RUNNER_IMAGE_RUST_TOOLS to an image that has clippy and rustfmt"
+        "{0} is not in this site's image of Rust tools; unset RUNNER_IMAGE_RUST_TOOLS to use the site's own image, which has it"
     )]
     ToolMissing(&'static str),
     #[error("{0}")]
@@ -130,8 +136,9 @@ pub async fn check<R: CodeRunner>(
         return Err(ToolError::ToolMissing(kind.tool()));
     }
     match kind {
-        CheckKind::Check | CheckKind::Clippy => Ok(compiler_report(kind, &report)),
+        CheckKind::Check | CheckKind::Clippy => Ok(compiler_report(kind, code, &report)),
         CheckKind::Format => format_report(&report),
+        CheckKind::Miri => miri_report(code, &report),
     }
 }
 
@@ -143,12 +150,12 @@ fn tool_is_missing(report: &RunReport) -> bool {
             || report.exit_code == Some(127))
 }
 
-fn compiler_report(kind: CheckKind, report: &RunReport) -> CheckReport {
+fn compiler_report(kind: CheckKind, code: &str, report: &RunReport) -> CheckReport {
     let mut diagnostics: Vec<Diagnostic> = report
         .stderr
         .lines()
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-        .filter_map(|message| diagnostic(&message))
+        .filter_map(|message| diagnostic(code, &message))
         .collect();
     let errors = diagnostics.iter().filter(|d| d.level == "error").count();
     let warnings = diagnostics.len() - errors;
@@ -174,9 +181,59 @@ fn compiler_report(kind: CheckKind, report: &RunReport) -> CheckReport {
     }
 }
 
+const MIRI_CLEAN: &str =
+    "Miri found nothing in this one run. It checks the path the program took, not every input.";
+const MIRI_UNSUPPORTED: &str = "Miri cannot run something this program does (files, the network, foreign code), so this says \
+    nothing about undefined behaviour in it.";
+
+/// What Miri said: its findings come as the compiler's do, a panic is the program's own, and a clean run is one run.
+fn miri_report(code: &str, report: &RunReport) -> Result<CheckReport, ToolError> {
+    if report.exit_code == Some(runner::language::NOTHING_TO_RUN) {
+        return Err(ToolError::Unreadable(
+            "Miri runs the code, so the snippet needs a `fn main` or a `#[test]`".to_owned(),
+        ));
+    }
+    let mut checked = compiler_report(CheckKind::Miri, code, report);
+    let unsupported = |d: &Diagnostic| d.message.starts_with("unsupported operation");
+    if checked.note.is_none() {
+        checked.note = if checked.passed {
+            Some(MIRI_CLEAN.to_owned())
+        } else if checked.diagnostics.iter().any(unsupported) {
+            Some(MIRI_UNSUPPORTED.to_owned())
+        } else if checked.errors == 0 {
+            let said = if report.stderr.contains("panicked at") {
+                &report.stderr
+            } else {
+                &report.stdout
+            };
+            Some(format!(
+                "The program fails when it runs: {}",
+                cut(said.trim(), MAX_TEXT_CHARS)
+            ))
+        } else {
+            None
+        };
+    }
+    Ok(checked)
+}
+
+/// Where the snippet itself stands in a finding inside the standard library: the nearest of its lines in the backtrace the
+/// finding carries.
+fn place_in_snippet(message: &Value) -> Option<(u32, u32)> {
+    let children = message.get("children")?.as_array()?;
+    children.iter().find_map(|child| {
+        let said = child.get("message")?.as_str()?;
+        let (_, place) = said.split_once(SNIPPET_FILE)?;
+        let mut numbers = place
+            .trim_start_matches(':')
+            .split(|c: char| !c.is_ascii_digit());
+        Some((numbers.next()?.parse().ok()?, numbers.next()?.parse().ok()?))
+    })
+}
+
 /// One compiler message, or `None` for the summary lines (`aborting due to…`, `2 warnings emitted`) and for the
 /// `--explain` hint, which say nothing about the code.
-fn diagnostic(message: &Value) -> Option<Diagnostic> {
+fn diagnostic(code: &str, message: &Value) -> Option<Diagnostic> {
     let level = message.get("level")?.as_str()?;
     if level != "error" && level != "warning" {
         return None;
@@ -193,6 +250,10 @@ fn diagnostic(message: &Value) -> Option<Diagnostic> {
                 .iter()
                 .find(|span| span.get("is_primary").and_then(Value::as_bool) == Some(true))
         });
+    let elsewhere = primary
+        .and_then(|span| span.get("file_name")?.as_str())
+        .filter(|file| *file != SNIPPET_FILE)
+        .and_then(|_| place_in_snippet(message));
     let number = |key: &str| {
         primary
             .and_then(|span| span.get(key))
@@ -216,11 +277,17 @@ fn diagnostic(message: &Value) -> Option<Diagnostic> {
             .and_then(|code| code.get("code")?.as_str())
             .map(str::to_owned),
         message: cut(text, MAX_TEXT_CHARS),
-        line: number("line_start"),
-        column: number("column_start"),
-        source: primary
-            .and_then(|span| span.get("text")?.get(0)?.get("text")?.as_str())
-            .map(|line| cut(line.trim(), 160)),
+        line: elsewhere
+            .map(|(line, _)| line)
+            .or_else(|| number("line_start")),
+        column: elsewhere
+            .map(|(_, column)| column)
+            .or_else(|| number("column_start")),
+        source: match elsewhere {
+            Some((line, _)) => code.lines().nth(line.saturating_sub(1) as usize),
+            None => primary.and_then(|span| span.get("text")?.get(0)?.get("text")?.as_str()),
+        }
+        .map(|line| cut(line.trim(), 160)),
         label: primary
             .and_then(|span| span.get("label")?.as_str())
             .map(|label| cut(label, MAX_TEXT_CHARS)),
@@ -447,6 +514,63 @@ mod tests {
         )]));
         let result = check(&runner, CheckKind::Clippy, "x", Duration::ZERO).await;
         assert_eq!(result, Err(ToolError::ToolMissing("clippy-driver")));
+    }
+
+    /// Cut from what Miri 2026-12-23 writes for a freed pointer and for `std::fs::read_to_string`.
+    const FREED: &str = r#"{"$message_type":"diagnostic","message":"Undefined Behavior: in-bounds pointer arithmetic failed: alloc299 has been freed, so this pointer is dangling","code":null,"level":"error","spans":[{"file_name":"/tmp/main.rs","line_start":5,"column_start":30,"is_primary":true,"text":[{"text":"    println!(\"{}\", unsafe { *p.add(1) });"}],"label":"Undefined Behavior occurred here"}],"children":[{"message":"this indicates a bug in the program","level":"help","spans":[]}]}
+{"$message_type":"diagnostic","message":"aborting due to 1 previous error","code":null,"level":"error","spans":[],"children":[]}"#;
+    const IN_STD: &str = r#"{"$message_type":"diagnostic","message":"unsupported operation: `open` not available when isolation is enabled","code":null,"level":"error","spans":[{"file_name":"/opt/rust/lib/rustlib/src/rust/library/std/src/sys/fs/unix.rs","line_start":1291,"column_start":36,"is_primary":true,"text":[{"text":"let fd = open64()"}],"label":"unsupported operation occurred here"}],"children":[{"message":"stack backtrace:\n0: std::fs::File::open\n    at /opt/rust/lib/rustlib/src/rust/library/std/src/fs.rs:585:9: 585:58\n1: main\n    at /tmp/main.rs:2:13: 2:50","level":"note","spans":[]}]}"#;
+
+    async fn miri(exit: i32, stderr: &str, code: &str) -> Result<CheckReport, ToolError> {
+        let runner = Scripted(Mutex::new(vec![report(exit, "", stderr)]));
+        check(&runner, CheckKind::Miri, code, Duration::ZERO).await
+    }
+
+    #[tokio::test]
+    async fn miri_names_the_line_with_undefined_behaviour_and_a_clean_run_is_called_one_run() {
+        let found = miri(1, FREED, "x").await.expect("report");
+        let clean = miri(0, "", "x").await.expect("report");
+
+        assert!(!found.passed);
+        assert_eq!((found.errors, found.diagnostics[0].line), (1, Some(5)));
+        assert_eq!(found.note, None);
+        assert!(clean.passed);
+        assert_eq!(clean.note.as_deref(), Some(MIRI_CLEAN));
+    }
+
+    #[tokio::test]
+    async fn what_miri_cannot_run_is_placed_in_the_snippet_and_not_called_a_bug() {
+        let code = "fn main() {\n    let f = std::fs::read_to_string(\"a\");\n}";
+        let found = miri(1, IN_STD, code).await.expect("report");
+
+        assert_eq!(found.diagnostics[0].line, Some(2));
+        assert_eq!(
+            found.diagnostics[0].source.as_deref(),
+            Some("let f = std::fs::read_to_string(\"a\");")
+        );
+        assert_eq!(found.note.as_deref(), Some(MIRI_UNSUPPORTED));
+    }
+
+    #[tokio::test]
+    async fn a_panic_is_told_from_a_finding_and_a_snippet_with_nothing_to_run_is_refused() {
+        let panicked = miri(
+            101,
+            "thread 'main' panicked at /tmp/main.rs:1:54:\nindex out of bounds",
+            "x",
+        )
+        .await
+        .expect("report");
+
+        assert!(!panicked.passed);
+        assert!(panicked.note.expect("note").contains("index out of bounds"));
+        assert!(matches!(
+            miri(runner::language::NOTHING_TO_RUN, "", "x").await,
+            Err(ToolError::Unreadable(_))
+        ));
+        assert_eq!(
+            miri(127, "sh: 1: miri: not found", "x").await,
+            Err(ToolError::ToolMissing("miri"))
+        );
     }
 
     #[tokio::test]

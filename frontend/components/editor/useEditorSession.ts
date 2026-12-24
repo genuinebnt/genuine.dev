@@ -23,7 +23,7 @@ import {
   failureReason,
   uploadImage,
 } from "../../lib/admin/client";
-import type { LinkState, WorkingCopyFields } from "../../lib/admin/client";
+import type { LinkState, WorkingCopy, WorkingCopyFields } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import { catchUpWithCursor } from "../../lib/editor/cursor";
@@ -44,7 +44,6 @@ import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
 import { differsFrom, fieldsInCopy, localCopy } from "../../lib/editor/localCopy";
 import { useLeaveGuard } from "./useLeaveGuard";
-import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
@@ -80,6 +79,7 @@ import { reportTyping } from "../../lib/agent/typing";
 import { draftForNewPost, type JournalEntry } from "../../lib/agent/journal";
 import { editorExtensions } from "./extensions";
 import { useWorkingCopy } from "./useWorkingCopy";
+import { useServerWatch } from "./useServerWatch";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
 import type { Parts } from "../../lib/editor/elsewhereResolve";
 import { showsOnPage } from "./extensions/aiSuggestion";
@@ -420,12 +420,16 @@ export function useEditorSession(initial: EditDoc) {
     fetchTopics().then(setTopics).catch(() => {});
     scheduleRender(markdown);
   }, [refreshDocs, scheduleRender, markdown]);
+  /** Bumped when the text of another part of the series may have changed. */
+  const [partsStamp, setPartsStamp] = useState(0);
+  const readPartsAgain = useCallback(() => setPartsStamp((stamp) => stamp + 1), []);
   // The lists around the draft; the draft's own text comes in through `useSavedElsewhere`.
   useSiteChanges(["documents", "series", "glossary", "tags", "settings"], () => {
     void refreshDocs();
     adminListSeries().then(setSeries).catch(() => {});
     glossaryEntries().then(setGlossary).catch(() => {});
     fetchTopics().then(setTopics).catch(() => {});
+    readPartsAgain();
   });
 
   // ── tabs ──
@@ -450,7 +454,7 @@ export function useEditorSession(initial: EditDoc) {
   const savedSlug = useRef(initial.slug);
   const guard = useSessionGuard();
   const { markRefused } = guard;
-  const { held: heldVersion, elsewhere: liveElsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
+  const { held: heldVersion, elsewhere: liveElsewhere, adopt: adoptVersion, flag: flagElsewhere, ask: askForLive } = useSavedElsewhere(initial.version);
   /** The form's metadata and the purpose lines, as they are stored with the document. */
   const metadataNow = useCallback(() => {
     const doc = markdownRef.current === null ? editor.state.doc : createDocument(readBody(markdownRef.current), editor.schema);
@@ -491,10 +495,18 @@ export function useEditorSession(initial: EditDoc) {
     paused: signedOut,
     fields: copyFields,
     base: heldVersion,
-    opened: initial.working_copy_version,
-    onKept: useCallback(() => clearEditorAutosave(autosaveKey), [autosaveKey]),
+    opened: initial.pending,
+    onKept: useCallback(
+      (copy: WorkingCopy, all: boolean) => {
+        metadataBase.current = copy.metadata;
+        syncedParts.current = { title: copy.title, summary: copy.summary, body: copy.body_markdown };
+        if (all) clearEditorAutosave(autosaveKey);
+      },
+      [autosaveKey],
+    ),
   });
-  const { kept: keptState, keep: keepWorkingCopy, close: closeCopy, adopt: adoptCopy, replacedElsewhere: copyReplacedElsewhere } = workingCopy;
+  const { kept: keptState, keep: keepWorkingCopy, close: closeCopy, adopt: adoptCopy, adoptTheirs: adoptTheirCopy, replacedElsewhere: copyReplacedElsewhere, flag: flagCopyElsewhere, ask: askForCopy } = workingCopy;
+  useServerWatch(initial.slug, queue.busy, [askForLive, askForCopy]);
   /** Whether the editor holds typing the server does not have, on the post or in its pending changes. */
   const isUnsaved = useCallback(() => hasUnsavedChanges(saveRef.current) && saveRef.current !== keptState, [keptState]);
   const unsaved = hasUnsavedChanges(save) && save !== keptState;
@@ -524,7 +536,6 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
       dispatchSave({ type: "saveStarted" });
-      const settleStaged = stagedInSave(editor, renderer, markdownRef.current);
       const source: RevisionSource = restorePending.current ? "restore" : byItself ? "autosave" : "owner";
       try {
         // Publishing closes the pending changes, so it must not close ones another device wrote and this editor never showed.
@@ -547,7 +558,6 @@ export function useEditorSession(initial: EditDoc) {
           source,
         }, heldVersion.current);
         restorePending.current = false;
-        settleStaged();
         adoptVersion(version);
         syncedParts.current = { title: current.title, summary: current.summary, body };
         const at = Date.now();
@@ -573,7 +583,7 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
     },
-    [markdown, metadataNow, editor, renderer, autosaveKey, takeTab, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave, keepsCopy, copyReplacedElsewhere],
+    [markdown, metadataNow, autosaveKey, takeTab, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave, keepsCopy, copyReplacedElsewhere],
   );
 
   /**
@@ -601,9 +611,10 @@ export function useEditorSession(initial: EditDoc) {
       metadataBase.current = doc.metadata ?? {};
       syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
       if (doc.version) adoptVersion(doc.version);
+      adoptCopy(doc.pending ?? null);
       dispatchSave({ type: "reset" });
     },
-    [layout.view, editMarkdown, editor, readBody, scheduleRender, markdown, adoptVersion, dispatchSave],
+    [layout.view, editMarkdown, editor, readBody, scheduleRender, markdown, adoptVersion, adoptCopy, dispatchSave],
   );
 
   /** The live post as it is now, in place of this editor's text; the pending changes are set aside on the server. */
@@ -611,31 +622,28 @@ export function useEditorSession(initial: EditDoc) {
     try {
       const live = await adminGet(initial.slug);
       if (workingCopy.pending) await closeCopy();
-      adoptCopy(null);
       loadFromServer(live);
       clearEditorAutosave(autosaveKey);
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the saved version", detail: failureReason(error, "") });
     }
-  }, [initial.slug, workingCopy.pending, closeCopy, adoptCopy, loadFromServer, autosaveKey, notify]);
+  }, [initial.slug, workingCopy.pending, closeCopy, loadFromServer, autosaveKey, notify]);
 
   /** "Take theirs": what the other device saved, on the post or in its pending changes, replaces this editor's text. */
   const takeTheirs = useCallback(async () => {
     if (!workingCopy.elsewhere) return takeLive();
     try {
-      const theirs = await adminOpenDoc(initial.slug);
-      adoptCopy(theirs.working_copy_version ?? null);
-      loadFromServer(theirs);
+      loadFromServer(await adminOpenDoc(initial.slug));
       clearEditorAutosave(autosaveKey);
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the other version", detail: failureReason(error, "") });
     }
-  }, [initial.slug, workingCopy.elsewhere, takeLive, adoptCopy, loadFromServer, autosaveKey, notify]);
+  }, [initial.slug, workingCopy.elsewhere, takeLive, loadFromServer, autosaveKey, notify]);
 
   /** "Keep mine": the next save replaces theirs, so the editor now holds their version and saves on top of it. */
   const keepMine = useCallback(async () => {
     if (workingCopy.elsewhere) {
-      adoptCopy(workingCopy.elsewhere.version);
+      adoptTheirCopy();
       return dispatchSave({ type: "edited" });
     }
     try {
@@ -647,7 +655,7 @@ export function useEditorSession(initial: EditDoc) {
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't check the other version", detail: failureReason(error, "") });
     }
-  }, [initial.slug, workingCopy.elsewhere, adoptCopy, adoptVersion, notify, dispatchSave]);
+  }, [initial.slug, workingCopy.elsewhere, adoptTheirCopy, adoptVersion, notify, dispatchSave]);
 
   // Drafts that exist on the server save themselves; a new document waits for its first ⌘S (its
   // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
@@ -723,6 +731,7 @@ export function useEditorSession(initial: EditDoc) {
         metadataBase.current = doc.metadata ?? {};
         syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
         if (doc.version) adoptVersion(doc.version);
+        adoptCopy(doc.pending ?? null);
       }
       // The assistant's banner is already saying it, with its own Undo run (§32).
       if (kind === "refresh" && by === "the assistant" && followsDraft(initial.slug)) return;
@@ -735,22 +744,24 @@ export function useEditorSession(initial: EditDoc) {
         action: { label: "Undo", run: () => putBack(mine) },
       });
     },
-    [partsNow, putBack, loadFromServer, adoptVersion, notify, initial.slug],
+    [partsNow, putBack, loadFromServer, adoptVersion, adoptCopy, notify, initial.slug],
   );
   const otherFieldsUnchanged = useCallback(
     (doc: EditDoc) => JSON.stringify(doc.metadata ?? {}) === JSON.stringify(metadataBase.current) && doc.cover_image === fieldsRef.current.coverImage,
     [],
   );
+  // A live post that moved on under its pending changes keeps the banner: what they were written against is no longer there.
+  const settled = workingCopy.elsewhere ?? (workingCopy.pending ? null : liveElsewhere);
   useResolveElsewhere({
     slug: initial.slug,
-    elsewhere: liveElsewhere,
-    suspended: workingCopy.pending !== null,
+    elsewhere: settled,
     synced: syncedParts,
     current: partsNow,
+    asWritten: (body) => renderer.serialize(createDocument(renderer.parse(body), editor.schema)),
     otherFieldsUnchanged,
-    clean: () => !hasUnsavedChanges(saveRef.current),
+    clean: () => !isUnsaved(),
     take: takeFromServer,
-    markConflict: (by) => liveElsewhere && flagElsewhere({ ...liveElsewhere, by }),
+    markConflict: (by) => settled && (workingCopy.elsewhere ? flagCopyElsewhere : flagElsewhere)({ ...settled, by }),
   });
 
   // Signed in again from the sheet: the save that was refused goes through now.
@@ -1004,7 +1015,7 @@ export function useEditorSession(initial: EditDoc) {
   const codeBlocks = useCodeBlocks({ editor, rendered, markdown, aiReady: aiModel !== null });
   const codeResults = useMemo(() => codeFindings(codeBlocks.targets, codeBlocks.results), [codeBlocks.targets, codeBlocks.results]);
   // The document changes on every keystroke; checks follow the debounced render instead.
-  // The other parts of this post's series, read once per membership so continuity across the parts can be checked.
+  // The other parts of this post's series, their pending changes included, so continuity is checked against what is on its way too.
   const seriesRecord = series.find((record) => record.name === fields.seriesName.trim());
   const seriesParts = useMemo(() => seriesRecord?.parts.filter((part) => part.slug !== initial.slug) ?? [], [seriesRecord, initial.slug]);
   const thisPart = Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1);
@@ -1017,7 +1028,7 @@ export function useEditorSession(initial: EditDoc) {
     }
     Promise.all(
       seriesParts.slice(0, 8).map((part) =>
-        adminGet(part.slug).then((doc): PartText => ({ slug: part.slug, title: part.title, part: part.part, markdown: doc.body_markdown }), () => null),
+        adminOpenDoc(part.slug).then((doc): PartText => ({ slug: part.slug, title: part.title, part: part.part, markdown: doc.body_markdown }), () => null),
       ),
     ).then((list) => {
       if (!cancelled) setPartTexts(list.filter((entry): entry is PartText => entry !== null));
@@ -1027,7 +1038,7 @@ export function useEditorSession(initial: EditDoc) {
     };
     // The parts are fetched when the membership changes, not when their titles are re-read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [partKey]);
+  }, [partKey, partsStamp]);
   const checks: Check[] = useMemo(
     () =>
       editor
@@ -1130,6 +1141,7 @@ export function useEditorSession(initial: EditDoc) {
     setComparedClaims,
     codeBlocks,
     series,
+    readPartsAgain,
     continuity,
     reloadGlossary,
     topics,
