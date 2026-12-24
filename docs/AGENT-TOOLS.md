@@ -39,7 +39,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `code.list_blocks` | Lists the code blocks and code projects of a document with the number `code.run_block` takes, the line each starts on, its language and whether readers can run it | no |  |
 | `code.run_block` | Runs one code block or project of a document in the sandbox (Rust, Python, JavaScript, Go, shell; no network, standard library only) and says whether it passes: a clean exit twice with the same output, the output the post states, and any tests it holds | no |  |
 | `code.rust_bench` | Times a Rust program in the sandbox: it builds with optimisations and runs five times in each of two separate containers, and answers with the range, each container's median, `steady` or `noisy`, and the machine | no |  |
-| `code.rust_check` | Checks one Rust snippet in the sandbox (no network, std only). `check` is `compile` (does it type-check; errors and warnings with line, column, the offending source line and the compiler's own label), `clippy` (lints) or `format` (would rustfmt change it, with the diff) | no |  |
+| `code.rust_check` | Checks one Rust snippet in the sandbox (no network, std only). `check` is `compile` (does it type-check; errors and warnings with line, column, the offending source line and the compiler's own label), `clippy` (lints), `format` (would rustfmt change it, with the diff) or `miri` (runs it in an interpreter that stops at undefined behaviour, a data race or a leak; for a snippet with `unsafe`, raw pointers or threads that share memory) | no |  |
 
 ### `docs`
 
@@ -47,7 +47,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 |---|---|---|---|
 | `docs.add_change_note` | Proposes a change note under a PUBLISHED post: one short, dated line telling readers what changed (for example "Added a section on checkpoints") | every time |  |
 | `docs.animate_diagram` | Makes the `:::flow` or `:::diagram` that holds `quote` something the reader plays or steps through, one frame per step (steps marked `with_previous` share the frame before) | every time |  |
-| `docs.append_text` | Writes new Markdown at the end of a draft, and the first text of an empty one | every time, except in Auto |  |
+| `docs.append_text` | Writes new Markdown at the end of a document, and the first text of an empty draft | every time, except in Auto |  |
 | `docs.change_diagram` | Changes parts of the `:::flow` that holds `quote` by small edits (add, rename or remove a box, connect or relabel an arrow, set the steps), and lays it out again | every time |  |
 | `docs.check` | Checks a saved document by rule, or a change to it before you propose it: broken ::: blocks, images and figures with no text, headings that skip a level, motion with no still version, colours and labels some readers cannot see, anything wider than a phone | no |  |
 | `docs.delete` | Proposes deleting a document, whatever its status | every time |  |
@@ -65,7 +65,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `docs.replace_text` | Proposes changing one passage: the exact words to replace and what to put there | every time, except in Auto |  |
 | `docs.review` | One report on a document before it is published: opens the page behind each cited claim and compares what it says, puts its figures next to the owner's other posts and shows both sentences where they differ, runs its runnable code, and applies the rules of docs.check | no |  |
 | `docs.set_directive_args` | Changes the arguments on the opening line of the directive that holds `quote`, keeping its name and what is inside it | every time |  |
-| `docs.set_metadata` | Proposes a draft's title (up to 200 characters), summary (up to 400), tags (up to 12, lower case) and the alt text of its images, in one change the owner sees before and after and must allow | every time |  |
+| `docs.set_metadata` | Proposes a document's title (up to 200 characters), summary (up to 400), tags (up to 12, lower case) and the alt text of its images, in one change the owner sees before and after and must allow | every time |  |
 | `docs.set_social` | Proposes a post's social card, the image that shows when its link is shared: the layout (title, diagram or quote), an optional shorter title (at most 120 characters) and, for the quote layout, the line to quote (at most 280) | every time |  |
 | `docs.set_status` | Proposes publishing a document now, scheduling it for a time, or moving it back to a draft, leaving its content as it is | every time |  |
 | `docs.split_section` | Starts a new section at the block that holds `quote`, with a heading just before it | every time |  |
@@ -150,7 +150,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 |---|---|---|---|
 | `lookup.advisories` | Lists the known security advisories (OSV.dev) for one release of a Rust crate or npm package, each with its id, the releases that fix it and a link | no |  |
 | `lookup.browser_support` | Says whether a web platform feature (a CSS property, an HTML element, a JavaScript API) is Baseline: widely available, newly available or limited, since when, and the first Chrome, Edge, Firefox and Safari release that shipped it | no |  |
-| `lookup.docs` | Looks up a Rust API item in its rustdoc page, at doc.rust-lang.org for std, core and alloc and at docs.rs for a crate: its declaration, the release it became stable in, and whether it is deprecated or nightly-only | no |  |
+| `lookup.docs` | Looks up one API item in its own documentation: how it is declared, and whether it is deprecated | no |  |
 | `lookup.package` | Looks up a Rust crate or npm package in its registry: the version, whether it is yanked or deprecated, the oldest Rust or Node it needs, the licence and where its documentation is | no |  |
 | `lookup.paper` | Looks up a paper by its arXiv number (2401.01234) or DOI (10.1145/…): title, authors and a clean address, the same answer the editor's Find in draft gives | no |  |
 

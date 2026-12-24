@@ -30,6 +30,8 @@ import { TraceDialog } from "./TraceDialog";
 import { SavedElsewhere } from "./SavedElsewhere";
 import { SessionGuard } from "./SessionGuard";
 import { useSaveOrPublish } from "./useSaveOrPublish";
+import type { Repeat } from "../../lib/editor/seriesContinuity";
+import { RepeatDialog } from "./RepeatDialog";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
 import { BlockSheet } from "./BlockSheet";
 import { PhoneSheet, PhoneSheetBar, sheetFor, type SheetState, type SheetTab } from "./PhoneSheet";
@@ -52,7 +54,6 @@ import { usePurposeCheck } from "./usePurposeCheck";
 import { useKeptRewrites } from "./useKeptRewrites";
 import { AnswerCard } from "./AnswerCard";
 import { useShowPlace } from "./useShowPlace";
-import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocRow, PhoneBar, StatusBar } from "./WorkspaceChrome";
 import { ZenBar } from "./ZenBar";
@@ -67,6 +68,7 @@ const KIND_TAB: Record<string, string> = { post: COLLECTIONS.posts.label, wiki: 
 type Overlay =
   | { kind: "publish"; mode: "now" | "schedule"; resumeAt?: number }
   | { kind: "compare"; revision: RevisionDetail; label: string }
+  | { kind: "repeat"; repeat: Repeat }
   | { kind: "shortcuts" }
   | { kind: "media"; mode: "upload" | "library" }
   | { kind: "codebase" }
@@ -133,7 +135,6 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
 export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
   useKeptRewrites(session);
-  useStagedEdits(session);
   useEffect(() => {
     // The grammar extension is built before the session, so it reads this from its storage.
     if (session.editor) session.editor.storage.grammar.fixSentence = (range, message) => void fixSentence(session, range, message).catch(session.aiFailed);
@@ -249,7 +250,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     },
     [layout.view, dispatchLayout],
   );
-  const onCheckAction = (check: Check) => check.action && runCheckAction(session, check.action.run, check.action.ai, { focusField, showLine });
+  const onCheckAction = (check: Check) => check.action && runCheckAction(session, check.action.run, check.action.ai, { focusField, showLine, compareRepeat: (repeat) => setOverlay({ kind: "repeat", repeat }) });
 
   /** Writes the block the owner described: the composer shows it as a card, checked, and inserts it on Accept. */
   const describeBlock = (description: string) => {
@@ -535,6 +536,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {overlay?.kind === "new" && <NewDocumentMenu session={session} anchor={overlay.anchor} onClose={close} onFromNotes={() => setOverlay({ kind: "fromNotes" })} />}
       {overlay?.kind === "fromNotes" && <FromNotesDialog session={session} onClose={close} />}
       {overlay?.kind === "publish" && <PublishDialog session={session} initialMode={overlay.mode} resumeAt={overlay.resumeAt} onClose={close} onFix={onCheckAction} />}
+      {overlay?.kind === "repeat" && <RepeatDialog session={session} repeat={overlay.repeat} onClose={close} />}
       {overlay?.kind === "compare" && <CompareDialog session={session} revision={overlay.revision} label={overlay.label} onClose={close} />}
       {overlay?.kind === "shortcuts" && <ShortcutSheet onClose={close} />}
       {overlay?.kind === "media" && <MediaDialog session={session} initialMode={overlay.mode} onClose={close} />}

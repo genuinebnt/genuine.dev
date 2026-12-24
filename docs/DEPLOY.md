@@ -122,7 +122,7 @@ SSH; an agent without it should push to `master` and leave the deploy to whoever
 To turn it off, remove `COMPOSE_PROFILES=runner` and redeploy; the Run button then answers that running code is
 not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`, except Rust, which follows the official
 `rustlang/rust:nightly-slim` (so nightly features work) and relies on the nightly timer below to stay current. Pin one by digest with
-`RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. The assistant's `code.rust_check` also runs clippy and rustfmt: if the Rust image lacks them, set `RUNNER_IMAGE_RUST_TOOLS` to one that has them (it reports "not in this site's image" until then). Sandboxes run
+`RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. The assistant's `code.rust_check` also runs clippy, rustfmt and Miri, from the site's own `genuine.dev-rust-tools` image (`backend/Dockerfile.rust-tools`, pinned to one nightly): CI pushes it once per date and `deploy.sh` pulls it. `RUNNER_IMAGE_RUST_TOOLS` points at another one; until it is there the check answers "not in this site's image". Sandboxes run
 outside the compose memory limits: at most `RUNNER_MAX_CONCURRENT` (default 2) at once, each capped at 128–512 MB,
 so budget about 1 GB of headroom on the VM. Only the small `docker-proxy` service mounts the Docker socket; it passes
 the runner container and image-inspect calls only. `RUNNER_DAILY_RUNS` (default 500) caps runs per UTC day site-wide and

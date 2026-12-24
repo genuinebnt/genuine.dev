@@ -1,9 +1,10 @@
 /**
  * Series continuity (AGENT-PLAN N8), the parts that need no model: a paragraph that repeats one of another part, a term
  * spelled two ways across parts, and a term this part uses that a later part is the one to define. Each result names the
- * other part and where; none of them edits a published part.
+ * other part and where; none of them changes a text by itself.
  */
 import type { Node as ProseNode } from "@tiptap/pm/model";
+import { plainLine } from "../agent/chatText";
 import { definitionPatterns } from "./assumedTerms";
 
 export type PartText = { slug: string; title: string; part: number; markdown: string };
@@ -17,11 +18,11 @@ const wordList = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}' -]/
 const shingles = (words: string[]) => new Set(words.slice(0, Math.max(0, words.length - SHINGLE + 1)).map((_, i) => words.slice(i, i + SHINGLE).join(" ")));
 
 /** A paragraph of the draft, and the same-ness of the closest paragraph of another part. */
-export type Repeat = { from: number; to: number; blockPos: number; block: number; otherSlug: string; otherTitle: string; otherPart: number; share: number; quote: string };
+export type Repeat = { from: number; to: number; blockPos: number; block: number; otherSlug: string; otherTitle: string; otherPart: number; share: number; quote: string; /** The two paragraphs, whole and without their Markdown marks. */ here: string; there: string };
 
 /** Paragraphs of the draft that another part says nearly the same way: the share of their five-word runs in common. */
 export function repeatsOf(doc: ProseNode, parts: PartText[]): Repeat[] {
-  const others = parts.flatMap((part) => part.markdown.split(/\n{2,}/).map((paragraph) => ({ part, runs: shingles(wordList(paragraph.replace(/[`*_>#]/g, ""))), count: wordList(paragraph).length })).filter((paragraph) => paragraph.count >= MIN_WORDS));
+  const others = parts.flatMap((part) => part.markdown.split(/\n{2,}/).map((paragraph) => ({ part, text: paragraph.trim(), runs: shingles(wordList(paragraph.replace(/[`*_>#]/g, ""))), count: wordList(paragraph).length })).filter((paragraph) => paragraph.count >= MIN_WORDS));
   const found: Repeat[] = [];
   let block = 0;
   doc.forEach((node, offset) => {
@@ -30,14 +31,14 @@ export function repeatsOf(doc: ProseNode, parts: PartText[]): Repeat[] {
     const words = wordList(node.textContent);
     if (words.length < MIN_WORDS) return;
     const mine = shingles(words);
-    let best: { share: number; part: PartText } | null = null;
+    let best: { share: number; part: PartText; text: string } | null = null;
     for (const other of others) {
       let shared = 0;
       for (const run of mine) if (other.runs.has(run)) shared += 1;
       const share = shared / Math.max(1, Math.min(mine.size, other.runs.size));
-      if (share >= REPEAT_SHARE && (!best || share > best.share)) best = { share, part: other.part };
+      if (share >= REPEAT_SHARE && (!best || share > best.share)) best = { share, part: other.part, text: other.text };
     }
-    if (best) found.push({ from: offset + 1, to: offset + node.nodeSize - 1, blockPos: offset, block, otherSlug: best.part.slug, otherTitle: best.part.title, otherPart: best.part.part, share: Math.round(best.share * 100), quote: node.textContent.slice(0, 60) });
+    if (best) found.push({ from: offset + 1, to: offset + node.nodeSize - 1, blockPos: offset, block, otherSlug: best.part.slug, otherTitle: best.part.title, otherPart: best.part.part, share: Math.round(best.share * 100), quote: node.textContent.slice(0, 60), here: node.textContent, there: plainLine(best.text, Infinity) });
   });
   return found.slice(0, 3);
 }

@@ -341,7 +341,9 @@ async fn pending_change(db: &PgPool, slug: &str, body: &str) {
             base: DocumentVersion::of(base.updated_at),
             copy: None,
             writer: Uuid::now_v7(),
+            run: None,
         },
+        working_copies::Along::default(),
     )
     .await
     .unwrap();

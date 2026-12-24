@@ -15,8 +15,13 @@ pub enum Language {
     Shell,
 }
 
-/// Names the image that carries clippy and rustfmt, for owners whose Rust image has not got them.
+/// The image with clippy, rustfmt and Miri (`backend/Dockerfile.rust-tools`), which the image readers' code runs in has not
+/// got. `RUNNER_IMAGE_RUST_TOOLS` names another one instead.
+pub const RUST_TOOLS_IMAGE: &str = "ghcr.io/genuinebnt/genuine.dev-rust-tools:nightly-2026-12-23";
 pub const RUST_TOOLS_IMAGE_ENV: &str = "RUNNER_IMAGE_RUST_TOOLS";
+
+/// Miri has nothing to do for a snippet that neither runs nor tests anything; it is told apart from a finding by this status.
+pub const NOTHING_TO_RUN: i32 = 4;
 
 /// Builds the program with optimisations and times five runs of it, each with its output discarded and at most eight
 /// seconds long, stopping early once fifteen seconds have gone: the language's wall budget is thirty, compile included.
@@ -158,6 +163,13 @@ impl Language {
             (Language::Rust, Task::Format) => {
                 Some("exec rustfmt --edition 2024 --check --color never /tmp/main.rs".to_owned())
             }
+            // A program is run, and a snippet that has tests instead has them run.
+            (Language::Rust, Task::Miri) => Some(format!(
+                "miri=\"miri --edition 2024 --sysroot $MIRI_SYSROOT --error-format=json\"; \
+                 if grep -q 'fn main' /tmp/main.rs; then exec $miri /tmp/main.rs; \
+                 elif grep -q '#\\[test\\]' /tmp/main.rs; then exec $miri --test /tmp/main.rs -- --test-threads=1; \
+                 else exit {NOTHING_TO_RUN}; fi"
+            )),
             (Language::Rust, Task::Bench) => Some(BENCH_COMMAND.to_owned()),
             // One test at a time: the sandbox has one CPU, and the output then reads in order.
             (Language::Rust, Task::Test) => Some(
@@ -231,21 +243,19 @@ impl Language {
         self.image_for(Task::Run)
     }
 
-    /// The image for a task. clippy and rustfmt are components that the slim image may not carry, so the owner can
-    /// point them at an image that does with `RUNNER_IMAGE_RUST_TOOLS`; unset, they use the Rust image.
+    /// The image for a task: clippy, rustfmt and Miri have their own, everything else runs in the language's.
     pub fn image_for(self, task: Task) -> String {
-        let pinned = |variable: &str| {
-            std::env::var(variable)
-                .ok()
-                .filter(|image| !image.trim().is_empty())
-        };
         let spec = self.spec();
-        let tools = (self == Language::Rust && matches!(task, Task::Clippy | Task::Format))
-            .then(|| pinned(RUST_TOOLS_IMAGE_ENV))
-            .flatten();
-        tools
-            .or_else(|| pinned(spec.image_env))
-            .unwrap_or_else(|| spec.default_image.to_owned())
+        let (variable, default) = match (self, task) {
+            (Language::Rust, Task::Clippy | Task::Format | Task::Miri) => {
+                (RUST_TOOLS_IMAGE_ENV, RUST_TOOLS_IMAGE)
+            }
+            _ => (spec.image_env, spec.default_image),
+        };
+        std::env::var(variable)
+            .ok()
+            .filter(|image| !image.trim().is_empty())
+            .unwrap_or_else(|| default.to_owned())
     }
 
     /// Every image the runner may ask for, for `runner images`.
@@ -324,6 +334,16 @@ mod tests {
             Some("exec node --test --test-reporter=spec ./main.mjs")
         );
         assert_eq!(Language::Shell.project_test_command(&inside), None);
+    }
+
+    #[test]
+    fn the_tools_image_is_tagged_with_the_nightly_its_dockerfile_installs() {
+        let dockerfile = include_str!("../../../Dockerfile.rust-tools");
+        let nightly = dockerfile
+            .lines()
+            .find_map(|line| line.strip_prefix("ARG NIGHTLY="))
+            .expect("a pinned nightly");
+        assert_eq!(RUST_TOOLS_IMAGE.rsplit(':').next(), Some(nightly));
     }
 
     #[test]

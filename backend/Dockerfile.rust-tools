@@ -1,0 +1,18 @@
+# The image a Rust snippet is looked at in by clippy, rustfmt and Miri (`code.rust_check`, docs/AGENT-PLAN.md §61). The
+# image that runs readers' code (rustlang/rust:nightly-slim) carries none of the three. Nothing in here links a program:
+# clippy stops at type checking and Miri interprets, so the final image needs no C toolchain.
+#
+# The nightly is pinned, and its date is the image's tag (RUST_TOOLS_IMAGE in crates/runner/src/language.rs, a test keeps
+# the two the same). To move to a newer one change both; CI builds a tag that does not exist yet and leaves one that does.
+FROM rust:1-slim-bookworm AS toolchain
+ARG NIGHTLY=nightly-2026-12-23
+RUN rustup toolchain install "$NIGHTLY" --profile minimal --component clippy,rustfmt,miri,rust-src
+# Miri needs the standard library built for it. Doing it here means a run needs no network and no waiting.
+RUN MIRI_SYSROOT=/opt/miri-sysroot cargo "+$NIGHTLY" miri setup \
+ && mv "$(rustc "+$NIGHTLY" --print sysroot)" /opt/rust
+
+FROM debian:bookworm-slim
+COPY --from=toolchain /opt/rust /opt/rust
+COPY --from=toolchain /opt/miri-sysroot /opt/miri-sysroot
+ENV PATH=/opt/rust/bin:/usr/local/bin:/usr/bin:/bin MIRI_SYSROOT=/opt/miri-sysroot
+USER 65534:65534

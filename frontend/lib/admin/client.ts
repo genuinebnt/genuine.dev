@@ -22,6 +22,7 @@ import type {
   DocMetadata,
   DocumentViews,
   EditDoc,
+  PendingChanges,
   PublishingSlot,
   RevisionDetail,
   RevisionItem,
@@ -187,28 +188,15 @@ export const adminDiscardWorkingCopy = (slug: string) =>
   authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`, { method: "DELETE" });
 
 /**
- * A document as the editor opens it: the live one, or for a post that is live the owner's pending changes laid over it,
- * holding the live version they were started from so a save is still refused when the live post moved on. It fails when the
- * pending changes cannot be read: opened as the live text, the next autosave would write over them.
+ * A document as the editor opens it: the live one, or for a post that is live its pending changes laid over it, holding the
+ * live version they were started from so a save is still refused when the live post moved on.
  */
-export async function adminOpenDoc(slug: string): Promise<EditDoc> {
-  // Asked for together: one after the other, a post that is live waits for two trips to the server.
-  const [doc, copy] = await Promise.all([adminGet(slug), adminWorkingCopy(slug)]);
-  if (doc.status === "draft" || !copy) return doc;
-  return {
-    ...doc,
-    title: copy.title,
-    summary: copy.summary,
-    body_markdown: copy.body_markdown,
-    cover_image: copy.cover_image,
-    metadata: copy.metadata,
-    version: copy.base_version,
-    working_copy_version: copy.version,
-  };
-}
+export const adminOpenDoc = async (slug: string): Promise<EditDoc> => (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/open`)).json();
 
-/** Where a document stands on the server now, without its body. */
-export const adminDocVersion = async (slug: string): Promise<{ version: string; saved_at: number }> =>
+/** Where a document stands on the server now, without its body: the live version, and its pending changes when it has some. */
+export type DocVersion = { version: string; saved_at: number; pending?: PendingChanges | null };
+
+export const adminDocVersion = async (slug: string): Promise<DocVersion> =>
   (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/version`)).json();
 
 /** The refusal a save gets when the document was saved elsewhere since it was opened: who saved and when. */

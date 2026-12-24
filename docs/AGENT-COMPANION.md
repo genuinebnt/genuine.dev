@@ -377,7 +377,7 @@ If any of these was not meant, say so and it is reversed here and in the plan.
 | 7 | Writer helper on for the owner when it ships, with its own share of the monthly cap; main model tier **balanced**, small model for cheap helpers |
 | 8 | The runner side may host a headless-browser **preview service** in phase 6 (separate service, no Docker socket on the API) |
 | 10 | Auto-apply for drafts: yes, off by default, with snapshot and Undo run |
-| 11 | Published posts: edits staged and published only by the owner's own Save; a **working copy** for live posts is adopted (plan §39) |
+| 11 | Published posts: an accepted edit goes into the post's pending changes, its **working copy** (plan §39), and is published only by the owner |
 | 12 | Site-wide appearance and Home or Featured order: proposal only |
 | extra | `:::steps` becomes a **new directive** (a procedure with a body per step), added with a board section first; fallback text is stored as `desc` on the directive; the first phase to start is **P0** |
 

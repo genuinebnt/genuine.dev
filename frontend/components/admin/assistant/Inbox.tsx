@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
-import { listStaged } from "../../../lib/agent/staged";
 import { listInbox, rowsOf, sourceWords, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { readWords } from "../../../lib/agent/basedOn";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -14,6 +12,7 @@ import { answerWaiting, onAnswered, useJobs } from "../../../lib/agent/jobsStore
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
 import BasedOn from "./BasedOn";
+import { LIVE_POST } from "./ProposalCard";
 import AnswerAll from "./AnswerAll";
 import { ReadTogether } from "./WaitingCards";
 import { groupByPost } from "../../../lib/agent/finished/read";
@@ -31,7 +30,6 @@ import { failureWords } from "../../../lib/failureWords";
  */
 export default function Inbox() {
   const changed = useChangedMark();
-  const router = useRouter();
   const [items, setItems] = useState<Waiting[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -43,9 +41,8 @@ export default function Inbox() {
   const checked = useBrowserChecks(rows);
   // A change that can no longer be made, or that this browser finds broken, is shown but not offered; neither goes into the one-by-one deck.
   const current = rows.filter((row) => !row.out_of_date && !checked(row).blocked);
-  // An edit to a live post opens the editor when it is accepted, so each of those is pressed for itself.
   const together = useMemo(
-    () => rows.filter((row) => !row.out_of_date && !row.stages).map((row) => ({ id: row.call, tool: row.tool, args: row.args, row })),
+    () => rows.filter((row) => !row.out_of_date).map((row) => ({ id: row.call, tool: row.tool, args: row.args, row })),
     [rows],
   );
 
@@ -89,24 +86,10 @@ export default function Inbox() {
     () =>
       onAnswered(({ run, call, approve }) => {
         window.setTimeout(() => void load(), 600);
-        const row = known.current.find((item) => item.run === run && item.call === call);
-        if (approve && row && !row.stages) setAccepted((runs) => (runs.includes(run) ? runs : [...runs, run]));
+        if (approve && known.current.some((item) => item.run === run && item.call === call)) setAccepted((runs) => (runs.includes(run) ? runs : [...runs, run]));
       }),
     [load],
   );
-  // On a live post "Stage in editor" is Accept: the assistant saves nothing, it leaves the edit for the editor, so the editor is
-  // opened once the edit is there (the run records the answer a moment after it is sent).
-  const stage = async (row: InboxRow) => {
-    const slug = typeof row.args.slug === "string" ? row.args.slug : "";
-    // Refused: the row is back with the reason, so stay here where it can be read.
-    if (!(await answer(row, true))) return;
-    for (let tried = 0; tried < 12 && slug; tried += 1) {
-      const waiting = await listStaged(slug).catch(() => []);
-      if (waiting.length > 0) break;
-      await new Promise((resolve) => window.setTimeout(resolve, 400));
-    }
-    if (slug) router.push(`/admin/edit/${encodeURIComponent(slug)}`);
-  };
   const answer = (row: InboxRow, approve: boolean) => decision.run({ row, approve, index: items?.findIndex((item) => item.call === row.call) ?? 0 });
 
   const threadOf = (call: string) => jobs.needs_you.find((job) => job.call === call)?.thread ?? null;
@@ -176,6 +159,7 @@ export default function Inbox() {
                     </>
                   )}
                 </small>
+                {row.live && !row.out_of_date && <small>{LIVE_POST}</small>}
                 {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
                 {!row.out_of_date && checked(row).finding && <small className="old">{checked(row).finding?.detail}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
@@ -184,8 +168,8 @@ export default function Inbox() {
               </span>
               <span className="acts">
                 {!row.out_of_date && (
-                  <button type="button" className="k-btn xs go" disabled={checked(row).blocked} onClick={() => void (row.stages ? stage(row) : answer(row, true))}>
-                    {row.stages ? "Stage in editor" : "Accept"}
+                  <button type="button" className="k-btn xs go" disabled={checked(row).blocked} onClick={() => void answer(row, true)}>
+                    Accept
                   </button>
                 )}
                 {!row.out_of_date && (

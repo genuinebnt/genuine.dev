@@ -17,8 +17,6 @@ export type Outcome =
   | { state: "sending" }
   /** In the draft, or taken back out of it; `head` is what Undo and Redo are sent for. */
   | { state: "made"; head: string; inEffect: boolean; /** False where there is nowhere to put the old words back. */ canUndo: boolean }
-  /** Accepted for a live post: it waits in the editor. */
-  | { state: "staged" }
   | { state: "failed"; reason: string };
 
 export type Session = {
@@ -46,7 +44,7 @@ export type Action =
 /** Whether the change is in the draft, or on its way there. */
 export const isIn = (session: Session, id: string): boolean => {
   const outcome = session.outcomes[id];
-  return outcome?.state === "made" ? outcome.inEffect : outcome?.state === "sending" || outcome?.state === "staged";
+  return outcome?.state === "made" ? outcome.inEffect : outcome?.state === "sending";
 };
 
 /** Whether anything has been applied and still stands: the screen then says what was done instead of what will be. */
