@@ -79,13 +79,13 @@ export function standing(look: Look) {
     g.strokeStyle = D;
     g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(-6.2, -25);
-    g.lineTo(-10.6, -33.6);
+    g.moveTo(-6.6, -27);
+    g.lineTo(-2.4, -38.4);
     g.stroke();
     g.lineWidth = 3;
     g.beginPath();
-    g.moveTo(-9, -30.6);
-    g.lineTo(-10.8, -34.2);
+    g.moveTo(-3, -36.8);
+    g.lineTo(-1.6, -40.6);
     g.stroke();
     for (const X of [-13, -4]) {
       const on = isLit(X);
@@ -99,7 +99,7 @@ export function standing(look: Look) {
     g.beginPath();
     g.roundRect(8, -10, 6, 12, [3, 3, 0, 0]);
     g.fill();
-    if (isOpen) glow(g, -8, -32, 26, light ? EVENING_LAMP : LAMP, 0.3);
+    if (isOpen) glow(g, -4.6, -31, 26, light ? EVENING_LAMP : LAMP, 0.3);
     g.restore();
   };
 

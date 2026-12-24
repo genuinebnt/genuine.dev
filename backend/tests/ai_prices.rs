@@ -68,3 +68,21 @@ async fn an_emptied_price_goes_back_to_the_list() {
 
     assert!(prices::charged(pool, &model).await.is_none());
 }
+
+#[tokio::test]
+async fn a_provider_that_says_what_it_charged_needs_no_price() {
+    let pool = &fresh_database().await;
+    set_up(pool).await;
+    sqlx::query("update site_settings set value = value || $1::jsonb where key = 'ai_settings'")
+        .bind(json!({ "provider": "openrouter", "model": "anthropic/claude-haiku-4.5" }))
+        .execute(pool)
+        .await
+        .expect("the settings");
+
+    let table = prices::table(pool).await.expect("a table");
+
+    assert_eq!(table.len(), 1, "{table:?}");
+    assert_eq!(table[0].model, "house-model");
+    let model = AiSettings::of(AiProviderKind::OpenRouter, "anthropic/claude-haiku-4.5");
+    assert!(prices::charged(pool, &model).await.is_none());
+}

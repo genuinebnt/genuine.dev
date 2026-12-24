@@ -80,14 +80,14 @@ async fn load_own(pool: &PgPool) -> Result<Prices, AppError> {
         .unwrap_or_default())
 }
 
-/// The provider's models in the client library's list, `None` for a compatible server: the same name may be sold there at
-/// another price.
+/// The provider's models in the client library's list. `None` for OpenRouter, which says with each answer what it charged,
+/// and for a compatible server, where the same name may be sold at another price.
 fn vendor(provider: AiProviderKind) -> Option<ProviderId> {
     ProviderId::catalog(match provider {
         AiProviderKind::Anthropic => "anthropic",
         AiProviderKind::Gemini => "gcp.gemini",
         AiProviderKind::OpenAi => "openai",
-        AiProviderKind::OpenAiCompatible => return None,
+        AiProviderKind::OpenRouter | AiProviderKind::OpenAiCompatible => return None,
     })
 }
 
@@ -104,7 +104,7 @@ fn listed(provider: AiProviderKind, model: &str) -> Price {
 
 /// What an unlisted model is taken to cost: the most that a current model of its kind does, or of its provider when it is
 /// the first of a kind. A model is often used before the list knows it, and at nothing it would run past the monthly cap.
-/// Empty for a compatible server, whose prices nobody lists.
+/// Empty for a provider without a list ([`vendor`]).
 fn assumed(provider: AiProviderKind, model: &str) -> Price {
     let Some(vendor) = vendor(provider) else {
         return Price::default();
@@ -184,7 +184,7 @@ pub struct Priced {
     pub own: Price,
 }
 
-/// The models in use, each once: the owner's, the readers' and the extra ones.
+/// The models in use, each once: the owner's, the readers' and the extra ones. Those of OpenRouter need no price here.
 pub async fn table(pool: &PgPool) -> Result<Vec<Priced>, AppError> {
     let own = load_own(pool).await?;
     let settings = load_settings(pool).await?;
@@ -198,6 +198,7 @@ pub async fn table(pool: &PgPool) -> Result<Vec<Priced>, AppError> {
             provider, model, ..
         } = used;
         if model.is_empty()
+            || provider == AiProviderKind::OpenRouter
             || rows
                 .iter()
                 .any(|row| row.provider == provider && row.model == model)

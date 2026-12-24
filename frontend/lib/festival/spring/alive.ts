@@ -47,8 +47,8 @@ export const springAlive = (look: Look): Alive => {
     for (const turn of [-1.25, 1.25, -0.85, 0.85]) petal(turn, 13, 5, rosy);
     for (const turn of [-0.45, 0.45, 0]) petal(turn, 14, 5.5, pale);
     k.disc(g, x - 1, y - 1.5, 2.5, k.wash([240, 190, 80], 0.95), 0.3, 1.5);
-    // Somebody found it too.
-    k.at(g, x + 13, y + 0.5, 1, () => {
+    // Somebody found it too, and has a pad of their own.
+    k.at(g, x + 24, y + 7.6, 0.52, () => {
       const skin = k.wash([112, 172, 84], 0.95);
       k.form(g, "M-6 1Q-7-6 0-7T6 1Z", skin, 0.5);
       k.form(g, "M-7 1.5Q-8-3-4-2.5L-2 1.5ZM7 1.5Q8-3 4-2.5L2 1.5Z", skin, 0.4);

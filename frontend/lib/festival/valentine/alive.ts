@@ -8,7 +8,7 @@ import { roses } from "./roses";
 
 /** The nest among the reeds, left of the swans, and where each cygnet swims. */
 const NEST = { x: 1037, y: 172 };
-const CYGNETS = [[1107, 167], [1094, 161], [1080, 157]] as const;
+const CYGNETS = [[1096, 167], [1083, 161], [1069, 157]] as const;
 
 /** The swans have a nest: eggs on the first day, and a cygnet more behind them each day after. One bud on the bough is still closed. */
 export const valentineAlive = (look: Look): Alive => {
@@ -33,7 +33,7 @@ export const valentineAlive = (look: Look): Alive => {
     for (const [dx, dy] of [[-13, -29], [10, -25]]) k.plate(g, x + dx - 1.3, y + dy, 2.6, 8, 1.3, k.wash([134, 92, 66], 0.85), 0.3);
     const left = 3 - Math.min(3, chapter);
     for (let i = 0; i < left; i++) k.disc(g, x - 5 + i * 5 + (3 - left) * 1.5, y - 4.4 - (i % 2) * 0.8, 3.2, light ? "#fbf6ee" : "#d6cfc6", 0.4, 4);
-    if (left < 3) k.form(g, `M${x + 2} ${y - 3}l1.5-3.5 1.5 1.8 1.6-2 1.6 3.5Z`, light ? "#fbf6ee" : "#d6cfc6", 0.4);
+    if (left < 3) k.form(g, `M${x + 1.4} ${y + 0.6}q-1-3 .6-5.4l1.6 1.6 1.4-2 1.5 2 1.5-1.6q1.4 2.6.4 5.4Z`, light ? "#fbf6ee" : "#d6cfc6", 0.4);
     k.form(g, `M${x - 14} ${y - 3}Q${x} ${y + 1} ${x + 14} ${y - 3}Q${x + 13} ${y + 5} ${x} ${y + 5}T${x - 14} ${y - 3}Z`, k.wash([170, 130, 92], 0.8), 0.5);
     k.draw(g, `M${x - 12} ${y - 0.5}Q${x} ${y + 3} ${x + 12} ${y - 0.5}M${x - 9} ${y + 2.5}Q${x} ${y + 4.5} ${x + 9} ${y + 2}M${x - 15} ${y - 4}l6 3M${x + 15} ${y - 4.5}l-6 3.5`, 0.6, k.wash([112, 78, 52], 0.85));
     for (const [cx, cy] of CYGNETS.slice(0, chapter)) cygnet(g, cx, cy);

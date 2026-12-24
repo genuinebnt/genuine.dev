@@ -141,7 +141,7 @@ async fn transcribe(
     ai_usage::admit(&pool, AiFeature::Agent).await?;
     let settings = load(&pool).await?;
     let extras = ai::load_extra_models(&pool).await?;
-    let listener = hearing::listener(&settings, &extras).ok_or_else(|| {
+    let listener = hearing::listener(&settings, &extras).await.ok_or_else(|| {
         ApiError::BadRequest(
             "None of your models can listen. Add one that takes audio in Settings → AI, or use your keyboard's own microphone."
                 .to_owned(),

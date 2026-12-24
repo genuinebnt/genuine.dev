@@ -252,6 +252,7 @@ const waitingFor = (changes) => ({
   ),
 });
 const NO_PRICE = { input: null, output: null };
+const named = (...names) => names.map((name) => ({ name, can: null }));
 /** The AI settings with keys of two providers, whose lists have come. `gone` says the readers' model was retired. */
 const MODELS_OF_TWO = (gone) => ({
   "/api/admin/ai/settings": {
@@ -260,9 +261,9 @@ const MODELS_OF_TWO = (gone) => ({
   },
   "/api/admin/ai/settings/models": {
     providers: [
-      { provider: "anthropic", models: ["light-4", "strong-4", "strong-5", "strong-5-with-a-very-long-name-2026-12-01"], problem: null },
+      { provider: "anthropic", models: named("light-4", "strong-4", "strong-5", "strong-5-with-a-very-long-name-2026-12-01"), problem: null },
       { provider: "openai", models: [], problem: "the provider refused the key" },
-      { provider: "gemini", models: ["light-3-flash", "light-3.1-flash", "strong-3-pro"], problem: null },
+      { provider: "gemini", models: named("light-3-flash", "light-3.1-flash", "strong-3-pro"), problem: null },
     ],
     main_gone: false,
     readers_gone: gone,
@@ -273,6 +274,23 @@ const MODELS_OF_TWO = (gone) => ({
     { provider: "openai-compatible", model: "house-model", listed: NO_PRICE, assumed: NO_PRICE, own: NO_PRICE },
   ],
 });
+/** The same with a key for the models of many makers, and one picked for readers that cannot use tools. */
+const MODELS_OF_MANY = () => {
+  const two = MODELS_OF_TWO(false);
+  const can = (see, use_tools) => ({ see, use_tools });
+  two["/api/admin/ai/settings"].api_keys_masked.openrouter = "sk-...e5f6";
+  Object.assign(two["/api/admin/ai/settings"], { fast_provider: "openrouter", fast_model: "second-maker/light-7b-instruct" });
+  two["/api/admin/ai/settings/models"].providers.push({
+    provider: "openrouter",
+    models: [
+      { name: "first-maker/strong-6-thinking-preview", can: can(true, true) },
+      { name: "first-maker/strong-6-thinking-preview:free", can: can(false, true) },
+      { name: "second-maker/light-7b-instruct", can: can(false, false) },
+    ],
+    problem: null,
+  });
+  return two;
+};
 /** Findings about the site's health, as the admin home gets them, worst first. */
 const FAULTS = [
   ["failed_deploy", "act", "Deploy 4f2a91c was rolled back", "The site is running the version before it.", "Open deploys", "/admin/settings/deploy"],
@@ -731,6 +749,16 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator("#set-ai-prices .k-help.err").waitFor();
       await p.locator("#set-ai-prices").scrollIntoViewIfNeeded();
+    },
+  }),
+  admin("settings-ai-model-of-many", "/admin/settings/ai?tab=models", {
+    widths: [DESKTOP, PHONE],
+    mock: MODELS_OF_MANY(),
+    open: async (p) => {
+      await p.locator("#set-ai-fast-model .set-err", { hasText: "has no tools" }).waitFor();
+      await p.locator("#ai-fast-model-input").click();
+      await p.locator(".k-menu input").fill("maker");
+      await p.locator(".k-menu .k-opt", { hasText: "no pictures · no tools" }).waitFor();
     },
   }),
   admin("settings-ai-model-retired", "/admin/settings/ai?tab=models", {

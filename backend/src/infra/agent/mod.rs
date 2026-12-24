@@ -290,10 +290,10 @@ async fn rig_model(
     call: &Call,
 ) -> Result<Metered<RigModel>, AppError> {
     let model = completion_model(settings, api_key).await?;
-    let longest_answer = output_cap(settings.provider, MAX_STEP_TOKENS);
+    let longest_answer = output_cap(settings, MAX_STEP_TOKENS).await;
     let mut inner = RigModel::new(model)
         .with_max_tokens(longest_answer)
-        .with_files(files.clone(), senses::of(settings).reads);
+        .with_files(files.clone(), senses::of(settings).await.reads);
     if let Some(pricing) = call.charged(settings).await {
         inner = inner.with_pricing(pricing);
     }

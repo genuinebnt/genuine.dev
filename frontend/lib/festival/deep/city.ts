@@ -7,14 +7,20 @@ import { fadeScene } from "../world";
 import type { Life } from "./life";
 
 const FLOOR = 172;
-/** One coral for each finished post. */
-export const CORALS = 16;
+/**
+ * One coral for each finished post, in the order they are planted: all along the sand, each with room round it and clear of the anchor,
+ * the clam, the reef and the feet of the domes.
+ */
+const CORALS: readonly (readonly [x: number, y: number, h: number])[] = [
+  [935, 181, 21], [1121, 180, 13], [1388, 180, 19], [1074, 177, 19], [1322, 183, 19], [1015, 180, 19], [1280, 183, 14], [950, 176, 13],
+  [1160, 182, 18], [1408, 183, 15], [1099, 183, 17], [1346, 178, 13], [1059, 183, 15], [1307, 177, 15], [975, 183, 16], [1263, 180, 21],
+];
 
 /** Down here the evening comes from above: gold at the surface, and the blue goes on below it. */
 const UNDER_WATER: Airs = {
   dusk: {
     day: { top: [255, 208, 146], middle: [178, 204, 190], low: [104, 164, 196], strength: 0.7 },
-    night: { top: [206, 122, 110], middle: [92, 84, 138], low: [26, 60, 116], strength: 0.56 },
+    night: { top: [132, 104, 188], middle: [76, 88, 166], low: [26, 60, 116], strength: 0.56 },
   },
   dawn: {
     day: { top: [255, 226, 200], middle: [186, 220, 222], low: [112, 176, 206], strength: 0.66 },
@@ -30,19 +36,18 @@ export function city(look: Look, sea: Life) {
   const { wash, form, draw, disc, plate, at, lamp, inside, label } = pens;
   const { aside, stamp, fadeLeft } = backdrop(look);
   const { wash: evening } = twilight(look, FLOOR, UNDER_WATER);
-  const grown = Math.min(CORALS, finished);
   const pane = light ? "#fff3cf" : `rgb(${ink.lamp})`;
   const wall = light ? "#f6fbfd" : tone(0.44, [176, 206, 232]);
 
   const window = (g: Pen, x: number, y: number, w: number, h: number, on = true) => {
     const isOn = on && isLit(x * 3 + y);
-    if (isOn) glow(g, x, y, light ? 8 : 5, light ? EVENING_LAMP : ink.lamp, light ? 0.55 : 0.4);
+    if (isOn) glow(g, x, y, 5, light ? EVENING_LAMP : ink.lamp, 0.4);
     plate(g, x - w / 2, y - h / 2, w, h, w / 2, isOn ? (light ? "#ffb93c" : pane) : on && light ? pane : tone(0.3, ink.line), 0.35);
   };
   /** A small lamp that is on after dark; by day only its colour shows. */
   const beacon = (g: Pen, x: number, y: number, r: number, colour: Rgb, reach: number) => {
     const isOn = isLit(x);
-    if (light && isOn) glow(g, x, y, reach, colour, 0.6);
+    if (light && isOn) glow(g, x, y, reach * 0.7, colour, 0.4);
     lamp(g, x, y, r, colour, light || isOn ? 1 : 0, reach);
   };
   /** A tower that grew like a shell, turn over turn. */
@@ -108,7 +113,9 @@ export function city(look: Look, sea: Life) {
   };
   /** Light that comes down from the surface: straight by day, and aslant, in gold, from a low sun. */
   const lean = (hour.rising ? -90 : 170) * hour.warm;
-  const beam = (light ? [255, 255, 255] : [150, 210, 255]).map((v, i) => Math.round(v + ((hour.rising ? [255, 236, 214] : [255, 208, 140])[i] - v) * hour.warm));
+  // Gold on dark water is mud, so by night's look the last light is rose.
+  const lowSun = hour.rising ? [255, 236, 214] : light ? [255, 208, 140] : [236, 160, 190];
+  const beam = (light ? [255, 255, 255] : [150, 210, 255]).map((v, i) => Math.round(v + (lowSun[i] - v) * hour.warm));
   const shafts = (g: Pen, amount: number, sway: number) => {
     for (const [x, w, k] of [[930, 26, 0.7], [1010, 40, 1], [1096, 22, 0.8], [1180, 46, 1], [1276, 28, 0.7], [1352, 40, 0.9]]) {
       const G = g.createLinearGradient(0, 0, 0, 160);
@@ -149,7 +156,6 @@ export function city(look: Look, sea: Life) {
             for (let i = 0; i < 5; i++)
               if (q() < 0.6) {
                 const [wx, wy, isOn] = [x - w * 0.4 + q() * w * 0.7, FLOOR - t * (0.2 + q() * 0.7), isLit(x + i * 11)];
-                if (isOn && light) glow(c, wx + 0.5, wy + 0.8, 4, EVENING_LAMP, 0.7);
                 c.fillStyle = isOn && light ? "#ffe08a" : `rgba(${ink.lamp},${light ? 0.7 : isOn ? 0.5 : 0.06})`;
                 c.fillRect(wx, wy, 1, 1.6);
               }
@@ -161,7 +167,8 @@ export function city(look: Look, sea: Life) {
         spire(c, 1411, FLOOR, 104, 13, ink.coral, 5);
         tube(c, "M1052 148C1080 144 1092 128 1118 128C1150 128 1160 118 1188 118");
         tube(c, "M1236 122C1262 122 1270 112 1292 112C1330 112 1330 134 1358 138");
-        // The great dome on its stalk, and the two that stand on the bed.
+        // The great dome on its stalk, and the two smaller ones on short feet.
+        for (const [x, y] of [[1040, 154], [1364, 156]]) form(c, `M${x - 11} ${FLOOR + 2}C${x - 6} ${FLOOR - 4} ${x - 6} ${y + 4} ${x - 7} ${y}L${x + 7} ${y}C${x + 6} ${y + 4} ${x + 6} ${FLOOR - 4} ${x + 11} ${FLOOR + 2}Z`, tone(0.36, ink.rock), 0.55);
         form(c, `M1200 ${FLOOR}C1206 150 1206 140 1204 126L1220 126C1218 140 1218 150 1226 ${FLOOR}Z`, tone(light ? 0.36 : 0.36, ink.rock), 0.55);
         draw(c, `M1209 ${FLOOR}C1211 150 1211 140 1210 128`, 0.5);
         dome(c, 1212, 124, 37, (d) => {
@@ -202,13 +209,10 @@ export function city(look: Look, sea: Life) {
           disc(c, 0, -24, 2.2, "rgba(0,0,0,0)", 1.2);
         }, 0.4);
         const colours = [ink.coral, ink.pink, ink.violet, ink.brass, ink.glow];
-        const q = seeded(77);
-        for (let i = 0; i < CORALS; i++) {
-          const place = (i * 7) % CORALS;
-          const x = 952 + place * 30.6 + (q() - 0.5) * 10;
-          const y = FLOOR + 6 + (place % 3) * 3.4;
-          if (i < grown) coral(c, x, y, 15 + q() * 9, i, colours[i % 5]);
-          else disc(c, x, y - 1, 1.8, tone(light ? 0.4 : 0.4, colours[i % 5]), 0.4, 1.3);
+        const planted = CORALS.map(([x, y, h], i) => ({ x, y, h, i, colour: colours[i % 5] }));
+        for (const { x, y, h, i, colour } of planted.sort((a, b) => a.y - b.y)) {
+          if (i < finished) coral(c, x, y, h, i, colour);
+          else disc(c, x, y - 1, 1.8, tone(0.4, colour), 0.4, 1.3);
         }
         fadeScene(c, fadeLeft, 186);
       }),
@@ -220,9 +224,9 @@ export function city(look: Look, sea: Life) {
     const rising = Math.round(4 * HOW_MANY[own.bubbles]);
     // A shoal that keeps together and turns as one.
     const r = seeded(5);
-    const [sx, sy] = [1110 + Math.sin(q) * 130, 52 + Math.sin(q * 2) * 14];
+    const [sx, sy] = [1110 + Math.sin(q) * 130, 46 + Math.sin(q * 2) * 14];
     const way = Math.cos(q) >= 0 ? 1 : -1;
-    if (own.shoal) for (let i = 0; i < 17; i++) fish(g, sx + (r() - 0.5) * 78, sy + (r() - 0.5) * 30 + Math.sin(q * 6 + i) * 1.6, way * (0.5 + r() * 0.26), i % 4 ? ink.brass : ink.coral, Math.sin(q * 30 + i));
+    if (own.shoal) for (let i = 0; i < 17; i++) fish(g, sx + (((i * 0.618) % 1) - 0.5) * 104 * Math.sqrt(1.1 - (i / 8 - 1) ** 2), sy + (i / 16 - 0.5) * 38 + Math.sin(q * 6 + i) * 1.6, way * (0.5 + r() * 0.26), i % 4 ? ink.brass : ink.coral, Math.sin(q * 30 + i));
     for (const [x, y, s, colour, k] of [[1002, 78, 0.9, ink.pink, 0], [1330, 40, 1.1, ink.violet, 2], [1398, 38, 0.7, ink.glow, 4]] as const) jelly(g, x, y + Math.sin(q * 3 + k) * 6, s, colour, Math.sin(q * 12 + k));
     for (const [x, y, k] of [[1062, 128, 0], [1248, 96, 0.3], [1386, 116, 0.6], [964, 160, 0.8]])
       for (let i = 0; i < rising; i++) {

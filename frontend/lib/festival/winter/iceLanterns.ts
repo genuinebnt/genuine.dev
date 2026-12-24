@@ -5,18 +5,34 @@ import { winterInks } from "./inks";
 
 type Lantern = { x: number; y: number; size: number };
 
-/** Blocks of ice with a candle in them, lit in the evening, one for each finished post: first round the rink, whose middle is at `rinkX`, `rinkY`, then along the near bank. */
-export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: number) => number) {
+/** Where people step off the bank onto the ice, and where the way comes out at the rink. */
+const WAY = { shore: { x: 1228, y: 175.5, size: 0.98 }, rink: { x: 1203, y: 162, size: 0.72 } };
+/** Two at a time along the way, so however much is read it stays a way and the ice stays open. */
+const PAIRS = 3;
+/** Then along the edge of the rink, outside the skaters' round: at which angles, from the way to the igloo, and open where the way comes in. */
+const EDGE = [-0.34, 0.28, -0.5, 0.45, -0.66, 0.62, -0.81, 0.78];
+/** How many posts put a lantern out. */
+export const LANTERNS = PAIRS * 2 + EDGE.length;
+
+/**
+ * Blocks of ice with a candle in them, lit in the evening, one for each of the first finished posts: first on both sides of the way from the bank to the skaters,
+ * then round the rink, `round` being where the skaters go.
+ */
+export function iceLanterns(look: Look, round: { x: number; y: number; rx: number; ry: number }) {
   const { light, tone, isLit } = look;
   const { ice } = winterInks(look);
-  const round: Lantern[] = Array.from({ length: 16 }, (_, i) => {
-    const a = (i / 16) * TAU + 0.3;
-    return { x: rinkX + Math.cos(a) * 124, y: rinkY + Math.sin(a) * 15, size: 0.86 + Math.sin(a) * 0.24 };
+  const { shore, rink } = WAY;
+  const way = Array.from({ length: PAIRS * 2 }, (_, i): Lantern => {
+    const far = Math.floor(i / 2) / (PAIRS - 1);
+    const size = shore.size + (rink.size - shore.size) * far;
+    const side = i % 2 ? -1 : 1;
+    return { x: shore.x + (rink.x - shore.x) * far + side * 3, y: shore.y + (rink.y - shore.y) * far + side * 4.4 * size, size };
   });
-  const ashore: Lantern[] = [[1376, 15], [1412, 13], [1268, 4], [1348, 14], [1286, 6], [1432, 15], [1394, 17], [1300, 9]].map(([x, down]) => ({ x, y: bank(x) + down, size: 1.2 }));
-  const lit = [...round, ...ashore].slice(0, look.finished);
-  const behind = lit.filter(({ y }) => y < rinkY);
-  const before = lit.filter(({ y }) => y >= rinkY);
+  const edge = EDGE.map((turn): Lantern => {
+    const near = Math.sin(turn * Math.PI);
+    return { x: round.x + Math.cos(turn * Math.PI) * (round.rx + 10), y: round.y + near * (round.ry + 4.5), size: 0.62 + near * 0.12 };
+  });
+  const furthestFirst = [...way, ...edge].slice(0, look.finished).sort((a, b) => a.y - b.y);
 
   /** One lantern, its foot at 0, 0. */
   const lantern = (burns: boolean) => (g: Pen) => {
@@ -24,7 +40,7 @@ export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: 
       g.save();
       g.scale(1, 0.34);
       const pool = g.createRadialGradient(0, 0, 0, 0, 0, 17);
-      pool.addColorStop(0, light ? `rgba(${EVENING_LAMP},.6)` : "rgba(255,196,110,.42)");
+      pool.addColorStop(0, light ? `rgba(${EVENING_LAMP},.3)` : "rgba(255,196,110,.34)");
       pool.addColorStop(1, `rgba(${light ? EVENING_LAMP : "255,190,110"},0)`);
       g.fillStyle = pool;
       g.fillRect(-18, -18, 36, 36);
@@ -64,14 +80,18 @@ export function iceLanterns(look: Look, rinkX: number, rinkY: number, bank: (x: 
     g.ellipse(0, -2.6, 0.8, 1.7, 0, 0, TAU);
     g.fill();
     const halo = g.createRadialGradient(0, -3, 0, 0, -3, 10);
-    halo.addColorStop(0, light ? `rgba(${EVENING_LAMP},.5)` : "rgba(255,200,120,.42)");
+    halo.addColorStop(0, light ? `rgba(${EVENING_LAMP},.26)` : "rgba(255,200,120,.34)");
     halo.addColorStop(1, `rgba(${light ? EVENING_LAMP : "255,200,120"},0)`);
     g.fillStyle = halo;
     g.fillRect(-10, -13, 20, 20);
   };
   const [waiting, burning] = [false, true].map((burns) => spriteOf(18, look.dpr * 1.25, lantern(burns)));
-  const put = (g: Pen, lanterns: Lantern[]) => {
-    for (const { x, y, size } of lanterns) putSprite(g, isLit(x) ? burning : waiting, x, y, size);
+  const put = (g: Pen, some: Lantern[]) => {
+    for (const { x, y, size } of some) putSprite(g, isLit(x) ? burning : waiting, x, y, size);
   };
-  return { behindSkaters: (g: Pen) => put(g, behind), beforeSkaters: (g: Pen) => put(g, before) };
+  return {
+    /** Those on the far side of the rink, which the skaters pass in front of. */
+    beyond: (g: Pen) => put(g, furthestFirst.filter(({ y }) => y < round.y)),
+    before: (g: Pen) => put(g, furthestFirst.filter(({ y }) => y >= round.y)),
+  };
 }

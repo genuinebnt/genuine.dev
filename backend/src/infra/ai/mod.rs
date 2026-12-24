@@ -9,6 +9,7 @@ pub mod hold_off;
 pub mod model;
 pub mod model_check;
 pub mod model_list;
+pub mod openrouter;
 pub mod pipeline;
 pub mod prices;
 pub mod reindex;
@@ -107,7 +108,7 @@ pub fn resolve_api_key(settings: &AiSettings) -> Option<String> {
 }
 
 /// Resolves the API key actually used for a live request to `provider`. An env var
-/// (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`), if set, always wins over whatever's
+/// (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` or `OPENROUTER_API_KEY`), if set, always wins over whatever's
 /// stored in `site_settings` — an opt-in for keeping the key out of the database
 /// entirely, without complicating the default UI-editable path.
 pub fn resolve_key(keys: &ProviderKeys, provider: AiProviderKind) -> Option<String> {
@@ -115,6 +116,7 @@ pub fn resolve_key(keys: &ProviderKeys, provider: AiProviderKind) -> Option<Stri
         AiProviderKind::Anthropic => "ANTHROPIC_API_KEY",
         AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "OPENAI_API_KEY",
         AiProviderKind::Gemini => "GEMINI_API_KEY",
+        AiProviderKind::OpenRouter => "OPENROUTER_API_KEY",
     };
     std::env::var(env_var)
         .ok()
@@ -248,6 +250,10 @@ fn map_prompt_error(model: &str, err: PromptError) -> AppError {
             report_of(&err).and_then(|report| report.retry_after(std::time::SystemTime::now())),
             &err.to_string(),
         )),
+        // What a provider says here ("User not found.") rarely names the key.
+        Some(401) => AppError::Ai(format!(
+            "The provider of {model} refused the key. Check it in Settings → AI."
+        )),
         Some(status) if OVERLOADED.contains(&status) => AppError::Ai(format!(
             "{model} has more requests than it can serve right now. Try again in a minute, or choose another model in Settings → AI."
         )),
@@ -310,6 +316,9 @@ pub(crate) async fn completion_model(
             .client()
             .completion(settings.model.clone())
             .into(),
+        AiProviderKind::OpenRouter => rig_core::providers::openrouter::new(api_key)
+            .chat(settings.model.clone())
+            .into(),
         AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
             let mut config = openai::OpenAIConfig::new(api_key);
             if let Some(base_url) = openai_base_url(settings) {
@@ -321,19 +330,38 @@ pub(crate) async fn completion_model(
     })
 }
 
-/// Room for a model's thinking on top of the answer a caller asked for. Gemini counts thought tokens against the output
-/// cap, so a cap sized for the answer (a few hundred tokens for a verdict or a summary) is spent before the first word and
-/// the reply comes back empty with `finish_reason=Length`. It is a ceiling: only what is used is paid for.
-const GEMINI_THINKING_ROOM: u64 = 8_192;
+/// Room for a model's thinking on top of the answer a caller asked for. Gemini and the models of OpenRouter count thought tokens
+/// against the output cap, so a cap sized for the answer (a few hundred tokens for a verdict or a summary) is spent before the
+/// first word and the reply comes back empty with `finish_reason=Length`. It is a ceiling: only what is used is paid for.
+const THINKING_ROOM: u64 = 8_192;
 
-/// The output cap to send `provider` for an answer of at most `answer_tokens`.
-pub(crate) fn output_cap(provider: AiProviderKind, answer_tokens: u64) -> u64 {
-    match provider {
-        AiProviderKind::Gemini => answer_tokens + GEMINI_THINKING_ROOM,
+/// The output cap to send with a request to the model of `settings` for an answer of at most `answer_tokens`.
+pub(crate) async fn output_cap(settings: &AiSettings, answer_tokens: u64) -> u64 {
+    match settings.provider {
+        AiProviderKind::Gemini => answer_tokens + THINKING_ROOM,
+        AiProviderKind::OpenRouter => {
+            routed_output_cap(openrouter::abilities(&settings.model).await, answer_tokens)
+        }
         AiProviderKind::Anthropic | AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
             answer_tokens
         }
     }
+}
+
+/// The same for a model of OpenRouter, whose makers each have their own longest answer. One that nothing is known of is taken
+/// to think: too much room costs nothing, too little an empty answer.
+fn routed_output_cap(abilities: Option<openrouter::Abilities>, answer_tokens: u64) -> u64 {
+    let Some(abilities) = abilities else {
+        return answer_tokens + THINKING_ROOM;
+    };
+    let wanted = if abilities.thinks {
+        answer_tokens + THINKING_ROOM
+    } else {
+        answer_tokens
+    };
+    abilities
+        .longest_answer
+        .map_or(wanted, |longest| wanted.min(longest))
 }
 
 fn build_agent(model: DynModel<Completion>, preamble: &str, max_tokens: u64) -> Agent {
@@ -426,7 +454,7 @@ pub async fn complete_with(
 ) -> Result<Completed, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let max_tokens = output_cap(settings.provider, u64::from(req.max_tokens));
+    let max_tokens = output_cap(settings, u64::from(req.max_tokens)).await;
     let (preamble, history, prompt) = split_request(req.clone());
     let prompt = with_files(prompt, files)?;
     let model = completion_model(settings, api_key).await?;
@@ -491,7 +519,7 @@ pub async fn stream(
 ) -> Result<BoxStream<'static, Result<Streamed, AppError>>, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let max_tokens = output_cap(settings.provider, u64::from(req.max_tokens));
+    let max_tokens = output_cap(settings, u64::from(req.max_tokens)).await;
     let mut sent = Some(sent(settings, &req, call));
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
@@ -579,11 +607,30 @@ mod tests {
         unsafe { std::env::remove_var("ANTHROPIC_API_KEY") };
     }
 
-    #[test]
-    fn a_gemini_cap_leaves_room_to_think_before_a_short_answer() {
+    #[tokio::test]
+    async fn a_gemini_cap_leaves_room_to_think_before_a_short_answer() {
         // A live Gemini flash model spent 69 tokens thinking about "Say ok." and 64 ended in finish_reason=Length.
-        assert!(output_cap(AiProviderKind::Gemini, 64) > 4_000);
-        assert_eq!(output_cap(AiProviderKind::Anthropic, 64), 64);
+        let of = |provider| AiSettings::of(provider, "a-model");
+        assert!(output_cap(&of(AiProviderKind::Gemini), 64).await > 4_000);
+        assert_eq!(output_cap(&of(AiProviderKind::Anthropic), 64).await, 64);
+    }
+
+    #[test]
+    fn a_routed_model_gets_room_only_when_it_thinks_and_never_more_than_it_may_write() {
+        let model = |thinks, longest_answer| {
+            Some(openrouter::Abilities {
+                images: false,
+                pdf: false,
+                audio: false,
+                tools: true,
+                thinks,
+                longest_answer,
+            })
+        };
+        assert_eq!(routed_output_cap(model(false, Some(4_096)), 64), 64);
+        assert_eq!(routed_output_cap(model(true, Some(8_192)), 64), 8_192);
+        assert_eq!(routed_output_cap(model(true, None), 64), 8_256);
+        assert_eq!(routed_output_cap(None, 64), 8_256);
     }
 
     #[test]

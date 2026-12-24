@@ -1,5 +1,5 @@
-//! Turning the owner's speech into words, with the model they already use: Gemini listens itself, OpenAI has a speech model
-//! on the same key. The recording is sent to that provider and kept nowhere.
+//! Turning the owner's speech into words, with the model they already use: Gemini and some models of OpenRouter
+//! listen themselves, OpenAI has a speech model on the same key. The recording is sent to that provider and kept nowhere.
 
 use rig_core::providers::openai;
 use rig_core::transcription::TranscriptionRequestBuilder;
@@ -20,11 +20,16 @@ const NOTHING_SAID: &str = "[nothing said]";
 
 /// The settings of the first model that hears: the one for small jobs when it does (writing down words needs no deep
 /// thought), the main one, then the extra models. `None` when none of them does or none has a key.
-pub fn listener(main: &AiSettings, extras: &[ExtraModel]) -> Option<AiSettings> {
-    [main.clone().for_small_jobs(), main.clone()]
+pub async fn listener(main: &AiSettings, extras: &[ExtraModel]) -> Option<AiSettings> {
+    let models = [main.clone().for_small_jobs(), main.clone()]
         .into_iter()
-        .chain(extras.iter().map(super::extra_as_settings))
-        .find(|settings| senses::of(settings).hears && resolve_api_key(settings).is_some())
+        .chain(extras.iter().map(super::extra_as_settings));
+    for settings in models {
+        if resolve_api_key(&settings).is_some() && senses::of(&settings).await.hears {
+            return Some(settings);
+        }
+    }
+    None
 }
 
 /// The model a recording is sent to, for the owner to read.
@@ -146,10 +151,10 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_model_that_cannot_hear_hands_over_to_an_extra_one_that_can() {
+    #[tokio::test]
+    async fn a_model_that_cannot_hear_hands_over_to_an_extra_one_that_can() {
         let claude = main(AiProviderKind::Anthropic, Some("k"));
-        assert!(listener(&claude, &[]).is_none());
+        assert!(listener(&claude, &[]).await.is_none());
         let gemini = ExtraModel {
             route: "ears".to_owned(),
             provider: AiProviderKind::Gemini,
@@ -158,7 +163,9 @@ mod tests {
             api_key: Some("g".to_owned()),
             base_url: None,
         };
-        let found = listener(&claude, &[gemini]).expect("the extra one hears");
+        let found = listener(&claude, &[gemini])
+            .await
+            .expect("the extra one hears");
         assert_eq!(model_name(&found), "ears-1");
     }
 

@@ -60,6 +60,7 @@ fn origin_of(settings: &AiSettings) -> Option<String> {
         AiProviderKind::Anthropic => "https://api.anthropic.com",
         AiProviderKind::OpenAi => "https://api.openai.com",
         AiProviderKind::Gemini => "https://generativelanguage.googleapis.com",
+        AiProviderKind::OpenRouter => super::openrouter::ADDRESS,
         AiProviderKind::OpenAiCompatible => super::openai_base_url(settings)?,
     };
     let origin = Url::parse(address).ok()?.origin();

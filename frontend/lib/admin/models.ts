@@ -1,5 +1,5 @@
 import { authed } from "./client";
-import type { AiProviderKind } from "./client";
+import type { AiProviderKind, OfferedModel } from "./client";
 
 /** Wire shapes of `/api/admin/ai/models` and `/api/admin/agent/swarm` (backend `api/ai/extra_models.rs`, `api/agent.rs`). */
 export type ModelTier = "fast" | "balanced" | "deep";
@@ -105,7 +105,7 @@ export function withEscalation(escalate: string[], agent: string, on: boolean): 
 }
 
 /** What a provider offers for a key, from the provider's own list. The key is used for the one request and not kept. */
-export const adminAvailableModels = async (request: { provider: AiProviderKind; base_url?: string | null; api_key?: string; route?: string }): Promise<string[]> =>
+export const adminAvailableModels = async (request: { provider: AiProviderKind; base_url?: string | null; api_key?: string; route?: string }): Promise<OfferedModel[]> =>
   (await authed("/api/admin/agent/models/available", { method: "POST", body: JSON.stringify(request) })).json();
 
 /** Switches one model on or off for every agent; from the next run each uses the next model behind it. */

@@ -28,7 +28,13 @@ const SMALL_JOBS: { value: ModelSharing["small_jobs"]; label: string }[] = [
 ];
 
 /** What a key of each provider looks like. */
-const KEY_HINTS: Record<AiProviderKind, string> = { anthropic: "sk-ant-…", openai: "sk-…", gemini: "AIza…", "openai-compatible": "sk-…" };
+const KEY_HINTS: Record<AiProviderKind, string> = { anthropic: "sk-ant-…", openai: "sk-…", gemini: "AIza…", openrouter: "sk-or-…", "openai-compatible": "sk-…" };
+
+/** What a provider that is no maker of models is for. */
+const KEY_HELP: Partial<Record<AiProviderKind, string>> = {
+  openrouter: "One key for the models of many makers. The list below says what each of them can't do.",
+  "openai-compatible": "Any other service with a compatible API, at the address below.",
+};
 
 /** The keys, one for each provider, and the models picked from what those keys offer. */
 export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boolean) => void; onCall: () => void }) {
@@ -121,7 +127,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
   const keys = saved?.api_keys_masked ?? {};
   const hasKey = AI_PROVIDERS.some(({ value }) => keys[value]);
   const picker = (id: string, label: string, value: string, setValue: (value: string) => void, gone: boolean, other: ModelPick | null, sameAsOther: string) => ({
-    error: hasKey ? pickProblem(pickOf(value), keys, gone) : null,
+    error: hasKey ? pickProblem(pickOf(value), keys, gone, offered) : null,
     children: (
       <Select
         id={id}
@@ -152,7 +158,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
               label={value === "openai-compatible" ? "Compatible server" : label}
               masked={keys[value] ?? null}
               placeholder={KEY_HINTS[value]}
-              help={value === "openai-compatible" ? "Any other service with a compatible API, at the address below." : undefined}
+              help={KEY_HELP[value]}
               problem={listProblem(offered, value)}
               onSave={(key) => save({ [value]: key })}
             />

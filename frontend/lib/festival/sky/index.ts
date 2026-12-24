@@ -54,9 +54,16 @@ export const sky: MakeCostume = (look, moving) => {
       for (let v = cy; v < y - 4; v += 6) draw(g, `M${cx - 1} ${v}l2 4`, 0.4, wash(ink.gold, 1));
     } else {
       form(g, `M${x - 6} ${top}C${x - 4} ${top - 5} ${x - 1} ${top - 8} ${x} ${top - 20}C${x + 1} ${top - 8} ${x + 4} ${top - 5} ${x + 6} ${top}Z`, white, 0.6);
-      beacon(g, x, top - 20.6, 1.4, ink.teal, 20);
+      beacon(g, x, top - 20.6, 1.4, ink.teal, 11);
     }
     return top;
+  };
+  /** One cloud of one strength all over, where its puffs cover each other too. */
+  const drift = (c: Pen, x: number, y: number, w: number, strength: number) => {
+    const sheet = aside((s) => cloud(s, x, y, w, 1));
+    c.globalAlpha = strength;
+    stamp(c, sheet);
+    c.globalAlpha = 1;
   };
   const still = (g: Pen) =>
     stamp(
@@ -72,7 +79,7 @@ export const sky: MakeCostume = (look, moving) => {
         if (!light) stars(c, 120);
         else if (hour.warm) {
           // The sun goes down into the clouds, or comes up out of them.
-          const y = 142 + hour.lamps * 26;
+          const y = 142 + hour.down * 26;
           c.save();
           c.globalAlpha = hour.warm;
           glow(c, 1286, y, 100, hour.rising ? [255, 218, 170] : [255, 158, 92], 0.6);
@@ -80,13 +87,13 @@ export const sky: MakeCostume = (look, moving) => {
           c.restore();
         }
         // Far off, two more cities of the same kind.
-        for (const [x, y, r] of [[1010, 92, 17], [1284, 58, 13]]) {
+        for (const [x, y, r] of [[984, 84, 17], [1284, 58, 13]]) {
           c.globalAlpha = 0.5;
           terrace(c, x, y, r, x);
           for (const [dx, h, w] of [[-6, 20, 3], [2, 32, 3.4], [9, 16, 2.6]]) needle(c, x + dx * (r / 16), y - 1, h * (r / 16), w * (r / 16), 5);
           c.globalAlpha = 1;
         }
-        for (const [x, y, w, a] of CLOUDS.slice(0, { few: 1, normal: 3, many: 8 }[own.clouds])) if (light || own.clouds === "many") cloud(c, x, y, w, light ? a : 0.14);
+        for (const [x, y, w, a] of CLOUDS.slice(0, { few: 1, normal: 3, many: 8 }[own.clouds])) if (light || own.clouds === "many") drift(c, x, y, w, light ? a : 0.14);
         // Rails between the terraces.
         draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1322 97", 2.6, line);
         draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1322 97", 1.7, white);
@@ -132,14 +139,14 @@ export const sky: MakeCostume = (look, moving) => {
           c.fillRect(SCENE.left, y + 13, SCENE.width, 60);
         }
         // Somebody lives on a cloud of their own.
-        cloud(c, 960, 150, 40, light ? 1 : 0.16);
+        drift(c, 960, 150, 40, light ? 1 : 0.2);
         at(c, 966, 143, 0.9, () => {
           plate(c, -5, -9, 10, 9, 1, white, 0.5);
           form(c, "M-7-8.4L0-15L7-8.4Z", wash(ink.coral, 0.7), 0.5);
           plate(c, -1.4, -5, 2.8, 5, 0.6, wash(ink.teal, 0.7), 0.4);
-          draw(c, "M10 0L10-9", 0.8);
-          plate(c, 6, -13, 14, 5, 0.8, white, 0.45);
-          label(c, "cloud 9", 13, -10.4, 3.2);
+          draw(c, "M15 0L15-9", 0.8);
+          plate(c, 9, -15.6, 21, 7, 1, light ? white : tone(0.16, ink.sky), 0.45);
+          label(c, "cloud 9", 19.5, -12, 4.4, light ? line : `rgb(${ink.teal})`);
         });
         fadeScene(c, fadeLeft, 186);
       }),
@@ -157,17 +164,16 @@ export const sky: MakeCostume = (look, moving) => {
       plate(g, x - 6, top - 22 + drop, 12, 2.4, 1, white, 0.5);
     }
     // Small wheels of wind over the gardens.
-    if (own.turbines) for (const [x, y, h, k] of [[1029, 118, 16, 1], [1400, 96, 20, 1.3], [1161, 131, 15, 0.8]]) {
+    if (own.turbines) for (const [x, y, h, k] of [[1066, 118, 20, 1], [1403, 96, 20, 1.3], [1161, 131, 15, 0.8]]) {
       draw(g, `M${x} ${y}L${x} ${y - h}`, 0.8, white);
       for (let i = 0; i < 3; i++) at(g, x, y - h, 1, () => form(g, "M-.5 0C-1-3-.6-5 .2-7C.8-5 .8-3 .5 0Z", white, 0.35), (i * TAU) / 3 + q * 12 * k);
     }
     if (!own.traffic) return;
-    const lights = seeded(4);
     for (let i = 0; i < 5; i++) {
-      // Traffic on two levels, in its lanes.
-      const u = (turn * (2 + (i % 2)) + lights()) % 1;
-      const y = i % 2 ? 62 : 150;
-      const x = i % 2 ? 940 + u * 510 : 1450 - u * 510;
+      // Traffic on two levels, in lanes that pass over the masts and under the signs.
+      const u = (turn * (2 + (i % 2)) + i * 0.37) % 1;
+      const y = i % 2 ? 52 : 157;
+      const x = i % 2 ? 1000 + u * 450 : 1450 - u * 450;
       g.globalAlpha = Math.min(1, Math.min(u, 1 - u) * 10);
       at(g, x, y + Math.sin(q * 5 + i) * 1.2, i % 2 ? 0.34 : -0.34, () => {
         form(g, "M-14-4C-14-7-9-8-5-8.4C-3-13 5-14 9-9C13-8.4 15-7 15-4.4C15-1.4 9-.6 0-.6C-9-.6-14-1.4-14-4Z", white, 1.1);

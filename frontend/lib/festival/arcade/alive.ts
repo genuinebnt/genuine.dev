@@ -5,10 +5,10 @@ import { CELL, ROOM_FOR_BUSH, art, cell, dithered, sprite, type Sprite } from ".
 
 /** The island in the air, in cells: its left end, its top and how wide it is. */
 const ISLE = { x: 462, y: 45, w: 26 };
-/** The hidden block's lower left corner, in cells. */
-const BLOCK = { x: 533, y: 77 };
+/** The hidden block's lower left corner, in cells: on the ground at the water's edge, where the island leaves room for who comes to sit on it. */
+const BLOCK = { x: 549, y: 80 };
 
-/** On an island of its own a house is put together, block by block. Under another island a block is there that cannot be seen. */
+/** On an island of its own a house is put together, block by block. At the water a block is there that cannot be seen. */
 export const arcadeAlive = (look: Look): Alive => {
   const { light, isLit } = look;
   const drawn = art(look);

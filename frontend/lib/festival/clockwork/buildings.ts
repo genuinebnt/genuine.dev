@@ -116,8 +116,8 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, { f
   };
   /** Where each clock hangs or stands in the window, in the order they are finished, one for each post that is read: x, y, radius and what its rim is made of. */
   const FINISHED = [
-    [8, -35.6, 4.4, 0], [33.4, -37, 3, 1], [20.4, -37.4, 3.2, 2], [30, -17.6, 3.2, 0], [13.4, -17.4, 2.6, 3], [20.6, -28.2, 2.4, 4], [5.6, -17.8, 3, 1], [35.6, -28.4, 2.2, 0],
-    [36.2, -17.2, 2.4, 2], [27, -38.6, 2, 3], [21.6, -17, 2.2, 0], [27.6, -29.4, 2.4, 1], [14, -39.2, 1.8, 2], [27, -33.6, 1.7, 0], [14.6, -30.8, 1.8, 3], [36.8, -39.4, 1.6, 4],
+    [8, -35.6, 4.4, 0], [33.4, -37, 3, 1], [20.4, -37.4, 3.2, 2], [29, -17.6, 3.2, 0], [13.4, -17.4, 2.6, 3], [20.6, -28.2, 2.4, 4], [5.6, -17.8, 3, 1], [35.6, -28.4, 2.2, 0],
+    [36.6, -17.2, 2.4, 2], [27, -38.6, 2, 3], [21.6, -17, 2.2, 0], [27.6, -29.4, 2.4, 1], [14, -39.2, 1.8, 2], [27, -34.3, 1.7, 0], [14.6, -30.8, 1.8, 3], [37.6, -33.2, 1.6, 4],
   ] as const;
   /** The workshop on the corner, 160 high and at least 86 wide: its left wall is at x 0, and the street at y 0. */
   const workshop = (g: Pen, wide: number, fire = true) => {

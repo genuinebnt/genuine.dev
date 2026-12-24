@@ -23,7 +23,7 @@ use crate::domain::{
 };
 use crate::infra::ai;
 use crate::infra::ai::model_check;
-use crate::infra::ai::model_list::{self, Account};
+use crate::infra::ai::model_list::{self, Account, Offered};
 use crate::infra::ai::reindex::{ReindexProgress, ReindexScope, Reindexer};
 use crate::infra::embeddings_repo;
 use crate::infra::insights;
@@ -187,7 +187,7 @@ pub async fn put_settings(
 #[derive(Serialize)]
 pub struct ProviderModels {
     provider: AiProviderKind,
-    models: Vec<String>,
+    models: Vec<Offered>,
     /// Why the list could not be had; `models` is empty then.
     problem: Option<String>,
 }
@@ -237,9 +237,9 @@ pub async fn offered_models(
         providers: lists
             .into_iter()
             .map(|(account, listed)| match listed {
-                Ok(names) => ProviderModels {
+                Ok(models) => ProviderModels {
                     provider: account.provider,
-                    models: model_list::for_chat(names),
+                    models: model_list::for_chat(models),
                     problem: None,
                 },
                 Err(problem) => ProviderModels {
@@ -253,7 +253,7 @@ pub async fn offered_models(
 }
 
 /// Whether its provider says it no longer has the model of `settings`. A provider that cannot be asked has said nothing.
-async fn is_gone(lists: &[(Account, Result<Vec<String>, String>)], settings: &AiSettings) -> bool {
+async fn is_gone(lists: &[(Account, Result<Vec<Offered>, String>)], settings: &AiSettings) -> bool {
     let Some((account, Ok(listed))) = lists
         .iter()
         .find(|(account, _)| account.provider == settings.provider)

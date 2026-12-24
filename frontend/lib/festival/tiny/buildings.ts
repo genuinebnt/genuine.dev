@@ -1,4 +1,4 @@
-import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
 import type { TinyThings } from "./things";
 
@@ -156,8 +156,8 @@ export function tinyBuildings(look: Look, things: TinyThings) {
       }
     });
 
-  /** The town clock is a quartz crystal, as in every computer. Middle of its foot at x, y; a person is 13. */
-  const clock = (g: Pen, x: number, y: number, on = 0) =>
+  /** The town clock is a quartz crystal, as in every computer. Middle of its foot at x, y; a person is 13. Its keeper is drawn by `keeper`. */
+  const clockTower = (g: Pen, x: number, y: number, on = 0) =>
     at(g, x, y, 1, () => {
       haze(g, 0, 0, 40, 3, 0, tone(light ? 0.7 : 0.02, ink.mask), 0.5);
       if (!light) haze(g, 0, -54, 44, 40, 0, tone(1, ink.lamp), 0.3);
@@ -185,27 +185,11 @@ export function tinyBuildings(look: Look, things: TinyThings) {
       disc(g, 16.4, -15, 0.6, wash(ink.gold, 1), 0.25);
       plate(g, 8, -6, 12, 3, 0.3, wash(ink.tin, 0.66), 0.4);
       plate(g, 6.4, -3, 15.2, 3.2, 0.3, wash(ink.tin, 0.76), 0.4);
-      // The ladder, and the keeper who sets the hand.
+      // The ladder the keeper is on.
       draw(g, "M-26 1L-22.6-51M-18 1L-16.4-51", 1.5, pens.line);
       draw(g, "M-26 1L-22.6-51M-18 1L-16.4-51", 0.9, wash(ink.gold, 0.9));
       for (let v = -3.6; v > -49; v -= 4.6) draw(g, `M${(-25.9 - v * 0.065).toFixed(1)} ${v.toFixed(1)}L${(-17.9 - v * 0.031).toFixed(1)} ${v.toFixed(1)}`, 0.8, wash(ink.gold, 1));
-      at(g, -20.2, -38.4, 0.74, () => {
-        // Seen from behind: one foot a rung higher, one hand on the ladder.
-        form(g, "M-3-9L0-9L-.8-1L-3.2-1Z", wash(ink.denim, 0.9), 0.45);
-        form(g, "M0-9L3-9L3.4-5.4L2.6-4.2L.6-4.4Z", wash(ink.denim, 0.78), 0.45);
-        plate(g, -3.5, -1.8, 3, 1.8, 0.6, dark, 0);
-        plate(g, 0.4, -6, 3, 1.8, 0.6, dark, 0);
-        draw(g, "M-2.4-14L-4.8-11.6L-4-9", 2.4, pens.line);
-        draw(g, "M-2.4-14L-4.8-11.6L-4-9", 1.7, wash(ink.plum, 0.86));
-        form(g, "M-3.4-8.4C-3.8-12-3.4-15.2 0-15.4C3.4-15.2 3.8-12 3.4-8.4Z", wash(ink.plum, 0.78), 0.5);
-        draw(g, "M-1.6-15L-1.6-8.6M1.6-15L1.6-8.6", 0.7, wash(ink.denim, 0.95));
-        draw(g, "M2.4-14.2L6.4-15.6L10.6-17.4", 2.4, pens.line);
-        draw(g, "M2.4-14.2L6.4-15.6L10.6-17.4", 1.7, wash(ink.plum, 0.86));
-        disc(g, 11.4, -17.8, 1, skin, 0.35);
-        disc(g, 0, -17.8, 2.4, light ? "#7a5a44" : "#8f7058", 0.45, 2.6);
-        form(g, "M-2.8-18.4C-2.8-21.4 2.8-21.4 2.8-18.4Z", wash(ink.red, 0.8), 0.45);
-      });
-      // A second one holds it, and looks up.
+      // Somebody holds it for the keeper, and looks up.
       at(g, -33.4, 2.4, 0.74, () => {
         haze(g, 0, 0, 7, 1.4, 0, tone(light ? 0.86 : 0.02, ink.mask), 0.5);
         form(g, "M-2.8-9L-.2-9L-1.4-4.8L-2.4-1L-4.6-1.2L-3.6-5Z", wash(ink.slate, 0.86), 0.4);
@@ -224,6 +208,34 @@ export function tinyBuildings(look: Look, things: TinyThings) {
       plate(g, -49, -3.4, 8, 4.6, 0.5, wash(ink.red, 0.8), 0.45);
       draw(g, "M-49-1.8L-41-1.8M-47-3.4L-47-5L-43-5L-43-3.4", 0.5);
     });
+
+  /** Who sets its hand, up the ladder. `wipe` moves the raised arm over the glass, in radians. */
+  const keeper = (g: Pen, x: number, y: number, wipe = 0) =>
+    at(g, x - 20.2, y - 38.4, 0.74, () => {
+      // Seen from behind: one foot a rung higher, one hand on the ladder.
+      form(g, "M-3-9L0-9L-.8-1L-3.2-1Z", wash(ink.denim, 0.9), 0.45);
+      form(g, "M0-9L3-9L3.4-5.4L2.6-4.2L.6-4.4Z", wash(ink.denim, 0.78), 0.45);
+      plate(g, -3.5, -1.8, 3, 1.8, 0.6, dark, 0);
+      plate(g, 0.4, -6, 3, 1.8, 0.6, dark, 0);
+      draw(g, "M-2.4-14L-4.8-11.6L-4-9", 2.4, pens.line);
+      draw(g, "M-2.4-14L-4.8-11.6L-4-9", 1.7, wash(ink.plum, 0.86));
+      form(g, "M-3.4-8.4C-3.8-12-3.4-15.2 0-15.4C3.4-15.2 3.8-12 3.4-8.4Z", wash(ink.plum, 0.78), 0.5);
+      draw(g, "M-1.6-15L-1.6-8.6M1.6-15L1.6-8.6", 0.7, wash(ink.denim, 0.95));
+      at(g, 2.4, -14.2, 1, () => {
+        draw(g, "M0 0L4-1.4L8.2-3.2", 2.4, pens.line);
+        draw(g, "M0 0L4-1.4L8.2-3.2", 1.7, wash(ink.plum, 0.86));
+        disc(g, 9, -3.6, 1, skin, 0.35);
+      }, wipe);
+      disc(g, 0, -17.8, 2.4, light ? "#7a5a44" : "#8f7058", 0.45, 2.6);
+      form(g, "M-2.8-18.4C-2.8-21.4 2.8-21.4 2.8-18.4Z", wash(ink.red, 0.8), 0.45);
+    });
+  const clock = (g: Pen, x: number, y: number, on = 0) => (clockTower(g, x, y, on), keeper(g, x, y));
+  /** The hand of its dial that jumps from second to second, as in every clock that runs on quartz. */
+  const secondHand = (g: Pen, x: number, y: number, seconds: number) =>
+    at(g, x, y - 55, 1, () => {
+      form(g, "M-.5 3.4L-.25-12.4L.25-12.4L.5 3.4Z", wash(ink.red, 1), 0);
+      disc(g, 0, 0, 0.9, wash(ink.red, 1), 0);
+    }, ((Math.floor(seconds) + smooth((seconds % 1) * 7)) / 60) * TAU);
 
   /** A chip on gull-wing legs. Its middle at x, y; `w` long. */
   const lowChip = (g: Pen, x: number, y: number, w: number, h: number, legs: number, k: number, name: string) => {
@@ -305,6 +317,6 @@ export function tinyBuildings(look: Look, things: TinyThings) {
     draw(g, `M${x + 38} ${y - 88}l0 64M${x + 41} ${y - 88}l0 64`, 0.35, edge(k));
   };
 
-  return { tower, terraces, fan, blades, shop, clock, lowChip, groundHouse, kiosk, cooler };
+  return { tower, terraces, fan, blades, shop, clock, clockTower, keeper, secondHand, lowChip, groundHouse, kiosk, cooler };
 }
 export type TinyBuildings = ReturnType<typeof tinyBuildings>;

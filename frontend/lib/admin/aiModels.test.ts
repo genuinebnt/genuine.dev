@@ -15,8 +15,19 @@ const view = (change: Partial<AiSettingsView> = {}): AiSettingsView => ({
 
 const offered: OfferedModels = {
   providers: [
-    { provider: "anthropic", models: ["light", "strong"], problem: null },
+    { provider: "anthropic", models: [
+      { name: "light", can: null },
+      { name: "strong", can: null },
+    ], problem: null },
     { provider: "gemini", models: [], problem: "the provider refused the key" },
+    {
+      provider: "openrouter",
+      models: [
+        { name: "maker/able", can: { see: true, use_tools: true } },
+        { name: "maker/plain", can: { see: false, use_tools: false } },
+      ],
+      problem: null,
+    },
   ],
   main_gone: false,
   readers_gone: false,
@@ -31,17 +42,24 @@ describe("a model picked from the list", () => {
 
   it("stays in the list when its provider does not list it", () => {
     const old = { provider: "anthropic", model: "retired" } as const;
-    expect(modelRows(offered, old).map(({ label }) => label)).toEqual(["retired", "light", "strong"]);
-    expect(modelRows(offered, { provider: "anthropic", model: "light" })).toHaveLength(2);
+    expect(modelRows(offered, old).map(({ label }) => label)).toEqual(["retired", "light", "strong", "maker/able", "maker/plain"]);
+    expect(modelRows(offered, { provider: "anthropic", model: "light" })).toHaveLength(4);
     expect(modelRows(null, old)).toHaveLength(1);
   });
 
   it("says when it has no key or is retired", () => {
     const pick = { provider: "gemini", model: "light" } as const;
-    expect(pickProblem(pick, { anthropic: "x" }, false)).toContain("no key for Gemini");
-    expect(pickProblem(pick, { gemini: "x" }, true)).toContain("no longer offers “light”");
-    expect(pickProblem(pick, { gemini: "x" }, false)).toBeNull();
-    expect(pickProblem(null, {}, true)).toBeNull();
+    expect(pickProblem(pick, { anthropic: "x" }, false, offered)).toContain("no key for Gemini");
+    expect(pickProblem(pick, { gemini: "x" }, true, offered)).toContain("no longer offers “light”");
+    expect(pickProblem(pick, { gemini: "x" }, false, offered)).toBeNull();
+    expect(pickProblem(null, {}, true, null)).toBeNull();
+  });
+
+  it("says what it cannot do, and warns only when the assistant could not run on it", () => {
+    expect(modelRows(offered, null).map(({ detail }) => detail)).toEqual(["Anthropic", "Anthropic", "OpenRouter", "OpenRouter · no pictures · no tools"]);
+    const keys = { openrouter: "x" };
+    expect(pickProblem({ provider: "openrouter", model: "maker/able" }, keys, false, offered)).toBeNull();
+    expect(pickProblem({ provider: "openrouter", model: "maker/plain" }, keys, false, offered)).toContain("has no tools");
   });
 });
 

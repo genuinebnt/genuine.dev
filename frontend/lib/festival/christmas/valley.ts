@@ -12,7 +12,7 @@ type Slope = (x: number) => number;
 const CABIN_X = 1172;
 /** Where the railway goes into the hill. */
 const TUNNEL_X = 1228;
-const TREE = { x: 1068, height: 140 };
+export const TREE = { x: 1068, height: 140 };
 
 /**
  * A snowed-in valley at the top of Home. The far slope carries a railway; the village and the trees stand in front of it, so
@@ -765,11 +765,13 @@ export function valley(look: Look) {
   // By day the big tree's are on too, but do not shine.
   const bulbs = light ? hung : hung.filter((_, i) => isLit(i));
   const bulbAt = (share: number, halo: number) => (g: Pen) => {
-    g.fillStyle = `rgba(${warm},${halo})`;
-    g.beginPath();
-    g.arc(0, 0, 3.4, 0, TAU);
-    g.fill();
-    g.fillStyle = light ? tone(share, warm) : `rgb(${warm.map((v) => Math.round(v * share))})`;
+    if (hour.lamps) {
+      g.fillStyle = `rgba(${light ? EVENING_LAMP : warm},${light ? halo * 2 : halo})`;
+      g.beginPath();
+      g.arc(0, 0, 3.4, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = light ? (hour.lamps ? LAMP_AT_DUSK : DAY_LAMP) : `rgb(${warm.map((v) => Math.round(v * share))})`;
     g.beginPath();
     g.arc(0, 0, 1.15, 0, TAU);
     g.fill();

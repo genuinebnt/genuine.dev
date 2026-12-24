@@ -15,7 +15,7 @@ const STATION = 1236;
 /** The roof with the hologram over it, at one end of the harbour, and the television at the other. */
 const HOLOGRAM = { x: 1012, roof: 90 };
 const TELEVISION = { x: 1354, y: 66 };
-const AIRBORNE = { x: 1184, y: 30 };
+const AIRBORNE = { x: 1200, y: 30 };
 
 /** So many burn before anything is read: a city with all its signs dark is no city at night. */
 const ALWAYS_LIT = 4;
@@ -27,10 +27,10 @@ export const SIGNS: Sign[] = [
   { x: 1420, y: 72, kind: "round", says: "λ", ink: "amber", size: 11 },
   { x: 1186, y: 87, kind: "tall", says: "0xF", ink: "cyan", size: 7.6 },
   { x: 1337, y: 146, kind: "flat", says: "=>", ink: "pink", size: 7.6 },
-  { x: 1041, y: 104, kind: "tall", says: "fn", ink: "violet", size: 8 },
+  { x: 1041, y: 96, kind: "tall", says: "fn", ink: "violet", size: 8 },
   { x: 1160, y: 147, kind: "round", says: "&", ink: "lime", size: 7.4 },
   { x: 1418, y: 128, kind: "tall", says: "<T>", ink: "cyan", size: 7 },
-  { x: 1246, y: 145, kind: "flat", says: "async", ink: "amber", size: 6.6 },
+  { x: 1261, y: 145, kind: "flat", says: "async", ink: "amber", size: 6.6 },
   { x: 1142, y: 62, kind: "flat", says: "::", ink: "pink", size: 8 },
   { x: 1372, y: 128, kind: "tall", says: "if", ink: "lime", size: 6.8 },
   { x: 1058, y: 146, kind: "flat", says: "#!/bin/fish", ink: "amber", size: 5.8 },
@@ -387,7 +387,7 @@ export function city(look: Look, neon: Signs) {
   };
   /** People on the quay. */
   const people = (g: Pen) => {
-    for (const [x, colour] of [[1050, ink.pink], [1132, ink.cyan], [1141, ink.violet], [1272, ink.amber], [1352, ink.pink], [1388, ink.lime]] as const) person(g, x, STREET + 3, colour);
+    for (const [x, colour] of [[1050, ink.pink], [1118, ink.cyan], [1141, ink.violet], [1272, ink.amber], [1352, ink.pink], [1388, ink.lime]] as const) person(g, x, STREET + 3, colour);
   };
 
   const still = (g: Pen) => {
@@ -430,7 +430,10 @@ export function city(look: Look, neon: Signs) {
         stamp(c, front);
         c.restore();
       }
+      // The houses stand between the street and the low sky: by night only a little of its red gets through.
+      c.globalAlpha = light ? 1 : 0.25;
       gleam(c, SCENE.left, STREET, SCENE.width, 40);
+      c.globalAlpha = 1;
       c.fillStyle = tone(light ? 0.44 : 0.34, ink.wall);
       c.fillRect(SCENE.left, STREET - 0.4, SCENE.width, 1.4);
       people(c);
@@ -534,7 +537,7 @@ export function city(look: Look, neon: Signs) {
     g.translate(TELEVISION.x, TELEVISION.y);
     billboards(g, moving ? (t / period) % 1 : 0);
     g.restore();
-    if (moving) for (const [i, [y, way, s, colour, at]] of ([[22, 1, 0.8, ink.cyan, 0], [30, -1, 0.66, ink.amber, 0.3], [23, 1, 0.7, ink.lime, 0.62]] as const).entries()) {
+    if (moving) for (const [i, [y, way, s, colour, at]] of ([[8, 1, 0.8, ink.cyan, 0], [14, -1, 0.66, ink.amber, 0.3], [9, 1, 0.7, ink.lime, 0.62]] as const).entries()) {
       const u = (t / period + at) % 1;
       const over = way > 0 ? 1130 + u * 330 : 1450 - u * 330;
       g.globalAlpha = Math.min(1, Math.min(u, 1 - u) * 8);

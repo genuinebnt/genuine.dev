@@ -144,6 +144,14 @@ describe.each(THEMES)("the theme %s", (theme) => {
     expect(isBesideThem || middle.y + Math.max(PRESSABLE, h) / 2 <= BOXES.top).toBe(true);
   });
 
+  it.each([["on a wide page", { x: 500, w: 560, free: 860 }], ["on a phone", { x: 130, w: 110, free: 110 }]] as const)("has something that moves beside the title of Articles, %s", (_, stretch) => {
+    for (const light of [true, false]) {
+      const costume = costumes.get(theme)!(light, undefined, undefined, true);
+      const scene = drawnFor(costume.parts.shelf)!({ ...partOf("shelf", 0), room: { ...stretch, floor: 150, tall: 140 } })!;
+      expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => scene.move?.(g, share * costume.period))))).toBe(true);
+    }
+  });
+
   it("says why for every part of a page it leaves out", () => {
     for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
   });

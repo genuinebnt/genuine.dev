@@ -19,7 +19,9 @@ export function hills(look: Look) {
   const { limb, twigs, leaf } = branches(look);
   const W = SCENE.sheet;
   /** Where a flower opens for each post after the sixth, in that order. Half of the eggs are painted from the start, and the first six posts each paint one more. */
-  const LATE_FLOWERS = [1010, 1112, 1148, 1176, 1062, 1262, 1272, 978, 1126, 1190, 1026, 1432];
+  const LATE_FLOWERS = [1027, 1147, 963, 1203, 952, 1133, 1034, 1190, 961, 1153, 937, 946];
+  /** Where the carrot, the egg on the first box, the chick and the rabbit are, and how far to each side: no daisy grows there. */
+  const STANDING = [[984, 20], [1015, 9], [1106, 22], [1228, 22]];
   const { finished } = look;
   /** The twig ends the eggs hang from: known once the branch is drawn, which is always before `near`. */
   let hooks: Tip[] = [];
@@ -238,7 +240,8 @@ export function hills(look: Look) {
       [1166, 17, 0.12, 6],
       [1416, 22, 0.2, 5],
     ];
-    for (const x of [1284, 1350, 1384, 1405, 1424, 1086, 1036])
+    // The tulips stand in loose groups in the open grass: behind an egg only their tips would show.
+    for (const x of [1350, 1404, 1041, 1138, 929, 1086, 1194])
       daisy(g, x, standing(x) - 2, 22 + q() * 13, 4.4, q, 1 + Math.floor(q() * 4));
     for (const [i, x] of LATE_FLOWERS.slice(0, Math.max(0, finished - 6)).entries())
       daisy(g, x, standing(x) - 1, 17 + ((i * 7) % 9), 4.2, seeded(200 + i), 1 + (i % 4));
@@ -250,20 +253,21 @@ export function hills(look: Look) {
       egg(g, x, standing(x) - 0.6, h, a, i, finished > [-1, 0, 2, -1, -1, 3, 5, -1][n]);
       blades(g, x, standing(x) + 1.5, Math.floor(h * 0.55), h * 0.34, q);
     }
-    for (let i = 0; i < 16; i++) {
+    const isTaken = (x: number) => STANDING.some(([at, half]) => Math.abs(at - x) < half) || eggs.some(([at, h]) => Math.abs(at - x) < h * 0.5);
+    for (let daisies = 0; daisies < 16; ) {
       const x = 980 + q() * 450;
-      // One number is passed over: the stream decides where every later flower stands.
-      q();
+      if (isTaken(x)) continue;
       daisy(g, x, standing(x) + 1, 7 + q() * 7, 2.6 + q(), q, 0);
+      daisies++;
     }
     for (const x of [1018, 1098, 1140, 1188, 1258, 1312, 1346, 1380, 1432]) blades(g, x, standing(x) + 2, 12, 9, q);
 
     // candy canes pushed into the grass, two of them crossed
     for (const [x, L, lean, m, k] of [
-      [1306, 34, -0.16, 1, 0],
-      [1316, 30, 0.2, -1, 1],
-      [1404, 30, 0.1, 1, 2],
-      [1090, 19, -0.1, -1, 0],
+      [1262, 34, -0.16, 1, 0],
+      [1272, 30, 0.2, -1, 1],
+      [1430, 30, 0.06, 1, 2],
+      [1180, 19, -0.1, -1, 0],
     ]) {
       const w = L * 0.15;
       cane(g, x, standing(x) - L - w * 1.45 + 1, L, w, lean, m, canes[k]);
@@ -334,7 +338,9 @@ export function hills(look: Look) {
     }
     const low = tips.filter(([, y]) => y > 26);
     const nearest = (x: number) => low.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a));
-    hooks = [1166, 1208, 1262, 1412].map(nearest);
+    // The bough is thick where the last one hangs, so its ribbon comes out from under it.
+    const [x, y] = S.reduce((a, b) => (Math.abs(b[0] - 1412) < Math.abs(a[0] - 1412) ? b : a));
+    hooks = [...[1166, 1208, 1262].map(nearest), [x, y + 5, 0]];
   };
 
   const near = (g: Pen, t: number, moving: boolean) => {

@@ -21,8 +21,8 @@ export const ninjaAlive = (look: Look): Alive => {
       k.draw(g, `M${x} ${y}v-10`, 0.9, k.wash(ink.wood, 1));
       // By day they hang there red; by night each is a light.
       const isOn = isLit(x + y);
-      if (isOn && light) glow(g, x, y - 6.4, 13, EVENING_LAMP, 0.8);
-      else if (isOn) k.lamp(g, x, y - 6.4, 1.4, i % 3 === 2 ? ink.red : ink.lamp, 1, 11);
+      if (isOn && light) glow(g, x, y - 6.4, 6, EVENING_LAMP, 0.5);
+      else if (isOn) k.lamp(g, x, y - 6.4, 1.4, i % 3 === 2 ? ink.red : ink.lamp, 1, 8);
       k.form(g, `M${x - 1.6} ${y - 9}h3.2q1.7 2.6 0 5.2h-3.2q-1.7-2.6 0-5.2Z`, light ? (isOn ? "#ff9a4c" : k.wash(i % 3 === 2 ? ink.gold : ink.red, 0.95)) : isOn ? `rgb(${i % 3 === 2 ? "255,170,130" : ink.lamp})` : tone(0.5, ink.red), 0.4);
     });
     // The last weeks: a feast at the top, and a glimpse of who it was.

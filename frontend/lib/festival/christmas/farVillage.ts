@@ -1,8 +1,8 @@
 import type { Part } from "../costume";
-import { countryBehind, farBuildings } from "../country";
+import { countryBehind, farBuildings, type Rise } from "../country";
 import type { firs } from "../firs";
 import { haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { dayOrNight, line } from "../pen";
+import { at, dayOrNight, line } from "../pen";
 import { snowInks } from "../snow";
 import { warmInk } from "./inks";
 
@@ -14,6 +14,7 @@ const HOUSES = [
   { off: 272, size: 0.74, turned: -1 },
   { off: 776, size: 0.9, turned: 1 },
 ];
+const FIELDS: Rise[] = [[210, 10, 120], [470, 5, 80], [776, 12, 100], [1020, 7, 90]];
 /** Firs, how high each is: two by the first houses, a wood on the hill, a few round the last house. */
 const FIRS = [
   { off: 122, high: 30 },
@@ -51,10 +52,10 @@ export function farVillage(look: Look, { fir }: Pick<ReturnType<typeof firs>, "f
   });
   const [hills, field]: Rgb[] = light ? [[176, 194, 220], [255, 255, 255]] : [[88, 108, 146], [104, 124, 162]];
 
-  return (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
+  const lies = (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
     const { ridge, stand } = countryBehind(look, room, y);
     const back = ridge([[60, 14, 130], [500, 26, 150], [860, 16, 150], [-290, 14, 190]]);
-    const near = ridge([[210, 10, 120], [470, 5, 80], [776, 12, 100], [1020, 7, 90]]);
+    const near = ridge(FIELDS);
     back.lies(g, hills, light ? 0.3 : 0.26);
     const q = seeded(4);
     const wooded = ({ off }: { off: number }) => off > 440 && off < 560;
@@ -66,11 +67,23 @@ export function farVillage(look: Look, { fir }: Pick<ReturnType<typeof firs>, "f
     stand(g, FIRS.filter((one) => !wooded(one)), (x) => near.top(x) + 1, ({ high }) => fir(g, q, 0, 0, high, light ? 0.56 : 0.4, false));
     if (!light) stand(g, [{ off: 212 }], near.top, () => haze(g, 0, 0, 90, 3, 0, "rgb(255,208,130)", 0.2));
     stand(g, [{ off: 214 }], (x) => near.top(x) + 1, () => church(g));
-    stand(g, HOUSES, (x) => near.top(x) + 1, ({ size, turned }, i) => {
+    stand(g, HOUSES, (x) => near.top(x) + 1, ({ size, turned }) => {
       g.scale(size, size);
-      if (i % 2 === 0) smoke(g, -5.6 * turned, -19);
       g.scale(turned, 1);
       cottage(g);
     });
   };
+  /** Every other house has a fire. `turn` is from 0 to 1 for one round of its smoke. */
+  const moves = (g: Pen, room: NonNullable<Part["room"]>, y: number, turn: number) => {
+    const { ridge, stand } = countryBehind(look, room, y);
+    stand(g, HOUSES, (x) => ridge(FIELDS).top(x) + 1, ({ size, turned }, i) => {
+      if (i % 2) return;
+      at(g, 0, 0, 0, size, () => {
+        // Turned round, so that the wind is the one at the bookshop's chimney.
+        g.scale(-1, 1);
+        smoke(g, 5.6 * turned, -19, turn);
+      });
+    });
+  };
+  return { lies, moves };
 }

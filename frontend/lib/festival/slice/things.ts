@@ -75,7 +75,7 @@ export function sliceThings(look: Look) {
     });
   const vending = (g: Pen, x: number, y: number, s: number, on = 0, since = 0) =>
     at(g, x, y, s, () => {
-      if (isLit(1)) glow(g, 0, -20, 28, light ? EVENING_LAMP : ink.lamp, 0.5);
+      if (isLit(1)) glow(g, 0, -22, 29, light ? EVENING_LAMP : ink.lamp, 0.5);
       plate(g, -10, -34, 20, 34, 1.4, wash(ink.red, 0.8), 0.7);
       plate(g, -8, -31.6, 12.6, 17.6, 0.6, light ? "#f4fbff" : "#fff3d4", 0.5);
       for (let r = 0; r < 3; r++) {
@@ -99,13 +99,14 @@ export function sliceThings(look: Look) {
         }
       }
     });
-  const bicycle = (g: Pen, x: number, y: number, s: number, on = 0, since = 0) =>
+  /** `turn` is how far its wheels have gone round. */
+  const bicycle = (g: Pen, x: number, y: number, s: number, on = 0, since = 0, turn = since * 5 * on) =>
     at(g, x, y, s, () => {
       for (const dx of [-10.4, 10.4]) at(g, dx, -7, 1, () => {
         disc(g, 0, 0, 6.6, "rgba(0,0,0,0)", 1.2);
         for (let i = 0; i < 5; i++) at(g, 0, 0, 1, () => draw(g, "M0-6.4L0 6.4", 0.3), (i / 5) * Math.PI);
         disc(g, 0, 0, 1, dark, 0);
-      }, since * 5 * on);
+      }, turn);
       draw(g, "M-10.4-7L-3.6-17L6-17L-1-7ZM-3.6-17L-1-7L-10.4-7M6-17L10.4-7M6-17L5-21L8.4-21.4", 1.4, wash(ink.teal, 0.95));
       draw(g, "M-3.6-17L-4.4-20", 1.1);
       form(g, "M-8-21.4C-6-22 -2-22-1-20.4L-7-19.6Z", dark, 0.4);
@@ -235,18 +236,31 @@ export function sliceThings(look: Look) {
       form(g, "M-3.2-17C-3.8-22 3.8-22 3.2-17C2.6-15.6-2.6-15.6-3.2-17Z", hair, 0.4);
       if (bag) (plate(g, -2.8, -14.4, 5.6, 5.8, 1.2, wash(bag, 0.86), 0.45), draw(g, "M-2.8-11.4L2.8-11.4", 0.4));
     });
-  /** Somebody on the bicycle, in the bicycle's own units: a grown person beside it stands about 34 high. */
-  const rider = (g: Pen, x: number, y: number, s: number, top: Rgb, low: Rgb, hair: string) =>
+  /** Somebody on the bicycle, in the bicycle's own units: a grown person beside it stands about 34 high. `rolled` is how far they have come. */
+  const rider = (g: Pen, x: number, y: number, s: number, top: Rgb, low: Rgb, hair: string, rolled = 0) =>
     at(g, x, y, s, () => {
       const skin = light ? "#f0cba8" : "#c9a48a";
-      const leg = (knee: string, foot: readonly [number, number], tint: string) => {
-        draw(g, `M-4.6-21.6L${knee}L${foot[0]} ${foot[1]}`, 3.4, line);
-        draw(g, `M-4.6-21.6L${knee}L${foot[0]} ${foot[1]}`, 2.5, tint);
-        draw(g, `M${foot[0] - 1} ${foot[1]}l4 0`, 2.2, dark);
+      // Traced by hand: an outline that changes in every frame must not be kept.
+      const trace = (ink: string, width: number, ...points: readonly number[]) => {
+        g.strokeStyle = ink;
+        g.lineWidth = width;
+        g.beginPath();
+        for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
+        g.stroke();
       };
-      leg("1.6-18.6", [-2.4, -10], tone(light ? 0.5 : 0.4, low));
-      bicycle(g, 0, 0, 1);
-      leg("3.6-15.4", [0.6, -4], wash(low, 0.9));
+      // The feet go round the crank once while the wheels go round twice, and a knee goes up and down with its foot.
+      const leg = (side: 1 | -1, tint: string) => {
+        const [across, down] = [Math.cos(rolled / 13.2), Math.sin(rolled / 13.2)];
+        const [fx, fy] = [-0.9 + side * (1.5 * across - 3 * down), -7 + side * (3 * across + 1.5 * down)];
+        const low = (fy + 10) / 6;
+        const limb = [-4.6, -21.6, 1.6 + low * 2, -18.6 + low * 3.2, fx, fy];
+        trace(line, 3.4, ...limb);
+        trace(tint, 2.5, ...limb);
+        trace(dark, 2.2, fx - 1, fy, fx + 3, fy);
+      };
+      leg(-1, tone(light ? 0.5 : 0.4, low));
+      bicycle(g, 0, 0, 1, 0, 0, rolled / 6.6);
+      leg(1, wash(low, 0.9));
       form(g, "M-8-21C-8.4-28-5-33.6-.8-33.4C2.4-33.2 2.6-29 .8-25C0-23-1-21.4-1.4-20.4Z", wash(top, 0.8), 0.6);
       draw(g, "M-.6-31.4C1.4-27.4 4-24.6 8-22", 3, line);
       draw(g, "M-.6-31.4C1.4-27.4 4-24.6 8-22", 2.1, wash(top, 1));
@@ -261,10 +275,10 @@ export function sliceThings(look: Look) {
     disc(g, x, y, r * 0.34, white, 0);
     disc(g, x, y, r * 0.14, wash(ink.yellow, 1), 0);
   };
-  const sunflower = (g: Pen, x: number, y: number, h: number, lean: number) => {
+  const sunflower = (g: Pen, x: number, y: number, h: number, lean: number, leaf = 6) => {
     draw(g, `M${x} ${y}Q${x} ${y - h * 0.6} ${x + lean} ${y - h}`, 1.5, tone(light ? 0.7 : 0.6, ink.leaf));
-    leafy(g, x + lean * 0.2, y - h * 0.34, 6, 1.3);
-    leafy(g, x + lean * 0.36, y - h * 0.52, 5.4, -1.3);
+    leafy(g, x + lean * 0.2, y - h * 0.34, leaf, 1.3);
+    leafy(g, x + lean * 0.36, y - h * 0.52, leaf * 0.9, -1.3);
     at(g, x + lean, y - h, h / 36, () => {
       for (let i = 0; i < 14; i++) at(g, 0, 0, 1, () => form(g, "M0-3C-2-5-1.4-8.6 0-10C1.4-8.6 2-5 0-3Z", wash(ink.yellow, 0.92), 0.35), (i / 14) * TAU);
       disc(g, 0, 0, 4.4, wash(ink.wood, 1), 0.5);

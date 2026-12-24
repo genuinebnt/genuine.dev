@@ -131,7 +131,7 @@ export function bookshopBeside(look: Look) {
   };
   const large = (g: Pen, room: Room, y: number) => {
     const { x, w } = room;
-    beyond(g, room, y + 1);
+    beyond.lies(g, room, y + 1);
     const q = seeded(31);
     // The shop is what the scene is about: the lamp stands at its door, and the snowman has just come out with a book.
     const shop = x + w * SHOP;
@@ -157,7 +157,14 @@ export function bookshopBeside(look: Look) {
     const area = stretchArea(room, TALLEST);
     if (room.w < WIDE) return { area, still: (g) => small(g, room, y) };
     const chimney = { x: room.x + room.w * SHOP + CHIMNEY.x, y: y + CHIMNEY.y };
-    return { area, still: (g) => large(g, room, y), move: (g, t) => at(g, chimney.x, chimney.y, 0, 1, () => smoke(g, t / SMOKE, 26)) };
+    return {
+      area,
+      still: (g) => large(g, room, y),
+      move: (g, t) => {
+        beyond.moves(g, room, y + 1, t / SMOKE);
+        at(g, chimney.x, chimney.y, 0, 1, () => smoke(g, t / SMOKE, 26));
+      },
+    };
   };
   return { besideTitle, snowman };
 }
