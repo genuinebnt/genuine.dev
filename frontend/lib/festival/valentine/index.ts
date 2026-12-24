@@ -84,6 +84,9 @@ export const valentine: MakeCostume = (look, moving) => {
   const card = ({ box, index }: Part, at: number | null): Drawing => {
     const count = box.w > 500 ? 9 : box.w > 300 ? 7 : 5;
     const area = edge(box, 32, 10);
+    const letterAt = box.w * 0.6;
+    // The letter stays in where it would come up behind what stands there.
+    const isLetterClear = at === null || Math.abs(at - letterAt) > 52;
     const still = (g: Pen) => {
       scatter(g, box, count, index + 7, lying);
       if (at !== null) return;
@@ -97,7 +100,7 @@ export const valentine: MakeCostume = (look, moving) => {
         area,
         lasts: 0,
         draw: (g, away) => {
-          if (away > 0) letter(g, box.w * 0.6, away);
+          if (away > 0 && isLetterClear) letter(g, letterAt, away);
           still(g);
         },
       },
