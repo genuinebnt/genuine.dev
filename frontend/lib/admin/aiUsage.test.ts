@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   lineNote,
   lineTitle,
+  measureText,
   readView,
   resultOf,
   sameTextNote,
@@ -87,8 +88,8 @@ describe("figures", () => {
 });
 
 describe("the chart", () => {
-  const cell = (step: number, group: string, sent: number, requests = 1) => ({ step, group, model: "m", who: "owner", requests, failed: 0, sent, back: 0 });
-  const row = (key: string, requests: number, tokens: number) => ({ key, name: key, requests, failed: 0, tokens, wait_ms: null });
+  const cell = (step: number, group: string, sent: number, requests = 1) => ({ step, group, model: "m", who: "owner", requests, failed: 0, sent, back: 0, cost_micros: group === "wording" ? 900_000 : 100_000 });
+  const row = (key: string, requests: number, tokens: number) => ({ key, name: key, requests, failed: 0, tokens, cost_micros: key === "wording" ? 900_000 : 100_000, wait_ms: null });
   const report = {
     steps: ["a", "b"],
     key: null,
@@ -99,6 +100,9 @@ describe("the chart", () => {
   it("lists the most used first, by what is being measured", () => {
     expect(usageParts(report, "feature", "tokens").map((part) => part.key)).toEqual(["assistant", "search", "wording", "glossary"]);
     expect(usageParts(report, "feature", "requests")[0].key).toBe("search");
+    const [dearest] = usageParts(report, "feature", "cost_micros");
+    expect(dearest).toMatchObject({ key: "wording", steps: [900_000, 0] });
+    expect(measureText("cost_micros", dearest.cost_micros)).toBe("90¢");
   });
 
   it("stacks each step in a fixed order, with the small ones as one segment", () => {

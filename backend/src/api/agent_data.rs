@@ -21,8 +21,10 @@ use crate::infra::content_backup::archive;
 const DATA: &str = "/admin/agent/data";
 const KEEPING: &str = "/admin/agent/data/keeping";
 const EXPORT: &str = "/admin/agent/data/export";
+const STEPS: &str = "/admin/agent/data/steps";
 const DELETE_ALL: &str = "/admin/agent/data/conversations/delete";
 const RESTORE_ALL: &str = "/admin/agent/data/conversations/restore";
+const DELETE_RUNS: &str = "/admin/agent/data/runs/delete";
 
 /// The routes of the assistant's data.
 pub fn routes() -> Router<AppState> {
@@ -30,8 +32,10 @@ pub fn routes() -> Router<AppState> {
         .route(DATA, get(overview))
         .route(KEEPING, put(set_keeping))
         .route(EXPORT, get(export))
+        .route(STEPS, get(export_steps))
         .route(DELETE_ALL, post(delete_all))
         .route(RESTORE_ALL, post(restore_all))
+        .route(DELETE_RUNS, post(delete_runs))
 }
 
 #[derive(Serialize)]
@@ -40,6 +44,8 @@ pub struct DataOverview {
     kept: Vec<Kept>,
     /// How many conversations "Delete every conversation" would move to Deleted.
     conversations_to_delete: i64,
+    /// How many answers "Delete the steps of every answer" would take the steps of.
+    runs_with_details: i64,
     /// Who outside this server is sent something, and what.
     receivers: Vec<Receiver>,
 }
@@ -53,6 +59,7 @@ pub async fn overview(
         keeping: keeping::load(&pool).await?,
         kept: keeping::kept(&pool).await?,
         conversations_to_delete: keeping::conversations_to_delete(&pool).await?,
+        runs_with_details: keeping::runs_with_details(&pool).await?,
         receivers: receivers::now(&pool).await?,
     }))
 }
@@ -85,6 +92,21 @@ pub async fn export(
     ))
 }
 
+/// The steps of every run, one JSON object a line: what `delete_runs` takes away for good.
+pub async fn export_steps(_user: AuthUser, State(pool): State<PgPool>) -> impl IntoResponse {
+    let day = OffsetDateTime::now_utc().date();
+    (
+        [
+            (header::CONTENT_TYPE, "application/x-ndjson".to_owned()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"assistant-steps-{day}.jsonl\""),
+            ),
+        ],
+        Body::from_stream(data_export::steps(pool)),
+    )
+}
+
 /// Moves every conversation to Deleted. The answer's `deleted_at` is what `restore` takes to bring them all back.
 pub async fn delete_all(
     _user: AuthUser,
@@ -114,6 +136,21 @@ pub async fn restore_all(
     }))
 }
 
+#[derive(Serialize)]
+pub struct DeletedSteps {
+    steps: u64,
+}
+
+/// Deletes the steps of every run that is over. Unlike conversations, they cannot be brought back.
+pub async fn delete_runs(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<DeletedSteps>, ApiError> {
+    Ok(Json(DeletedSteps {
+        steps: keeping::delete_run_details(&pool).await?,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use axum::http::Request;
@@ -129,8 +166,10 @@ mod tests {
             ("GET", DATA),
             ("PUT", KEEPING),
             ("GET", EXPORT),
+            ("GET", STEPS),
             ("POST", DELETE_ALL),
             ("POST", RESTORE_ALL),
+            ("POST", DELETE_RUNS),
         ] {
             let request = Request::builder()
                 .method(method)

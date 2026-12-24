@@ -13,7 +13,7 @@ export type Kept = { kind: KeptKind; rows: number; bytes: number; oldest: string
 export type Gets = "questions" | "speech" | "passages" | "searches" | "pictures" | "reads";
 export type Receiver = { name: string; gets: Gets };
 
-export type AssistantData = { keeping: Keeping; kept: Kept[]; conversations_to_delete: number; receivers: Receiver[] };
+export type AssistantData = { keeping: Keeping; kept: Kept[]; conversations_to_delete: number; runs_with_details: number; receivers: Receiver[] };
 
 export const adminAssistantData = async (): Promise<AssistantData> => (await authed("/api/admin/agent/data")).json();
 
@@ -27,6 +27,12 @@ export async function downloadAssistantData(): Promise<void> {
   saveFile(await res.blob(), `assistant-export-${new Date().toISOString().slice(0, 10)}.zip`);
 }
 
+/** Hands the browser the steps of every answer, which the zip leaves out: one JSON object a line. */
+export async function downloadAnswerSteps(): Promise<void> {
+  const res = await authed("/api/admin/agent/data/steps");
+  saveFile(await res.blob(), `assistant-steps-${new Date().toISOString().slice(0, 10)}.jsonl`);
+}
+
 /** Moves every conversation to Deleted; `deleted_at` is what brings the same ones back. */
 export const adminDeleteConversations = async (): Promise<{ conversations: number; deleted_at: string }> =>
   (await authed("/api/admin/agent/data/conversations/delete", { method: "POST" })).json();
@@ -34,6 +40,9 @@ export const adminDeleteConversations = async (): Promise<{ conversations: numbe
 export const adminRestoreConversations = async (deletedAt: string): Promise<void> => {
   await authed("/api/admin/agent/data/conversations/restore", { method: "POST", body: JSON.stringify({ deleted_at: deletedAt }) });
 };
+
+/** Deletes the steps of every finished answer for good. */
+export const adminDeleteRunSteps = async (): Promise<{ steps: number }> => (await authed("/api/admin/agent/data/runs/delete", { method: "POST" })).json();
 
 /** What each kind is called, and what is in it. */
 export const KEPT_WORDS: Record<KeptKind, { label: string; help: string }> = {

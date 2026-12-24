@@ -7,12 +7,12 @@
 
 use std::collections::BTreeSet;
 
-use agent_core::{Config, EffectClass, Registry, ToolName};
+use agent_core::{Config, EffectClass, ToolName};
 use agent_domain::Loaded;
 use agent_spec::Tier;
 use serde::Deserialize;
 
-use super::assistant::RESERVED_VERBS;
+use super::dials::apply_without_card;
 
 /// What the owner lets this turn do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
@@ -111,29 +111,11 @@ fn without_proposals(config: &mut Config) {
     config.policy = std::mem::take(&mut config.policy).with_role(config.role.clone(), role);
 }
 
-/// Stops asking the owner before the tools in `auto`. A tool that waits for the owner only once the run has read outside
-/// text (`owner_when_tainted`) keeps doing so, so a reader's comment cannot steer an unattended change.
-fn apply_without_card(config: &mut Config, auto: &BTreeSet<ToolName>) {
-    if auto.is_empty() {
-        return;
-    }
-    let descriptors = config.registry.iter().cloned().map(|mut tool| {
-        if auto.contains(&tool.name) {
-            tool.requires_owner = false;
-            tool.owner_when_tainted = true;
-        }
-        tool
-    });
-    // The same descriptors under the same rules: rebuilding cannot fail unless the registry could not have been built.
-    if let Ok(registry) = Registry::build(descriptors, RESERVED_VERBS) {
-        config.registry = registry;
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use super::super::assistant::RESERVED_VERBS;
     use super::*;
-    use agent_core::{Idempotency, Policy, RoleId, RolePolicy, Site, ToolDescriptor};
+    use agent_core::{Idempotency, Policy, Registry, RoleId, RolePolicy, Site, ToolDescriptor};
     use serde_json::json;
 
     fn tool(name: &str, effect: EffectClass, requires_owner: bool) -> ToolDescriptor {

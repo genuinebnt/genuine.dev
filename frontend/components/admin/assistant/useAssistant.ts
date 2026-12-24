@@ -20,7 +20,7 @@ import type { Given } from "../../../lib/agent/given";
 import { answeredHere, answerWaiting, onAnswered } from "../../../lib/agent/jobsStore";
 import { neverAcceptable } from "./useBrowserChecks";
 import { keepQueued, queuedFor, type Outgoing, type Place } from "../../../lib/agent/queued";
-import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
+import { forkRun, getThread, patchThread, viewFromStored, type GoOnFrom, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
@@ -465,6 +465,17 @@ export function useAssistant() {
     [openThread],
   );
 
+  /** Goes on from a step of an earlier answer, as another version of it, and follows the new one. */
+  const goOnFrom = useCallback(
+    async (run: string, from: GoOnFrom) => {
+      const id = threadId.current;
+      if (!id || active.current) return;
+      await forkRun(run, from);
+      await openThread(id);
+    },
+    [openThread],
+  );
+
   /** Takes `kinds` out of what the model is given in this conversation, from the next message on. Shown at once, put back if refused. */
   const leaveOut = useCallback(
     (kinds: string[]) => {
@@ -539,5 +550,5 @@ export function useAssistant() {
     smallNext.current = true;
   }, []);
 
-  return { turns, busy, restoring, send, queued, queue, showVersion, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, send, queued, queue, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

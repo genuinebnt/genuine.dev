@@ -233,6 +233,16 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-rc .stp i.run { color: var(--vio); }
 .ag-rc .stp i.bad { color: var(--bad); }
 .ag-rc .stp small { font: 500 11px var(--mono); color: var(--dim); }
+// "Go on from here" takes the place of the time while the pointer or the keyboard is on its row. A touch screen has neither, so there it
+// stands under the step.
+.ag-rc .stp button {
+  grid-column: 2 / -1; justify-self: start; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 11px var(--sans); color: var(--fg); cursor: pointer;
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+@media (hover: hover) {
+  .ag-rc .stp.at { min-height: 22px; button { grid-area: 1 / 2 / auto / -1; justify-self: end; opacity: 0; transition: opacity var(--dur-fast) var(--ease); } }
+  .ag-rc .stp.at:hover button, .ag-rc .stp.at button:focus-visible { opacity: 1; }
+}
 
 // A proposed change, with its answer (board 16, `.mx2-diff`).
 .ag-pd { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); font: 400 13.5px/1.6 var(--sans); color: var(--mut); }
@@ -266,6 +276,29 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   @media (pointer: coarse) { > button { min-height: 44px; } }
 }
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+// What it may do alone (docs/redesign `Refresh28`, M286): the label on a proposed change that opens the dial, and the question before "Do it",
+// here and in Settings.
+.ag-pd .h { flex-wrap: wrap; align-items: baseline; > span:first-child { flex: 1; min-width: 0; } }
+.dial-at {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px;
+  background: none; font: 600 11px var(--sans); color: var(--mut); cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast);
+  &:is(:hover, [aria-expanded="true"]) { border-color: var(--dim); color: var(--fg); }
+  .chev { transition: rotate var(--dur) var(--ease); }
+  &[aria-expanded="true"] .chev { rotate: 180deg; }
+}
+.dial-in {
+  flex: 1 1 100%; display: grid; gap: 8px; padding-block: 4px 6px;
+  &[hidden] { display: none; }
+  p { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--mut); }
+}
+.dial-ask {
+  display: grid; gap: 8px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: var(--vio-bg);
+  p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--fg); }
+  ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font: 400 12.5px/1.45 var(--sans); }
+  b { flex: 1 1 180px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--fg); }
+  small { font: 500 11px/1.6 var(--mono); color: var(--dim); }
+}
 .ag-all { display: grid; gap: 6px; min-width: 0; }
 .ag-all small { font: 500 11px/1.5 var(--mono); color: var(--dim); }
 @media (max-width: 560px) {

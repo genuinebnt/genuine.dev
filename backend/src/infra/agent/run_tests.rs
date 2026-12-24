@@ -11,6 +11,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::chat_mode::ChatMode;
+use super::dials::Standing;
 use super::domains::AgentDomains;
 use super::failure_causes::describe;
 use super::replay::{self, Course, FURTHER, Fate, Recording, Treated};
@@ -57,6 +58,7 @@ struct Row {
     prompt: String,
     agent: Option<String>,
     mode: Option<String>,
+    standing: Option<serde_json::Value>,
     cardless: bool,
     log: Json<Vec<StepRecord>>,
     course: Json<Course>,
@@ -86,6 +88,7 @@ impl From<sqlx::Error> for SaveError {
 struct Terms<'a> {
     agent: Option<&'a str>,
     mode: Option<&'a str>,
+    standing: Option<&'a serde_json::Value>,
     cardless: bool,
 }
 
@@ -95,12 +98,13 @@ struct Source {
     cause: Option<String>,
     agent: Option<String>,
     mode: Option<String>,
+    standing: Option<serde_json::Value>,
     prompt: String,
 }
 
 async fn source(pool: &PgPool, run: Uuid) -> Result<Option<Source>, sqlx::Error> {
     sqlx::query_as(
-        "select run.state, run.cause, run.agent, run.mode, turn.prompt
+        "select run.state, run.cause, run.agent, run.mode, run.standing, turn.prompt
          from agent_runs run join agent_thread_turns turn on turn.run_id = run.id
          where run.id = $1 and run.audience = 'admin'",
     )
@@ -138,6 +142,7 @@ pub async fn save(
     let terms = Terms {
         agent: source.agent.as_deref(),
         mode: source.mode.as_deref(),
+        standing: source.standing.as_ref(),
         cardless,
     };
     let now = play(pool, domains, &log, terms).await?;
@@ -193,7 +198,7 @@ pub async fn remove_case(pool: &PgPool, case: Uuid) -> Result<(), AppError> {
 /// Every test with how it goes today, the ones that do not pass first.
 pub async fn list(pool: &PgPool, domains: &AgentDomains) -> Result<Vec<RunTest>, AppError> {
     let rows: Vec<Row> = sqlx::query_as(
-        "select id, source_run, cause, prompt, agent, mode, cardless, log, course, created_at
+        "select id, source_run, cause, prompt, agent, mode, standing, cardless, log, course, created_at
          from agent_run_tests order by created_at desc",
     )
     .fetch_all(pool)
@@ -203,6 +208,7 @@ pub async fn list(pool: &PgPool, domains: &AgentDomains) -> Result<Vec<RunTest>,
         let terms = Terms {
             agent: row.agent.as_deref(),
             mode: row.mode.as_deref(),
+            standing: row.standing.as_ref(),
             cardless: row.cardless,
         };
         let verdict = match play(pool, domains, &row.log, terms).await {
@@ -267,8 +273,8 @@ async fn insert(
 ) -> Result<Uuid, AppError> {
     // The update changes nothing; without it a second save would return no row.
     Ok(sqlx::query_scalar(
-        "insert into agent_run_tests (source_run, cause, prompt, agent, mode, cardless, log, course)
-         values ($1, $2, $3, $4, $5, $6, $7, $8)
+        "insert into agent_run_tests (source_run, cause, prompt, agent, mode, standing, cardless, log, course)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          on conflict (source_run) do update set source_run = excluded.source_run
          returning id",
     )
@@ -277,6 +283,7 @@ async fn insert(
     .bind(&source.prompt)
     .bind(&source.agent)
     .bind(&source.mode)
+    .bind(&source.standing)
     .bind(cardless)
     .bind(Json(log))
     .bind(Json(course))
@@ -307,6 +314,7 @@ async fn play(
                 untrusted_context: false,
             };
             ChatMode::kept(terms.mode).shape(&mut config, &domains.auto_tools());
+            Standing::kept(terms.standing.cloned()).shape(&mut config);
             config
         })
         .await

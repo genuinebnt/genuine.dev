@@ -91,6 +91,17 @@ export async function patchThread(id: string, patch: ThreadPatch): Promise<void>
   await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { method: "PATCH", headers, body: JSON.stringify(patch) }));
 }
 
+/**
+ * Where a new version of an answer takes over from the old one: once a step was answered, at a step that is taken again, or where
+ * the answer ended badly.
+ */
+export type GoOnFrom = { from: "after"; call: string } | { from: "again"; call: string } | { from: "stop" };
+
+/** Starts a new version of the answer `run` that keeps everything up to `from`. The old one stays, as its other version. */
+export async function forkRun(run: string, from: GoOnFrom): Promise<void> {
+  await check(await ownerFetch(`/api/admin/agent/runs/${run}/fork`, { method: "POST", headers, body: JSON.stringify(from) }));
+}
+
 /** What a conversation holds, for the dialog that clears it. */
 export type ThreadHolds = { messages: number; runs: number; working: boolean; memories: number; proposed: number };
 

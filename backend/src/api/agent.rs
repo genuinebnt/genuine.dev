@@ -31,6 +31,7 @@ use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::based_on;
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
+use crate::infra::agent::dials::{self, Standing};
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::files;
 use crate::infra::agent::findings::{self, TookIn};
@@ -475,6 +476,7 @@ async fn begin(
         req.agent.as_deref(),
         cardless,
     )?;
+    let standing = dials::standing(&pool, owner, &roster.descriptors()).await?;
     roster.only_route = req.small_model.then_some(assistant::SMALL_ROUTE);
     quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
     let mut assistant = assistant::assemble(
@@ -488,6 +490,7 @@ async fn begin(
     )
     .await?;
     req.mode.shape(&mut assistant.config, &domains.auto_tools());
+    standing.shape(&mut assistant.config);
     let attached = files::chosen(&pool, &req.files).await?;
 
     let mut scopes = memory_scope::scopes_of(&pool, &req.open).await?;
@@ -551,10 +554,15 @@ async fn begin(
         ChatMode::Interview => Some(interview_note(&pool, domains, before, prompt).await?),
         mode => mode.note().map(str::to_owned),
     };
-    let notes = match (notes, mode_note) {
-        (Some(notes), Some(mode)) => Some(format!("{notes}\n\n{mode}")),
-        (notes, mode) => notes.or(mode),
+    // Ask mode and an interview say already that no change can be made.
+    let standing_note = match req.mode {
+        ChatMode::Edit | ChatMode::Auto => standing.note(),
+        ChatMode::Ask | ChatMode::Interview => None,
     };
+    let notes = [notes, mode_note, standing_note]
+        .into_iter()
+        .flatten()
+        .reduce(|before, more| format!("{before}\n\n{more}"));
     // Without it a model takes the day its training ended for today, and "next Friday" lands years back.
     let today = owner_clock::load(&pool)
         .await?
@@ -573,7 +581,15 @@ async fn begin(
     };
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
-    run_index::register_chat(&pool, run.0, owner, req.agent.as_deref(), req.mode).await?;
+    run_index::register_chat(
+        &pool,
+        run.0,
+        owner,
+        req.agent.as_deref(),
+        req.mode,
+        &standing,
+    )
+    .await?;
     threads::begin_turn_after(&pool, thread, run.0, before, prompt, &given).await?;
     files::keep_with_turn(&pool, run.0, &attached).await?;
     let opening = assistant.opening(Opening {
@@ -601,20 +617,7 @@ async fn begin(
         Err(refused) => {
             run_index::finish(&pool, run.0, "interrupted", None).await?;
             threads::withdraw_turn(&pool, run.0, opened, ended_at).await?;
-            return Err(match refused {
-                LaunchError::Refused { reason, .. } => assistant_busy(
-                    reason,
-                    format!(
-                        "The assistant is already working on {} requests. Try again when one finishes.",
-                        hub.working_runs()
-                    ),
-                ),
-                LaunchError::Draining => {
-                    ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
-                }
-                // A fresh time-ordered id cannot already be known.
-                LaunchError::Duplicate => ApiError::Internal,
-            });
+            return Err(not_launched(&hub, refused));
         }
     };
     follow_run(&hub, &pool, run);
@@ -624,6 +627,24 @@ async fn begin(
         response.headers_mut().insert(THREAD_HEADER, value);
     }
     Ok(response)
+}
+
+/// Why a run of the owner's that the hub did not start was not started.
+pub(super) fn not_launched(hub: &Hub, refused: LaunchError) -> ApiError {
+    match refused {
+        LaunchError::Refused { reason, .. } => assistant_busy(
+            reason,
+            format!(
+                "The assistant is already working on {} requests. Try again when one finishes.",
+                hub.working_runs()
+            ),
+        ),
+        LaunchError::Draining => {
+            ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
+        }
+        // A fresh time-ordered id cannot already be known.
+        LaunchError::Duplicate => ApiError::Internal,
+    }
 }
 
 /// The refusal of a run the hub would not take: what to tell the person and when to try again.
@@ -724,6 +745,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             .await?;
             // The log is replayed under these rules, so they have to be the ones it was written under.
             ChatMode::kept(run.mode.as_deref()).shape(&mut assistant.config, &domains.auto_tools());
+            Standing::kept(run.standing.clone()).shape(&mut assistant.config);
             state
                 .agent_hub
                 .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {

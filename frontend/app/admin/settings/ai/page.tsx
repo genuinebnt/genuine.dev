@@ -16,6 +16,7 @@ import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
 import { TestCasesPanel } from "../../../../components/admin/settings/TestCasesPanel";
 import { ImagesPanel } from "../../../../components/admin/settings/ImagesPanel";
+import { AlonePanel } from "../../../../components/admin/settings/AlonePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { KeyLimitsPanel } from "../../../../components/admin/settings/KeyLimitsPanel";
 import { ModelsPanel } from "../../../../components/admin/settings/ModelsPanel";
@@ -174,6 +175,7 @@ export default function AiSettingsPage() {
             label: "Permissions",
             panel: (
               <>
+                <AlonePanel />
                 {features && <ChangesPanel features={features} onChange={setFeatures} />}
                 <InboxSettingsPanel />
                 <RunLimitsPanel />

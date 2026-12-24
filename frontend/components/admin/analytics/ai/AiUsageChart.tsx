@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import {
+  measureText,
   requestsText,
   shareText,
   stacks,
@@ -18,7 +19,7 @@ import { usePhone } from "../../../../lib/phone";
 import Segments from "../Segments";
 import StepChart, { TipLine } from "../StepChart";
 
-const MEASURES: Record<Measure, string> = { tokens: "Tokens", requests: "Requests" };
+const MEASURES: Record<Measure, string> = { tokens: "Tokens", requests: "Requests", cost_micros: "Cost" };
 const SPLITS: Record<Split, string> = { feature: "Feature", model: "Model", who: "Who" };
 
 /** The part of the log a row of the table stands for. */
@@ -41,7 +42,8 @@ export default function AiUsageChart({ data, openLog }: { data: UsageReport; ope
   const last = data.steps.length - 1;
   // A pick is kept by its moment: the bars move along as hours pass.
   const at = Math.max(0, picked === null ? last : data.steps.includes(picked) ? data.steps.indexOf(picked) : last);
-  const word = (value: number) => (measure === "requests" ? requestsText(value) : `${countText(value)} tokens`);
+  const figure = (value: number) => measureText(measure, value);
+  const word = (value: number) => (measure === "requests" ? requestsText(value) : measure === "tokens" ? `${figure(value)} tokens` : figure(value));
   const openStep = (step: number) => openLog(stepFilter(data.steps[step], data.step));
 
   return (
@@ -70,9 +72,9 @@ export default function AiUsageChart({ data, openLog }: { data: UsageReport; ope
         steps={data.steps}
         step={data.step}
         top={top}
-        format={countText}
+        format={figure}
         bars={bars}
-        tip={phone ? null : (index) => <BarTip parts={parts} step={index} total={totals[index]} />}
+        tip={phone ? null : (index) => <BarTip parts={parts} step={index} total={totals[index]} figure={figure} />}
         label={(index) => `${stepText(data.steps[index], data.step)}: ${word(totals[index])}${phone ? "" : ". Open in the log"}`}
         picked={phone ? (picked === null ? null : at) : undefined}
         onPress={(index) => (phone ? setPicked(data.steps[index]) : openStep(index))}
@@ -82,15 +84,15 @@ export default function AiUsageChart({ data, openLog }: { data: UsageReport; ope
   );
 }
 
-function BarTip({ parts, step, total }: { parts: UsagePart[]; step: number; total: number }) {
+function BarTip({ parts, step, total, figure }: { parts: UsagePart[]; step: number; total: number; figure: (value: number) => string }) {
   return (
     <>
       {parts
         .filter((part) => part.steps[step] > 0)
         .map((part) => (
-          <TipLine key={part.key} color={part.color} name={part.name} value={countText(part.steps[step])} />
+          <TipLine key={part.key} color={part.color} name={part.name} value={figure(part.steps[step])} />
         ))}
-      <TipLine name="All" value={countText(total)} />
+      <TipLine name="All" value={figure(total)} />
     </>
   );
 }
@@ -115,7 +117,7 @@ function UsageTable({ parts, split, measure, openRow }: { parts: UsagePart[]; sp
           type="button"
           className="aiu-tr use"
           style={{ "--c": part.color } as CSSProperties}
-          aria-label={`${part.name}: ${requestsText(part.requests)}, ${countText(part.tokens)} tokens, usual wait ${waitText(part.wait_ms)}, ${shareText(part.failed, part.requests)} failed. Open in the log`}
+          aria-label={`${part.name}: ${requestsText(part.requests)}, ${countText(part.tokens)} tokens, ${measureText("cost_micros", part.cost_micros)}, usual wait ${waitText(part.wait_ms)}, ${shareText(part.failed, part.requests)} failed. Open in the log`}
           onClick={() => openRow(part.key)}
         >
           <b>
@@ -127,7 +129,7 @@ function UsageTable({ parts, split, measure, openRow }: { parts: UsagePart[]; sp
             <s>
               <i style={{ inlineSize: `${(part[measure] / most) * 100}%` }} />
             </s>
-            <u>{measure === "tokens" ? countText(part.tokens) : shareText(part.requests, all)}</u>
+            <u>{measure === "requests" ? shareText(part.requests, all) : measureText(measure, part[measure])}</u>
           </span>
           <span data-after=" tokens each">{countText(part.tokens / Math.max(1, part.requests))}</span>
           <span data-before="wait ">{waitText(part.wait_ms)}</span>

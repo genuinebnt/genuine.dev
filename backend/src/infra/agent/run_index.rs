@@ -9,6 +9,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use super::chat_mode::ChatMode;
+use super::dials::Standing;
 use crate::error::AppError;
 use crate::infra::agent::failure_causes::FailureCause;
 use crate::infra::events;
@@ -74,17 +75,18 @@ pub async fn register(
     owner: Option<Uuid>,
     agent: Option<&str>,
 ) -> Result<(), AppError> {
-    insert(pool, run, audience, owner, agent, None, None).await
+    insert(pool, run, audience, owner, agent, None, None, None).await
 }
 
-/// Records a turn of the owner's chat before it starts, with the mode it runs in, so a restart carries it on under the
-/// same rules.
+/// Records a turn of the owner's chat before it starts, with the mode it runs in and what the owner lets it do without
+/// asking, so a restart carries it on under the same rules.
 pub async fn register_chat(
     pool: &PgPool,
     run: Uuid,
     owner: Uuid,
     agent: Option<&str>,
     mode: ChatMode,
+    standing: &Standing,
 ) -> Result<(), AppError> {
     insert(
         pool,
@@ -94,6 +96,7 @@ pub async fn register_chat(
         agent,
         None,
         Some(mode),
+        Some(standing),
     )
     .await
 }
@@ -104,9 +107,13 @@ pub async fn register_child(
     run: Uuid,
     parent: Option<Uuid>,
 ) -> Result<(), AppError> {
-    insert(pool, run, Audience::Child, None, None, parent, None).await
+    insert(pool, run, Audience::Child, None, None, parent, None, None).await
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "one argument per column of the row"
+)]
 async fn insert(
     pool: &PgPool,
     run: Uuid,
@@ -115,14 +122,16 @@ async fn insert(
     agent: Option<&str>,
     parent: Option<Uuid>,
     mode: Option<ChatMode>,
+    standing: Option<&Standing>,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
     // The run log may have written the row first; either way the row ends up with the run's audience, owner and agent.
     sqlx::query(
-        "insert into agent_runs (id, audience, owner_id, agent, parent_run_id, mode) values ($1, $2, $3, $4, $5, $6)
+        "insert into agent_runs (id, audience, owner_id, agent, parent_run_id, mode, standing)
+         values ($1, $2, $3, $4, $5, $6, $7)
          on conflict (id) do update set audience = excluded.audience, owner_id = excluded.owner_id,
                                         agent = excluded.agent, parent_run_id = excluded.parent_run_id,
-                                        mode = excluded.mode",
+                                        mode = excluded.mode, standing = excluded.standing",
     )
     .bind(run)
     .bind(audience.as_str())
@@ -130,6 +139,7 @@ async fn insert(
     .bind(agent)
     .bind(parent)
     .bind(mode.map(ChatMode::as_str))
+    .bind(standing.map(|standing| json!(standing)))
     .execute(&mut *tx)
     .await?;
     events::append(
@@ -214,6 +224,8 @@ pub struct Unfinished {
     pub agent: Option<String>,
     /// The chat mode it was started in, as [`ChatMode::as_str`] names it.
     pub mode: Option<String>,
+    /// What it could do without asking, as [`Standing`] keeps it.
+    pub standing: Option<serde_json::Value>,
     /// Whether a routine started it, so it goes on as background work and not as the owner's own question.
     pub background: bool,
 }
@@ -237,7 +249,7 @@ pub async fn unfinished(pool: &PgPool) -> Result<Vec<Unfinished>, AppError> {
     .execute(pool)
     .await?;
     Ok(sqlx::query_as::<_, Unfinished>(
-        "select r.id, r.owner_id, r.resumes, r.agent, r.mode,
+        "select r.id, r.owner_id, r.resumes, r.agent, r.mode, r.standing,
                 exists (select 1 from agent_workflow_slots w where r.id = any(w.run_ids)) as background
          from agent_runs r
          where r.state = 'running' and r.audience = 'admin' and r.owner_id is not null

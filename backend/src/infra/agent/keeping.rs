@@ -140,6 +140,32 @@ pub async fn conversations_to_delete(pool: &PgPool) -> Result<i64, AppError> {
     )
 }
 
+/// Deletes the steps, tool notes and long results of every run that is over, and returns how many steps went. It cannot be
+/// taken back. A run still going keeps its own; each run's one-line summary stays, with the answer in its conversation and
+/// everything Undo needs.
+pub async fn delete_run_details(pool: &PgPool) -> Result<u64, AppError> {
+    let steps = super::retention::trim_step_logs(pool, 0).await?;
+    super::retention::trim_frames(pool, 0).await?;
+    super::retention::trim_artifacts(pool, 0).await?;
+    // Deleted rows keep their place on disk until a vacuum, and the page would go on showing the old size.
+    let vacuum = sqlx::query("vacuum agent_run_steps, agent_run_frames, agent_artifacts");
+    if let Err(error) = vacuum.execute(pool).await {
+        tracing::warn!(%error, "the space of deleted run steps will come back later");
+    }
+    Ok(steps)
+}
+
+/// How many runs [`delete_run_details`] would take the steps of now.
+pub async fn runs_with_details(pool: &PgPool) -> Result<i64, AppError> {
+    Ok(sqlx::query_scalar(
+        "select count(*) from agent_runs runs
+         where (runs.state <> 'running' or runs.audience is null)
+           and exists (select 1 from agent_run_steps steps where steps.run_id = runs.id)",
+    )
+    .fetch_one(pool)
+    .await?)
+}
+
 /// One kind of data the assistant keeps.
 #[derive(Debug, Serialize, FromRow)]
 pub struct Kept {

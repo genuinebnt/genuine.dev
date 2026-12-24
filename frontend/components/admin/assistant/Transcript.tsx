@@ -61,7 +61,7 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
           onStop={onStop}
         />
       ) : (
-        <RunCard view={view} number={number} />
+        <RunCard view={view} number={number} goesOn={Boolean(composer)} />
       )}
       {view.status === "streaming" && <PartialCard cards={view.partials} />}
       {view.text && (

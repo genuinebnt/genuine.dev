@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 
 use agent_connect::{Connectors, Options, Secrets};
-use agent_core::{EffectClass, Limits, RolePolicy, ToolName};
+use agent_core::{EffectClass, Limits, RolePolicy, ToolDescriptor, ToolName};
 use agent_domain::{
     AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool,
     InMemoryFiles, Loaded, PathGrant, Quota, Request, Response, Target, WasmHost,
@@ -307,6 +307,13 @@ pub struct Roster {
     pub drafts: Arc<dyn super::admin_pack::AdminDispatch>,
     /// Set for one run when the owner asked for one model route in place of the agent's own, such as the small model.
     pub only_route: Option<&'static str>,
+}
+
+impl Roster {
+    /// What every tool is, for the choices the owner makes about them.
+    pub fn descriptors(&self) -> Vec<&ToolDescriptor> {
+        self.tools.iter().map(|tool| tool.descriptor()).collect()
+    }
 }
 
 impl AgentDomains {
@@ -1430,6 +1437,22 @@ mod tests {
             Audience::Admin => domains
                 .owner_roster(&lazy_pool(), port, None, false)
                 .expect("the contracts are accepted"),
+        }
+    }
+
+    #[tokio::test]
+    async fn what_may_be_left_to_the_assistant_is_draft_level_in_the_contracts() {
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
+        let live = domains.live();
+        for (name, _) in super::super::dials::MAY_BE_DONE {
+            let tool = live
+                .contracts
+                .iter()
+                .flat_map(|loaded| &loaded.contract.tools)
+                .find(|tool| tool.name.as_str() == *name)
+                .unwrap_or_else(|| panic!("{name} is in no contract"));
+            assert_eq!(tool.tier, agent_spec::Tier::T1, "{name}");
         }
     }
 

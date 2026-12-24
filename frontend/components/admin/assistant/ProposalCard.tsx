@@ -5,6 +5,7 @@ import type { Asker } from "../../../lib/agent/basedOn";
 import type { Finding, ToolCall } from "../../../lib/agent/wire";
 import RefusedNote from "../../ui/RefusedNote";
 import BasedOn from "./BasedOn";
+import DialOnCard, { useDialOf } from "./DialOnCard";
 import OpenFindings from "./OpenFindings";
 import { useBrowserChecks } from "./useBrowserChecks";
 import { useReword } from "./useReword";
@@ -25,6 +26,7 @@ export default function ProposalCard({
   unsent,
   stages = false,
   editable = true,
+  inChat = true,
   onAllow,
   onRefuse,
   onTryAgain,
@@ -41,6 +43,8 @@ export default function ProposalCard({
   stages?: boolean;
   /** False where the change is kept in a place that takes no other words. */
   editable?: boolean;
+  /** False for a routine's change and one left in the inbox, which wait for a yes whatever the dial says. */
+  inChat?: boolean;
   /** `words` are the owner's, when they edited the change first. */
   onAllow: (words?: string) => void;
   onRefuse: () => void;
@@ -51,10 +55,14 @@ export default function ProposalCard({
 }) {
   const said = describeCall(call);
   const reword = useReword(call, editable);
+  const dial = useDialOf(call.tool);
   const checks = useBrowserChecks([reword.call])(reword.call);
   return (
     <div className="ag-pd" role="group" aria-label={said.title}>
-      <div className="h">{said.title}</div>
+      <div className="h">
+        <span>{said.title}</span>
+        {inChat && dial && <DialOnCard row={dial} />}
+      </div>
       {reword.field}
       {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
       <BasedOn askers={[asker]} />

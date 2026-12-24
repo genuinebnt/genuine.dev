@@ -1,14 +1,15 @@
 import { stepLabel } from "../agent/steps";
 import { dayKey } from "../dates";
+import { formatCost } from "./aiSettings";
 import { authed } from "./client";
-import { RANGES, browserZone, oneOf, type Range, type Step } from "./figures";
+import { RANGES, browserZone, countText, oneOf, type Range, type Step } from "./figures";
 import { plural } from "../plural";
 
 // ── Payloads (GET /api/admin/ai/report and /log) ─────────────────────────────
 
 export type StartedBy = "owner" | "reader" | "itself";
 export type Split = "feature" | "model" | "who";
-export type Measure = "tokens" | "requests";
+export type Measure = "tokens" | "requests" | "cost_micros";
 
 export interface UsageCell {
   /** Which step, counted from the first. */
@@ -21,6 +22,8 @@ export interface UsageCell {
   failed: number;
   sent: number;
   back: number;
+  /** Millionths of a dollar at the list price. */
+  cost_micros: number;
 }
 
 export interface UsageRow {
@@ -29,6 +32,7 @@ export interface UsageRow {
   requests: number;
   failed: number;
   tokens: number;
+  cost_micros: number;
   wait_ms: number | null;
 }
 
@@ -280,6 +284,12 @@ export interface UsagePart extends UsageRow {
   steps: number[];
 }
 
+/** A value of the measure as the chart writes it: `24K`, `12¢`. */
+export const measureText = (measure: Measure, value: number) => (measure === "cost_micros" ? formatCost(value / 1e6) : countText(value));
+
+/** How much one bar's part of a measure is. */
+const measured = (cell: UsageCell, measure: Measure) => (measure === "tokens" ? cell.sent + cell.back : cell[measure]);
+
 const SIDE: Record<Split, "group" | "model" | "who"> = { feature: "group", model: "model", who: "who" };
 
 /** What the chart stacks and the table lists, most first. */
@@ -290,7 +300,7 @@ export function usageParts(report: UsageReport, split: Split, measure: Measure):
   const steps = new Map(rows.map((row) => [row.key, report.steps.map(() => 0)]));
   for (const cell of report.cells) {
     const values = steps.get(cell[SIDE[split]]);
-    if (values) values[cell.step] += measure === "tokens" ? cell.sent + cell.back : cell.requests;
+    if (values) values[cell.step] += measured(cell, measure);
   }
   return rows.map((row) => ({ ...row, color: colorOf(row.key), steps: steps.get(row.key) ?? [] })).sort((a, b) => b[measure] - a[measure] || a.name.localeCompare(b.name));
 }

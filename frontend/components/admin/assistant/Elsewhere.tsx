@@ -92,6 +92,7 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
           unsent={failed[call.id]}
           stages={call.job.stages}
           editable={!call.job.proposal}
+          inChat={!call.job.proposal && !call.job.routine}
           onAllow={(words) => answerOne(call.job, true, words)}
           onRefuse={() => answerOne(call.job, false)}
         />
