@@ -52,7 +52,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `docs.check` | Checks a saved document by rule, or a change to it before you propose it: broken ::: blocks, images and figures with no text, headings that skip a level, motion with no still version, colours and labels some readers cannot see, anything wider than a phone | no |  |
 | `docs.delete` | Proposes deleting a document, whatever its status | every time |  |
 | `docs.duplicate` | Proposes copying a document into a new draft with a `-copy` address | every time, except in Auto |  |
-| `docs.insert_block` | Adds a `:::` directive block, such as a callout, a table of tabs or a timeline, after the block that holds `after` | every time |  |
+| `docs.insert_block` | Adds a `:::` directive block, such as a callout, a table of tabs or a timeline, or a `code` block, after the block that holds `after` | every time |  |
 | `docs.insert_demo` | Adds a runnable demo (a code block readers can press Run on) after the block that holds `after` | every time |  |
 | `docs.insert_diagram` | Draws a diagram from nodes and edges and adds it, as a `:::flow`, after the block that holds `after` | every time |  |
 | `docs.move_block` | Moves the block that holds `quote` to just after (or before) the block that holds `anchor` | every time |  |

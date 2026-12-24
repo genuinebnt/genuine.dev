@@ -255,6 +255,18 @@ pub(crate) fn render(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String
     }
 }
 
+/// Whether `title` already says `category` as a word of its own, in any case.
+fn names(title: &str, category: &str) -> bool {
+    let words = |text: &str| {
+        let apart: Vec<&str> = text
+            .split(|letter: char| !letter.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .collect();
+        format!(" {} ", apart.join(" ").to_lowercase())
+    };
+    words(title).contains(&words(category))
+}
+
 fn figure(heading: &Heading<'_>, table: &Table) -> String {
     let (end, step) = table.axis();
     let title = inline_label(heading.title);
@@ -348,7 +360,7 @@ fn figure(heading: &Heading<'_>, table: &Table) -> String {
         })
         .unwrap_or_default();
 
-    let by = if table.category.is_empty() {
+    let by = if table.category.is_empty() || names(heading.title, &table.category) {
         String::new()
     } else {
         format!(" by {}", inline_label(&table.category))
@@ -441,6 +453,18 @@ mod tests {
         );
         assert!(html.contains("p99 latency, ms") && html.contains("lower is better"));
         assert!(html.contains("<figcaption>p99 latency by queue</figcaption>"));
+    }
+
+    #[test]
+    fn the_caption_does_not_repeat_a_category_its_title_names() {
+        let (html, _) = drawn(
+            ":::chart \"Throughput levels off as workers are added\" jobs/s higher\nWorkers | Jobs\n1 | 410\n4 | 1480\n:::",
+        );
+
+        assert!(
+            html.contains("<figcaption>Throughput levels off as workers are added</figcaption>"),
+            "{html}"
+        );
     }
 
     #[test]

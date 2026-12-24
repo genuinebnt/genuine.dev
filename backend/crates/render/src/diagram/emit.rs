@@ -2,7 +2,8 @@
 //! theme variable, so the picture follows the light and dark themes.
 
 use super::Spec;
-use super::layout::{LABEL_LINE, Layout, label_size};
+use super::layout::{LABEL_LINE, Layout, PlacedEdge, label_size};
+use super::verify::label_box;
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
@@ -14,6 +15,27 @@ fn escape(text: &str) -> String {
 fn number(value: f64) -> String {
     let text = format!("{:.1}", (value * 10.0).round() / 10.0);
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+/// The arrows from the bottom up: one that runs through the words of another is drawn under it, so its line stops at them.
+fn bottom_up(edges: &[PlacedEdge]) -> Vec<&PlacedEdge> {
+    let runs_through = |line: &PlacedEdge, words: &PlacedEdge| {
+        !words.label.is_empty() && {
+            let area = label_box(words);
+            line.curve.iter().any(|&point| area.contains(point))
+        }
+    };
+    let mut left: Vec<&PlacedEdge> = edges.iter().collect();
+    let mut order = Vec::with_capacity(edges.len());
+    while !left.is_empty() {
+        let is_free = |at: &usize| {
+            (0..left.len()).all(|other| other == *at || !runs_through(left[other], left[*at]))
+        };
+        // Two that run through each other's words have no right order.
+        let next = (0..left.len()).find(is_free).unwrap_or(0);
+        order.push(left.remove(next));
+    }
+    order
 }
 
 pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
@@ -72,7 +94,7 @@ pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
             escape(&group.name)
         ));
     }
-    for edge in &placed.edges {
+    for edge in bottom_up(&placed.edges) {
         out.push_str(&format!("  <g id=\"{}\">\n", edge.id));
         out.push_str(&format!(
             "    <path d=\"{}\" fill=\"none\" stroke=\"var(--dim)\" stroke-width=\"1.5\"{} marker-end=\"url(#arrow)\"/>\n",
@@ -99,12 +121,13 @@ pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
                 [line] => out.push_str(&escape(line)),
                 lines => {
                     for (index, line) in lines.iter().enumerate() {
-                        let step = if index == 0 { 0.0 } else { LABEL_LINE };
-                        out.push_str(&format!(
-                            "<tspan x=\"{x}\" dy=\"{}\">{}</tspan>",
-                            number(step),
-                            escape(line)
-                        ));
+                        // The first line keeps the text's own `dy`, which one here would replace.
+                        let step = if index == 0 {
+                            String::new()
+                        } else {
+                            format!(" dy=\"{}\"", number(LABEL_LINE))
+                        };
+                        out.push_str(&format!("<tspan x=\"{x}\"{step}>{}</tspan>", escape(line)));
                     }
                 }
             }

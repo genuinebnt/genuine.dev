@@ -229,7 +229,34 @@ async fn a_model_that_says_it_made_a_change_and_did_not_is_asked_to_make_it() {
     let last = requests[1].messages.last().expect("a note to the model");
     assert_eq!(last.role, Role::System);
     assert!(
-        matches!(&last.parts[..], [Part::Text { text, .. }] if text.contains("no tool was called"))
+        matches!(&last.parts[..], [Part::Text { text, .. }] if text.contains("more was changed than your tools changed"))
+    );
+}
+
+#[tokio::test]
+async fn an_answer_with_nothing_in_it_is_asked_for_again() {
+    let tools = tools(vec![]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([answer(" ", vec![]), answer("Here it is.", vec![])]);
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(tools, model, store, ScriptedAdmission::default());
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    let requests = runtime.model.requests();
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1]
+            .messages
+            .iter()
+            .all(|message| !message.parts.is_empty()),
+        "the empty answer is not sent back"
     );
 }
 

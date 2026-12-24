@@ -264,6 +264,30 @@ const OPERATIONS = ["newsletter.send_test", "backup.run", "github.sync"];
 /** An old change is shrunk to which tool changed which item: what it held before and after is gone, so it can only be named. */
 const isShrunk = (entry: JournalEntry): boolean => Object.keys(entry.before).length === 0 && Object.keys(entry.after).length === 0;
 
+/** What a piece of Markdown is called in a label: a block by its name and title, code by its first line, text by its words. */
+function named(markdown: string): string {
+  const block = /^:{3,}\s*([a-z][\w-]*)(?:[^\n"]*"([^"\n]+)")?/.exec(markdown);
+  if (block) return `${/^[aeiou]/.test(block[1]) ? "an" : "a"} ${block[1]} block${block[2] ? ` “${shorten(block[2])}”` : ""}`;
+  const code = /^(?:`{3,}|~{3,})[^\n]*\n([^\n]*)/.exec(markdown);
+  return code ? `the code “${shorten(code[1])}”` : `“${shorten(markdown)}”`;
+}
+
+/** Words the same in both before the change are left out when they would fill the label by themselves. */
+const SAME_START_CHARS = 24;
+
+/** A changed passage in words. A new block is kept with the paragraph it stands after, so only what differs is worth naming. */
+function passageLabel(was: string, now: string): string {
+  if (!now.trim()) return `Removed ${named(was.trim())}`;
+  if (was.trim() && now.length > was.length && now.includes(was)) return `Added ${named(now.replace(was, () => "").trim())}`;
+  if (was.length > now.length && was.includes(now)) return `Removed ${named(was.replace(now, () => "").trim())}`;
+  let same = 0;
+  while (same < was.length && was[same] === now[same]) same += 1;
+  const start = was.lastIndexOf(" ", same - 1) + 1;
+  const from = start > SAME_START_CHARS ? start : 0;
+  const lead = from > 0 ? "…" : "";
+  return `Changed “${lead}${shorten(was.slice(from))}” to “${lead}${shorten(now.slice(from))}”`;
+}
+
 function labelFor(root: JournalEntry): string {
   if (isShrunk(root)) return `Changed ${root.target_id}`;
   if (root.tool === "reviews.resolve_comment") return `${root.after.review_comment?.resolved ? "Resolved" : "Reopened"} a review comment on ${root.after.review_comment?.slug ?? "a draft"}`;
@@ -293,8 +317,7 @@ function labelFor(root: JournalEntry): string {
   const was = root.before.text ?? "";
   const now = root.after.text ?? "";
   if (root.tool === "docs.append_text") return `Wrote “${shorten(now.trim())}” in “${root.target_id}”`;
-  if (!now.trim()) return `Removed “${shorten(was)}”`;
-  return `Changed “${shorten(was)}” to “${shorten(now)}”`;
+  return passageLabel(was, now);
 }
 
 /** The tools whose new draft is the post the author asked for, rather than a copy or a part of something else. */

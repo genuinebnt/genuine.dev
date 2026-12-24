@@ -18,6 +18,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::admin_pack::{AdminDispatch, fit};
+use super::blocks_pack::generated;
 use super::docs_pack::{body_of, read_body, read_doc};
 use crate::cpu;
 use crate::domain::block_ops::{OVER_ESCAPED, is_over_escaped};
@@ -371,6 +372,11 @@ impl Tool for DescribeDirective {
                 .and_then(Value::as_str)
                 .ok_or_else(|| invalid("`name` is the directive's name, such as callout"))?;
             let name = name.trim().trim_start_matches(':');
+            if name == generated::CODE {
+                return Ok(ToolOutput::content(
+                    json!({ "directive": name, "entry": generated::CODE_ENTRY }),
+                ));
+            }
             let text = render::catalogue::describe(name).ok_or_else(|| {
                 invalid(format!(
                     "this site has no `:::{name}` directive; the names are {}",

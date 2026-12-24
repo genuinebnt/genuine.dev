@@ -167,7 +167,7 @@ fn inside(node: &PlacedNode, (x, y): (f64, f64), margin: f64) -> bool {
         && y < node.y + node.height + margin
 }
 
-fn label_box(edge: &PlacedEdge) -> Rect {
+pub(super) fn label_box(edge: &PlacedEdge) -> Rect {
     let (width, height) = label_size(&edge.label);
     let (x, y) = edge.label_at;
     Rect {

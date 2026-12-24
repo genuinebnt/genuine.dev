@@ -36,16 +36,31 @@ impl AiAction {
     }
 }
 
+/// Whether the words inside the block are the author's own sentences. Someone else's words are quoted as they were said, a
+/// drawing's and a chart's are names and measured numbers, and a source (an equation) has none. A block with no body at all (its
+/// example is the opening and closing lines only, like a recorded run) has nothing inside.
+fn has_the_authors_prose(spec: &DirectiveSpec) -> bool {
+    let has_body = spec.example.lines().count() > 2;
+    has_body
+        && !matches!(
+            spec.fallback,
+            Fallback::Quote
+                | Fallback::Figure
+                | Fallback::Steps
+                | Fallback::Numbers
+                | Fallback::Layout
+                | Fallback::Fence(_)
+                | Fallback::Drop
+        )
+}
+
 /// The actions for one directive. A block built for one page (the home page, `/uses`) is not something the composer offers in a post, so it has none.
 pub fn ai_actions(spec: &DirectiveSpec) -> Vec<AiAction> {
     if spec.scope != Scope::Content {
         return Vec::new();
     }
     let mut actions = Vec::new();
-    // A block whose body is source (a diagram, an equation) has no prose to improve, and neither has one with no body at all
-    // (its example is the opening and closing lines only, like a recorded run).
-    let has_body = spec.example.lines().count() > 2;
-    if has_body && !matches!(spec.fallback, Fallback::Fence(_) | Fallback::Drop) {
+    if has_the_authors_prose(spec) {
         actions.push(AiAction::ImproveInside);
     }
     actions.extend(spec.children.iter().map(|part| AiAction::AddPart(part)));
@@ -94,8 +109,20 @@ mod tests {
     }
 
     #[test]
-    fn a_block_whose_body_is_source_has_no_prose_to_improve_and_a_page_only_block_has_no_menu() {
-        assert!(!ai_actions(find("math").unwrap()).contains(&AiAction::ImproveInside));
+    fn only_a_block_of_the_authors_own_sentences_can_be_improved_and_a_page_only_block_has_no_menu()
+    {
+        for others in ["math", "quote", "diagram", "chart", "memory"] {
+            assert!(
+                !ai_actions(find(others).unwrap()).contains(&AiAction::ImproveInside),
+                "{others}"
+            );
+        }
+        for own in ["callout", "accordion", "matrix", "steps"] {
+            assert!(
+                ai_actions(find(own).unwrap()).contains(&AiAction::ImproveInside),
+                "{own}"
+            );
+        }
         assert!(ai_actions(find("eyebrow").unwrap()).is_empty());
     }
 }

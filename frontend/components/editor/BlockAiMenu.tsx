@@ -3,7 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { useRef, useState } from "react";
-import { blockAiActions, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
+import { blockAiActions, blockAnswerProblem, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
 import { moveInMenu } from "./menuKeys";
@@ -26,7 +26,7 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
   const range = { from: pos, to: pos + node.nodeSize };
 
   const rewrite = (action: BlockAiAction, said: string) => {
-    void session.composer.run(blockInstruction(name, action, said), { mode: "replace", ...range }, { keepsWords: true });
+    void session.composer.run(blockInstruction(name, action, said), { mode: "replace", ...range }, { keepsWords: true, keptTo: (original, answer) => blockAnswerProblem(action, original, answer) });
     setAsking(null);
     setLine("");
   };

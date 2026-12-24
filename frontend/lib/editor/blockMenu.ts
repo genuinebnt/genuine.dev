@@ -58,14 +58,51 @@ export function blockInstruction(name: string, action: BlockAiAction, line: stri
   const said = line.trim();
   switch (action.id) {
     case "improve_inside":
-      return `Improve the writing inside this ${name} block: clearer and tighter, the same meaning and the same facts. ${keep}`;
+      return `Improve the writing inside this ${name} block: clearer and tighter, the same meaning and the same facts. Only cut and reword what is there: add no fact, reason, example or consequence, make nothing longer, and leave titles, names and labels as they are. If it already reads well, answer with it unchanged. ${keep}`;
     case "add_part":
-      return `Add one more ${action.part} to this ${name} block${said ? ` about: ${said}` : ""}. ${keep}`;
+      return `Add one more ${action.part} to this ${name} block${said ? ` about: ${said}` : ""}. Say in it only what I asked for here, what the post already says or what is common knowledge about the subject; never make up what the author did, measured or chose, or why: where only the author knows, write \`TODO: you\` and what is missing. ${keep}`;
     case "reorder_parts":
       return `In this ${name} block, ${said || `put the ${action.part ?? "part"}s in the order that reads best for a newcomer`}. Change nothing else. ${keep}`;
     default:
       return "";
   }
+}
+
+const openings = (markdown: string) => [...markdown.matchAll(/^\s*:{3,}\s*([a-z][\w-]*.*?)\s*$/gm)].map((match) => match[1]);
+const figures = (markdown: string): string[] => markdown.match(/\d+(?:[.,]\d+)*/g) ?? [];
+const keptWhole = (markdown: string) => [...markdown.matchAll(/`[^`\n]+`|\]\([^)\s]+\)/g)].map((match) => match[0]);
+const wordCount = (markdown: string) => markdown.split(/\s+/).filter(Boolean).length;
+const without = (all: string[], some: string[]) => {
+  const left = [...some];
+  return all.filter((item) => {
+    const at = left.indexOf(item);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
+};
+
+/**
+ * What an answer to one of these actions did that the action does not allow, in words the model is sent back with; `null` when it
+ * kept to it. A model asked to improve also likes to rename parts and to add reasons nobody gave.
+ */
+export function blockAnswerProblem(action: BlockAiAction, original: string, answer: string): string | null {
+  const [had, has] = [openings(original), openings(answer)];
+  const lost = without(had, has);
+  const added = without(has, had);
+  if (action.id === "improve_inside") {
+    if (lost.length > 0 || added.length > 0) return `Every \`:::\` line stays exactly as it is, but ${lost.length > 0 ? `“${lost[0]}” was changed or left out` : `“${added[0]}” is new`}.`;
+    const invented = figures(answer).find((figure) => !figures(original).includes(figure));
+    if (invented) return `The figure ${invented} is not in the block. Add no facts.`;
+    const dropped = without(keptWhole(original), keptWhole(answer))[0];
+    if (dropped) return `${dropped} was left out or changed. Keep every link and code span.`;
+    if (wordCount(answer) > wordCount(original)) return `The answer is longer than the block (${wordCount(answer)} words, it had ${wordCount(original)}). Only cut and reword: take out what you added.`;
+  }
+  if (action.id === "add_part") {
+    if (lost.length > 0) return `“${lost[0]}” was changed or left out. Keep every part that is there exactly as it is and add one ${action.part}.`;
+    if (added.filter((line) => line.split(/\s/)[0] === action.part).length !== 1) return `Add exactly one new ${action.part}.`;
+  }
+  if (action.id === "reorder_parts" && added.length > 0) return `“${added[0]}” is not in the block. Only move or remove parts.`;
+  return null;
 }
 
 /** The question "Explain this block" puts to the assistant panel. */

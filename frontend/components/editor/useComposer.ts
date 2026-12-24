@@ -34,12 +34,14 @@ export type Verify = (answer: string) => string[];
 /**
  * What a run asks beyond the instruction: whether the answer must keep the words, any extra check of it, and, for "turn this into a
  * block", the directive, whose arguments the model then fills in as data (W9) instead of writing the opening line. `words` are the
- * selected words when `target` is wider than the selection, as it is when an ask is repeated.
+ * selected words when `target` is wider than the selection, as it is when an ask is repeated. `keptTo` sends an answer that did more
+ * than was asked back to the model.
  */
-export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string; words?: string };
+export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string; words?: string; keptTo?: KeptTo };
+export type KeptTo = (original: string, answer: string) => string | null;
 
 /** `target` covers whole blocks when it replaces: the text the model is shown (`selection`) and the text its answer takes the place of are the same. */
-type Asked = { target: ComposeTarget; held: TrackedRange; /** The author's selection, when it was only part of those blocks. */ words?: string; instruction: string; selection: string; before: string; after: string; /** All of the draft on either side, which decides whether a heading level fits. */ around: { head: string; tail: string }; keepsWords: boolean; verify?: Verify; block?: string };
+type Asked = { target: ComposeTarget; held: TrackedRange; /** The author's selection, when it was only part of those blocks. */ words?: string; instruction: string; selection: string; before: string; after: string; /** All of the draft on either side, which decides whether a heading level fits. */ around: { head: string; tail: string }; keepsWords: boolean; verify?: Verify; block?: string; keptTo?: KeptTo };
 
 /** What the card checks about an answer before it can be taken (AGENT-PLAN §65.4 C4). */
 export type Checked = {
@@ -159,7 +161,7 @@ export function useComposer(deps: {
       const { before, after } = blocksAround(doc, renderer, target.from, target.to);
       const selection = target.mode === "replace" ? markdownBetween(doc, renderer, target.from, target.to) || doc.textBetween(target.from, target.to, "\n") : "";
       const words = options.words ?? partOf(doc, place, target);
-      const asked: Asked = { target, held: trackRange(editor, target, "composer"), words, instruction: instruction.trim(), selection, before, after, around: { head: markdownBetween(doc, renderer, 0, target.from), tail: markdownBetween(doc, renderer, target.to, doc.content.size) }, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
+      const asked: Asked = { target, held: trackRange(editor, target, "composer"), words, instruction: instruction.trim(), selection, before, after, around: { head: markdownBetween(doc, renderer, 0, target.from), tail: markdownBetween(doc, renderer, target.to, doc.content.size) }, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block, keptTo: options.keptTo };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       try {
@@ -188,11 +190,15 @@ export function useComposer(deps: {
         const { answer: result, passed, corrections } = await answerThatPasses(
           safe(first),
           asked.selection,
-          { render: (text) => renderer.render(text).html, lint: lintMermaid, run: adminCheckProposal, tryToy },
+          { render: (text) => renderer.render(text).html, lint: lintMermaid, run: adminCheckProposal, tryToy, keptTo: (answer) => asked.keptTo?.(asked.selection, answer) ?? null },
           async (previous) => safe(await adminAiCompose({ ...request, previous })),
           (checking) => ticket === latest.current && setState({ phase: "working", asked, checking }),
         );
         if (ticket !== latest.current) return;
+        if (target.mode === "replace" && result.markdown.trim() === asked.selection.trim()) {
+          setState({ phase: "idle" });
+          return notify({ icon: "✓", tone: "var(--grn)", text: "Nothing to change", detail: "the model left it as it is" });
+        }
         setState({
           phase: "ready",
           asked,
@@ -207,7 +213,7 @@ export function useComposer(deps: {
         aiFailed(error);
       }
     },
-    [editor, renderer, fields, markdown, aiFailed],
+    [editor, renderer, fields, markdown, notify, aiFailed],
   );
 
   const discard = useCallback(() => {
@@ -216,13 +222,13 @@ export function useComposer(deps: {
     setState({ phase: "idle" });
   }, [state.phase]);
 
-  /** Asks again, with `extra` ("shorter") added to the first instruction when the author tweaks. */
+  /** Asks again, with `extra` ("shorter") added to the first instruction when the author tweaks: what they ask for then goes before the first ask's limits. */
   const retry = useCallback(
     (extra?: string) => {
       if (state.phase === "idle") return;
       const { asked } = state;
       const { mode, from, to } = targetNow(asked);
-      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, { mode, from, to }, { keepsWords: asked.keepsWords, verify: asked.verify, block: asked.block, words: asked.words });
+      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, { mode, from, to }, { keepsWords: asked.keepsWords, verify: asked.verify, block: asked.block, words: asked.words, keptTo: extra?.trim() ? undefined : asked.keptTo });
     },
     [state, run],
   );

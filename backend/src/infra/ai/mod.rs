@@ -327,21 +327,20 @@ pub(crate) async fn completion_model(
     })
 }
 
-/// Room for a model's thinking on top of the answer a caller asked for. Gemini and the models of OpenRouter count thought tokens
-/// against the output cap, so a cap sized for the answer (a few hundred tokens for a verdict or a summary) is spent before the
-/// first word and the reply comes back empty with `finish_reason=Length`. It is a ceiling: only what is used is paid for.
+/// Room for a model's thinking on top of the answer a caller asked for. Gemini, Anthropic and the models of OpenRouter count
+/// thought tokens against the output cap, and the newer models always think, so a cap sized for the answer (a few hundred
+/// tokens for a verdict or a summary) is spent before the first word and the reply comes back empty with
+/// `finish_reason=Length`. It is a ceiling: only what is used is paid for.
 const THINKING_ROOM: u64 = 8_192;
 
 /// The output cap to send with a request to the model of `settings` for an answer of at most `answer_tokens`.
 pub(crate) async fn output_cap(settings: &AiSettings, answer_tokens: u64) -> u64 {
     match settings.provider {
-        AiProviderKind::Gemini => answer_tokens + THINKING_ROOM,
+        AiProviderKind::Gemini | AiProviderKind::Anthropic => answer_tokens + THINKING_ROOM,
         AiProviderKind::OpenRouter => {
             routed_output_cap(openrouter::abilities(&settings.model).await, answer_tokens)
         }
-        AiProviderKind::Anthropic | AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
-            answer_tokens
-        }
+        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => answer_tokens,
     }
 }
 
@@ -592,11 +591,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_gemini_cap_leaves_room_to_think_before_a_short_answer() {
+    async fn a_cap_leaves_room_to_think_before_a_short_answer() {
         // A live Gemini flash model spent 69 tokens thinking about "Say ok." and 64 ended in finish_reason=Length.
         let of = |provider| AiSettings::of(provider, "a-model");
         assert!(output_cap(&of(AiProviderKind::Gemini), 64).await > 4_000);
-        assert_eq!(output_cap(&of(AiProviderKind::Anthropic), 64).await, 64);
+        assert!(output_cap(&of(AiProviderKind::Anthropic), 64).await > 4_000);
+        assert_eq!(output_cap(&of(AiProviderKind::OpenAi), 64).await, 64);
     }
 
     #[test]

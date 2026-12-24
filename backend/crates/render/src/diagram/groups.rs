@@ -565,6 +565,34 @@ pub(super) fn lanes(
     (at_end(from, true), at_end(to, false))
 }
 
+/// The room the words on an arrow take at `at`, with a little clear space round them.
+fn label_room((x, y): (f64, f64), (width, height): (f64, f64)) -> Rect {
+    Rect {
+        left: x - width / 2.0 - 3.0,
+        top: y - height / 2.0 - 1.0,
+        right: x + width / 2.0 + 3.0,
+        bottom: y + height / 2.0 + 1.0,
+    }
+}
+
+/// Whether the words on one arrow are over those on another, or over a box.
+pub(super) fn labels_collide(
+    at: &[(f64, f64)],
+    sizes: &[(f64, f64)],
+    nodes: &[PlacedNode],
+) -> bool {
+    let rooms: Vec<Rect> = at
+        .iter()
+        .zip(sizes)
+        .filter(|(_, size)| size.0 > 0.0)
+        .map(|(&at, &size)| label_room(at, size))
+        .collect();
+    rooms.iter().enumerate().any(|(e, room)| {
+        nodes.iter().any(|node| room.overlaps(&node.area()))
+            || rooms[e + 1..].iter().any(|other| room.overlaps(other))
+    })
+}
+
 /// Moves the words on the arrows along them, no further than it takes for each to be clear of the boxes, of the lines round them, of
 /// their names and of the words already placed, and where there is room of the other arrows too.
 pub(super) fn settle_labels(
@@ -574,12 +602,6 @@ pub(super) fn settle_labels(
     nodes: &[PlacedNode],
     groups: &[PlacedGroup],
 ) {
-    let around = |(x, y): (f64, f64), (width, height): (f64, f64)| Rect {
-        left: x - width / 2.0 - 3.0,
-        top: y - height / 2.0 - 1.0,
-        right: x + width / 2.0 + 3.0,
-        bottom: y + height / 2.0 + 1.0,
-    };
     let reaches: Vec<Rect> = lines.iter().map(|line| reach(line)).collect();
     let mut placed: Vec<Rect> = Vec::new();
     for e in 0..at.len() {
@@ -612,14 +634,14 @@ pub(super) fn settle_labels(
         places.sort_by(|a, b| distance(*a).total_cmp(&distance(*b)));
         let mut clear = places
             .into_iter()
-            .filter(|&place| is_clear(&around(place, sizes[e])));
+            .filter(|&place| is_clear(&label_room(place, sizes[e])));
         if let Some(nearest) = clear.next() {
             at[e] = std::iter::once(nearest)
                 .chain(clear)
-                .find(|&place| off_other_lines(&around(place, sizes[e])))
+                .find(|&place| off_other_lines(&label_room(place, sizes[e])))
                 .unwrap_or(nearest);
         }
-        placed.push(around(at[e], sizes[e]));
+        placed.push(label_room(at[e], sizes[e]));
     }
 }
 

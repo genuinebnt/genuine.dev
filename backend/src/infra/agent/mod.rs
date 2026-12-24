@@ -13,6 +13,7 @@ pub mod browser_support;
 pub mod calendar_pack;
 pub mod capacity;
 pub mod catalogue;
+mod charted;
 pub mod chat_mode;
 pub mod check_pack;
 pub mod code_pack;
