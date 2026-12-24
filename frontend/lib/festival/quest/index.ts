@@ -1,8 +1,9 @@
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
 import { driftDown, type Falling } from "../scatter";
+import { placeFor } from "../standing";
 import { worldTools } from "../worldTools";
 import { questAlive } from "./alive";
 import { icons } from "./icons";
@@ -36,7 +37,7 @@ export const quest: MakeCostume = (look, moving) => {
   };
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
-    const x = standingRoom(part, spot(box, index + 2, 18).x, 20, 27);
+    const x = placeFor(part, spot(box, index + 2, 18).x, 20, 27);
     if (x === null) return null;
     const side = x > box.w / 2 ? 1 : -1;
     const kind = index % 4;

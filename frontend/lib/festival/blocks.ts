@@ -1,0 +1,25 @@
+import { hasEdge, placeOf } from "./measure";
+
+/** Smaller than this it is a chip, a button or a step's number, not a block. */
+const BLOCK = { w: 120, h: 34 };
+/** Text and drawings: a frame in one of them belongs to a word or a figure. */
+const NOT_A_HOLDER = "h1, h2, h3, h4, h5, h6, dl, hr, pre, table, button, a, img, svg, math, script, style, .math-block";
+
+/** The outermost elements with a frame under `holder`, in the order they are read. */
+export function outermost<T extends { children: Iterable<T> }>(holder: T, isFramed: (element: T) => boolean, mayHold: (element: T) => boolean): T[] {
+  return Array.from(holder.children).flatMap((element) => (isFramed(element) ? [element] : mayHold(element) ? outermost(element, isFramed, mayHold) : []));
+}
+
+const isBlock = (element: Element) => {
+  const { width, height } = placeOf(element);
+  if (width < BLOCK.w || height < BLOCK.h) return false;
+  const style = getComputedStyle(element);
+  // Code in a sentence has a colour of its own too, and may run over two lines.
+  return style.display !== "inline" && hasEdge(style);
+};
+/**
+ * The blocks of an article that have a frame, whatever they are: a callout, code, a chart, each card of a row. Found by looking and not by
+ * name, so a new kind of block wears what the others wear. What is framed inside a framed block is part of it. A quote or a drawing that
+ * stands on the page without a frame has no edge for anything to lie on.
+ */
+export const framedBlocks = (article: Element) => outermost(article, isBlock, (element) => !element.matches(NOT_A_HOLDER)) as HTMLElement[];
