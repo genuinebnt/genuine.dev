@@ -110,8 +110,8 @@ pub async fn edit_fields(
     };
     let first = opening_messages(req.kind, &current, req.instruction.trim(), context);
 
-    // A field rewrite is the cheap kind of task: the fast model when the owner set one (Settings → AI), else the main model.
-    let settings = Arc::new(settings.fast_route());
+    // A field rewrite is the cheap kind of task.
+    let settings = Arc::new(settings.for_small_jobs());
     let label = format!("Edit {}", req.kind.noun());
     let call = Call::owners(&pool, AiFeature::Rewrite, &label);
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
