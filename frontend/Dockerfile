@@ -31,5 +31,6 @@ COPY --from=builder /app/.next/static ./.next/static
 # `output: standalone` does NOT bundle public/ — copy it explicitly, or /sw.js,
 # /icons/* and /fonts/* 404 in prod (breaking PWA install and the custom fonts).
 COPY --from=builder /app/public ./public
+COPY scripts/serve.mjs scripts/keptBuildFiles.mjs ./scripts/
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "scripts/serve.mjs"]

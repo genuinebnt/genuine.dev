@@ -40,7 +40,7 @@ Next.js 16 + React 19 + TypeScript (`frontend/`). ⛔ Supersedes the Leptos/maud
 | **Backend API** | `GET /api/posts`, `/projects`, `/pages/:slug`, search, feeds, newsletter, comments API, admin CRUD, JWT login, image upload |
 | **Render pipeline** | comrak + syntect, reading time, directive registry (`:::timeline`, `:::eyebrow`, `:::featured-*`, `:::uses-section`, `:::now-*`, `:::portfolio-projects`, …) |
 | **Dev UX** | `just dev` (Postgres + migrate + seed + backend + frontend), auto `seed_missing` on debug startup |
-| **Deploy artifacts** | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`, CI workflows |
+| **Deploy artifacts** | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.prod.yml`, `gateway/Caddyfile`, CI workflows |
 
 ### ✅ Shipped — public site
 

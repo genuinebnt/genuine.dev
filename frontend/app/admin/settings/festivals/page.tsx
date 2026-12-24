@@ -15,13 +15,11 @@ import { useSettingsForm } from "../../../../components/admin/settings/useSettin
 import { countChanges } from "../../../../lib/admin/settingsDraft";
 import { DEFAULT_FESTIVALS, FESTIVALS, NO_PICK, SCENERY, isWorld, outfitOn, today as dayToday, turnAt, worldOnTurn, type Day, type Festival, type FestivalSettings, type Outfit, type Seasons, type Turn } from "../../../../lib/festivals";
 import { fetchFestivals, saveFestivals } from "../../../../lib/siteTheme";
-import { useLightMode } from "../../../../lib/useLightMode";
 
 /** Settings → Festivals (docs/redesign Refresh57): which festivals the site dresses up for, when, and what it wears between them. */
 export default function FestivalSettingsPage() {
   const { saved, draft: settings, setDraft: setSettings, set, field, reload } = useSettingsForm({ initial: DEFAULT_FESTIVALS, load: fetchFestivals, save: saveFestivals, count: (saved, draft) => countChanges(flat(saved), flat(draft)) });
   const [picked, setPicked] = useState<Outfit>(FESTIVALS[0]);
-  const light = useLightMode();
   const [today, setToday] = useState<Day | null>(null);
   const [hour, setHour] = useState(0);
 
@@ -60,7 +58,6 @@ export default function FestivalSettingsPage() {
           <SceneryCards
             label="Between holidays"
             offered={SCENERY}
-            light={light}
             value={settings.between}
             turn={turn}
             onChange={(between) => {

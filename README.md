@@ -35,7 +35,7 @@ scripts/     backup.sh, server-setup.sh, migrate-export.sh, migrate-import.sh
 docs/        INDEX.md (entry point), ROADMAP.md, ARCHITECTURE.md, CHANGELOG.md
 docker-compose.yml         local Postgres
 docker-compose.prod.yml    full production stack
-Caddyfile                  prod reverse-proxy + TLS
+gateway/Caddyfile          prod reverse-proxy + TLS
 justfile                   task runner (see command reference below)
 ```
 

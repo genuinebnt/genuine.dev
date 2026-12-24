@@ -195,10 +195,14 @@ services:
     # NEXT_PUBLIC_SITE_URL is inlined when CI builds this image, so it is not set here.
     image: ghcr.io/genuinebnt/genuine.dev-frontend:${FOLIO_TAG:-latest}
     environment:
-      API_INTERNAL_URL: http://backend:3001 # server-side (SSR) reaches the API directly
+      # The page server's own requests go through the gateway, which lets them wait while a deploy replaces the API.
+      API_INTERNAL_URL: http://caddy:3001
       NODE_OPTIONS: --max-old-space-size=384
       # Only says that pages may be kept, which they may when the API has the token to clear them.
       CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_PURGE_TOKEN:+${CLOUDFLARE_ZONE_ID:-}}
+      KEPT_BUILD_FILES_DIR: /kept-build-files
+    volumes:
+      - kept_build_files:/kept-build-files
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s
@@ -214,14 +218,21 @@ services:
     restart: unless-stopped
 
   caddy:
-    image: caddy:2-alpine
+    # Pinned: gateway/Caddyfile relies on this version giving packed files their length (docs/DEPLOY.md, "What a reader notices").
+    image: caddy:2.11.9-alpine
     ports:
       - "80:80"
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN}
+      # Go frees memory in earnest near this line, before the limit below would end the gateway of every site.
+      GOMEMLIMIT: 100MiB
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The folder, not the file: a mounted file stays the old one when git replaces it, and a changed Caddyfile could then only be
+      # read by a new container, with every site on this server away while it starts.
+      - ./gateway:/etc/caddy:ro
+      # Build files of this version and of those of the last week, written by the frontend.
+      - kept_build_files:/kept-build-files/_next/static:ro
       # Static sites (landing, marginal, cairn) from the sibling `landing`
       # checkout: git@github.com:genuinebnt/landing.git cloned next to this repo.
       - ${LANDING_SITES:-../landing/sites}:/srv:ro
@@ -233,7 +244,7 @@ services:
     networks:
       - default
       - edge
-    mem_limit: 64m
+    mem_limit: 128m
     logging: *logging
     restart: unless-stopped
 
@@ -241,6 +252,7 @@ volumes:
   pgdata:
   caddy_data:
   caddy_config:
+  kept_build_files:
 
 networks:
   # API <-> runner only. `internal` means no route to the internet.

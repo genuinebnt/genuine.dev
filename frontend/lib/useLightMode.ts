@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { isLightTheme } from "./theme";
 
-/** Whether the page is light, whichever theme family it wears; follows every switch. False until the page has mounted. */
-export function useLightMode(): boolean {
-  const [light, setLight] = useState(false);
-  useEffect(() => {
-    const sync = () => setLight(isLightTheme());
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-  return light;
+function onModeChange(tell: () => void): () => void {
+  const observer = new MutationObserver(tell);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
 }
+
+/**
+ * Whether the page is light, whichever theme family it wears; follows every switch. For words and logic only: the page the server
+ * sends always says "no", so a drawing chosen by this would show dark first. Those use the classes `when-light` and `when-dark`.
+ */
+export const useLightMode = (): boolean => useSyncExternalStore(onModeChange, isLightTheme, () => false);
