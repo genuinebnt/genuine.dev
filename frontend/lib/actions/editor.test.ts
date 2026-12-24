@@ -11,6 +11,7 @@ import { DEFAULT_LAYOUT, layoutReducer, type Layout } from "../editor/layout";
 import { SLASH_ITEMS } from "../editor/blocks";
 import { schemaExtensions } from "../editor/schema";
 import { h, p, text } from "../editor/testing";
+import "./editor";
 import type { EditorSurface } from "./editor";
 import { runAction, runAgentAction } from "./registry";
 import { registerSurface } from "./surfaces";

@@ -19,6 +19,7 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import { PhoneAsides } from "../reader/PhoneAsides";
 import { ReaderHero } from "../reader/ReaderHero";
 import { ReadNext } from "../reader/ReadNext";
+import { PageCover } from "../cover/PageCover";
 import { nextRead } from "../../lib/nextRead";
 import { ReadingTools } from "../ReadingTools";
 import AskPostCard from "../companion/AskPostCard";
@@ -289,7 +290,7 @@ export function PostPage({
             <NextUp doc={doc} series={series} />
           </div>
           {commentsEnabled && <PostDiscussion key={doc.slug} slug={doc.slug} />}
-          {next && <ReadNext next={next} />}
+          {next && <ReadNext next={next.card} cover={Boolean(next.metadata?.cover) && <PageCover metadata={next.metadata} />} />}
           <FestivalLayer />
         </article>
         <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} series={series ? { name: series.name, href: `/series/${series.slug}`, position, total: series.parts.length } : null} />

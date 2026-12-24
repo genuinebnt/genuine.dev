@@ -1,5 +1,6 @@
 import type { Area, Drawing } from "./costume";
 import type { Pen } from "./look";
+import { onReadingRest } from "../readingRest";
 
 /** Phones report 3, which costs more than twice the memory of 2 and looks the same here. */
 export const sharpness = () => Math.min(2, window.devicePixelRatio || 1);
@@ -28,39 +29,56 @@ type Frame = (seconds: number, elapsed: number) => void;
 /** The shortest time between two pictures on a phone, in ms. What drifts and flickers looks the same at half the screen's rate and leaves the battery alone. */
 const HELD_IN_THE_HAND_MS = 1000 / 32;
 
+/** How long it takes everything to come to rest over an article that is being read, and to get going again, in seconds. */
+const TO_REST = 0.8;
+
 /**
  * One clock for everything that moves. It runs on elapsed time, so the motion is the same at 60, 120 and 144 Hz, and only
- * while something it draws is on screen; a hidden tab gets no frames from the browser.
+ * while something it draws is on screen; a hidden tab gets no frames from the browser. It slows down and stands while a phone is held
+ * still over an article (`lib/readingRest.ts`).
  */
 export function clock(period: number, slowdown: number) {
   const frames = new Set<Frame>();
-  const start = performance.now();
-  let last = start;
+  let last = performance.now();
   let request = 0;
+  /** What the clock shows, in seconds. */
+  let shown = 0;
+  let resting = false;
+  /** 1 while it runs, 0 while it stands. */
+  let pace = 1;
   const pause = window.matchMedia("(pointer: coarse)").matches ? HELD_IN_THE_HAND_MS : 0;
-  const at = () => ((performance.now() - start) / 1000 / slowdown) % period;
+  const goOn = () => {
+    if (request || !frames.size || (resting && pace === 0)) return;
+    last = performance.now();
+    request = requestAnimationFrame(tick);
+  };
   const tick = (now: number) => {
     request = 0;
     if (now - last < pause) return void (request = requestAnimationFrame(tick));
-    const elapsed = Math.min(0.1, (now - last) / 1000) / slowdown;
+    const passed = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const t = ((now - start) / 1000 / slowdown) % period;
-    for (const frame of frames) frame(t, elapsed);
-    if (frames.size) request = requestAnimationFrame(tick);
+    pace = Math.min(1, Math.max(0, pace + (resting ? -passed : passed) / TO_REST));
+    const elapsed = (passed * pace) / slowdown;
+    shown = (shown + elapsed) % period;
+    for (const frame of frames) frame(shown, elapsed);
+    if (frames.size && !(resting && pace === 0)) request = requestAnimationFrame(tick);
   };
+  const offRest = onReadingRest((now) => {
+    resting = now;
+    goOn();
+  });
   return {
-    now: at,
+    now: () => shown,
     /** It is drawn once right away, so nothing that moves is missing for a frame. */
     add(frame: Frame) {
       frames.add(frame);
-      frame(at(), 0);
-      if (request) return;
-      last = performance.now();
-      request = requestAnimationFrame(tick);
+      frame(shown, 0);
+      goOn();
     },
     remove: (frame: Frame) => frames.delete(frame),
     stop() {
       frames.clear();
+      offRest();
       cancelAnimationFrame(request);
     },
   };

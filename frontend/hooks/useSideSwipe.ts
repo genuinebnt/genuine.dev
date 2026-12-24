@@ -21,7 +21,7 @@ function scrollsSideways(target: Element, host: Element): boolean {
 
 /**
  * Follows a finger that drags `host` sideways, for pages that lie beside each other. The page still scrolls up and down by itself
- * (`touch-action: pan-y`, set here), and what scrolls or drags sideways inside it keeps its own gesture. `move` gets how far the
+ * (`touch-action: pan-y`, which each such page has in the stylesheet: set from here, it made the browser work out a whole article's styles again), and what scrolls or drags sideways inside it keeps its own gesture. `move` gets how far the
  * finger went; `end` gets that and its speed in px per ms, or no speed when the browser took the touch away.
  */
 export function useSideSwipe(
@@ -73,14 +73,11 @@ export function useSideSwipe(
     const onUp = (event: PointerEvent) => finish(event, press ? releaseVelocity(press.samples, event.timeStamp) : 0);
     const onCancel = (event: PointerEvent) => finish(event, 0);
 
-    const touchAction = element.style.touchAction;
-    element.style.touchAction = "pan-y pinch-zoom";
     element.addEventListener("pointerdown", onDown);
     element.addEventListener("pointermove", onMove);
     element.addEventListener("pointerup", onUp);
     element.addEventListener("pointercancel", onCancel);
     return () => {
-      element.style.touchAction = touchAction;
       element.removeEventListener("pointerdown", onDown);
       element.removeEventListener("pointermove", onMove);
       element.removeEventListener("pointerup", onUp);

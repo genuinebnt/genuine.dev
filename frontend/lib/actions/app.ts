@@ -1,14 +1,16 @@
 import { isAdminPage } from "../adminPages";
 import { pageKind } from "../agent/looking";
-import { describeEditor } from "./editor";
-import { currentSurface, type PageSurface } from "./surfaces";
+import type { PageSurface } from "./surfaces";
 import { always, done, NOTHING, refused, type Action } from "./types";
 
 const SELECTION_LIMIT = 2000;
 /** About 3,000 words: a long draft's start and most of an ordinary page, without filling the model's window. */
 const CONTENT_LIMIT = 20000;
 
-const snapshot = (available: () => string[]): Action<PageSurface, Record<string, never>> => ({
+/** What only the registry knows: the ui tools that can run now, and the open editor in words (null when none is open). */
+type Around = { tools: () => string[]; editor: () => object | null };
+
+const snapshot = (around: Around): Action<PageSurface, Record<string, never>> => ({
   id: "ui.snapshot",
   tier: "T0",
   agent: {
@@ -22,7 +24,7 @@ const snapshot = (available: () => string[]): Action<PageSurface, Record<string,
   run: (surface) => {
     const page = surface.read();
     const selection = page.selection.trim();
-    const editor = currentSurface("editor");
+    const editor = around.editor();
     const seen = {
       path: page.pathname,
       kind: pageKind(page.pathname),
@@ -31,8 +33,8 @@ const snapshot = (available: () => string[]): Action<PageSurface, Record<string,
       selection_cut: selection.length > SELECTION_LIMIT,
       content: page.text.slice(0, CONTENT_LIMIT),
       content_cut: page.text.length > CONTENT_LIMIT,
-      ...(editor ? { editor: describeEditor(editor) } : {}),
-      available_tools: available(),
+      ...(editor ? { editor } : {}),
+      available_tools: around.tools(),
     };
     return { ok: true, content: seen, outside: page.outside };
   },
@@ -55,7 +57,7 @@ const openPage: Action<PageSurface, { path: string }> = {
   },
 };
 
-/** The actions of any page. `available` names the ui tools that can run now, which only the registry knows. */
-export function pageActions(available: () => string[]) {
-  return { snapshot: snapshot(available), openPage };
+/** The actions of any page. */
+export function pageActions(around: Around) {
+  return { snapshot: snapshot(around), openPage };
 }
