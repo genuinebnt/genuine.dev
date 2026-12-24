@@ -4,8 +4,10 @@ import { branches, type Pt } from "../branches";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { autumnInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { litter } from "./litter";
 import { orchard } from "./orchard";
 import { autumnStrip } from "./strip";
@@ -19,7 +21,7 @@ const PERIOD = 12;
 export const autumn: MakeCostume = (look, moving) => {
   const strip = onStrip(autumnStrip(look));
   const { light, tone, ground } = look;
-  const { leaves, bark, moss, berry, acornCup } = autumnInks(look);
+  const { leaves, bark, berry, acornCup } = autumnInks(look);
   const fallen = litter(look);
   const { leafInk, maple, oak, acorn, mushroom } = fallen;
   const trees = wood(look);
@@ -45,29 +47,8 @@ export const autumn: MakeCostume = (look, moving) => {
   };
   const site = orchard(look, moving, fallen, trees);
   const { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
-  /** Three mushrooms in a tuft of moss. */
-  const mushrooms = (g: Pen, x: number, y: number, seed: number) => {
-    mushroom(g, x, y + 0.6, 1.15, red, -0.06);
-    mushroom(g, x + 11, y + 0.6, 0.8, rust, 0.1);
-    mushroom(g, x - 8, y + 0.6, 0.6, red, -0.12);
-    const q = seeded(seed);
-    g.strokeStyle = tone(light ? 0.6 : 0.5, moss);
-    g.lineWidth = 0.6;
-    for (let dx = -12; dx < 17; dx += 2.4) {
-      g.beginPath();
-      g.moveTo(x + dx, y + 0.4);
-      g.lineTo(x + dx + (q() - 0.5) * 3, y - 2 - q() * 4);
-      g.stroke();
-    }
-  };
-
-  const card = ({ box, index }: Part): Drawing => {
-    const hasMushrooms = index % 3 === 2 && box.h > 60;
-    const drawing = gusty(box, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index + 7, lying, (g) => {
-      if (hasMushrooms) mushrooms(g, box.w - 36, 0, index + 90);
-    });
-    return hasMushrooms ? { ...drawing, area: { ...drawing.area, y: -18, h: drawing.area.h + 6 } } : drawing;
-  };
+  const { onCards, trifle } = keepsakes(look, { fallen, trees, site });
+  const card = ({ box, index }: Part): Drawing => gusty(box, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index + 7, lying);
 
   /** The progress ring is a wreath of leaves and berries. */
   const wreath = ({ box }: Part): Drawing => ({
@@ -228,7 +209,7 @@ export const autumn: MakeCostume = (look, moving) => {
     const { box, index } = part;
     switch (part.kind) {
       case "card":
-        return card(part);
+        return withStanding(part, () => card(part), onCards);
       case "tile":
         return {
           area: { x: -4, y: -18, w: box.w + 8, h: box.h + 22 },
@@ -236,13 +217,25 @@ export const autumn: MakeCostume = (look, moving) => {
             // The moon is low enough to light the tiles under it.
             if (!light) rimLight(g, box, 1046 - part.sheetX, 140, 0.42, [244, 176, 96]);
             scatter(g, box, 6, index + 23, lying);
-            if (index === 1) mushrooms(g, box.w - 34, 0, 92);
+            trifleOn.tile(g, box, index, trifle);
           },
         };
       case "button":
-        return { area: edge(box, 9, 4), still: (g) => scatter(g, box, 2, index + 41, lying) };
+        return {
+          area: edge(box, 13, 4),
+          still: (g) => {
+            scatter(g, box, 2, index + 41, lying);
+            trifleOn.button(g, box, index, trifle);
+          },
+        };
       case "bar":
-        return { area: edge(box, 9, 4), still: (g) => scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying) };
+        return {
+          area: edge(box, 13, 4),
+          still: (g) => {
+            scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
+            trifleOn.bar(g, box, index, trifle);
+          },
+        };
       case "avatar":
         return leavesBehind(part);
       case "rule":
@@ -286,7 +279,7 @@ export const autumn: MakeCostume = (look, moving) => {
   };
 
   // ── The footer: leaves in heaps under the trees, a hedgehog beside the largest ──
-  const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground: base, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     const timeline = (g: Pen, bar: Box, i: number, q: () => number) => {
       const x = bar.x + bar.w / 2;
@@ -317,9 +310,10 @@ export const autumn: MakeCostume = (look, moving) => {
         area: { x: 0, y: -100, w, h: 100 + Math.max(8, base) },
         still: (g) => {
           const q = seeded(55);
-          tree(g, 701, fromRight(1398), 1, 92, 0, light ? 0.8 : 0.62);
-          tree(g, 702, fromRight(1340), 1, 64, 1, light ? 0.72 : 0.54);
-          tree(g, 703, 38, 1, 70, 2, light ? 0.76 : 0.58);
+          const tall = isLow ? 0.5 : 1;
+          tree(g, 701, fromRight(1398), 1, 92 * tall, 0, light ? 0.8 : 0.62);
+          tree(g, 702, fromRight(1340), 1, 64 * tall, 1, light ? 0.72 : 0.54);
+          tree(g, 703, 38, 1, 70 * tall, 2, light ? 0.76 : 0.58);
           /** How high the leaves lie `x` along a page 1440 wide. */
           const heap = (x: number) =>
             Math.max(0, 1 - Math.abs(x - 1250) / 92) ** 1.3 * 15 +
@@ -340,7 +334,11 @@ export const autumn: MakeCostume = (look, moving) => {
           }
           g.restore();
           scatter(g, { x: 0, y: 0, w, h: 200, r: 0 }, 20, 96, lying, { pile: 0.1, run: 260 });
-          if (field) scatter(g, field, 5, 97, lying);
+          site.crate(g, fromRight(1092), 0, 5);
+          if (field) {
+            scatter(g, field, 5, 97, lying);
+            trifle(g, field.x + field.w - 26, 0, { y: field.y });
+          }
           mushroom(g, fromRight(1140), 0.4, 1.2, red, -0.05);
           mushroom(g, fromRight(1152), 0.4, 0.8, rust, 0.1);
           mushroom(g, 118, 0.4, 1, red, 0.06);
@@ -360,7 +358,7 @@ export const autumn: MakeCostume = (look, moving) => {
             maple(
               g,
               from - p * 40 + Math.sin(p * 12 + i) * 10,
-              -96 + p * 90,
+              (-96 + p * 90) * (isLow ? 0.58 : 1),
               p * 8 + i,
               8 + (i % 3),
               tone(0.8, leaves[i % 5]),

@@ -374,5 +374,5 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     };
   };
 
-  return { beyond, besideTitle, nobodyHome, fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, fullMoon, oldHouse, strewn, soil };
+  return { beyond, besideTitle, nobodyHome, fence, bareTree, owl, cauldron, broom, hat, carved, heap, sheaf, cart, farWood, fullMoon, oldHouse, strewn, soil };
 }

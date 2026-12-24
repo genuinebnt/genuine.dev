@@ -120,6 +120,8 @@ export type Footer = {
   field: Box | null;
   bars: Box[];
   ground: number;
+  /** On a phone a card ends right above, so nothing here is taller than about 58. */
+  isLow: boolean;
 };
 
 /** One festival, drawn for one look. Everything in it keeps still when `moving` is off, and nothing is left hanging in the air. */
