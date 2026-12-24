@@ -1,6 +1,8 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { nightSkyIcon } from "./icon";
 import { nightInks } from "./inks";
 
@@ -23,10 +25,13 @@ export const nightSkyAlive = (look: Look): Alive => {
       k.draw(g, `M${x - 8} ${y - 5}v5M${x - 3} ${y - 5}v5`, 0.6);
       return k.form(g, `M${x + 4} ${y}V${y - 8}Q${x + 8} ${y - 13} ${x + 12} ${y - 8}V${y}Z`, k.wash([200, 116, 84], 0.85), 0.5);
     }
-    if (!light) glow(g, x + 12, y - 8, 26, lamp, 0.4);
-    k.form(g, `M${x - 6} ${y}L${x + 11} ${y - 22}L${x + 30} ${y}Z`, light ? k.wash([112, 158, 146], 0.8) : "rgb(176,150,104)", 0.6);
-    k.form(g, `M${x + 11} ${y - 22}L${x + 30} ${y}L${x + 21} ${y}Z`, light ? k.wash([82, 126, 118], 0.8) : "rgb(120,108,88)", 0.5);
-    k.form(g, `M${x + 11} ${y - 20}L${x + 14} ${y}H${x + 4}Z`, light ? k.wash([58, 84, 88], 0.7) : `rgb(${lamp})`, 0.5);
+    // A lamp hangs in the tent, and it shines through the cloth.
+    const on = look.isLit(1);
+    if (on) glow(g, x + 12, y - 8, 26, light ? EVENING_LAMP : lamp, light ? 0.6 : 0.4);
+    const cloth = (lit: Rgb, unlit: Rgb, strength: number) => (on ? `rgb(${lit})` : k.wash(unlit, light ? strength : strength * 0.5));
+    k.form(g, `M${x - 6} ${y}L${x + 11} ${y - 22}L${x + 30} ${y}Z`, cloth(light ? [236, 206, 142] : [176, 150, 104], [112, 158, 146], 0.8), 0.6);
+    k.form(g, `M${x + 11} ${y - 22}L${x + 30} ${y}L${x + 21} ${y}Z`, cloth(light ? [168, 170, 130] : [120, 108, 88], [82, 126, 118], 0.8), 0.5);
+    k.form(g, `M${x + 11} ${y - 20}L${x + 14} ${y}H${x + 4}Z`, cloth(light ? [255, 207, 96] : lamp, [58, 84, 88], 0.7), 0.5);
     if (chapter < 2) return;
     // The friend sits in a blanket and points up.
     const at = x - 20;
@@ -78,7 +83,7 @@ export const nightSkyAlive = (look: Look): Alive => {
       face: { up: 29, ink: "#fff3cf" },
     },
     tale: { chapters: 4, draw: camp },
-    lamps: [],
+    lamps: leftOut("Each is lit where it is drawn: in the slit of the dome, in two windows and inside the tent."),
     secret: { spot: { x: 990, y: 58, w: 40, h: 40 }, draw: wish },
   };
 };

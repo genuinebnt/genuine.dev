@@ -1,7 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches } from "../branches";
-import { TAU, haze, seeded, type Look, type Pen } from "../look";
-import { twilight } from "../twilight";
+import { TAU, glow, haze, seeded, type Look, type Pen } from "../look";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { bats } from "./bats";
 import { halloweenInks } from "./inks";
 import { pumpkins } from "./pumpkin";
@@ -18,7 +18,7 @@ const AWAY = [
 
 /** A great moon behind a bare bough, bats in front of it, a cottage with its lamps lit, and three pumpkins in the grass. */
 export function moonrise(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, hour, isLit } = look;
   const { aside, stamp, sky } = backdrop(look);
   const { wash: evening } = twilight(look, 170);
   const { fallen, lamp: warm } = halloweenInks(look);
@@ -31,6 +31,10 @@ export function moonrise(look: Look) {
   const mr = 94;
   /** Where the carved pumpkin stands. */
   const px = 1296;
+
+  const shed = light ? EVENING_LAMP : warm;
+  /** Whether the big pumpkin has its candle lit: it is among the first. */
+  const isSmiling = isLit(5);
 
   /** One flat disc, a little lighter to one side, with soft seas. */
   const moon = (g: Pen) => {
@@ -104,6 +108,9 @@ export function moonrise(look: Look) {
     g.globalAlpha = 1;
     g.fillStyle = e;
     g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+    // A moon that comes up while the sky is red has some of it.
+    g.fillStyle = `rgba(${light ? [255, 206, 150] : [240, 150, 100]},${(light ? 0.5 : 0.22) * hour.warm})`;
+    g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
   };
 
   /** A cottage on a far hill: two gables, a chimney, tiles, a round window and a low fence. */
@@ -112,8 +119,13 @@ export function moonrise(look: Look) {
       hy = 170,
       k = tone(light ? 0.12 : 0.13),
       k2 = tone(light ? 0.2 : 0.2),
-      roof = tone(light ? 0.27 : 0.27),
-      lamp = light ? tone(0.3, [96, 122, 150]) : tone(0.92, [252, 204, 126]);
+      roof = tone(light ? 0.27 : 0.27);
+    /** The glass of the window at x, y, which has its own turn. */
+    const glass = (x: number, y: number) => {
+      const on = isLit(x);
+      if (on && light) glow(g, x, y, 8, EVENING_LAMP, 0.55);
+      return on ? (light ? "#ffd670" : tone(0.92, [252, 204, 126])) : tone(light ? 0.3 : 0.1, [96, 122, 150]);
+    };
     const f = g.createLinearGradient(0, hy - 8, 0, hy + 70);
     f.addColorStop(0, k);
     f.addColorStop(1, ground);
@@ -160,7 +172,7 @@ export function moonrise(look: Look) {
     }
     g.stroke();
     const pane = (x: number, y: number, w: number, h: number) => {
-      g.fillStyle = lamp;
+      g.fillStyle = glass(x + w / 2, y + h / 2);
       g.beginPath();
       g.roundRect(x, y, w, h, 0.6);
       g.fill();
@@ -175,7 +187,7 @@ export function moonrise(look: Look) {
     };
     pane(3.4, -11.4, 5.4, 5.6);
     pane(12.4, -11.4, 5.4, 5.6);
-    g.fillStyle = lamp;
+    g.fillStyle = glass(-10, -21.4);
     g.beginPath();
     g.arc(-10, -21.4, 2, 0, TAU);
     g.fill();
@@ -186,7 +198,7 @@ export function moonrise(look: Look) {
     g.quadraticCurveTo(-10, -11.6, -6.4, -7);
     g.lineTo(-6.4, 2);
     g.fill();
-    g.fillStyle = lamp;
+    g.fillStyle = glass(-10, -5.6);
     g.fillRect(-11.2, -6.6, 2.4, 2);
     g.strokeStyle = roof;
     g.lineWidth = 0.8;
@@ -321,8 +333,9 @@ export function moonrise(look: Look) {
     evening(g);
     {
       const h = g.createRadialGradient(mx, my, mr * 0.96, mx, my, mr * 1.5);
-      h.addColorStop(0, light ? "rgba(255,255,255,.55)" : "rgba(238,226,196,.1)");
-      h.addColorStop(1, light ? "rgba(255,255,255,0)" : "rgba(238,226,196,0)");
+      const halo = [255, 255 - 30 * hour.warm, 255 - 75 * hour.warm];
+      h.addColorStop(0, light ? `rgba(${halo},.55)` : "rgba(238,226,196,.1)");
+      h.addColorStop(1, light ? `rgba(${halo},0)` : "rgba(238,226,196,0)");
       g.fillStyle = h;
       g.fillRect(mx - mr * 1.5, my - mr * 1.5, mr * 3, mr * 3);
     }
@@ -403,8 +416,8 @@ export function moonrise(look: Look) {
 
   /** How bright the light in the pumpkin burns: it never quite holds still. */
   const flame = (q: number) => 1 - 0.06 * (1 + Math.sin(q * 9)) - 0.05 * (1 + Math.sin(q * 14 + 1));
-  const lightOnGround = (g: Pen, q: number) => {
-    if (light) return;
+  /** The candle's light on the grass. By day's look it holds still, and is drawn with the pumpkins. */
+  const pools = (g: Pen, strength: number) => {
     for (const [x, y, R, flat, alpha] of [
       [px, 164, 72, 0.9, 0.13],
       [px - 4, 184, 60, 0.17, 0.42],
@@ -413,12 +426,15 @@ export function moonrise(look: Look) {
       g.translate(x, y);
       g.scale(1, flat);
       const pool = g.createRadialGradient(0, 0, 2, 0, 0, R);
-      pool.addColorStop(0, `rgba(${warm},${alpha * flame(q)})`);
-      pool.addColorStop(1, `rgba(${warm},0)`);
+      pool.addColorStop(0, `rgba(${shed},${alpha * strength})`);
+      pool.addColorStop(1, `rgba(${shed},0)`);
       g.fillStyle = pool;
       g.fillRect(-R, -R, R * 2, R * 2);
       g.restore();
     }
+  };
+  const lightOnGround = (g: Pen, q: number) => {
+    if (isSmiling && !light) pools(g, flame(q));
   };
   /** How high the cottage's hill is at x: the two curves it is drawn with, searched for the point above x. */
   const cottageHill = (x: number) => {
@@ -448,29 +464,31 @@ export function moonrise(look: Look) {
     for (const { x, base, size, place } of [...small].sort((a, b) => a.base - b.base)) {
       const carved = place < look.finished;
       const height = 13.4 + (place % 3) * 1.6;
-      if (carved && !light) {
+      const on = carved && isLit(x);
+      if (on) {
         g.save();
         g.translate(x, base);
         g.scale(1, 0.3);
         const pool = g.createRadialGradient(0, 0, 0, 0, 0, 34 * size);
-        pool.addColorStop(0, `rgba(${warm},.4)`);
-        pool.addColorStop(1, `rgba(${warm},0)`);
+        pool.addColorStop(0, `rgba(${shed},${light ? 0.6 : 0.4})`);
+        pool.addColorStop(1, `rgba(${shed},0)`);
         g.fillStyle = pool;
         g.fillRect(-40, -40, 80, 80);
         g.restore();
       }
       pumpkin(g, x, base, size, { H: height, n: 3, seed: 20 + place, lean: ((place % 5) - 2) * 0.03 });
-      if (carved) face(g, x, base - height * size, size, 1);
+      if (carved) face(g, x, base - height * size, size, 1, on);
     }
   };
   const patch = (g: Pen) => {
+    if (isSmiling && light) pools(g, 1);
     smallPumpkins(g);
     pumpkin(g, px + 41, earth(px + 41) + 5, 0.92, { H: 16.6, seed: 5, lean: 0.05 });
     pumpkin(g, px - 37, earth(px - 37) + 8, 0.7, { H: 12.6, n: 3, seed: 9, lean: -0.05 });
     pumpkin(g, px, earth(px) + 11, 1.62, { H: 14.6, seed: 3, leaf: 0.82 });
     grass(g, px - 58, px + 68, 9.6, 0.42);
   };
-  const smiling = (g: Pen, q: number) => face(g, px, earth(px) + 11 - 14.6 * 1.62, 1.62, flame(q));
+  const smiling = (g: Pen, q: number) => face(g, px, earth(px) + 11 - 14.6 * 1.62, 1.62, flame(q), isSmiling);
 
   return { far, passing, lightOnGround, patch, smiling };
 }

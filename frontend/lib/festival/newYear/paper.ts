@@ -1,9 +1,10 @@
 import { TAU, glow, type Look, type Pen, type Rand, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { partyInks } from "./inks";
 
 /** Everything cut from paper: confetti, curled and thrown ribbons, balloons, and a string of lamps and flags. */
 export function partyPaper(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { gold, cream, paper, lamp } = partyInks(look);
 
   /** One piece of confetti; `turn` is how much of its face shows. */
@@ -148,11 +149,12 @@ export function partyPaper(look: Look) {
       } else {
         g.fillStyle = tone(0.6);
         g.fillRect(-1.2, -0.6, 2.4, 2.4);
-        if (!light) {
+        const on = isLit(x0 + i);
+        if (on) {
           const a = 0.42 + 0.06 * Math.sin((t * TAU) / 2 + i * 2);
-          glow(g, 0, 4.8, 14, lamp, a);
+          glow(g, 0, 4.8, 14, light ? EVENING_LAMP : lamp, a);
         }
-        g.fillStyle = light ? "#fbeecb" : "#ffe3a6";
+        g.fillStyle = on ? "#ffe3a6" : light ? "#fbeecb" : tone(0.5, lamp);
         g.strokeStyle = light ? tone(0.6, gold) : "transparent";
         g.lineWidth = 0.6;
         g.beginPath();

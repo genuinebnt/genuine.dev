@@ -1,4 +1,5 @@
 import { TAU, type Look, type Pen } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { springInks } from "./inks";
 
 /** The lanterns in the bough and the cranes that fly past. */
@@ -6,7 +7,7 @@ export function passing(look: Look) {
   const { light, tone } = look;
   const { bark: BARK } = springInks(look);
 
-  /** A paper lantern on a cord `len` long: ribs of split bamboo, black caps, a tassel. Red when `k`; `on` is how bright it burns. */
+  /** A paper lantern on a cord `len` long: ribs of split bamboo, black caps, a tassel. Red when `k`; `on` is how bright it burns, 0 before it is lit. */
   const lantern = (g: Pen, x: number, y0: number, len: number, S: number, sw: number, k: boolean, on: number) => {
     g.save();
     g.translate(x, y0);
@@ -19,10 +20,11 @@ export function passing(look: Look) {
     g.stroke();
     g.translate(0, len + 10 * S);
     g.scale(S, S);
-    if (!light) {
+    if (on) {
+      const shed = light ? EVENING_LAMP : [255, 184, 110];
       const G = g.createRadialGradient(0, 0, 2, 0, 0, 30);
-      G.addColorStop(0, `rgba(255,184,110,${0.34 * on})`);
-      G.addColorStop(1, "rgba(255,184,110,0)");
+      G.addColorStop(0, `rgba(${shed},${(light ? 0.6 : 0.34) * on})`);
+      G.addColorStop(1, `rgba(${shed},0)`);
       g.fillStyle = G;
       g.fillRect(-30, -30, 60, 60);
     }
@@ -36,7 +38,14 @@ export function passing(look: Look) {
     };
     P();
     const G = g.createRadialGradient(-1, 1, 1, 0, 0, 11);
-    if (light) {
+    if (!on && !light) {
+      G.addColorStop(0, tone(0.5, k ? [206, 84, 62] : [214, 200, 184]));
+      G.addColorStop(1, tone(0.34, k ? [168, 60, 42] : [192, 160, 130]));
+    } else if (on && light) {
+      G.addColorStop(0, k ? "#ffd79a" : "#fff0c0");
+      G.addColorStop(0.55, k ? "#f4825a" : "#ffd488");
+      G.addColorStop(1, k ? "#cf4f38" : "#e6ae6a");
+    } else if (light) {
       G.addColorStop(0, k ? "#ee8a6c" : "#fffaf2");
       G.addColorStop(1, k ? "#cf4f38" : "#ecdccb");
     } else {

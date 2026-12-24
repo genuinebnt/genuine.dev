@@ -281,7 +281,7 @@ export const newYear: MakeCostume = (look, moving) => {
         area: { x: 0, y: -110, w, h: 110 + Math.max(8, base) },
         still: (g) => {
           const shade = light ? 0.18 : 0.17;
-          const lit = light ? 0.12 : 0.34;
+          const lit = [0.12, 0.34] as const;
           town(g, 77, Math.max(130, fromRight(1030)), fromRight(1446), 1, 14, isLow ? 34 : 46, shade, lit, (x) => 0.45 + 0.55 * smooth((x - fromRight(1010)) / 260));
           town(g, 78, -6, 112, 1, 10, 34, shade, lit);
           g.fillStyle = tone(0.3);

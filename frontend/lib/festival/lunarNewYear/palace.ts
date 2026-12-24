@@ -1,12 +1,15 @@
 import { TAU, glow, type Look, type Pen } from "../look";
 import { fill } from "../pen";
+import { EVENING_LAMP } from "../twilight";
 import { lunarInks } from "./inks";
 
 /** The old palace buildings: halls with curved roofs of gold tiles on white stone, and a pagoda. */
 export function palace(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, hour, isLit } = look;
   const { red, deep, gold, stone, lamp, wall, tile, jade } = lunarInks(look);
-  const lit = light ? tone(0.42, [214, 160, 96]) : "rgb(255,206,132)";
+  const shed = light ? EVENING_LAMP : lamp;
+  /** Paper windows: each has its own turn in the evening. */
+  const paper = (place: number) => (isLit(place) ? (light ? "#ffd670" : "rgb(255,206,132)") : tone(light ? 0.42 : 0.2, [214, 160, 96]));
   const lacquer = tone(light ? 0.8 : 0.5, red);
   const dark = tone(light ? 0.84 : 0.34, deep);
   const glaze = tone(light ? 0.74 : 0.5, gold);
@@ -111,12 +114,12 @@ export function palace(look: Look) {
     const w = (x1 - x0) / bays;
     g.fillStyle = dark;
     g.fillRect(x0, top, x1 - x0, foot - top);
-    if (!light) glow(g, (x0 + x1) / 2, (top + foot) / 2 + 3, (x1 - x0) * 0.62, lamp, glowing);
+    if (hour.lamps) glow(g, (x0 + x1) / 2, (top + foot) / 2 + 3, (x1 - x0) * 0.62, shed, glowing * hour.lamps);
     for (let i = 0; i < bays; i++) {
       const x = x0 + i * w + 1.6;
       const W = w - 3.2;
-      g.fillStyle = lit;
-      g.globalAlpha = light ? 0.8 : 0.9;
+      g.fillStyle = paper(i);
+      g.globalAlpha = light && !isLit(i) ? 0.8 : 0.9;
       g.fillRect(x, top + 1.6, W, (foot - top) * 0.62);
       g.globalAlpha = 1;
       g.strokeStyle = dark;
@@ -237,8 +240,8 @@ export function palace(look: Look) {
       g.fillRect(cx - half, y - h, half * 2, h);
       g.fillStyle = lacquer;
       for (const s of [-1, -0.42, 0.42, 1]) g.fillRect(cx + s * half - 0.7, y - h, 1.4, h);
-      if (!light) glow(g, cx, y - h / 2, 15, lamp, 0.24);
-      g.fillStyle = lit;
+      if (isLit(i)) glow(g, cx, y - h / 2, 15, shed, light ? 0.4 : 0.24);
+      g.fillStyle = paper(i);
       g.beginPath();
       g.roundRect(cx - half * 0.24, y - h + 2, half * 0.48, h - 2, [half * 0.24, half * 0.24, 0, 0]);
       g.fill();
