@@ -41,7 +41,8 @@ checked by the script, not by review.
 
 Invariants that the types and tests hold: a run is in exactly one state; a terminal state ignores later events; a denied or unknown call never
 runs; `EffectClass` has no variant for publish, delete, send or deploy, so no tool can claim one; limits are checked on every step; the same
-stagnation pattern is nudged once and then stops the run.
+stagnation pattern is nudged once and then stops the run. An answer that says a change was made when no tool was called for
+one (`ModelFinished.unmade_change`) is sent back once in the same way; the second answer stands.
 
 ## 3. The wire contract (schema)
 

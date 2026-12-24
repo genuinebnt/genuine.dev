@@ -526,9 +526,84 @@ mod tests {
 
         let after = applied(DRAFT, &drawn);
         assert!(
-            after.contains("@step api, api -> log: The API writes to the log.\n:::"),
+            after.contains("@step api, api -> log, log: The API writes to the log.\n:::"),
             "{after}"
         );
+    }
+
+    #[test]
+    fn a_block_that_says_what_a_paragraph_said_takes_its_place_but_never_a_headings() {
+        let body = "## Setup\n\nFirst this, then that.\n\nLast paragraph.\n";
+        let turn = |after: &str| {
+            json!({ "after": after, "in_place": true, "directive": "steps",
+                "body": ":::step \"This\"\nDo it.\n:::\n:::step \"That\"\nDo that.\n:::" })
+        };
+
+        let (edit, _) = proposed(Operation::InsertBlock, body, &turn("First this")).expect("edit");
+        let after = applied(body, &edit);
+        assert!(after.starts_with("## Setup\n\n:::steps\n"), "{after}");
+        assert!(!after.contains("First this"), "{after}");
+        assert!(after.ends_with(":::\n\nLast paragraph.\n"), "{after}");
+
+        assert!(proposed(Operation::InsertBlock, body, &turn("Setup")).is_err());
+    }
+
+    #[test]
+    fn a_drawing_that_follows_the_text_has_enough_steps_to_scroll_through() {
+        let draw = |steps: usize| {
+            let step = json!({ "parts": ["log"], "text": "The API writes to the log." });
+            json!({ "after": "Intro", "caption": "Write path", "follow": true,
+                "nodes": [{ "id": "api", "label": "API" }, { "id": "log", "label": "Log" }],
+                "edges": [{ "from": "api", "to": "log" }], "steps": vec![step; steps] })
+        };
+
+        assert!(proposed(Operation::InsertDiagram, DRAFT, &draw(2)).is_err());
+        let (drawn, _) = proposed(Operation::InsertDiagram, DRAFT, &draw(3)).expect("drawn");
+        assert!(applied(DRAFT, &drawn).contains("@step log: The API"));
+    }
+
+    #[test]
+    fn a_step_lights_the_arrow_between_its_boxes_and_the_boxes_at_the_ends_of_its_arrow() {
+        let draw = json!({ "after": "Intro", "caption": "Write path",
+            "nodes": [{ "id": "api", "label": "API" }, { "id": "log", "label": "Log" }],
+            "edges": [{ "from": "api", "to": "log" }],
+            "steps": [{ "parts": ["api", "log"], "text": "The API writes." }, { "parts": ["api -> log"], "text": "It is there." }] });
+
+        let (drawn, _) = proposed(Operation::InsertDiagram, DRAFT, &draw).expect("drawn");
+
+        let after = applied(DRAFT, &drawn);
+        assert!(
+            after.contains("@step api, log, api -> log: The API writes."),
+            "{after}"
+        );
+        assert!(
+            after.contains("@step api -> log, api, log: It is there."),
+            "{after}"
+        );
+    }
+
+    #[test]
+    fn a_drawing_that_says_a_paragraph_again_has_to_take_its_place() {
+        let said = "A worker opens a transaction and asks for the oldest rows nobody holds. Postgres locks every row it returns and steps over rows another worker locked already.";
+        let body = format!("## Taking\n\n{said}\n\nLast paragraph.\n");
+        let draw = |after: &str, in_place: bool| {
+            let step = |text: &str| json!({ "parts": ["worker"], "text": text });
+            json!({ "after": after, "in_place": in_place, "caption": "Taking a batch", "follow": true,
+                "nodes": [{ "id": "worker", "label": "Worker" }],
+                "steps": [step("The worker opens a transaction."), step("It asks for the oldest rows nobody holds; Postgres locks every row it returns."),
+                    step("It steps over rows another worker locked already.")] })
+        };
+
+        let refused = proposed(Operation::InsertDiagram, &body, &draw("Taking", false));
+        assert!(refused.is_err_and(|error| error.message.contains("\"A worker opens")));
+
+        let (edit, _) = proposed(
+            Operation::InsertDiagram,
+            &body,
+            &draw("A worker opens", true),
+        )
+        .expect("drawn");
+        assert!(!applied(&body, &edit).contains(said));
     }
 
     #[test]

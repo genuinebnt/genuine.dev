@@ -35,6 +35,7 @@ async fn log_a_set(pool: &PgPool, run: Uuid, seq: u64, id: &str, args: Value, su
         usage: Usage::default(),
         calls: vec![call.clone()],
         attempts: 0,
+        unmade_change: false,
     };
     let answered = Event::ToolResult {
         now_ms: 0,

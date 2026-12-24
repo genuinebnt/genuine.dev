@@ -85,21 +85,58 @@ pub fn language_of(subject: &Subject) -> Result<Language, CasesError> {
         })
 }
 
-const CASES_SYSTEM: &str = "You find the inputs that a block of code from a technical blog post may not handle. Each one is RUN \
-    in a sandbox, so you write the input and the call; you never say what happens. Name 3 to 5 cases that differ in kind: \
-    nothing at all, one more than there is, zero, a negative or very large number, repeated values, text that is not ASCII, \
-    exactly at a limit, two at once. Leave out what the types already rule out, and what the text of the code already refuses.\n\
-    Answer with ONLY a JSON array. Each item is an object:\n\
-    \"name\": the case in plain words, at most 6 words, such as \"More asked for than there are\";\n\
-    \"input\": the input in at most 6 words, such as \"3 jobs, size 10\";\n\
-    \"trial\": {\"setup\", \"arrange\", \"call\", \"says\"}, or leave it out and give \"cannot\": one sentence on what the sandbox lacks.\n\
-    \"setup\": only imports and types the block uses and does not declare, as small as they can be; in Rust derive Debug and Clone. \"\" when nothing is missing.\n\
-    \"arrange\": the statements that make the input; \"\" when the call holds it.\n\
-    \"call\": ONE expression that calls the block's own code. Its value is printed, with {:?} in Rust, repr() in Python and inspect() in \
-    JavaScript, so end it in something short that shows the result, such as .len() for a long list.\n\
-    \"says\": a sentence with {} where the value goes, such as \"Returns {} jobs\", or \"\" for \"Returns {}\".\n\
-    The program is your setup, the block exactly as it is, your arrange, then your call. Never repeat or change the block. The sandbox has \
-    the language's standard library and no network, database, files or packages.";
+const CASES_SYSTEM: &str = r##"You find the inputs that a block of code from a technical blog post may not handle. Each one is RUN in a sandbox, so you write the input and the call; you never say what happens. Name 3 to 5 cases that differ in kind: nothing at all, one more than there is, zero, a negative or very large number, repeated values, text that is not ASCII, exactly at a limit, two at once. Put the ones most likely to break it first. Leave out what the types already rule out, and what the code itself already refuses.
+Answer with ONLY a JSON array of objects like this one:
+[{"name": "More asked for than there are", "input": "3 jobs, size 10", "setup": "#[derive(Debug, Clone)]\nstruct Job;", "arrange": "let jobs = vec![Job; 3];", "call": "next_batch(&jobs, 10).len()", "says": "Returns {} jobs"}]
+"name": the case in plain words, at most 6 words.
+"input": the input in at most 6 words.
+"setup": only imports and types the block uses and does not declare, as small as they can be; in Rust derive Debug and Clone. "" when nothing is missing.
+"arrange": the statements that make the input; "" when the call holds it.
+"call": ONE expression that calls the block's own code. The sandbox prints its value by itself, so never turn it into text or print it; end it in something short that shows the result, such as .len() for a long list.
+"says": only when the value is a count, "Returns {}" and what was counted, as above; "" for every other value.
+When the sandbox lacks what a case needs, give "name", "input" and "cannot" alone: "cannot" is one sentence on what is missing. When the block itself needs a database, a network or a package, answer with one such object.
+The program is your setup, the block exactly as it is, your arrange, then your call. Never repeat or change the block. The sandbox has the language's standard library and no network, database, files or packages."##;
+
+/// A case as the model writes it: every part side by side, because a model asked for one object inside another leaves the
+/// inner one out.
+#[derive(Serialize, Deserialize)]
+struct Written {
+    name: String,
+    #[serde(default)]
+    input: String,
+    #[serde(flatten)]
+    trial: Option<Trial>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cannot: Option<String>,
+}
+
+impl From<&Case> for Written {
+    fn from(case: &Case) -> Self {
+        Self {
+            name: case.name.clone(),
+            input: case.input.clone(),
+            trial: case.trial.clone(),
+            cannot: case.cannot.clone(),
+        }
+    }
+}
+
+impl Written {
+    /// The case, when it has a name and either a call or a reason.
+    fn into_case(self) -> Option<Case> {
+        let trial = self.trial.filter(|trial| !trial.call.trim().is_empty());
+        let cannot = self
+            .cannot
+            .filter(|why| trial.is_none() && !why.trim().is_empty());
+        let is_whole = !self.name.trim().is_empty() && (trial.is_some() || cannot.is_some());
+        is_whole.then_some(Case {
+            name: self.name,
+            input: self.input,
+            trial,
+            cannot,
+        })
+    }
+}
 
 fn cases_prompt(subject: &Subject, unbuilt: &[Unbuilt]) -> String {
     let mut prompt = format!(
@@ -118,7 +155,7 @@ fn cases_prompt(subject: &Subject, unbuilt: &[Unbuilt]) -> String {
     }
     prompt.push_str("\nThese cases did not build. Write the same cases again, in the same order and with the same names, so that they do:\n");
     for Unbuilt { case, error } in unbuilt {
-        let written = serde_json::to_string(case).unwrap_or_default();
+        let written = serde_json::to_string(&Written::from(case)).unwrap_or_default();
         let error: String = error.chars().take(SETUP_ERROR_CHARS).collect();
         prompt.push_str(&format!("{written}\nThe error:\n{error}\n\n"));
     }
@@ -155,7 +192,7 @@ pub async fn find_cases<M: TextModel>(
     Ok(cases)
 }
 
-/// The cases of the model's answer that can be shown: each has a name and either a call or a reason.
+/// The cases of the model's answer that can be shown.
 fn read_cases(answer: &str) -> Vec<Case> {
     let items: Vec<serde_json::Value> = answer
         .find('[')
@@ -165,16 +202,8 @@ fn read_cases(answer: &str) -> Vec<Case> {
         .unwrap_or_default();
     items
         .into_iter()
-        .filter_map(|item| serde_json::from_value::<Case>(item).ok())
-        .filter_map(|mut case| {
-            case.trial = case.trial.filter(|trial| !trial.call.trim().is_empty());
-            case.cannot = case
-                .cannot
-                .filter(|why| case.trial.is_none() && !why.trim().is_empty());
-            let is_whole =
-                !case.name.trim().is_empty() && (case.trial.is_some() || case.cannot.is_some());
-            is_whole.then_some(case)
-        })
+        .filter_map(|item| serde_json::from_value::<Written>(item).ok())
+        .filter_map(Written::into_case)
         .take(MAX_CASES)
         .collect()
 }
@@ -350,13 +379,29 @@ mod tests {
     #[test]
     fn a_case_needs_a_name_and_a_call_or_a_reason() {
         let cases = read_cases(
-            r#"Here: [{"name":"None at all","input":"0 jobs","trial":{"call":"take(&[], 1)"}},
+            r#"Here: [{"name":"None at all","input":"0 jobs","setup":"struct Job;","call":"take(&[], 1)"},
                 {"name":"Two workers","cannot":"It needs a database."},
-                {"name":"Empty","trial":{"call":" "}},
-                {"trial":{"call":"x"}}]"#,
+                {"name":"Empty","call":" "},
+                {"call":"x"}]"#,
         );
         let names: Vec<_> = cases.iter().map(|case| case.name.as_str()).collect();
         assert_eq!(names, ["None at all", "Two workers"]);
+        let setup = cases[0].trial.as_ref().map(|trial| trial.setup.as_str());
+        assert_eq!(setup, Some("struct Job;"));
+    }
+
+    #[test]
+    fn a_case_to_write_again_is_shown_in_the_form_it_is_asked_for() {
+        let unbuilt = [Unbuilt {
+            case: read_cases(r#"[{"name":"None at all","call":"take(&[], 1)"}]"#).remove(0),
+            error: "cannot find type".to_owned(),
+        }];
+        let prompt = cases_prompt(&subject(), &unbuilt);
+        let shown = prompt.lines().find(|line| line.starts_with('{'));
+        assert_eq!(
+            read_cases(&format!("[{}]", shown.expect("the case"))).len(),
+            1
+        );
     }
 
     #[tokio::test]

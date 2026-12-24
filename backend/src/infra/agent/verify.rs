@@ -130,7 +130,7 @@ fn rule_findings(prose: &[Prose], quote: &str) -> Vec<Finding> {
                 format!("`{field}` has a link with nothing in its parentheses"),
             ));
         }
-        if text.to_lowercase().contains("<script") {
+        if split_code(text).0.to_lowercase().contains("<script") {
             found.push(finding(
                 "script tag",
                 format!("`{field}` has a script tag; the site never runs one"),
@@ -185,12 +185,31 @@ pub(super) async fn findings_of_change(before: String, after: String) -> Vec<Fin
         .unwrap_or_default()
 }
 
+/// `text` without what is inside its code fences (a page shows that as code, and a `:::toy` runs it in a frame of its own), and
+/// whether it ends inside one.
+fn split_code(text: &str) -> (String, bool) {
+    let mut open: Option<usize> = None;
+    let mut outside = String::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        let ticks = trimmed.chars().take_while(|c| *c == '`').count();
+        match open {
+            Some(length) if ticks >= length && ticks == trimmed.len() => open = None,
+            Some(_) => {}
+            // With another backtick after them, the first ones are code within a line of text.
+            None if ticks >= 3 && !trimmed[ticks..].contains('`') => open = Some(ticks),
+            None => {
+                outside.push_str(line);
+                outside.push('\n');
+            }
+        }
+    }
+    (outside, open.is_some())
+}
+
 /// Whether `text` ends inside a code fence.
 fn is_left_in_code(text: &str) -> bool {
-    let fences = text
-        .lines()
-        .filter(|line| line.trim_start().starts_with("```"));
-    fences.count() % 2 == 1
+    split_code(text).1
 }
 
 /// Whether `text` has a line that opens a `:::` block. A fragment with only a closer or a body belongs to a block outside
@@ -412,6 +431,15 @@ mod tests {
             rules_on(json!({ "quote": "```rust\nfn a", "replacement": "```rust\nfn b" }))
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_script_is_refused_on_the_page_and_let_through_where_it_is_shown_as_code() {
+        let toy = "Press it.\n\n```html\n<button>Go</button>\n<script>go()</script>\n```\n";
+        assert!(rules_on(json!({ "body": toy })).is_empty());
+
+        let on_the_page = "````\n```\n````\n<script>go()</script>\n";
+        assert_eq!(rules_on(json!({ "body": on_the_page })), ["script tag"]);
     }
 
     #[test]

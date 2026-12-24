@@ -99,6 +99,14 @@ impl Offer {
         }
     }
 
+    /// Whether the run may call a tool that changes something, shown or not.
+    pub(crate) fn can_change_things(&self) -> bool {
+        self.at_hand
+            .iter()
+            .chain(self.closed.values())
+            .any(|allowed| allowed.effect != EffectClass::Read)
+    }
+
     /// Whether `tool` is one the run may call and proposes a change, shown or not.
     pub(crate) fn proposes(&self, tool: &ToolName) -> bool {
         self.at_hand
@@ -359,6 +367,10 @@ impl Tool for OpenTools {
                 .into_iter()
                 .flatten()
                 .filter_map(Value::as_str)
+                // A small model writes several names into one string now and then.
+                .flat_map(|names| names.split(','))
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
                 .collect();
             let mut opened: Vec<&str> = Vec::new();
             let mut unknown = Vec::new();
@@ -614,5 +626,25 @@ mod tests {
         assert_eq!(found("move_block"), ["docs.move_block"]);
         assert!(found("delete").is_empty(), "two tools end that way");
         assert!(found("docs.destroy").is_empty());
+    }
+
+    #[tokio::test]
+    async fn names_written_into_one_string_are_opened_one_by_one() {
+        let opener = OpenTools::new(index()).expect("the opener");
+        let answer = opener
+            .call(
+                ToolContext::detached(
+                    agent_core::RunId(uuid::Uuid::nil()),
+                    CallId::new("c1").expect("a call id"),
+                    "k1".to_owned(),
+                ),
+                json!({ "names": ["docs.delete, run.notes.set"] }),
+            )
+            .await
+            .expect("both are tools");
+        assert_eq!(
+            answer.content[OPENED],
+            json!(["docs.delete", "run.notes.set"])
+        );
     }
 }
