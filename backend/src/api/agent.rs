@@ -2235,12 +2235,12 @@ pub struct AvailableModelsReq {
     route: Option<String>,
 }
 
-/// The model names a provider offers for a key, for the picker in Settings. The key is used for this one request and not kept.
+/// The models a provider offers for a key, for the picker in Settings. The key is used for this one request and not kept.
 pub async fn available_models(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Json(req): Json<AvailableModelsReq>,
-) -> Result<Json<Vec<String>>, ApiError> {
+) -> Result<Json<Vec<model_list::Offered>>, ApiError> {
     let typed = req.api_key.filter(|key| !key.trim().is_empty());
     let key = match (typed, req.route) {
         (Some(key), _) => key,
@@ -2259,7 +2259,7 @@ pub async fn available_models(
     };
     model_list::listed(&account)
         .await
-        .map(|names| Json(model_list::for_chat(names)))
+        .map(|models| Json(model_list::for_chat(models)))
         .map_err(ApiError::BadRequest)
 }
 

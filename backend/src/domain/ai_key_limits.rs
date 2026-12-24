@@ -38,6 +38,7 @@ impl KeyLimits {
             AiProviderKind::Gemini => FREE_GEMINI_CHAT,
             AiProviderKind::Anthropic
             | AiProviderKind::OpenAi
+            | AiProviderKind::OpenRouter
             | AiProviderKind::OpenAiCompatible => Self::default(),
         }
     }
