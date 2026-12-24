@@ -24,7 +24,7 @@ use super::domains::Roster;
 use super::figure_look::{Figures, Shown};
 use super::governor::Governor;
 use super::quota;
-use crate::domain::{AiFeature, AiSettings};
+use crate::domain::{AiFeature, AiSettings, ModelSharing, SmallJobs};
 use crate::error::AppError;
 use crate::infra::ai::resolve_api_key;
 use crate::infra::ai_usage::{self, Call};
@@ -246,7 +246,8 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
 /// How many proposals in a row the verifier turns back before an agent that may move up a size asks the next one for its next step.
 const ESCALATE_AFTER_REJECTIONS: usize = 2;
 
-/// The model that judges proposals, on the route the owner gave the `verifier` agent (its contract's own otherwise). None when the critic is switched off, no route is left, or the model cannot be built: the
+/// The model that judges proposals, on the route the owner gave the `verifier` agent; otherwise the owner's model when it does
+/// their small jobs, and the contract's own route when the lighter one does. None when the critic is switched off, no route is left, or the model cannot be built: the
 /// rules still run, and the proposal is never held up by a fault in the critic.
 fn critic_model(
     models: &agent_runtime::router::Models,
@@ -254,8 +255,13 @@ fn critic_model(
     chosen: &super::route_choice::Choices,
     offered: &[&str],
     routes_off: &std::collections::BTreeSet<String>,
+    small_jobs: SmallJobs,
 ) -> Option<Arc<dyn ModelPort>> {
-    let (own_primary, own_fallback) = roster.critic_route.as_ref()?;
+    let (contract_primary, own_fallback) = roster.critic_route.as_ref()?;
+    let own_primary = match small_jobs {
+        SmallJobs::Readers => contract_primary.as_str(),
+        SmallJobs::Main => MAIN_ROUTE,
+    };
     let (primary, fallback) = super::route_choice::effective(
         super::verify::AGENT,
         own_primary,
@@ -273,14 +279,31 @@ fn critic_model(
 const MAIN_ROUTE: &str = "balanced";
 pub const SMALL_ROUTE: &str = "fast";
 
+/// Whether the small route is a model of its own, not the main one again.
+fn small_is_separate(models: &agent_runtime::router::Models) -> bool {
+    models
+        .get(SMALL_ROUTE)
+        .zip(models.get(MAIN_ROUTE))
+        .is_some_and(|(small, main)| !Arc::ptr_eq(&small, &main))
+}
+
+/// What a visitors' agent falls back on: its contract's own list, then the owner's model if the owner lets readers have it.
+fn readers_fallback(
+    models: &agent_runtime::router::Models,
+    own: &[String],
+    sharing: ModelSharing,
+) -> Vec<String> {
+    let mut fallback = own.to_vec();
+    if sharing.readers_may_use_main && small_is_separate(models) {
+        fallback.push(MAIN_ROUTE.to_owned());
+    }
+    fallback
+}
+
 /// `only` as a run's whole route, refused when it names the small model and there is none apart from the main one, so
 /// "Use small model" never quietly asks the model that just failed.
 fn one_route(models: &agent_runtime::router::Models, only: &str) -> Result<String, AppError> {
-    let same_as_main = models
-        .get(only)
-        .zip(models.get(MAIN_ROUTE))
-        .is_some_and(|(model, main)| Arc::ptr_eq(&model, &main));
-    if only == SMALL_ROUTE && same_as_main {
+    if only == SMALL_ROUTE && !small_is_separate(models) {
         return Err(AppError::Validation(
             "No small model is set up. Add one in Settings → AI.".to_owned(),
         ));
@@ -317,12 +340,16 @@ pub async fn assemble(
     let routes_off = roster
         .switches
         .routes_off_for(uuid::Uuid::new_v4().as_u128());
+    let own_fallback = match audience {
+        Audience::Guest => readers_fallback(&models, &route.fallback, settings.sharing),
+        Audience::Admin | Audience::Researcher => route.fallback.clone(),
+    };
     let (primary, fallback) = match roster.only_route {
         Some(only) => (one_route(&models, only)?, Vec::new()),
         None => super::route_choice::effective(
             &roster.agent.name,
             &route.primary,
-            &route.fallback,
+            &own_fallback,
             &chosen,
             &offered,
         ),
@@ -363,7 +390,14 @@ pub async fn assemble(
             )
             .await?
             .guarded(governor.breakers().clone());
-            let critic = critic_model(&critics, &roster, &chosen, &offered, &routes_off);
+            let critic = critic_model(
+                &critics,
+                &roster,
+                &chosen,
+                &offered,
+                &routes_off,
+                settings.sharing.small_jobs,
+            );
             let checker = super::verify::Checker::new(critic).comparing(Figures {
                 dispatch: roster.drafts.clone(),
                 shown,
@@ -459,6 +493,33 @@ mod opening_tests {
             })
             .collect::<Vec<_>>()
             .join("\n")
+    }
+
+    fn two_models(separate: bool) -> agent_runtime::router::Models {
+        let model = || Arc::new(agent_testkit::ScriptedModel::new(vec![])) as Arc<dyn ModelPort>;
+        let main = model();
+        let small = if separate { model() } else { main.clone() };
+        agent_runtime::router::Models::new()
+            .with(MAIN_ROUTE, main)
+            .with(SMALL_ROUTE, small)
+    }
+
+    #[test]
+    fn readers_reach_the_owners_model_only_when_the_owner_lets_them() {
+        let models = two_models(true);
+        let mut sharing = ModelSharing::default();
+        assert!(readers_fallback(&models, &[], sharing).is_empty());
+        sharing.readers_may_use_main = true;
+        assert_eq!(readers_fallback(&models, &[], sharing), [MAIN_ROUTE]);
+    }
+
+    #[test]
+    fn one_model_for_everyone_is_not_asked_twice() {
+        let sharing = ModelSharing {
+            readers_may_use_main: true,
+            ..ModelSharing::default()
+        };
+        assert!(readers_fallback(&two_models(false), &[], sharing).is_empty());
     }
 
     #[test]

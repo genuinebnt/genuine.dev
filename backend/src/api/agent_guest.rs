@@ -35,6 +35,7 @@ use crate::app::ports::ContentRepository;
 use crate::domain::{AiAvailability, AiFeature, Document, metadata_topic, public_path};
 use crate::infra::agent::assistant::{self, Audience, Opening};
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::fast_model_in_use;
 use crate::infra::agent::guest_answers;
 use crate::infra::agent::quota;
 use crate::infra::agent::reader_context::{
@@ -42,7 +43,7 @@ use crate::infra::agent::reader_context::{
     SeriesPartText, Task,
 };
 use crate::infra::agent::run_index;
-use crate::infra::ai::resolve_api_key;
+use crate::infra::ai::{load_extra_models, resolve_api_key};
 use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
@@ -373,7 +374,7 @@ pub async fn ask(
         &pool,
         &guest_answers::Asked {
             instructions: &roster.system_prompt,
-            model: &settings.model,
+            model: &fast_model_in_use(&settings, &load_extra_models(&pool).await?),
             reading: reading.as_deref(),
             prompt: &same_question,
         },
