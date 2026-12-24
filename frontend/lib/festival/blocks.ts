@@ -44,6 +44,6 @@ export const quietOnes = (tops: number[]): boolean[] => {
 /**
  * The blocks of an article that have a frame, whatever they are: a callout, code, a chart, each card of a row. Found by looking and not by
  * name, so a new kind of block wears what the others wear. What is framed inside a framed block is part of it. A quote or a drawing that
- * stands on the page without a frame has no edge for anything to lie on. A stack of cards wears it once, on top.
+ * stands on the page without a frame has no edge for anything to lie on.
  */
-export const framedBlocks = (article: Element) => onTop(outermost(article, isBlock, (element) => !element.matches(NOT_A_HOLDER)) as HTMLElement[], placeOf);
+export const framedBlocks = (article: Element) => outermost(article, isBlock, (element) => !element.matches(NOT_A_HOLDER)) as HTMLElement[];
