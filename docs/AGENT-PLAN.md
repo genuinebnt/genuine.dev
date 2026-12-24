@@ -2,7 +2,7 @@
 
 Use cases: [AGENT-USE-CASES.md](AGENT-USE-CASES.md). Companion to [AGENT-COMPANION.md](AGENT-COMPANION.md) (the decision: Rust only, proposals not writes, project verdicts) and
 ADR-110. This file is the build plan: one section per capability the owner listed, each with the chosen approach, where it
-lives in our stack, and checklist items tagged by phase. Nothing here is built yet.
+lives in our stack, and checklist items tagged by phase. A ticked item is built and an open one is not.
 
 A bullet marked **dropped** was taken out of the plan by the owner on 2026-12-22: do not build it unless the owner asks again. Its text stays so it can be restored (put `[ ]` back), it is not counted, and nothing that already works is removed.
 
@@ -2999,3 +2999,94 @@ Asked by the owner: does the AI know enough to suggest a change to a drawing, an
 - [x] The page counts the points of the text each version shows; an answer that recolours, renames, writes over what was there or puts a bare measure in a box goes back
 - [x] The assistant's card shows a changed figure before and after, drawn (`WhatChanges.tsx`)
 - [x] Run with a real model on six figures that leave something out and seven good ones (docs/AI-LIVE-FLOWS.md)
+
+## 71. Next improvements: stores behind interfaces, the current MCP, and admin pages (2026-12-24)
+
+Asked by the owner on 2026-12-24 ("lets add improvements and proposed / open items to agent"). It gathers what the architecture page marked
+Open or Proposed and what the readiness report suggested, as far as this blog gains from it. What only a second product needs is §72. An item the
+owner dropped on 2026-12-22 that comes back here says so.
+
+**71.1 One interface per store.** Memory, conversations, search, proposals and usage are written straight in SQL by `infra/agent` and
+`infra/ai_usage`, so nothing but this site's Postgres can hold them. Each gets a trait in `agent-ports`, an in-memory version in `agent-testkit`
+and a Postgres version, and both pass the same list of cases, as the run log already does (`agent-testkit::conformance`). Nothing a reader or the
+owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector`), without a crate of its own.
+- [ ] P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
+- [ ] P1 Conversations: threads, turns, running summary, search over past turns, clear and undo
+- [ ] P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
+- [ ] P1 Proposals: leave, list, decide once, go stale
+- [ ] P1 Usage: what a call cost, and what a day or month holds for each audience
+- [ ] P1 The host reaches these five stores only through the interfaces; a check fails when SQL on their tables turns up elsewhere
+- [ ] P2 Start-up says which stores keep nothing across a restart, and `require_durable` refuses to start with one
+
+**71.2 The current MCP version.** Our server speaks 2025-06-18 and our client 2025-03-26. The current one, 2026-07-28, drops the handshake and
+sessions: each request carries its version, and a result says whether it is complete or needs an answer. Older clients and servers keep working.
+- [ ] P1 Server: `server/discover`, version and capabilities read from each request, `Mcp-Method` and `Mcp-Name` checked against the body, `resultType`, `ttlMs` and `cacheScope`, the new error codes; 2025-06-18 and older still answered with the handshake
+- [ ] P1 Client: asks each server which version it speaks and uses 2026-07-28 where it can, the handshake elsewhere; an answer that asks for input is a clear refusal, never a silent success
+- [ ] P2 A proposal left through MCP can be followed: its state (waiting, accepted, turned down, out of date) is read back with a tool
+
+**71.3 Working on admin pages.** The assistant's screen actions stop at the editor and at opening a page. A page registers what it has (filters,
+rows, form fields) and the same few actions work on all of them. The rules of §31 hold: named actions, never a click on a place; the person watches,
+and can stop.
+- [ ] P1 `ui.snapshot` names the page's filters with their choices, its rows and what is selected, and its forms with their fields
+- [ ] P1 Set and clear filters, and search, on the pages that have them
+- [ ] P1 Select rows by name, so the owner's own bulk buttons act on them; no action presses one
+- [ ] P1 Fill in the fields of a form. Saving, publishing, sending and deleting stay the person's press; each filled field is marked and goes back with one press
+- [ ] P1 A password, a key or a sign-in field is said to exist and is never read or filled, and a test holds every form to it
+- [ ] P2 A run waits while the tab it works in is hidden
+
+**71.4 From the readiness report.** The money cap for a model with no price, refused questions that used up the readers' day, visitors behind
+Cloudflare and the address in the deploy guide were being fixed when this was written (pull requests 930 and 941) and are not repeated here.
+- [ ] P1 The owner hears about trouble with the assistant without looking: spending at 80 and 100 per cent of the month, and runs that keep failing. Through the notifications that exist, each once
+- [ ] P2 A week of real use with the model the owner keeps, written up: failures, cost, memory
+- [ ] P2 A long session with a real model inside the live server's 256 MB (a scripted one of 84 questions peaked at 227 MB)
+- [ ] P2 One run each with a paid OpenAI and a paid Anthropic key; so far only small free Gemini models were tried
+- [ ] P2 The runner that executes readers' code, tried with code written to break out of it
+- [ ] P2 PDFs in messages, the microphone on an iPhone and a real web search service, tried once each
+- [ ] P2 One built-in use of an outside server and one of a sandboxed tool, so both paths are used for real
+- [x] P2 The README names the Rust version the build needs, and AGENT-ARCHITECTURE.md stops saying nothing is built (2026-12-24)
+
+**71.5 Search quality, once there are real questions.** The proof that mixed search beats plain search is §9's open item; these wait for the same questions.
+- [ ] P3 Keep the vector of a question asked before, so asking again costs no embedding call
+- [ ] P3 Measure pgvector 1.0's repeated scan against today's exact scan, for speed and for missed results
+- [ ] P3 Follow links between posts as a second step of a search, if the questions show a gap
+- [ ] P3 A reranker, only if the questions show a gap
+- [ ] P3 Score runs over time against kept cases, so a worse week shows
+
+**71.6 Order.** 71.1 first, one store at a time, each merged alone; then 71.2, 71.3 and the first item of 71.4. The rest of 71.4 needs a key, a
+phone or the live server and is done when one is at hand.
+
+## 72. Parked until anneal connects (2026-12-24)
+
+What a separate agent service needs and this blog does not. **Do not build any of it until the owner says anneal connects**, or asks for a line by
+name. The reasoning, the sketches and the example contract are in the architecture page the owner has. One thing is settled by how it is built
+today: the engine stays usable as a library, so a Rust product can build it in and a service is one more host.
+
+*Not checkboxes on purpose, so they are not counted as open work.*
+
+**The service**
+- `agent-server`: a second real host in this repository, with HTTP, live frames and contracts from files. It starts with nothing set up, in memory, and says so.
+- `agent.toml`: one line per store (memory, Postgres, an outside service); a second worker refuses to start on in-memory stores.
+- Files in S3-compatible storage; live frames as rows or in Valkey. An outside store only when Postgres is measured to be too slow.
+
+**Products**
+- Registration over the network: a product sends its contract and gets a version or a list of problems; a version that widens rights waits for the owner.
+- A ceiling per product (tier, budget, model routes, audiences), its own keys, quotas and places, and its own model rules ("only models we host").
+- The product's id on every row, with Postgres row rules that refuse a query without one. Export and delete everything, per product.
+- Tool calls carry the user's own signed token, and the product checks it. A run and call id lets a product answer "already done".
+- Corpora: passages sent by the product, a search tool of its own, or a feed; one product's corpus is never searched for another; old and new vectors side by side when the embedding model changes.
+- Screens, forms and actions in the contract, and events that start workflows.
+
+**Ways in**
+- gRPC with `tonic`: Register, Attach (the product dials out, tool calls come back down the line), Runs, Corpora.
+- SDK: a Rust client, a TypeScript client, the browser part (panel, cards, pointer, banner), `agent check`, `agent dev`, `agent replay`, a fake service for tests.
+- An AG-UI adapter for ready-made chat parts, and WebMCP from the same action list (the shim in §31 was dropped on 2026-12-22).
+
+**More than one worker**
+- A lease with a term on each run, renewed while it is worked on; frames, queues, rate limits and breakers shared between workers.
+
+**anneal and Sentinel**
+- anneal first, reading only: the study coach contract, a problem route without hints, a place for proposals, a service key, actions for four pages.
+- Sentinel builds the engine in and never calls a service: nothing it collects may reach an outside model.
+
+**Open source**
+- A repository of its own with checked history, a README per crate, an example with a real model, names free on crates.io (`agent-core`, `agent-runtime`, `agent-spec` and `agent-workflow` are taken), the licence stated in each crate, this project's section numbers out of the code, a promise on versions, a way to report security problems.

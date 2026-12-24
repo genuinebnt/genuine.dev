@@ -1,6 +1,7 @@
 # Agent architecture: how it fits together
 
-Design only, nothing built. Read with [AGENT-COMPANION.md](AGENT-COMPANION.md) (decision) and
+The design the assistant was built from. Most of it runs on the site today; [AGENT-CONTRACTS.md](AGENT-CONTRACTS.md) lists what exists, and the
+ticks in the plan say what does not. Read with [AGENT-COMPANION.md](AGENT-COMPANION.md) (decision) and
 [AGENT-PLAN.md](AGENT-PLAN.md) (build plan and checklists). This file shows where each part sits and how a request moves
 through them. Decisions behind it: ADR-110. Owner decision 2026-12-13: the harness is written in-house in Rust.
 

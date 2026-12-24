@@ -41,7 +41,7 @@ justfile                   task runner (see command reference below)
 
 ## Local development
 
-**Prerequisites:** Rust 1.93+ (edition 2024), Node 22+, Docker + Docker Compose, and
+**Prerequisites:** Rust 1.97.1+ (edition 2024), Node 22+, Docker + Docker Compose, and
 [`just`](https://github.com/casey/just) (`brew install just`).
 
 ```bash
