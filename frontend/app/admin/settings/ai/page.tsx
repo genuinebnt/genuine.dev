@@ -8,7 +8,6 @@ import SettingsTabs from "../../../../components/admin/settings/SettingsTabs";
 import { DataPanels } from "../../../../components/admin/settings/DataPanels";
 import { RulesPanel } from "../../../../components/admin/settings/RulesPanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
-import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesPanel";
 import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
@@ -18,6 +17,7 @@ import { TestCasesPanel } from "../../../../components/admin/settings/TestCasesP
 import { ImagesPanel } from "../../../../components/admin/settings/ImagesPanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { KeyLimitsPanel } from "../../../../components/admin/settings/KeyLimitsPanel";
+import { ChatModelsPanel } from "../../../../components/admin/settings/ChatModelsPanel";
 import { ModelsPanel } from "../../../../components/admin/settings/ModelsPanel";
 import { RunLimitsPanel } from "../../../../components/admin/settings/RunLimitsPanel";
 import { McpPanel } from "../../../../components/admin/settings/McpPanel";
@@ -25,23 +25,17 @@ import { InboxSettingsPanel } from "../../../../components/admin/settings/InboxS
 import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
   adminGetAiFeatures,
-  adminGetAiSettings,
   adminGetAiUsage,
   adminGetEmbeddingSettings,
   adminGetReferenceSearch,
   adminIndexStatus,
   adminPauseReindex,
   adminPutAiFeatures,
-  adminPutAiSettings,
   adminPutEmbeddingSettings,
   adminPutReferenceSearch,
   adminReindex,
-  adminTestAi,
   type AiFeature,
   type AiFeaturesView,
-  type AiProviderKind,
-  type AiSettingsView,
-  type ModelSharing,
   type AiUsageSummary,
   type EmbeddingProviderKind,
   type EmbeddingSettingsView,
@@ -50,29 +44,9 @@ import {
   type ReferenceSearchView,
 } from "../../../../lib/admin/client";
 import { refreshAssistantOn } from "../../../../lib/agent/available";
-import { refreshAiGate } from "../../../../lib/ai/useAiGate";
-import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
+import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, parseWholeIn } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import Meter from "../../../../components/ui/Meter";
-
-const USUAL_SHARING: ModelSharing = { readers_may_use_main: false, small_jobs: "readers" };
-
-const READERS_FALLBACK: { value: "wait" | "main"; label: string }[] = [
-  { value: "wait", label: "Ask to try later" },
-  { value: "main", label: "Use your model" },
-];
-
-const SMALL_JOBS: { value: ModelSharing["small_jobs"]; label: string }[] = [
-  { value: "readers", label: "Readers' model" },
-  { value: "main", label: "Your model" },
-];
-
-const PROVIDERS: { value: AiProviderKind; label: string }[] = [
-  { value: "anthropic", label: "Anthropic" },
-  { value: "openai", label: "OpenAI" },
-  { value: "gemini", label: "Gemini" },
-  { value: "openai-compatible", label: "Compatible" },
-];
 
 const EMBEDDING_PROVIDERS: { value: EmbeddingProviderKind; label: string }[] = [
   { value: "voyage", label: "Voyage AI" },
@@ -150,7 +124,7 @@ export default function AiSettingsPage() {
             label: "Models",
             panel: (
               <>
-                <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
+                <ChatModelsPanel onConnected={setConnected} onCall={refreshUsage} />
                 <ModelsPanel />
                 <EmbeddingsPanel onCall={refreshUsage} />
                 <KeyLimitsPanel />
@@ -198,154 +172,6 @@ export default function AiSettingsPage() {
         ]}
       />
     </SettingsFrame>
-  );
-}
-
-function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => void; onCall: () => void }) {
-  const [saved, setSaved] = useState<AiSettingsView | null>(null);
-  const [provider, setProvider] = useState<AiProviderKind>("anthropic");
-  const [model, setModel] = useState("");
-  const [fastModel, setFastModel] = useState("");
-  const [sharing, setSharing] = useState<ModelSharing>(USUAL_SHARING);
-  const [baseUrl, setBaseUrl] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    const view = await adminGetAiSettings();
-    setSaved(view);
-    setProvider(view.provider);
-    setModel(view.model);
-    setFastModel(view.fast_model ?? "");
-    setSharing(view.sharing);
-    setBaseUrl(view.base_url ?? "");
-    onConnected(Boolean(view.api_key_masked));
-  }, [onConnected]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function save(apiKey?: string) {
-    setSaving(true);
-    setError(null);
-    try {
-      await adminPutAiSettings({
-        provider,
-        model: model.trim(),
-        fast_model: fastModel.trim() || null,
-        sharing,
-        base_url: provider === "openai-compatible" ? baseUrl : null,
-        ...(apiKey !== undefined ? { api_key: apiKey } : {}),
-      });
-      await load();
-      void refreshAiGate();
-    } catch {
-      setError("check the model");
-      throw new Error("save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // A Base URL typed under another provider is hidden, so it is not a change the owner can see or reset.
-  const showsBaseUrl = provider === "openai-compatible";
-  const draft = { provider, model, fastModel: fastModel.trim(), readersMayUseMain: sharing.readers_may_use_main, smallJobs: sharing.small_jobs, baseUrl: showsBaseUrl ? baseUrl : "" };
-  const savedDraft = saved
-    ? { provider: saved.provider, model: saved.model, fastModel: saved.fast_model ?? "", readersMayUseMain: saved.sharing.readers_may_use_main, smallJobs: saved.sharing.small_jobs, baseUrl: showsBaseUrl ? (saved.base_url ?? "") : "" }
-    : draft;
-  const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
-
-  useSettingsDraft({
-    changes: countChanges(savedDraft, draft),
-    saving,
-    error,
-    onSave: () => save().catch(() => {}),
-    onDiscard: () => {
-      if (!saved) return;
-      setProvider(saved.provider);
-      setModel(saved.model);
-      setFastModel(saved.fast_model ?? "");
-      setSharing(saved.sharing);
-      setBaseUrl(saved.base_url ?? "");
-    },
-  });
-
-  return (
-    <section className="ly-pn set-pn">
-      <h5 className="ly-pnh">
-        <span>Model</span>
-      </h5>
-      <SettingField id="ai-provider" label="Provider" {...field("provider", () => saved && setProvider(saved.provider))}>
-        <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
-      </SettingField>
-      <SettingField id="ai-model" label="Model for your work" labelFor="ai-model-input" help="The assistant, the editor's Ask AI and reviews. Worth a stronger model than the one readers get." wide {...field("model", () => saved && setModel(saved.model))}>
-        <input {...fieldProps("code")} id="ai-model-input" className="k-inp mono" value={model} placeholder={fastModel.trim() || undefined} onChange={(e) => setModel(e.target.value)} />
-      </SettingField>
-      <SettingField
-        id="ai-fast-model"
-        label="Model for readers"
-        labelFor="ai-fast-model-input"
-        help="Answers readers' questions. A lighter model of the same provider fits here. Fill in only one of the two and it does both jobs."
-        wide
-        {...field("fastModel", () => saved && setFastModel(saved.fast_model ?? ""))}
-      >
-        <input {...fieldProps("code")} id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder={model.trim() || undefined} onChange={(e) => setFastModel(e.target.value)} />
-      </SettingField>
-      <SettingField
-        id="ai-readers-fallback"
-        label="If the readers' model is down"
-        help="Also when it has used up its day. Your model costs more, and readers would use up its limit too."
-        {...field("readersMayUseMain", () => saved && setSharing({ ...sharing, readers_may_use_main: saved.sharing.readers_may_use_main }))}
-      >
-        <Segmented
-          label="If the readers' model is down"
-          value={sharing.readers_may_use_main ? "main" : "wait"}
-          options={READERS_FALLBACK}
-          onChange={(choice) => setSharing({ ...sharing, readers_may_use_main: choice === "main" })}
-          color="var(--vio)"
-        />
-      </SettingField>
-      <SettingField
-        id="ai-small-jobs"
-        label="Your small jobs"
-        help="Form edits, chat summaries, voice notes, glossary drafts and the assistant's double-check."
-        {...field("smallJobs", () => saved && setSharing({ ...sharing, small_jobs: saved.sharing.small_jobs }))}
-      >
-        <Segmented label="Your small jobs" value={sharing.small_jobs} options={SMALL_JOBS} onChange={(small_jobs) => setSharing({ ...sharing, small_jobs })} color="var(--vio)" />
-      </SettingField>
-      {showsBaseUrl && (
-        <SettingField id="ai-base" label="Base URL" labelFor="ai-base-input" wide {...field("baseUrl", () => saved && setBaseUrl(saved.base_url ?? ""))}>
-          <input {...fieldProps("url")}
-            id="ai-base-input"
-            className="k-inp mono"
-            value={baseUrl}
-            placeholder="https://your-server/v1"
-            onChange={(e) => setBaseUrl(e.target.value)}
-          />
-        </SettingField>
-      )}
-      {saved && <SecretField id="ai-key" label="API key" masked={saved.api_key_masked} placeholder="sk-…" onSave={(key) => save(key)} />}
-      {saved?.api_key_masked && <ConnectionTest key={JSON.stringify(saved)} onCall={onCall} />}
-    </section>
-  );
-}
-
-/** Starts again from "Not tested" whenever the saved settings change, because the last result described the old ones. */
-function ConnectionTest({ onCall }: { onCall: () => void }) {
-  const run = useCallback(async () => {
-    try {
-      return (await adminTestAi()).latency_ms;
-    } finally {
-      onCall();
-      void refreshAiGate();
-    }
-  }, [onCall]);
-  const [state, start] = useTestAction(run, testFailureReason);
-  return (
-    <SettingField id="ai-test" label="Connection" help="Asks the saved model one short question. The Ask AI controls switched on below work once it passes.">
-      <TestAction state={state} onTest={start} label="Test connection" />
-    </SettingField>
   );
 }
 
@@ -475,7 +301,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
           placeholder={EMBEDDING_DEFAULTS[provider].keyHint}
           help={
             provider === "gemini"
-              ? "With no key here, this uses the chat model's key above when both are from this provider, or the one set on the server. A free key is limited per minute, so a full reindex pauses and carries on."
+              ? "With no key here, this uses this provider's key from above, or the one set on the server. A free key is limited per minute, so a full reindex pauses and carries on."
               : undefined
           }
           onSave={(key) => save(key)}

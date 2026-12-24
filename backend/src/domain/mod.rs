@@ -105,7 +105,9 @@ pub use ai_models::{
     validate_extra_models,
 };
 pub(crate) use ai_settings::validate_base_url;
-pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, ModelSharing, SmallJobs};
+pub use ai_settings::{
+    AiProviderKind, AiSettings, AiSettingsView, ModelSharing, ProviderKeys, SmallJobs,
+};
 pub use analytics::{
     Bucket, DepthCounts, MIN_REFERRER_VISITS, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread,
     ServerRange, average_by_step, best_reading_slot, post_topic, visible_referrers,
