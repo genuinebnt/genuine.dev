@@ -250,7 +250,7 @@ html.nolig .px { @include unjoined-letters; }
   .ln .g { width: 46px; flex: none; text-align: right; padding-right: 16px; color: var(--dim); user-select: none; } // physical: code gutters stay left-to-right
   .ln .tx { white-space: pre; }
   .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
-  .ln.copied { animation: k-copied 0.62s var(--ease) both; animation-delay: calc(var(--n) * 38ms); }
+  .ln.copied { animation: k-copied calc(var(--dur-slow) * 2) var(--ease) both; animation-delay: calc(var(--n) * var(--stagger)); }
   .ln.hl-flash { background: color-mix(in oklab, var(--acc) 18%, transparent); }
   .ln.add { background: var(--grn-bg); box-shadow: inset 3px 0 0 var(--grn); }
   .ln.del { background: var(--bad-bg); box-shadow: inset 3px 0 0 var(--bad); }
