@@ -1,4 +1,5 @@
 import { ownOf } from "../../themeOptions";
+import { adrift } from "../adrift";
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
@@ -21,7 +22,8 @@ export const slice: MakeCostume = (look, moving) => {
   const { light, tone, finished, hour, isLit } = look;
   const own = ownOf("slice", look);
   const things = sliceThings(look);
-  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
+  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall, melon } = things;
+  const { dandelionSeed } = adrift(look);
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const napping: Standing = (g, x, on, since) => cat(g, x + 2, 0.4, 1.06, ink.ginger, on, since);
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
@@ -246,6 +248,38 @@ export const slice: MakeCostume = (look, moving) => {
     }
   };
 
+  /** Grass from a joint in the stones, highest in its middle and gone after `half` to each side, with daisies at `heads`. */
+  const daisies = (g: Pen, half: number, seed: number, heads: readonly (readonly [dx: number, h: number])[]) => {
+    const q = seeded(seed);
+    for (let x = -half; x < half; x += 1.8 + q() * 1.8) {
+      const h = 1.8 + 4.4 * (1 - (x / half) ** 2) * (0.6 + q() * 0.4);
+      draw(g, `M${x.toFixed(1)} 0q0-${(h * 0.6).toFixed(1)} ${((q() - 0.5) * 4).toFixed(1)} -${h.toFixed(1)}`, 1.2, tone(light ? 0.86 : 0.9, q() < 0.6 ? ink.leaf : ink.grass));
+    }
+    for (const [dx, h] of heads) {
+      for (let p = 0; p < 6; p++) disc(g, dx + Math.cos((p / 6) * TAU) * 1.5, Math.sin((p / 6) * TAU) * 1.5 - h, 1, white, light ? 0.4 : 0.2);
+      disc(g, dx, -h, 1.1, wash(ink.yellow, 1), 0);
+    }
+  };
+  /** What lies along an edge, by turns: what is left of a summer's afternoon. */
+  const lying: ((g: Pen) => void)[] = [
+    (g) => daisies(g, 26, 4, [[-10, 3.8], [3, 4.6]]),
+    (g) => {
+      // An ice on its stick.
+      plate(g, 6, -3.4, 9, 1.8, 0.9, wash(ink.wood, 0.7), 0.4);
+      form(g, "M7-5L7 0L-7.6 0C-12 0-12-5-7.6-5Z", wash(ink.pink, 1), 0.55);
+      draw(g, "M-7-3.4L4-3.4", 0.9, white);
+    },
+    (g) => daisies(g, 13, 23, [[-4, 4.4], [2, 4.8], [7, 3.4]]),
+    (g) => {
+      // A pair of sandals somebody stepped out of: a foot goes in under the strap.
+      for (const [dx, turn] of [[-10, 0], [8, -0.05]]) at(g, dx, 0, 1, () => {
+        plate(g, -8, -2.2, 16, 2.4, 1, wash(ink.wood, 0.95), 0.5);
+        draw(g, "M-1.4-2.2C0-6 4.4-6.4 6.6-2.2", 2.8);
+        draw(g, "M-1.4-2.2C0-6 4.4-6.4 6.6-2.2", 1.9, wash(ink.teal, 1));
+      }, turn);
+    },
+  ];
+
   return worldCostume(look, {
     ...alive,
     tale: {
@@ -262,19 +296,7 @@ export const slice: MakeCostume = (look, moving) => {
     cards: {
       half: 21, tall: 42,
       things: [...(own.cat ? [napping] : []), (g, x, on, since) => vending(g, x - 2, 0.4, 0.98, on, since), (g, x, on, since) => bicycle(g, x, 0.4, 1.04, on, since), fan, noodles],
-      edge: (g, box, x, i) => {
-        // Grass in the joints, and daisies.
-        const q = seeded(i * 19 + 4);
-        const way = x > box.w / 2 ? -1 : 1;
-        for (let k = 0; k < 12; k++) {
-          const [dx, h] = [way * (24 + q() * 36), 3 + q() * 4.4];
-          if (k % 5 === 0) {
-            draw(g, `M${(x + dx).toFixed(1)} .4l0 -${h.toFixed(1)}`, 0.6, tone(0.6, ink.leaf));
-            for (let p = 0; p < 6; p++) disc(g, x + dx + Math.cos((p / 6) * TAU) * 1.4, -h + Math.sin((p / 6) * TAU) * 1.4, 0.9, white, 0.25);
-            disc(g, x + dx, -h, 0.9, wash(ink.yellow, 1), 0);
-          } else draw(g, `M${(x + dx).toFixed(1)} .4q0-${(h * 0.6).toFixed(1)} ${((q() - 0.5) * 4).toFixed(1)} -${h.toFixed(1)}`, 0.8, tone(light ? 0.6 : 0.5, q() < 0.6 ? ink.leaf : ink.grass));
-        }
-      },
+      edge: (g, x, i, aside) => at(g, x + aside, 0.4, 1, () => lying[i % lying.length](g)),
     },
     tile: (g, box, i) => {
       // Morning glory has found the corner.
@@ -286,10 +308,7 @@ export const slice: MakeCostume = (look, moving) => {
       bloom(g, r + 17, 0.4, 3.2, [ink.pink, ink.teal, ink.roof][i % 3]);
     },
     button: (g, x) => bird(g, x + 3, 0, 0.8, 1),
-    bar: (g, x, big, i) => {
-      if (i % 2) riceBall(g, x, 0.4, big ? 0.86 : 0.62);
-      else for (const [k, dx] of [-8, 0, 9].entries()) if (big || k < 2) bird(g, x + dx, 0.2, big ? 0.9 : 0.72, k + i);
-    },
+    bar: (g, x, big, i) => (i % 2 === 0 ? bird(g, x, 0.4, big ? 1.4 : 1.24, 1) : i % 4 === 1 ? melon(g, x, 0.4, big ? 1 : 0.9) : riceBall(g, x, 0.4, big ? 1 : 0.9)),
     avatar: (g) => cat(g, 1, -16.4, 0.92, ink.ginger),
     rule: (g, w, q, i) => {
       // The line that runs along the coast, and the small train that is always nearly there.
@@ -415,17 +434,10 @@ export const slice: MakeCostume = (look, moving) => {
       bloom(g, x, bar.y - 9, 2.4, [ink.pink, ink.roof, ink.yellow][i % 3]);
     },
     air: {
-      count: 16, rounds: 1, rises: true,
-      draw: (g, x, y, i, size, turn) => {
-        const sway = x + Math.sin(turn * TAU * 4 + i) * 8;
-        if (!light) return lamp(g, sway, y, 0.9 + size * 0.4, ink.yellow, 0.3 + 0.7 * Math.max(0, Math.sin(turn * TAU * 10 + i * 2)), 8);
-        // A dandelion's seed.
-        at(g, sway, y, 0.8 + size * 0.5, () => {
-          draw(g, "M0 5L0-1", 0.5);
-          for (let k = -3; k <= 3; k++) draw(g, `M0-1L${(k * 1.3).toFixed(1)} ${(-5 + Math.abs(k) * 0.7).toFixed(1)}`, 0.35);
-          disc(g, 0, 5, 0.7, wash(ink.wood, 1), 0);
-        }, Math.sin(turn * TAU * 3 + i) * 0.4);
-      },
+      count: 14, rounds: 1, waves: 4, rises: true,
+      one: light
+        ? dandelionSeed(8)
+        : (i, size) => ({ half: 8, sway: 8, draw: (g, turn) => lamp(g, 0, 0, 0.9 + size * 0.4, ink.yellow, 0.3 + 0.7 * Math.max(0, Math.sin(turn * TAU * 10 + i * 2)), 8) }),
     },
   });
 };

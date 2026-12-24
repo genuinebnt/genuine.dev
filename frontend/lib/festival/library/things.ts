@@ -109,7 +109,7 @@ export function libraryThings(look: Look) {
   };
   /** The lamp of a reading table, 34 tall: a heavy brass foot, a bent stem, a green shade. `on` makes it brighter still. */
   const deskLamp = (g: Pen, on = 0) => {
-    pool(g, 7, -15, 25, 19, 0.36 + on * 0.24);
+    pool(g, 7, -17, 24, 16, 0.36 + on * 0.24);
     if (light && on) haze(g, 7, -14, 14, 11, 0, `rgb(${ink.lamp})`, 0.7 * on);
     draw(g, "M0-3L0-24Q0-31.4 7-31.4", 2.5);
     draw(g, "M0-3L0-24Q0-31.4 7-31.4", 1.5, brass);
@@ -125,9 +125,9 @@ export function libraryThings(look: Look) {
   // ── Books in the hand ──
   const cloth = (binding: number, k = 0.84) => wash(BINDINGS[binding % BINDINGS.length], k);
   /** Books that stand side by side from x on a board at y. */
-  const row = (g: Pen, x: number, y: number, volumes: readonly Volume[], width = 0.4) => {
+  const row = (g: Pen, x: number, y: number, volumes: readonly Volume[], width = 0.4, strength = 0.84) => {
     for (const [w, h, binding] of volumes) {
-      plate(g, x, y - h, w, h, 0.3, cloth(binding), width);
+      plate(g, x, y - h, w, h, 0.3, cloth(binding, strength), width);
       if (w > 1.7) plate(g, x + w * 0.2, y - h * 0.8, w * 0.6, h * 0.16, 0, binding % 2 ? wash(ink.brass, 1) : cream, 0);
       x += w;
     }

@@ -11,6 +11,8 @@ const STEEL: Rgb = [120, 140, 170];
 const YELLOW: Rgb = [232, 190, 82];
 const TEAL: Rgb = [72, 138, 150];
 const LAMP: Rgb = [255, 198, 120];
+/** How thick the ice on the edge of a card is. */
+const ON_ICE = 1.6;
 
 /**
  * What stands on a frozen card here and there: a snowman, a thermos with a cup poured, skates somebody took off, a feeder with a tit on it, a
@@ -41,7 +43,7 @@ export function keepsakes(look: Look, skates: (g: Pen) => void) {
   const snowman: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
       const lift = on * (0.6 + 0.4 * Math.sin(since * 4));
-      ball(g, -6, 6.6);
+      ball(g, -6.6, 6.6);
       ball(g, -14.4, 4.6);
       ball(g, -20.8, 3.5);
       const twig = tone(light ? 0.85 : 0.75, [112, 82, 62]);
@@ -183,27 +185,34 @@ export function keepsakes(look: Look, skates: (g: Pen) => void) {
       draw(g, `M14.4 -7.6 C${17 + sway} -5 ${13.4 + sway} -2.4 ${17.4 + sway * 0.5} -.6`, 0.8, wash(scarf, 1));
     });
 
-  /** On what is too small to hold more: a fir twig with a cone on it, or a snowflake that has not melted. */
+  /** On what is too small to hold more: a fir twig with a cone on it, or a snowflake that has not melted, on two of its six arms. */
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) =>
-    at(g, x, y, size, () => {
+    at(g, x, y - ON_ICE, size, () => {
       heap(g, 8);
-      if (i % 2)
-        return at(g, 0, -5.6, 0.82, () => {
+      if (i % 2) {
+        at(g, 0, -5, 0.78, () => {
           const arm = "M0 0 V-6 M-1.9 -5.4 L0 -3.6 L1.9 -5.4";
-          for (let k = 0; k < 6; k++) at(g, 0, 0, 1, () => draw(g, arm, 1.1, light ? tone(0.95, [92, 140, 200]) : tone(0.9, [206, 226, 250])), (k * TAU) / 6 + 0.2);
+          for (let k = 0; k < 6; k++) at(g, 0, 0, 1, () => draw(g, arm, 1.1, light ? tone(0.95, [92, 140, 200]) : tone(0.9, [206, 226, 250])), ((k + 0.5) * TAU) / 6);
         });
+        return;
+      }
       const green = wash([66, 116, 92], 0.96);
       at(g, 0, -2.4, 1, () => {
-        draw(g, "M-9 .6 Q0 -2.4 9 -4.4", 0.9, wash(WOOD, 1));
+        draw(g, "M-9 .4 Q0 -1.6 9 -2.6", 0.9, wash(WOOD, 1));
         let needles = "";
         for (let X = -8; X < 9; X += 1.5) {
-          const Y = -1.6 - X * 0.28;
+          const Y = -1.2 - X * 0.16;
           needles += `M${X} ${Y} l3 -3 M${X} ${Y} l3.6 1.4 `;
         }
         draw(g, needles, 0.95, green);
-        form(g, "M-2 -.8 C-3.8 .4 -3.4 3 -1.4 3.6 C.8 3.2 1.4 .6 0 -.8 Z", wash([146, 100, 68], 0.94), 0.35);
+      });
+      at(g, 0.4, -3.4, 1, () => {
+        form(g, "M-3.4 .6 C-3.6 -1.6 -1.6 -3 .6 -2.6 C2.6 -2.2 3.8 -.6 4 .6 C3 2.2 1 3 -1 2.7 C-2.6 2.4 -3.4 1.6 -3.4 .6 Z", wash([156, 106, 70], 0.94), 0.45);
+        draw(g, "M-2.8 -.6 l1.5 1 l1.3 -1.6 l1.4 1.4 l1.2 -.8 M-2.8 1.4 l1.5 -.8 l1.2 1.4 l1.4 -1.2 l1.3 .7", 0.5, wash([92, 58, 38], light ? 0.9 : 0.8));
       });
     });
-  const onCards: OnCards = { things: [snowman, thermos, pairOfSkates, feeder, iceLantern, hare, sledge], half: 15, tall: 30, trifle };
+  /** By day white snow on a white card cannot be seen, so what stands in it is sunk to the ice itself, though never through it: the ice is clear. */
+  const sunk = (thing: Standing): Standing => (light ? (g, x, on, since) => at(g, x, 0.5, 1, () => thing(g, 0, on, since)) : thing);
+  const onCards: OnCards = { things: [snowman, thermos, pairOfSkates, feeder, iceLantern, hare, sledge].map(sunk), half: 15, tall: 30, trifle };
   return { onCards, trifle };
 }

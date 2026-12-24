@@ -10,20 +10,40 @@ export type OnCards = { things: Standing[]; half: number; tall: number; trifle: 
 /** The room a trifle needs to each side and over it. */
 const TRIFLE = { half: 10, tall: 11, size: 0.8 };
 
-/** Never on all of them: the same on every one reads as a pattern. */
+/**
+ * Where something small lies on a card that nothing stands on: towards one end or the other. In a list the cards are seen under each other. The golden
+ * ratio keeps what lies on one of them well away from the place on the next, and the far right is left to what stands on the first of them.
+ */
+export function restingEnd({ w, r }: Box, index: number): number {
+  const share = (0.3 + index * 0.618) % 1;
+  const [corner, stretch, standing] = [r + 26, Math.min(110, w * 0.25), Math.min(60, w * 0.18)];
+  return share < 0.5 ? corner + share * 2 * stretch : w - corner - standing - (1 - share) * 2 * stretch;
+}
+
+/** Where a trifle has its foot, if there is one. Never on all of them: the same on every one reads as a pattern. */
+export const trifleAt = {
+  tile: ({ w, r }: Box, index: number) => (index % 2 ? null : w - r - 14),
+  button: ({ r }: Box, index: number) => (index % 2 ? null : r + 11),
+  /** The bars at the top of the header have no room over them. */
+  bar: ({ box, index, roomOver }: Part) => (box.h > 20 && index % 3 < 2 && roomOver() >= TRIFLE.tall ? (index % 2 ? box.r + 14 : box.w - box.r - 14) : null),
+};
 export const trifleOn = {
   tile: (g: Pen, box: Box, index: number, trifle: Trifle) => {
-    if (index % 2 === 0) trifle(g, box.w - box.r - 14, index / 2);
+    const x = trifleAt.tile(box, index);
+    if (x !== null) trifle(g, x, index / 2);
   },
   button: (g: Pen, box: Box, index: number, trifle: Trifle) => {
-    if (index % 2 === 0) trifle(g, box.r + 11, index / 2, { size: TRIFLE.size });
+    const x = trifleAt.button(box, index);
+    if (x !== null) trifle(g, x, index / 2, { size: TRIFLE.size });
   },
-  /** The bars at the top of the header have no room over them. */
-  bar: (g: Pen, { box, index, roomOver }: Part, trifle: Trifle) => {
-    if (box.h > 20 && index % 3 < 2 && roomOver() >= TRIFLE.tall) trifle(g, index % 2 ? box.r + 14 : box.w - box.r - 14, index, { size: TRIFLE.size });
+  bar: (g: Pen, part: Part, trifle: Trifle) => {
+    const x = trifleAt.bar(part);
+    if (x !== null) trifle(g, x, part.index, { size: TRIFLE.size });
   },
 };
 
+/** How far the light of a lamp reaches over the largest of them. */
+const LIGHT = 12;
 /** The smallest area that holds both. */
 function covering(a: Area, b: Area): Area {
   const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
@@ -53,16 +73,17 @@ export function steam(g: Pen, from: number[], y: number, ink: string, on: number
 
 /**
  * What lies on a card with one of `things` standing in it. `lie` draws what lies there, told where the thing stands. Cards that follow each
- * other closely have only something low, and not all of them; calm ones only what lies there. Where words are in the way nothing stands, and `lie` is told null.
+ * other closely have only something low, and not all of them. Where words are in the way nothing stands, and `lie` is told null.
  */
 export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall, trifle }: OnCards): Drawing {
-  const { box, index, isCalm } = part;
-  const end = cardEnd(box, index + 5, 22);
+  const { box, index } = part;
   if (isTooClose(part, tall)) {
-    const x = isCalm || index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
-    return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size: TRIFLE.size }));
+    // Small enough that it fits between the two whole.
+    const size = Math.min(TRIFLE.size, (part.roomOver() - 1) / TRIFLE.tall);
+    const x = index % 2 ? null : standingRoom(part, restingEnd(box, index), TRIFLE.half, TRIFLE.tall * size);
+    return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size }));
   }
-  const x = standingRoom(part, end, half, tall);
+  const x = standingRoom(part, cardEnd(box, index + 5, 22), half, tall);
   return standingIn(lie(x), box, x, tall, things[index % things.length]);
 }
 function standingIn(lying: Drawing, box: Box, x: number | null, tall: number, thing: Standing): Drawing {
@@ -70,7 +91,7 @@ function standingIn(lying: Drawing, box: Box, x: number | null, tall: number, th
   const { touched } = lying;
   return {
     ...lying,
-    area: covering(lying.area, edge(box, tall + 4, 0)),
+    area: covering(lying.area, edge(box, tall + LIGHT, 0)),
     still: (g) => {
       apart(g, () => thing(g, x, 0, 0));
       lying.still?.(g);

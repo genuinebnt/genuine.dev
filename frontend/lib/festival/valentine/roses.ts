@@ -1,5 +1,6 @@
 import { branches, type Pt } from "../branches";
 import { TAU, seeded, type Look, type Pen } from "../look";
+import { fill } from "../pen";
 import { valentineInks } from "./inks";
 
 /** Roses and what goes with them. */
@@ -99,25 +100,25 @@ export function roses(look: Look) {
     g.restore();
   };
 
-  /** One loose petal. `turn` is how much of its face shows, and below 0 it is the back. */
-  const petal = (g: Pen, x: number, y: number, a: number, l: number, turn = 1) => {
+  /** Three rose petals, 1 long from where they grew to their wide end: a notched one, one curled along a side and one that is cupped. */
+  const PETALS = [
+    "M-.5 .02 C-.42 -.3 -.06 -.54 .26 -.5 C.44 -.48 .54 -.3 .44 -.08 C.6 .04 .56 .34 .34 .42 C.04 .5 -.36 .28 -.5 .02 Z",
+    "M-.5 .1 C-.36 -.24 .02 -.5 .4 -.4 C.62 -.32 .58 .06 .4 .18 C.12 .36 -.26 .34 -.5 .1 Z",
+    "M-.46 .16 C-.5 -.22 -.24 -.52 .1 -.5 C.42 -.48 .56 -.2 .48 .12 C.3 .4 -.24 .42 -.46 .16 Z",
+  ];
+  /** One loose petal, deep where it grew and pale at its rim. `turn` is how much of its face shows, and below 0 it is the back; `kind` is one of the three. */
+  const petal = (g: Pen, x: number, y: number, a: number, l: number, turn = 1, kind = 0) => {
     g.save();
     g.translate(x, y);
     g.rotate(a);
-    g.scale(1, Math.max(0.24, Math.abs(turn)));
-    g.fillStyle = tone(light ? 0.9 : 0.82, turn < 0 ? RS.b : RS.a);
-    g.strokeStyle = tone(light ? 0.72 : 0.5, RS.d);
-    g.lineWidth = 0.35;
-    g.beginPath();
-    g.moveTo(-l * 0.5, 0);
-    g.bezierCurveTo(-l * 0.4, -l * 0.6, l * 0.3, -l * 0.62, l * 0.52, -l * 0.1);
-    g.bezierCurveTo(l * 0.6, l * 0.3, -l * 0.2, l * 0.62, -l * 0.5, 0);
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-l * 0.36, 0);
-    g.quadraticCurveTo(0, -l * 0.14, l * 0.3, -l * 0.06);
-    g.stroke();
+    g.scale(l, l * Math.max(0.24, Math.abs(turn)));
+    const shade = g.createLinearGradient(-0.5, 0.2, 0.42, -0.4);
+    shade.addColorStop(0, tone(light ? 0.94 : 0.86, RS.b));
+    shade.addColorStop(0.5, tone(light ? 0.9 : 0.94, turn < 0 ? RS.b : RS.a));
+    shade.addColorStop(1, tone(light ? 0.9 : 0.96, turn < 0 ? RS.a : RS.pale));
+    fill(g, shade, PETALS[kind % 3]);
+    // The rim that has curled over.
+    if (kind % 3 === 1) fill(g, tone(light ? 0.9 : 0.94, RS.pale), "M-.44 .02 C-.3 -.26 .04 -.5 .4 -.4 C.2 -.34 -.14 -.2 -.44 .02 Z");
     g.restore();
   };
 

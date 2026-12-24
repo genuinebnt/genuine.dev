@@ -16,6 +16,29 @@
 # laid out to mirror these URLs. Caddy reads them per request, so publishing a
 # page change is `git pull` in that repo — no reload.
 
+# Visitors arrive through Cloudflare, so the connecting address is one of Cloudflare's. It says whose request it is in CF-Connecting-IP,
+# which it always sets itself. That is believed only from Cloudflare's own addresses; anyone who comes straight to this server is the address
+# they connect from, whatever their headers say. The addresses are those of https://www.cloudflare.com/ips/ on 2026-12-24. Visitors
+# who come through one that is missing here are counted as one visitor, and nothing worse.
+{
+	servers {
+		trusted_proxies static \
+			173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 \
+			141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 \
+			197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 \
+			2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+# Every app behind the gateway is told that one address, and the host and scheme of the request itself. All three are set here because
+# headers that come from a trusted caller are otherwise passed on, and Cloudflare passes on what the visitor sent.
+(visitor_address) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Forwarded-Host {hostport}
+	header_up X-Forwarded-Proto {scheme}
+}
+
 # A deploy replaces the API's container, which takes a second or two (docs/DEPLOY.md, "What a reader notices"). A request that
 # cannot connect meanwhile waits for the new one instead of failing; nothing that already reached the app is sent twice.
 (wait_for_deploy) {
@@ -143,11 +166,13 @@ blog.{$DOMAIN} {
 	@run path /api/run
 	reverse_proxy @run backend:3001 {
 		flush_interval -1
+		import visitor_address
 		import wait_for_deploy
 	}
 
 	@backend path /api/* /uploads/* /feed.xml /feed.atom /feed.json /topics/*.xml /topics/*.atom /topics/*.json /series/*.xml /series/*.atom /series/*.json /til.xml /til.atom /til.json /changelog.xml /sitemap.xml /healthz
 	reverse_proxy @backend backend:3001 {
+		import visitor_address
 		import wait_for_deploy
 	}
 
@@ -208,6 +233,7 @@ blog.{$DOMAIN} {
 
 	# Everything else → Next.js frontend.
 	reverse_proxy frontend:3000 {
+		import visitor_address
 		import wait_for_deploy
 	}
 
@@ -255,7 +281,9 @@ marginal.{$DOMAIN} {
 # WebSocket at /api/lsp, which Caddy proxies natively.
 anneal.{$DOMAIN} {
 	import hardening
-	reverse_proxy anneal-app:8787
+	reverse_proxy anneal-app:8787 {
+		import visitor_address
+	}
 }
 
 cv.{$DOMAIN} {
@@ -287,5 +315,7 @@ cairn.{$DOMAIN} {
 # token alone is not enough.
 sentinel.{$DOMAIN} {
 	import hardening
-	reverse_proxy sentinel-api:8080
+	reverse_proxy sentinel-api:8080 {
+		import visitor_address
+	}
 }

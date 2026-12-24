@@ -1,5 +1,5 @@
 import { edge, type Drawing, type Part } from "../costume";
-import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { TAU, glow, seeded, smooth, type Box, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, wholeStretch, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { scatter, type Place } from "../scatter";
@@ -16,7 +16,7 @@ const BEATS = 9;
 const FOLDS = 26;
 
 /** New Year on the site's own tools and in the admin, and what it gives a reader for what they have read. */
-export function tools(look: Look, { sparks, pair, child, popper, hat, table, clock, rockets, lampPost, bunting }: ReturnType<typeof people>, { overTown }: Pick<ReturnType<typeof quay>, "overTown">, lying: Place) {
+export function tools(look: Look, { sparks, pair, child, popper, hat, table, clock, rockets, lampPost, bunting }: ReturnType<typeof people>, { overTown }: Pick<ReturnType<typeof quay>, "overTown">, strewn: (box: Box, middle: number | null, streamers: number) => Place) {
   const { light, tone } = look;
   const { gold, rose, blue, mint, cream, paper, lamp } = partyInks(look);
   const { bit, ribbon, balloon } = partyPaper(look);
@@ -88,7 +88,7 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
     return {
       area: edge(box, 8, 34),
       still: (g) => {
-        scatter(g, box, box.w > 500 ? 18 : 9, index + 7, lying);
+        scatter(g, box, box.w > 500 ? 18 : 9, index + 7, strewn(box, null, box.w > 500 ? 2 : 1));
         if (!hangs) return;
         ribbon(g, box.w - 28, -0.6, 21, paper[0]);
         ribbon(g, box.w - 42, -0.6, 15, paper[1]);

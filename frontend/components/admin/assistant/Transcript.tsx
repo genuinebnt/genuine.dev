@@ -122,6 +122,7 @@ export type AboutSelection = { fix: (answer: string) => void; source: () => void
 export default function Transcript({
   turns,
   onStop,
+  onResume,
   onKeepWaiting,
   onRetry,
   onDecide,
@@ -134,6 +135,8 @@ export default function Transcript({
 }: {
   turns: Turn[];
   onStop: () => void;
+  /** Lets the paused conversation go on. */
+  onResume: () => void;
   /** The owner chose to wait out a stalled run; without it a stall offers no such button. */
   onKeepWaiting?: () => void;
   onRetry: (prompt: string) => void;
@@ -167,7 +170,7 @@ export default function Transcript({
             </Fragment>
           );
         }
-        if (isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={onStop} onAgain={() => onRetry(turn.prompt)} />;
+        if (isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={onStop} onAgain={() => onRetry(turn.prompt)} onResume={onResume} />;
         runNumber += 1;
         return (
           <Bot

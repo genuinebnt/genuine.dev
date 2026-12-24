@@ -38,11 +38,19 @@ export function sliceThings(look: Look) {
   const dark = light ? "#3a4256" : "#141829";
   const pane = light ? tone(0.36, ink.sky) : `rgb(${ink.lamp})`;
 
+  /** A sparrow on its two legs, 11 high. */
   const bird = (g: Pen, x: number, y: number, s: number, i: number, hop = 0) =>
     at(g, x, y - hop, (i % 3 ? 1 : -1) * s, () => {
-      form(g, "M-5.4-1.2C-3.4-5-1-6 1-6C2-8.4 5.4-8 5-5.4C5-2 2.4-.2-.6-.2C-2.4-.2-4-.6-7-.2Z", light ? tone(0.72, ink.line) : tone(0.86, ink.line), 0);
-      form(g, "M-.6-1C1-1 3.4-2 3.8-4.4C2-3-.6-3-1.4-2Z", light ? "#fff" : dark, 0);
-      form(g, "M5-6.4L7-5.8L5-5.2Z", wash(ink.yellow, 1), 0);
+      const back = light ? tone(0.8, ink.wood) : tone(0.9, ink.wood);
+      draw(g, "M-.6 0L-.4-2.4M1.8 0L1.4-2.4M-.6 0l1.4 0M1.8 0l1.4 0", 0.7);
+      form(g, "M-3-5.4L-8.6-6.6L-8.2-4.4L-3-2.8Z", back, 0.45);
+      disc(g, 0, -4.4, 4.3, back, 0.5, 2.8, -0.24);
+      disc(g, 1.4, -3.5, 2.7, light ? "#fff6e6" : tone(0.9, [236, 226, 206]), 0, 1.7, -0.3);
+      disc(g, 3.4, -7.6, 2.6, back, 0.5);
+      disc(g, 4.1, -7, 1.2, light ? "#fff6e6" : tone(0.9, [236, 226, 206]), 0);
+      disc(g, 4, -8.2, 0.55, dark, 0);
+      form(g, "M5.6-8.4L8.2-7.4L5.6-6.6Z", wash(ink.yellow, 1), 0.35);
+      form(g, "M1.6-5.4C-1-6.4-4-5.4-5.4-4C-3-3 .4-3.2 1.6-5.4Z", tone(light ? 0.95 : 0.7, ink.wood), 0.4);
     });
   const cat = (g: Pen, x: number, y: number, s: number, colour: Rgb, on = 0, since = 0) =>
     hasCat &&
@@ -282,6 +290,14 @@ export function sliceThings(look: Look) {
       form(g, "M-6.6-1C-7.4-3-2-11 0-11C2-11 7.4-3 6.6-1C6-.2-6-.2-6.6-1Z", white, 0.55);
       form(g, "M-2.8-4.6L2.8-4.6L3-.3L-3-.3Z", dark, 0.3);
     });
-  return { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall };
+  /** A slice of watermelon on its rind, 15 wide and 11 high. */
+  const melon = (g: Pen, x: number, y: number, s: number) =>
+    at(g, x, y, s, () => {
+      form(g, "M0-11.4L7.6-3C4 .8-4 .8-7.6-3Z", wash(ink.leaf, 1), 0.6);
+      form(g, "M0-11.4L6.6-4C3.4-.9-3.4-.9-6.6-4Z", white, 0);
+      form(g, "M0-11.4L5.8-4.9C3-2.2-3-2.2-5.8-4.9Z", wash(ink.red, 1), 0);
+      for (const [dx, dy] of [[0, -8], [-2.2, -5], [2.2, -5]]) disc(g, dx, dy, 0.7, dark, 0, 1);
+    });
+  return { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall, melon };
 }
 export type SliceThings = ReturnType<typeof sliceThings>;

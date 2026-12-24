@@ -53,8 +53,6 @@ export type Part = {
   isBlock: boolean;
   /** For a block: whether the owner wants it calm where it is, in an article or in the middle of a series. */
   isCalm: boolean;
-  /** For a calm one: whether another close over it has something standing on it, or it is not the first of a stack, so this one wears only what lies along its edge or the small thing of a bar. */
-  isQuiet: boolean;
   /** 0 to 1, for a progress ring. */
   share: number;
   /** For the medal of a finished post: whether it was finished just now, so what comes with it may play once. */
@@ -103,6 +101,8 @@ export type Drawing = {
   isSign?: true;
 };
 
+/** An upright strip of the page with nothing in it, from edge to edge. */
+export type Strip = { from: number; to: number };
 /** The page's empty places, in window pixels: nothing may drift over words. */
 export type Air = {
   w: number;
@@ -110,8 +110,10 @@ export type Air = {
   /** The width of the page's own margins. */
   left: number;
   right: number;
-  /** Where one small thing after another can come down, at the left and at the right: beside an article where there is one, or in the margins. `sway` is how far it may move aside. */
-  sides: ({ x: number; sway: number } | null)[];
+  /** The part of each margin, left and right, where something may drift. What reaches over its edge is cut off there. */
+  margins: (Strip | null)[];
+  /** Where one small thing after another can come down, at the left and at the right: beside an article where there is one, or in the margins. */
+  sides: (Strip | null)[];
   /** Whether that is beside an article. */
   reading: boolean;
   /** Whether the page has Home's scene, in sight or not. */
@@ -152,10 +154,10 @@ export type Dress = (part: Part) => Drawing | null;
 /** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. */
 export type Parts = Record<PartKind, Dress | LeftOut>;
 
-/** What a theme draws on a part. A block of an article where a card's own things have no room wears the small one of a bar. */
+/** What a theme draws on a part. A card where its own things have no room wears what a bar does: all of them wear something, or a reader sees some dressed and some not. */
 export function dressed(parts: Parts, part: Part): Drawing | null {
   const drawing = drawnFor(parts[part.kind])?.(part) ?? null;
-  return drawing || !part.isBlock ? drawing : (drawnFor(parts.bar)?.({ ...part, isQuiet: false }) ?? null);
+  return drawing || part.kind !== "card" ? drawing : (drawnFor(parts.bar)?.(part) ?? null);
 }
 
 /** What a finger can press, in pixels: a smaller `Secret.spot` is made this large round its middle. */
@@ -207,27 +209,27 @@ export type Costume = {
 
 export type MakeCostume = (look: Look, moving: boolean) => Costume;
 
-/** How much of a thing may stand before the foot of the card above it. Never where it is calm (`standingRoom`): between two blocks of an article it looks like a mistake. */
+/** How much of a thing may stand before the foot of the card above it. Never where it is calm: between two blocks of an article it looks like a mistake. */
 const OVERLAP = 0.35;
 /** Cards that follow each other closely have no room for something as tall as that. */
-export const isTooClose = (part: Part, tall: number) => part.roomOver() < tall * (1 - OVERLAP);
+export const isTooClose = (part: Part, tall: number) => part.roomOver() < (part.isCalm ? tall : tall * (1 - OVERLAP));
 
 /** What is kept free round something that stands on a card. */
-const AIR = 3;
+export const AIR = 3;
 /**
  * Where something `half` to each side and `tall` can stand on a card without touching words: at x, at the card's other end, or nowhere. A block keeps off the one above it
  * too; with words over both of its ends, as a list has its name and its count, it is tried between them.
  */
 export function standingRoom(part: Part, x: number, half: number, tall: number): number | null {
-  const { box, isBlock, isCalm, isQuiet, isClearOver } = part;
-  if (isQuiet || (isCalm ? part.roomOver() < tall : isBlock && isTooClose(part, tall))) return null;
-  return [x, box.w - x, ...(isBlock ? [box.w * 0.64, box.w * 0.36] : [])].find((at) => isClearOver({ x: at - half - AIR, y: -tall - AIR, w: (half + AIR) * 2, h: tall + AIR })) ?? null;
+  const { box, isBlock, isClearOver } = part;
+  if (isBlock && isTooClose(part, tall)) return null;
+  // Between two cards there is no air to keep, only the gap itself.
+  const high = Math.min(tall + AIR, Math.max(tall, part.roomOver() - 0.5));
+  return [x, box.w - x, ...(isBlock ? [box.w * 0.64, box.w * 0.36] : [])].find((at) => isClearOver({ x: at - half - AIR, y: -high, w: (half + AIR) * 2, h: high })) ?? null;
 }
 
 /** What lies along an edge without standing up: so low that it fits between two cards of a list. */
 export const LOW = { half: 30, tall: 6 };
-/** The middle of that stretch on a block too close under another for anything taller, or `null` where words come down to its edge. */
-export const lowRoom = (part: Part): number | null => (part.isBlock ? standingRoom({ ...part, isQuiet: false }, cardEnd(part.box, part.index + 3, 28), LOW.half, LOW.tall) : null);
 
 /** Where something stands on a card's top edge: near one end, more often the right one, and at least `from` past the corner. */
 export function cardEnd(box: Box, seed: number, from = 26): number {

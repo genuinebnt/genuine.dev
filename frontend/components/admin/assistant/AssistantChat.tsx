@@ -18,7 +18,7 @@ import Changes from "./Changes";
 import SetupCard from "./SetupCard";
 import RoutineButtons from "./RoutineButtons";
 import AnswerActions from "./AnswerActions";
-import type { Place } from "../../../lib/agent/queued";
+import type { Place } from "../../../lib/agent/waiting";
 import { plural } from "../../../lib/plural";
 import Composer, { type Aim, type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
@@ -175,7 +175,7 @@ const sayProblem = (text: string | null) => void (text && showToast({ tone: "err
  * is the page's title bar; the panel brings its own and passes none.
  */
 export default function AssistantChat({ header, context, autoFocus = false }: { header?: ReactNode; /** The Context drawer beside the conversation, opened from the title bar. */ context?: { open: boolean; onClose: () => void }; autoFocus?: boolean }) {
-  const { turns, busy, restoring, decide, historyOpen, openThread, thread, newChat, stop, armSmallModel } = useAssistantThread();
+  const { turns, busy, restoring, decide, historyOpen, openThread, thread, newChat, stop, resume, armSmallModel } = useAssistantThread();
   const { width } = useViewport();
   const composer = useRef<ComposerHandle>(null);
   const drafting = useDraftingJobs(turns);
@@ -285,7 +285,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
               {turns.map((turn, at) => {
                 const state = turn.role === "me" ? messageState(turns, at) : null;
                 if (state === "unsent") return null;
-                if (turn.role === "bot" && isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={stop} onAgain={() => composer.current?.submit(turn.prompt)} />;
+                if (turn.role === "bot" && isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={stop} onAgain={() => composer.current?.submit(turn.prompt)} onResume={resume} />;
                 const separator = startsNewStretch(previousAt, turn.at) && turn.role === "me" ? separatorLabel(turn.at, now) : null;
                 if (turn.role === "me") previousAt = turn.at;
                 return (

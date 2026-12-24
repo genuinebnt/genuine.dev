@@ -6,8 +6,8 @@ import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
-import { trifleOn, withStanding } from "../standing";
+import { driftDown, gather, onBar, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { newYearAlive } from "./alive";
 import { fireworks } from "./fireworks";
@@ -26,8 +26,8 @@ import { tools } from "./tools";
 const PERIOD = 12;
 /** How long the confetti on a card stays up when someone points at it. */
 const JUMP = 2.4;
-/** Every sixth thing lying on an edge is a curl of ribbon. */
-const isCurl = (i: number) => i % 6 === 5;
+/** Half the width of what stands on a card, and of one piece of confetti. */
+const [FOOT, FLAKE] = [17, 4];
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
 export const newYear: MakeCostume = (look, moving) => {
@@ -48,33 +48,56 @@ export const newYear: MakeCostume = (look, moving) => {
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 890, y: 0, w: 550, h: 205 }, move: (g, t) => near(g, t, angle(t), moving) }];
 
   // ── The parts of the page ──
-  const lying: Place = (g, x, y, q, i) => {
-    if (isCurl(i)) curl(g, x - 8, y - 0.4, paper[i % 3], 2 + Math.floor(q() * 2), 5.4, 4.2);
-    else bit(g, x, y - 1.2, q, 0, 0.75);
+  /** Confetti on an edge, larger than in the air: any smaller it looks like crumbs. */
+  const flake = (g: Pen, x: number, y: number, q: () => number, a: number, turn: number) => at(g, x, y - 1.5, 0, 1.25, () => bit(g, 0, 0, q, a, turn));
+  const onlyBits: Place = (g, x, y, q) => flake(g, x, y, q, 0, 0.75);
+  /**
+   * Confetti on a box, dropped by `drop`, after a few paper streamers. None of it lies on a streamer or on what stands at `middle`: what would is
+   * put beside it.
+   */
+  const strewn = (box: Box, middle: number | null, streamers: number, drop: Place = onlyBits): Place => {
+    const taken: [from: number, to: number][] = middle === null ? [] : [[box.x + middle - FOOT, box.x + middle + FOOT]];
+    const isFree = (x: number, half: number) => x - half > box.x + box.r * 0.5 && x + half < box.x + box.w - box.r * 0.5 && taken.every(([from, to]) => x + half <= from || x - half >= to);
+    const besideAll = (x: number, half: number) => {
+      const others = taken.flatMap(([from, to]) => {
+        const out = half + Math.max(0, Math.min(x - from, to - x)) * 0.35;
+        return [from - out, to + out];
+      });
+      return [x, ...others.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))].find((at) => isFree(at, half)) ?? x;
+    };
+    return (g, x, y, q, i, wind) => {
+      if (i >= streamers) return drop(g, besideAll(x, FLAKE), y, q, i, wind);
+      const [ink, tall] = [paper[Math.floor(q() * 3)], 5.8 + q() * 1.2];
+      const half = tall * 1.7 + 2;
+      const from = besideAll(x, half) - half;
+      taken.push([from, from + half * 2]);
+      curl(g, from + 3, y, ink, tall);
+    };
   };
-  const onlyBits: Place = (g, x, y, q) => bit(g, x, y - 1.2, q, 0, 0.75);
 
   const out = people(look);
   const { onCards, trifle } = keepsakes(look, out);
   const { besideTitle, overTown, morningAfter, farSide, stones } = quay(look, moving, out);
-  const { thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, lying);
+  const { thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, strewn);
 
-  /** A few cards have two ribbons thrown over their edge as well, where no words are. */
+  /** A few cards that have nothing standing on them have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
-  const hasRibbons = ({ box, index, isEmpty }: Part) => index % 7 === 2 && isEmpty({ x: box.w - RIBBONS.w, y: 0, ...RIBBONS });
+  const hasRibbons = ({ box, index, isEmpty }: Part, at: number | null) => at === null && index % 7 === 2 && isEmpty({ x: box.w - RIBBONS.w, y: 0, ...RIBBONS });
   const ribbons = (g: Pen, { box, index }: Part) => {
     const first = index % 2 ? 0 : 1;
     ribbon(g, box.w - 28, -0.6, 30, paper[first]);
     ribbon(g, box.w - 41, -0.6, 20, paper[first + 1]);
   };
-  const card = (part: Part): Drawing => {
+  const card = (part: Part, at: number | null): Drawing => {
     const { box, index } = part;
-    const count = box.w > 500 ? 15 : box.w > 300 ? 11 : 8;
-    const thrown = hasRibbons(part);
+    const count = box.w > 500 ? 9 : box.w > 300 ? 7 : 5;
+    const thrown = hasRibbons(part, at);
+    const streamers = index % 2;
+    const middle = at ?? (thrown ? box.w - RIBBONS.w : null);
     return {
       area: edge(box, 8, RIBBONS.h),
       still: (g) => {
-        scatter(g, box, count, index + 3, lying);
+        gather(g, box, middle, count, index, strewn(box, middle, streamers));
         if (thrown) ribbons(g, part);
       },
       touched: {
@@ -82,12 +105,12 @@ export const newYear: MakeCostume = (look, moving) => {
         lasts: JUMP,
         draw: (g, _, since) => {
           const p = since > 0 && since < JUMP ? since / JUMP : 0;
-          scatter(g, box, count, index + 3, (pen, x, y, q, i) => {
-            if (p === 0 || isCurl(i)) return lying(pen, x, y, q, i, 0);
+          const thrownUp: Place = (pen, x, y, q, i) => {
             const up = (22 + q() * 34) * Math.sin(p * Math.PI) * (1 - p * 0.3);
             const aside = (q() - 0.5) * 34 * p * (1 - p) * 4;
-            bit(pen, x + aside, y - 1.2 - up, q, p * 8, Math.cos(p * 12 + i));
-          });
+            flake(pen, x + aside, y - up, q, p * 8, Math.cos(p * 12 + i));
+          };
+          gather(g, box, middle, count, index, strewn(box, middle, streamers, p ? thrownUp : onlyBits));
           if (thrown) ribbons(g, part);
         },
       },
@@ -154,7 +177,7 @@ export const newYear: MakeCostume = (look, moving) => {
 
   /** The reading tools' round button is a pocket watch. */
   const pocketWatch = ({ box }: Part): Drawing => ({
-    area: { x: -2, y: -18, w: box.w + 4, h: box.h + 20 },
+    area: { x: -2, y: -10, w: box.w + 4, h: box.h + 12 },
     still: (g) => {
       const x = box.w / 2;
       const R = box.w / 2;
@@ -169,12 +192,13 @@ export const newYear: MakeCostume = (look, moving) => {
       minuteMarks(g, x, R, R - 4.8, { long: 3.8, short: 1.8 }, (_, hour) => (hour ? metal : tone(0.45)));
       g.fillStyle = metal;
       g.beginPath();
-      g.roundRect(x - 4.4, -5.6, 8.8, 5.4, 1.2);
+      g.roundRect(x - 3.6, -3, 7.2, 3.6, 1);
       g.fill();
       g.strokeStyle = metal;
-      g.lineWidth = 1.6;
+      g.lineWidth = 1.3;
       g.beginPath();
-      g.arc(x, -10, 4.6, 0, TAU);
+      // Low, for the words of a panel end right over it.
+      g.arc(x, -5, 2.8, 0, TAU);
       g.stroke();
     },
   });
@@ -224,7 +248,7 @@ export const newYear: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
     // By night the fireworks and the clock's lit face catch the edge of the count tiles under them.
     tile: (part) => {
       const { box, index } = part;
@@ -235,22 +259,13 @@ export const newYear: MakeCostume = (look, moving) => {
             rimLight(g, box, 1262 - part.sheetX, 110, 0.5, gold);
             rimLight(g, box, 1146 - part.sheetX, 60, 0.4, lamp);
           }
-          scatter(g, box, 8, index + 3, lying);
+          scatter(g, box, 8, index + 3, strewn(box, trifleAt.tile(box, index), 1));
           trifleOn.tile(g, box, index, trifle);
         },
       };
     },
-    button: ({ box, index }) => ({ area: edge(box, 7, 4), still: (g) => scatter(g, box, 3, index + 50, lying) }),
-    bar: (part) => {
-      const { box, index } = part;
-      return {
-        area: edge(box, 12, 4),
-        still: (g) => {
-          scatter(g, box, box.w > 200 ? 6 : 3, index + 61, onlyBits);
-          trifleOn.bar(g, part, trifle);
-        },
-      };
-    },
+    button: ({ box, index }) => ({ area: edge(box, 7, 4), still: (g) => scatter(g, box, 3, index + 50, strewn(box, null, 1)) }),
+    bar: (part) => onBar(part, [3, 6], onlyBits, trifle),
     avatar: partyHat,
     rule: lines[own.line],
     ring: clock,
@@ -294,7 +309,7 @@ export const newYear: MakeCostume = (look, moving) => {
           at(g, fromRight(1272), 0, 0, 0.86, () => out.pair(g));
           at(g, fromRight(1190), 0, 0, 0.8, () => out.rockets(g));
           if (field) {
-            scatter(g, field, 9, 94, onlyBits);
+            scatter(g, field, 9, 94, onlyBits, { clearOf: field.w - 26 });
             trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           litWindows(g, bars);
@@ -328,7 +343,7 @@ export const newYear: MakeCostume = (look, moving) => {
         for (const x of [1.1, 3.5]) if (q() >= 0.24 && x + 1.4 < bar.w) g.fillRect(bar.x + x, y, 1.4, 2);
   };
 
-  const confetti: Falling = { count: 12, seconds: PERIOD, place: (g, x, y, q, i, p) => bit(g, x, y, q, p * 9 + i, Math.cos(p * 22 + i)) };
+  const confetti: Falling = { count: 12, seconds: PERIOD, half: 3.7, place: (g, x, y, q, i, p) => bit(g, x, y, q, p * 9 + i, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, confetti);
 
   return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

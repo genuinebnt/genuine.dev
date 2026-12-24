@@ -1,4 +1,5 @@
 import { ownOf } from "../../themeOptions";
+import { adrift } from "../adrift";
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen, type Rgb } from "../look";
@@ -21,7 +22,8 @@ export const sky: MakeCostume = (look, moving) => {
   const { light, tone, finished, hour } = look;
   const own = ownOf("sky", look);
   const things = skyThings(look);
-  const { ink, pens, white, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
+  const { ink, pens, white, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip, hedge, smallBalloon } = things;
+  const { dandelionSeed } = adrift(look);
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, cloud, stars } = backdrop(look);
   const { wash: evening } = twilight(look, 170);
@@ -187,28 +189,59 @@ export const sky: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
+  /** A deck with nobody on it has something else, by turns. */
+  const gardens: ((g: Pen, x: number) => void)[] = [
+    (g, x) => {
+      hedge(g, x, 54);
+      for (const [dx, r, colour] of [[-13, 2.4, ink.leaf], [-7, 1.8, ink.coral], [12, 2, ink.leaf]] as const) bush(g, x + dx, -1.2, r, colour);
+    },
+    (g, x) => {
+      // Panels that lie in the sun.
+      hedge(g, x, 40);
+      for (const dx of [-11, 0, 11]) form(g, `M${x + dx - 5}-2L${x + dx - 2.4}-6L${x + dx + 5}-6L${x + dx + 2.4}-2Z`, tone(light ? 0.8 : 0.6, ink.teal), 0.5);
+    },
+    (g, x) => {
+      hedge(g, x, 26);
+      bush(g, x - 4, -1.2, 2.2, ink.coral);
+      bush(g, x + 4, -1.2, 1.7);
+    },
+    (g, x) => {
+      // Seedlings under glass.
+      hedge(g, x, 48);
+      for (const dx of [-14, 0, 14]) {
+        bush(g, x + dx, -1.4, 1.3);
+        form(g, `M${x + dx - 5}-1.6C${x + dx - 5}-7.4 ${x + dx + 5}-7.4 ${x + dx + 5}-1.6Z`, light ? `rgba(${ink.teal},.34)` : `rgba(${ink.teal},.3)`, 0.55);
+      }
+    },
+  ];
+
   return worldCostume(look, {
     ...alive,
     period: PERIOD,
     beyond: skyTools(look, things),
     avatarMargin: "0 16px 0 14px",
     scene: { still, movesIn: { x: 900, y: 0, w: 540, h: 176 }, move },
-    cards: { half: 24, tall: 44, things: [gardener, ...(own.turbines ? [turbine] : []), pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, _, x) => strip(g, x, 56) },
+    cards: { half: 24, tall: 44, things: [gardener, ...(own.turbines ? [turbine] : []), pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, x, i, aside) => (aside ? hedge(g, x, 56) : gardens[i % gardens.length](g, x)) },
     tile: (g, box, i) => {
-      vines(g, box.r + 16, 0.5, 8, 26, i + 3);
-      for (const [dx, r] of [[box.r + 4, 2], [box.r + 13, 2.8], [box.r + 24, 2.1]]) bush(g, dx, 0.6, r, i === 1 && r > 2.5 ? ink.coral : ink.leaf);
+      const x = box.r + 18;
+      hedge(g, x, 34);
+      // The first tile's hedge is in bloom, the others' have bushes in them.
+      if (i) return [-9, 1, 10].forEach((dx, nth) => bush(g, x + dx, -0.6, nth % 2 ? 2.8 : 2.1, i === 1 && nth % 2 ? ink.coral : ink.leaf));
+      for (const [dx, y] of [[-9.7, -1.6], [-4.9, -2.6], [0, -1.8], [4.9, -2.9], [9.7, -1.6]]) disc(g, x + dx, y, 1.3, wash(ink.coral, 1), 0.3);
     },
     button: (g, x) => {
       bush(g, x + 2, 0.4, 2.6);
       bush(g, x + 7, 0.4, 1.9, ink.coral);
     },
     bar: (g, x, big, i) => {
-      strip(g, x, big ? 34 : 22);
-      draw(g, `M${x} -1.4L${x} ${big ? -11 : -8}`, 0.9);
-      at(g, x, big ? -11 : -8, big ? 0.52 : 0.4, () => {
-        for (let k = 0; k < 3; k++) at(g, 0, 0, 1, () => form(g, "M-.8 0C-2-4-1-7 .4-9C1.4-7 1.4-4 .8 0Z", white, 0.8), (k * TAU) / 3 + i);
+      hedge(g, x, big ? 34 : 22);
+      if (i % 2) return tree(g, x, -1.2, 4.2, i % 4 === 1 ? ink.coral : ink.leaf);
+      if (i % 4) return smallBalloon(g, x, -1.4);
+      draw(g, `M${x} -1.4L${x} -9.6`, 1.3, tone(light ? 0.7 : 0.66, ink.shell));
+      at(g, x, -9.6, 0.62, () => {
+        for (let k = 0; k < 3; k++) at(g, 0, 0, 1, () => form(g, "M-1.1 0C-2.6-4-1.6-7 .4-9C2-7 2-4 1.1 0Z", white, 1), (k * TAU) / 3 + i);
+        disc(g, 0, 0, 1.7, wash(ink.coral, 1), 0.7);
       });
-      bush(g, x + 9, -1.2, big ? 2.4 : 1.7);
     },
     avatar: (g) => {
       // A ring of light with a leaf on each side.
@@ -232,7 +265,7 @@ export const sky: MakeCostume = (look, moving) => {
       const stop = w * (0.4 + q() * 0.32);
       draw(g, `M4 1.4L${w - 4} 1.4`, 2.4, line);
       draw(g, `M4 1.4L${w - 4} 1.4`, 1.6, white);
-      for (let x = 20; x < w - 14; x += 46) draw(g, `M${x} 2.6L${x} 6`, 0.9);
+      for (let x = 20; x < w - 14; x += 46) draw(g, `M${x} 2.6L${x} 4.4`, 0.9);
       for (const x of [4, w - 4]) disc(g, x, 1.4, 3, white, 0.6);
       const train = (x: number) => {
         plate(g, x - 23, -8.4, 46, 8.6, 4.2, white, 0.6);
@@ -309,13 +342,9 @@ export const sky: MakeCostume = (look, moving) => {
       bush(g, bar.x + bar.w * 0.7, bar.y - 1.4, bar.w * 0.12, i % 3 ? ink.leaf : ink.coral);
     },
     air: {
-      count: 18, rounds: 1, rises: false,
-      draw: (g, x, y, i, size, turn) => at(g, x + Math.sin(turn * TAU * 4 + i) * 5, y, 0.8 + size * 0.6, () => {
-        // Seeds of a dandelion, on their way to another roof.
-        for (let k = -2; k <= 2; k++) draw(g, `M0 0L${k * 1.7} ${-4.4 + Math.abs(k) * 0.7}`, 0.45, tone(light ? 0.5 : 0.6, ink.shell));
-        draw(g, "M0 0L0 3.4", 0.5, tone(light ? 0.6 : 0.6, ink.shell));
-        disc(g, 0, 3.8, 0.7, wash(ink.gold, 0.9), 0);
-      }, Math.sin(turn * TAU * 3 + i) * 0.4),
+      count: 14, rounds: 1, waves: 4, rises: false,
+      // Seeds of a dandelion, on their way to another roof.
+      one: dandelionSeed(5),
     },
   });
 };

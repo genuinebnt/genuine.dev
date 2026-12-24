@@ -1,4 +1,5 @@
 import { TAU, type Look, type Pen, type Rand, type Rgb } from "../look";
+import { at } from "../pen";
 import { autumnInks } from "./inks";
 
 /** Half a maple leaf's outline, from its tip round to the stalk. */
@@ -73,16 +74,14 @@ export function litter(look: Look) {
     g.rotate(a);
     g.fillStyle = k;
     g.beginPath();
-    g.moveTo(0, 0);
-    const n = 4;
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n;
-      g.quadraticCurveTo(l * (u - 0.06), -l * (0.16 + 0.2 * Math.sin(u * 2.6)), (l * (i + 1)) / n, -(i < n - 1 ? l * 0.09 : 0));
-    }
-    g.quadraticCurveTo(l * 1.08, 0, l, l * 0.02);
-    for (let i = n - 1; i >= 0; i--) {
-      const u = (i + 0.5) / n;
-      g.quadraticCurveTo(l * (u - 0.06), l * (0.16 + 0.2 * Math.sin(u * 2.6)), (l * i) / n, i > 0 ? l * 0.07 : 0);
+    // Few and deep lobes, the widest beyond its middle: with many small ones it looks like a caterpillar.
+    for (const m of [-1, 1]) {
+      g.moveTo(0, 0);
+      g.bezierCurveTo(l * 0.06, m * l * 0.12, l * 0.12, m * l * 0.26, l * 0.24, m * l * 0.2);
+      g.quadraticCurveTo(l * 0.3, m * l * 0.14, l * 0.32, m * l * 0.08);
+      g.bezierCurveTo(l * 0.34, m * l * 0.34, l * 0.6, m * l * 0.44, l * 0.62, m * l * 0.12);
+      g.bezierCurveTo(l * 0.68, m * l * 0.32, l * 0.9, m * l * 0.3, l * 0.86, m * l * 0.1);
+      g.quadraticCurveTo(l * 1.02, m * l * 0.12, l, 0);
     }
     g.fill();
     g.strokeStyle = k;
@@ -99,6 +98,14 @@ export function litter(look: Look) {
     g.stroke();
     g.restore();
   };
+
+  /** A leaf that has come to rest on an edge at x, y, `l` long. It is seen from the side, so it is flatter, and it never lies quite level. */
+  const lyingLeaf = (g: Pen, x: number, y: number, q: Rand, l: number) =>
+    at(g, x, y - l * 0.24, (q() - 0.5) * 0.7, 1, () => {
+      g.scale(1, 0.6 + q() * 0.12);
+      if (q() < 0.72) maple(g, 0, 0, q() * TAU, l, leafInk(q));
+      else oak(g, -l * 0.5, 0, q() < 0.5 ? 0 : 0.3, l, leafInk(q));
+    });
 
   /** An acorn hanging from its stalk, or lying on its side when `a` turns it. */
   const acorn = (g: Pen, x: number, y: number, s: number, a = 0) => {
@@ -184,5 +191,5 @@ export function litter(look: Look) {
     g.restore();
   };
 
-  return { leafInk, maple, oak, acorn, mushroom };
+  return { leafInk, maple, oak, lyingLeaf, acorn, mushroom };
 }

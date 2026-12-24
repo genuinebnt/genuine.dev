@@ -8,7 +8,7 @@ import { saveRunAsTest } from "../../../lib/admin/evalCases";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCreateIdea, adminDeleteIdea } from "../../../lib/contentTools";
 import { ideaFrom } from "../../../lib/agent/fromAnswer";
-import type { Place } from "../../../lib/agent/queued";
+import type { Place } from "../../../lib/agent/waiting";
 import { handDraft, HANDED_DRAFT_HREF } from "../../../lib/editor/draftHandoff";
 import { showToast } from "../../../lib/toast";
 import { exportRun, traceDirective } from "../../../lib/agent/client";

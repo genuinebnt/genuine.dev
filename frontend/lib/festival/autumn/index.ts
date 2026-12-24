@@ -6,8 +6,8 @@ import { SCENE } from "../backdrop";
 import type { Pt } from "../branches";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { rimLight } from "../rim";
-import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
-import { trifleOn, withStanding } from "../standing";
+import { driftDown, gusty, onBar, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { autumnAlive } from "./alive";
 import { fence } from "./fence";
@@ -30,7 +30,7 @@ export const autumn: MakeCostume = (look, moving) => {
   const { light, tone, ground } = look;
   const { leaves, bark, berry, acornCup } = autumnInks(look);
   const fallen = litter(look);
-  const { leafInk, maple, oak, acorn, mushroom } = fallen;
+  const { leafInk, maple, oak, lyingLeaf, acorn, mushroom } = fallen;
   const trees = wood(look);
   const { hedgehog, tree } = trees;
   const { far, near } = valley(look);
@@ -41,23 +41,21 @@ export const autumn: MakeCostume = (look, moving) => {
 
   // ── The parts of the page ──
   const lying: Place = (g, x, y, q, i, wind) => {
-    const isMaple = q() < 0.6;
     if (wind) {
-      if (isMaple) maple(g, x, y - 3, q() * TAU + wind * 7, 8.4 + q() * 2.4, leafInk(q), Math.cos(wind * 8 + i));
+      if (q() < 0.6) maple(g, x, y - 3, q() * TAU + wind * 7, 8.4 + q() * 2.4, leafInk(q), Math.cos(wind * 8 + i));
       else oak(g, x, y - 2, q() * TAU + wind * 5, 9, leafInk(q));
       return;
     }
     if (i === 4) acorn(g, x, y - 2.6, 0.92, 1.45);
-    else if (isMaple) maple(g, x, y - 1.9, (q() - 0.5) * 1.5 + (q() < 0.5 ? Math.PI / 2 : -Math.PI / 2), 8.6 + q() * 2.4, leafInk(q), 0.6);
-    else oak(g, x, y - 1.5, (q() - 0.5) * 0.3, 9 + q() * 2, leafInk(q));
+    else lyingLeaf(g, x, y, q, 9.4 + q() * 3.4);
   };
   const own = ownOf("autumn", look);
   const lines = { fence: fence(look, lying), twig_with_leaves: leafyTwig(look, fallen) };
   const site = orchard(look, moving, fallen, trees);
   const { thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
   const { onCards, trifle } = keepsakes(look, { fallen, trees, site });
-  const card = ({ box, index }: Part): Drawing => {
-    const { touched, ...lies } = gusty(box, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index + 7, lying);
+  const card = ({ box, index }: Part, at: number | null): Drawing => {
+    const { touched, ...lies } = gusty(box, at, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index, lying);
     return own.gust ? { ...lies, touched } : lies;
   };
 
@@ -186,7 +184,7 @@ export const autumn: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
     tile: (part) => {
       const { box, index } = part;
       return {
@@ -194,7 +192,7 @@ export const autumn: MakeCostume = (look, moving) => {
         still: (g) => {
           // The moon is low enough to light the tiles under it.
           if (!light) rimLight(g, box, 1046 - part.sheetX, 140, 0.42, [244, 176, 96]);
-          scatter(g, box, 6, index + 23, lying);
+          scatter(g, box, 6, index + 23, lying, { clearOf: trifleAt.tile(box, index) });
           trifleOn.tile(g, box, index, trifle);
         },
       };
@@ -202,20 +200,11 @@ export const autumn: MakeCostume = (look, moving) => {
     button: ({ box, index }) => ({
       area: edge(box, 13, 4),
       still: (g) => {
-        scatter(g, box, 2, index + 41, lying);
+        scatter(g, box, 2, index + 41, lying, { clearOf: trifleAt.button(box, index) });
         trifleOn.button(g, box, index, trifle);
       },
     }),
-    bar: (part) => {
-      const { box, index } = part;
-      return {
-        area: edge(box, 13, 4),
-        still: (g) => {
-          scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
-          trifleOn.bar(g, part, trifle);
-        },
-      };
-    },
+    bar: (part) => onBar(part, [1, 3], lying, trifle),
     avatar: leavesBehind,
     rule: lines[own.line],
     ring: wreath,
@@ -298,7 +287,7 @@ export const autumn: MakeCostume = (look, moving) => {
           scatter(g, { x: 0, y: 0, w, h: 200, r: 0 }, 20, 96, lying, { pile: 0.1, run: 260 });
           site.crate(g, fromRight(1092), 0, 5);
           if (field) {
-            scatter(g, field, 5, 97, lying);
+            scatter(g, field, 5, 97, lying, { clearOf: field.w - 26 });
             trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           mushroom(g, fromRight(1140), 0.4, 1.2, red, -0.05);
@@ -333,7 +322,7 @@ export const autumn: MakeCostume = (look, moving) => {
     ];
   };
 
-  const falling: Falling = { count: 10 * HOW_MANY[own.leaves], seconds: PERIOD, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
+  const falling: Falling = { count: 10 * HOW_MANY[own.leaves], seconds: PERIOD, half: 7.2, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px 0 8px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

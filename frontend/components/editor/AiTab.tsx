@@ -41,7 +41,7 @@ function checksHint(checks: EditorSession["checks"]): string {
  */
 export function AiTab({ session, phone = false }: { session: EditorSession; phone?: boolean }) {
   const { editor, assistant, sendChat, aiModel, continuity, aiResults, openResult, fields } = session;
-  const { turns, busy: chatBusy, stop, keepWaiting, decide, newChat, openThread, thread, armSmallModel } = assistant;
+  const { turns, busy: chatBusy, stop, resume, keepWaiting, decide, newChat, openThread, thread, armSmallModel } = assistant;
   const [stage, setStage] = useState<Stage>(() => stageFor(session.initial.slug));
   const [all, setAll] = useState(false);
   const [readAs, setReadAs] = useState(false);
@@ -170,6 +170,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
           composer={composer}
           turns={turns}
           onStop={stop}
+          onResume={resume}
           onKeepWaiting={keepWaiting}
           onRetry={(prompt) => void sendChat(prompt)}
           nextSteps={(prompt) => ({

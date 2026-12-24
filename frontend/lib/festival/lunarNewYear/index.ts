@@ -91,7 +91,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
           scatter(g, { x: 0, y: 0, w: w * 0.99, h: 200, r: 0 }, 34, 93, part.lying);
           for (const [x, count, seed] of [[fromRight(1200), 9, 2], [fromRight(1330), 14, 4], [70, 10, 7]]) scatter(g, { x: x - 60, y: 0, w: 120, h: 80, r: 0 }, count, seed, part.lying);
           if (field) {
-            scatter(g, field, 4, 94, part.lying);
+            scatter(g, field, 4, 94, part.lying, { clearOf: field.w - 26 });
             part.trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           // The days with the most to read are in flower.
@@ -115,7 +115,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     ];
   };
 
-  const petals: Falling = { count: 7 * HOW_MANY[ownOf("lunar_new_year", look).petals], seconds: HALF, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
+  const petals: Falling = { count: 7 * HOW_MANY[ownOf("lunar_new_year", look).petals], seconds: HALF, half: 4.4, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
   return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

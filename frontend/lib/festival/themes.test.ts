@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { DOES } from "../../components/admin/settings/festivals/does";
-import { PLACES, PLACE_NAMES } from "../themeChoices";
+import { doesAt } from "../../components/admin/settings/festivals/does";
+import { PLACES, placesOf } from "../themeChoices";
 import { THEME_OPTIONS, type OwnChoices, type ThemeOption } from "../themeOptions";
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
@@ -63,13 +63,13 @@ const partOf = (kind: PartKind, index: number): Part => ({
   kind,
   element: { matches: () => false, querySelector: () => null } as unknown as HTMLElement,
   box: { x: 0, y: 0, w: kind === "avatar" ? 34 : 620, h: kind === "avatar" ? 34 : kind === "parts" ? 700 : 150, r: 12 },
-  index, sheetX: 400, isBlock: false, isCalm: false, isQuiet: false, share: 0.6, fresh: false,
+  index, sheetX: 400, isBlock: false, isCalm: false, share: 0.6, fresh: false,
   rows: [60, 180, 300].map((y, i) => ({ y, read: i < 2 })),
   room: { x: 200, w: 400, floor: 150, tall: 140, free: 400 },
   row: { x: 0, w: 620, after: index },
   roomOver: () => 90, isEmpty: () => true, isBare: () => true, isClearOver: () => true,
 });
-const AIR: Air = { w: 1440, h: 900, left: 120, right: 120, sides: [{ x: 60, sway: 20 }, { x: 1380, sway: 20 }], reading: false, home: true, overScene: true, clear: () => "margin" };
+const AIR: Air = { w: 1440, h: 900, left: 120, right: 120, margins: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], sides: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], reading: false, home: true, overScene: true, clear: () => "margin" };
 const FOOTER = { w: 1440, field: { x: 900, y: 80, w: 400, h: 60, r: 10 }, bars: [{ x: 200, y: 260, w: 12, h: 40, r: 2 }], ground: 300, isLow: false };
 /** The parts that an option of some theme is about. */
 const WITH_OPTIONS = ["card", "rule", "avatar", "lost", "parts"] as const satisfies PartKind[];
@@ -156,13 +156,13 @@ describe.each(THEMES)("the theme %s", (theme) => {
     for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
   });
 
-  it("puts something on every block of an article and every card at the side, next to another, close to something that stands and under words too", () => {
+  it("puts something on every block of an article and every card at the side, next to another and under words too", () => {
     const box = { x: 0, y: 0, w: 720, h: 120, r: 8 };
     const { parts } = costumes.get(theme)!(false);
-    for (const [over, isCalm, isQuiet] of [[Infinity, true, false], [BLOCK_GAP, true, false], [Infinity, true, true], [Infinity, false, false], [CARD_GAP, false, false]] as const)
+    for (const [over, isCalm] of [[Infinity, true], [BLOCK_GAP, true], [Infinity, false], [CARD_GAP, false]] as const)
       for (const free of [Infinity, LINE_GAP])
         for (let index = 0; index < 8; index++) {
-          const part = { kind: "card", isBlock: true, isCalm, isQuiet, box, index, sheetX: 0, share: 0, rows: [], room: null, row: null, roomOver: () => over, isEmpty: () => true, isBare: () => true, isClearOver: ({ h }: Area) => h <= free } as unknown as Part;
+          const part = { kind: "card", isBlock: true, isCalm, box, index, sheetX: 0, share: 0, rows: [], room: null, row: null, roomOver: () => over, isEmpty: () => true, isBare: () => true, isClearOver: ({ h }: Area) => h <= free } as unknown as Part;
           expect(dressed(parts, part), `block ${index}, ${over} under a block, ${free} under words`).not.toBeNull();
         }
   });
@@ -200,7 +200,7 @@ function guide(): string {
   const optionWords = (option: ThemeOption) => `${option.label} (${option.kind === "switch" ? (option.usual ? "on" : "off") : Object.entries(option.from).map(([value, label]) => (value === option.usual ? `**${label}**` : label)).join(", ")})`;
   const code = (names: string[]) => names.map((name) => `\`${name}\``).join(", ");
   const { parts: pageParts, ...whole } = costumes.get("christmas")!(true);
-  const section = (theme: Outfit) => [`### ${outfitName(theme)}`, "", ...PLACE_NAMES.map((place) => `- **${PLACES[place]}:** ${DOES[theme][place]}`), `- **Its own options:** ${Object.values<ThemeOption>(THEME_OPTIONS[theme]).map(optionWords).join("; ")}.`, ""];
+  const section = (theme: Outfit) => [`### ${outfitName(theme)}`, "", ...placesOf(theme).map((place) => `- **${PLACES[place]}:** ${doesAt(theme, place)}`), `- **Its own options:** ${Object.values<ThemeOption>(THEME_OPTIONS[theme]).map(optionWords).join("; ")}.`, ""];
   const reasons = new Map<string, string[]>();
   for (const theme of THEMES) {
     const { parts, ...rest } = costumes.get(theme)!(true);

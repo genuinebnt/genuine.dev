@@ -60,11 +60,11 @@ export function keepsakes(look: Look, { flowers: { heart, rose, leaflet, bud }, 
       steam(g, [-9, -6.4, 6.4, 9], -13.6, tone(light ? 0.36 : 0.6), on, since);
     });
 
-  /** A box of chocolates in the shape of a heart, and three that are out of it already. It beats once in a while. */
+  /** A box of chocolates in the shape of a heart, lying on its side, and three that are out of it already. It beats once in a while. */
   const chocolates: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
       const beat = 1 + on * 0.05 * Math.max(0, Math.sin(since * 7));
-      at(g, -2, -1.4, beat, () => {
+      at(g, 5.6, -1.6, beat, () => {
         at(g, 1.6, -0.2, 1, () => form(g, BOX, tone(light ? 0.9 : 0.6, petals.d), 0.5));
         form(g, BOX, tone(light ? 0.9 : 0.82, petals.b), 0.55);
         inside(g, BOX, () => draw(g, "M-12 -16.6 L10 -1", 2.2, cream));
@@ -73,8 +73,8 @@ export function keepsakes(look: Look, { flowers: { heart, rose, leaflet, bud }, 
           form(g, "M0 0 C-5 -5 -7.6 -1.4 0 0 C-1.4 -6.4 3.6 -6 0 0 Z", cream, 0.4);
           disc(g, 0, 0, 1.1, cream, 0.4);
         }, 0.5);
-      }, 0.08);
-      for (const [dx, i] of [[-12, 0], [9.4, 1], [14.6, 2]]) {
+      }, -0.62);
+      for (const [dx, i] of [[-16, 0], [9.6, 1], [15, 2]]) {
         form(g, `M${dx - 2.6} -2.2 L${dx - 2} 0 H${dx + 2} L${dx + 2.6} -2.2 Z`, wash(WICKER, 0.7), 0.35);
         form(g, `M${dx - 2.3} -2 C${dx - 2.3} -5.4 ${dx + 2.3} -5.4 ${dx + 2.3} -2 Z`, wash(COCOA, i === 1 ? 0.6 : 0.9), 0.35);
         draw(g, `M${dx - 1.2} -3.4 q1.2 -.9 2.4 -.2`, 0.4, cream);

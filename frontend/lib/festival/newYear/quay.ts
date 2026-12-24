@@ -235,7 +235,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
           const u = lie() ** 0.8;
           at(g, u * w, edgeOf + 5 + lie() * (h - edgeOf - 8), 0, phone ? 0.9 : 1.25, () => bit(g, 0, 0, lie, 0, 0.5));
         }
-        for (const [share, down, ink] of [[0.09, 0.5, rose], [0.3, 0.72, blue], [0.47, 0.42, gold]] as const) at(g, w * share, edgeOf + (h - edgeOf) * down, 0, phone ? 0.8 : 1.2, () => curl(g, 0, 0, ink, 4));
+        for (const [share, down, ink] of [[0.09, 0.5, rose], [0.3, 0.72, blue], [0.47, 0.42, gold]] as const) at(g, w * share, edgeOf + (h - edgeOf) * down, 0, phone ? 0.8 : 1.2, () => curl(g, 0, 0, ink, 8));
         at(g, phone ? w * 0.42 : postAt - 150, edgeOf + (h - edgeOf) * 0.6, 1.32, 1, () => hat(g, phone ? 17 : 27));
         at(g, phone ? w * 0.2 : postAt - 240, edgeOf + (h - edgeOf) * 0.8, -1.2, s, () => popper(g, blue));
         g.fillStyle = light ? "rgba(70,86,116,.16)" : "rgba(4,8,18,.4)";

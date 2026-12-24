@@ -7,8 +7,8 @@ import { cherry } from "../cherry";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
-import { trifleOn, withStanding } from "../standing";
+import { driftDown, gusty, onBar, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { springAlive } from "./alive";
 import { bay } from "./bay";
@@ -37,19 +37,17 @@ export const spring: MakeCostume = (look, moving) => {
 
 
   // ── The parts of the page ──
-  /** At night they are as dusty as the trees, and fewer: pale ones on a dark edge look like scratches. */
   const lying: Place = (g, x, y, q, i, wind) => {
-    if (!light && i % 3 === 1) return;
-    const size = 4.2 + q() * 2.2;
+    const size = 5 + q() * 2.2;
     const turn = 0.5 + q() * 0.5;
-    petal(g, x, y - size * 0.24 * turn - q() * 1.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : light ? turn : -turn, light ? 1 : 0.68);
+    petal(g, x, y - size * 0.24 * turn - q() * 0.6, (q() - 0.5) * 0.7 + wind * 6, size, wind ? Math.cos(wind * 8 + i) : i % 3 === 1 ? -turn : turn, light ? 1 : 0.9);
   };
   const grounds = garden(look, moving, flowers);
   const { thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
   const { onCards, trifle, paperBoat } = keepsakes(look, { flowers, grounds });
   const own = ownOf("spring", look);
   const lines = { stream: stream(look, flowers, paperBoat), blossom_branch: flowerLine(look, flowers) };
-  const card = ({ box, index, isEmpty }: Part): Drawing => {
+  const card = ({ box, index, isEmpty }: Part, at: number | null): Drawing => {
     const reach = box.w > 300 ? 54 : 42;
     const hasSprig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
     const sprig = (g: Pen) => {
@@ -57,11 +55,11 @@ export const spring: MakeCostume = (look, moving) => {
       g.beginPath();
       g.roundRect(0, 0, box.w, box.h, box.r);
       g.clip();
-      twig(g, box.w + 3, reach * 0.3, Math.PI - 0.02, reach * 1.5, index + 54, { R: 4.6, w: 2, bend: -0.012 });
-      twig(g, box.w - reach * 0.16, -3, Math.PI * 0.62, reach * 0.8, index + 57, { R: 4, w: 1.4 });
+      twig(g, box.w + 3, reach * 0.3, Math.PI - 0.02, reach * 1.5, index + 54, { R: 4.6, w: 2, bend: -0.012, under: 0 });
+      twig(g, box.w - reach * 0.16, -3, Math.PI * 0.62, reach * 0.8, index + 57, { R: 4, w: 1.4, under: 0 });
       g.restore();
     };
-    return gusty(box, box.w > 500 ? 13 : box.w > 300 ? 9 : 7, index + 3, lying, hasSprig ? sprig : undefined);
+    return gusty(box, at, box.w > 500 ? 13 : box.w > 300 ? 9 : 7, index, lying, hasSprig ? sprig : undefined);
   };
 
   /** The progress ring is a branch bent round, partly in flower. */
@@ -100,13 +98,13 @@ export const spring: MakeCostume = (look, moving) => {
 
   /** The reading tools' round button is a paper lantern: ribs, two caps and a tassel. */
   const lanternButton = ({ box }: Part): Drawing => ({
-    area: { x: -20, y: -18, w: box.w + 40, h: box.h + 38 },
+    area: { x: -20, y: -20, w: box.w + 40, h: box.h + 40 },
     still: (g) => {
       const R = box.w / 2;
       if (!light) {
         g.save();
         g.beginPath();
-        g.rect(-20, -18, box.w + 40, box.h + 38);
+        g.rect(-20, -20, box.w + 40, box.h + 40);
         g.arc(R, R, R, 0, TAU);
         g.clip("evenodd");
         glow(g, R, R, R * 1.6, lamp, 0.4);
@@ -133,9 +131,8 @@ export const spring: MakeCostume = (look, moving) => {
       g.strokeStyle = tone(0.6);
       g.lineWidth = 0.9;
       g.beginPath();
-      g.moveTo(R, -4);
-      g.lineTo(R, -10);
-      g.arc(R, -12, 2, Math.PI / 2, Math.PI * 2.4);
+      // Low, for the words of a panel end right over it.
+      g.arc(R, -5, 2, Math.PI * 0.8, Math.PI * 2.2);
       g.stroke();
       g.fillStyle = light ? "#33303a" : "#3a3740";
       g.beginPath();
@@ -199,7 +196,7 @@ export const spring: MakeCostume = (look, moving) => {
   });
 
   const parts: Parts = {
-    card: (part) => withStanding(part, () => card(part), onCards),
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
     tile: (part) => {
       const { box, index } = part;
       return {
@@ -210,7 +207,7 @@ export const spring: MakeCostume = (look, moving) => {
             rimLight(g, box, 1240 - part.sheetX, 100, 0.6, lamp);
             rimLight(g, box, 1376 - part.sheetX, 70, 0.34, [255, 200, 140]);
           }
-          scatter(g, box, 6, index + 23, lying);
+          scatter(g, box, 6, index + 23, lying, { clearOf: trifleAt.tile(box, index) });
           trifleOn.tile(g, box, index, trifle);
         },
       };
@@ -218,20 +215,11 @@ export const spring: MakeCostume = (look, moving) => {
     button: ({ box, index }) => ({
       area: edge(box, 12, 4),
       still: (g) => {
-        scatter(g, box, 3, index + 50, lying);
+        scatter(g, box, 3, index + 50, lying, { clearOf: trifleAt.button(box, index) });
         trifleOn.button(g, box, index, trifle);
       },
     }),
-    bar: (part) => {
-      const { box, index } = part;
-      return {
-        area: edge(box, 12, 4),
-        still: (g) => {
-          scatter(g, box, box.w > 200 ? 5 : 3, index + 61, lying);
-          trifleOn.bar(g, part, trifle);
-        },
-      };
-    },
+    bar: (part) => onBar(part, [3, 5], lying, trifle),
     avatar: flowerHead,
     rule: lines[own.line],
     ring: branchRing,
@@ -283,7 +271,7 @@ export const spring: MakeCostume = (look, moving) => {
           ])
             scatter(g, { x: x - 60, y: 0, w: 120, h: 80, r: 0 }, count, seed, lying);
           if (field) {
-            scatter(g, field, 7, 94, lying);
+            scatter(g, field, 7, 94, lying, { clearOf: field.w - 26 });
             trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           bars.forEach((bar, i) => {
@@ -313,7 +301,7 @@ export const spring: MakeCostume = (look, moving) => {
     ];
   };
 
-  const petals: Falling = { count: 12 * HOW_MANY[own.petals], seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
+  const petals: Falling = { count: 12 * HOW_MANY[own.petals], seconds: PERIOD, half: 6.6, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 4px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

@@ -56,14 +56,14 @@ export function keepsakes(look: Look, { gourds: { pumpkin }, site: { carved, cau
       form(g, "M-5 -7.4 L-3.2 -10.2 L-1.4 -7.4 Z M1.4 -7.4 L3.2 -10.2 L5 -7.4 Z M-5.4 -5.6 Q0 -3 5.4 -5.6 Q4 -1.4 0 -1.4 Q-4 -1.4 -5.4 -5.6 Z", dark, 0);
     });
 
-  /** An owl on a post, which blinks. */
+  /** An owl on a signpost, which blinks. */
   const lookout: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
-      form(g, "M-3.6 0 L-3 -9.4 L-1 -10.4 L3 -9 L3.6 0 Z", wash(WOOD, 0.8), 0.5);
-      draw(g, "M-1 -9 L-1.4 -1 M1.4 -8 L1.6 -2", 0.4);
-      form(g, "M-13 -7.8 L9 -9 L13.4 -6.6 L9.4 -4 L-12.6 -3 Z", wash(WOOD, 0.94), 0.5);
-      for (const dx of [-8, 0, 6]) disc(g, dx, -6.2, 0.5, tone(light ? 0.7 : 0.8, [80, 70, 76]), 0);
-      at(g, 0, -9.4, 1, () => owl(g, on && since % 1.6 > 1.38 ? 1 : 0), on * Math.sin(since * 1.8) * 0.06);
+      form(g, "M-2 0 L-1.8 -15 H1.8 L2 0 Z", wash(WOOD, 0.8), 0.5);
+      draw(g, "M-.4 -6 V-1", 0.4);
+      form(g, "M-12.4 -13.6 L8.6 -14.6 L12.6 -11.8 L8.8 -9 L-12 -8.8 Z", wash(WOOD, 0.94), 0.5);
+      for (const dx of [-8, 0, 6]) disc(g, dx, -11.7, 0.5, tone(light ? 0.7 : 0.8, [80, 70, 76]), 0);
+      at(g, 0, -14.4, 0.82, () => owl(g, on && since % 1.6 > 1.38 ? 1 : 0), on * Math.sin(since * 1.8) * 0.06);
     });
 
   /** The cauldron. It boils for whoever comes near. */
@@ -135,7 +135,7 @@ export function keepsakes(look: Look, { gourds: { pumpkin }, site: { carved, cau
       if (i % 2) {
         sweet(g, -3.6, -2.7, 2.5, i % 4 === 1 ? PLUM : ROSE, 0.12);
         sweet(g, 7, -2.6, 2.4, PEACH, -0.2);
-      } else pumpkin(g, 0, 0.6, 0.44, { H: 14, n: 4, seed: 7 + Math.floor(seeded(i + 2)() * 6) });
+      } else pumpkin(g, 0, 0.4, 0.4, { H: 11.6, n: 4, seed: 7 + Math.floor(seeded(i + 2)() * 6) });
     });
 
   const onCards: OnCards = { things: [smile, bucket, lookout, candles, whoIsThere, brew, bottles], half: 17, tall: 30, trifle };

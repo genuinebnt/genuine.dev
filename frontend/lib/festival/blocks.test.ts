@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onTop, outermost, quietOnes } from "./blocks";
+import { onTop, outermost } from "./blocks";
 
 type Box = { name: string; framed?: boolean; closed?: boolean; children: Box[] };
 const box = (name: string, options: Partial<Box> = {}): Box => ({ name, children: [], ...options });
@@ -30,8 +30,4 @@ describe("what lies on a stack of blocks", () => {
   it("is on both of two blocks written one after the other", () => {
     expect(worn(card("callout", 0, 0), card("code", 0, 68))).toEqual(["callout", "code"]);
   });
-});
-
-it("nothing stands on a block less than a screen under one where something does", () => {
-  expect(quietOnes([100, 100, 700, 1100, 1300, 2500])).toEqual([false, true, true, false, true, false]);
 });

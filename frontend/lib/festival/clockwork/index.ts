@@ -1,4 +1,5 @@
 import { ownOf } from "../../themeOptions";
+import { adrift } from "../adrift";
 import type { MakeCostume } from "../costume";
 import { strongEnds } from "../kit";
 import { TAU, type Pen } from "../look";
@@ -24,12 +25,33 @@ export const clockwork: MakeCostume = (look, moving) => {
   const buildings = clockBuildings(things, people, { finished, smokes: own.smoke });
   const trams = clockTrams(things);
   const trifles = clockTrifles(things);
-  const { hue, pick, near: k, distant, metal, jewel, screw, windingKey, streetLamp, seedHead, seed } = things;
+  const { hue, pick, near: k, distant, metal, jewel, screw, streetLamp, seedHead } = things;
+  const { dandelionSeed } = adrift(look);
   const { lamplighter, dog, passenger } = people;
   const { house, workshop, farClock } = buildings;
-  const { alarm, metronome, mouse, domed, halfWheels, crown, bell, minutes } = trifles;
+  const { alarm, metronome, mouse, tinMouse, cheese, domed, halfWheels, cogs, lyingCogs, pocketWatch, bell } = trifles;
   const { still, move } = clockCity(look, things, people, buildings, trams);
   const upright = (g: Pen, x: number, s: number, draw: () => void) => k.at(g, x, 0.4, s, draw);
+
+  /** What lies along an edge, by turns: what runs on a spring, and parts of a clock that is being mended. */
+  const lying: ((g: Pen) => void)[] = [
+    (g) => (tinMouse(g, 7, 0.42), cheese(g, -9, 0)),
+    (g) => {
+      // A screw as long as a hand is wide.
+      k.plate(g, -9, -5.4, 3.4, 5.4, 0.8, metal.blued, 0.5);
+      k.form(g, "M-5.6-4L8-4L11.4-2.7L8-1.4L-5.6-1.4Z", metal.steel, 0.5);
+      for (let u = -3; u < 8; u += 2.2) k.draw(g, `M${n(u)}-4.2l-.9 3`, 0.7, metal.ink);
+    },
+    lyingCogs,
+    pocketWatch,
+  ];
+  /** What stands on the parts with little room over them, by turns. */
+  const small: ((g: Pen) => void)[] = [
+    cogs,
+    (g) => k.at(g, 0, 0, 0.58, () => mouse(g)),
+    (g) => k.at(g, 0, 0, 0.38, () => alarm(g)),
+    (g) => k.at(g, 0, 0, 0.37, () => trams.springCar(g, { k })),
+  ];
 
   return worldCostume(look, {
     ...alive,
@@ -46,11 +68,7 @@ export const clockwork: MakeCostume = (look, moving) => {
         (g, x, on, since) => (seedHead(g, x + 17, 0.4, 17, 2), seedHead(g, x + 22, 0.4, 11, 3), upright(g, x - 4, 2.3, () => dog(g, since * 11 * on))),
         (g, x, on, since) => upright(g, x, 1, () => metronome(g, on, since)),
       ],
-      edge: (g, box, x, i) => {
-        if (i % 3 === 1) return;
-        const way = x > box.w / 2 ? -1 : 1;
-        minutes(g, x + way * 32, 10 + (i % 3) * 5, way);
-      },
+      edge: (g, x, i, aside) => k.at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),
     },
     tile: (g, { r }) => {
       // A flat bridge of brass is screwed on round the corner, and an axle turns in the ruby of its boss.
@@ -67,8 +85,8 @@ export const clockwork: MakeCostume = (look, moving) => {
       screw(g, k, -0.8, end - 3, 1.4, 1);
       screw(g, k, end - 3, -0.8, 1.4, 0.3);
     },
-    button: (g, x) => upright(g, x + 5, 1.02, () => windingKey(g, k, 0, 0, 1)),
-    bar: (g, x, big, i) => (i % 2 ? crown(g, x, big ? 1 : 0.86) : halfWheels(g, x, big ? 0.62 : 0.54)),
+    button: (g, x) => upright(g, x + 9, 0.5, () => mouse(g)),
+    bar: (g, x, _, i) => upright(g, x, 1, () => small[i % small.length](g)),
     avatar: (g) => {
       // The one who writes here sits in the case of a watch.
       k.disc(g, 0, -23.4, 3, "rgba(0,0,0,0)", 2.6);
@@ -168,9 +186,9 @@ export const clockwork: MakeCostume = (look, moving) => {
     },
     bars: (g, bar, i) => k.at(g, bar.x + bar.w / 2, bar.y - 0.2, i % 2 ? 0.8 : 0.96, () => bell(g)),
     air: {
-      count: 12, rounds: 1, rises: false,
+      count: 12, rounds: 1, waves: 2, rises: false,
       // The seeds of dandelion clocks.
-      draw: (g, x, y, i, size, turn) => seed(g, x + Math.sin(turn * TAU * 2 + i) * 2.5, y, 0.9 + size * 0.5, Math.sin(turn * TAU * 3 + i * 2) * 0.4),
+      one: dandelionSeed(2.5),
     },
   });
 };

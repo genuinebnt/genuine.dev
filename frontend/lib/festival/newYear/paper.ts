@@ -35,23 +35,31 @@ export function partyPaper(look: Look) {
     g.restore();
   };
 
-  /** A curl of paper ribbon lying on something. */
-  const curl = (g: Pen, x: number, y: number, k: Rgb, n = 4, w = 6, h = 4.6) => {
+  /** A paper streamer lying on something from x on, still in the loops it was rolled up in: `tall` high at first, then looser. */
+  const curl = (g: Pen, x: number, y: number, k: Rgb, tall: number) => {
+    const LOOPS = 3;
+    const at = (u: number): [number, number] => {
+      const turn = u * LOOPS * TAU;
+      const R = (tall / 2) * (1 - u * 0.45);
+      return [x + u * tall * 2.5 - Math.sin(turn) * R * 0.8, y - 0.6 - R + Math.cos(turn) * R];
+    };
     g.save();
-    g.translate(x, y);
     g.lineCap = "round";
-    for (let i = 0; i < n; i++) {
-      const X = i * w;
-      g.strokeStyle = tone(light ? 0.5 : 0.44, k);
-      g.lineWidth = 2;
+    // The far half of every loop shows the paper's other side, in its own shade.
+    for (const isNear of [false, true]) {
+      g.strokeStyle = tone(light ? (isNear ? 0.95 : 0.52) : isNear ? 0.9 : 0.48, k);
+      g.lineWidth = isNear ? 1.5 : 1.2;
       g.beginPath();
-      g.moveTo(X + w * 0.5, -h);
-      g.bezierCurveTo(X + w * 0.98, -h, X + w * 1.1, -0.8, X + w * 0.62, -0.8);
-      g.stroke();
-      g.strokeStyle = tone(light ? 0.9 : 0.84, k);
-      g.beginPath();
-      g.moveTo(X - 0.2 + w * 0.62 - w, -0.8);
-      g.bezierCurveTo(X + w * 0.06, -0.8, X + w * 0.1, -h, X + w * 0.5, -h);
+      for (let half = isNear ? 0 : 1; half < LOOPS * 2; half += 2) {
+        const from = (half - 0.5) / (LOOPS * 2);
+        g.moveTo(...at(Math.max(0, from)));
+        for (let i = 1; i <= 10; i++) g.lineTo(...at(Math.min(1, Math.max(0, from) + i / (LOOPS * 20))));
+      }
+      if (isNear) {
+        const [X, Y] = at(1);
+        g.moveTo(X, Y);
+        g.quadraticCurveTo(X + tall * 0.5, Y + 0.6, X + tall * 0.9, Y - tall * 0.2);
+      }
       g.stroke();
     }
     g.restore();

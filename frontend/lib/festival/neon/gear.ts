@@ -174,6 +174,90 @@ export function gear(look: Look, { ink, tube, letters }: Signs) {
       }
     });
 
+  // ── Low things, for where another card is right above ──
+  /** A taxi that needs no wheels, 27 wide and 7 high. */
+  const taxi = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      g.fillStyle = `rgba(${ink.cyan},${light ? 0.75 : 0.9})`;
+      for (const dx of [-9, 4]) g.fillRect(dx, -0.9, 5, 1.1);
+      g.beginPath();
+      g.moveTo(-13, -1.4);
+      g.quadraticCurveTo(-13.6, -3.8, -11, -4.1);
+      g.lineTo(-6.6, -4.4);
+      g.quadraticCurveTo(-4, -7, 0, -7);
+      g.quadraticCurveTo(4.4, -7, 7, -4.2);
+      g.quadraticCurveTo(13.6, -3.8, 13.4, -1.4);
+      g.closePath();
+      fill(g, light ? "#ffc94d" : tone(0.86, ink.amber), 0.6);
+      for (const [from, to] of [[-4.9, -0.6], [0.6, 4.7]]) {
+        g.beginPath();
+        g.moveTo(from, -4.2);
+        g.lineTo(from < 0 ? -2.4 : from, -6);
+        g.lineTo(from < 0 ? to : 2.4, -6);
+        g.lineTo(to, -4.2);
+        g.closePath();
+        fill(g, dark, 0.3);
+      }
+      g.fillStyle = dark;
+      for (let i = 0; i < 8; i++) g.fillRect(-7.2 + i * 1.8, -3.4 + (i % 2) * 0.9, 1.8, 0.9);
+      dot(g, 12.4, -2.9, 0.9, [255, 246, 200]);
+      dot(g, -12.4, -2.9, 0.8, ink.pink);
+    });
+  /** A cat asleep, 17 wide and 6 high, in a collar that glows, beside a bowl of noodles. */
+  const cat = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      const fur = light ? tone(0.74, ink.wall) : tone(0.62, ink.wall);
+      stroke(g, [[-16.4, -0.9], [-9, -0.9]], 1.9, fur);
+      g.beginPath();
+      g.moveTo(-15, 0);
+      g.bezierCurveTo(-16, -7.4, -5, -7, -3, -4);
+      g.lineTo(-2.6, 0);
+      g.closePath();
+      fill(g, fur, 0.4);
+      g.beginPath();
+      g.moveTo(-3.6, -4);
+      g.lineTo(-3.4, -6.9);
+      g.lineTo(-1.4, -5.4);
+      g.lineTo(0.6, -5.4);
+      g.lineTo(2.2, -6.9);
+      g.lineTo(2.6, -3.4);
+      g.bezierCurveTo(2.8, 0.4, -3.8, 0.4, -3.6, -4);
+      g.closePath();
+      fill(g, fur, 0.4);
+      for (const dx of [-1.8, 1]) stroke(g, [[dx - 0.7, -2.9], [dx, -2.4], [dx + 0.7, -2.9]], 0.5, shell);
+      stroke(g, [[-4.6, -4.6], [-4.2, -1]], 1.3, `rgb(${ink.cyan})`);
+      stroke(g, [[11, -4], [17.6, -7]], 0.7, tone(light ? 0.7 : 0.8, ink.amber));
+      stroke(g, [[11.4, -3.6], [18.4, -5.8]], 0.7, tone(light ? 0.7 : 0.8, ink.amber));
+      g.beginPath();
+      g.moveTo(7.4, -4);
+      g.lineTo(16.6, -4);
+      g.quadraticCurveTo(16, 0, 13.6, 0);
+      g.lineTo(10.4, 0);
+      g.quadraticCurveTo(8, 0, 7.4, -4);
+      fill(g, wash(ink.pink, 0.9), 0.5);
+    });
+  /** What it says over a door, 26 wide and 7 high. */
+  const board = (g: Pen, x: number, y: number, says: string, colour: Rgb) =>
+    at(g, x, y, 1, () => {
+      plate(g, -13, -7, 26, 7, 1.2, light ? tone(0.86, ink.wall) : tone(0.12, ink.wall), 0.6);
+      letters(g, says, 0, -3.4, 5.6, colour, 1);
+    });
+  /** Three cans out of the machine; one fell over. */
+  const cans = (g: Pen, x: number, y: number) =>
+    at(g, x, y, 1, () => {
+      const can = (colour: Rgb) => {
+        plate(g, -1.9, -6, 3.8, 6, 0.8, wash(colour, 0.95), 0.5);
+        g.fillStyle = shell;
+        g.fillRect(-1.6, -4.1, 3.2, 1.8);
+        stroke(g, [[-1.4, -6], [1.4, -6]], 0.9, steel);
+      };
+      at(g, -9, 0, 1, () => can(ink.pink));
+      at(g, -4, 0, 1, () => can(ink.cyan));
+      g.translate(9.4, -1.9);
+      g.rotate(-Math.PI / 2);
+      can(ink.lime);
+    });
+
   /** A delivery drone on its pad; `up` lifts it. */
   const drone = (g: Pen, x: number, y: number, s: number, up: number, since: number) =>
     at(g, x, y, s, () => {
@@ -271,5 +355,5 @@ export function gear(look: Look, { ink, tube, letters }: Signs) {
     g.stroke();
   };
 
-  return { line, shell, steel, dark, wash, fill, plate, stroke, dot, steam, stall, machine, cooler, drone, lens, headset, wire };
+  return { line, shell, steel, dark, wash, fill, plate, stroke, dot, stall, machine, cooler, drone, taxi, cat, board, cans, lens, headset, wire, steam };
 }
