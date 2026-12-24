@@ -3,22 +3,29 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getNavSummary } from "../lib/api";
-import { daysOf, isMoving, isWorld, loadCostume, outfitOn, paceOf, previewedFestival, sceneryOf, today, type FestivalSettings } from "../lib/festivals";
-import { timeOfDay, untilNextHour } from "../lib/festival/timeOfDay";
+import { daysOf, isMoving, isWorld, loadCostume, outfitOn, paceOf, previewedFestival, readerNow, sceneryOf, storyOn, today, type FestivalSettings } from "../lib/festivals";
+import { hourAt, isSameHour, plainHour, untilNextStep } from "../lib/festival/hour";
 import { festivalMoves, motionIsReduced, motionScale, readMotionPrefs } from "../lib/motion";
 import { finishedSeries, isAdminPath, isSeriesPrintPath, type NavSummary } from "../lib/navigation";
 import { readSlugs } from "../lib/readHistory";
+import type { Dressing, SceneStory } from "../lib/festival/wear";
+import { foundOn, markFound } from "../lib/festival/found";
 import { oncePageSettled } from "../lib/pageSettled";
 import { clockNow, countVisit, onSceneryPick, readSceneryPick } from "../lib/scenery";
+import { wearTabIcon } from "../lib/festival/tabIcon";
 import { isLightTheme } from "../lib/theme";
 
 /** What a drawing is made from. When one of these changes on `html` the page is dressed again. */
 const LOOK = ["data-theme", "data-motion", "data-festival-motion", "data-slow-motion", "data-zoom"];
 
+/** Whether Home's own story is where it was: it goes on at midnight. */
+const isSameStory = (a: SceneStory, b: SceneStory) => a.found === b.found && JSON.stringify(a.along) === JSON.stringify(b.along);
+
 /** Rules all over the page hang on these two, and each change of one restyles every element: they stay from page to page. */
 function undressRoot() {
   delete document.documentElement.dataset.festival;
   delete document.documentElement.dataset.festivalReady;
+  wearTabIcon(null);
   document.querySelector<HTMLElement>(".hdr")?.style.removeProperty("--fest-avatar");
 }
 
@@ -41,7 +48,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     const admin = isAdminPath(path);
     const pick = readSceneryPick();
     // Asked once for each page, so worlds that take turns never change under a reader.
-    const outfit = previewedFestival() ?? outfitOn(settings, today(), pick, clockNow());
+    const outfit = previewedFestival() ?? outfitOn(settings, today(readerNow()), pick, clockNow());
     if (sceneryOf(settings, pick) === "turns" && paceOf(settings, pick) === "visit") countVisit();
     if (!outfit || outfit === "none" || isSeriesPrintPath(path)) return undressRoot();
     if (root.dataset.festival !== outfit) root.dataset.festival = outfit;
@@ -51,13 +58,14 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     // Only the space scene goes by whole series, and which posts those have is the server's to say.
     let site: NavSummary | null = null;
     const siteKnown = home && outfit === "space" ? getNavSummary().then((summary) => void (site = summary), () => undefined) : null;
-    const readerNow = () => {
+    const readerAt = () => {
       const read = readSlugs();
       const series = site ? finishedSeries(site, read) : [];
-      return { time: timeOfDay(new Date().getHours(), isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
+      const day = today(readerNow());
+      return { along: storyOn(settings, outfit, day), found: foundOn(outfit, day), hour: home ? hourAt(readerNow(), isLightTheme()) : plainHour(isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
     };
-    let shown: ReturnType<typeof readerNow> | null = null;
-    let stop = () => {};
+    let shown: ReturnType<typeof readerAt> | null = null;
+    let dressing: Dressing | null = null;
     let gone = false;
     let isDressed = false;
     // Asked for before anything is drawn, so a slow line brings them while the page comes in.
@@ -65,27 +73,37 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     const dress = async () => {
       const [{ wear }, costume] = await drawings;
       if (gone || !back.current || !front.current) return;
-      stop();
-      const reader = readerNow();
+      dressing?.stop();
+      const reader = readerAt();
       shown = reader;
       const motion = festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      stop = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...reader, home, admin, motion, slowdown: motionScale(), days, atOnce: isDressed }).stop;
+      dressing = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...reader, home: home ? { ...reader, onFound } : null, admin, motion, slowdown: motionScale(), days, atOnce: isDressed });
+      wearTabIcon(dressing.icon);
       isDressed = true;
+    };
+    const redrawScene = () => {
+      const reader = readerAt();
+      shown = reader;
+      dressing?.redrawScene({ light: isLightTheme(), ...reader });
+    };
+    const onFound = () => {
+      if (markFound(outfit, today(readerNow()))) redrawScene();
     };
     const look = new MutationObserver(() => void dress());
     look.observe(root, { attributes: true, attributeFilter: LOOK });
     const device = matchMedia("(prefers-reduced-motion: reduce)");
     const onDevice = () => void dress();
     device.addEventListener("change", onDevice);
-    // The scene goes with the reader's day and with what they have read. A device that slept through the hour, and a post finished in
+    // The scene goes with the reader's day and with what they have read. A device that slept through the evening, and a post finished in
     // another tab, show when the page is looked at again.
-    let hour = 0;
+    let timer = 0;
     const followReader = () => {
-      window.clearTimeout(hour);
+      window.clearTimeout(timer);
       if (!home) return;
-      const { time, finished } = readerNow();
-      if (shown && (time !== shown.time || finished !== shown.finished)) void dress();
-      hour = window.setTimeout(followReader, untilNextHour(new Date()) + 1000);
+      const reader = readerAt();
+      if (shown && reader.finished !== shown.finished) void dress();
+      else if (shown && !(isSameHour(reader.hour, shown.hour) && isSameStory(reader, shown))) redrawScene();
+      timer = window.setTimeout(followReader, untilNextStep(new Date()) + 1000);
     };
     // The drawings go up after the page has come in: measuring it for them would hold up the change.
     const callOff = oncePageSettled(() => {
@@ -96,11 +114,11 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     return () => {
       gone = true;
       callOff();
-      window.clearTimeout(hour);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", followReader);
       look.disconnect();
       device.removeEventListener("change", onDevice);
-      stop();
+      dressing?.stop();
     };
   }, [path, settings, picks]);
   useEffect(() => undressRoot, []);

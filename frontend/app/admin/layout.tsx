@@ -45,6 +45,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (gate === "checking") return null;
   return (
     <StatusFrame
+      fault="closed"
       tone="var(--warn)"
       eyebrow="Admin only"
       title="This part of the site is for the owner."

@@ -1,3 +1,4 @@
+import type { Along } from "./festival/alive";
 import type { MakeCostume } from "./festival/costume";
 import { DAY_MS } from "./dates";
 
@@ -159,8 +160,7 @@ export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 export type Day = number;
 const dayOf = (year: number, month: number, day: number): Day => Date.UTC(year, month - 1, day) / DAY_MS;
 /** Today by the calendar of whoever is looking. */
-export const today = (): Day => {
-  const now = new Date();
+export const today = (now = new Date()): Day => {
   return dayOf(now.getFullYear(), now.getMonth() + 1, now.getDate());
 };
 export const partsOf = (day: Day) => {
@@ -265,6 +265,19 @@ export function outfitOn(settings: FestivalSettings, day: Day, pick = NO_PICK, c
   return outfit === "turns" ? worldOnTurn(paceOf(settings, pick), day, clock) : outfit;
 }
 
+/** A Monday, from which the weeks of the worlds are counted. */
+const FIRST_MONDAY: Day = 4;
+/**
+ * How far the story in Home's scene has come on a day. A festival's runs from its first day to its last. A world's goes on by a week at a
+ * time. A festival that is only being looked at, out of its season, is at its end, where most of the story is there to see.
+ */
+export function storyOn(settings: FestivalSettings, outfit: Outfit, day: Day): Along {
+  if (isWorld(outfit)) return { weeks: Math.floor((day - FIRST_MONDAY) / 7) };
+  const span = nextSpan(settings.seasons, outfit, day);
+  if (!span || !holds(span, day)) return { share: 1 };
+  return { share: (day - span.first) / Math.max(1, span.last - span.first) };
+}
+
 /** The first day from this one on that has no holiday, so that a reader's scenery shows again; `null` when every day of a year has one. */
 export function sceneryBack(settings: FestivalSettings, day: Day, pick: SceneryPick): Day | null {
   const isHoliday = (each: Day) => {
@@ -339,6 +352,8 @@ export const VISIT_ENDS_AFTER = 30 * 60_000;
 const PREVIEW_KEY = "festivalPreview";
 /** The address that shows a festival on the site in one tab, whatever the day. */
 export const previewAddress = (outfit: Outfit) => `/?festival=${outfit}`;
+/** Which moment a tab was opened to look at, as the reader's clock would say it: `&now=2026-12-20T17:40`. */
+const PREVIEW_NOW_KEY = "festivalPreviewNow";
 const PREVIEWS: readonly string[] = [...FESTIVALS, ...WORLDS, "none"];
 
 /** What this tab was opened to look at, or `none` for the plain site. It lasts until the tab is closed. */
@@ -354,15 +369,29 @@ export function previewedFestival(): Outfit | "none" | null {
   }
 }
 
+/** The reader's clock, or the moment this tab was opened to look at. */
+export function readerNow(): Date {
+  try {
+    const asked = new URLSearchParams(location.search).get("now");
+    if (asked) sessionStorage.setItem(PREVIEW_NOW_KEY, asked);
+    const kept = new Date(sessionStorage.getItem(PREVIEW_NOW_KEY) ?? NaN);
+    return Number.isNaN(kept.getTime()) ? new Date() : kept;
+  } catch {
+    return new Date();
+  }
+}
+
 /** A reader who picks scenery wants to see that, so a tab that was opened to look at something stops doing so. */
 export function endPreview() {
   try {
     sessionStorage.removeItem(PREVIEW_KEY);
+    sessionStorage.removeItem(PREVIEW_NOW_KEY);
   } catch {
     // Storage refused: then nothing was kept either.
   }
   const url = new URL(location.href);
   if (!url.searchParams.has("festival")) return;
   url.searchParams.delete("festival");
+  url.searchParams.delete("now");
   history.replaceState(history.state, "", url);
 }

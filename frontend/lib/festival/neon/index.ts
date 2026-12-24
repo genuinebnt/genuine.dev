@@ -1,7 +1,9 @@
 import { SCENE } from "../backdrop";
-import { around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
+import { neonAlive } from "./alive";
 import { city } from "./city";
 import { gear } from "./gear";
 import { signs } from "./signs";
@@ -11,6 +13,7 @@ const PERIOD = 40;
 
 /** A city of neon in the rain. Point at a card and what stands on it wakes up. */
 export const neon: MakeCostume = (look, moving) => {
+  const alive = neonAlive(look);
   const { light, tone, ground } = look;
   const neonSigns = signs(look);
   const { ink, tube, sign } = neonSigns;
@@ -159,66 +162,58 @@ export const neon: MakeCostume = (look, moving) => {
     for (const [k, a] of [[0.45, 2.6], [0.7, 1.8]]) stroke(g, [[x - a, -h * k], [x + a, -h * k]], 0.6);
     dot(g, x, -h - 0.6, 1, colour);
   };
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return card(part);
-      case "tile":
-        return {
-          area: { x: -3, y: -3, w: box.w + 6, h: box.h + 6 },
+  const parts: Parts = {
+    ...onTools,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
+    day: NO_DAY.world,
+    date: NO_DAY.world,
+    card,
+    tile: ({ box, index }) => ({
+      area: { x: -3, y: -3, w: box.w + 6, h: box.h + 6 },
+      still: (g) => {
+        // Two corners of each tile are tubes, like a lit frame that is mostly off.
+        const colour = [ink.cyan, ink.violet, ink.pink][index % 3];
+        for (const [x, y, sx, sy] of [[0, 0, 1, 1], [box.w, box.h, -1, -1]])
+          tube(g, colour, 0.62, 0.6, () => {
+            g.beginPath();
+            g.moveTo(x, y + sy * (box.r + 13));
+            g.lineTo(x, y + sy * box.r);
+            g.quadraticCurveTo(x, y, x + sx * box.r, y);
+            g.lineTo(x + sx * (box.r + 17), y);
+            g.stroke();
+          });
+      },
+    }),
+    button: ({ box, index }) => index % 2
+      ? null
+      : {
+          area: edge(box, 7, 6),
           still: (g) => {
-            // Two corners of each tile are tubes, like a lit frame that is mostly off.
-            const colour = [ink.cyan, ink.violet, ink.pink][index % 3];
-            for (const [x, y, sx, sy] of [[0, 0, 1, 1], [box.w, box.h, -1, -1]])
-              tube(g, colour, 0.62, 0.6, () => {
-                g.beginPath();
-                g.moveTo(x, y + sy * (box.r + 13));
-                g.lineTo(x, y + sy * box.r);
-                g.quadraticCurveTo(x, y, x + sx * box.r, y);
-                g.lineTo(x + sx * (box.r + 17), y);
-                g.stroke();
-              });
+            for (const [i, colour] of [ink.lime, ink.amber].entries()) {
+              plate(g, box.r + 4 + i * 7, -1.7, 4, 2.3, 0.6, steel, 0.4);
+              g.fillStyle = `rgb(${colour})`;
+              g.beginPath();
+              g.arc(box.r + 6 + i * 7, -2.2, 0.95, 0, TAU);
+              g.fill();
+            }
           },
-        };
-      case "button":
-        return index % 2
-          ? null
-          : {
-              area: edge(box, 7, 6),
-              still: (g) => {
-                for (const [i, colour] of [ink.lime, ink.amber].entries()) {
-                  plate(g, box.r + 4 + i * 7, -1.7, 4, 2.3, 0.6, steel, 0.4);
-                  g.fillStyle = `rgb(${colour})`;
-                  g.beginPath();
-                  g.arc(box.r + 6 + i * 7, -2.2, 0.95, 0, TAU);
-                  g.fill();
-                }
-              },
-            };
-      case "bar":
-        return {
-          area: edge(box, 16, 8),
-          still: (g) => {
-            const x = index % 2 ? box.r + 10 : box.w - box.r - 14;
-            mast(g, x, box.w > 200 ? 8.6 : 5.6, index % 2 ? ink.cyan : ink.pink);
-            if (box.w < 200) return;
-            const way = index % 2 ? 1 : -1;
-            plate(g, x + way * 12 - 4, -3.6, 8, 3.8, 0.7, steel, 0.5);
-            dot(g, x + way * 12 + 2, -1.8, 0.6, ink.lime);
-          },
-        };
-      case "avatar":
-        return avatar(part);
-      case "rule":
-        return trace(part);
-      case "ring":
-        return halo(part);
-      case "tools":
-        return roundButton(part);
-      default:
-        return onTools(part);
-    }
+        },
+    bar: ({ box, index }) => ({
+      area: edge(box, 16, 8),
+      still: (g) => {
+        const x = index % 2 ? box.r + 10 : box.w - box.r - 14;
+        mast(g, x, box.w > 200 ? 8.6 : 5.6, index % 2 ? ink.cyan : ink.pink);
+        if (box.w < 200) return;
+        const way = index % 2 ? 1 : -1;
+        plate(g, x + way * 12 - 4, -3.6, 8, 3.8, 0.7, steel, 0.5);
+        dot(g, x + way * 12 + 2, -1.8, 0.6, ink.lime);
+      },
+    }),
+    avatar,
+    rule: trace,
+    ring: halo,
+    tools: roundButton,
   };
 
   // ── The footer: roofs, and the train going by behind them ──
@@ -321,5 +316,5 @@ export const neon: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 12px", scene, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px 0 12px", scene, parts, footer, air, ...alive };
 };

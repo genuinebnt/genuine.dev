@@ -1,4 +1,5 @@
-import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
@@ -6,6 +7,7 @@ import { at } from "../pen";
 import { rimLight } from "../rim";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { easterAlive } from "./alive";
 import { animals } from "./animals";
 import { eggs } from "./eggs";
 import { hills } from "./hills";
@@ -31,6 +33,7 @@ const comingSunday = () => {
 
 /** Grass along every edge, with daisies and painted eggs in it. Point at a card and a chick looks over. */
 export const easter: MakeCostume = (look, moving) => {
+  const alive = easterAlive(look);
   const strip = onStrip(easterStrip(look));
   const { light, tone } = look;
   const { paints, grass, canes: caneInks } = easterInks(look);
@@ -270,73 +273,55 @@ export const easter: MakeCostume = (look, moving) => {
     },
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return index % 4 === 3 ? card(part, null) : withStanding(part, (at) => card(part, at), onCards);
-      case "tile":
-        return {
-          area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
-          still: (g) => {
-            if (!light) rimLight(g, box, 1330 - part.sheetX, 80, 0.3, [214, 230, 150]);
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "button":
-        return index % 2 ? null : { area: edge(box, 8, 3), still: (g) => grow(g, box, index + 50, { length: 34, h: 5, eggs: 0 }) };
-      case "bar":
-        return {
-          area: edge(box, 12, 3),
-          still: (g) => {
-            grow(g, box, index + 61, { length: box.w > 200 ? 52 : 26, h: 5, eggs: 0 });
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return ears(part);
-      case "rule":
-        return grassLine(part);
-      case "ring":
-        return nestRing(part);
-      case "tools":
-        return eggButton(part);
-      case "strip":
-        return strip(part);
-      case "shelf":
-        return garden.besideTitle(part);
-      case "lost":
-      case "empty":
-        return garden.downTheHole(part);
-      case "search":
-        return huntSearch(part);
-      case "lead":
-        return huntFacts(part);
-      case "key":
-        return grassKey(part);
-      case "panel":
-        return grassPanel(part);
-      case "welcome":
-        return welcome(part);
-      case "thinking":
-        return thinking(part);
-      case "timer":
-        return timerMeadow(part);
-      case "date":
-        return easterDate(part);
-      case "parts":
-        return partsEggs(part);
-      case "medal":
-        return medalNest(part);
-      case "heading":
-        return besideLibrary(part);
-      case "calendar":
-        return besideCalendar(part);
-      case "day":
-        return easterDay(part);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: (part) => {
+      const { index } = part;
+      return index % 4 === 3 ? card(part, null) : withStanding(part, (at) => card(part, at), onCards);
+    },
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
+        still: (g) => {
+          if (!light) rimLight(g, box, 1330 - part.sheetX, 80, 0.3, [214, 230, 150]);
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    button: ({ box, index }) => index % 2 ? null : { area: edge(box, 8, 3), still: (g) => grow(g, box, index + 50, { length: 34, h: 5, eggs: 0 }) },
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: edge(box, 12, 3),
+        still: (g) => {
+          grow(g, box, index + 61, { length: box.w > 200 ? 52 : 26, h: 5, eggs: 0 });
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: ears,
+    rule: grassLine,
+    ring: nestRing,
+    tools: eggButton,
+    strip,
+    shelf: garden.besideTitle,
+    lost: garden.downTheHole,
+    empty: garden.downTheHole,
+    search: huntSearch,
+    lead: huntFacts,
+    key: grassKey,
+    panel: grassPanel,
+    welcome,
+    thinking,
+    timer: timerMeadow,
+    date: easterDate,
+    parts: partsEggs,
+    medal: medalNest,
+    heading: besideLibrary,
+    calendar: besideCalendar,
+    day: easterDay,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
   };
 
   // ── The footer: a meadow, with the rabbit near its end ──
@@ -445,5 +430,5 @@ export const easter: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, dress, footer, air };
+  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, parts, footer, air, ...alive };
 };

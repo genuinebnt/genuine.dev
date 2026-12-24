@@ -1,4 +1,6 @@
+import type { Icon } from "./icon";
 import { seeded, type Box, type Look, type Pen } from "./look";
+import type { Sign } from "./sign";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
 export type PartKind =
@@ -126,7 +128,41 @@ export type Footer = {
   isLow: boolean;
 };
 
-/** One festival, drawn for one look. Everything in it keeps still when `moving` is off, and nothing is left hanging in the air. */
+/** Why a theme has nothing for a part of the page. */
+export type LeftOut = { leftOut: string };
+export const leftOut = (reason: string): LeftOut => ({ leftOut: reason });
+/** Snow is the only thing thin enough to lie on a digit and leave it easy to read. */
+export const PLAIN_NUMBERS = leftOut("A number has to stay easy to read, and only snow is thin enough to lie on one.");
+/** What a festival's own day has in the admin's calendar and the header's clock. */
+export const NO_DAY = {
+  season: leftOut("A season is not about one day."),
+  world: leftOut("A world lasts all year and has no day of its own."),
+  stars: leftOut("Meteors come on several nights of the year, and the calendar has no one day for them."),
+};
+export type Dress = (part: Part) => Drawing | null;
+/** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. */
+export type Parts = Record<PartKind, Dress | LeftOut>;
+
+/** Something in Home's scene that is a little further along every day of a festival, or every week of a world. It is drawn once and then stands still. */
+export type Tale = {
+  chapters: number;
+  /** From chapter 0 to the last one, over everything that stands still in the scene. */
+  draw: (g: Pen, chapter: number) => void;
+};
+/** How much has come of a scene's hidden thing: nothing yet, pressed today, or what is there from the next day on. */
+export type Found = 0 | 1 | 2;
+/** Something small in Home's scene that answers when it is pressed, and is still changed when the reader comes back. */
+export type Secret = {
+  /** Where it is pressed, on the scene's sheet. A phone shows the sheet from x 840. */
+  spot: Area;
+  draw: (g: Pen, found: Found) => void;
+};
+
+/**
+ * One theme, drawn for one look: a festival or a world of its own. THIS IS THE LIST of everything a theme has. A new part of any theme goes in
+ * here, so that the site does not build until every other theme has it too (docs/THEMES.md). Everything in it keeps still when `moving` is
+ * off, and nothing is left hanging in the air.
+ */
 export type Costume = {
   /** Seconds until everything is back where it began. */
   period: number;
@@ -140,7 +176,13 @@ export type Costume = {
   fromHeader?: Drawing;
   /** The festival's own day in the admin's calendar, as the end of its date: `12-25`, or a whole one where it moves by a rule. One whose days are kept in the settings leaves it out. */
   day?: string;
-  dress: (part: Part) => Drawing | null;
+  parts: Parts;
+  /** What stands before the scene of an error page, with a picture of what is wrong on it. */
+  sign: Sign;
+  tale: Tale;
+  secret: Secret;
+  /** The theme's own sign, for the browser's tab and the settings. */
+  icon: Icon;
   footer: (footer: Footer) => Drawing[];
   air: (g: Pen, t: number, air: Air) => void;
 };

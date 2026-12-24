@@ -1,4 +1,5 @@
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen, type Rgb } from "../look";
 import { at } from "../pen";
@@ -6,6 +7,7 @@ import { rimLight } from "../rim";
 import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { valentineAlive } from "./alive";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { keepsakes } from "./keepsakes";
@@ -20,6 +22,7 @@ const PERIOD = 12;
 
 /** Swans, roses, and petals on everything. Point at a card and a letter looks out from behind it. */
 export const valentine: MakeCostume = (look, moving) => {
+  const alive = valentineAlive(look);
   const strip = onStrip(valentineStrip(look));
   const { light, tone, ground } = look;
   const { petals, leaf, wax, paper, lamp } = valentineInks(look);
@@ -254,80 +257,59 @@ export const valentine: MakeCostume = (look, moving) => {
     },
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return withStanding(part, (at) => card(part, at), onCards);
-      case "tile":
-        return {
-          area: { x: -4, y: -12, w: box.w + 8, h: box.h + 16 },
-          still: (g) => {
-            if (!light) rimLight(g, box, 1190 - part.sheetX, 110, 0.35, lamp);
-            scatter(g, box, 5, index + 27, lying);
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "button":
-        return {
-          area: edge(box, 12, 4),
-          still: (g) => {
-            scatter(g, box, 1 + (index % 2), index + 40, lying);
-            trifleOn.button(g, box, index, trifle);
-          },
-        };
-      case "bar":
-        return {
-          area: edge(box, 12, 4),
-          still: (g) => {
-            scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return lace(part);
-      case "rule":
-        return stitches(part);
-      case "ring":
-        return roseRing(part);
-      case "tools":
-        return seal(part);
-      case "strip":
-        return strip(part);
-      case "shelf":
-        return withFallingBeside(part, garden.besideTitle(part), moving, smaller(falling, 6, 0.65));
-      case "lost":
-      case "empty":
-        return garden.undelivered(part);
-      case "search":
-        return gardenSearch(part);
-      case "lead":
-        return gardenFacts(part);
-      case "key":
-        return petalKey(part);
-      case "panel":
-        return petalPanel(part);
-      case "welcome":
-        return welcome(part);
-      case "thinking":
-        return thinking(part);
-      case "timer":
-        return timerStem(part);
-      case "date":
-        return valentineDate(part);
-      case "parts":
-        return partsThread(part);
-      case "medal":
-        return medalRose(part);
-      case "heading":
-        return besideLibrary(part);
-      case "calendar":
-        return besideCalendar(part);
-      case "day":
-        return valentinesDay(part);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: { x: -4, y: -12, w: box.w + 8, h: box.h + 16 },
+        still: (g) => {
+          if (!light) rimLight(g, box, 1190 - part.sheetX, 110, 0.35, lamp);
+          scatter(g, box, 5, index + 27, lying);
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    button: ({ box, index }) => ({
+      area: edge(box, 12, 4),
+      still: (g) => {
+        scatter(g, box, 1 + (index % 2), index + 40, lying);
+        trifleOn.button(g, box, index, trifle);
+      },
+    }),
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: edge(box, 12, 4),
+        still: (g) => {
+          scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: lace,
+    rule: stitches,
+    ring: roseRing,
+    tools: seal,
+    strip,
+    shelf: (part) => withFallingBeside(part, garden.besideTitle(part), moving, smaller(falling, 6, 0.65)),
+    lost: garden.undelivered,
+    empty: garden.undelivered,
+    search: gardenSearch,
+    lead: gardenFacts,
+    key: petalKey,
+    panel: petalPanel,
+    welcome,
+    thinking,
+    timer: timerStem,
+    date: valentineDate,
+    parts: partsThread,
+    medal: medalRose,
+    heading: besideLibrary,
+    calendar: besideCalendar,
+    day: valentinesDay,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
   };
 
   // ── The footer ──
@@ -415,5 +397,5 @@ export const valentine: MakeCostume = (look, moving) => {
   const falling: Falling = { count: 8, seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
-  return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, dress, footer, air };
+  return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, parts, footer, air, ...alive };
 };

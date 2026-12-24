@@ -1,7 +1,8 @@
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { snowInks } from "../snow";
 import { pineInk } from "../firs";
-import { DAY_LAMP, warmInk } from "./inks";
+import { EVENING_LAMP } from "../twilight";
+import { DAY_LAMP, LAMP_AT_DUSK, warmInk } from "./inks";
 
 type Slope = (x: number) => number;
 type Pane = { x: number; y: number; w: number; h: number; arched?: boolean };
@@ -72,8 +73,8 @@ export function litVillage(finished: number): { lit: number; whole: boolean; str
 
 /** The village around the cabin: one more window is lit for every post a reader has finished, and a house whose windows are all lit has a fire going. */
 export function village(look: Look, slope: Slope) {
-  const { light, tone } = look;
-  const lateNight = look.time === "small hours";
+  const { light, tone, hour, isLit } = look;
+  const lateNight = hour.isLate;
   const { snow, snowEdge } = snowInks(look);
   const warm = warmInk(look);
   const pine = pineInk(look);
@@ -94,7 +95,7 @@ export function village(look: Look, slope: Slope) {
       c.lineTo(x + w, y + h);
       c.closePath();
     };
-    if (on) c.fillStyle = light ? DAY_LAMP : tone(up ? 0.95 : 0.4, warm);
+    if (on) c.fillStyle = light ? (hour.lamps ? LAMP_AT_DUSK : DAY_LAMP) : tone(up ? 0.95 : 0.4, warm);
     else c.fillStyle = light ? tone(0.5, [86, 118, 154]) : tone(0.13, [140, 168, 214]);
     shape();
     c.fill();
@@ -383,16 +384,18 @@ export function village(look: Look, slope: Slope) {
       c.scale(house.size ?? 1, house.size ?? 1);
       ({ gable, long, church })[house.kind](c, house, whole);
       house.panes.forEach((p, k) => {
-        const on = k < lit;
+        // By day the panes of a finished post are bright, but do not shine.
+        const shines = isLit(i * 5 + k);
+        const on = k < lit && (light || shines);
         // After midnight most of the lit windows are down to a night light; someone is always still reading.
         const up = !lateNight || (i * 5 + k * 3) % 7 === 0;
         pane(c, p, on, up);
-        if (on && !light) glow(c, p.x + p.w / 2, p.y + p.h / 2, 9, warm, up ? 0.2 : 0.07);
+        if (on && shines) glow(c, p.x + p.w / 2, p.y + p.h / 2, 9, light ? EVENING_LAMP : warm, light ? 0.45 : up ? 0.2 : 0.07);
       });
-      if (!light && lit > 0) {
+      if (hour.lamps && lit > 0) {
         c.save();
         c.scale(1, 0.32);
-        glow(c, 0, 4, 12 + lit * 4, warm, (lateNight ? 0.03 : 0.09) * lit);
+        glow(c, 0, 4, 12 + lit * 4, light ? EVENING_LAMP : warm, (lateNight ? 0.03 : 0.09) * lit * hour.lamps);
         c.restore();
       }
       if (strung) eavesLights(c, house);

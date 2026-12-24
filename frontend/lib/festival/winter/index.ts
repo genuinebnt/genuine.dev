@@ -1,4 +1,5 @@
-import { around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { NO_DAY, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Box } from "../look";
 import { onFacts } from "../onTools";
@@ -8,6 +9,7 @@ import { driftDown, withFallingBeside, type Falling } from "../scatter";
 import { lightSnow } from "../snow";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { winterAlive } from "./alive";
 import { crystals } from "./frost";
 import { iceHut } from "./hut";
 import { lakeIce } from "./ice";
@@ -29,6 +31,7 @@ const iced = ({ w, h }: Box): Area => ({ x: -4, y: -9, w: w + 8, h: h + 25 });
 
 /** A frozen lake, and frost on everything that has an edge. It melts where a reader points. */
 export const winter: MakeCostume = (look, moving) => {
+  const alive = winterAlive(look);
   const strip = onStrip(winterStrip(look));
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
@@ -199,81 +202,64 @@ export const winter: MakeCostume = (look, moving) => {
     },
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return withStanding(part, () => card(part), onCards);
-      case "tile":
-        return {
-          area: iced(box),
-          still: (g) => {
-            if (!light) {
-              // The northern lights catch the edge of the count tiles under them.
-              rimLight(g, box, 980 - part.sheetX, 120, 0.4, aurora);
-              rimLight(g, box, 1300 - part.sheetX, 130, 0.35, [126, 190, 226]);
-            }
-            glaze(g, box, index + 2);
-            cornerFrost(g, box, index + 2);
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "button":
-        return {
-          area: iced(box),
-          still: (g) => {
-            glaze(g, box, index + 60, SMALL);
-            trifleOn.button(g, box, index, trifle);
-          },
-        };
-      case "bar":
-        return {
-          area: iced(box),
-          still: (g) => {
-            glaze(g, box, index + 80, SMALL);
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return earmuffs(part);
-      case "rule":
-        return alongLine(part);
-      case "ring":
-        return iceRing(part);
-      case "tools":
-        return snowGlobe(part);
-      case "shelf":
-        return withFallingBeside(part, lakeside.besideTitle(part), moving, lightSnow(look, 26));
-      case "lost":
-      case "empty":
-        return hut.nobodyIn(part);
-      case "search":
-        return frostedSearch(part);
-      case "lead":
-        return frozenLead(part);
-      case "key":
-        return { area: iced(box), still: (g) => glaze(g, box, index + 80, TINY) };
-      case "panel":
-        return frostedPanel(part);
-      case "welcome":
-        return welcome(part);
-      case "thinking":
-        return thinking(part);
-      case "timer":
-        return timerIce(part);
-      case "parts":
-        return besideTheParts(part);
-      case "medal":
-        return medalIce(part);
-      case "heading":
-        return besideLibrary(part);
-      case "calendar":
-        return besideCalendar(part);
-      case "strip":
-        return strip(part);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: (part) => withStanding(part, () => card(part), onCards),
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: iced(box),
+        still: (g) => {
+          if (!light) {
+            // The northern lights catch the edge of the count tiles under them.
+            rimLight(g, box, 980 - part.sheetX, 120, 0.4, aurora);
+            rimLight(g, box, 1300 - part.sheetX, 130, 0.35, [126, 190, 226]);
+          }
+          glaze(g, box, index + 2);
+          cornerFrost(g, box, index + 2);
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    button: ({ box, index }) => ({
+      area: iced(box),
+      still: (g) => {
+        glaze(g, box, index + 60, SMALL);
+        trifleOn.button(g, box, index, trifle);
+      },
+    }),
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: iced(box),
+        still: (g) => {
+          glaze(g, box, index + 80, SMALL);
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: earmuffs,
+    rule: alongLine,
+    ring: iceRing,
+    tools: snowGlobe,
+    shelf: (part) => withFallingBeside(part, lakeside.besideTitle(part), moving, lightSnow(look, 26)),
+    lost: hut.nobodyIn,
+    empty: hut.nobodyIn,
+    search: frostedSearch,
+    lead: frozenLead,
+    key: ({ box, index }) => ({ area: iced(box), still: (g) => glaze(g, box, index + 80, TINY) }),
+    panel: frostedPanel,
+    welcome,
+    thinking,
+    timer: timerIce,
+    parts: besideTheParts,
+    medal: medalIce,
+    heading: besideLibrary,
+    calendar: besideCalendar,
+    strip,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
+    day: NO_DAY.season,
+    date: NO_DAY.season,
   };
 
   // ── The footer ──
@@ -368,5 +354,5 @@ export const winter: MakeCostume = (look, moving) => {
   const flakes: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, flakes);
 
-  return { period: PERIOD, avatarMargin: "0 14px", scene, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px", scene, parts, footer, air, ...alive };
 };

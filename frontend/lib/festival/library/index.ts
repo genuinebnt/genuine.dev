@@ -2,6 +2,7 @@ import type { MakeCostume } from "../costume";
 import { TAU, type Look, type Pen } from "../look";
 import { fadingEnds, strongEnds } from "../kit";
 import { worldCostume } from "../world";
+import { libraryAlive } from "./alive";
 import { canyon } from "./canyon";
 import { hall } from "./hall";
 import { libraryStacks, type Reach } from "./stacks";
@@ -12,6 +13,7 @@ const PERIOD = 60;
 
 /** An archive the size of a canyon, where somebody still puts every book back by hand. Each finished post fills one more shelf. */
 export const library: MakeCostume = (look: Look, moving) => {
+  const alive = libraryAlive(look);
   const { light, tone } = look;
   const things = libraryThings(look);
   const stacks = libraryStacks(look, things);
@@ -38,6 +40,7 @@ export const library: MakeCostume = (look: Look, moving) => {
   });
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: libraryTools(look, things, stacks, rooms),
     avatarMargin: "9px 5px 0 5px",

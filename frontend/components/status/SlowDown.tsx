@@ -21,6 +21,7 @@ export function SlowDown({ retryAfter }: { retryAfter: number }) {
 
   return (
     <StatusFrame
+      fault="busy"
       tone="var(--fnc)"
       live
       eyebrow="Slow down"

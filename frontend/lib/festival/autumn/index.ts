@@ -1,4 +1,5 @@
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import type { Pt } from "../branches";
 import { TAU, seeded, type Box, type Pen } from "../look";
@@ -6,6 +7,7 @@ import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { autumnAlive } from "./alive";
 import { fence } from "./fence";
 import { autumnInks } from "./inks";
 import { keepsakes } from "./keepsakes";
@@ -20,6 +22,7 @@ const PERIOD = 12;
 
 /** Fallen leaves and acorns on every edge. Point at a card and a gust takes them. */
 export const autumn: MakeCostume = (look, moving) => {
+  const alive = autumnAlive(look);
   const strip = onStrip(autumnStrip(look));
   const { light, tone, ground } = look;
   const { leaves, bark, berry, acornCup } = autumnInks(look);
@@ -175,77 +178,60 @@ export const autumn: MakeCostume = (look, moving) => {
     },
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return withStanding(part, () => card(part), onCards);
-      case "tile":
-        return {
-          area: { x: -4, y: -18, w: box.w + 8, h: box.h + 22 },
-          still: (g) => {
-            // The moon is low enough to light the tiles under it.
-            if (!light) rimLight(g, box, 1046 - part.sheetX, 140, 0.42, [244, 176, 96]);
-            scatter(g, box, 6, index + 23, lying);
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "button":
-        return {
-          area: edge(box, 13, 4),
-          still: (g) => {
-            scatter(g, box, 2, index + 41, lying);
-            trifleOn.button(g, box, index, trifle);
-          },
-        };
-      case "bar":
-        return {
-          area: edge(box, 13, 4),
-          still: (g) => {
-            scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return leavesBehind(part);
-      case "rule":
-        return fenceLine(part);
-      case "ring":
-        return wreath(part);
-      case "tools":
-        return acornButton(part);
-      case "strip":
-        return strip(part);
-      case "shelf":
-        return withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 7, 0.6));
-      case "lost":
-      case "empty":
-        return site.waysPart(part);
-      case "search":
-        return wallSearch(part);
-      case "lead":
-        return orchardFacts(part);
-      case "key":
-        return leafKey(part);
-      case "panel":
-        return leafPanel(part);
-      case "welcome":
-        return welcome(part);
-      case "thinking":
-        return thinking(part);
-      case "timer":
-        return timerWreath(part);
-      case "parts":
-        return partsTwig(part);
-      case "medal":
-        return medalLeaves(part);
-      case "heading":
-        return besideLibrary(part);
-      case "calendar":
-        return besideCalendar(part);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: (part) => withStanding(part, () => card(part), onCards),
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: { x: -4, y: -18, w: box.w + 8, h: box.h + 22 },
+        still: (g) => {
+          // The moon is low enough to light the tiles under it.
+          if (!light) rimLight(g, box, 1046 - part.sheetX, 140, 0.42, [244, 176, 96]);
+          scatter(g, box, 6, index + 23, lying);
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    button: ({ box, index }) => ({
+      area: edge(box, 13, 4),
+      still: (g) => {
+        scatter(g, box, 2, index + 41, lying);
+        trifleOn.button(g, box, index, trifle);
+      },
+    }),
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: edge(box, 13, 4),
+        still: (g) => {
+          scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: leavesBehind,
+    rule: fenceLine,
+    ring: wreath,
+    tools: acornButton,
+    strip,
+    shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 7, 0.6)),
+    lost: site.waysPart,
+    empty: site.waysPart,
+    search: wallSearch,
+    lead: orchardFacts,
+    key: leafKey,
+    panel: leafPanel,
+    welcome,
+    thinking,
+    timer: timerWreath,
+    parts: partsTwig,
+    medal: medalLeaves,
+    heading: besideLibrary,
+    calendar: besideCalendar,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
+    day: NO_DAY.season,
+    date: NO_DAY.season,
   };
 
   // ── The footer: leaves in heaps under the trees, a hedgehog beside the largest ──
@@ -344,5 +330,5 @@ export const autumn: MakeCostume = (look, moving) => {
   const falling: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 8px", scene, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 14px 0 8px", scene, parts, footer, air, ...alive };
 };

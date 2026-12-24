@@ -2,6 +2,7 @@ import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
 import { banks, fadeScene, worldCostume } from "../world";
+import { ninjaAlive } from "./alive";
 import { ninjaThings } from "./things";
 import { ninjaTools } from "./tools";
 
@@ -11,6 +12,7 @@ export const LANTERNS = 16;
 
 /** A village high in the mist whose people are hard to spot. Each finished post lights one more lantern on the way up. */
 export const ninja: MakeCostume = (look, moving) => {
+  const alive = ninjaAlive(look);
   const { light, tone, finished } = look;
   const things = ninjaThings(look);
   const { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, gone, target, scroll, calm, tanuki, brush } = things;
@@ -207,6 +209,7 @@ export const ninja: MakeCostume = (look, moving) => {
   };
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: ninjaTools(look, things),
     avatarMargin: "0 16px 0 8px",

@@ -1,10 +1,10 @@
 import { SCENE, backdrop } from "../backdrop";
 import { firs, pineInk } from "../firs";
-import { TAU, seeded, type Look, type Pen } from "../look";
+import { TAU, glow, seeded, type Look, type Pen } from "../look";
 import { snowInks } from "../snow";
 import { putSprite, spriteOf } from "../sprite";
-import { airOver } from "./air";
-import { DAY_LAMP, warmInk } from "./inks";
+import { EVENING_LAMP, twilight } from "../twilight";
+import { DAY_LAMP, LAMP_AT_DUSK, warmInk } from "./inks";
 import { village } from "./village";
 
 type Slope = (x: number) => number;
@@ -19,9 +19,9 @@ const TREE = { x: 1068, height: 140 };
  * the train (drawn between `far` and `near`) passes behind them.
  */
 export function valley(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, hour, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars, mist } = backdrop(look);
-  const air = airOver(look);
+  const { wash, fall } = twilight(look, 178);
   const { fir } = firs(look);
   const { snow, snowEdge } = snowInks(look);
   const warm = warmInk(look);
@@ -571,7 +571,9 @@ export function valley(look: Look) {
     }
     c.stroke();
     const pane = (x: number, y: number, w: number, h: number) => {
-      c.fillStyle = light ? DAY_LAMP : tone(0.95, warm);
+      const on = isLit(x);
+      if (on && light) glow(c, x + w / 2, y + h / 2, 13, EVENING_LAMP, 0.6);
+      c.fillStyle = light ? (on ? LAMP_AT_DUSK : DAY_LAMP) : on ? tone(0.95, warm) : tone(0.16, [140, 168, 214]);
       c.fillRect(x, y, w, h);
       c.strokeStyle = tone(light ? 0.8 : 0.34, log);
       c.lineWidth = 0.7;
@@ -617,8 +619,8 @@ export function valley(look: Look) {
     const X = CABIN_X,
       Y = nearSlope(CABIN_X) + 4;
     const wl = c.createRadialGradient(X + 12, Y + 2, 1, X + 12, Y + 2, 30);
-    wl.addColorStop(0, `rgba(${warm},${light ? 0 : 0.3})`);
-    wl.addColorStop(1, `rgba(${warm},0)`);
+    wl.addColorStop(0, `rgba(${light ? EVENING_LAMP : warm},${(light ? 0.22 : 0.3) * hour.lamps})`);
+    wl.addColorStop(1, `rgba(${light ? EVENING_LAMP : warm},0)`);
     c.save();
     c.translate(0, Y * 0.62);
     c.scale(1, 0.38);
@@ -673,24 +675,43 @@ export function valley(look: Look) {
     }
   };
 
+  /** The clear sky after midnight: many more small stars, thickest along a slanting band. */
+  const deepSky = (g: Pen) => {
+    const q = seeded(91);
+    for (let i = 0; i < 260; i++) {
+      const along = q();
+      const across = (q() + q() + q()) / 1.5 - 1;
+      const x = 800 + along * 560;
+      const y = 108 - along * 96 + across * 46;
+      if (y < 2 || y > 120) continue;
+      g.globalAlpha = (0.3 + q() * 0.6) * Math.min(1, (x - 790) / 120);
+      g.fillStyle = tone(0.75, q() < 0.2 ? [250, 214, 170] : [206, 220, 250]);
+      g.beginPath();
+      g.arc(x, y, 0.38 + q() ** 3 * 0.8, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  };
+
   const far = (c: Pen) => {
     if (light) {
       stamp(c, sky([176, 208, 238], 0.62));
-      air.wash(c);
+      wash(c);
       cloud(c, 1180, 34, 58);
       cloud(c, 1000, 30, 40);
       cloud(c, 1248, 58, 34);
     } else {
-      air.wash(c);
-      air.deepSky(c);
+      wash(c);
+      if (hour.isLate) deepSky(c);
       moon(c);
-      stars(c, air.stars);
+      // A coloured sky is too bright for most of them.
+      stars(c, Math.round(46 - hour.warm * 30));
     }
     mountains(c);
     for (let x = 985; x < 1430; x += 8 + r() * 9) fir(c, r, x, farSlope(x) + 2, 13 + r() * 17, light ? 0.15 : 0.17, false);
     hill(c, farSlope, 0);
     railway(c);
-    air.tint(c);
+    fall(c);
   };
 
   const homes = village(look, nearSlope);
@@ -725,7 +746,7 @@ export function valley(look: Look) {
     cabin(c);
     windowLight(c);
     trimTree(c);
-    air.tint(c);
+    fall(c);
   };
 
   const lit = [
@@ -734,16 +755,18 @@ export function valley(look: Look) {
     [1404, 78],
   ].map(([x, h]) => [x, h, nearSlope(x) + 4]);
   /** Every bulb on the trees: where it hangs, when in the round it is brightest, and its size. The big tree's are larger. */
-  const bulbs = Array.from({ length: 23 }, (_, i) => {
+  const hung = Array.from({ length: 23 }, (_, i) => {
     const u = 0.15 + (i / 23) * 0.8;
     return { x: tx + Math.sin(i * 2.4) * th * 0.245 * u ** 0.84, y: tb - th + 3 + u * (th * 0.93), phase: i * 1.9, size: 1 };
   });
-  if (!light)
+  if (hour.isEvening)
     for (const [x, h, b] of lit)
       for (let i = 0; i < h / 3.4; i++) {
         const u = 0.16 + (i / (h / 3.4)) * 0.78;
-        bulbs.push({ x: x + Math.sin(i * 2.4 + x) * h * 0.23 * u ** 0.84, y: b - h + 2 + u * h * 0.93, phase: i * 1.9 + x, size: 0.75 });
+        hung.push({ x: x + Math.sin(i * 2.4 + x) * h * 0.23 * u ** 0.84, y: b - h + 2 + u * h * 0.93, phase: i * 1.9 + x, size: 0.75 });
       }
+  // By day the big tree's are on too, but do not shine.
+  const bulbs = light ? hung : hung.filter((_, i) => isLit(i));
   const bulbAt = (share: number, halo: number) => (g: Pen) => {
     g.fillStyle = `rgba(${warm},${halo})`;
     g.beginPath();
@@ -768,14 +791,14 @@ export function valley(look: Look) {
   const lightTrees = (c: Pen) => {
     const pool = (x: number, y: number, from: number, R: number, alpha: number) => {
       const G = c.createRadialGradient(x, y, from, x, y, R);
-      G.addColorStop(0, `rgba(${warm},${alpha})`);
-      G.addColorStop(1, `rgba(${warm},0)`);
+      G.addColorStop(0, `rgba(${light ? EVENING_LAMP : warm},${alpha})`);
+      G.addColorStop(1, `rgba(${light ? EVENING_LAMP : warm},0)`);
       c.fillStyle = G;
       c.fillRect(x - R, y - R, R * 2, R * 2);
     };
-    if (!light) {
-      pool(tx, tb - th * 0.45, 4, 90, 0.12);
-      for (const [x, h, b] of lit) pool(x, b - h * 0.4, 2, h * 0.7, 0.07);
+    if (hour.isEvening) {
+      pool(tx, tb - th * 0.45, 4, 90, 0.12 * hour.lamps);
+      for (const [x, h, b] of lit) pool(x, b - h * 0.4, 2, h * 0.7, 0.07 * hour.lamps);
     }
     for (const { x, y, size } of bulbs) putSprite(c, dimBulb, x, y, size);
     const sy = tb - th - 3;

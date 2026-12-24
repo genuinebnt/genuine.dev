@@ -1,4 +1,5 @@
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
 import { phase } from "../moon";
@@ -6,6 +7,7 @@ import { at } from "../pen";
 import { rimLight } from "../rim";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { nightSkyAlive } from "./alive";
 import { camp } from "./camp";
 import { standing } from "./hilltop";
 import { nightInks } from "./inks";
@@ -21,6 +23,7 @@ const LEAN = -0.46;
 
 /** Stars caught on every edge. Point at a card and they join up into a figure. */
 export const nightSky: MakeCostume = (look, moving) => {
+  const alive = nightSkyAlive(look);
   const strip = onStrip(nightSkyStrip(look));
   const { light, tone, ground } = look;
   const { blue, violet, gold, lamp, moonlight, coat } = nightInks(look);
@@ -272,78 +275,61 @@ export const nightSky: MakeCostume = (look, moving) => {
     };
   };
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    switch (part.kind) {
-      case "card":
-        return withStanding(part, (at) => card(part, at), onCards);
-      case "tile":
-        return {
-          area: { x: -2, y: -20, w: box.w + 4, h: box.h + 22 },
-          still: (g) => {
-            // The observatory's lamp is just above the last tile.
-            if (!light) rimLight(g, box, 1300 - part.sheetX, 120, 0.36, lamp);
-            dust(g, box, index + 23, 6);
-            if (index % 2) drawChain(g, chain(box, index + 24, 4));
-            trifleOn.tile(g, box, index, trifle);
-          },
-        };
-      case "button":
-        return {
-          area: edge(box, 12, 4),
-          still: (g) => {
-            dust(g, box, index + 50, 4);
-            trifleOn.button(g, box, index, trifle);
-          },
-        };
-      case "bar":
-        return {
-          area: edge(box, 12, 4),
-          still: (g) => {
-            dust(g, box, index + 70, box.w > 200 ? 6 : 3);
-            trifleOn.bar(g, part, trifle);
-          },
-        };
-      case "avatar":
-        return ringed(part);
-      case "rule":
-        return moonLine(part);
-      case "ring":
-        return orbit(part);
-      case "tools":
-        return planetButton(part);
-      case "strip":
-        return strip(part);
-      case "shelf":
-        return site.besideTitle(part);
-      case "lost":
-      case "empty":
-        return site.offTheChart(part);
-      case "search":
-        return domeSearch(part);
-      case "lead":
-        return campFacts(part);
-      case "key":
-        return starKey(part);
-      case "panel":
-        return starPanel(part);
-      case "welcome":
-        return welcome(part);
-      case "thinking":
-        return thinking(part);
-      case "timer":
-        return timerMoons(part);
-      case "parts":
-        return partsFigure(part);
-      case "medal":
-        return medalStar(part);
-      case "heading":
-        return besideLibrary(part);
-      case "calendar":
-        return besideCalendar(part);
-      default:
-        return null;
-    }
+  const parts: Parts = {
+    card: (part) => withStanding(part, (at) => card(part, at), onCards),
+    tile: (part) => {
+      const { box, index } = part;
+      return {
+        area: { x: -2, y: -20, w: box.w + 4, h: box.h + 22 },
+        still: (g) => {
+          // The observatory's lamp is just above the last tile.
+          if (!light) rimLight(g, box, 1300 - part.sheetX, 120, 0.36, lamp);
+          dust(g, box, index + 23, 6);
+          if (index % 2) drawChain(g, chain(box, index + 24, 4));
+          trifleOn.tile(g, box, index, trifle);
+        },
+      };
+    },
+    button: ({ box, index }) => ({
+      area: edge(box, 12, 4),
+      still: (g) => {
+        dust(g, box, index + 50, 4);
+        trifleOn.button(g, box, index, trifle);
+      },
+    }),
+    bar: (part) => {
+      const { box, index } = part;
+      return {
+        area: edge(box, 12, 4),
+        still: (g) => {
+          dust(g, box, index + 70, box.w > 200 ? 6 : 3);
+          trifleOn.bar(g, part, trifle);
+        },
+      };
+    },
+    avatar: ringed,
+    rule: moonLine,
+    ring: orbit,
+    tools: planetButton,
+    strip,
+    shelf: site.besideTitle,
+    lost: site.offTheChart,
+    empty: site.offTheChart,
+    search: domeSearch,
+    lead: campFacts,
+    key: starKey,
+    panel: starPanel,
+    welcome,
+    thinking,
+    timer: timerMoons,
+    parts: partsFigure,
+    medal: medalStar,
+    heading: besideLibrary,
+    calendar: besideCalendar,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
+    day: NO_DAY.stars,
+    date: NO_DAY.stars,
   };
 
   // ── The footer: someone at a telescope on a low hill, and the timeline as a figure of its own ──
@@ -449,5 +435,5 @@ export const nightSky: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 15px 0 9px", scene, dress, footer, air };
+  return { period: PERIOD, avatarMargin: "0 15px 0 9px", scene, parts, footer, air, ...alive };
 };

@@ -1,7 +1,9 @@
 import { SCENE } from "../backdrop";
-import { around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
+import { NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { iconOnMark } from "../icon";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
+import { arcadeAlive } from "./alive";
 import { level } from "./level";
 import { CELL, art, cell, sprite } from "./pixels";
 import { arcadeTools } from "./tools";
@@ -10,6 +12,7 @@ const PERIOD = 12;
 
 /** The site as a level of a small run-and-jump game: grass on every ledge, and something on it that answers when you point. */
 export const arcade: MakeCostume = (look, moving) => {
+  const alive = arcadeAlive(look);
   const { light, tone, ground } = look;
   const drawn = art(look);
   const { ink, fox, gems, crate, gemBlock, snail, bush, tree, pine, flower, sign, turf, earth, goal, flash } = drawn;
@@ -164,46 +167,45 @@ export const arcade: MakeCostume = (look, moving) => {
       }),
   });
 
-  const dress: Costume["dress"] = (part) => {
-    const { box, index } = part;
-    const tuft = (at: number, w: number, extra?: (g: Pen) => void): Drawing => ({
-      area: edge(box, 18, 10),
+  const tuft = ({ box, index }: Part, at: number, w: number, extra?: (g: Pen) => void): Drawing => ({
+    area: edge(box, 18, 10),
+    still: (g) =>
+      inCells(g, () => {
+        extra?.(g);
+        turf(g, at, -1, w, seeded(index * 7 + 2), true);
+      }),
+  });
+  const parts: Parts = {
+    ...onTools,
+    numeral: PLAIN_NUMBERS,
+    mark: iconOnMark(alive.icon),
+    day: NO_DAY.world,
+    date: NO_DAY.world,
+    card,
+    tile: ({ box, index }) => ({
+      area: edge(box, 16, 12),
       still: (g) =>
         inCells(g, () => {
-          extra?.(g);
-          turf(g, at, -1, w, seeded(index * 7 + 2), true);
+          const from = cells(box.r) - 2;
+          turf(g, from, 0, cells(box.w) - from * 2, seeded(index * 11 + 4));
+          if (index !== 1) sprite(g, flower([ink.rose, ink.white, ink.gold][index % 3]), index ? cells(box.w) - 22 : 12, 0);
         }),
-    });
-    switch (part.kind) {
-      case "card":
-        return card(part);
-      case "tile":
-        return {
-          area: edge(box, 16, 12),
-          still: (g) =>
-            inCells(g, () => {
-              const from = cells(box.r) - 2;
-              turf(g, from, 0, cells(box.w) - from * 2, seeded(index * 11 + 4));
-              if (index !== 1) sprite(g, flower([ink.rose, ink.white, ink.gold][index % 3]), index ? cells(box.w) - 22 : 12, 0);
-            }),
-        };
-      case "button":
-        return index % 2 ? null : tuft(cells(box.r) + 1, 18, (g) => sprite(g, flower(ink.rose), cells(box.r) + 8, -1));
-      case "bar": {
-        const at = index % 2 ? cells(box.r) + 2 : cells(box.w - box.r) - 24;
-        return tuft(at, 22, box.w > 200 ? (g) => sprite(g, flower(index % 2 ? ink.gold : ink.white), at + 12, -1) : undefined);
-      }
-      case "avatar":
-        return ears(part);
-      case "rule":
-        return run(part);
-      case "ring":
-        return blocks(part);
-      case "tools":
-        return push(part);
-      default:
-        return onTools(part);
-    }
+    }),
+    button: (part) => {
+      const { box, index } = part;
+      return index % 2 ? null : tuft(part, cells(box.r) + 1, 18, (g) => sprite(g, flower(ink.rose), cells(box.r) + 8, -1));
+    },
+    bar: (part) => {
+      const { box, index } = part;
+      {
+    const at = index % 2 ? cells(box.r) + 2 : cells(box.w - box.r) - 24;
+    return tuft(part, at, 22, box.w > 200 ? (g) => sprite(g, flower(index % 2 ? ink.gold : ink.white), at + 12, -1) : undefined);
+  }
+    },
+    avatar: ears,
+    rule: run,
+    ring: blocks,
+    tools: push,
   };
 
   // ── The footer: the end of the level ──
@@ -274,5 +276,5 @@ export const arcade: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], dress, footer, air };
+  return { period: PERIOD, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], parts, footer, air, ...alive };
 };

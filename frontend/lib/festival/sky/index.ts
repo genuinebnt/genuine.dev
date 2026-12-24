@@ -2,6 +2,7 @@ import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
 import { fadeScene, worldCostume } from "../world";
+import { skyAlive } from "./alive";
 import { skyThings } from "./things";
 import { skyTools } from "./tools";
 
@@ -11,6 +12,7 @@ export const FLOORS = 16;
 
 /** A white city that floats over the clouds: terraces, gardens and wind. Each finished post builds one more floor of its tower. */
 export const sky: MakeCostume = (look, moving) => {
+  const alive = skyAlive(look);
   const { light, tone, finished } = look;
   const things = skyThings(look);
   const { ink, pens, white, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
@@ -158,6 +160,7 @@ export const sky: MakeCostume = (look, moving) => {
   };
 
   return worldCostume(look, {
+    ...alive,
     period: PERIOD,
     beyond: skyTools(look, things),
     avatarMargin: "0 16px 0 14px",
