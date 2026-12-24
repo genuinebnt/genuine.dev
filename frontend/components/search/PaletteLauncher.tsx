@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { askForCodeFont } from "../../lib/codeFont";
+import { whenIdle } from "../../lib/whenIdle";
 
 // The palette (search, the calculator and converters, commands, the owner's Ask) is a large part of
 // every page's script and nobody needs it before pressing ⌘K, so it arrives once the page is idle.
@@ -42,13 +43,7 @@ export default function PaletteLauncher() {
       // A post opened from the palette is not reached for by its link first (`PageLinks`).
       askForCodeFont();
     };
-    // Safari has no requestIdleCallback.
-    const hasIdle = "requestIdleCallback" in window;
-    const idle = hasIdle ? window.requestIdleCallback(load) : window.setTimeout(load, 2500);
-    return () => {
-      if (hasIdle) window.cancelIdleCallback(idle);
-      else window.clearTimeout(idle);
-    };
+    return whenIdle(load, 2500);
   }, []);
 
   return launch === "waiting" ? null : <SearchPalette openedByLauncher={launch === "open"} onListening={setListening} />;

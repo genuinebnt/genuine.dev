@@ -8,6 +8,7 @@ import { isMissingPart, patientLoad } from "./patientLoad";
 import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { revealSettled } from "./motion";
 import { PHONE_QUERY } from "./phone";
+import { whenIdle } from "./whenIdle";
 
 /** A chart's own size; narrower on a screen that cannot take it, so it is drawn to fit rather than cut off. */
 const CHART_WIDTH = 700;
@@ -231,9 +232,8 @@ const IDLE_LIMIT_MS = 1000;
 /** Lets the page answer the reader between two charts. One that is far off waits until there is nothing else to do. */
 function pause(near: boolean): Promise<void> {
   return new Promise((resolve) => {
-    // The limit is a timer of our own: WebKit can lose the `timeout` of an idle callback (bug 320787), and then never calls it.
-    window.setTimeout(resolve, near ? 0 : IDLE_LIMIT_MS);
-    if (!near && "requestIdleCallback" in window) window.requestIdleCallback(() => resolve());
+    if (near) window.setTimeout(resolve);
+    else whenIdle(resolve, IDLE_LIMIT_MS);
   });
 }
 
