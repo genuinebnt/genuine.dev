@@ -26,6 +26,7 @@ use crate::infra::db;
 use crate::infra::deploy_agent::DeployAgentClient;
 use crate::infra::drafting::worker::Drafting;
 use crate::infra::edge_copies::EdgeCopies;
+use crate::infra::gateway_notes::GatewayNotes;
 use crate::infra::github_app::Github;
 use crate::infra::github_publish::GithubPublisher;
 use crate::infra::jobs::Jobs;
@@ -82,6 +83,8 @@ pub struct AppState {
     pub stall_monitor: StallMonitor,
     /// Copies of the public pages kept near the readers. None are until `server::run` says where.
     pub edge_copies: EdgeCopies,
+    /// What the gateway goes by when it answers for this server.
+    pub gateway_notes: GatewayNotes,
 }
 
 /// How many of the owner's runs may be live at once. Runs mostly wait on the provider, but each holds a conversation in
@@ -185,6 +188,7 @@ impl AppState {
             agent_domains,
             stall_monitor: StallMonitor::spawn(),
             edge_copies: EdgeCopies::default(),
+            gateway_notes: GatewayNotes::in_folder(crate::config::gateway_notes_dir()),
         }
     }
 

@@ -754,6 +754,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
+        "GET",
+        "/admin/maintenance",
+        "the switch that closes the whole site; the owner's own, in Settings",
+    ),
+    (
+        "PUT",
+        "/admin/maintenance",
+        "closes the whole site to readers, or opens it; the owner's press",
+    ),
+    (
         "PUT",
         "/admin/docs/{slug}/cover",
         "the owner's own pick on the cover card, which docs.offer_covers puts in front of them",

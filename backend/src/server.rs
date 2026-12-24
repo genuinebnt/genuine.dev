@@ -44,6 +44,7 @@ pub async fn run() -> Result<(), BoxError> {
         ),
         ..AppState::new(pool)
     };
+    crate::api::maintenance::keep_notes(state.clone());
     state.github_publisher.spawn_worker();
     crate::infra::content_backup::spawn_scheduled_worker(
         state.pool.clone(),

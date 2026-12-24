@@ -9,6 +9,7 @@ import { fetchFestivals, fetchSiteTheme } from "../siteTheme";
 import { FESTIVALS } from "../festivals";
 import { fetchFeatured } from "../featured";
 import { plural } from "../plural";
+import { fetchMaintenance } from "../maintenance";
 import { fetchSiteProfile } from "../siteProfile";
 import { fetchTopics } from "../topic";
 import type { SettingsSection } from "./settingsSections";
@@ -31,7 +32,7 @@ function backupProblem({ repo, runs }: BackupSettings): string | null {
 }
 
 export async function loadRailFacts(): Promise<RailFacts> {
-  const [theme, festivals, topics, profile, featured, ai, embeddings, subscribers, sample, backup] = await Promise.all([
+  const [theme, festivals, topics, profile, featured, ai, embeddings, subscribers, sample, backup, maintenance] = await Promise.all([
     fetchSiteTheme(),
     fetchFestivals(),
     fetchTopics(),
@@ -42,6 +43,7 @@ export async function loadRailFacts(): Promise<RailFacts> {
     adminNewsletterStats().catch(() => null),
     getSampleContent().catch(() => null),
     getBackup().catch(() => null),
+    fetchMaintenance().catch(() => null),
   ]);
   const noBackup = backup && backupProblem(backup);
   const socialLinks = [profile.github_enabled, profile.linkedin_enabled, profile.twitter_enabled].filter(Boolean).length;
@@ -64,6 +66,6 @@ export async function loadRailFacts(): Promise<RailFacts> {
       site: [profile.brand, ...(socialLinks ? [plural(socialLinks, "link")] : [])],
       ai: ai && embeddings ? [ai.model, embeddings.model] : [],
     },
-    look: noBackup ? { backup: noBackup } : {},
+    look: { ...(noBackup && { backup: noBackup }), ...(maintenance?.closed && { notice: "The site is closed" }) },
   };
 }
