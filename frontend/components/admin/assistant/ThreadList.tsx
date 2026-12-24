@@ -7,9 +7,11 @@ import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import RefusedNote from "../../ui/RefusedNote";
 import { Typeahead } from "../../ui/Typeahead";
 import { plainLine, splitHit } from "../../../lib/agent/chatText";
-import { aboutWord, afterPatch, beforePatch, groupThreads, listThreads, patchThread, stateWord, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
+import { aboutWord, afterPatch, beforePatch, copyThread, groupThreads, listThreads, patchThread, stateWord, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
 import { formatDay, formatTime } from "../../../lib/dates";
+import { failureWords } from "../../../lib/failureWords";
+import { showToast } from "../../../lib/toast";
 import { useMediaQuery } from "../../../lib/phone";
 import { plural } from "../../../lib/plural";
 import PhoneRowMenu, { type RowAction } from "../library/PhoneRowMenu";
@@ -36,6 +38,8 @@ type ThreadAction = Omit<Extract<RowAction, { run: () => void }>, "disabled"> & 
 
 /** How long Undo stays on screen after an archive or a delete. */
 const UNDO_MS = 8000;
+/** How often the list is read again while a conversation in it is at work. */
+const RECHECK_MS = 5000;
 
 /**
  * The conversations (docs/AGENT-PLAN.md §41 "History"): searched in titles, questions and answers with the matching words shown,
@@ -95,6 +99,22 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
     };
   }, [query, view, listVersion]);
 
+  // A row that says it is at work is read again until it is not: nothing else tells this page that another conversation ended.
+  const working = rows?.some((row) => row.state === "running" || row.state === "queued") ?? false;
+  useEffect(() => {
+    if (!working) return;
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      // One failed look leaves the rows as they are; the next one comes soon enough.
+      listThreads(query, view, controller.signal).then(setRows, () => {});
+    }, RECHECK_MS);
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, [working, query, view]);
+
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
   // Pin, rename, archive and delete answer at once; a refusal puts the thread back and the row says so (M358).
@@ -115,12 +135,27 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   });
   const act = (row: ThreadSummary, patch: ThreadPatch) => change.run({ row, patch, index: rows?.findIndex((candidate) => candidate.id === row.id) ?? 0 });
 
+  /** Goes on in a copy; beside an answer still being written the copy waits in the list. */
+  const copy = (row: ThreadSummary) =>
+    copyThread(row.id).then(
+      (id) => {
+        changed(row.id);
+        if (!busy) void openThread(id).catch(() => setFailed(true));
+      },
+      (error: unknown) => showToast({ tone: "error", text: failureWords(error, "The conversation could not be copied. Try again in a moment.") }),
+    );
+
   const actionsOf = (row: ThreadSummary): ThreadAction[] => {
     if (view === "deleted") return [{ label: "Restore", glyph: "↺", run: () => void act(row, { deleted: false }) }];
     const pin: ThreadAction = { label: row.pinned ? "Unpin" : "Pin", glyph: "●", on: row.pinned, run: () => void act(row, { pinned: !row.pinned }) };
+    const hold: ThreadAction = row.paused
+      ? { label: "Resume", glyph: "▸", on: true, run: () => void act(row, { paused: false }) }
+      : { label: "Pause", glyph: "‖", tip: "Pause: what is going on holds, and nothing that waits starts", run: () => void act(row, { paused: true }) };
     return [
       ...(view === "chats" ? [pin] : []),
+      ...(row.paused || row.state === "running" || row.state === "queued" ? [hold] : []),
       { label: "Rename", glyph: "✎", tip: "Rename (F2)", run: () => setRenaming(row.id) },
+      ...(view === "chats" && row.turns > 0 ? [{ label: "Make a copy", glyph: "⧉", tip: "Make a copy: go on in it, and this one stays as it is", run: () => void copy(row) }] : []),
       view === "archived"
         ? { label: "Restore", glyph: "↺", run: () => void act(row, { archived: false }) }
         : { label: "Archive", glyph: "▭", run: () => void act(row, { archived: true }) },
@@ -210,7 +245,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
               const preview = row.hit ?? plainLine(row.preview);
               return (
                 <Fragment key={row.id}>
-                  <div className={`row${thread?.id === row.id ? " cur" : ""}`} data-id={row.id} style={{ ["--i" as string]: Math.min(index, 9) }}>
+                  <div className={`row${thread?.id === row.id ? " cur" : ""}`} data-id={row.id} style={{ ["--i" as string]: Math.min(index, 9), ["--marks" as string]: actionsOf(row).length }}>
                     {renaming === row.id ? (
                       <input {...fieldProps("text")}
                         className="ren"
@@ -241,7 +276,8 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                           </span>
                         )}
                         <small>
-                          {plural(row.turns, "turn")} · {when(row.updated_at, now)}
+                          {row.turns > 0 && `${plural(row.turns, "turn")} · `}
+                          {when(row.updated_at, now)}
                           {about && ` · ${about}`}
                           {standing && (
                             <>

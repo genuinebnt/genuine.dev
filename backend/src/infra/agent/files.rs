@@ -77,17 +77,33 @@ pub async fn discard_unsent(pool: &PgPool, id: Uuid) -> Result<bool, AppError> {
         > 0)
 }
 
-/// Deletes the files no message has, once they are older than `keep_days`: those never sent, and those of conversations
+/// Deletes the files no message has, sent or waiting, once they are older than `keep_days`: those never sent, and those of conversations
 /// deleted for good.
 pub async fn trim_unsent(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
     Ok(sqlx::query(
         "delete from agent_files f where f.created_at < now() - make_interval(days => $1)
-         and not exists (select 1 from agent_turn_files t where t.file_id = f.id)",
+         and not exists (select 1 from agent_turn_files t where t.file_id = f.id)
+         and not exists (select 1 from agent_waiting_messages w where w.request -> 'files' ? f.id::text)",
     )
     .bind(keep_days)
     .execute(pool)
     .await?
     .rows_affected())
+}
+
+/// Those of the files `ids` name that are still here, in that order.
+pub async fn still_kept(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<FileRow>, AppError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(sqlx::query_as(
+        "select f.id, f.name, f.media_type, octet_length(f.content) as bytes
+         from unnest($1::uuid[]) with ordinality as asked(id, at)
+         join agent_files f on f.id = asked.id order by asked.at",
+    )
+    .bind(ids)
+    .fetch_all(pool)
+    .await?)
 }
 
 /// The files `ids` name, in that order, checked to fit one message.
@@ -97,14 +113,7 @@ pub async fn chosen(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<FileRow>, AppErro
             "a message carries at most {MAX_FILES_PER_MESSAGE} files"
         )));
     }
-    let found: Vec<FileRow> = sqlx::query_as(
-        "select f.id, f.name, f.media_type, octet_length(f.content) as bytes
-         from unnest($1::uuid[]) with ordinality as asked(id, at)
-         join agent_files f on f.id = asked.id order by asked.at",
-    )
-    .bind(ids)
-    .fetch_all(pool)
-    .await?;
+    let found = still_kept(pool, ids).await?;
     if found.len() < ids.len() {
         return Err(AppError::Validation(
             "a file you attached is no longer here. Remove it and attach it again".to_owned(),
@@ -169,7 +178,7 @@ pub async fn of_thread(
          from agent_thread_turns turn
          join agent_turn_files t on t.run_id = turn.run_id
          join agent_files f on f.id = t.file_id
-         where turn.thread_id = $1 order by t.position",
+         where turn.run_id in (select w.run_id from agent_turns_of($1) w) order by t.position",
     )
     .bind(thread)
     .fetch_all(pool)

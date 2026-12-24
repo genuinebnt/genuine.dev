@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { customAccent } from "./accentCustom";
 import { MOTION_PREFS_KEY } from "./motion";
-import { THEME_MODES, THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs, SITE_THEME_FALLBACK } from "./theme";
+import { THEME_MODES, THEME_PREFS_KEY, modeAfter, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemeMode, type ThemePrefs, SITE_THEME_FALLBACK } from "./theme";
 import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
 const site: SiteTheme = {
@@ -67,6 +67,19 @@ describe("resolveTheme precedence", () => {
   it("keeps the theme's own accent unless the reader picked one", () => {
     expect(resolveTheme(inputs()).accent).toBeNull();
     expect(resolveTheme(inputs({ accent: "teal" })).accent).toBe("teal");
+  });
+});
+
+describe("modeAfter", () => {
+  const round = (systemPrefersLight: boolean) => {
+    const steps: ThemeMode[] = ["system"];
+    for (let press = 0; press < 3; press++) steps.push(modeAfter(steps[press], systemPrefersLight));
+    return steps;
+  };
+
+  it("goes through all three, and leaves system for the look the device is not in", () => {
+    expect(round(false)).toEqual(["system", "light", "dark", "system"]);
+    expect(round(true)).toEqual(["system", "dark", "light", "system"]);
   });
 });
 
@@ -208,7 +221,9 @@ describe("themeBootScript / resolveTheme parity", () => {
       for (const light of [false, true]) {
         for (const mode of [undefined, ...THEME_MODES]) {
           const opened = { ...apart, default_mode };
-          expect(runBootScript(opened, { mode }, light).attrs["data-theme"]).toBe(resolveTheme({ site: opened, prefs: { mode }, systemPrefersLight: light }).theme);
+          const applied = runBootScript(opened, { mode }, light);
+          expect(applied.attrs["data-theme"]).toBe(resolveTheme({ site: opened, prefs: { mode }, systemPrefersLight: light }).theme);
+          expect(applied.dataset.themeMode).toBe(mode ?? default_mode);
         }
       }
     }

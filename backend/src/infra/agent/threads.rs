@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::findings::TookIn;
 use super::given::Given;
 use super::memory_scope::Scope;
-use super::thread_clear;
+use super::{thread_clear, waiting};
 use crate::error::AppError;
 
 /// A thread as the history list shows it.
@@ -33,6 +33,10 @@ pub struct ThreadRow {
     pub last_status: Option<String>,
     /// Whether a change it proposed still waits for the owner.
     pub waiting: bool,
+    /// Whether the owner paused it: what waits to be started in it holds until they go on.
+    pub paused: bool,
+    /// Whether a message of it waits to be started.
+    pub in_line: bool,
 }
 
 /// How a conversation stands, as the list shows it.
@@ -41,8 +45,10 @@ pub struct ThreadRow {
 pub enum Standing {
     /// A run is working on it now.
     Running,
-    /// Its run is held: by the owner's Pause, or until there is budget again.
+    /// It is held: by the owner's Pause, or until there is budget again.
     Paused,
+    /// A message of it waits for its turn.
+    Queued,
     /// Something in it waits for the owner's yes or no.
     NeedsYou,
     /// Its last answer is less than a day old.
@@ -68,9 +74,12 @@ impl ThreadRow {
     pub fn standing(&self, live: Option<Live>, now: OffsetDateTime) -> Standing {
         match live {
             Some(Live { waiting: true, .. }) => Standing::NeedsYou,
-            Some(Live { held: true, .. }) => Standing::Paused,
+            // The owner's own Pause shows at once, though the run holds only at its next step.
+            Some(Live { held, .. }) if held || self.paused => Standing::Paused,
             Some(_) => Standing::Running,
             None if self.waiting => Standing::NeedsYou,
+            None if self.paused => Standing::Paused,
+            None if self.in_line => Standing::Queued,
             None => match self.last_status.as_deref() {
                 Some("failed") => Standing::Failed,
                 Some("finished") if now - self.updated_at < FRESH => Standing::Done,
@@ -89,7 +98,9 @@ impl ThreadRow {
 const STANDING_COLUMNS: &str = "t.about_scope, t.about_ref,
     (select u.status from agent_thread_turns u where u.thread_id = t.id order by u.created_at desc limit 1) as last_status,
     exists (select 1 from agent_proposals p join agent_thread_turns u on u.run_id = p.run_id
-            where u.thread_id = t.id and p.state = 'pending') as waiting";
+            where u.thread_id = t.id and p.state = 'pending') as waiting,
+    t.paused_at is not null as paused,
+    exists (select 1 from agent_waiting_messages w where w.thread_id = t.id and w.problem is null) as in_line";
 
 /// One question and its answer.
 #[derive(Debug, Serialize, FromRow)]
@@ -156,6 +167,8 @@ pub struct Patch {
     pub pinned: Option<bool>,
     pub archived: Option<bool>,
     pub deleted: Option<bool>,
+    /// Hold what waits to be started in it, or let it go on.
+    pub paused: Option<bool>,
     /// What to leave out of what the model is given from now on, by name; the whole list.
     pub left_out: Option<Vec<String>>,
 }
@@ -199,6 +212,72 @@ pub async fn create(pool: &PgPool, title: &str) -> Result<Uuid, AppError> {
         .execute(pool)
         .await?;
     Ok(id)
+}
+
+/// Starts a conversation that goes on from where `thread` stands, its last answered turn, and leaves `thread` as it is. The two
+/// share the turns so far, so nothing is stored twice. `None` when there is no such conversation or nothing in it to go on from.
+pub async fn copy(pool: &PgPool, thread: Uuid) -> Result<Option<Uuid>, AppError> {
+    let original: Option<(String, Option<Uuid>)> = sqlx::query_as(
+        "select h.title, (select t.run_id from agent_thread_turns t
+                          where t.run_id in (select w.run_id from agent_turns_to(h.tip_run) w) and t.status <> 'running'
+                          order by t.created_at desc, t.run_id desc limit 1)
+         from agent_threads h where h.id = $1 and h.deleted_at is null",
+    )
+    .bind(thread)
+    .fetch_optional(pool)
+    .await?;
+    let Some((title, Some(last))) = original else {
+        return Ok(None);
+    };
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into agent_threads (id, title, about_scope, about_ref, left_out, summary, summary_through, tip_run)
+         select $2, $3, about_scope, about_ref, left_out, summary, summary_through, $4 from agent_threads where id = $1",
+    )
+    .bind(thread)
+    .bind(id)
+    .bind(copy_title(&title))
+    .bind(last)
+    .execute(pool)
+    .await?;
+    Ok(Some(id))
+}
+
+const COPY_MARK: &str = " (copy)";
+
+fn copy_title(title: &str) -> String {
+    let title = title.strip_suffix(COPY_MARK).unwrap_or(title);
+    let room = MAX_TITLE_CHARS - COPY_MARK.len();
+    format!(
+        "{}{COPY_MARK}",
+        title.chars().take(room).collect::<String>().trim_end()
+    )
+}
+
+/// Removes a conversation that was opened for a message that never started, when nothing else is in it.
+pub async fn remove_empty(
+    executor: impl sqlx::PgExecutor<'_>,
+    thread: Uuid,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "delete from agent_threads h where h.id = $1 and h.tip_run is null
+         and not exists (select 1 from agent_thread_turns where thread_id = h.id)
+         and not exists (select 1 from agent_waiting_messages where thread_id = h.id)",
+    )
+    .bind(thread)
+    .execute(executor)
+    .await?;
+    Ok(())
+}
+
+/// Holds what waits to be started in a conversation, or lets it go on.
+pub async fn set_paused(pool: &PgPool, thread: Uuid, paused: bool) -> Result<(), AppError> {
+    let patch = Patch {
+        paused: Some(paused),
+        ..Patch::default()
+    };
+    update(pool, thread, patch).await?;
+    Ok(())
 }
 
 /// Notes what a conversation is about, the first time it is asked over something.
@@ -267,11 +346,10 @@ pub async fn turn_before(
 ) -> Result<Option<Option<Uuid>>, AppError> {
     let query = match place {
         Place::End => "select tip_run from agent_threads where id = $1 and $2::uuid is null",
-        Place::After(_) => {
-            "select run_id from agent_thread_turns where thread_id = $1 and run_id = $2"
-        }
+        Place::After(_) => "select run_id from agent_turns_of($1) where run_id = $2",
         Place::InsteadOf(_) => {
-            "select after_run from agent_thread_turns where thread_id = $1 and run_id = $2"
+            "select after_run from agent_thread_turns
+             where run_id = $2 and run_id in (select w.run_id from agent_turns_of($1) w)"
         }
     };
     let named = match place {
@@ -340,10 +418,13 @@ pub async fn begin_turn_after(
 /// Shows the way of the conversation that goes through `run`, to its newest turn. False when `run` is not one of its turns.
 pub async fn show(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<bool, AppError> {
     let done = sqlx::query(
-        "with recursive below as (
-             select run_id, created_at from agent_thread_turns where run_id = $2 and thread_id = $1
+        "with recursive held as materialized (
+             select t.run_id, t.after_run, t.created_at from agent_thread_turns t
+             where t.run_id in (select w.run_id from agent_turns_of($1) w)
+         ), below as (
+             select run_id, created_at from held where run_id = $2
              union all
-             select t.run_id, t.created_at from agent_thread_turns t join below b on t.after_run = b.run_id
+             select t.run_id, t.created_at from held t join below b on t.after_run = b.run_id
          )
          update agent_threads set tip_run = (select run_id from below order by created_at desc, run_id desc limit 1)
          where id = $1 and exists (select 1 from below)",
@@ -384,7 +465,8 @@ pub async fn end_turn(
 /// it may still be shown to the next one.
 pub async fn holds_outside_text(pool: &PgPool, thread: Uuid) -> Result<bool, AppError> {
     Ok(sqlx::query_scalar(
-        "select exists (select 1 from agent_thread_turns where thread_id = $1 and outside_text)",
+        "select exists (select 1 from agent_thread_turns
+                        where run_id in (select w.run_id from agent_turns_of($1) w) and outside_text)",
     )
     .bind(thread)
     .fetch_one(pool)
@@ -477,9 +559,10 @@ async fn rows(
     };
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at, {STANDING_COLUMNS},
-                (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns,
+                (select count(*) from agent_turns_of(t.id)) as turns,
                 coalesce((select left(regexp_replace(coalesce(nullif(u.answer, ''), u.prompt), '\\s+', ' ', 'g'), 200)
-                          from agent_thread_turns u where u.thread_id = t.id order by u.created_at desc limit 1), '') as preview,
+                          from agent_thread_turns u where u.thread_id = t.id or u.run_id = t.tip_run
+                          order by u.created_at desc limit 1), '') as preview,
                 (select regexp_replace(substring(v.txt from greatest(position(lower($3::text) in lower(v.txt)) - 50, 1) for 200), '\\s+', ' ', 'g')
                  from agent_thread_turns u, lateral (values (u.answer), (u.prompt)) v(txt)
                  where u.thread_id = t.id and $3::text is not null and v.txt is not null
@@ -506,14 +589,33 @@ async fn rows(
 }
 
 /// Deletes for good the conversations that were deleted more than `keep_days` ago, with their turns; returns how many went.
+/// Turns that a copy still goes on from are handed to the copy first.
 pub async fn purge_deleted(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
-    Ok(sqlx::query(
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "with gone as materialized (
+             select id from agent_threads where deleted_at < now() - make_interval(days => $1)),
+         heirs as (
+             select distinct on (t.run_id) t.run_id, h.id
+             from agent_threads h
+             cross join lateral agent_turns_to(h.tip_run) w
+             join agent_thread_turns t on t.run_id = w.run_id
+             where exists (select 1 from gone) and h.id not in (select id from gone) and t.thread_id in (select id from gone)
+             order by t.run_id, h.created_at)
+         update agent_thread_turns t set thread_id = heirs.id from heirs where t.run_id = heirs.run_id",
+    )
+    .bind(keep_days)
+    .execute(&mut *tx)
+    .await?;
+    let gone = sqlx::query(
         "delete from agent_threads where deleted_at < now() - make_interval(days => $1)",
     )
     .bind(keep_days)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?
-    .rows_affected())
+    .rows_affected();
+    tx.commit().await?;
+    Ok(gone)
 }
 
 /// The most a note on a wrong answer keeps.
@@ -526,7 +628,7 @@ pub async fn get(
 ) -> Result<Option<(ThreadRow, Vec<TurnRow>)>, AppError> {
     let head: Option<ThreadRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at, {STANDING_COLUMNS},
-                (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns,
+                (select count(*) from agent_turns_of(t.id)) as turns,
                 '' as preview, null::text as hit
          from agent_threads t where t.id = $1 and t.deleted_at is null",
     )))
@@ -538,7 +640,8 @@ pub async fn get(
         "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.covers, t.given,
                 exists(select 1 from action_journal j where j.run_id = t.run_id) as changed,
                 array(select v.run_id from agent_thread_turns v
-                      where v.thread_id = t.thread_id and v.after_run is not distinct from t.after_run
+                      where v.run_id in (select w.run_id from agent_turns_of($1) w)
+                        and v.after_run is not distinct from t.after_run
                       order by v.created_at, v.run_id) as versions
          from agent_thread_turns t
          where t.run_id in (select w.run_id from agent_threads h, agent_turns_to(h.tip_run) w where h.id = $1)
@@ -590,7 +693,8 @@ pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, A
             pinned = coalesce($3, pinned),
             archived_at = case when $4::boolean is null then archived_at when $4 then coalesce(archived_at, now()) else null end,
             deleted_at = case when $5::boolean is null then deleted_at when $5 then coalesce(deleted_at, now()) else null end,
-            left_out = coalesce($6, left_out)
+            left_out = coalesce($6, left_out),
+            paused_at = case when $7::boolean is null then paused_at when $7 then coalesce(paused_at, now()) else null end
          where id = $1",
     )
     .bind(thread)
@@ -599,10 +703,13 @@ pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, A
     .bind(patch.archived)
     .bind(patch.deleted)
     .bind(patch.left_out)
+    .bind(patch.paused)
     .execute(&mut *tx)
     .await?;
-    if patch.deleted == Some(false) {
-        thread_clear::undo(&mut tx, thread).await?;
+    match patch.deleted {
+        Some(false) => thread_clear::undo(&mut tx, thread).await?,
+        Some(true) => waiting::hold_for_deleted(&mut tx, thread).await?,
+        None => {}
     }
     tx.commit().await?;
     Ok(done.rows_affected() > 0)
@@ -641,6 +748,8 @@ mod tests {
             about_ref: None,
             last_status: Some(last.to_owned()),
             waiting,
+            paused: false,
+            in_line: false,
         };
         let live = |waiting, held| Some(Live { waiting, held });
 
@@ -654,6 +763,32 @@ mod tests {
         assert_eq!(ended("finished", false, 25), Standing::Idle);
         assert_eq!(ended("failed", false, 100), Standing::Failed);
         assert_eq!(ended("stopped", false, 1), Standing::Idle);
+
+        let mut held = row("finished", false, 1);
+        held.in_line = true;
+        assert_eq!(held.standing(None, now), Standing::Queued);
+        assert_eq!(
+            held.standing(live(false, false), now),
+            Standing::Running,
+            "the answer before it comes first"
+        );
+        held.paused = true;
+        assert_eq!(held.standing(None, now), Standing::Paused);
+        assert_eq!(
+            held.standing(live(false, false), now),
+            Standing::Paused,
+            "the owner paused it, though its run is still on the step it was at"
+        );
+    }
+
+    #[test]
+    fn a_copy_of_a_copy_is_not_named_twice() {
+        assert_eq!(copy_title("Plan the series"), "Plan the series (copy)");
+        assert_eq!(
+            copy_title("Plan the series (copy)"),
+            "Plan the series (copy)"
+        );
+        assert_eq!(copy_title(&"x".repeat(80)).chars().count(), MAX_TITLE_CHARS);
     }
 
     #[test]

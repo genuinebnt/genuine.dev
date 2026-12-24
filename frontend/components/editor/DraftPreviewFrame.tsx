@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { showInMode } from "../../lib/theme";
 import { PREVIEW_READY, type DraftPreviewMessage } from "../../lib/editor/draftPreview";
+import { isReadPage, type PageReadMessage } from "../../lib/editor/readerPass";
+import { readPage } from "../../lib/editor/readPage";
 import { PostPage } from "../post/PostPage";
 
 const isDraftMessage = (data: unknown): data is DraftPreviewMessage => typeof data === "object" && data !== null && (data as { type?: unknown }).type === "draft-preview";
@@ -16,8 +18,15 @@ export function DraftPreviewFrame() {
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || !isDraftMessage(event.data)) return;
-      setDraft(event.data);
+      if (event.origin !== window.location.origin) return;
+      if (isDraftMessage(event.data)) setDraft(event.data);
+      if (!isReadPage(event.data)) return;
+      const { round } = event.data;
+      const answer = (message: PageReadMessage) => window.parent.postMessage(message, window.location.origin);
+      readPage().then(
+        (problems) => answer({ type: "page-read", round, problems }),
+        () => answer({ type: "page-read", round, failed: true }),
+      );
     };
     window.addEventListener("message", onMessage);
     window.parent.postMessage({ type: PREVIEW_READY }, window.location.origin);

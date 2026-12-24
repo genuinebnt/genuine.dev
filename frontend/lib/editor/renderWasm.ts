@@ -193,6 +193,8 @@ export type Renderer = {
   mendDirectives(markdown: string, line?: number): MendedDirectives;
   /** The accessibility and motion problems in `markdown`; with `before`, only the ones it adds to that text. */
   accessIssues(markdown: string, before?: string): AccessIssue[];
+  /** A block with its motion slowed and shortened until it can neither flash nor play on unasked; `null` when that takes more than times and repeats. */
+  calmMotion(block: string): string | null;
   /** What a model's `markdown` would add in place of `before` that a proposal may not: script, a load from another site, an unknown block. */
   proposalProblems(markdown: string, before: string): string[];
   /** A pasted SVG cleaned (sanitized, colours on theme tokens, semantic ids) with a report of what changed; `title` and `desc` are written into it. Throws with words for the owner when the text is not an SVG. */
@@ -242,6 +244,7 @@ type Exports = {
   codebase_write(ptr: number, len: number, capacity: number): void;
   mend_directives(ptr: number, len: number, capacity: number): void;
   access_issues(ptr: number, len: number, capacity: number): void;
+  calm_motion(ptr: number, len: number, capacity: number): void;
   proposal_problems(ptr: number, len: number, capacity: number): void;
   plain_markdown(ptr: number, len: number, capacity: number): void;
   passages(ptr: number, len: number, capacity: number): void;
@@ -253,7 +256,7 @@ type Exports = {
   formulas(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas" | "passages";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "calm_motion" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas" | "passages";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -293,6 +296,7 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       if (reply === "") throw new Error("The renderer couldn't read the text to audit it.");
       return JSON.parse(reply) as AccessIssue[];
     },
+    calmMotion: (block) => call("calm_motion", block) || null,
     proposalProblems: (markdown, before) => {
       const reply = call("proposal_problems", JSON.stringify({ markdown, before }));
       if (reply === "") throw new Error("The renderer couldn't check the answer.");
