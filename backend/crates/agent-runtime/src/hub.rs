@@ -19,7 +19,6 @@ use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunSto
 use tokio::sync::{Notify, Semaphore, mpsc};
 
 use crate::capacity::{Capacity, Class, DecisionKind, DecisionLog, Recent, Refusal};
-use crate::line::Line;
 use crate::{DriverError, Runtime};
 
 /// How many outside events may wait for one run. Answers and Stop are rare; a full queue means a client is misbehaving.
@@ -272,8 +271,6 @@ pub struct Hub {
     start_delays: Arc<[Recent; 4]>,
     /// Where a refused launch may wait for room, when the host set one up.
     room: Option<Arc<WaitingRoom>>,
-    /// Who waits for room and is shown their place meanwhile.
-    line: Line,
     /// Where what tools said is kept, when the host set one up.
     frame_log: Option<Arc<dyn FrameLog>>,
 }
@@ -362,7 +359,6 @@ impl Hub {
             memory: Arc::default(),
             start_delays: Arc::new(std::array::from_fn(|_| Recent::new())),
             room: None,
-            line: Line::default(),
             frame_log: None,
         }
     }
@@ -423,12 +419,6 @@ impl Hub {
                 other => return other,
             }
         }
-    }
-
-    /// The line of those who wait for room and want to see their place. The hub never starts anything for them: whoever is at
-    /// the front launches once [`Hub::no_room`] says nothing.
-    pub fn line(&self) -> &Line {
-        &self.line
     }
 
     /// Why a launch of `class` would be refused now, or `None` when there is room. Asking is not a refusal, so it is not noted.

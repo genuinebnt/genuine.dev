@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Undo many, compare two</title>
+<meta name="claude:search" content="Two interactive design boards for an AI writing assistant in a blog's admin area: a list of changes where several answers are ticked and undone with one button, and a conversation that went two ways shown side by side with the differing words marked. Desktop and phone previews, dark and light.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:oklch(0.135 0.012 262);--panel:oklch(0.158 0.013 262);--raise:oklch(0.185 0.015 262);--line:oklch(0.285 0.016 262);--line2:oklch(0.215 0.014 262);--grid:oklch(0.17 0.012 262);--fg:oklch(0.95 0.005 255);--mut:oklch(0.79 0.012 262);--dim:oklch(0.66 0.014 262);--acc:oklch(0.76 0.11 55);--acc-bg:oklch(0.76 0.11 55 / 0.14);--vio:oklch(0.70 0.13 290);--vio-bg:oklch(0.70 0.13 290 / 0.13);--grn:oklch(0.73 0.12 160);--grn-bg:oklch(0.73 0.12 160 / 0.13);--bad:oklch(0.68 0.14 26);--bad-bg:oklch(0.68 0.14 26 / 0.13);--warn:oklch(0.80 0.11 80);--warn-bg:oklch(0.80 0.11 80 / 0.12);--fnc:oklch(0.74 0.10 235);--fnc-bg:oklch(0.74 0.10 235 / 0.13);--on-acc:oklch(0.17 0.02 255);--kw:oklch(0.75 0.12 290);--ty:oklch(0.82 0.10 70);--fn:oklch(0.79 0.10 235);--str:oklch(0.79 0.11 160);--num:oklch(0.79 0.11 45);--mac:oklch(0.79 0.09 200);--lt:oklch(0.77 0.12 340);--com:oklch(0.63 0.012 255);--inlay:oklch(0.67 0.012 255);--inlay-bg:oklch(0.19 0.013 262);--sel:oklch(0.76 0.11 55 / 0.07);--shadow:oklch(0 0 0 / 0.5);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}}
+:root[data-theme=light]{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
+:root{--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Inter',system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--inset:color-mix(in oklab,var(--bg) 50%,var(--panel))}
+
+
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+header{padding:36px 0 0}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+header p,.lead{margin-top:10px;color:var(--mut);max-width:66ch}
+h2{font-size:clamp(23px,2.8vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.025em;margin-top:56px;text-wrap:balance}
+.lead{margin-bottom:20px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:26px;align-items:start}
+.cap{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:10px}
+.pan{container-type:inline-size;position:relative;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 24px 60px -30px var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.desk .pan{height:760px}.ph .pan{height:760px;border-radius:30px}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:24px 28px}.scr::-webkit-scrollbar{display:none}
+.ph .scr{padding:20px 16px}
+.crumb{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.h{font-size:28px;font-weight:800;letter-spacing:-.025em;line-height:1.2;margin-top:4px}
+.sub{color:var(--mut);margin-top:6px;max-width:60ch}.ph .sub{font-size:15.5px}
+.day{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 8px;font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.day button{font:600 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--vio);min-height:32px}.ph .day button{min-height:44px}
+.card{border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden;margin-bottom:10px;transition:border-color .15s,background .15s}
+.card.on{border-color:var(--vio);background:color-mix(in oklab,var(--vio) 5%,var(--bg))}
+.top{display:flex;width:100%;align-items:center;gap:12px;padding:10px 14px;min-height:46px}
+.top b{flex:1;font-size:14.5px;font-weight:600;line-height:1.4}.top time{flex:none;font:500 12px var(--mono);color:var(--dim)}
+.tick{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent}
+[aria-checked=true] .tick{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
+.e{display:flex;align-items:center;gap:12px;padding:9px 14px 9px 46px;border-top:1px solid var(--line2);font-size:14px}
+.e>div{flex:1}.e b{display:block;font-weight:600;line-height:1.45}.e small{display:block;font:500 12px var(--mono);color:var(--dim)}
+.e.off b{text-decoration:line-through;color:var(--dim)}
+.e.kept{background:var(--warn-bg)}.e.kept small{color:var(--warn);font:500 13px var(--sans)}
+.ph .e{padding-left:14px}
+.b{height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);font-size:13.5px;font-weight:600;background:var(--panel);text-align:center;white-space:nowrap;flex:none}
+.b:hover{background:var(--raise)}.b.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}.b.q{border-color:transparent;background:none;color:var(--mut)}
+.ph .b{height:44px}
+.bar{border-top:1px solid var(--line);background:var(--panel);padding:12px 28px;display:grid;gap:10px}
+.ph .bar{padding:12px 16px 18px}
+.bar>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar p{flex:1 1 180px;font-size:14.5px;line-height:1.45}.bar p small{display:block;font-size:13px;color:var(--dim)}
+.bar .also{padding:9px 12px;border-radius:10px;background:var(--warn-bg);font-size:13.5px}.bar .also p{font-size:13.5px}
+.ph .bar .b.go{flex:1 0 auto}.ph .way>.wh{display:none}
+.chat{padding:14px 20px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chat b{flex:1 1 200px;font-size:15px}.ph .chat{padding:12px 16px}
+.fold{display:flex;gap:10px;align-items:center;width:100%;padding:9px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--mut);font-size:14px;margin-bottom:16px}
+.fold+.same{margin:-4px 0 16px}.same p{font-size:14.5px;color:var(--mut)}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.way{border:1px solid var(--line2);border-radius:14px;display:flex;flex-direction:column}
+.way.now{border-color:color-mix(in oklab,var(--vio) 55%,var(--line2))}
+.way>.wh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line2);font-size:13.5px;color:var(--dim)}
+.wh b{color:var(--fg);font-weight:700}.wh em{font:600 11.5px var(--mono);font-style:normal;color:var(--vio);background:var(--vio-bg);padding:3px 8px;border-radius:6px;margin-inline-start:auto}
+.way>.wb{padding:14px;display:grid;gap:14px;flex:1;align-content:start}
+.me{justify-self:end;max-width:94%;background:var(--raise);border-radius:13px 13px 4px 13px;padding:9px 13px;font-size:14.5px}
+.ai{font-size:14.5px;display:grid;gap:8px;color:var(--mut)}.ai strong{color:var(--fg)}
+mark{color:inherit;background:none;border-radius:4px;transition:background .15s}
+.diff mark{background:var(--grn-bg);color:var(--grn);box-shadow:0 0 0 2px var(--grn-bg)}
+.way>.wf{padding:12px 14px;border-top:1px solid var(--line2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wf small{flex:1;font-size:13px;color:var(--dim)}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--bg)}
+.seg button{height:30px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--mut);text-align:center;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--fg);box-shadow:0 0 0 1px var(--line)}
+.ph .seg{display:grid;width:100%;margin-bottom:14px}.ph .seg button{height:44px}
+.acts{display:flex;gap:4px 16px;align-items:center;flex-wrap:wrap;font-size:13.5px;font-weight:600;color:var(--dim)}.acts .cmp{color:var(--vio);min-height:36px}.ph .acts .cmp{min-height:44px}.acts span{font:600 13px var(--mono)}
+.solo{max-width:660px;margin:0 auto;display:grid;gap:16px}
+.said{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid var(--grn);background:var(--grn-bg);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.note{font-size:14px;color:var(--dim);margin-top:14px;max-width:70ch}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.ph{max-width:390px;width:100%;margin-inline:auto}}
+@media(max-width:640px){.desk{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="wrap">
+<header><h1>Undo many, compare two</h1>
+<p>Two things for the assistant to approve or change. Both work here: tick, undo, put back, compare. The posts and times are examples.</p></header>
+
+<h2>One Undo for several answers</h2>
+<p class="lead">On the Changes page every answer gets a tick, and a day has one for all of it. One button takes the ticked ones back, newest first. Anything you edited yourself since stays as it is and says so. The Undo on a single change stays where it is today.</p>
+<div class="stage"><div class="desk"><div class="cap">Desktop</div><div class="pan" data-undo></div></div><div class="ph"><div class="cap">Phone</div><div class="pan" data-undo></div></div></div>
+<p class="note">Try this: tick only “Shorten the part about measuring”. A later answer changed the same sentence, so the bar offers to take that one too.</p>
+
+<h2>Two ways of a conversation, side by side</h2>
+<p class="lead">When you edit a question or regenerate, the older answer is kept behind “‹ 2 / 2 ›”. Compare opens both next to each other from the point where they split, with everything that followed. You go on with either; the other one is kept.</p>
+<div class="stage"><div class="desk"><div class="cap">Desktop</div><div class="pan" data-ways="d"></div></div><div class="ph"><div class="cap">Phone, and the narrow panel beside a page</div><div class="pan" data-ways="p"></div></div></div>
+<p class="note">With three or more ways, each side picks which one it shows. On a phone the two stay full width and you switch between them, so nothing gets narrower.</p>
+</div>
+<script>{
+const $$=s=>[...document.querySelectorAll(s)];
+const tickI='<span class="tick"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.3 2.4 2.4 4.6-5"/></svg></span>';
+const n=(c,one,many)=>`${c} ${c===1?one:many}`;
+const runs=[
+{id:1,day:'Today',at:'14:12',q:'Say it stronger',c:[{t:'Changed “Length alone says little.” to “Length alone hides the problem.”',p:'why-queues-stall'}]},
+{id:2,day:'Today',at:'14:09',q:'Shorten the part about measuring',then:1,c:[{t:'Changed “The length tells you nothing on its own.” to “Length alone says little.”',p:'why-queues-stall'},{t:'Changed the summary of why-queues-stall',p:'why-queues-stall',mine:1}]},
+{id:3,day:'Today',at:'11:40',q:'Tidy the tags of my database posts',c:[{t:'Merged tags into “databases” on 4 posts',p:'tags'}]},
+{id:4,day:'Yesterday',at:'18:25',q:'Check the log post for wordy sentences',c:[{t:'Changed “You only ever add to the end.” to “You add to the end, and nowhere else.”',p:'a-log-is-a-list'}]}];
+const st={on:new Set([1,2]),done:new Set(),kept:false,last:null};
+const live=r=>!st.done.has(r.id);
+function undoView(){
+ const days=[...new Set(runs.map(r=>r.day))];
+ const list=days.map(d=>{const rs=runs.filter(r=>r.day===d),open=rs.filter(live),all=open.length&&open.every(r=>st.on.has(r.id));
+  return `<div class="day"><span>${d}</span>${open.length>1?`<button data-day="${d}">${all?'Untick all':`Tick all ${open.length}`}</button>`:''}</div>`+rs.map(r=>{const undone=!live(r);
+   return `<div class="card${st.on.has(r.id)?' on':''}">${undone?`<div class="top"><b>${r.q}</b><time>${r.at}</time></div>`:`<button class="top" role="checkbox" aria-checked="${st.on.has(r.id)}" data-run="${r.id}">${tickI}<b>${r.q}</b><time>${r.at}</time></button>`}${r.c.map(c=>undone&&c.mine?`<div class="e kept"><div><b>${c.t}</b><small>Left as it is: you edited it at 14:20.</small></div></div>`:`<div class="e${undone?' off':''}"><div><b>${c.t}</b><small>${c.p}${undone?' · undone':''}</small></div>${undone?'<button class="b" data-one="'+r.id+'">Redo</button>':'<button class="b" data-one="'+r.id+'">Undo</button>'}</div>`).join('')}</div>`}).join('')}).join('');
+ const sel=runs.filter(r=>st.on.has(r.id)),ch=sel.flatMap(r=>r.c),places=new Set(ch.map(c=>c.p)).size;
+ const miss=sel.map(r=>runs.find(x=>x.id===r.then&&live(x)&&!st.on.has(x.id))).find(Boolean);
+ let bar='';
+ if(sel.length) bar=`<div class="bar" role="status">${miss?`<div class="also"><p>“${miss.q}” changed the same sentence later, so this one can’t go back without it.</p><button class="b" data-also="${miss.id}">Take it too</button></div>`:''}<div><p>${n(sel.length,'answer','answers')} ticked<small>${n(ch.length,'change','changes')} in ${n(places,'place','places')}</small></p><button class="b q" data-clear>Clear</button><button class="b go" data-undo-all>Undo ${n(ch.length,'change','changes')}</button></div></div>`;
+ else if(st.last) bar=`<div class="bar" role="status"><div><p>${n(st.last.ok,'change','changes')} undone${st.last.kept?`<small>1 was left as it is, because you edited it since.</small>`:''}</p><button class="b" data-back>Put ${st.last.ok===1?'it':'them'} back</button></div></div>`;
+ return `<div class="scr"><div class="crumb">Assistant / Changes</div><div class="h">Changes</div><p class="sub">What the assistant changed, across all your conversations. Undo puts back what was there, unless you edited it since.</p>${list}</div>${bar}`;
+}
+function drawUndo(){$$('[data-undo]').forEach(p=>{const top=p.querySelector('.scr')?.scrollTop||0;p.innerHTML=undoView();p.querySelector('.scr').scrollTop=top})}
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.run){const i=+d.run;st.on.has(i)?st.on.delete(i):st.on.add(i);st.last=null;drawUndo()}
+ else if(d.day){const o=runs.filter(r=>r.day===d.day&&live(r)),all=o.every(r=>st.on.has(r.id));o.forEach(r=>all?st.on.delete(r.id):st.on.add(r.id));st.last=null;drawUndo()}
+ else if(d.also){st.on.add(+d.also);drawUndo()}
+ else if('clear' in d){st.on.clear();drawUndo()}
+ else if('undoAll' in d){const s=runs.filter(r=>st.on.has(r.id)),c=s.flatMap(r=>r.c);st.last={ids:s.map(r=>r.id),ok:c.filter(x=>!x.mine).length,kept:c.some(x=>x.mine)};s.forEach(r=>st.done.add(r.id));st.on.clear();drawUndo()}
+ else if('back' in d){st.last.ids.forEach(i=>st.done.delete(i));st.last=null;drawUndo()}
+ else if(d.one){const i=+d.one;st.done.has(i)?st.done.delete(i):st.done.add(i);st.on.delete(i);st.last=null;drawUndo()}
+ else if('cmp' in d){w.open=true;drawWays()}else if('close' in d){w.open=false;drawWays()}
+ else if(d.pick){w.now=+d.pick;w.open=false;w.said=true;drawWays()}
+ else if('diff' in d){w.diff=!w.diff;drawWays()}
+ else if(d.tab){w.tab=+d.tab;drawWays()}
+ else if('fold' in d){w.fold=!w.fold;drawWays()}
+});
+const w={open:true,now:2,diff:true,tab:1,fold:true,said:false};
+const ways={1:{at:'14:02',turns:[['me','Suggest an opening for the queue post'],['ai','<strong>Start with the moment it breaks.</strong><span><mark>At 9:02 every order went through. At 9:04 none did.</mark> The servers were fine, the database was fine, and <mark>the queue between them held forty thousand messages.</mark></span><span>This pulls the reader in, but the <mark>numbers need a real source.</mark></span>'],['me','Make it shorter'],['ai','<span>At 9:02 every order went through. At 9:04 none did. Nothing had crashed. The queue was just full.</span>']],foot:'2 questions, 9 s'},
+2:{at:'14:05',turns:[['me','Suggest an opening for the queue post<mark>, and keep it calm</mark>'],['ai','<strong>Start with the plain rule.</strong><span><mark>A queue is a promise to do something later. It holds as long as later keeps coming.</mark> When more work comes in than goes out, later stops coming.</span><span>This <mark>needs no source</mark>, and it leads straight into what to measure.</span>']],foot:'1 question, 5 s'}};
+const turn=([who,t])=>`<div class="${who}">${t}</div>`;
+const way=i=>`<section class="way${w.now===i?' now':''}"><div class="wh"><b>Way ${i}</b>${ways[i].at}${w.now===i?'<em>open now</em>':''}</div><div class="wb">${ways[i].turns.map(turn).join('')}</div><div class="wf"><small>${ways[i].foot}</small><button class="b${w.now===i?'':' go'}" data-pick="${i}">${w.now===i?'Stay with this one':'Go on with this one'}</button></div></section>`;
+const before='<div class="me">What is the queue post about?</div><div class="ai"><span>It explains why a queue stalls: work comes in faster than it goes out. It then says to measure how long work waits, not how many items wait.</span></div>';
+function waysView(kind){
+ if(!w.open)return `<div class="chat"><b>What is the queue post about?</b></div><div class="scr"><div class="solo">${w.said?`<div class="said" style="margin:0">You are in way ${w.now}. The other one is kept.</div>`:''}${before}${ways[w.now].turns.map((t,k)=>turn(t)+(k===1?`<div class="acts"><span>‹ ${w.now} / 2 ›</span><button class="cmp" data-cmp>Compare</button><span style="font:inherit">Copy</span><span style="font:inherit">Regenerate</span><span style="font:inherit">More</span></div>`:'')).join('')}</div></div>`;
+ return `<div class="chat"><b>Two ways, compared</b><button class="b" data-diff aria-pressed="${w.diff}">${w.diff?'Hide':'Mark'} what differs</button><button class="b" data-close>Back to the chat</button></div><div class="scr"><button class="fold" data-fold aria-expanded="${!w.fold}"><span>${w.fold?'▸':'▾'}</span><span>1 question before this is the same in both</span></button>${w.fold?'':`<div class="solo" style="margin-bottom:18px">${before}</div>`}<div class="${w.diff?'diff':''}">${kind==='p'?`<div class="seg" role="group">${[1,2].map(i=>`<button data-tab="${i}" aria-pressed="${w.tab===i}">Way ${i} · ${ways[i].at}</button>`).join('')}</div>${way(w.tab)}`:`<div class="ways">${way(1)}${way(2)}</div>`}</div></div>`;
+}
+function drawWays(){$$('[data-ways]').forEach(p=>p.innerHTML=waysView(p.dataset.ways))}
+drawUndo();drawWays();
+}</script></body></html>

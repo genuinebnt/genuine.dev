@@ -12,14 +12,13 @@ import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
 import type { SentFile } from "../../../lib/agent/files";
 import { loadEstimate } from "../../../lib/agent/estimate";
-import { waitForRoom } from "../../../lib/agent/line";
 import { emptyView, isGoing, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
 import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import type { Given } from "../../../lib/agent/given";
 import { answeredHere, answerWaiting, onAnswered } from "../../../lib/agent/jobsStore";
 import { neverAcceptable } from "./useBrowserChecks";
-import { keepQueued, queuedFor, type Outgoing, type Place } from "../../../lib/agent/queued";
+import { leaveWaiting, outgoingOf, takeBack, untilStarted, type Outgoing, type Place } from "../../../lib/agent/waiting";
 import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
@@ -27,6 +26,12 @@ import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 export type Turn = { id: number; role: "me"; text: string; at: number; /** Slugs of the posts that went with it. */ posts?: string[]; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean; /** The runs asked at this same point, oldest first; more than one when the conversation went another way too. */ versions?: string[]; /** What the model was given with it. */ given?: Given[] };
 
 export type OpenThread = { id: string; title: string; pinned: boolean; /** What the owner took out of what the model is given here. */ leftOut: string[]; contextLimit: number };
+
+/** A message the server starts later; `saved` is the run it starts, or null when the server did not take it. */
+type Queued = { key: number; message: Outgoing; planned?: boolean; saved: Promise<string | null> };
+
+/** The turn being answered: its run, or the run its message starts when its turn comes. `stopping` once the owner pressed Stop. */
+type Active = { turn: number; run?: string; waiting?: string; stopping?: boolean };
 
 /** Where the answer of `run` stands; its question is right before it. */
 const answerAt = (turns: Turn[], run: string) => turns.findIndex((turn) => turn.role === "bot" && turn.view.runId === run);
@@ -69,17 +74,26 @@ export function useAssistant() {
     turnsNow.current = turns;
   }, [turns]);
   const [thread, setThread] = useState<OpenThread | null>(null);
-  /** The message that goes when the run that is going ends. */
-  const [queued, setQueued] = useState<Outgoing | null>(null);
-  /** The messages that have not started, in the order they go: the one in the server's line, then the one held behind it. */
-  const inLine = useRef<Outgoing | null>(null);
-  const held = useRef<Outgoing | null>(null);
-  const keepWaitingOnes = useCallback(() => keepQueued(threadId.current, [inLine.current, held.current].filter((one) => one !== null)), []);
+  /** The messages that go when the run that is going ends, in that order. The server keeps them and starts them. */
+  const [queued, setQueued] = useState<Queued[]>([]);
+  const queuedNow = useRef(queued);
+  useEffect(() => {
+    queuedNow.current = queued;
+  }, [queued]);
+  /** Messages the server could not start and still keeps, by run. */
+  const failed = useRef<string[]>([]);
+  /** The id of the conversation the first message opens, once the server has said it; null when it was refused. */
+  const naming = useRef<Promise<string | null>>(Promise.resolve(null));
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
   const [listVersion, setListVersion] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** The conversation left open before a reload is still being loaded; a message typed meanwhile waits for it. */
-  const [restoring, setRestoring] = useState(false);
+  const [restoring, setRestoringState] = useState(false);
+  const restoringNow = useRef(false);
+  const setRestoring = useCallback((now: boolean) => {
+    restoringNow.current = now;
+    setRestoringState(now);
+  }, []);
   const [mode, setModeState] = useState<ChatMode>("edit");
   const modeNow = useRef<ChatMode>("edit");
   /** The next message asks for a plan first; it is for one message, so it clears when that is sent. */
@@ -89,7 +103,7 @@ export function useAssistant() {
   const threadId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
-  const active = useRef<{ turn: number; run?: string } | null>(null);
+  const active = useRef<Active | null>(null);
   /** Counts what the owner asked to see, so a conversation that loads after they moved on is not shown. */
   const asked = useRef(0);
 
@@ -122,7 +136,7 @@ export function useAssistant() {
   /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. */
   const follow = useCallback(
     async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal, onQuiet: () => void) => Promise<unknown>) => {
-      const mine: { turn: number; run?: string } = { turn };
+      const mine: Active = { turn };
       active.current = mine;
       const controller = new AbortController();
       abort.current = controller;
@@ -132,7 +146,10 @@ export function useAssistant() {
         if (abort.current === controller) abort.current = null;
       };
       const onFrame = (frame: Frame, past = false) => {
-        if (frame.t === "started") mine.run = frame.run;
+        if (frame.t === "started") {
+          mine.run = frame.run;
+          if (mine.stopping) void cancelRun(frame.run).catch(() => undefined);
+        }
         if (frame.t === "finished" || frame.t === "failed") release();
         apply(turn, frame);
         if (frame.t === "effect" && frame.effect.effect === "request_owner" && mine.run) {
@@ -208,8 +225,77 @@ export function useAssistant() {
     setThread((current) => (current?.id === id ? { ...current, leftOut: detail.left_out ?? [], contextLimit: detail.context_limit_chars ?? 0 } : current));
   }, []);
 
+  /** The conversation now has an id: the first message was taken. */
+  const named = useCallback((id: string, text: string) => {
+    threadId.current = id;
+    rememberThread(id);
+    setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80), pinned: false, leftOut: [], contextLimit: 0 });
+    setListVersion((n) => n + 1);
+  }, []);
+
+  /** The message with how it is to be answered. What was chosen for one message is spent with it. */
+  const requestOf = useCallback((message: Outgoing) => {
+    const request = {
+      prompt: message.text,
+      context: message.context,
+      open: message.open,
+      mode: modeNow.current,
+      planFirst: planNow.current,
+      smallModel: smallNext.current || undefined,
+      files: message.files?.map((file) => file.id),
+      place: message.place,
+    };
+    smallNext.current = false;
+    planNow.current = false;
+    setPlanFirst(false);
+    return request;
+  }, []);
+
+  /** Puts the message and the answer to come on screen, and returns the answer's turn. */
+  const show = useCallback(
+    ({ text, posts, files, place }: Outgoing, view: RunView, { shown, planned }: { shown?: string; planned?: boolean } = {}): number => {
+      const me = nextId.current++;
+      const bot = nextId.current++;
+      void loadEstimate()
+        .then((estimate) => apply(bot, { t: "estimated", estimate }))
+        .catch(() => undefined);
+      setTurns((all) => [
+        ...upTo(all, place),
+        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), posts: posts?.length ? posts.map((post) => post.slug) : undefined, files: files?.length ? files : undefined },
+        { id: bot, role: "bot", prompt: text, view, at: Date.now(), planned: planned || undefined },
+      ]);
+      return bot;
+    },
+    [apply],
+  );
+
+  /** Waits on `turn` until the server has started the message it keeps as `run`, then follows the answer. */
+  const waitAndFollow = useCallback(
+    async (turn: number, run: string, onFrame: (frame: Frame) => void, signal: AbortSignal, onQuiet: () => void) => {
+      if (active.current?.turn === turn) active.current.waiting = run;
+      try {
+        await untilStarted(run, (standing) => apply(turn, { t: "in_line", standing }), signal);
+      } catch (error) {
+        // Its words are on screen with Retry; the server's copy goes when the next message is sent.
+        if (error instanceof AgentRefused && error.status === 400) failed.current.push(run);
+        throw error;
+      }
+      if (active.current?.turn === turn) active.current.waiting = undefined;
+      const id = threadId.current;
+      if (await followRun(run, onFrame, signal, onQuiet)) return;
+      const kept = id ? (await getThread(id)).turns_list.find((one) => one.run_id === run) : undefined;
+      if (kept) setView(turn, viewFromStored(kept));
+    },
+    [apply, setView],
+  );
+
+  /** Drops the server's copies of messages it could not start, once the owner has gone on. */
+  const dropFailed = useCallback(() => {
+    for (const run of failed.current.splice(0)) void takeBack(run).catch(() => undefined);
+  }, []);
+
   const send = useCallback(
-    async (prompt: string, { context, shown, posts, files: chosen, place, open }: Omit<Outgoing, "text"> & { /** What the owner reads as their message, when it is not the prompt. */ shown?: string } = {}) => {
+    async (prompt: string, { shown, files: chosen, ...rest }: Omit<Outgoing, "text"> & { /** What the owner reads as their message, when it is not the prompt. */ shown?: string } = {}) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       // "/run <name>" is the owner's command, not a question: it never reaches the model.
@@ -218,104 +304,90 @@ export function useAssistant() {
         void runFromChat(routine);
         return;
       }
-      const files = chosen ?? filesOfSame(turnsNow.current, text, place);
-      const me = nextId.current++;
-      const bot = nextId.current++;
-      const smallModel = smallNext.current || undefined;
-      smallNext.current = false;
-      const planned = planNow.current;
-      planNow.current = false;
-      setPlanFirst(false);
-      void loadEstimate()
-        .then((estimate) => apply(bot, { t: "estimated", estimate }))
-        .catch(() => undefined);
-      setTurns((all) => [
-        ...upTo(all, place),
-        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), posts: posts?.length ? posts.map((post) => post.slug) : undefined, files: files?.length ? files : undefined },
-        { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now(), planned: planned || undefined },
-      ]);
-      const start = (onFrame: (frame: Frame) => void, signal: AbortSignal, onQuiet: () => void) =>
-        startRun(
-          {
-            prompt: text,
-            thread: threadId.current,
-            context,
-            open,
-            mode: modeNow.current,
-            planFirst: planned,
-            smallModel,
-            files: files?.map((file) => file.id),
-            place,
-            onThread: (id) => {
-              threadId.current = id;
-              rememberThread(id);
-              setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80), pinned: false, leftOut: [], contextLimit: 0 });
-              setListVersion((n) => n + 1);
-            },
-          },
-          (frame) => {
-            onFrame(frame);
-            if (frame.t === "started" && threadId.current) void learn(threadId.current);
-          },
-          signal,
-          onQuiet,
-        );
+      dropFailed();
+      const message: Outgoing = { ...rest, text, files: chosen ?? filesOfSame(turnsNow.current, text, rest.place) };
+      const request = requestOf(message);
+      const bot = show(message, { ...emptyView, status: "streaming" }, { shown, planned: request.planFirst });
+      let took: (id: string | null) => void = () => undefined;
+      naming.current = new Promise((resolve) => (took = resolve));
+      const onThread = (id: string) => {
+        named(id, text);
+        took(id);
+      };
       await follow(bot, async (onFrame, signal, onQuiet) => {
-        const message: Outgoing = { text, context, posts, files, place, open };
-        let leave: (() => void) | undefined;
-        const outOfLine = () => {
-          leave?.();
-          leave = undefined;
-          inLine.current = null;
-          keepWaitingOnes();
-        };
-        const started = (frame: Frame) => {
-          if (leave && frame.t === "started") outOfLine();
+        const mine = active.current;
+        const heard = (frame: Frame) => {
           onFrame(frame);
+          if (frame.t === "started" && threadId.current) void learn(threadId.current);
         };
-        for (;;) {
-          try {
-            return await start(started, signal, onQuiet);
-          } catch (error) {
-            if (leave) outOfLine();
-            if (!(error instanceof AgentRefused) || refusalProblem(error.status, error.message).id !== "server_busy") throw error;
-          }
-          // Every place is taken: the message waits its turn, and is kept so that a reload does not lose it.
-          inLine.current = message;
-          keepWaitingOnes();
-          leave = await waitForRoom((standing) => apply(bot, { t: "in_line", standing }), signal).catch((error: unknown) => {
-            outOfLine();
-            throw error;
-          });
+        try {
+          return await startRun({ ...request, thread: threadId.current, onThread }, heard, signal, onQuiet);
+        } catch (error) {
+          if (!(error instanceof AgentRefused) || refusalProblem(error.status, error.message).id !== "server_busy") throw error;
         }
+        // Every place is taken: the server keeps the message and starts it when its turn comes, also when this page is gone.
+        const left = await leaveWaiting({ ...request, thread: threadId.current });
+        onThread(left.thread);
+        if (mine?.stopping) await takeBack(left.run);
+        signal.throwIfAborted();
+        await waitAndFollow(bot, left.run, heard, signal, onQuiet);
       });
+      took(threadId.current);
     },
-    [apply, follow, keepWaitingOnes, learn],
+    [dropFailed, follow, learn, named, requestOf, show, waitAndFollow],
   );
 
-  /** Holds `message` until the run that is going ends; `null` takes back what was waiting. */
-  const queue = useCallback((message: Outgoing | null) => {
-    setQueued(message);
-    held.current = message;
-    keepWaitingOnes();
-  }, [keepWaitingOnes]);
-
-  /** Takes up what a reload left waiting: the first goes at once, and the one behind it is held again until that one ends. */
-  const behind = useRef<Outgoing | null>(null);
-  const takeUp = useCallback(
-    ([first, second]: Outgoing[]) => {
-      behind.current = second ?? null;
-      queue(first ?? null);
+  /**
+   * Leaves `message` with the server, to start when the run that is going has ended. Rejects, with the message taken out of the
+   * queue, when the server did not take it.
+   */
+  const queue = useCallback(
+    async (message: Outgoing) => {
+      const key = nextId.current++;
+      const request = requestOf(message);
+      const saved = (async () => {
+        // The first message of a conversation may still be on its way: this one belongs to the conversation it opens.
+        const id = threadId.current ?? (restoringNow.current ? rememberedThread() : await naming.current);
+        dropFailed();
+        const left = await leaveWaiting({ ...request, thread: id });
+        if (!threadId.current && !restoringNow.current) named(left.thread, message.text);
+        return left.run;
+      })();
+      setQueued((all) => [...all, { key, message, planned: request.planFirst, saved: saved.catch(() => null) }]);
+      try {
+        await saved;
+      } catch (error) {
+        setQueued((all) => all.filter((one) => one.key !== key));
+        throw error;
+      }
     },
-    [queue],
+    [dropFailed, named, requestOf],
   );
+
+  /** Takes back what is still queued and returns it, in order; one that has just started stays where it is. */
+  const unqueue = useCallback(async (): Promise<Outgoing[]> => {
+    const held = queuedNow.current;
+    const back = await Promise.all(
+      held.map(async (one) => {
+        const run = await one.saved;
+        return run !== null && (await takeBack(run)) ? one : null;
+      }),
+    );
+    const taken = back.filter((one) => one !== null);
+    setQueued((all) => all.filter((one) => !taken.includes(one)));
+    return taken.map((one) => one.message);
+  }, []);
 
   const stop = useCallback(() => {
-    const run = active.current?.run;
+    const mine = active.current;
+    const leave = () => abort.current?.abort();
     // The run lives on the server, so Stop is a request; the stream then brings the run's end. Before the run has an id,
     // or if the server can't be told, stop listening at least.
-    if (run) return void cancelRun(run).catch(() => abort.current?.abort());
-    abort.current?.abort();
+    if (mine?.run) return void cancelRun(mine.run).catch(leave);
+    if (mine) mine.stopping = true;
+    if (!mine?.waiting) return leave();
+    // One that has started in this moment is stopped by its first frame.
+    void takeBack(mine.waiting).then((back) => back && leave(), leave);
   }, []);
 
   /** Adds the owner's words to the run that is going, taken at its next step. False when it cannot be added now (no run id yet, or the run just ended). */
@@ -395,8 +467,8 @@ export function useAssistant() {
     setTurns([]);
     // The conversation left open may still be loading: it is no longer wanted, and nothing has to wait for it.
     setRestoring(false);
-    queue(null);
-  }, [queue]);
+    setQueued([]);
+  }, [setRestoring]);
 
   /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
   const openThread = useCallback(async (id: string) => {
@@ -418,6 +490,11 @@ export function useAssistant() {
       ];
     });
     setTurns(loaded);
+    // One queued while this was loading is in the list already, or about to be: the page's own copy knows more of it.
+    const typedMeanwhile = await Promise.all(queuedNow.current.map((one) => one.saved));
+    if (mine !== asked.current) return;
+    const waiting = (detail.waiting_list ?? []).filter((one) => !typedMeanwhile.includes(one.run));
+    setQueued((all) => [...waiting.map((one) => ({ key: nextId.current++, message: outgoingOf(one), saved: Promise.resolve(one.run) })), ...all]);
 
     // Its last question may still be being answered, or its card be waiting: the run lives on the server, so join it.
     const [stored, shown] = [detail.turns_list.at(-1), loaded.at(-1)];
@@ -431,28 +508,38 @@ export function useAssistant() {
     const id = rememberedThread();
     // A hand-off link names its own conversation.
     if (!hasSession() || threadFromSearch(window.location.search)) return;
-    // The first message of a conversation that was still waiting for its turn: there is no conversation yet to open.
-    if (!id) return takeUp(queuedFor(null));
+    if (!id) return;
     setRestoring(true);
     void openThread(id)
-      .then(() => {
-        // A new chat may have been started meanwhile: what waited for this conversation must not be sent into that one.
-        if (threadId.current === id) takeUp(queuedFor(id));
-      })
       .catch((error: unknown) => {
         if (error instanceof AgentRefused && error.status === 404) rememberThread(null);
       })
       .finally(() => setRestoring(false));
-  }, [openThread, takeUp]);
+  }, [openThread, setRestoring]);
 
   const busy = turns.some((turn) => turn.role === "bot" && isGoing(turn.view));
-  // What was queued goes once the run before it ends, also when the page was reloaded in between.
+  // The server starts what was queued once the run before it has ended; it then takes its place in the conversation here.
   useEffect(() => {
-    if (busy || restoring || !queued) return;
-    queue(behind.current);
-    behind.current = null;
-    void send(queued.text, queued);
-  }, [busy, restoring, queued, queue, send]);
+    if (busy || restoring || queued.length === 0) return;
+    const [{ key, message, planned, saved }] = queued;
+    const place = () => setQueued((all) => all.filter((one) => one.key !== key));
+    void saved.then((run) => {
+      if (run === null || active.current || !queuedNow.current.some((one) => one.key === key)) return;
+      place();
+      // A conversation opened in the moment it started shows it already.
+      if (answerAt(turnsNow.current, run) >= 0) return;
+      const turn = show(message, { ...emptyView, status: "line", line: { is: "behind" } }, { planned });
+      void follow(turn, async (onFrame, signal, onQuiet) => {
+        await waitAndFollow(turn, run, onFrame, signal, onQuiet);
+        if (threadId.current) void learn(threadId.current);
+      });
+    });
+  }, [busy, restoring, queued, follow, learn, show, waitAndFollow]);
+
+  /** Lets the conversation the owner paused go on. */
+  const resume = useCallback(() => {
+    if (threadId.current) void patchThread(threadId.current, { paused: false }).then(() => setListVersion((n) => n + 1), () => undefined);
+  }, []);
 
   /** Shows the other way the conversation went at a turn, by the run it was answered in. */
   const showVersion = useCallback(
@@ -489,11 +576,11 @@ export function useAssistant() {
         rememberThread(null);
         setThread(null);
         setTurns([]);
-        queue(null);
+        setQueued([]);
       } else if (title) setThread((current) => current && { ...current, title });
     }
     setListVersion((n) => n + 1);
-  }, [queue]);
+  }, []);
 
   /** Renames the open conversation; false when there is none yet or the server refuses. */
   const rename = useCallback(
@@ -539,5 +626,5 @@ export function useAssistant() {
     smallNext.current = true;
   }, []);
 
-  return { turns, busy, restoring, send, queued, queue, showVersion, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }
