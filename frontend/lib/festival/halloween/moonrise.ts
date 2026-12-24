@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { branches } from "../branches";
 import { TAU, glow, haze, seeded, type Look, type Pen } from "../look";
@@ -15,6 +16,16 @@ const AWAY = [
   [916, 88, 5, 0.14],
   [884, 70, 4, 0.05],
 ];
+/** And those that join them when there are to be many. */
+const MORE = [
+  [1040, 26, 8, 0.1],
+  [978, 24, 6, -0.08],
+  [950, 104, 6, 0.1],
+  [1216, 60, 9, 0.14],
+  [1246, 104, 6.6, -0.1],
+  [1190, 32, 7, 0.06],
+  [900, 112, 4.4, -0.06],
+];
 
 /** A great moon behind a bare bough, bats in front of it, a cottage with its lamps lit, and three pumpkins in the grass. */
 export function moonrise(look: Look) {
@@ -25,6 +36,7 @@ export function moonrise(look: Look) {
   const { limb, twigs, leaf } = branches(look);
   const { bat, flyer } = bats(look);
   const { pumpkin, face } = pumpkins(look);
+  const flock = { none: [], some: AWAY, many: [...AWAY, ...MORE] }[ownOf("halloween", look).bats];
   const W = SCENE.sheet;
   const mx = 1110;
   const my = 112;
@@ -394,7 +406,7 @@ export function moonrise(look: Look) {
     mist(g, 1160 - Math.sin(q) * 14, 92, 130, 5, 0.12);
     mist(g, 1080 + Math.cos(q) * 12, 170, 190, 14, 0.14);
     g.restore();
-    for (const [i, [x, y, s, a]] of AWAY.entries())
+    for (const [i, [x, y, s, a]] of flock.entries())
       bat(
         g,
         x + Math.sin(q + i * 1.3) * 12,
@@ -404,9 +416,11 @@ export function moonrise(look: Look) {
         a + Math.sin(q + i) * 0.07,
         tone(light ? 0.52 : 0.5),
       );
-    flyer(g, 1098 + Math.sin(q) * 20, 92 + Math.sin(q * 2 + 0.6) * 8, 45, Math.sin(q * 10 + 0.5), -0.12 + Math.sin(q) * 0.06);
-    flyer(g, 1158 + Math.sin(q + 2) * 13, 146 + Math.sin(q * 2 + 2) * 6, 24, Math.sin(q * 13 + 2.6), 0.16 + Math.sin(q + 1) * 0.06);
-    flyer(g, 1092 + Math.sin(q + 4) * 11, 150 + Math.sin(q * 2 + 4) * 5, 16, Math.sin(q * 15 + 0.2), -0.2);
+    if (flock.length) {
+      flyer(g, 1098 + Math.sin(q) * 20, 92 + Math.sin(q * 2 + 0.6) * 8, 45, Math.sin(q * 10 + 0.5), -0.12 + Math.sin(q) * 0.06);
+      flyer(g, 1158 + Math.sin(q + 2) * 13, 146 + Math.sin(q * 2 + 2) * 6, 24, Math.sin(q * 13 + 2.6), 0.16 + Math.sin(q + 1) * 0.06);
+      flyer(g, 1092 + Math.sin(q + 4) * 11, 150 + Math.sin(q * 2 + 4) * 5, 16, Math.sin(q * 15 + 0.2), -0.2);
+    }
     if (!moving) return;
     const u = (t / 6 + 0.15) % 1;
     g.globalAlpha = Math.min(1, Math.sin(u * Math.PI) * 2);

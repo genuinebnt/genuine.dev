@@ -18,6 +18,10 @@ describe("contentPolicy", () => {
     expect(directive(contentPolicy("/writing/a", "abc", live), "frame-ancestors")).toBe("frame-ancestors 'none'");
   });
 
+  it("lets the site frame a page that is asked for as a theme's frame", () => {
+    expect(directive(contentPolicy("/writing/a", "abc", { ...live, framed: true }), "frame-ancestors")).toBe("frame-ancestors 'self'");
+  });
+
   it("frames nothing but the site itself and the video player", () => {
     expect(directive(contentPolicy("/", "abc", live), "frame-src")).toBe("frame-src 'self' https://www.youtube-nocookie.com");
   });

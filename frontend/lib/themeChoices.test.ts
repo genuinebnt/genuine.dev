@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { asItComes, isOn, layoutOff, placesOff, switchPart } from "./themeChoices";
+import { ownOf, setOption } from "./themeOptions";
+
+describe("the switches of a theme's parts", () => {
+  it("come on, but for the line beside a series", () => {
+    expect([...placesOff({}, "christmas")]).toEqual(["beside"]);
+  });
+
+  it("are kept only where they differ from how the theme comes", () => {
+    const off = switchPart({}, "christmas", "footer", false);
+    expect(off).toEqual({ christmas: { parts: { footer: false }, own: {} } });
+    expect(isOn(off, "winter", "footer")).toBe(true);
+    expect(switchPart(off, "christmas", "footer", true)).toEqual({});
+  });
+
+  it("name to the stylesheet only what the page itself leaves room for", () => {
+    const themes = switchPart(switchPart({}, "deep", "footer", false), "deep", "home", false);
+    expect(layoutOff(themes, "deep")).toBe("home");
+  });
+});
+
+describe("a theme's own options", () => {
+  it("are as they come until they are set, and leave nothing behind when set back", () => {
+    const heavy = setOption({}, "winter", "snow", "heavy");
+    expect(ownOf("winter", { own: heavy.winter!.own }).snow).toBe("heavy");
+    expect(ownOf("winter", { own: {} }).snow).toBe("normal");
+    expect(setOption(heavy, "winter", "snow", "normal")).toEqual({});
+  });
+
+  it("fall back to how they come for a value they no longer have", () => {
+    expect(ownOf("winter", { own: { snow: "blizzard", aurora: "yes" } })).toMatchObject({ snow: "normal", aurora: true });
+  });
+
+  it("go back together with the parts", () => {
+    const themes = setOption(switchPart({}, "tiny", "air", false), "tiny", "board", "blue");
+    expect(asItComes(themes, "tiny")).toEqual({});
+  });
+});

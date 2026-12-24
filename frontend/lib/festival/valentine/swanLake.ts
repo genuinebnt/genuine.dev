@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import type { Part } from "../costume";
 import { countryBehind } from "../country";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
@@ -81,7 +82,7 @@ export function swanLake(look: Look, { swan }: Pick<ReturnType<typeof birds>, "s
     });
     near.lies(g, lawn, light ? 0.62 : 0.62);
     stand(g, TREES, near.top, ({ high, slim }, i) => tree(g, high, slim, i + 3));
-    if (along(214) > room.x + room.w - room.free + 60) {
+    if (ownOf("valentine", look).swans && along(214) > room.x + room.w - room.free + 60) {
       swan(g, along(178), y - 1.8, 0.32, -1, 0.4);
       swan(g, along(200), y - 1.8, 0.32, 1, 1);
     }

@@ -1,5 +1,6 @@
 import type { Costume, Found } from "./costume";
 import { glow, type Look, type Pen, type Rgb } from "./look";
+import type { Place } from "../themeChoices";
 import { stroke } from "./pen";
 import { lendLight } from "./twilight";
 
@@ -10,8 +11,8 @@ export type Alive = Pick<Costume, "icon" | "sign" | "tale" | "secret">;
 export type Along = { share: number } | { weeks: number };
 export const chapterOf = (along: Along, chapters: number) => ("share" in along ? Math.round(along.share * (chapters - 1)) : along.weeks % chapters);
 
-/** Home's scene with its story, its hidden thing and the light of dawn and dusk in it. All of it is drawn into the layers that stand still, so it costs the page no canvas of its own. */
-export function sceneOf({ scene, tale, secret }: Costume, look: Look, { along, found }: { along: Along; found: Found }): Costume["scene"] {
+/** Home's scene with its story and its hidden thing, where those are not switched `off`, and the light of dawn and dusk in it. All of it is drawn into the layers that stand still, so it costs the page no canvas of its own. */
+export function sceneOf({ scene, tale, secret }: Costume, look: Look, { along, found }: { along: Along; found: Found }, off: ReadonlySet<Place> = new Set()): Costume["scene"] {
   const apart = (g: Pen, draw: () => void) => {
     g.save();
     draw();
@@ -25,8 +26,8 @@ export function sceneOf({ scene, tale, secret }: Costume, look: Look, { along, f
       still: (g) => {
         apart(g, () => layer.still?.(g));
         if (i === last) {
-          apart(g, () => tale.draw(g, chapterOf(along, tale.chapters)));
-          apart(g, () => secret.draw(g, found));
+          if (!off.has("story")) apart(g, () => tale.draw(g, chapterOf(along, tale.chapters)));
+          if (!off.has("hidden")) apart(g, () => secret.draw(g, found));
         }
         lendLight(g, look);
       },

@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
@@ -13,20 +14,20 @@ const RIDE = 46;
 /** Tiny world on the pages beyond Home and on the site's own tools: further along the same board. */
 export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildings): WorldTools {
   const { light, tone, ground } = look;
+  const { traffic: hasTraffic } = ownOf("tiny", look);
   const { ink, pens, dark, white, skin, far, pane, block, cut, head, silk, ledLamp, bus, fluff, via, track, bench, sweeper, cart, waiting } = things;
   const { tower, terraces, clock, lowChip, groundHouse, kiosk, cooler } = buildings;
   const { wash, form, draw, disc, plate, at, lamp, label } = pens;
-  const green: Rgb = light ? [170, 208, 184] : [36, 66, 62];
 
   // ── The board ──
   /** It reaches `deep` up from y, palest where it is furthest, and its tracks run along it. */
   const board = (g: Pen, x: number, w: number, y: number, deep: number) => {
     const steps = 6;
     for (let i = 0; i < steps; i++) {
-      g.fillStyle = thinningOut(g, x, w, green, 0.2 + (i / steps) * 0.75, Math.min(0.2, THIN / w));
+      g.fillStyle = thinningOut(g, x, w, ink.across, 0.2 + (i / steps) * 0.75, Math.min(0.2, THIN / w));
       g.fillRect(x, y - deep + (deep / steps) * i, w, deep / steps + 0.3);
     }
-    const way = thinningOut(g, x, w, light ? [146, 192, 162] : [84, 146, 122], light ? 0.9 : 0.5, Math.min(0.24, (THIN * 1.3) / w));
+    const way = thinningOut(g, x, w, ink.trace, light ? 0.9 : 0.5, Math.min(0.24, (THIN * 1.3) / w));
     const bend = x + w * 0.42;
     for (let i = 0; i < 3; i++) {
       const [a, b] = [y - deep * 0.56 + i * 1.9, y - deep * 0.4 + i * 1.9];
@@ -155,7 +156,7 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
       };
       skyline(g, from + w * 0.1, w * 0.95, y - 7 * s, 40 * s, 9);
       for (let i = 0; i < 6; i++) {
-        g.fillStyle = comes(green, 0.24 + i * 0.13);
+        g.fillStyle = comes(ink.across, 0.24 + i * 0.13);
         g.fillRect(from, y - 9 * s + i * 1.6 * s, w, i === 5 ? h - y + 9 * s : 1.7 * s);
       }
       const mid = phone ? w - 84 : Math.min(w - 260, besideNumber + 30);
@@ -280,7 +281,7 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
     const tag = smooth((p - 0.7) / 0.25);
     if (tag) at(g, 1, R + 11, tag, () => {
       plate(g, -16, -5.2, 32, 10.4, 1.6, white, 0.5);
-      lamp(g, -11, 0, 2, ink.mask, 1, 9);
+      lamp(g, -11, 0, 2, ink.leaf, 1, 9);
       label(g, "POST ok", 3.2, 0, 4.4, light ? pens.line : dark);
     }, -0.06);
   };
@@ -299,7 +300,7 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
       moves: (g, _put, t, from) => {
         // Now and then the 64 goes along the far side of the board.
         const u = ((t / RIDE) % 1) * 1.5;
-        if (isCorner(from) || from > -300 || u > 1) return;
+        if (!hasTraffic || isCorner(from) || from > -300 || u > 1) return;
         const [start, end] = [from + THIN + 20, -204];
         g.globalAlpha = Math.min(1, u * 14, (1 - u) * 14);
         bus(g, start + (end - start) * u, -4.4, 0.42, 0.86);

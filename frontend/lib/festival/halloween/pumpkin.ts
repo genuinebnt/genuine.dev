@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
 import { EVENING_LAMP } from "../twilight";
 import { halloweenInks } from "./inks";
@@ -236,7 +237,7 @@ export function pumpkins(look: Look) {
     g.restore();
   };
   /** The usual cut smile, about 0, 0: two eyes, a nose, and a grin with four teeth. */
-  const smile = (g: Pen) => {
+  const smile = (g: Path2D) => {
     const x = 0,
       y = 0;
     for (const m of [-1, 1]) {
@@ -271,30 +272,32 @@ export function pumpkins(look: Look) {
     g.closePath();
   };
 
-  /** That smile on a pumpkin `S` large whose middle is at x, y. The light inside, once it is `on`, burns at `strength`. */
+  /** Slanted eyes and a wide mouth with teeth like a saw's. */
+  const SCARY =
+    "M-11.4 -7.4 L-2.2 -2.2 Q-5.6 0.6 -9 -1.4 Z M11.4 -7.4 L2.2 -2.2 Q5.6 0.6 9 -1.4 Z M0 -1.4 L-1.7 2 L0 1.2 L1.7 2 Z M-12 1.6 L-9.2 4.4 L-7.4 2.8 L-5.2 6 L-3 3.8 L0 6.8 L3 3.8 L5.2 6 L7.4 2.8 L9.2 4.4 L12 1.6 Q9.6 9 5.6 11 L4.4 8.4 L2 11.6 L0 9 L-2 11.6 L-4.4 8.4 L-5.6 11 Q-9.6 9 -12 1.6 Z";
+  const cut = new Path2D();
+  if (ownOf("halloween", look).mood === "scary") cut.addPath(new Path2D(SCARY));
+  else smile(cut);
+  /** That face on a pumpkin `S` large whose middle is at x, y. The light inside, once it is `on`, burns at `strength`. */
   const face = (g: Pen, x: number, y: number, S: number, strength: number, on = !light) => {
     if (on) glow(g, x, y + 3 * S, 17 * S, light ? EVENING_LAMP : [255, 170, 80], (light ? 0.6 : 0.42) * strength);
     g.save();
     g.translate(x, y);
     g.scale(S, S);
-    g.beginPath();
-    smile(g);
     g.fillStyle = O[0];
-    g.fill();
+    g.fill(cut);
     const lit = g.createRadialGradient(0, 5, 1, 0, 3, 15);
     lit.addColorStop(0, on ? `rgba(255,240,${light ? 170 : 204},${strength})` : light ? "rgb(150,80,40)" : "rgb(52,26,16)");
     lit.addColorStop(1, on ? `rgba(${light ? "255,190,84" : "240,158,78"},${strength})` : light ? "rgb(112,54,28)" : "rgb(38,19,13)");
     g.fillStyle = lit;
-    g.fill();
+    g.fill(cut);
     // The thickness of the shell, seen along one side of each opening.
-    g.clip();
+    g.clip(cut);
     g.globalAlpha = 0.85;
     g.strokeStyle = O[0];
     g.lineWidth = 0.9;
     g.translate(-0.18, -0.24);
-    g.beginPath();
-    smile(g);
-    g.stroke();
+    g.stroke(cut);
     g.restore();
   };
   return { pumpkin, face };

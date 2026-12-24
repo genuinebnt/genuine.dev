@@ -1,3 +1,5 @@
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { TAU, glow, seeded, type Pen, type Rgb } from "../look";
 import type { MakeCostume } from "../costume";
 import { banks, worldCostume } from "../world";
@@ -171,6 +173,6 @@ export const deep: MakeCostume = (look, moving) => {
       const x = bar.x + bar.w / 2;
       for (let k = -2; k <= 2; k++) draw(g, `M${x + k * bar.w * 0.18} ${bar.y + 1}c${k * 0.6}-3 ${k * 1.4}-4 ${k * 1.1}-7`, 1.3, wash(colours[i % 5], 0.8));
     },
-    air: { count: 22, rounds: 2, rises: true, draw: (g, x, y, i, size, turn) => bubble(g, x + Math.sin(turn * TAU * 6 + i) * 3, y, 1.2 + size * 2.2, 0.9) },
+    air: { count: 22 * HOW_MANY[ownOf("deep", look).bubbles], rounds: 2, rises: true, draw: (g, x, y, i, size, turn) => bubble(g, x + Math.sin(turn * TAU * 6 + i) * 3, y, 1.2 + size * 2.2, 0.9) },
   });
 };

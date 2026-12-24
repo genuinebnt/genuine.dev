@@ -1,5 +1,7 @@
 import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen, type Rgb } from "../look";
 import { at } from "../pen";
@@ -24,6 +26,7 @@ const PERIOD = 12;
 export const valentine: MakeCostume = (look, moving) => {
   const alive = valentineAlive(look);
   const strip = onStrip(valentineStrip(look));
+  const own = ownOf("valentine", look);
   const { light, tone, ground } = look;
   const { petals, leaf, wax, paper, lamp } = valentineInks(look);
   const flowers = roses(look);
@@ -103,7 +106,7 @@ export const valentine: MakeCostume = (look, moving) => {
         area,
         lasts: 0,
         draw: (g, away) => {
-          if (away > 0 && isLetterClear) letter(g, letterAt, away);
+          if (own.letter && away > 0 && isLetterClear) letter(g, letterAt, away);
           still(g);
         },
       },
@@ -393,7 +396,7 @@ export const valentine: MakeCostume = (look, moving) => {
     ];
   };
 
-  const falling: Falling = { count: 8, seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)) };
+  const falling: Falling = { count: 8 * HOW_MANY[own.petals], seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

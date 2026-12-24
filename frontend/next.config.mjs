@@ -111,6 +111,8 @@ const nextConfig = {
           { key: "Cache-Control", value: "no-store" },
         ],
       },
+      // The festival settings frame a page to show a theme on it (`lib/themeFrame.ts`).
+      { source: "/:path*", has: [{ type: "query", key: "theme-frame" }], headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       // A toy's page is framed by the post it is in; its own policy says that too.
       { source: "/sealed", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];

@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP, twilight } from "../twilight";
@@ -12,6 +13,7 @@ const FAN = [1238, 55, 47] as const;
 /** Home: the square in front of the shop, and the road out of town. */
 export function square(look: Look, things: TinyThings, buildings: TinyBuildings) {
   const { light, tone, finished, hour, isLit } = look;
+  const own = ownOf("tiny", look);
   const { ink, pens, dark, white, far, edge, pane, block, cut, silk, ledLamp, bench, sweeper, cart, waiting, walker } = things;
   const { tower, terraces, fan, blades, shop } = buildings;
   const { wash, form, draw, disc, plate, at, lamp, fall, label, dayNight } = pens;
@@ -200,13 +202,12 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
         }
 
         // The board.
-        const green: Rgb = [92, 154, 118];
-        c.fillStyle = light ? fall(c, 108, 190, tone(0.32, green), tone(0.52, green), tone(0.68, green)) : fall(c, 108, 190, tone(0.3, ink.board), tone(0.26, ink.board), tone(0.2, ink.board));
+        c.fillStyle = light ? fall(c, 108, 190, tone(0.32, ink.near), tone(0.52, ink.near), tone(0.68, ink.near)) : fall(c, 108, 190, tone(0.3, ink.board), tone(0.26, ink.board), tone(0.2, ink.board));
         c.fillRect(700, 110, 744, 140);
         skyline(c);
         haze(c, 1230, 113, 280, 8, 0, tone(light ? 0.26 : 0.3, ink.air), light ? 0.75 : 0.4);
 
-        const trace = tone(light ? 0.5 : 0.34, light ? [148, 194, 162] : ink.mask);
+        const trace = tone(light ? 0.5 : 0.34, light ? ink.trace : ink.mask);
         for (let i = 0; i < 6; i++) band(c, [[-26 - i * 0.9, 24 + i * 0.36], [-15 - i * 0.9, 35 + i * 0.36], [-15 - i * 0.9, 58 + i * 0.36], [-9 - i * 0.9, 64 + i * 0.36], [-9 - i * 0.9, 190]], 0.36, trace);
         // Bare copper, broad: it joins the legs of one building to those of the next.
         const [copper, rim] = [tone(light ? 0.62 : 0.46, ink.copper), tone(light ? 0.8 : 0.2, light ? [176, 116, 76] : ink.copper)];
@@ -306,7 +307,8 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
   };
   const move = (g: Pen, t: number, period: number, moving: boolean) => {
     const turn = t / period;
-    blades(g, ...FAN, moving ? turn * TAU * 4 : 0);
+    blades(g, ...FAN, moving && own.fans ? turn * TAU * 4 : 0);
+    if (!own.traffic) return;
     // The 64 comes twice a round: from far down the road, past the square, and out of sight.
     const u = moving ? ((turn * 2 + 0.3) % 1) / 0.66 : 0.62;
     if (u >= 1) return;

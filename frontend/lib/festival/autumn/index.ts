@@ -1,5 +1,7 @@
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
 import type { Pt } from "../branches";
 import { TAU, seeded, type Box, type Pen } from "../look";
@@ -15,6 +17,7 @@ import { litter } from "./litter";
 import { orchard } from "./orchard";
 import { autumnStrip } from "./strip";
 import { tools } from "./tools";
+import { leafyTwig } from "./twig";
 import { valley } from "./valley";
 import { wood } from "./wood";
 
@@ -48,11 +51,15 @@ export const autumn: MakeCostume = (look, moving) => {
     else if (isMaple) maple(g, x, y - 1.9, (q() - 0.5) * 1.5 + (q() < 0.5 ? Math.PI / 2 : -Math.PI / 2), 8.6 + q() * 2.4, leafInk(q), 0.6);
     else oak(g, x, y - 1.5, (q() - 0.5) * 0.3, 9 + q() * 2, leafInk(q));
   };
-  const fenceLine = fence(look, lying);
+  const own = ownOf("autumn", look);
+  const lines = { fence: fence(look, lying), twig_with_leaves: leafyTwig(look, fallen) };
   const site = orchard(look, moving, fallen, trees);
   const { thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
   const { onCards, trifle } = keepsakes(look, { fallen, trees, site });
-  const card = ({ box, index }: Part): Drawing => gusty(box, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index + 7, lying);
+  const card = ({ box, index }: Part): Drawing => {
+    const { touched, ...lies } = gusty(box, box.w > 500 ? 11 : box.w > 300 ? 9 : 6, index + 7, lying);
+    return own.gust ? { ...lies, touched } : lies;
+  };
 
   /** The progress ring is a wreath of leaves and berries. */
   const wreath = ({ box }: Part): Drawing => ({
@@ -210,7 +217,7 @@ export const autumn: MakeCostume = (look, moving) => {
       };
     },
     avatar: leavesBehind,
-    rule: fenceLine,
+    rule: lines[own.line],
     ring: wreath,
     tools: acornButton,
     strip,
@@ -326,7 +333,7 @@ export const autumn: MakeCostume = (look, moving) => {
     ];
   };
 
-  const falling: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
+  const falling: Falling = { count: 10 * HOW_MANY[own.leaves], seconds: PERIOD, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px 0 8px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

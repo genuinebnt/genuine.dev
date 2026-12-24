@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FESTIVALS, WORLDS } from "./festivals";
 import { keepsPictures, shareTheme } from "./shareTheme";
+import { switchPart } from "./themeChoices";
 
 const WHATSAPP = "WhatsApp/2.26.1.72 A";
 const MESSAGES = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0";
@@ -56,4 +57,10 @@ describe("a world for the whole year", () => {
     expect(shareTheme(turns, at("2026-07-01T12:00Z"), FACEBOOK)).toBeNull();
     expect(WORLDS).toContain(shareTheme(turns, at("2026-07-01T12:00Z"), WHATSAPP));
   });
+});
+
+it("a theme whose scene on Home is switched off has the plain card", () => {
+  const themes = switchPart(switchPart({}, "christmas", "home", false), "quest", "home", false);
+  expect(shareTheme({ ...DEFAULT_FESTIVALS, themes }, CHRISTMAS_EVE, WHATSAPP)).toBeNull();
+  expect(shareTheme({ ...DEFAULT_FESTIVALS, themes, between: "quest" }, CHRISTMAS_EVE, FACEBOOK)).toBeNull();
 });

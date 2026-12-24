@@ -41,7 +41,7 @@
 // ── with a theme on ─────────────────────────────────────────────────────────
 // What travels along the line stands on it, so a line among other rows has as much room over it. The boot script names the theme before
 // the first paint, so nothing moves.
-html[data-festival] :where(.k-line:not(.edge)) { margin-block-start: 12px; }
+html[data-festival]:not([data-festival-off~="line"]) :where(.k-line:not(.edge)) { margin-block-start: 12px; }
 .k-line[data-worn] .k-line-tip i { visibility: hidden; }
 
 // The line is alive: its colours flow as in the `.rgb` words, faster while the page moves, the glow swells with the speed

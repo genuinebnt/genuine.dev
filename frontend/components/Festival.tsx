@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getNavSummary } from "../lib/api";
 import { daysOf, isMoving, isWorld, loadCostume, outfitOn, paceOf, previewedFestival, readerNow, sceneryOf, storyOn, today, type FestivalSettings } from "../lib/festivals";
 import { hourAt, isSameHour, plainHour, untilNextStep } from "../lib/festival/hour";
@@ -13,8 +13,10 @@ import { foundOn, markFound } from "../lib/festival/found";
 import { keepFestivals } from "../lib/festival/kept";
 import { oncePageSettled } from "../lib/pageSettled";
 import { clockNow, countVisit, onSceneryPick, readSceneryPick } from "../lib/scenery";
+import { choicesOf, isOn, layoutOff, placesOff } from "../lib/themeChoices";
 import { wearTabIcon } from "../lib/festival/tabIcon";
 import { isLightTheme } from "../lib/theme";
+import { answerSettings, inThemeFrame, listenToSettings, type FrameMessage } from "../lib/themeFrame";
 
 /** What a drawing is made from. When one of these changes on `html` the page is dressed again. */
 const LOOK = ["data-theme", "data-motion", "data-festival-motion", "data-slow-motion", "data-zoom"];
@@ -25,6 +27,7 @@ const isSameStory = (a: SceneStory, b: SceneStory) => a.found === b.found && JSO
 /** Rules all over the page hang on these two, and each change of one restyles every element: they stay from page to page. */
 function undressRoot() {
   delete document.documentElement.dataset.festival;
+  delete document.documentElement.dataset.festivalOff;
   delete document.documentElement.dataset.festivalReady;
   wearTabIcon(null);
   document.querySelector<HTMLElement>(".hdr")?.style.removeProperty("--fest-avatar");
@@ -36,7 +39,10 @@ function undressRoot() {
  * the page in two layers that take no clicks and are not read out: one behind everything, for Home's scene and what falls through
  * the air, and one that rests on the page's cards.
  */
-export default function Festival({ settings }: { settings: FestivalSettings }) {
+export default function Festival({ settings: saved }: { settings: FestivalSettings }) {
+  const [framed, setFramed] = useState<FrameMessage | null>(null);
+  useEffect(() => (inThemeFrame() ? listenToSettings(setFramed) : undefined), []);
+  const settings = useMemo(() => (framed ? { ...saved, themes: framed.themes } : saved), [saved, framed]);
   const path = usePathname();
   const back = useRef<HTMLDivElement>(null);
   const front = useRef<HTMLDivElement>(null);
@@ -46,14 +52,21 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
   useEffect(() => keepFestivals(settings), [settings]);
 
   useEffect(() => {
+    // The settings say how the theme is set a moment after the page is there.
+    if (inThemeFrame() && !framed) return;
     const root = document.documentElement;
     const admin = isAdminPath(path);
     const pick = readSceneryPick();
     // Asked once for each page, so worlds that take turns never change under a reader.
     const outfit = previewedFestival() ?? outfitOn(settings, today(readerNow()), pick, clockNow());
     if (sceneryOf(settings, pick) === "turns" && paceOf(settings, pick) === "visit") countVisit();
-    if (!outfit || outfit === "none" || isSeriesPrintPath(path)) return undressRoot();
+    if (!outfit || outfit === "none" || isSeriesPrintPath(path) || (admin && !isOn(settings.themes, outfit, "admin"))) return undressRoot();
+    const { own } = choicesOf(settings.themes, outfit);
+    const off = placesOff(settings.themes, outfit);
     if (root.dataset.festival !== outfit) root.dataset.festival = outfit;
+    const bare = layoutOff(settings.themes, outfit);
+    if (bare) root.dataset.festivalOff = bare;
+    else delete root.dataset.festivalOff;
 
     const home = path === "/";
     const days = !isWorld(outfit) && isMoving(outfit) ? daysOf(settings.seasons, outfit) : undefined;
@@ -64,7 +77,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       const read = readSlugs();
       const series = site ? finishedSeries(site, read) : [];
       const day = today(readerNow());
-      return { along: storyOn(settings, outfit, day), found: foundOn(outfit, day), hour: home ? hourAt(readerNow(), isLightTheme()) : plainHour(isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
+      return { along: storyOn(settings, outfit, day), found: foundOn(outfit, day), own, hour: home && !off.has("dusk") ? hourAt(readerNow(), isLightTheme()) : plainHour(isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
     };
     let shown: ReturnType<typeof readerAt> | null = null;
     let dressing: Dressing | null = null;
@@ -81,10 +94,11 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       dressing?.stop();
       const reader = readerAt();
       shown = reader;
-      const motion = festivalMoves(readMotionPrefs()) && !motionIsReduced();
-      dressing = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...reader, home: home ? { ...reader, onFound } : null, admin, motion, slowdown: motionScale(), days, atOnce: isDressed });
+      const motion = festivalMoves(readMotionPrefs()) && !motionIsReduced() && !framed?.still;
+      dressing = wear(costume, { back: back.current, front: front.current }, { light: isLightTheme(), ...reader, off, home: home ? { ...reader, onFound } : null, admin, motion, slowdown: motionScale(), days, atOnce: isDressed || framed !== null });
       wearTabIcon(dressing.icon);
       isDressed = true;
+      if (framed) answerSettings({ type: "theme-frame-dressed" });
     };
     const redrawScene = () => {
       const reader = readerAt();
@@ -125,7 +139,7 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
       device.removeEventListener("change", onDevice);
       dressing?.stop();
     };
-  }, [path, settings, picks]);
+  }, [path, settings, picks, framed]);
   useEffect(() => undressRoot, []);
 
   return (

@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
@@ -293,7 +294,9 @@ export const neon: MakeCostume = (look, moving) => {
   /** A little rain in the margins at night, and lit dust by day. */
   const air: Costume["air"] = (g, t, { w, h, left, right }) => {
     const r = seeded(9);
-    for (let i = 0; i < 18; i++) {
+    // Dust by day is there in any weather.
+    const count = light ? 18 : { dry: 0, drizzle: 18, heavy: 44 }[ownOf("neon", look).rain];
+    for (let i = 0; i < count; i++) {
       const margin = i % 2 ? right : left;
       const [u, v, size] = [r(), r(), r()];
       if (margin < 14) continue;

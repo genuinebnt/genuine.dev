@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, type Look, type Pen, type Rgb } from "../look";
 import { easterInks, type Ink } from "./inks";
 
@@ -17,7 +18,8 @@ const EGGS: { pattern: Pattern; inks: Ink[] }[] = [
 
 export function eggs(look: Look) {
   const { light, tone } = look;
-  const INK = easterInks(look).paints;
+  const INK = easterInks(look).eggPaints;
+  const hasCanes = ownOf("easter", look).canes;
 
   /** A painted egg standing on x, y and `h` tall. The bands are bent round the shell. */
   const egg = (g: Pen, x: number, y: number, h: number, rot: number, design: number, painted = true) => {
@@ -192,6 +194,7 @@ export function eggs(look: Look) {
 
   /** A striped cane, `len` long under its crook, whose top left is at x, y. */
   const cane = (g: Pen, x: number, y: number, len: number, w: number, rot: number, m: number, col: Rgb) => {
+    if (!hasCanes) return;
     const R = w * 1.45,
       P: [x: number, y: number, turn: number][] = [],
       n = Math.ceil((len + R * Math.PI + R * 0.9) * 1.5);

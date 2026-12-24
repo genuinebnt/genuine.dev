@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, glow, seeded, type Box, type Look, type Pen } from "../look";
 import { nightInks } from "./inks";
 
@@ -136,6 +137,7 @@ export const FIGURES = {
 };
 
 export function stars(look: Look) {
+  const own = ownOf("night_sky", look);
   const { light, tone, ground } = look;
   const { blue: BL, gold: GO } = nightInks(look);
   const starInk = light ? tone(0.62, BL) : "#f2f5ff";
@@ -161,7 +163,7 @@ export function stars(look: Look) {
     const P = stars.map(([a, b, r]) => [x + a * s, y + b * s, r]);
     g.strokeStyle = tone(light ? 0.42 : 0.5, BL);
     g.lineWidth = 0.7;
-    for (const [a, b] of lines) {
+    for (const [a, b] of own.figures ? lines : []) {
       const A = P[a],
         B = P[b],
         d = Math.hypot(B[0] - A[0], B[1] - A[1]),
@@ -197,7 +199,7 @@ export function stars(look: Look) {
 
   /** A shooting star, `p` of the way down its path from x, y. */
   const meteor = (g: Pen, p: number, x: number, y: number, L: number, a = 0.42) => {
-    if (p < 0 || p > 1) return;
+    if (own.shooting === "never" || p < 0 || p > 1) return;
     const e = 1 - (1 - p) ** 1.7,
       X = x - Math.cos(a) * L * e,
       Y = y + Math.sin(a) * L * e,

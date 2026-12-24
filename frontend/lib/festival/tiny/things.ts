@@ -1,15 +1,23 @@
+import { ownOf } from "../../themeOptions";
 import { kit } from "../kit";
 import { haze, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
 
-export function tinyInks({ light }: Look) {
+export function tinyInks(look: Look) {
+  const { light } = look;
   const pick = (day: Rgb, night: Rgb) => (light ? day : night);
+  const board = {
+    green: { board: pick([116, 164, 136], [62, 116, 98]), near: pick([92, 154, 118], [62, 116, 98]), across: pick([170, 208, 184], [36, 66, 62]), mask: pick([88, 138, 112], [92, 156, 130]), trace: pick([148, 194, 162], [84, 146, 122]) },
+    blue: { board: pick([116, 150, 190], [56, 88, 142]), near: pick([92, 134, 186], [56, 88, 142]), across: pick([170, 192, 220], [34, 48, 78]), mask: pick([80, 114, 162], [92, 130, 186]), trace: pick([150, 178, 214], [88, 124, 182]) },
+    black: { board: pick([112, 118, 126], [52, 56, 66]), near: pick([92, 98, 108], [52, 56, 66]), across: pick([180, 184, 190], [30, 33, 41]), mask: pick([84, 90, 100], [112, 118, 130]), trace: pick([148, 154, 164], [98, 104, 118]) },
+  }[ownOf("tiny", look).board];
   return {
+    /** What the board is made of: its green, or another colour of board. */
+    ...board,
     line: pick([62, 74, 84], [186, 200, 214]),
     sky: pick([168, 198, 214], [58, 76, 116]),
     air: pick([226, 232, 222], [70, 92, 120]),
-    board: pick([116, 164, 136], [62, 116, 98]),
-    mask: pick([88, 138, 112], [92, 156, 130]),
+    leaf: pick([88, 138, 112], [92, 156, 130]),
     copper: pick([204, 146, 100], [198, 140, 100]),
     gold: pick([222, 184, 108], [220, 180, 112]),
     tin: pick([186, 194, 202], [150, 162, 180]),
@@ -126,11 +134,11 @@ export function tinyThings(look: Look) {
       draw(g, "M12-13.4L18-15.4", 1.2, wash(ink.tin, 0.95));
       draw(g, "M-8-8L-11.6-23", 0.9, wash(ink.gold, 1));
       form(g, "M-13.6-23.4L-10-24.2L-10.6-28L-14.6-27Z", wash(ink.gold, 0.7), 0.35);
-      form(g, "M-9.4-18L11-18L9.6-3.4L-8-3.4Z", fall(g, -18, -3, wash(ink.mask, 0.7), wash(ink.mask, 0.86)), 0.55);
+      form(g, "M-9.4-18L11-18L9.6-3.4L-8-3.4Z", fall(g, -18, -3, wash(ink.leaf, 0.7), wash(ink.leaf, 0.86)), 0.55);
       // What was swept up already: fluff.
       for (const [dx, dy, r] of [[-5.4, -19, 2.8], [-0.6, -20.4, 3.6], [4.6, -19.4, 3.2], [8, -18.6, 2.2]]) disc(g, dx, dy, r, wash(ink.dust, 0.5), 0.35, r * 0.8);
       draw(g, "M-3-22q2-2 3.4 0t3.4-.4M2.4-20q2.4-1 3.4.8M-6.6-19.4q1.4-1.4 2.8 0", 0.35);
-      plate(g, -10.4, -18.4, 22.4, 2, 0.8, wash(ink.mask, 0.95), 0.45);
+      plate(g, -10.4, -18.4, 22.4, 2, 0.8, wash(ink.leaf, 0.95), 0.45);
       label(g, "GC", 1.6, -13.1, 5.8, white, "700 {} ui-monospace, monospace");
       draw(g, "M12-14L12.6-.4", 1.2, wash(ink.tin, 0.95));
       disc(g, -1, -4.8, 4.8, "rgba(0,0,0,0)", 1.5);

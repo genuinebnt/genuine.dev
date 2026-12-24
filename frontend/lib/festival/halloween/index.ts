@@ -1,5 +1,6 @@
 import { PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
+import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
 import { branches } from "../branches";
 import { TAU, glow, seeded, type Pen } from "../look";
@@ -19,6 +20,7 @@ import { pumpkins } from "./pumpkin";
 import { railings } from "./railings";
 import { halloweenStrip } from "./strip";
 import { tools } from "./tools";
+import { vineLine } from "./vine";
 
 const PERIOD = 6;
 
@@ -33,7 +35,8 @@ export const halloween: MakeCostume = (look, moving) => {
   const { web, spider, spiderOnThread } = winged;
   const gourds = pumpkins(look);
   const { pumpkin } = gourds;
-  const ironLine = railings(look, { ...winged, ...gourds });
+  const own = ownOf("halloween", look);
+  const lines = { iron_railings: railings(look, { ...winged, ...gourds }), pumpkin_vine: vineLine(look, gourds) };
   const { far, passing, lightOnGround, patch, smiling } = moonrise(look);
   const stone = [150, 150, 170];
 
@@ -85,7 +88,7 @@ export const halloween: MakeCostume = (look, moving) => {
   const { onCards, trifle } = keepsakes(look, { gourds, site });
   const card = ({ box, index, isEmpty }: Part): Drawing => {
     const reach = box.w > 300 ? 56 : 48;
-    const hasWeb = index % 3 === 2 && isEmpty({ x: box.w - reach, y: 0, w: reach, h: reach * 0.9 });
+    const hasWeb = own.webs && index % 3 === 2 && isEmpty({ x: box.w - reach, y: 0, w: reach, h: reach * 0.9 });
     const corners = (g: Pen) => {
       g.save();
       g.beginPath();
@@ -275,7 +278,7 @@ export const halloween: MakeCostume = (look, moving) => {
       };
     },
     avatar: wings,
-    rule: ironLine,
+    rule: lines[own.line],
     ring: readingMoon,
     tools: pumpkinButton,
     strip,

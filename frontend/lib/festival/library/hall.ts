@@ -1,8 +1,9 @@
+import { ownOf } from "../../themeOptions";
 import { haze, smooth, type Look, type Pen } from "../look";
 import { isCorner, THIN, type Place, type Stand, type WorldTools } from "../worldTools";
 import { floorOf, type LibraryStacks, type Reach, type Shelf, type View } from "./stacks";
 import type { Light, LibraryThings } from "./things";
-import { pushTrolley, thereAndBack } from "./walk";
+import { leftAt, pushTrolley, thereAndBack } from "./walk";
 
 /** Beside a title we stand on the floor of the hall, close to one side: the stacks go off to the left, as far as there is room. */
 const HALL: View = { vx: -330, vy: -31, drop: 25, lowest: 0, grounded: true };
@@ -24,6 +25,7 @@ type Strip = { x: number; w: number; top: number; h: number };
 
 /** The hall at the foot of the stacks: what is beside the titles of the pages, and what stands there. */
 export function hall(look: Look, things: LibraryThings, stacks: LibraryStacks) {
+  const { people: hasPeople } = ownOf("library", look);
   const { light, tone, dpr } = look;
   const { ink, pens, dark, cream, timber, brass, steel, shade, enamel, hanging, post, pile, stamp, ladder, trolley, catalogue, table, globe, stander, reader, climber, deskLamp } = things;
   const { cliff, shelves, stroke } = stacks;
@@ -186,10 +188,12 @@ export function hall(look: Look, things: LibraryThings, stacks: LibraryStacks) {
     at(g, -25, -18, 0.5, () => deskLamp(g));
   };
   const clerk = (g: Pen) => {
+    if (!hasPeople) return;
     stander(g, ink.plum, [196, 188, 180], "M.6-18.6L4.8-17.6L9-20.4", [9.4, -20.8], true);
     at(g, 9.6, -18.6, 0.4, () => stamp(g));
   };
   const borrower = (g: Pen) => {
+    if (!hasPeople) return;
     stander(g, ink.slate, [72, 56, 48], "M.4-18.6L1.6-14L6.4-13.6", [7, -13.6]);
     plate(g, 4.4, -18, 1.8, 6.6, 0.3, wash(ink.oxblood, 0.9), 0.4);
   };
@@ -216,7 +220,7 @@ export function hall(look: Look, things: LibraryThings, stacks: LibraryStacks) {
     farther: FARTHER,
     few: [[34, (g) => at(g, 0, 0, -1, () => reader(g)), 1.2]],
     // The books go back where they belong, one slow round after another, in the open floor before the catalogue.
-    moves: (g, _put, t, from) => { if (!isCorner(from)) pushTrolley(g, things, thereAndBack(t / PERIOD, ...ROUND), -11, 0.72); },
+    moves: (g, _put, t, from) => { if (!isCorner(from)) pushTrolley(g, things, hasPeople ? thereAndBack(t / PERIOD, ...ROUND) : leftAt(ROUND[0]), -11, 0.72); },
   };
   const workroom: Place = {
     stands: [[-160, (g) => at(g, 0, -13, 1, () => trolley(g)), 0.7], [-86, (g) => at(g, 0, -4, 1, () => catalogue(g)), 1], [-4, (g) => at(g, 0, -1, 1, () => binder(g)), 1.18], [44, bindery, 1.18], [120, (g) => at(g, 0, -3, 1, () => unread(g)), 1.1]],

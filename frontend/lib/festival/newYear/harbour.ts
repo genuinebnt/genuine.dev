@@ -1,4 +1,6 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
+import { timeNow } from "../clock";
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
 import { EVENING_LAMP, twilight } from "../twilight";
 import { boats } from "./boats";
@@ -20,16 +22,22 @@ export function harbour(look: Look) {
   const shed = light ? EVENING_LAMP : lamp;
   const { balloon, string } = partyPaper(look);
   const { burst } = fireworks(look);
+  const own = ownOf("new_year", look);
   const town = houses(look);
   const W = SCENE.sheet;
   /** Where each rocket bursts, how wide, in which colour, and when it goes up. */
-  const SHOTS: [number, number, number, number[], number][] = [
+  const SHOTS = [
     [1262, 46, 40, gold, 0.3],
     [1052, 40, 34, blue, 3.4],
     [1352, 62, 30, rose, 5.6],
     [962, 58, 26, gold, 8],
     [1216, 34, 36, rose, 9.6],
-  ];
+    [1130, 52, 28, mint, 1.9],
+    [1392, 40, 32, blue, 4.4],
+    [1006, 66, 24, rose, 6.7],
+    [1300, 30, 34, gold, 8.8],
+    [1176, 60, 26, blue, 11],
+  ].slice(0, { few: 2, normal: 5, many: 10 }[own.fireworks]) as [number, number, number, number[], number][];
   const BALLOONS: [number, number, number, number[]][] = [
     [1010, 84, 0.72, rose],
     [1036, 70, 0.6, blue],
@@ -165,10 +173,15 @@ export function harbour(look: Look) {
       fadeLeft(g, 790, 985);
     });
 
-  /** By night the hands go from five to twelve to twelve, as the first rocket goes up. */
+  /** How the hands stand: the reader's own time where the owner wants it, else ten past ten by day. By night the hands go from five to twelve to twelve, as the first rocket goes up. */
+  const handsAt = (t: number) => {
+    if (own.clock === "the_real_time") return timeNow();
+    if (light) return { hour: -TAU / 6 + 0.08, minute: TAU / 6 };
+    const minute = ((-1 + Math.min(1, t / 10)) * TAU) / 12;
+    return { hour: minute / 12, minute };
+  };
   const clockHands = (g: Pen, t: number) => {
-    const m = light ? TAU / 6 : ((-1 + Math.min(1, t / 10)) * TAU) / 12,
-      h = light ? -TAU / 6 + 0.08 : m / 12;
+    const { hour: h, minute: m } = handsAt(t);
     g.strokeStyle = light ? "#2c3650" : "#4a3618";
     g.lineWidth = 1.3;
     g.beginPath();

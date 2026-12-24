@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { branches, type Tip } from "../branches";
 import { cherry } from "../cherry";
@@ -508,7 +509,7 @@ export function bay(look: Look) {
     // the lanterns hang where a low twig ends
     const low = tips.filter(([, y]) => y > 40);
     const nearest = (x: number) => low.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a));
-    hooks = [1168, 1240, 1396].map(nearest);
+    hooks = ownOf("spring", look).lanterns ? [1168, 1240, 1396].map(nearest) : [];
   };
 
   const near = (g: Pen, t: number, moving: boolean) => {

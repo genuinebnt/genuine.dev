@@ -3,6 +3,7 @@ import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
 import { framedBlocks } from "./blocks";
 import { twoDigits } from "../dates";
+import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
 import { rightOfWords, roomIn } from "./room";
@@ -73,6 +74,39 @@ const HEADER_PARTS: [PartKind, string][] = [
   // Wherever it leads Home: the header, the phone's tabs, the footer and the sign-in page.
   ["mark", ".k-mk"],
 ];
+
+/** Which switch in the settings each part goes with. The admin has one for all of its pages, so a scene beside a title there asks for that. */
+const SWITCH_OF: Record<Exclude<PartKind, "panel" | "card">, Place> = {
+  tile: "cards",
+  button: "cards",
+  numeral: "cards",
+  bar: "cards",
+  tools: "cards",
+  rule: "series",
+  parts: "beside",
+  ring: "ring",
+  medal: "finished",
+  shelf: "articles",
+  heading: "admin",
+  calendar: "admin",
+  day: "admin",
+  lost: "errors",
+  search: "search",
+  lead: "search",
+  key: "search",
+  empty: "search",
+  welcome: "assistant",
+  thinking: "assistant",
+  strip: "line",
+  avatar: "logo",
+  mark: "logo",
+  date: "logo",
+};
+function switchOf(kind: PartKind, element: Element): Place {
+  if (kind === "panel") return element.closest(".sp-sheet") ? "search" : "assistant";
+  if (kind === "card") return element.closest(ARTICLE) ? "blocks" : "cards";
+  return SWITCH_OF[kind];
+}
 
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace; over: string };
 
@@ -154,9 +188,9 @@ const UNDER_TABS = ".hdr.paged > .k-line";
 /** Cards that have something on them already: a finished post has its medal, and the scene beside a title stands on the card under it. */
 const TAKEN = "section.done";
 
-function find(kinds: [PartKind, string | HTMLElement[]][]): Found[] {
+function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>): Found[] {
   const onPhone = window.matchMedia(PHONE_QUERY).matches;
-  const elements = kinds.map(([kind, where]) => [kind, typeof where === "string" ? Array.from(document.querySelectorAll<HTMLElement>(where)) : where] as const);
+  const elements = all.map(([kind, where]) => [kind, (typeof where === "string" ? Array.from(document.querySelectorAll<HTMLElement>(where)) : where).filter((element) => !off.has(switchOf(kind, element)))] as const);
   const beside = elements.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, rows]) => rows);
   const rooms = new Map(beside.map((row) => [row, roomIn(row, placeOf(row))]));
   const taken = new Set<Element>([...rooms.values()].flatMap((found) => found?.ground ?? []));
@@ -180,14 +214,14 @@ const dateToday = () => {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => twoDigits(part)).join("-");
 };
-/** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. */
-export function partsHere(admin: boolean, days: readonly string[]): Found[] {
+/** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. A part that is switched `off` is left out before it is measured. */
+export function partsHere(admin: boolean, days: readonly string[], off: ReadonlySet<Place>): Found[] {
   const page = admin ? ADMIN_PARTS : PARTS;
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
   const blocks = Array.from(document.querySelectorAll(`main ${ARTICLE}`), framedBlocks).flat();
-  return find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+  return find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
 }
 
 /**

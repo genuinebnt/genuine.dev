@@ -1,7 +1,8 @@
+import { timeNow } from "../clock";
 import type { Kit } from "../kit";
 import { seeded, type Pen, type Rgb } from "../look";
 import type { ClockPeople } from "./people";
-import { BLUED, BRASS, ENAMEL, IRON, ROSE, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n, ticking, timeNow, type ClockThings } from "./things";
+import { BLUED, BRASS, ENAMEL, IRON, ROSE, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n, ticking, type ClockThings } from "./things";
 
 /** A house: how large, how far away (`s` is how many pixels a metre is there), and what it is built of. */
 export type House = { w: number; h: number; roof: number; wall?: Rgb; tile?: Rgb; rows?: number; cols?: number; gable?: boolean; seed: number; away: number; k: Kit; s: number; smoke?: boolean };
@@ -22,11 +23,12 @@ export function chimneyOf(x: number, y: number, { w, h, roof, gable, seed, s }: 
 const leanOf = (w: number, roof: number) => Math.min(roof * 0.5, w * 0.2);
 
 /** The houses of the town, the workshop on the corner and the house of the great wheel. */
-export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, finished: number) {
+export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, { finished, smokes }: { finished: number; smokes: boolean }) {
   const { light, isLit, pick, hue, near, distant, lit, glass: glassOf, metal, shine, wheel, meshed, jewel, screw, smallClock, barDial, hands } = things;
 
   /** A thread of smoke that goes up from x, y and is gone after `high`. */
   const smoke = (g: Pen, x: number, y: number, high: number) => {
+    if (!smokes) return;
     const thread = g.createLinearGradient(0, y, 0, y - high);
     for (const [share, alpha] of [[0, 0.6], [0.5, 0.3], [1, 0]]) thread.addColorStop(share, `rgba(${pick("150,160,178", "150,158,182")},${alpha})`);
     near.draw(g, `M${n(x)} ${n(y)}c${n(high * 0.16)} ${n(-high * 0.24)} ${n(-high * 0.12)} ${n(-high * 0.4)} ${n(high * 0.05)} ${n(-high * 0.62)}q${n(high * 0.12)} ${n(-high * 0.18)} ${n(high * 0.04)} ${n(-high * 0.38)}`, high * 0.09, thread);

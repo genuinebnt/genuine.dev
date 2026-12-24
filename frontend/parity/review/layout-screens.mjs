@@ -646,6 +646,14 @@ export const SCREENS = [
       open: (p) => p.locator(".fst-pick", { hasText: festival }).click(),
     }),
   ),
+  // A switch of a theme's part turns the slideshow to a screen that shows it.
+  admin("settings-festivals-part", "/admin/settings/festivals", {
+    widths: [DESKTOP, TABLET, PHONE],
+    open: async (p) => {
+      await p.getByRole("switch", { name: "Line beside a series" }).click();
+      await p.waitForSelector(".fst-stage iframe.on[title^=Series]");
+    },
+  }),
   // One screen for each tab of the AI settings.
   ...["overview", "models", "helps", "writing", "permissions", "data"].map((tab) => admin(`settings-ai-${tab}`, `/admin/settings/ai?tab=${tab}`, { widths: [DESKTOP, PHONE] })),
 

@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP, twilight } from "../twilight";
@@ -16,6 +17,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
   const { look, ink, pens, c, dark, lit, stem, tuft, flower, umbel, ivy, trail, tree, seedling, farBird, fireflies } = plants;
   const { robot, cabbage, carrot, beans, sunflower, pumpkin, bed, slat, pot, greenhouse } = garden;
   const { light, tone, finished, hour, isLit } = look;
+  const { robot: hasRobot } = ownOf("overgrown", look);
   const { form, draw, inside, disc, plate, at, fall } = pens;
   const { aside, stamp, fadeLeft, sky, stars } = backdrop(look);
   const { wash: evening, gleam } = twilight(look, 122);
@@ -289,7 +291,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
       umbel(s, 1009, 176, 20, q, 0.7);
       for (const [x, y, h, kind] of [[1026, 176, 10, "poppy"], [1000, 180, 9, "daisy"], [1054, 176, 9, "daisy"], [990, 176, 11, "bell"]] as const) flower(s, x, y, h, kind, q);
       plot(s);
-      haze(s, ROBOT_X, ROBOT_Y, 20, 2.6, 0, light ? tone(0.6, ink.stone) : dark, 0.5);
+      if (hasRobot) haze(s, ROBOT_X, ROBOT_Y, 20, 2.6, 0, light ? tone(0.6, ink.stone) : dark, 0.5);
       lit(s, 1222, 166, 64, 0.42);
       lit(s, 1390, 170, 60, 0.42, 0.4, 1358);
       fadeScene(s, fadeLeft);
