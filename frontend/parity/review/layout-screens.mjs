@@ -859,7 +859,8 @@ export const SCREENS = [
     mock: { "/api/admin/ai/availability": ASSISTANT_READY, "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: async (p) => {
       await p.keyboard.press("Control+k");
-      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      // ⇥ asks the assistant only once the page knows its owner; before that it turns the results tabs, as it does for a reader.
+      await p.getByRole("dialog", { name: "Search" }).locator(".sp-ask").first().waitFor();
       await p.keyboard.press("Tab");
       await p.getByRole("listbox", { name: "What the assistant can do" }).waitFor();
     },
