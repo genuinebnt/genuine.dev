@@ -5,9 +5,9 @@ import { DOES, PLACES, type Place } from "../../components/admin/settings/festiv
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
 import { SCENE } from "./backdrop";
-import { drawnFor, type Costume, type Found, type LeftOut } from "./costume";
+import { drawnFor, type Costume, type LeftOut } from "./costume";
 import { fakeBrowser, notesFrom, painted, type Notes } from "./fakePen";
-import { hourAt } from "./hour";
+import { hourAt, type Hour } from "./hour";
 import { drawIcon } from "./icon";
 import { ICONS } from "./icons";
 import { lookOf } from "./look";
@@ -25,9 +25,9 @@ const NOON = new Date(2027, 2, 20, 12);
 const MIDNIGHT = new Date(2027, 2, 20, 23);
 const [DUSK, DAWN] = [new Date(2027, 2, 20, 18), new Date(2027, 2, 20, 6)];
 
-/** Home's scene for a reader who has finished a few posts. */
-const wornAt = (light: boolean, now: Date) => lookOf(light ? [250, 251, 252] : [22, 26, 34], 1, { light, hour: hourAt(now, light), finished: 5, series: { finished: 1, posts: 3 } });
-const costumes = new Map<Outfit, (light: boolean, now?: Date) => Costume>();
+/** How a reader who has finished a few posts sees a scene. */
+const wornAt = (light: boolean, hour: Hour) => lookOf(light ? [250, 251, 252] : [22, 26, 34], 1, { light, hour, finished: 5, series: { finished: 1, posts: 3 } });
+const costumes = new Map<Outfit, (light: boolean, hour?: Hour) => Costume>();
 const isLeftOut = (part: unknown): part is LeftOut => drawnFor(part) === null;
 
 beforeAll(async () => {
@@ -35,14 +35,19 @@ beforeAll(async () => {
   vi.stubGlobal("document", fakeBrowser.document);
   for (const theme of THEMES) {
     const make = await loadCostume(theme);
-    costumes.set(theme, (light, now = NOON) => make(wornAt(light, now), false));
+    costumes.set(theme, (light, hour = hourAt(NOON, light)) => make(wornAt(light, hour), false));
   }
 });
 afterAll(() => void vi.unstubAllGlobals());
 
-const sceneAt = (theme: Outfit, light: boolean, now: Date, found: Found = 0, weeks = 0): Notes => {
-  const costume = costumes.get(theme)!(light, now);
-  return notesFrom((g) => sceneOf(costume, wornAt(light, now), { along: { weeks }, found }).forEach((layer) => layer.still?.(g)));
+const sceneAt = (theme: Outfit, light: boolean, hour: Hour): Notes => {
+  const costume = costumes.get(theme)!(light, hour);
+  return notesFrom((g) => {
+    for (const { still, move } of sceneOf(costume, wornAt(light, hour), { along: { weeks: 0 }, found: 0 })) {
+      still?.(g);
+      move?.(g, 0);
+    }
+  });
 };
 const allDiffer = (pictures: Notes[]) => new Set(pictures.map((notes) => notes.join("\n"))).size === pictures.length;
 
@@ -64,7 +69,12 @@ describe.each(THEMES)("the theme %s", (theme) => {
     });
 
     it("has a dawn and a dusk of its own", () => {
-      expect(allDiffer([DUSK, DAWN, light ? NOON : MIDNIGHT].map((now) => sceneAt(theme, light, now)))).toBe(true);
+      expect(allDiffer([DUSK, DAWN, light ? NOON : MIDNIGHT].map((now) => sceneAt(theme, light, hourAt(now, light))))).toBe(true);
+    });
+
+    it("has lights that come on at dusk", () => {
+      const dusk = hourAt(DUSK, light);
+      expect(allDiffer([0, 1].map((lamps) => sceneAt(theme, light, { ...dusk, lamps })))).toBe(true);
     });
 
     it("draws the board of its error pages", () => {
