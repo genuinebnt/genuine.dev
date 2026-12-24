@@ -100,7 +100,7 @@ export default function Compare({ thread, run, onClose }: { thread: string; run:
   const choose = (at: number, id: string) => setPair(([left, right]) => (at === 0 ? [id, right === id ? left : right] : [left === id ? right : left, id]));
 
   return (
-    <div className="ag-vs" ref={root} role="dialog" aria-label="Two ways, compared">
+    <div className="ag-vs" ref={root} role="dialog" data-stays-open="" aria-label="Two ways, compared">
       <div className="hd">
         <b>Two ways, compared</b>
         <button type="button" className="k-btn" aria-pressed={marks} onClick={() => setMarks(!marks)}>
