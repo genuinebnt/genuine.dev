@@ -157,6 +157,23 @@ One run each, so the number of steps is partly chance; the size of a step is not
 - Changed because of it: names are listed in full and understood in any spelling (`calendar:set_due`); an opened tool leaves the
   list, because a small model opens whatever it reads there; the assistant is told today's date.
 
+## The six drawings of `DrawingAndMedia.html`, run live 2026-12-24
+
+A free key, two sample posts (a job queue in Postgres, a buffer pool) and eight pieces of code, first through the API and then in the
+editor itself.
+
+| Feature | First try | After the fixes |
+|---|---|---|
+| Missing cases | unreadable for every piece of code: a case's parts came side by side, not nested | a break found, run and mended in the first round for four of eight; three have no break; one says it needs a database |
+| `:::steps` | right, but added under the text it was made from | takes the text's place; once in about four runs the model only said that it had, and now it is asked to do it |
+| A drawing that follows the text | two steps, or the paragraph said twice | three to five steps in the paragraph's place, with the arrows that belong to each |
+| `@box` in `:::flow` | right on one post; two plain boxes on the other | not changed |
+| A cover from a chat | three that fit, with the reason | not changed |
+| `:::toy` | refused every time: the script rule read the toy's own code | made on both posts, in 30 to 60 seconds; one with an error in its script was sent back by the trial and came back working |
+
+What the small model still gets wrong: a drawing of what lives where can come out as two boxes with nothing in them, and it opens a tool
+it already has now and then, which costs a request.
+
 ## Mocked runs and live runs
 
 A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,

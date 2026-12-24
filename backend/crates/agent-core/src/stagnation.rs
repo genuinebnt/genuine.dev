@@ -41,6 +41,8 @@ pub enum Pattern {
         /// Tokens the model wrote since anything new appeared.
         tokens: u64,
     },
+    /// The answer says a change was made that no tool was called for.
+    UnmadeChange,
 }
 
 /// Thresholds. Defaults are chosen from replay evals later (plan §17); they are settings.

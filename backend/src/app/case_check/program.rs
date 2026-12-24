@@ -88,10 +88,11 @@ pub fn program(language: Language, code: &str, trial: &Trial) -> String {
             "{setup}\n__name__ = \"case\"\n{code}\n{arrange}\n\
              print(\"{CALLED}\")\nprint(\"{RETURNED}\" + repr({call}))\n"
         ),
+        // A timer the block left running would keep the program going long after its value is known.
         _ => format!(
             "import {{ inspect as inspectReturned }} from \"node:util\";\n{setup}\n{code}\n{arrange}\n\
              console.log(\"{CALLED}\");\n\
-             console.log(\"{RETURNED}\" + inspectReturned(await ({call}), {{ breakLength: Infinity }}));\n"
+             console.log(\"{RETURNED}\" + inspectReturned(await ({call}), {{ breakLength: Infinity }}));\nprocess.exit(0);\n"
         ),
     }
 }
@@ -167,6 +168,19 @@ pub fn read(language: Language, program: &str, trial: &Trial, report: &RunReport
     }
 }
 
+/// How many words beside a count may say what was counted, "Returns" among them.
+const WORDS_BESIDE_A_COUNT: usize = 5;
+
+/// Whether a sentence only says what was counted. The model writes it before the code has run, so one that says more is a guess:
+/// "Loops forever with {}" once stood on the card of a case that had returned. Any other value speaks for itself.
+fn names_a_count(says: &str, value: &str) -> bool {
+    value.parse::<u64>().is_ok()
+        && says.starts_with("Returns ")
+        && says.contains("{}")
+        && !says.contains(',')
+        && says.replacen("{}", "", 1).split_whitespace().count() <= WORDS_BESIDE_A_COUNT
+}
+
 /// "Returns all 3" for the value the program printed.
 fn said(value: &str, says: Option<&str>) -> String {
     let shown = match value.trim() {
@@ -174,9 +188,10 @@ fn said(value: &str, says: Option<&str>) -> String {
         "\"\"" | "''" => "an empty text",
         value => value,
     };
+    // In Rust a model often writes the placeholder the way the program prints it.
     let sentence = says
-        .map(str::trim)
-        .filter(|says| says.contains("{}"))
+        .map(|says| says.trim().replace("{:?}", "{}"))
+        .filter(|says| names_a_count(says, shown))
         .map_or_else(
             || format!("Returns {shown}"),
             |says| says.replacen("{}", shown, 1),
@@ -320,8 +335,18 @@ mod tests {
             .says
         };
         assert_eq!(of(&case, "3"), "Returns all 3");
-        case.says = Some("Returns everything".to_owned());
-        assert_eq!(of(&case, "[Job]"), "Returns [Job]");
+        case.says = Some("Returns {:?} jobs".to_owned());
+        assert_eq!(of(&case, "3"), "Returns 3 jobs");
+        assert_eq!(of(&case, "[1, 2]"), "Returns [1, 2]");
+        for guess in [
+            "Returns everything",
+            "Loops forever with {}",
+            "Returns {} batches, the last one empty",
+            "Returns {} because the hand goes round twice",
+        ] {
+            case.says = Some(guess.to_owned());
+            assert_eq!(of(&case, "3"), "Returns 3", "{guess}");
+        }
         assert_eq!(of(&case, "[]"), "Returns an empty list");
     }
 
