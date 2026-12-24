@@ -16,6 +16,7 @@ use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
 use crate::domain::festivals::FestivalSettings;
 use crate::domain::home_layout::HomeLayout;
+use crate::domain::maintenance::Maintenance;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::post_recipes::PostRecipes;
@@ -99,6 +100,14 @@ impl SiteBlob for SiteNotice {
 
     fn validate(&self) -> Result<(), DomainError> {
         SiteNotice::validate(self)
+    }
+}
+
+impl SiteBlob for Maintenance {
+    const KEY: &'static str = Maintenance::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        Maintenance::validate(self)
     }
 }
 

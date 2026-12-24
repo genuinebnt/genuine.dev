@@ -69,6 +69,8 @@ services:
       BIND_ADDR: 0.0.0.0:3001
       RUST_LOG: info
       UPLOAD_DIR: /app/uploads
+      # Whether the site is closed and which theme is on, for the page the gateway gives when nobody else answers.
+      GATEWAY_NOTES_DIR: /gateway-notes
       # Newsletter email — leave blank to log emails instead of sending (dev-style).
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -79,6 +81,7 @@ services:
       # Host bind-mount so uploads survive redeploys. On the host:
       #   mkdir -p uploads && sudo chown -R 65532:65532 uploads   (distroless nonroot)
       - ./uploads:/app/uploads
+      - gateway_notes:/gateway-notes
       - ./agent-domains:/app/agent-domains:ro
       # Read-only view of the Postgres volume so the Server view can show the free space of the
       # disk that holds the database (HOST_DATA_DISK_DIR overrides the path). Metadata only is read.
@@ -233,6 +236,7 @@ services:
       - ./gateway:/etc/caddy:ro
       # Build files of this version and of those of the last week, written by the frontend.
       - kept_build_files:/kept-build-files/_next/static:ro
+      - gateway_notes:/gateway-notes:ro
       # Static sites (landing, marginal, cairn) from the sibling `landing`
       # checkout: git@github.com:genuinebnt/landing.git cloned next to this repo.
       - ${LANDING_SITES:-../landing/sites}:/srv:ro
@@ -253,6 +257,7 @@ volumes:
   caddy_data:
   caddy_config:
   kept_build_files:
+  gateway_notes:
 
 networks:
   # API <-> runner only. `internal` means no route to the internet.

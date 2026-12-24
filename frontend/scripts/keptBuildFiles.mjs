@@ -10,17 +10,20 @@ async function filesUnder(folder) {
   return entries.filter((entry) => entry.isFile()).map((entry) => relative(folder, join(entry.parentPath, entry.name)));
 }
 
+/** What keeps its name from version to version (`backupScene.mjs`), with its compressed copy. */
+const SAME_NAME = /^backup\/(scene\.js|files\.json)(\.br)?$/;
+
 const sizeOf = (file) => stat(file).then(({ size }) => size, () => null);
 
 /**
  * Copies every file of `built` into `kept` and removes from there what no version has had for a week. A file's name says
- * what is in it, so one that is there already only has its date renewed.
+ * what is in it, so one that is there already only has its date renewed. The exceptions are in `SAME_NAME`.
  */
 export async function keepBuildFiles(built, kept, now = new Date()) {
   let added = 0;
   for (const name of await filesUnder(built)) {
     const [from, to] = [join(built, name), join(kept, name)];
-    if (await sizeOf(to) !== await sizeOf(from)) {
+    if (SAME_NAME.test(name) || await sizeOf(to) !== await sizeOf(from)) {
       await mkdir(dirname(to), { recursive: true });
       // Under its real name only once it is whole: the gateway may be asked for it at any moment.
       const unfinished = `${to}.${randomUUID()}.unfinished`;

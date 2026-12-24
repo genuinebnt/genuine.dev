@@ -47,7 +47,7 @@ export const ADMIN_PAGES: readonly { path: string; shows: string }[] = [
   { path: "/admin/settings/media", shows: "how uploads are resized" },
   { path: "/admin/settings/navigation", shows: "the header's tabs and widgets" },
   { path: "/admin/settings/newsletter", shows: "the newsletter and its digest" },
-  { path: "/admin/settings/notice", shows: "the site notice" },
+  { path: "/admin/settings/notice", shows: "the site notice, and closing the site for maintenance" },
   { path: "/admin/settings/notifications", shows: "which events notify the owner" },
   { path: "/admin/settings/packs", shows: "the assistant's packs and agents" },
   { path: "/admin/settings/publish", shows: "the GitHub mirror of published posts" },
