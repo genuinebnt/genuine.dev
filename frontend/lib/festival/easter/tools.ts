@@ -180,7 +180,8 @@ export function tools(look: Look, { shells: { egg }, grown: { blades }, living: 
     return {
       area,
       still: (g) => {
-        garden.beyond(g, room, room.floor);
+        garden.beyond.lies(g, room, room.floor);
+        garden.beyond.moves(g, room, room.floor, 0);
         ground(g, lawn, light ? 0.95 : 0.9);
         sward(g, along(0.05), along(0.95) - along(0.05), (x) => top(x) + 1, 5, 40);
         stand(g, (share, draw, size = 1) => at(g, place(share).x, place(share).y, 0, size, draw), place);

@@ -148,7 +148,7 @@ export function yard(look: Look) {
     g.fillStyle = iron;
     g.fillRect(-0.9, -29, 1.8, 30);
     fill(g, iron, "M-3 1 h6 l-1 -3 h-4 Z M-2.8 -29 h5.6 l-1.2 -1.8 h-3.2 Z");
-    fill(g, light ? DAY_LAMP : `rgb(${warm})`, "M-3.2 -39.4 h6.4 l-1.5 8.8 h-3.4 Z");
+    fill(g, light ? "#eaf1f9" : `rgb(${warm})`, "M-3.2 -39.4 h6.4 l-1.5 8.8 h-3.4 Z");
     line(g, iron, 0.7, "M-3.2 -39.4 h6.4 l-1.5 8.8 h-3.4 Z M0 -39.4 V-30.6");
     fill(g, iron, "M-4.6 -39 L0 -44 L4.6 -39 Z");
     snowLies(g, 0, -41, 7.4, 3.4);
@@ -161,7 +161,8 @@ export function yard(look: Look) {
     return {
       area,
       still: (g) => {
-        beyond(g, room, room.floor);
+        beyond.lies(g, room, room.floor);
+        beyond.moves(g, room, room.floor, 0);
         const q = seeded(14);
         for (const [share, height, near] of trees) fir(g, q, at(share), top(at(share)) + 1 + near, height, (light ? 0.64 : 0.42) * near);
         if (light) ground(g, [255, 255, 255], 1, { ink: snowEdge, strength: 0.45 });

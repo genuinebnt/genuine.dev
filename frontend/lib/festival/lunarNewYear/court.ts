@@ -234,8 +234,8 @@ export function court(look: Look) {
     for (let place = 0; place < ON_THE_WALL; place++) {
       // They come in no order a reader would notice, so the row fills evenly.
       if ((place * 7) % ON_THE_WALL >= hungFor) continue;
-      const [x, y] = place < 9 ? [HALL - 60 + place * 15, SHORE - 30] : [1286 + (place - 9) * 10, 71];
-      hang(g, x, y, 1, 0.42, Math.sin(q + place * 0.9) * 0.05);
+      const [x, y, size] = place < 9 ? [HALL - 60 + place * 15, SHORE - 30, 0.42] : [1286 + (place - 9) * 10.6, 71.4, 0.28];
+      hang(g, x, y, 1, size, Math.sin(q + place * 0.9) * 0.05);
     }
     hang(g, 1413, 61, 6, 0.9, Math.sin(q) * 0.045);
     if (!moving) return;

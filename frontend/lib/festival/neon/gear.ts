@@ -39,18 +39,22 @@ export function gear(look: Look, { ink, tube, letters }: Signs) {
     g.fill();
   };
 
+  /** What rises from the pot of a stall whose foot is at 0, 0. */
+  const steam = (g: Pen, on: number, since: number) => {
+    for (let i = 0; i < 3; i++) {
+      const u = (since * 0.35 + i / 3) % 1;
+      g.strokeStyle = `rgba(${light ? ink.wall : [230, 226, 255]},${0.42 * on * Math.sin(Math.PI * u)})`;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(9 + i * 1.6, -25 - u * 8);
+      g.bezierCurveTo(6 + i * 2, -28 - u * 8, 13 + i, -30 - u * 9, 10 + i * 1.8, -34 - u * 9);
+      g.stroke();
+    }
+  };
   /** A stall under an awning, with a pot that steams. */
   const stall = (g: Pen, x: number, y: number, s: number, on: number, since: number) =>
     at(g, x, y, s, () => {
-      for (let i = 0; i < 3; i++) {
-        const u = (since * 0.35 + i / 3) % 1;
-        g.strokeStyle = `rgba(${light ? ink.wall : [230, 226, 255]},${0.42 * on * Math.sin(Math.PI * u)})`;
-        g.lineWidth = 1.1;
-        g.beginPath();
-        g.moveTo(9 + i * 1.6, -25 - u * 8);
-        g.bezierCurveTo(6 + i * 2, -28 - u * 8, 13 + i, -30 - u * 9, 10 + i * 1.8, -34 - u * 9);
-        g.stroke();
-      }
+      steam(g, on, since);
       if (!light) glow(g, 0, -11, 24, ink.lamp, 0.26 + on * 0.2);
       for (const dx of [-14, 14]) stroke(g, [[dx, 0], [dx, -20]], 1);
       g.fillStyle = light ? "rgba(255,220,160,.5)" : `rgba(${ink.lamp},.62)`;
@@ -267,5 +271,5 @@ export function gear(look: Look, { ink, tube, letters }: Signs) {
     g.stroke();
   };
 
-  return { line, shell, steel, dark, wash, fill, plate, stroke, dot, stall, machine, cooler, drone, lens, headset, wire };
+  return { line, shell, steel, dark, wash, fill, plate, stroke, dot, steam, stall, machine, cooler, drone, lens, headset, wire };
 }

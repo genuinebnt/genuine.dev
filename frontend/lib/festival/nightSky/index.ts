@@ -286,7 +286,8 @@ export const nightSky: MakeCostume = (look, moving) => {
           // The observatory's lamp is just above the last tile.
           if (!light) rimLight(g, box, 1300 - part.sheetX, 120, 0.36, lamp);
           dust(g, box, index + 23, 6);
-          if (index % 2) drawChain(g, chain(box, index + 24, 4));
+          // In the corner of the tile: over its edge the stars would lie on the meadow.
+          if (index % 2) figure(g, FIGURES.cassiopeia, box.w - 48, 34, 0.5, 0.6);
           trifleOn.tile(g, box, index, trifle);
         },
       };

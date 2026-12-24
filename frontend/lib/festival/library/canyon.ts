@@ -29,8 +29,8 @@ const FRAME_SHAPE = "M1115.6 153L1115.6 39C1115.6 13 1131 3 1151 3C1171 3 1186.4
 const ALL_BUT_GLASS = `M700 0L1440 0L1440 161L700 161Z${GLASS_SHAPE}`;
 /** Where the book lift goes up and down. */
 const LIFT = { x: 1055, top: 26, foot: 112 } as const;
-/** Where the archivist turns round. */
-const [FAR_END, NEAR_END] = [1030, 1292];
+/** Where the archivist turns round, with the trolley still on the bridge. */
+const [FAR_END, NEAR_END] = [1040, 1292];
 
 /** Home: a footbridge across the canyon of shelves, and a window as tall as a tower at the end of it. */
 export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks) {
@@ -63,7 +63,7 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
       evening(g);
       if (light && hour.warm) {
         // From here the sun is seen for these few minutes only, low in the window.
-        const y = 74 + hour.lamps * 34;
+        const y = 74 + hour.down * 34;
         g.save();
         g.globalAlpha = hour.warm;
         glow(g, 1151, y, 52, sun, 0.9);
@@ -143,13 +143,23 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
     for (let u = x1; u <= x2; u += 25.4) g.fillRect(u - 0.6, y - 14, 1.2, 14);
     for (const [up, w] of [[14, 1.3], [9.6, 0.5], [5.2, 0.5]]) g.fillRect(x1, y - up, x2 - x1, w);
   };
+  /** Where the light between the window's bars lands on the boards: a patch for each ray, with no edge of its own. */
+  const sunOnFloor = (g: Pen) => {
+    const { x1, x2, y } = BRIDGE;
+    g.save();
+    g.beginPath();
+    g.rect(x1, y, x2 - x1, 3);
+    g.clip();
+    for (const [, , u, v] of RAYS.slice(1)) haze(g, (u + v) / 2 + lean, y + 0.6, (v - u) * 0.42, 2, 0, hour.warm ? `rgb(${sun})` : "rgb(255,248,230)", 0.75);
+    g.restore();
+  };
   const bridge = (g: Pen) => {
     const { x1, x2, y } = BRIDGE;
     for (const x of POSTS) at(g, x, y, 1, () => post(g, 32, ink.shade, x));
     plate(g, x1, y, x2 - x1, 3, 0, iron, 0.45);
     for (let u = x1 + 6; u < x2; u += 12.7) stroke(g, u, y + 3, u, y + 5 + 16 * ((u - MIDDLE) / 180) ** 2, iron, 0.5);
     draw(g, `M${x1} ${y + 21}Q${(x1 + x2) / 2} ${y - 11} ${x2} ${y + 21}`, 1.4, iron);
-    if (light) plate(g, 994 + lean, y - 0.2, 182, 1.7, 0, hour.warm ? `rgba(${sun},.7)` : "rgb(255,248,230)", 0);
+    if (light) sunOnFloor(g);
     railing(g);
   };
 

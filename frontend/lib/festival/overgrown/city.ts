@@ -242,7 +242,11 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
       const coat = c([170, 132, 100], 0.56, 0.44);
       draw(g, "M-7-9L-7.6-4.6L-7 0M-5-9L-4.4-4L-5 0M5-9L5.4-4.4L5 0M7-9.4L7.4-5L8 0", 1.1, coat);
       form(g, "M-9-13C-9-16-5-16 0-15.4C4-15 8-16.4 9.4-14C10-11 8-8.6 5-8.8C1-9-3-8-7-8.4C-9-9-9.4-11-9-13Z", coat, 0);
-      if (grazes) form(g, "M7-15C11-14 14-10 15-5L18-1.6L16-.4L12.6-3C11.6-7 9-9 6.4-9.6Z", coat, 0);
+      if (grazes) {
+        form(g, "M7-15.4C11-14.6 13.6-11 14.4-7.4L12-5.8C11-8.2 9-9.4 6.4-9.6Z", coat, 0);
+        // The head hangs forward from the neck, its ears up.
+        form(g, "M11.8-6.4C12-8.6 14.6-8.8 15.8-7.4L19.4-2.6C19.8-1.4 18.6-.4 17.4-.8L13-3.8C12-4.4 11.6-5.4 11.8-6.4ZM13-7.6L12.8-11.8L15-8.2ZM14.4-8L16.4-11.6L16.4-7Z", coat, 0);
+      }
       else form(g, "M6-14C9-16 10.6-20 11-23L12-26L13.6-23.6L17.4-21.4L16.6-19.8L13.6-20C13.4-15 11-11 7.6-9.4Z", coat, 0);
       form(g, "M-9-14.6L-10.6-11.6L-8.4-11Z", white, 0);
     });

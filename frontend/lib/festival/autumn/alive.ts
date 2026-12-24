@@ -3,17 +3,23 @@ import { kit } from "../kit";
 import { seeded, type Look, type Pen } from "../look";
 import { autumnIcon } from "./icon";
 import { autumnInks } from "./inks";
+import { wood } from "./wood";
 
-/** The heap on the bank by the hedgehog: its middle, its foot, and how wide and high it gets. */
+/** Where the hedgehog stands on the bank while it is awake. */
+const AWAKE = { x: 1338, y: 169 };
+/** The heap on the bank in front of it: its middle, its foot, and how wide and high it gets. */
 const HEAP = { x: 1282, y: 181, half: 34, high: 24 };
 const WEEKS = 9;
 const LEAF = "M0-4Q3.4-2 2.6 1Q1.6 3.4 0 4.4Q-1.6 3.4-2.6 1Q-3.4-2 0-4Z";
 
-/** The hedgehog's heap of leaves is a little larger every week, until somebody sleeps in it. On the other bank lies one acorn. */
+/** The hedgehog's heap of leaves is a little larger every week, until it goes to sleep in there. On the other bank lies one acorn. */
 export const autumnAlive = (look: Look): Alive => {
   const { light } = look;
   const { leaves, bark, acornCup } = autumnInks(look);
+  const { hedgehog } = wood(look);
   const k = kit(look, light ? [96, 66, 46] : [222, 196, 172]);
+  /** Between the leaves of the heap. The pen's own line is lighter than they are at night. */
+  const between = light ? k.line : k.wash([96, 60, 38], 0.7);
 
   const heap: Alive["tale"]["draw"] = (g, chapter) => {
     const { x, y, half, high } = HEAP;
@@ -25,9 +31,12 @@ export const autumnAlive = (look: Look): Alive => {
     for (let i = 0; i < count; i++) {
       const across = q() * 2 - 1;
       const up = (1 - i / count) * (1 - across * across) ** 0.8;
-      k.at(g, x + across * half * size, y - up * high * size, 0.8 + q() * 0.35, () => k.form(g, LEAF, k.wash(leaves[Math.floor(q() * leaves.length)], light ? 0.8 : 0.85), 0.35), q() * 6.2);
+      k.at(g, x + across * half * size, y - up * high * size, 0.8 + q() * 0.35, () => {
+        k.form(g, LEAF, k.wash(leaves[Math.floor(q() * leaves.length)], light ? 0.8 : 0.85), 0);
+        k.draw(g, LEAF, 0.35, between);
+      }, q() * 6.2);
     }
-    if (chapter < WEEKS - 1) return;
+    if (chapter < WEEKS - 1) return hedgehog(g, AWAKE.x, AWAKE.y, 1.12, 0);
     // Spines, a nose and closed eyes, and it dreams.
     const [nx, ny] = [x - 8, y - 6];
     k.form(g, `M${nx - 2} ${ny - 2}l-.6-5 3.6 3 .2-5.4 3.6 4 1.4-5 2.6 5 3-3.6 .8 5.4 3.4-2-1 5 3 .4-2.6 4.2H${nx + 4}Z`, k.wash([112, 84, 66], 0.95), 0.45);

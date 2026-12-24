@@ -540,7 +540,7 @@ export function icons(look: Look) {
     g.fill();
   };
 
-  const STOPS = [village, windmill, bridge, grove, stones, inn, lake, watchtower, ruins, mine, pass, dragonPeak, pines, camp, wizard, castle];
+  const STOPS = [village, windmill, grove, bridge, stones, inn, lake, watchtower, ruins, mine, pass, dragonPeak, pines, camp, wizard, castle];
   return { ink, line, pencil, blank, lit, wash, shape, paint, stroke, shade, windowAt, pennant, house, roundTree, pineTree, mountain, hill, tower, wall, sails, dragon, STOPS };
 }
 export type Icons = ReturnType<typeof icons>;

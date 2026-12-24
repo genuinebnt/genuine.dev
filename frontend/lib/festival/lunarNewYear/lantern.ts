@@ -31,9 +31,9 @@ export function lanterns(look: Look) {
       G.addColorStop(1, "#b8302c");
     } else {
       const mix = (on: number[], off: number[]) => `rgb(${on.map((v, i) => Math.round(off[i] + (v - off[i]) * lit)).join()})`;
-      G.addColorStop(0, mix([255, 206, 140], [128, 44, 40]));
-      G.addColorStop(0.45, mix([240, 112, 74], [112, 36, 36]));
-      G.addColorStop(1, mix([172, 44, 38], [82, 28, 30]));
+      G.addColorStop(0, mix([255, 206, 140], [180, 64, 54]));
+      G.addColorStop(0.45, mix([240, 112, 74], [158, 50, 46]));
+      G.addColorStop(1, mix([172, 44, 38], [114, 36, 36]));
     }
     g.fillStyle = G;
     g.fill();

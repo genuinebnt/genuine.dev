@@ -64,7 +64,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
   const farAway = (g: Pen) => {
     if (light && hour.warm) {
       // The sun goes down at the end of the street, half behind the tower.
-      const y = 60 + hour.lamps * 32;
+      const y = 60 + hour.down * 32;
       g.save();
       g.globalAlpha = hour.warm;
       glow(g, 1134, y, 100, sun, 0.7);
@@ -72,15 +72,15 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
       g.restore();
     }
     if (!light) {
-      glow(g, 1140, 34, 130, [150, 190, 240], 0.28);
-      disc(g, 1141, 34, 14, tone(0.88, ink.moon), 0);
-      for (const [dx, dy, r] of [[-5, -4, 2.6], [-7, 4, 1.8], [-1, 7, 2.2]]) disc(g, 1141 + dx, 34 + dy, r, tone(0.76, ink.moon), 0);
+      glow(g, 1118, 34, 130, [150, 190, 240], 0.28);
+      disc(g, 1118, 34, 14, tone(0.88, ink.moon), 0);
+      for (const [dx, dy, r] of [[-5, -4, 2.6], [-7, 4, 1.8], [-1, 7, 2.2]]) disc(g, 1118 + dx, 34 + dy, r, tone(0.76, ink.moon), 0);
     }
     form(g, "M880 110L880 88L896 88L896 80L914 80L914 90L930 90L930 74L944 71L950 74L950 92L984 92L984 78L996 78L996 92L1016 92L1016 82L1030 80L1030 90L1052 90L1052 74L1060 72L1066 76L1066 92L1092 92L1092 84L1106 84L1106 96L1130 96L1130 110ZM1204 110L1204 94L1216 94L1216 80L1226 78L1230 81L1230 92L1294 92L1294 80L1312 80L1312 92L1336 92L1336 76L1350 73L1358 76L1358 90L1382 90L1382 82L1400 82L1400 92L1444 92L1444 110Z", c(ink.far, 0.19, 0.2), 0);
     mist(g, 1000, 98, 130, 12, 0.7);
     mist(g, 1330, 96, 120, 12, 0.7);
     tower(g, 1156, VY + 2);
-    mist(g, 1160, 103, 90, 13, 0.85);
+    mist(g, 1160, 106, 90, 5, 0.6);
     const tints = [c(ink.deep, 0.36, 0.26), c(ink.deep, 0.44, 0.3), c(ink.leaf, 0.42, 0.3), c(ink.fresh, 0.44, 0.34)] as const;
     for (const [x, h, seed] of [[1068, 28, 41], [1088, 20, 6], [1104, 25, 17], [1130, 14, 9], [1188, 13, 31], [1204, 20, 22], [1220, 27, 45]]) tree(g, x, VY + 4, h, seed, { k: 0.42, size: 1.5, many: 7, levels: 3, tints });
   };
@@ -259,7 +259,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
     tuft(g, 1352, 184, 6, 9, q);
   };
 
-  const [ROBOT_X, ROBOT_Y] = [1194, 181];
+  const [ROBOT_X, ROBOT_Y] = [1202, 181];
   const still = (g: Pen) => {
     if (light) {
       stamp(g, sky(ink.sky, 0.42));

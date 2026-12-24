@@ -39,7 +39,7 @@ export const newYear: MakeCostume = (look, moving) => {
   const { burst } = fireworks(look);
   const own = ownOf("new_year", look);
   const lines = { minutes_to_midnight: minutesLine(look), paper_flags: flagLine(look) };
-  const town = houses(look);
+  const { row: town } = houses(look);
   const { far, near } = harbour(look);
   const brass = tone(light ? 0.8 : 0.72, gold);
   const angle = (t: number) => (t / (PERIOD / 2)) * TAU;

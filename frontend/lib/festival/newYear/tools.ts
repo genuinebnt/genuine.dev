@@ -20,7 +20,7 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
   const { light, tone } = look;
   const { gold, rose, blue, mint, cream, paper, lamp } = partyInks(look);
   const { bit, ribbon, balloon } = partyPaper(look);
-  const town = houses(look);
+  const { row: town } = houses(look);
   const pick = dayOrNight(look);
 
   // ── The assistant ──

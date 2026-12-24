@@ -2,12 +2,16 @@ import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill as fillPath, line as linePath } from "../pen";
 import { passed, places, traveller } from "../strip";
-import { isCorner, nightStars, type WorldTools } from "../worldTools";
+import { THIN, isCorner, nightStars, type WorldTools } from "../worldTools";
 import type { Craft } from "./craft";
 import { planets, type World } from "./planets";
 
 /** Seconds the small moon round the assistant's star takes. */
 const ORBIT = 2.4;
+/** Where the tall ship and the dish stand, a long way from the garden. */
+const [SHIP, DISH] = [-306, -616];
+/** The world with rings over the Articles title: where, and how large. */
+const RINGED = { x: -20, y: -88, size: 9 };
 /** The worlds a series' parts go past. */
 const ON_THE_WAY: readonly World[] = ["moon", "ocean", "desert", "garden", "ice"];
 
@@ -87,22 +91,42 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
       linePath(g, "#ffffff", 0.7, "M2.6 -14.2 Q6 -14.8 9.6 -17.2");
     });
   /** The tower a tall ship leans on before it goes. */
-  const gantry = (g: Pen) => {
+  const gantry = (g: Pen, isLit: boolean) => {
     const [l, r] = [11, 17];
     for (const x of [l, r]) stroke(g, [[x, 0], [x, -48]], 0.8);
     for (let y = 0; y < 48; y += 6) stroke(g, y % 12 ? [[l, -y], [r, -y - 6]] : [[r, -y], [l, -y - 6]], 0.45);
     for (const y of [-20, -40]) stroke(g, [[l, y], [6, y]], 1.3, panel);
+    lamp(g, 14, -50, 1.1, ink.coral, isLit ? 1 : 0);
+  };
+  /** The light on top of that tower where it comes and goes: `on` from 0 to 1. */
+  const warning = (g: Pen, on: number) => {
+    g.save();
+    g.globalAlpha = on;
     lamp(g, 14, -50, 1.1, ink.coral);
+    g.restore();
   };
   const landingPad = (g: Pen) => {
     g.beginPath();
     g.roundRect(-31, -2.4, 62, 3, 1);
     fill(g, panel, 0.5);
   };
-  const launch = (g: Pen) => {
-    gantry(g);
+  const launch = (g: Pen, isLit = true) => {
+    gantry(g, isLit);
     rocket(g, 0, 0);
   };
+  /** A small moon that goes round the world with rings, and out of sight behind it. */
+  const ringedMoon = (g: Pen, turn: number) =>
+    at(g, RINGED.x, RINGED.y, -0.36, 1, () => {
+      if (Math.sin(turn) < 0) {
+        g.beginPath();
+        g.rect(-40, -40, 80, 80);
+        g.arc(0, 0, RINGED.size + 0.4, 0, TAU, true);
+        g.clip();
+      }
+      g.beginPath();
+      g.arc(Math.cos(turn) * 23, Math.sin(turn) * 6.4, 1.7, 0, TAU);
+      fill(g, tone(light ? 0.3 : 0.66, ink.hull), 0.5);
+    });
 
   // ── A page that has drifted off ──
   const adrift: WorldTools["lost"] = {
@@ -293,13 +317,20 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     onward,
     shelf: {
       // Somebody out for a walk with the flag, the garden under glass they came from, and a long way on the ship and the dish.
-      stands: [[-20, (g) => world(g, "ringed", 0, -88, 9, true, 4)], [-104, (g) => dome(g, 0, 0), 2]],
-      farther: [[-306, launch, 0.9], [-616, (g) => dish(g, 0, 0, 1, 0.3), 1], [-452, (g) => world(g, "ice", 0, -94, 5, true, 6)], [-742, (g) => world(g, "ocean", 0, -62, 3.4, true, 3)]],
-      few: [[-14, (g) => dome(g, 0, 0), 1.3]],
+      stands: [[RINGED.x, (g) => world(g, "ringed", 0, RINGED.y, RINGED.size, true, 4)], [-104, (g) => dome(g, 0, 0), 2]],
+      farther: [[SHIP, (g) => launch(g, false), 0.9], [-452, (g) => world(g, "ice", 0, -94, 5, true, 6)], [-742, (g) => world(g, "ocean", 0, -62, 3.4, true, 3)]],
+      few: [[-27, (g) => dome(g, 0, 0), 1.3]],
       moves: (g, put, t, from) => {
         const wave = Math.sin((t / 1.5) * TAU) * 0.24 * smooth(Math.sin((t / 12) * TAU) * 3);
-        if (isCorner(from)) return put(28, (g) => astronaut(g, 0, 0, 1, ink.coral, wave), 0.8);
-        put(-24 + Math.sin((t / 24) * TAU) * 8, (g) => rover(g, 0, 0, 1, Math.sin((t / 8) * TAU) * 0.4), 1.2);
+        const turn = (t / 24) * TAU;
+        if (isCorner(from)) {
+          put(38, (g) => astronaut(g, 0, 0, 1, ink.coral, wave), 0.8);
+          return put(8 + Math.sin(turn) * 11, (g) => rover(g, 0, 0, 1, Math.sin(turn * 3) * 0.4), 0.7);
+        }
+        ringedMoon(g, turn + 2.4);
+        if (SHIP > from + THIN) put(SHIP, (g) => warning(g, smooth(Math.cos(turn * 8) * 2 + 0.9)), 0.9);
+        if (DISH > from + THIN) put(DISH, (g) => dish(g, 0, 0, 1, 0.3 + Math.sin(turn) * 0.4));
+        put(-24 + Math.sin(turn) * 8, (g) => rover(g, 0, 0, 1, Math.sin(turn * 3) * 0.4), 1.2);
         put(138, (g) => {
           flag(g, 1.1);
           astronaut(g, -8, 0, 1, ink.coral, wave);

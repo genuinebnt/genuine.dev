@@ -8,6 +8,8 @@ export type Hour = {
   warm: number;
   /** Whether the sun is coming up, not going down. */
   rising: boolean;
+  /** How far the sun has gone down, 0 to 1. */
+  down: number;
   /** How many of the lamps are on, 0 to 1. */
   lamps: number;
   /** From dusk to dawn. */
@@ -45,9 +47,13 @@ export function sunOn(now: Date): { rise: number; set: number } {
 
 const share = (value: number) => Math.min(1, Math.max(0, value));
 
+/** In the light look the first lamp comes on at `from` this much warmth in the sky, and all are on at `all`. */
+const LAMPLIGHT = { from: 0.4, all: 0.85 };
+
 /**
  * The hour as a scene shows it. The light look is daytime and the dark one night whatever the clock says; round sunrise and sunset both
- * warm up, and the lamps come on or go out one by one. In the light look they stay on until morning.
+ * warm up and the lamps come on or go out one by one. The light look is day again after that, so there its lamps burn only while the sky
+ * is warm: under a noon sky they look like a fault.
  */
 export function hourAt(now: Date, light: boolean): Hour {
   const { rise, set } = sunOn(now);
@@ -55,17 +61,17 @@ export function hourAt(now: Date, light: boolean): Hour {
   const [dawn, dusk] = [(minutes - rise + BEFORE.rise) / LASTS, (minutes - set + BEFORE.set) / LASTS];
   const isDawn = dawn > 0 && dawn < 1;
   const isDusk = dusk > 0 && dusk < 1;
-  const isNight = dusk >= 1 || dawn <= 0;
-  const isLate = minutes < SMALL_HOURS_END;
   if (isDawn || isDusk) {
     const gone = isDawn ? dawn : dusk;
-    const on = share((gone - 0.15) / 0.65);
-    return { warm: Math.sin(Math.PI * gone) ** 0.75, rising: isDawn, lamps: isDawn ? 1 - on : on, isEvening: isDusk, isLate: false };
+    const warm = Math.sin(Math.PI * gone) ** 0.75;
+    const moved = share((gone - 0.15) / 0.65);
+    const down = isDawn ? 1 - moved : moved;
+    return { warm, rising: isDawn, down, lamps: light ? share((warm - LAMPLIGHT.from) / (LAMPLIGHT.all - LAMPLIGHT.from)) : down, isEvening: isDusk, isLate: false };
   }
-  return { warm: 0, rising: false, lamps: light && !isNight ? 0 : 1, isEvening: !light || isNight, isLate };
+  return light ? plainHour(light) : { ...plainHour(light), isLate: minutes < SMALL_HOURS_END };
 }
 /** Away from Home nothing follows the clock. */
-export const plainHour = (light: boolean): Hour => ({ warm: 0, rising: false, lamps: light ? 0 : 1, isEvening: !light, isLate: false });
+export const plainHour = (light: boolean): Hour => ({ warm: 0, rising: false, down: light ? 0 : 1, lamps: light ? 0 : 1, isEvening: !light, isLate: false });
 export const isSameHour = (a: Hour, b: Hour) => (Object.keys(a) as (keyof Hour)[]).every((key) => a[key] === b[key]);
 
 /** Milliseconds until a scene may look different. */

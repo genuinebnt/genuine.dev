@@ -35,7 +35,7 @@ export function ninjaThings(look: Look) {
   const skin = light ? "#f0c9a4" : "#cfa483";
 
   // ── The people: hoods, no faces but the eyes ──
-  type Pose = "stand" | "sit" | "leap";
+  type Pose = "stand" | "sit" | "leap" | "cling";
   /** Sizes as if about 24 tall; the feet (or, hanging, the rope's foot) at x, y. */
   const figure = (g: Pen, x: number, y: number, s: number, colour: Rgb, pose: Pose = "stand", tail = 0, blink = 0) =>
     at(g, x, y, s, () => {
@@ -74,6 +74,16 @@ export function ninjaThings(look: Look) {
         at(g, 3.6, 0, 1, () => head(-19));
         return;
       }
+      if (pose === "cling") {
+        // Knees up, hands and feet round a stem on their left.
+        const limbs = "M-2.6-13.4C-5-13-6.6-14.4-8.4-15.6M3-12.6C0-10.6-5-10.4-8.4-11M-1.6-6.6C1-4.6-3-5.4-8.4-6.4M2.4-6.8C5.4-1.6-2-2-8.4-2.6";
+        draw(g, limbs, 3, line);
+        draw(g, limbs, 2.1, wash(colour, 1));
+        form(g, "M-4-5.6C-4.8-12-3.6-15.6 0-15.6C3.6-15.6 4.8-12 4-5.6Z", cloth, 0.6);
+        draw(g, "M-4.2-8L4.2-8", 1.2, band);
+        head(-19);
+        return;
+      }
       form(g, "M-3.6-9L-4-.6L-1-.6L-.2-6L.2-6L1-.6L4-.6L3.6-9Z", cloth, 0.55);
       form(g, "M-4.4-7.6C-5-13-3.6-15.6 0-15.6C3.6-15.6 5-13 4.4-7.6Z", cloth, 0.6);
       draw(g, "M-4.4-8.4L4.4-8.4", 1.2, band);
@@ -104,7 +114,7 @@ export function ninjaThings(look: Look) {
     at(g, x, y, s, () => {
       // One that has been hung up is seen by day too; it burns after dark, each from its own minute on.
       const burns = on && isLit(x);
-      if (burns) glow(g, 0, 5, light ? 22 : 18, light ? EVENING_LAMP : ink.lamp, light ? 0.75 : 0.5);
+      if (burns) glow(g, 0, 5, light ? 11 : 15, light ? EVENING_LAMP : ink.lamp, 0.5);
       draw(g, "M0-2.4L0 0", 0.6);
       const skinColour = burns ? (light ? "#ffbe4e" : "#ffcf88") : on && light ? tone(0.74, ink.gold) : tone(light ? 0.12 : 0.3, ink.wall);
       form(g, "M-2.2.8C-5 2.6-5 8.4-2.2 10L2.2 10C5 8.4 5 2.6 2.2.8Z", skinColour, 0.55);
@@ -245,7 +255,7 @@ export function ninjaThings(look: Look) {
       draw(g, `M${w / 2 + 2} -8q4 1 3.4 5t3 2.6`, 0.9, wash(ink.red, 0.9));
     });
   /** Someone deep in thought, who rises a little when looked at. */
-  const calm: Awake = (g, x, on, since) => {
+  const calm = (g: Pen, x: number, on: number, since: number, tail = Math.sin(since * 2) * 0.8 * on) => {
     at(g, x, 0.4, 1, () => {
       form(g, "M-10 0C-11-3.6-6-6 0-6C7-6 11-4 10.4 0Z", tone(light ? 0.36 : 0.4, ink.cliff), 0.6);
       form(g, "M-8-3.4C-5-6 0-6.4 4-5.6C1-4-4-3-8-3.4Z", tone(light ? 0.5 : 0.46, ink.moss), 0);
@@ -258,7 +268,7 @@ export function ninjaThings(look: Look) {
         g.ellipse(0, -6, 6 + u * 9, 1.4 + u * 2, 0, 0, TAU);
         g.stroke();
       }
-      figure(g, 0, -5.4 - up, 0.98, ink.plum, "sit", Math.sin(since * 2) * 0.8 * on, 0.8);
+      figure(g, 0, -5.4 - up, 0.98, ink.plum, "sit", tail, 0.8);
     });
   };
   /** A tanuki in a travelling hat, with a flask of tea. */

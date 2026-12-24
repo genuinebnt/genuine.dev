@@ -36,7 +36,7 @@ const chimneyTop = ({ wall, roof, kind }: House) => wall + roof + (kind === "lon
 /** The houses in the order their windows are lit: outwards from the cabin, the church last. */
 const HOUSES: House[] = [
   {
-    x: 1222, w: 27, wall: 21, roof: 16, ink: CREAM, kind: "gable", framed: true, door: -8, chimney: 7,
+    x: 1222, w: 27, wall: 21, roof: 16, ink: CREAM, kind: "gable", framed: true, door: -8, chimney: -7,
     panes: [{ x: 1.4, y: -9.6, w: 4.6, h: 5.4 }, { x: 7.6, y: -9.6, w: 4.6, h: 5.4 }, { x: -6.6, y: -18.6, w: 4.2, h: 4.8 }, { x: 2.4, y: -18.6, w: 4.2, h: 4.8 }],
   },
   {
@@ -367,8 +367,8 @@ export function village(look: Look, slope: Slope) {
       for (let u = -1; u <= 1.001; u += 0.2) along.push([u * (w / 2 + 2), -wall - roof + Math.abs(u) ** 0.9 * (roof + 3.4) + 1.4]);
     else for (let x = kind === "church" ? -w / 2 + 12 : -w / 2 - 1; x <= w / 2 + 2; x += 3.6) along.push([x, -wall + 2.8]);
     along.forEach(([x, y], k) => {
-      const ink = [warm, [230, 92, 88], [132, 188, 232], [124, 196, 140]][k % 4];
-      if (!light) glow(c, x, y, 3.6, ink, 0.42);
+      const ink = [light ? [255, 200, 92] : warm, [230, 92, 88], [132, 188, 232], [124, 196, 140]][k % 4];
+      if (hour.lamps) glow(c, x, y, 3.6, ink, light ? 0.3 : 0.42);
       c.fillStyle = light ? `rgb(${ink.map((v) => Math.round(v * 0.88))})` : `rgb(${ink})`;
       c.beginPath();
       c.arc(x, y, 0.95, 0, TAU);

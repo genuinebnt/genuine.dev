@@ -3,11 +3,14 @@ import { putSprite, spriteOf } from "../sprite";
 import { EVENING_LAMP } from "../twilight";
 import { valentineInks } from "./inks";
 
-/** Where the water lilies lie, in the order they open: x, and how far below the far shore. */
+/** Where the water lilies lie, in the order they open: x, and how far below the far shore. They lie clear of each other, the nest and the birds. */
 const LILIES = [
-  [1062, 24], [1282, 26], [1012, 34], [1322, 38], [1096, 13], [1258, 12], [980, 22], [1352, 24], [1034, 45], [1296, 48],
-  [930, 34], [1400, 30], [1080, 41], [1270, 38], [956, 46], [1372, 44], [1004, 14], [1330, 14], [906, 24], [1424, 46],
+  [1282, 26], [980, 22], [1322, 38], [956, 46], [1258, 12], [1004, 14], [1352, 24], [930, 34], [1400, 30], [906, 24],
+  [1372, 44], [1330, 14], [1296, 48], [1424, 46], [1270, 38], [1096, 13], [909, 44], [1304, 15], [1387, 13], [934, 15],
 ].map(([x, down], place) => ({ x, down, place }));
+
+/** How far a candle shines: just past its own petals, so twenty of them stay twenty lights. */
+const GLOW = 9;
 
 /** Water lilies, closed on their pads until a post is finished: then one opens, and in the evening a candle is lit in it. */
 export function lilies(look: Look, shore: number) {
@@ -69,11 +72,11 @@ export function lilies(look: Look, shore: number) {
     if (burns) candleOnWater(g);
     pad(g);
     if (burns) {
-      const G = g.createRadialGradient(0, -2, 0, 0, -2, 14);
+      const G = g.createRadialGradient(0, -2, 0, 0, -2, GLOW);
       G.addColorStop(0, `rgba(${shed},${light ? 0.45 : 0.6})`);
       G.addColorStop(1, `rgba(${shed},0)`);
       g.fillStyle = G;
-      g.fillRect(-14, -16, 28, 28);
+      g.fillRect(-GLOW, -2 - GLOW, GLOW * 2, GLOW * 2);
     }
     petals(g, 7, 5.6, 1.5);
     petals(g, 5, 5, 3);
@@ -88,6 +91,7 @@ export function lilies(look: Look, shore: number) {
   const furthestFirst = [...LILIES].sort((a, b) => a.down - b.down);
   /** `sway` is an angle that comes round once in each loop. */
   return (g: Pen, sway: number) => {
-    for (const { x, down, place } of furthestFirst) putSprite(g, place >= look.finished ? bud : isLit(x) ? candle : flower, x + Math.sin(sway + x) * 1.2, shore + down, 0.66 + down * 0.014);
+    for (const { x, down, place } of furthestFirst)
+      putSprite(g, place >= look.finished ? bud : isLit(x) ? candle : flower, x + Math.sin(sway + x) * 1.2, shore + down, 0.66 + down * 0.014);
   };
 }

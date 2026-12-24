@@ -23,15 +23,15 @@ export function harbour(look: Look) {
   const { balloon, string } = partyPaper(look);
   const { burst } = fireworks(look);
   const own = ownOf("new_year", look);
-  const town = houses(look);
+  const { row: town, hotel } = houses(look);
   const W = SCENE.sheet;
-  /** Where each rocket bursts, how wide, in which colour, and when it goes up. */
+  /** Where each rocket bursts, how wide, in which colour, and when it goes up. The first five are clear of the year on its roof and of the lights over it. */
   const SHOTS = [
-    [1262, 46, 40, gold, 0.3],
-    [1052, 40, 34, blue, 3.4],
+    [1082, 48, 38, gold, 0.3],
+    [1020, 42, 34, blue, 3.4],
     [1352, 62, 30, rose, 5.6],
     [962, 58, 26, gold, 8],
-    [1216, 34, 36, rose, 9.6],
+    [1292, 60, 27, rose, 9.6],
     [1130, 52, 28, mint, 1.9],
     [1392, 40, 32, blue, 4.4],
     [1006, 66, 24, rose, 6.7],
@@ -41,8 +41,8 @@ export function harbour(look: Look) {
   const BALLOONS: [number, number, number, number[]][] = [
     [1010, 84, 0.72, rose],
     [1036, 70, 0.6, blue],
-    [1276, 38, 0.95, gold],
-    [1298, 52, 0.8, rose],
+    [1277, 55, 0.95, gold],
+    [1308, 62, 0.8, rose],
     [930, 56, 0.5, mint],
   ];
 
@@ -146,6 +146,7 @@ export function harbour(look: Look) {
       town(g, 31, 790, 1450, QUAY + 1, 22, 58, 0.13, [0.1, 0.2], (x) => 0.62 + 0.38 * Math.exp(-(((x - 1200) / 190) ** 2)));
       clockTower(g);
       town(g, 12, 930, 1118, QUAY + 1, 14, 40, light ? 0.24 : 0.2, [0.12, 0.34]);
+      hotel(g, QUAY + 1, light ? 0.19 : 0.165, [0.12, 0.34]);
       town(g, 45, 1172, 1452, QUAY + 1, 18, 54, light ? 0.24 : 0.2, [0.12, 0.34], (x) => 0.7 + 0.3 * Math.sin((x - 1172) / 70));
       quay(g);
       fadeLeft(g, 790, 985);

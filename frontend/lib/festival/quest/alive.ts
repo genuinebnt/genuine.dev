@@ -8,6 +8,9 @@ import { questInks } from "./inks";
 const ISLE = { x: 908, y: 176 };
 const COAST = "M-26 3C-29-3-22-8-15-8C-11-13-3-12 1-10C8-14 19-11 22-6C30-5 29 3 22 5C15 11 6 7 0 9C-8 12-22 10-26 3Z";
 
+/** Where the cross is, and what comes of digging there. */
+export const DIG = { x: 1093, y: 176 };
+
 /** Off the coast an island is put on the map, one voyage at a time. In the grass by the road a cross marks a spot nobody has dug at. */
 export const questAlive = (look: Look): Alive => {
   const { light, tone } = look;
@@ -72,7 +75,7 @@ export const questAlive = (look: Look): Alive => {
     });
 
   const cross: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1100, 173, 0.8, () => {
+    k.at(g, DIG.x, DIG.y, 0.8, () => {
       if (!found) return k.draw(g, "M-4-2.6L4 2.6M4-2.6L-4 2.6", 1.7, k.wash(ink.trail, light ? 0.62 : 0.7));
       k.disc(g, 1, 1, 12, k.wash([96, 70, 50], light ? 0.78 : 0.7), 0.7, 4);
       k.form(g, "M10 3C11-3 15-5 18-3.6C22-5 25-1 26 3.6Q18 6 10 3Z", k.wash(ink.wood, 0.7), 0.6);
@@ -103,6 +106,6 @@ export const questAlive = (look: Look): Alive => {
       face: { up: 27, size: 1.1, ink: "#4c3423" },
     },
     tale: { chapters: 13, draw: isle },
-    secret: { spot: { x: 1082, y: 146, w: 36, h: 28 }, draw: cross },
+    secret: { spot: { x: 1075, y: 147, w: 36, h: 28 }, draw: cross },
   };
 };

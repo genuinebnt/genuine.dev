@@ -7,9 +7,11 @@ import { libraryInks as ink, libraryPaint } from "./things";
 /** The bridge's floor, and the rail along it. */
 const FLOOR = 160;
 const RAIL = 145.6;
+/** Where the books that came back stand: in the daylight, clear of the lamp's post, and as large as those on the trolley. */
+const RETURNED = { x: 1088, size: 0.56 } as const;
 const COVERS: readonly Rgb[] = [ink.oxblood, ink.navy, ink.ochre, ink.moss, ink.plum, ink.slate, ink.leather];
 
-/** On the bridge the books that people bring back pile up over the weeks. On its rail somebody has left the one they were reading. */
+/** At the back of the bridge, where the trolley goes past in front of them, the books that people bring back pile up over the weeks. On its rail somebody has left the one they were reading. */
 export const libraryAlive = (look: Look): Alive => {
   const { light, isLit } = look;
   const { lampLight } = libraryPaint(look);
@@ -22,10 +24,10 @@ export const libraryAlive = (look: Look): Alive => {
     k.plate(g, x + w / 2 - 2.2, y - h + 0.7, 2, h - 1.4, 0, paper, 0);
     k.draw(g, `M${x - w / 2 + 2.4} ${y - h + 0.5}V${y - 0.5}`, 0.5, k.wash(ink.brass, 1));
   };
-  /** One pile, `count` high; gives back where its top is. */
+  /** One pile, `count` high, its foot at 0; gives back where its top is. */
   const pile = (g: Pen, x: number, count: number, seed: number) => {
     const q = seeded(seed);
-    let y = FLOOR;
+    let y = 0;
     for (let i = 0; i < count; i++) {
       const h = 2.6 + q() * 1.3;
       lying(g, x + (q() - 0.5) * 3, y, 12 + q() * 3.4, h, COVERS[(i * 3 + seed) % COVERS.length]);
@@ -34,32 +36,35 @@ export const libraryAlive = (look: Look): Alive => {
     return y;
   };
   const returned: Alive["tale"]["draw"] = (g, chapter) => {
-    if (isLit(1056)) glow(g, 1096, 150, 34, lampLight, light ? 0.3 : 0.16);
-    const first = pile(g, 1092, Math.min(8, 1 + chapter), 3);
-    const top = pile(g, 1110, Math.max(0, Math.min(4, chapter - 5)), 8);
-    if (chapter > 8) {
-      // One stands and leans on the rest.
-      k.at(g, 1079, FLOOR, 1, () => {
-        k.plate(g, -1.8, -13, 3.6, 13, 0.5, cover(ink.moss), 0.5);
-        k.draw(g, "M-1.8-10H1.8M-1.8-3H1.8", 0.5, k.wash(ink.brass, 1));
-      }, 0.3);
-    }
-    if (chapter > 9) {
-      // The house cat has found the warmest place, and sleeps curled up on it.
-      k.at(g, 1110, top, 0.86, () => {
-        const fur = cover([214, 206, 204]);
-        const dim = cover([158, 150, 154]);
-        k.form(g, "M-8 0C-10-6-4-10.4 2-10C8-9.4 11-5 9.6 0Z", fur, 0.7);
-        k.draw(g, "M1.4-9.8Q2.6-7.6 1.6-5.4M4.8-9Q6-7 5-4.8M7.6-7Q8.6-5.4 7.8-3.6", 0.9, dim);
-        k.form(g, "M-11-4L-11.4-9.6L-8.6-7.6H-5.4L-2.6-9.6L-3-4Q-3.2-.2-7-.2T-11-4Z", fur, 0.7);
-        k.draw(g, "M-9.6-4.2q1 1 2 0M-6.4-4.2q1 1 2 0", 0.7, light ? "#2c262c" : "#120e12");
-        k.form(g, "M-7.6-2.6h1.2l-.6.8Z", cover([196, 132, 130]), 0);
-        k.form(g, "M9.8-2.6Q9 .6 3 .6Q-1.6.6-3.6-.8Q-3.6-2.6-2-2.6Q3-1.4 7.4-4Z", fur, 0.6);
-        k.draw(g, "M-1.8-2.2l-.2 2M.6-1.8v2", 0.8, dim);
-      });
-    }
-    // Somebody left a slip in the middle of the pile: this one next.
-    if (chapter > 10) k.form(g, `M1086 ${first + 7}h-6l1.4 1.5-1.4 1.5h6Z`, k.wash(ink.mustard, 1), 0.3);
+    if (isLit(1056)) glow(g, RETURNED.x, FLOOR - 10, 34, lampLight, light ? 0.3 : 0.16);
+    k.at(g, RETURNED.x, FLOOR, RETURNED.size, () => {
+      const first = pile(g, -9, Math.min(12, 2 + chapter), 3);
+      // High enough at the end for the cat to lie above the rail.
+      const top = pile(g, 9, Math.max(0, Math.min(8, (chapter - 5) * 2)), 8);
+      if (chapter > 8) {
+        // One stands and leans on the rest.
+        k.at(g, -22, 0, 1, () => {
+          k.plate(g, -1.8, -13, 3.6, 13, 0.5, cover(ink.moss), 0.5);
+          k.draw(g, "M-1.8-10H1.8M-1.8-3H1.8", 0.5, k.wash(ink.brass, 1));
+        }, 0.3);
+      }
+      if (chapter > 9) {
+        // The house cat has found the warmest place, and sleeps curled up on it.
+        k.at(g, 9, top, 0.86, () => {
+          const fur = cover([214, 206, 204]);
+          const dim = cover([158, 150, 154]);
+          k.form(g, "M-8 0C-10-6-4-10.4 2-10C8-9.4 11-5 9.6 0Z", fur, 0.7);
+          k.draw(g, "M1.4-9.8Q2.6-7.6 1.6-5.4M4.8-9Q6-7 5-4.8M7.6-7Q8.6-5.4 7.8-3.6", 0.9, dim);
+          k.form(g, "M-11-4L-11.4-9.6L-8.6-7.6H-5.4L-2.6-9.6L-3-4Q-3.2-.2-7-.2T-11-4Z", fur, 0.7);
+          k.draw(g, "M-9.6-4.2q1 1 2 0M-6.4-4.2q1 1 2 0", 0.7, light ? "#2c262c" : "#120e12");
+          k.form(g, "M-7.6-2.6h1.2l-.6.8Z", cover([196, 132, 130]), 0);
+          k.form(g, "M9.8-2.6Q9 .6 3 .6Q-1.6.6-3.6-.8Q-3.6-2.6-2-2.6Q3-1.4 7.4-4Z", fur, 0.6);
+          k.draw(g, "M-1.8-2.2l-.2 2M.6-1.8v2", 0.8, dim);
+        });
+      }
+      // Somebody left a slip in the middle of the pile: this one next.
+      if (chapter > 10) k.form(g, `M-15 ${first + 7}h-6l1.4 1.5-1.4 1.5h6Z`, k.wash(ink.mustard, 1), 0.3);
+    });
   };
 
   const left: Alive["secret"]["draw"] = (g, found) =>

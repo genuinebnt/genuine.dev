@@ -2,7 +2,7 @@ import { ownOf } from "../../themeOptions";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import { gathers, isCorner, type WorldTools } from "../worldTools";
+import { THIN, gathers, isCorner, type WorldTools } from "../worldTools";
 import type { NinjaThings } from "./things";
 
 /** Seconds a throwing star takes once round the assistant's star. */
@@ -130,8 +130,20 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     }
     g.restore();
   };
-  const flock = (g: Pen) => {
-    for (const [x, y, s] of [[0, -88, 1], [15, -94, 0.8], [27, -87, 0.8], [-150, -72, 0.6], [-162, -76, 0.5]]) at(g, x, y, s, () => draw(g, "M-6-2.4Q-3-3.4 0 0Q3-3.4 6-2.4", 1, tone(light ? 0.5 : 0.56, ink.cliff)));
+  /** Birds in front of the mountains, in wide slow rounds: they glide, and beat their wings now and then. */
+  const flock = (g: Pen, from: number, turn: number) => {
+    for (const [i, [x, y, s]] of [[-566, -88, 1], [-551, -94, 0.8], [-539, -87, 0.8], [-716, -72, 0.6], [-728, -76, 0.5]].entries()) {
+      if (x < from + THIN) continue;
+      const own = turn * 2 - i * 0.1;
+      const lift = Math.sin(turn * 45 + i * 2) * 1.6 * smooth(Math.sin(turn * 7 + i) * 2 + 0.6);
+      const tip = (lift - 2.4).toFixed(1);
+      at(g, x + (Math.sin(own) + Math.sin(i * 0.1)) * 52 * s, y + Math.sin(own * 2) * 3 * s, s, () => draw(g, `M-6 ${tip}Q-3-3.4 0 0Q3-3.4 6 ${tip}`, 1, tone(light ? 0.5 : 0.56, ink.cliff)));
+    }
+  };
+  /** The bamboo in the wind: its tips move and its feet do not. */
+  const swaying = (turn: number) => (g: Pen) => {
+    g.transform(1, 0, Math.sin(turn * 9) * 0.02 + Math.sin(turn * 14) * 0.014, 1, 0, 0);
+    grove(g);
   };
   /** The one you were looking for has left this in their place. */
   const log = (g: Pen, number = "404") => {
@@ -308,19 +320,23 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     shelf: {
       // One yard: the house against the bamboo, the old pine over its roof, and somebody very quiet under it.
       stands: [
-        [-158, grove, 1.2],
         [-86, home, 1.7],
         [92, (g) => pine(g, 0, 0, 1), 2],
         [6, stoneLantern, 0.8],
       ],
       // Where the others practise, down in the valley and well out of the way of anyone who thinks.
-      farther: [[-404, (g) => hamlet(g, true), 0.72], [-690, hamlet, 0.46], [-566, flock, 1]],
-      few: [[-24, grove, 0.7], [18, (g) => calm(g, 0, 0, 0), 1.3]],
+      farther: [[-404, (g) => hamlet(g, true), 0.72], [-690, hamlet, 0.46]],
+      few: [],
       moves: (g, put, t, from) => {
-        if (isCorner(from)) return;
-        // Whoever sits still for long enough leaves the ground, twice in every round.
+        const turn = (t / PERIOD) * TAU;
+        // Whoever sits still for long enough leaves the ground, twice in every round. The wind has their scarf all the while.
         const u = (t / PERIOD * 2) % 1;
-        put(58, (pen) => calm(pen, 0, smooth((u - 0.3) / 0.12) * (1 - smooth((u - 0.76) / 0.12)), t), 1.05);
+        const inThought = (pen: Pen) => calm(pen, 0, smooth((u - 0.3) / 0.12) * (1 - smooth((u - 0.76) / 0.12)), t, Number((Math.sin(turn * 20) * 0.7).toFixed(1)));
+        const [bamboo, size] = isCorner(from) ? [-24, 0.7] : [-158, 1.2];
+        put(bamboo, swaying(turn), size);
+        if (isCorner(from)) return put(18, inThought, 1.3);
+        flock(g, from, turn);
+        put(58, inThought, 1.05);
         for (const [i, [x, begins]] of LEAVES.entries()) leaf(g, x, (t - begins) / FALL, i);
       },
     },

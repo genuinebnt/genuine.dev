@@ -37,7 +37,7 @@ export function skyThings(look: Look) {
   /** A small lamp that is on after dark; by day only its colour shows. */
   const beacon = (g: Pen, x: number, y: number, r: number, colour: Rgb, reach: number, place = x) => {
     const isOn = isLit(place);
-    if (light && isOn) glow(g, x, y, reach, colour, 0.6);
+    if (light && isOn) glow(g, x, y, reach, colour, 0.3);
     lamp(g, x, y, r, colour, light || isOn ? 1 : 0, reach);
   };
 
@@ -86,19 +86,28 @@ export function skyThings(look: Look) {
       tree(g, 21, 0, 2.4 + on * 0.5, ink.leaf);
       draw(g, "M-6-13C-9-12-9.4-9-8-7", 1.6);
     });
-  const turbine: Awake = (g, x, y, s, on, since) =>
+  /** A wind wheel without its wheel, for a place where that turns. */
+  const mast = (g: Pen, x: number, y: number, s: number) =>
     hasTurbines &&
     at(g, x, y, s, () => {
       form(g, "M-7 0C-5-2.6 5-2.6 7 0Z", shade, 0.5);
       form(g, "M-1.3-1.4L-.7-22L.7-22L1.3-1.4Z", white, 0.55);
+      bush(g, -6, 0.4, 2);
+      bush(g, 6.4, 0.4, 1.5);
+    });
+  /** The wheel of a `mast` that stands at x, y. */
+  const vanes = (g: Pen, x: number, y: number, s: number, turn: number) =>
+    hasTurbines &&
+    at(g, x, y, s, () =>
       at(g, 0, -22.4, 1, () => {
         for (let i = 0; i < 3; i++) at(g, 0, 0, 1, () => form(g, "M-.8 0C-2-4-1-9 .4-12C1.4-8 1.4-4 .8 0Z", white, 0.5), (i * TAU) / 3);
         disc(g, 0, 0, 1.5, wash(ink.coral, 0.8), 0.45);
-      }, 0.4 + since * 3 * on);
-      bush(g, -6, 0.4, 2);
-      bush(g, 6.4, 0.4, 1.5);
-      if (!light) lamp(g, 0, -22.4, 0.6, ink.coral, 1, 7);
-    });
+        if (!light) lamp(g, 0, 0, 0.6, ink.coral, 1, 7);
+      }, 0.4 + turn));
+  const turbine: Awake = (g, x, y, s, on, since) => {
+    mast(g, x, y, s);
+    vanes(g, x, y, s, since * 3 * on);
+  };
   /** A taxi with no wheels. */
   const pod: Awake = (g, x, y, s, on, since) => {
     const up = 2.4 + on * 6 + Math.sin(since * 2.2) * 1.2 * on;
@@ -177,7 +186,7 @@ export function skyThings(look: Look) {
       }
     });
     draw(g, `M${x} ${y - h}L${x} ${y - h - 8}`, 0.7);
-    beacon(g, x, y - h - 8.4, 0.9, ink.coral, 9);
+    beacon(g, x, y - h - 8.4, 0.9, ink.coral, 6);
   };
   const greenhouse = (g: Pen, x: number, y: number, r: number) => {
     const d = `M${x - r} ${y}C${x - r} ${y - r * 1.3} ${x + r} ${y - r * 1.3} ${x + r} ${y}Z`;
@@ -189,12 +198,22 @@ export function skyThings(look: Look) {
     form(g, d, "rgba(255,255,255,.12)", 0.6);
     draw(g, `M${x} ${y - r * 0.98}L${x} ${y}M${x - r * 0.88} ${y - r * 0.5}L${x + r * 0.88} ${y - r * 0.5}M${x} ${y - r * 0.98}C${x - r * 0.5} ${y - r * 0.8} ${x - r * 0.52} ${y - r * 0.2} ${x - r * 0.52} ${y}M${x} ${y - r * 0.98}C${x + r * 0.5} ${y - r * 0.8} ${x + r * 0.52} ${y - r * 0.2} ${x + r * 0.52} ${y}`, 0.4);
   };
+  /** Water that falls until the wind has taken it: threads that end at their own heights, and a veil round them. */
   const waterfall = (g: Pen, x: number, y: number, h: number, w: number) => {
-    const G = g.createLinearGradient(0, y, 0, y + h);
-    const bright = light ? "255,255,255" : "180,216,255";
-    G.addColorStop(0, `rgba(${bright},.95)`);
-    G.addColorStop(1, `rgba(${bright},0)`);
-    form(g, `M${x - w / 2} ${y}L${x + w / 2} ${y}C${x + w} ${y + h * 0.4} ${x + w} ${y + h * 0.8} ${x + w * 1.3} ${y + h}L${x - w * 1.3} ${y + h}C${x - w} ${y + h * 0.8} ${x - w} ${y + h * 0.4} ${x - w / 2} ${y}Z`, G, 0);
+    const bright = light ? "255,255,255" : "176,206,244";
+    const thin = (length: number, alpha: number) => {
+      const G = g.createLinearGradient(0, y, 0, y + length);
+      G.addColorStop(0, `rgba(${bright},${alpha})`);
+      G.addColorStop(0.5, `rgba(${bright},${alpha * 0.5})`);
+      G.addColorStop(1, `rgba(${bright},0)`);
+      return G;
+    };
+    for (const k of [1.5, 1, 0.6]) form(g, `M${x - w * 0.4} ${y}H${x + w * 0.4}Q${x + w * k * 0.6} ${y + h * 0.3} ${x + w * k * 0.7} ${y + h}H${x - w * k * 0.7}Q${x - w * k * 0.6} ${y + h * 0.3} ${x - w * 0.4} ${y}Z`, thin(h, light ? 0.4 : 0.16), 0);
+    const q = seeded(x);
+    for (let i = 0; i < 6; i++) {
+      const [from, long] = [(i / 5 - 0.5) * w * 0.8, h * (0.35 + q() * 0.5)];
+      draw(g, `M${x + from} ${y}Q${x + from * 1.4} ${y + long * 0.4} ${x + from * 1.7} ${y + long}`, 0.6, thin(long, light ? 0.95 : 0.6));
+    }
   };
   /** An airship; what is written on it is what everybody up here promises. */
   const airship = (g: Pen, x: number, y: number, s: number) =>
@@ -214,6 +233,6 @@ export function skyThings(look: Look) {
     plate(g, x - w / 2, -1.6, w, 2.6, 1.3, white, 0.5);
     draw(g, `M${x - w / 2 + 4} -.3L${x + w / 2 - 4} -.3`, 0.6, `rgb(${ink.teal})`);
   };
-  return { ink, pens, white, shade, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip };
+  return { ink, pens, white, shade, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, mast, vanes, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip };
 }
 export type SkyThings = ReturnType<typeof skyThings>;

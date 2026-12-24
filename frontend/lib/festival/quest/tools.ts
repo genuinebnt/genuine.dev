@@ -1,15 +1,20 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill, line } from "../pen";
+import { thinSmoke } from "../smoke";
 import { passed, places, traveller as along } from "../strip";
-import { WIDE_PLACE, gathers, isCorner, nightStars, type WorldTools } from "../worldTools";
+import { WIDE_PLACE, gathers, isCorner, nightStars, type Stand, type WorldTools } from "../worldTools";
 import type { Icons } from "./icons";
 import type { things } from "./things";
 
 /** Seconds a page of the assistant's book takes to turn. */
 const PAGE = 1.5;
+/** Seconds in which everything beside the Articles title is back where it was. */
+const PERIOD = 12;
 /** Where the road comes to the camp, from the left end of the place. */
 const CAMP = 336;
+/** Where the country goes on for more than this, there is life in the far half of it too. */
+const FAR_COUNTRY = 300;
 const EARTH: Rgb = [198, 160, 104];
 
 /** Fantasy quest on the pages beyond Home and on the site's own tools: the same country, seen from the road. */
@@ -73,12 +78,14 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     g.fillRect(x, y - 1.4, w, 2.4);
     for (let tuft = x + w * 0.08; tuft < x + w * 0.9; tuft += 26 + q() * 60) grass(g, tuft, y - 0.6, 8 + q() * 16, Math.round(tuft));
   };
+  /** Where the castle stands in a country that begins at `x`. */
+  const castleFrom = (x: number) => -WIDE_PLACE / 2 - Math.max(20, (-WIDE_PLACE / 2 - x) * 0.5 - 40);
   /** The far side of the country: one range of mountains, and the road that climbs to the castle at the foot of it. */
   const onward: WorldTools["onward"] = (g, x, w) => {
     if (!light) nightStars(g, x, w);
     const more = w - WIDE_PLACE;
     const k = Math.min(1, 0.5 + more / 1000);
-    const castleAt = x + more - Math.max(20, more * 0.5 - 40);
+    const castleAt = castleFrom(x);
     g.save();
     g.globalAlpha = 0.6;
     // The highest is left of the castle, and all the others lean on it.
@@ -120,11 +127,10 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     for (const [a, b] of road) g.lineTo(a, b);
     for (const [a, b, wide] of [...road].reverse()) g.lineTo(a, b - wide);
     g.fill();
-    // Somebody has nearly made it, and the birds know the way.
-    if (more > 300) {
+    // Somebody has nearly made it.
+    if (more > FAR_COUNTRY) {
       const [a, b] = road[18];
       at(g, a, b, 0, 0.5, () => walker(g, 0.8));
-      for (const [dx, y, s] of [[118, -84, 1], [131, -91, 0.8], [149, -86, 0.7], [-206, -70, 0.6], [-219, -75, 0.5]] as const) at(g, castleAt + dx, y, 0, s, () => line(g, pencil, 0.9, "M-5 -1.6Q-2.6 -3.4 0 0Q2.6 -3.4 5 -1.6"));
     }
     // One wood on the near side of the hill, and a few that stand alone.
     for (const [dx, h, dense] of [[98, 22, 0.62], [107, 29, 0.56], [117, 24, 0.7], [125, 33, 0.6], [137, 26, 0.66], [146, 18, 0.7], [-88, 19, 0.6], [-97, 13, 0.7], [-190, 11, 0.6]] as const) {
@@ -146,6 +152,19 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     for (const y of [-52, -36, -20]) drawn.windowAt(g, y === -36 ? 2 : -6, y, true, 3.4, 5.6);
   };
   const castleHere = (g: Pen) => at(g, 0, -4, 0, 1, () => castle(g, true));
+  const smoke = thinSmoke(look);
+  /** One house of the village has its fire lit: its chimney ends at 8.2, -24. */
+  const villageAtHome = (g: Pen) =>
+    at(g, 0, -3, 0, 1, () => {
+      shape(g, [[7.2, -15], [7.2, -21], [9.4, -21], [9.4, -15]], true, ink.stone, 0.84, 0.5);
+      village(g, true);
+    });
+  /** A bird a long way off. `lift` moves the tips of its wings. */
+  const bird = (g: Pen, lift = 0) => line(g, pencil, 0.9, `M-5 ${-1.6 + lift}Q-2.6 ${-3.4 + lift * 0.4} 0 0Q2.6 ${-3.4 + lift * 0.4} 5 ${-1.6 + lift}`);
+  /** The birds that know the way to the castle: from where it stands, how high and how large. */
+  const BIRDS = [[118, -84, 1], [131, -91, 0.8], [149, -86, 0.7], [-206, -70, 0.6], [-219, -75, 0.5]] as const;
+  /** The same birds where nothing moves, over the castle of a wide page. */
+  const birdsAtRest = BIRDS.map(([dx, y, s]): Stand => [-520 + dx, (g) => at(g, 0, y, 0, s, () => bird(g))]);
 
   // ── A page that is not on the map ──
   /** Where every way is named and none is yours. */
@@ -344,14 +363,24 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     shelf: {
       // Two rest at the edge of a wood. The village they came through is a morning behind them, and the castle further still.
       stands: [
-        [-92, (g) => at(g, 0, -3, 0, 1, () => village(g, true)), 0.74],
+        [-140, (g) => at(g, 0, -2.6, 0, 1, () => windmill(g, true)), 0.8],
+        [-92, villageAtHome, 0.74],
         ...([[172, 58, 0.6], [187, 42, 0.7], [50, 46, 0.66]] as const).map(([x, h, k]) => [x, (g: Pen) => drawn.pineTree(g, 0, 0.6, h, true, k)] as const),
         [112, byTheFire, 1.3],
       ],
-      few: [[12, castleHere, 0.86], [-30, (g) => mill(0.3)(g), 0.9]],
+      few: [[12, castleHere, 0.86], [-30, (g) => windmill(g, true), 0.9]],
       moves: (g, put, t, from) => {
-        if (isCorner(from)) return;
-        put(-140, (g) => at(g, 0, -2.6, 0, 1, () => mill(0.3 + (t / 12) * (TAU / 2))(g)), 0.8);
+        const turn = (t / PERIOD) * TAU;
+        const wind = (g: Pen) => drawn.sails(g, 0.3 + turn, true);
+        if (isCorner(from)) return put(-30, wind, 0.9);
+        put(-140, (g) => at(g, 0, -2.6, 0, 1, () => wind(g)), 0.8);
+        put(-92, (g) => at(g, 8.2, -24, 0, 0.6, () => smoke(g, (t / PERIOD) * 2, 34)), 0.74);
+        // Each flock goes round in the air over its own hill.
+        if (from < -WIDE_PLACE / 2 - FAR_COUNTRY)
+          for (const [i, [dx, y, s]] of BIRDS.entries()) {
+            const own = turn - (i % 3) * 0.3;
+            at(g, castleFrom(from) + dx + (Math.sin(own) + Math.sin((i % 3) * 0.3)) * 24 * s, y + Math.sin(own * 2) * 3 * s, 0, s, () => bird(g, Math.sin(turn * 9 + i * 2) * 1.5 * smooth(Math.sin(own + i) * 2 + 1)));
+          }
         put(112, flames(t), 1.3);
       },
     },
@@ -366,10 +395,12 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
         [30, (g) => books(g, 0, 0, 0.66)],
         [48, (g) => lantern(g, 0, 0, 0.8)],
       ],
+      farther: birdsAtRest,
     },
     calendar: {
       // Which way today: the signpost, somebody who has made up their mind, and the village they will reach tonight.
       stands: [[96, (g) => village(g, true), 1.9], [-28, (g) => signpost(g, 0, 0, 2.1)], [-82, (g) => walker(g, 0.8), 2], [6, (g) => lantern(g, 0, 0, 1.6)]],
+      farther: birdsAtRest,
     },
     facts: [
       castleHere,

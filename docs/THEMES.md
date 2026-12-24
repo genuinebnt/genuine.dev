@@ -20,17 +20,22 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 1. Name it in `frontend/lib/outfits.ts`; the type checker then asks for its name, its colour, its icon, its words and its drawings. A
    world is also a `Scenery` in `backend/src/domain/festivals.rs`.
 2. Draw it in a folder of its own under `frontend/lib/festival/`. Its Home scene has a dawn and a dusk: the sky is `twilight`, with the
-   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. A world is made with `worldOf` and `worldTools`, which ask for each of
+   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. In the light look lamps burn only at dusk and dawn. A world is made with `worldOf` and `worldTools`, which ask for each of
    its drawings by name. Its `alive.ts` has what makes it live:
    - `tale`: something in Home's scene that is a little further along every day of a festival, or every week of a world. Every chapter
      has to look different in both looks.
    - `secret`: one small thing that answers a press, and is changed again the next day. It stands where a phone shows it.
    - `sign`: the board of its error pages.
    - `icon`: its own sign, for the browser's tab and the settings.
-3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still.
+3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still. Beside the Articles title
+   it is the other way round: what moves by its nature moves there, slowly, on a phone too.
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
    `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.
-5. Run `npx vitest run lib/festival` (each part really draws, in both looks) and `just check-ui` (every page, on three widths).
+5. Look at Home as real readers have it: `node scripts/theme-states.mjs <folder> <theme>` shows it with no, some and very many posts read, at
+   noon, dusk, dawn and night, in both looks and on a phone. What grows with every post read has to be a good picture when it is full, and
+   nothing new may stand where something will grow. Every change to a theme is looked at this way before it is merged, by somebody who did not
+   draw it.
+6. Run `npx vitest run lib/festival` (each part really draws, in both looks) and `just check-ui` (every page, on three widths).
 
 ## What every theme fills in
 
@@ -65,7 +70,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 ### New Year
 
 - **Home:** A harbour with fireworks, a lit boat for each post read
-- **Over the days:** The new year goes up on the roofs, one figure a day, and is switched on
+- **Over the days:** The new year goes up on a hotel’s roof, one figure a day, and gets its colours when it begins
 - **Hidden on Home:** A bottle with a letter in it
 - **Dawn and dusk:** The clock lights up first, then the houses, the quay and the boats
 - **Cards and buttons:** Confetti that jumps when you point at it, and a calendar, a clock or rockets on top
@@ -87,10 +92,10 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 
 ### Winter
 
-- **Home:** A frozen lake with an ice lantern for each post read
+- **Home:** A frozen lake; posts read light a way onto the ice, then the rink
 - **Over the days:** Somebody builds an igloo, one row of blocks at a time
 - **Hidden on Home:** Something small asleep in the snow
-- **Dawn and dusk:** The ice lanterns come on one by one across the lake, and the igloo lights up
+- **Dawn and dusk:** The ice lanterns come on one by one along the way, and the igloo lights up
 - **Cards and buttons:** Clear ice, and a snowman, a pair of skates or a bird feeder on top
 - **Blocks in articles:** Ice along the top, with a lantern, a hare or a sledge on it
 - **Progress ring:** Ice, with ferns of frost
@@ -303,7 +308,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Cards and buttons:** A shuttle, a rover; they wake when you point
 - **Blocks in articles:** A shuttle, a rover or a small dome
 - **Progress ring:** A docking ring; its lamps light as you read
-- **Articles:** A small base on a quiet moon beside the title
+- **Articles:** A small base on a quiet moon beside the title; its rover is out
 - **Progress line:** A ship flies along it, and stars come out behind it
 - **Search:** The base on its edge, the moon’s ground in the cards
 - **Section lines:** A course, flown behind the ship and dashed ahead of it
@@ -395,7 +400,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Cards and buttons:** Shells, an octopus; they wake when you point
 - **Blocks in articles:** A submarine, a hermit crab or a diver, among coral
 - **Progress ring:** A porthole whose rim shines as you read
-- **Articles:** The town’s port, with a diver, beside the title
+- **Articles:** The town’s port, with a diver, beside the title; a submarine sails over it
 - **Progress line:** A fish swims along it to a clam that opens over its pearl
 - **Search:** An octopus on its edge, the sea bed in the cards
 - **Section lines:** The sand, and the way a hermit crab came along it
@@ -441,7 +446,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Cards and buttons:** Cats, a bicycle, noodles; they wake when you point
 - **Blocks in articles:** Instant noodles, a vending machine or a bicycle, among daisies
 - **Progress ring:** A station clock whose hand is where you are
-- **Articles:** The last bus stop and the house behind it, beside the title
+- **Articles:** The last bus stop and the house behind it, beside the title; somebody cycles home
 - **Progress line:** A small train goes along it
 - **Search:** A cat on its edge, the street in the cards
 - **Section lines:** The railway along the coast, with a small train

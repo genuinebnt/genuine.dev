@@ -172,7 +172,8 @@ export function tools(look: Look, { winged: { bat, spiderOnThread }, gourds: { p
     return {
       area,
       still: (g) => {
-        site.beyond(g, room, room.floor);
+        site.beyond.lies(g, room, room.floor);
+        site.beyond.moves(g, room, room.floor, 0);
         behind(g, along);
         farWood(g, along(0.05), along(0.95) - along(0.05), place(0.5).y + 2, 40, 7);
         ground(g, soil, 0.95);

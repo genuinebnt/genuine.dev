@@ -1,14 +1,45 @@
-import { TAU, seeded, type Look, type Pen } from "../look";
+import { TAU, seeded, type Look, type Pen, type Rand } from "../look";
 import { EVENING_LAMP } from "../twilight";
 import { partyInks } from "./inks";
 
-/** Rows of town houses. */
+/** The hotel behind the quay, wide and flat enough for the figures of the year to stand on: its left wall, its width and its roof. */
+export const HOTEL = { x: 1197, w: 63, top: 101 };
+
+/** Rows of town houses, and the hotel among them. */
 export function houses(look: Look) {
   const { light, tone, isLit } = look;
   const { lamp } = partyInks(look);
 
+  /** The windows of a house from `x` to `x` + `w`, under a roof at `y`. `shade` is how dark its walls are. */
+  const windows = (g: Pen, glass: Rand, { x, y, w, base }: { x: number; y: number; w: number; base: number }, shade: number, lit: readonly [day: number, night: number]) => {
+    for (let a = x + 1.8; a < x + w - 2; a += 2.9)
+      for (let b = y + 3; b < base - 2.5; b += 4) {
+        const [chance, bright] = [glass(), glass()];
+        if (chance < lit[1] && isLit(a + b)) {
+          g.fillStyle = `rgba(${light ? EVENING_LAMP : lamp},${0.55 + bright * 0.4})`;
+          g.fillRect(a, b, 1.35, 2);
+        } else if (light && chance < lit[0]) {
+          g.fillStyle = tone(0.3, [96, 122, 150]);
+          g.fillRect(a, b, 1.35, 2);
+        } else if (bright < 0.55) {
+          g.fillStyle = light ? tone(shade * 1.5) : tone(shade * 0.55);
+          g.fillRect(a, b, 1.35, 2);
+        }
+      }
+  };
+
+  /** Seen over the roofs of the houses before it. */
+  const hotel = (g: Pen, base: number, shade: number, lit: readonly [day: number, night: number]) => {
+    const { x, w, top } = HOTEL;
+    g.fillStyle = tone(shade);
+    g.fillRect(x, top, w, base - top);
+    g.fillStyle = tone(shade * 1.35);
+    g.fillRect(x - 1.4, top - 0.4, w + 2.8, 1.6);
+    windows(g, seeded(77), { x: x + 0.8, y: top + 1, w, base }, shade, lit);
+  };
+
   /** Gables, flat roofs with tanks, domes, stepped tops and spires, standing on `base` from x0 to x1. `lit` is the share of the windows with somebody behind them, by day and by night: those of the night light up. */
-  return (
+  const row = (
     g: Pen,
     seed: number,
     x0: number,
@@ -75,21 +106,9 @@ export function houses(look: Look) {
       }
       g.fillStyle = dk;
       g.fillRect(x - 0.5, y - 0.2, w + 1, 0.9);
-      for (let a = x + 1.8; a < x + w - 2; a += 2.9)
-        for (let b = y + 3; b < base - 2.5; b += 4) {
-          const [chance, bright] = [glass(), glass()];
-          if (chance < lit[1] && isLit(a + b)) {
-            g.fillStyle = `rgba(${light ? EVENING_LAMP : lamp},${0.55 + bright * 0.4})`;
-            g.fillRect(a, b, 1.35, 2);
-          } else if (light && chance < lit[0]) {
-            g.fillStyle = tone(0.3, [96, 122, 150]);
-            g.fillRect(a, b, 1.35, 2);
-          } else if (bright < 0.55) {
-            g.fillStyle = light ? tone(kk * 1.5) : tone(kk * 0.55);
-            g.fillRect(a, b, 1.35, 2);
-          }
-        }
+      windows(g, glass, { x, y, w, base }, kk, lit);
       x += w + (q() < 0.2 ? 1.6 : 0);
     }
   };
+  return { row, hotel };
 }

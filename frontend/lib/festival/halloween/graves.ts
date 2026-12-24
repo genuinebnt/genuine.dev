@@ -67,7 +67,7 @@ export function graves(look: Look, { bat }: Pick<ReturnType<typeof bats>, "bat">
     line(g, shade, 0.7, "M-4.6 -20 V-5 M-7.4 -12 H-1.8 M-4.6 -30 V-34 M-6 -32.6 h2.8");
   };
 
-  return (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
+  const lies = (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
     const { ridge, stand, way } = countryBehind(look, room, y);
     const back = ridge([[90, 12, 130], [570, 20, 170], [980, 15, 170], [-280, 12, 200]]);
     const near = ridge([[266, 17, 84], [580, 8, 110], [800, 15, 74]]);
@@ -93,6 +93,10 @@ export function graves(look: Look, { bat }: Pick<ReturnType<typeof bats>, "bat">
       line(g, shade, 0.7, shape === 0 ? "M-1.6 -6.6 h3.2 M-1.6 -4.6 h2.4 M3 -7 V.4" : "M1.4 -7.6 V.4");
     });
     stand(g, [{ off: 92 }], near.top, () => gate(g));
-    for (const [i, { off, up, size }] of BATS.entries()) stand(g, [{ off }], () => y - up, () => bat(g, 0, 0, size, Math.sin(i * 2.1), (i % 3) * 0.2 - 0.2, light ? tone(0.42) : tone(0.42, [176, 172, 200])));
   };
+  /** Bats over the graves: they circle, and are back after one `turn`. */
+  const moves = (g: Pen, room: NonNullable<Part["room"]>, y: number, turn: number) =>
+    countryBehind(look, room, y).stand(g, BATS, () => y, ({ up, size }, i) =>
+      bat(g, Math.sin(turn + i * 1.9) * 7, -up + Math.cos(turn + i * 2.7) * 3, size, Math.sin(turn * (5 + (i % 3)) + i * 2.1), (i % 3) * 0.2 - 0.2, light ? tone(0.42) : tone(0.42, [176, 172, 200])));
+  return { lies, moves };
 }

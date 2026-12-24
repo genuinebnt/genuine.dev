@@ -2,7 +2,8 @@ import { ownOf } from "../../themeOptions";
 import type { Part } from "../costume";
 import { countryBehind } from "../country";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
-import { dayOrNight, fill, line } from "../pen";
+import { at, dayOrNight, fill, line } from "../pen";
+import { putSprite, spriteOf } from "../sprite";
 import type { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { lights } from "./lights";
@@ -68,7 +69,7 @@ export function swanLake(look: Look, { swan }: Pick<ReturnType<typeof birds>, "s
     line(g, wood, 0.8, "M-19 -6 Q0 -19 19 -6 M-19 0 V-6 M-10 -4.6 V-10.6 M0 -6.4 V-12.6 M10 -4.6 V-10.6 M19 0 V-6");
   };
 
-  return (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
+  const lies = (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
     const { ridge, stand, along } = countryBehind(look, room, y);
     const back = ridge([[40, 13, 120], [330, 20, 130], [620, 27, 150], [980, 17, 170], [-280, 12, 200]]);
     const near = ridge([[60, 6, 64], [330, 7, 66], [590, 11, 90], [900, 9, 120]]);
@@ -82,17 +83,28 @@ export function swanLake(look: Look, { swan }: Pick<ReturnType<typeof birds>, "s
     });
     near.lies(g, lawn, light ? 0.62 : 0.62);
     stand(g, TREES, near.top, ({ high, slim }, i) => tree(g, high, slim, i + 3));
-    if (ownOf("valentine", look).swans && along(214) > room.x + room.w - room.free + 60) {
-      swan(g, along(178), y - 1.8, 0.32, -1, 0.4);
-      swan(g, along(200), y - 1.8, 0.32, 1, 1);
-    }
     stand(g, [{ off: 676 }], (x) => near.top(x) + 1, () => {
       // The brook it is for, on its way down to the reader.
       const down = y - near.top(along(676)) - 1;
       fill(g, pick("#c6d8ea", "#3b4362"), `M-8 -.6 Q-10 ${down * 0.5} -26 ${down} H15 Q6 ${down * 0.5} 8 -.6 Z`);
       footbridge(g);
     });
-    if (light) stand(g, BALLOONS, () => y, ({ up, size }) => balloon(g, 0, -up, size));
-    else stand(g, LANTERNS, () => y, ({ up, size }) => lantern(g, 0, -up, size));
   };
+  const rising = spriteOf(26, 3, (g) => (light ? balloon : lantern)(g, 0, 0, 1));
+  /** The swans swim to and fro together, a swan's length apart, and what is in the air rides on it. Both are back in one `turn`. */
+  const moves = (g: Pen, room: NonNullable<Part["room"]>, y: number, turn: number) => {
+    const { stand, along } = countryBehind(look, room, y);
+    if (ownOf("valentine", look).swans && along(230) > room.x + room.w - room.free + 60)
+      for (const [behind, size, off] of [[0, 0.32, 180], [0.35, 0.29, 207]]) {
+        const q = turn - behind;
+        // Where one turns round it is seen from the front for a moment.
+        const heading = Math.max(-1, Math.min(1, Math.cos(q) * 12));
+        at(g, along(off) + Math.sin(q) * 15, y - 1.8, 0, 1, () => {
+          g.scale(Math.abs(heading), 1);
+          swan(g, 0, 0, size, Math.sign(heading) || 1, turn * 2 + behind);
+        });
+      }
+    stand(g, light ? BALLOONS : LANTERNS, () => y, ({ up, size }, i) => putSprite(g, rising, Math.sin(turn + i * 1.3) * 5 * size, -up + Math.sin(turn + 1 + i * 2.1) * 6 * size, size));
+  };
+  return { lies, moves };
 }
