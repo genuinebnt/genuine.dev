@@ -9,7 +9,7 @@ export const PLACES = {
   dusk: "Dawn and dusk",
   cards: "Cards and buttons",
   blocks: "Blocks in articles",
-  every: "Every card of a list",
+  every: "Every card of a series",
   ring: "Progress ring",
   articles: "Articles",
   line: "Progress line",
@@ -26,8 +26,8 @@ export const PLACES = {
 } as const;
 export type Place = keyof typeof PLACES;
 export const PLACE_NAMES = Object.keys(PLACES) as Place[];
-/** Taken out by the owner (24 Dec 2026), and kept to switch on. */
-const OFF_AT_FIRST: readonly Place[] = ["beside", "every"];
+/** Taken out by the owner (24 Dec 2026), and kept as a drawing to switch on. */
+const OFF_AT_FIRST: readonly Place[] = ["beside"];
 const comesOn = (place: Place) => !OFF_AT_FIRST.includes(place);
 /** What is part of Home's scene and goes with it. */
 export const IN_SCENE: readonly Place[] = ["story", "hidden", "dusk"];

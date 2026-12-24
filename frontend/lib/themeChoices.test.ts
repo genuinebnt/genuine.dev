@@ -3,8 +3,8 @@ import { asItComes, isOn, layoutOff, placesOff, switchPart } from "./themeChoice
 import { ownOf, setOption } from "./themeOptions";
 
 describe("the switches of a theme's parts", () => {
-  it("come on, but for the line beside a series and every card of a list", () => {
-    expect([...placesOff({}, "christmas")]).toEqual(["every", "beside"]);
+  it("come on, but for the line beside a series", () => {
+    expect([...placesOff({}, "christmas")]).toEqual(["beside"]);
   });
 
   it("are kept only where they differ from how the theme comes", () => {
